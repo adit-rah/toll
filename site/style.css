@@ -153,7 +153,7 @@ p {
   position: relative;
   color: var(--sky-text);
   background:
-    radial-gradient(ellipse 60% 38% at 70% 100%, rgba(233, 185, 110, 0.34), transparent 72%),
+    radial-gradient(ellipse 75% 42% at 50% 100%, rgba(233, 185, 110, 0.34), transparent 72%),
     linear-gradient(#05070f 0%, #0c1030 42%, #1f1d47 74%, #3a2b4e 100%);
   isolation: isolate;
 }
@@ -314,9 +314,9 @@ p {
   font-weight: 600;
 }
 
-.hero-phone {
+.phone.hero-phone {
   justify-self: center;
-  margin-bottom: clamp(-160px, -12vw, -60px);
+  margin-bottom: -220px;
   position: relative;
   z-index: 1;
 }
@@ -360,7 +360,7 @@ main > section:last-of-type {
 }
 
 .facts {
-  padding-top: clamp(140px, 16vw, 210px);
+  padding-top: 200px;
 }
 
 .facts ul {
@@ -510,26 +510,26 @@ main > section:last-of-type {
 
 /* Price */
 .price {
-  margin-top: 40px;
+  margin-top: 32px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 0;
   background: var(--surface);
   border: 1px solid var(--sep);
-  border-radius: 24px;
+  border-radius: 18px;
   overflow: hidden;
 }
 
 .price > div {
-  padding: clamp(28px, 4vw, 48px);
+  padding: 24px 24px 26px;
 }
 
 .price > div + div {
-  border-left: 1px solid var(--sep);
+  border-top: 1px solid var(--sep);
 }
 
 .price .big {
-  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  font-size: clamp(2.25rem, 4vw, 3rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -668,8 +668,12 @@ main > section:last-of-type {
   max-width: 36em;
 }
 
+.prose,
+.page-head {
+  max-width: calc(44rem + 2 * var(--gutter));
+}
+
 .prose {
-  max-width: 44em;
   padding-top: 32px;
   padding-bottom: 96px;
 }
@@ -730,7 +734,12 @@ main > section:last-of-type {
   color: var(--label2);
 }
 
+.contact p + p {
+  margin-top: 10px;
+}
+
 .contact .address {
+  color: var(--label);
   margin-top: 6px;
   font-size: 1.25rem;
   font-weight: 600;
@@ -780,11 +789,11 @@ main > section:last-of-type {
     gap: 48px;
     padding-top: 20px;
   }
-  .hero-phone {
-    margin-bottom: -96px;
+  .phone.hero-phone {
+    margin-bottom: -150px;
   }
   .facts {
-    padding-top: 136px;
+    padding-top: 150px;
   }
   .facts ul {
     grid-template-columns: 1fr;
@@ -812,13 +821,6 @@ main > section:last-of-type {
   }
   .feature .shots .phone.small img {
     border-radius: 28px;
-  }
-  .price {
-    grid-template-columns: 1fr;
-  }
-  .price > div + div {
-    border-left: 0;
-    border-top: 1px solid var(--sep);
   }
 }
 
