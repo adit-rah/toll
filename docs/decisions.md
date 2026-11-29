@@ -792,3 +792,10 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - An insight still shows after timing is switched off.
   - The range is the model's 90% range, worded "Likely".
 - **Left:** a render on the smallest phone; `HomeSnapshot.swift` and `DemoScenario.swift`, already over the 300-line guide, grew a little.
+
+**D119. Dusk's website** (2026-11-29, founder: a static site on Cloudflare Pages, "based on other enterprise apps' pages").
+- **What.** `site/` is a static site: home, privacy and support, with a 404 page. Plain HTML and CSS with no script, cookies, web fonts or anything from another origin; `site/_headers` sets a CSP that refuses them. A site for an app whose promise is that nothing leaves the phone doesn't track its visitors either.
+- **Words and screens.** The words follow `docs/app-store.md` and the app's copy, with no sleep or research claims. Screenshots are real renders, dark and light. The insight's screen is left out: sample numbers beside "because" would read as a promise.
+- **Privacy.** The privacy page is `docs/privacy.md` word for word, and changes with it. `docs/privacy.md` was brought up to D118: the night log, screen time after bed, personal timing and its insight, and sharing the sky.
+- **Deploy.** Cloudflare Pages builds nothing: output `site`, branch `main` (`docs/site.md`). Once the domain works, `TOLL_PRIVACY_URL` and `TOLL_SUPPORT_EMAIL` are set, and App Store Connect's URLs point at /privacy/ and /support/.
+- **Assumed, for the founders:** the site links the public repo ("Read the app's code"); the hero's button goes to "How it works" until there is an App Store link.

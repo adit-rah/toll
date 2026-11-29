@@ -1,24 +1,32 @@
 # Privacy policy
 
-Last updated: 25 November 2026.
+Last updated: 29 November 2026.
+
+This policy is published on Dusk's website, at /privacy/.
 
 **Dusk collects no data.** Dusk has no servers, and nothing you do in the app is sent to us. There are no accounts, no analytics and no crash reporting, and there is no third-party code in the app. Its App Store privacy label is "Data Not Collected".
 
 ## What stays on your iPhone
 
-- **Your blocks:** their hours, the apps and sites each one blocks, your unlocks and your trial start. These are stored on your iPhone and are deleted with the app. The trial start date stays in your iPhone's Keychain, so reinstalling does not start the free nights again.
+- **Your night and your blocks:** when you usually fall asleep and wake, the time around your sleep with apps locked, each block's hours, the apps and sites each one blocks, the pauses you have used, and your trial start. These are stored on your iPhone and are deleted with the app. The trial start date stays in your iPhone's Keychain, so reinstalling does not start the free nights again.
 - **Places.** For each block with a place (home, or another place such as a library), Dusk stores the point you confirm and a circle around it. iOS tells the app only whether you are inside a circle, and the app keeps that as a yes or no. It never records where you go, and it stores no coordinates other than those points.
 - **Screen Time.** Apple's Screen Time framework does the blocking. The app never learns which apps you use, how long you use them, or the names of the apps you choose: it sees only opaque tokens that iOS gives it, and they never leave your iPhone.
-- **A log** of when the block turned on and off, and why, kept on your iPhone so you can see it in Settings.
+- **Screen time after bed.** Last night's card and Your sleep can show how much you used your iPhone after bed last night. iOS works out that number and draws it inside Dusk. Dusk cannot read it, and it is never stored, compared or sent anywhere.
+- **A night log.** For each night: when apps locked and opened again, when you got home (if you set home), the times you reached for a blocked app (never which app), the pauses you used, the helper you chose before sleep, and your sleep from Apple Health if you chose it. Tonight, Your sleep and your sky are drawn from it. It is kept on your iPhone and deleted with the app.
+- **An activity log** of when blocking turned on and off, and why, kept on your iPhone so you can see it in Settings.
 
 ## Apple Health
 
-If you choose "Use Apple Health" when you set Dusk up, or later "See how you slept" (the morning after your first night) or "Add your sleep from Apple Health" (on Your sleep), Dusk asks iOS to read one thing: your sleep (Sleep Analysis). It never asks to write, and it never writes to Health.
+If you choose "Use Apple Health" when you set Dusk up or in "Fit Dusk to your sleep", or later "See how you slept" (the morning after your first night), "Add your sleep from Apple Health" (on Your sleep) or Apple Health from "Learn what helps your sleep" (in Settings › Sleep), Dusk asks iOS to read one thing: your sleep (Sleep Analysis). It never asks to write, and it never writes to Health.
 
 - **What it reads:** the sleep your Apple Watch or another sleep app saved in Health over the last four weeks, and later each night's sleep as it arrives.
 - **What it does with it:** works out when you usually fall asleep and wake up, to suggest your hours and the time around them, and adds each night's sleep (when you fell asleep and woke, minutes asleep and awake, and whether a watch measured it) to the night log on your iPhone, so Your sleep can show how your nights go.
 - **Where it goes:** nowhere. It stays on your iPhone, in Dusk's own storage, and is deleted with the app. It is never sent to us or anyone else, and it is never used for advertising. If you share the night log from Settings, the file you share includes it.
 - **Saying no:** you can set your hours yourself instead, or turn Dusk's access off at any time in the Health app (Sharing › Apps › Dusk). Everything works without it.
+
+## Learn what helps your sleep
+
+This is off unless you turn it on, and it needs your sleep from Apple Health. When it is on, some weeks apps lock up to 30 minutes earlier or later than your own time, one start for the whole week, and Dusk compares how you slept. The working out happens on your iPhone, from the night log, and its result is kept in a file beside it. What it finds shows on Your sleep, under "What Dusk found". None of it leaves your iPhone, and it is deleted with the app. You can turn it off at any time in Settings › Sleep.
 
 ## In your iCloud Keychain
 
@@ -34,6 +42,10 @@ The app asks for location so it can tell whether you are at a block's place whil
 
 When you search for a place or look at the map, the search and the map come from Apple Maps, under Apple's privacy policy. Dusk does not see or keep what Apple Maps receives.
 
+## Sharing
+
+At some landmarks, Dusk offers to share a picture of your sky and your number of nights. It is made on your iPhone and goes only where you send it with the share sheet.
+
 ## Contact
 
-[support address]
+Write to the address on Dusk's support page, at /support/ on Dusk's website.
