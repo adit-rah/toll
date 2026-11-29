@@ -1,0 +1,58 @@
+name: xcode-cloud
+
+# What happened to a release after GitHub tagged it: waits for Xcode Cloud's build of the tag, puts its
+# errors in this run's summary with the log bundle attached, then waits for TestFlight to process it
+# (docs/releasing.md). Run by hand to watch any tag, or to start a new Xcode Cloud build of it.
+on:
+  workflow_run:
+    workflows: ["release"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "vX.Y.Z. Blank: the newest tag."
+        required: false
+        default: ""
+      rebuild:
+        description: "Start a new Xcode Cloud build of the tag first"
+        type: boolean
+        default: false
+
+concurrency:
+  group: xcode-cloud-${{ inputs.tag || 'newest' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    # Only after a release run that succeeded, or by hand. Never on pull requests: this job holds
+    # the App Store Connect key.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Xcode Cloud and TestFlight
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          TAG: ${{ inputs.tag }}
+          VERB: ${{ inputs.rebuild && 'rebuild' || 'watch' }}
+        run: python3 .github/scripts/xcode-cloud.py "$VERB" $TAG
+      - name: Log bundles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-cloud-logs
+          path: xcode-cloud-logs/
+          if-no-files-found: ignore
+          retention-days: 14
