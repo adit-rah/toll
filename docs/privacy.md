@@ -2,7 +2,7 @@
 
 Last updated: 29 November 2026.
 
-Published at the site's /privacy/ (`site/privacy/index.html`, `docs/site.md`). The page says what this file says, word for word; change both together.
+This policy is published on Dusk's website, at /privacy/.
 
 **Dusk collects no data.** Dusk has no servers, and nothing you do in the app is sent to us. There are no accounts, no analytics and no crash reporting, and there is no third-party code in the app. Its App Store privacy label is "Data Not Collected".
 
@@ -17,7 +17,7 @@ Published at the site's /privacy/ (`site/privacy/index.html`, `docs/site.md`). T
 
 ## Apple Health
 
-If you choose "Use Apple Health" when you set Dusk up or in "Fit Dusk to your sleep", or later "See how you slept" (the morning after your first night), "Add your sleep from Apple Health" (on Your sleep) or Health for "Learn what helps your sleep" (in Settings › Sleep), Dusk asks iOS to read one thing: your sleep (Sleep Analysis). It never asks to write, and it never writes to Health.
+If you choose "Use Apple Health" when you set Dusk up or in "Fit Dusk to your sleep", or later "See how you slept" (the morning after your first night), "Add your sleep from Apple Health" (on Your sleep) or Apple Health from "Learn what helps your sleep" (in Settings › Sleep), Dusk asks iOS to read one thing: your sleep (Sleep Analysis). It never asks to write, and it never writes to Health.
 
 - **What it reads:** the sleep your Apple Watch or another sleep app saved in Health over the last four weeks, and later each night's sleep as it arrives.
 - **What it does with it:** works out when you usually fall asleep and wake up, to suggest your hours and the time around them, and adds each night's sleep (when you fell asleep and woke, minutes asleep and awake, and whether a watch measured it) to the night log on your iPhone, so Your sleep can show how your nights go.
@@ -48,4 +48,4 @@ At some landmarks, Dusk offers to share a picture of your sky and your number of
 
 ## Contact
 
-Write to the address on Dusk's support page, at the site's /support/.
+Write to the address on Dusk's support page, at /support/ on Dusk's website.
