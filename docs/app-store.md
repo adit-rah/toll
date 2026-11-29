@@ -52,9 +52,9 @@ Paste everything in the quote into App Store Connect's notes. No sign-in is need
 >
 > **Free nights (3.1.1).** Welcome states the terms before anything else: "14 nights free. Then $9.99 once. No subscription. No account." Under the main button, "Buy it now · $9.99" buys at once through the App Store sheet; bought or cancelled, setup goes on. "Already bought it? Restore" restores. The 14 nights start when setup ends. Their start date is kept in the Keychain and as an iCloud Keychain item, so deleting the app or moving to a new iPhone on the same Apple Account continues the same free nights; it is only a date, and there is no server. After them, without the purchase, nothing is blocked and the app says so. Nothing is charged automatically.
 >
-> **Family Controls (Screen Time).** The app asks for individual authorization (`.individual`), for the person's own phone. Three extensions use it: the DeviceActivity monitor starts and ends the night at its times with the app closed (and wakes once a day just after noon so Monday's change applies that night), the shield configuration draws the block screen, and the shield action handles its two buttons.
+> **Family Controls (Screen Time).** The app asks for individual authorization (`.individual`), for the person's own phone. Four extensions use it: the DeviceActivity monitor starts and ends the night at its times with the app closed (and wakes once a day just after noon so Monday's change applies that night), the shield configuration draws the block screen, the shield action handles its two buttons, and the DeviceActivity report draws Apple's screen time after bed inside the app (the app itself never receives that number).
 >
-> **App Groups.** The app and its three extensions share one state file and logs on the device, in the App Group container. Nothing in it leaves the phone.
+> **App Groups.** The app and its extensions share one state file and logs on the device, in the App Group container. Nothing in it leaves the phone.
 >
 > **Location (5.1.1, 5.1.5, 2.5.4).** Optional, and never asked at launch or in setup. After setup, Settings › "Only when I'm home" (or a card on Tonight after the first night) shows a map; "This is home" asks for While Using, then for Always. Location is used for one thing: whether the phone is inside one circle around the home the person confirmed, so the night can wait until they're home with the app closed. That is why it asks for Always. The app keeps one yes or no, never a history, and stores no coordinates but the home point. Without location, the night runs at its set times wherever the person is, and every paid feature works.
 >
@@ -85,4 +85,4 @@ Every entitlement and Info.plist key in `ios/Config/` has a sentence above. A ch
 | In-App Purchase | App ID capability; no entitlement key | Free nights, What the purchase sells |
 | Keychain and iCloud Keychain | none needed (the app's own access group) | Free nights |
 | Local notifications | none needed | Notifications |
-| Three extensions | `NSExtension` in `Monitor-`, `ShieldAction-`, `ShieldConfig-Info.plist` | Family Controls |
+| Four extensions | `NSExtension` in `Monitor-`, `ShieldAction-`, `ShieldConfig-`, `Report-Info.plist` | Family Controls |
