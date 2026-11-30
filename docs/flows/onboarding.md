@@ -11,8 +11,8 @@ flowchart TD
   launch(["Dusk opens"]) --> setupDone{"state.json has setupFinishedAt?"}
   setupDone -->|"yes"| tabs(["Tonight, see tonight.md"])
   setupDone -->|"no: a new install, or a state file that could not be read (data.md)"| keychain{"Free nights already started on this phone or Apple ID?<br/>(Keychain, both copies, earliest wins)"}
-  keychain -->|"no"| welcomeFresh["1 · Welcome: 14 nights free, two rows of seven empty segments;<br/>Start my 14 free nights · Buy it now · $9.99 · Restore<br/>render: welcome"]
-  keychain -->|"yes, still running"| welcomeRunning["Welcome: 14 nights free, without the segments<br/>render: welcome-running"]
+  keychain -->|"no"| welcomeFresh["1 · Welcome: 7 nights free, one row of seven empty segments; Then $9.99 once<br/>(Then one purchase until StoreKit answers);<br/>Start my 7 free nights · Buy it now · $9.99 (Buy it now) · Restore<br/>render: welcome, welcome-no-price"]
+  keychain -->|"yes, still running"| welcomeRunning["Welcome: 7 nights free, without the segments<br/>render: welcome-running"]
   keychain -->|"yes, used up"| welcomeUsed["Welcome: Free nights used, then the price<br/>render: welcome-used"]
   keychain -->|"bought"| welcomeBought["Welcome: Purchased; no Buy it now<br/>render: welcome-bought"]
 
@@ -26,8 +26,8 @@ flowchart TD
   restore -.->|"none found"| restoreNone["No purchase found<br/>render: none"]
   restoreNone -->|"OK"| welcomeFresh
 
-  welcomeFresh -->|"Start my 14 free nights"| fit
-  welcomeRunning -->|"Start my 14 free nights"| fit
+  welcomeFresh -->|"Start my 7 free nights"| fit
+  welcomeRunning -->|"Start my 7 free nights"| fit
   welcomeUsed -->|"Set up Dusk"| fit
   welcomeBought -->|"Set up Dusk"| fit
 

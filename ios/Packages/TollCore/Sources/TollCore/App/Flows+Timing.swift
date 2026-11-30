@@ -8,16 +8,34 @@ extension Flows {
     id: "personal-timing", version: 1,
     applies: { $0.setupFinishedAt != nil && $0.health && !$0.timing.on },
     ready: { state, now, calendar, config in
-      nightsEnded(state, now: now, calendar: calendar) >= config.timing.offerAfterNights
+      // The first week's last morning is the free nights' last too: that morning's one decision
+      // is the purchase (or, bought, the week's landmark), so the offer waits for the next day.
+      guard let week = weekEnded(state, now: now, calendar: calendar, config: config) else {
+        return false
+      }
+      return !calendar.isDate(week, inSameDayAs: now)
     },
     defaults: { _ in [] })
 
   /// The night's hours that have ended since setup, however each went: a week lived with their
   /// own time before they're asked to let it move.
   static func nightsEnded(_ state: DuskState, now: Date, calendar: Calendar) -> Int {
+    endsSinceSetup(state, now: now, calendar: calendar).count
+  }
+
+  /// When the `timing.offerAfterNights`th night since setup ended; nil until it has.
+  static func weekEnded(
+    _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
+  ) -> Date? {
+    let ends = endsSinceSetup(state, now: now, calendar: calendar)
+    let nights = config.timing.offerAfterNights
+    return nights > 0 && ends.count >= nights ? ends[nights - 1] : nil
+  }
+
+  private static func endsSinceSetup(_ state: DuskState, now: Date, calendar: Calendar) -> [Date] {
     guard let setup = state.setupFinishedAt, let schedule = state.sleepBlock?.schedule else {
-      return 0
+      return []
     }
-    return schedule.ends(after: setup, through: now, calendar: calendar).count
+    return schedule.ends(after: setup, through: now, calendar: calendar)
   }
 }

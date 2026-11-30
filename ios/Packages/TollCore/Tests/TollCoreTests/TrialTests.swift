@@ -12,36 +12,35 @@ struct TrialTests {
     Trial.night(since: start, now: now, sleep: sleep, calendar: london, config: config)
   }
 
-  @Test func fourteenNightsFromSetup() {
+  @Test func sevenNightsFromSetup() {
     let start = date(2026, 11, 17, 15)
     #expect(night(start, start) == 1)
     #expect(night(start, date(2026, 11, 21, 23)) == 5)
-    #expect(night(start, date(2026, 11, 24, 7)) == 8)
-    #expect(night(start, date(2026, 11, 30, 23)) == 14)
-    #expect(night(start, date(2026, 12, 1, 7)) == nil)
+    #expect(night(start, date(2026, 11, 23, 23)) == 7)
+    #expect(night(start, date(2026, 11, 24, 7)) == nil)
   }
 
-  /// D78: entitled through the 14th night, not the morning after it.
-  @Test func fourteenNightsAreEntitled() {
+  /// Entitled through the 7th night, not the morning after it (P-2).
+  @Test func sevenNightsAreEntitled() {
     var s = setUp()
     s.trial.start = date(2026, 11, 17, 15)
-    run(&s, date(2026, 11, 24, 23))
+    run(&s, date(2026, 11, 20, 23))
     #expect(s.trial.entitled)
     #expect(s.isBlocking)
-    run(&s, date(2026, 11, 30, 23))
+    run(&s, date(2026, 11, 23, 23))
     #expect(s.trial.entitled)
     #expect(s.isBlocking)
-    run(&s, date(2026, 12, 1, 7, 30))
+    run(&s, date(2026, 11, 24, 7, 30))
     #expect(!s.trial.entitled)
   }
 
-  /// A Sleep block on one night a week still reaches its fourteenth night.
+  /// A Sleep block on one night a week still reaches its seventh night.
   @Test func oneNightAWeekStillEnds() {
     let mondays = WeeklySchedule(rules: [.init(days: [.monday], window: usual)])
     #expect(
       Trial.lastEnd(
         since: date(2026, 11, 17, 15), sleep: mondays, calendar: london, config: config)
-        == date(2027, 2, 23, 7))
+        == date(2027, 1, 5, 7))
   }
 
   @Test func setupInsideTheWindowCountsThatNightAsTheFirst() {
@@ -55,10 +54,10 @@ struct TrialTests {
     s.trial.start = date(2026, 11, 17, 15)
     s.places.append(libraryPlace)
     s.blocks.append(studyBlock())
-    arrive(&s, libraryPlace, date(2026, 12, 1, 9))
-    run(&s, date(2026, 11, 30, 23))
+    arrive(&s, libraryPlace, date(2026, 11, 24, 9))
+    run(&s, date(2026, 11, 23, 23))
     #expect(s.isBlocking)
-    run(&s, date(2026, 12, 1, 10))
+    run(&s, date(2026, 11, 24, 10))
     #expect(!s.trial.entitled)
     #expect(!s.isBlocking)
   }
@@ -83,8 +82,8 @@ struct TrialTests {
     #expect(!s.trial.entitled)
   }
 
-  /// The free nights' facts stand still after them: day 27 says what day 15 said (#48).
-  @Test func theFreeNightsAreFourteenAndStayPut() {
+  /// The free nights' facts stand still after them: day 27 says what day 8 said (#48).
+  @Test func theFreeNightsAreSevenAndStayPut() {
     var s = setUp()
     s.setupFinishedAt = date(2026, 11, 1, 15)
     s.trial.start = date(2026, 11, 1, 15)
@@ -94,7 +93,7 @@ struct TrialTests {
         entitled: true, door: door, active: [BlockID("sleep")])
     }
     var log: [Transition] = []
-    for day in 1...14 where day != 4 {
+    for day in 1...7 where day != 4 {
       log.append(line(date(2026, 11, day, 22, 30), .windowStart))
     }
     log.append(line(date(2026, 11, 2, 23), .blockScreen))
@@ -105,15 +104,15 @@ struct TrialTests {
     log.append(line(date(2026, 11, 5, 23, 2), .doorStart, door: .open))
     log.append(line(date(2026, 11, 5, 23, 3), .doorLocked))
     // After the trial, nothing counts.
-    log.append(line(date(2026, 11, 16, 23), .blockScreen))
-    let day15 = FreeNights(state: s, log: log, now: date(2026, 11, 15, 15), calendar: london)
+    log.append(line(date(2026, 11, 8, 23), .blockScreen))
+    let day8 = FreeNights(state: s, log: log, now: date(2026, 11, 8, 15), calendar: london)
     let day27 = FreeNights(state: s, log: log, now: date(2026, 11, 27, 15), calendar: london)
-    #expect(day15 == day27)
-    #expect(day15?.bars.count == 14)
-    #expect(day15?.nightsBlocked == 13)
-    #expect(day15?.nightsCounted == 14)
-    #expect(day15?.timesStopped == 2)
-    #expect(day15?.unlocksUsed == 1)
+    #expect(day8 == day27)
+    #expect(day8?.bars.count == 7)
+    #expect(day8?.nightsBlocked == 6)
+    #expect(day8?.nightsCounted == 7)
+    #expect(day8?.timesStopped == 2)
+    #expect(day8?.unlocksUsed == 1)
   }
 
   /// A reinstall after the free nights isn't promised another (#46, P-4).
@@ -125,9 +124,9 @@ struct TrialTests {
         start: start, purchased: purchased, now: now, sleep: sleep, calendar: london,
         config: .defaults)
     }
-    #expect(offer(nil) == .fresh(endsAt: date(2026, 12, 4, 7)))
-    #expect(offer(date(2026, 11, 18, 15)) == .running(endsAt: date(2026, 12, 2, 7)))
-    #expect(offer(date(2026, 11, 5, 15)) == .used(endedAt: date(2026, 11, 19, 7)))
+    #expect(offer(nil) == .fresh(endsAt: date(2026, 11, 27, 7)))
+    #expect(offer(date(2026, 11, 18, 15)) == .running(endsAt: date(2026, 11, 25, 7)))
+    #expect(offer(date(2026, 11, 5, 15)) == .used(endedAt: date(2026, 11, 12, 7)))
     #expect(offer(date(2026, 11, 5, 15), purchased: true) == .purchased)
   }
 
@@ -172,7 +171,7 @@ struct TrialTests {
     let offer = Trial.offer(
       start: unreadable.begun(now: now).start, purchased: false, now: now,
       sleep: .everyDay(usual), calendar: london, config: .defaults)
-    #expect(offer == .used(endedAt: date(2026, 11, 17, 7)))
+    #expect(offer == .used(endedAt: date(2026, 11, 10, 7)))
   }
 
   @Test func anUnreadableCopyIsNeverWrittenOver() {

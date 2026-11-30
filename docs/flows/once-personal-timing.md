@@ -4,19 +4,19 @@
 
 **Implements:** #171, D65 (offered once after the first week, needs Health, can be turned off), D92 (the registry, its calm moments and "Not now"), D94 (Tonight's band, the flow kind), D105 (Tonight's reason never outshouts or moves the time), D107 (`Command.timing`, `TimingRules`, `DuskState.timing`).
 
-**Code:** `TollCore/App/Flows+Timing.swift` (`Flows.timing`, `nightsEnded`), `App/Flows.swift` (`ready`, `due`, `calm`, `record`), `App/TimingLine.swift` (`HeldStart`, `TimingSetting`), `Copy/Copy+Timing.swift`, `TollConfig.timing.offerAfterNights`; `TollFeatures/Home/TonightBandView.swift` (`.flow`), `Home/TimingOfferSheet.swift`, `Home/HomeHero.swift` (`held`), `Settings/TimingRow.swift`, `Settings/BeforeBedRow.swift` (`SleepSettingsView`), `App/AppModel+Timing.swift` (`answerTiming`, `setTiming`), `App/RootView.swift`.
+**Code:** `TollCore/App/Flows+Timing.swift` (`Flows.timing`, `nightsEnded`, `weekEnded`), `App/Flows.swift` (`ready`, `due`, `calm`, `record`), `App/TimingLine.swift` (`HeldStart`, `TimingSetting`), `Copy/Copy+Timing.swift`, `TollConfig.timing.offerAfterNights`; `TollFeatures/Home/TonightBandView.swift` (`.flow`), `Home/TimingOfferSheet.swift`, `Home/HomeHero.swift` (`held`), `Settings/TimingRow.swift`, `Settings/BeforeBedRow.swift` (`SleepSettingsView`), `App/AppModel+Timing.swift` (`answerTiming`, `setTiming`), `App/RootView.swift`.
 
-**Applies** (`applies`): `setupFinishedAt` is set, `health` is true, and `timing.on` is false. **Ready** (`ready`): at least `timing.offerAfterNights` (7) of the night's hours have ended since setup, however each went (`Flows.nightsEnded`). Version 1. It comes after flow #1 in the registry, so someone from before #144 is fitted first, and asked this another day.
+**Applies** (`applies`): `setupFinishedAt` is set, `health` is true, and `timing.on` is false. **Ready** (`ready`): at least `timing.offerAfterNights` (7) of the night's hours have ended since setup, however each went (`Flows.nightsEnded`), and the 7th didn't end today (`Flows.weekEnded`). That morning is also the 7 free nights' last: unbought, it is the purchase's alone ([purchase.md](purchase.md)); bought that morning, or during the free nights, it is the 7-night landmark's on last night's card. So the card comes from the next day. Version 1. It comes after flow #1 in the registry, so someone from before #144 is fitted first, and asked this another day.
 
 ```mermaid
 flowchart TD
   fg(["Dusk comes to the foreground, or Tonight's minute ticks"]) --> applies{"Flows.timing.applies:<br/>set up, Health chosen, timing off?"}
   applies -->|"no"| none(["No card; Tonight as usual"])
-  applies -->|"yes"| ready{"Flows.timing.ready: 7 nights ended since setup?"}
+  applies -->|"yes"| ready{"Flows.timing.ready: 7 nights ended since setup,<br/>the 7th before today?"}
   ready -->|"no"| none
   ready -->|"yes"| first{"Flow #1 (fit-sleep) due, or another flow shown today?"}
   first -->|"yes"| none
-  first -->|"no"| calm{"Flows.calm: no night, gap or buffer on; no pause;<br/>not in the hour before the lock; no other flow recorded today"}
+  first -->|"no"| calm{"Flows.calm: free nights running or bought; no night, gap or buffer on; no pause;<br/>not in the hour before the lock; no other flow recorded today"}
   calm -->|"no"| none
   calm -->|"yes"| done{"state.flows['personal-timing'] answered or defaulted at version 1?"}
   done -->|"yes"| none

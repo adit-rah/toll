@@ -79,8 +79,8 @@ extension SettingsRow where Trailing == EmptyView {
   }
 }
 
-/// Free nights in Settings' App card (#168): its tile, the title, the nights as segments (two rows
-/// of seven, tonight's ringed, as on Tonight's pill) and which night it is, then the purchase.
+/// Free nights in Settings' App card (#168): its tile, the title, the nights as segments (a week to
+/// a row, tonight's ringed, as on Tonight's pill) and which night it is, then the purchase.
 struct FreeNightsRow<Trailing: View>: View {
   let detail: String?
   let used: Int

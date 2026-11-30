@@ -40,7 +40,7 @@ flowchart TD
 
   settings -->|"Appearance: Dark, Light, Match phone"| appearance[("UserDefaults: appearance (this phone)")]
   settings --> bought{"Bought?"}
-  bought -->|"no"| freeNights["Free nights · Night 5 of 14, $9.99 once<br/>render: settings"]
+  bought -->|"no"| freeNights["Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers)<br/>render: settings"]
   freeNights -->|"$9.99 once"| purchase["The purchase sheet, see purchase.md<br/>render: purchase"]
   bought -->|"yes"| purchased(["Purchased · Every night is yours (reports only)"])
   settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., or No purchase found"])

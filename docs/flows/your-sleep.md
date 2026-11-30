@@ -59,7 +59,7 @@ flowchart TD
   merge --> week{"Where in the week?"}
   week -->|"Monday night to Sunday night"| thisWeek["This week: seven dots<br/>render: insights"]
   week -->|"Sunday's night ended, Monday's not started"| newWeek["A new week: N nights last week over seven empty dots<br/>render: sleep-monday"]
-  week -->|"the free nights over, not bought"| freeNights["Your free nights: two rows of seven<br/>render: none"]
+  week -->|"the free nights over, not bought"| freeNights["Your free nights: one row of seven<br/>render: sleep-after-trial"]
   thisWeek --> best{"This week beats every earlier week?"}
   best -->|"yes"| bestCard["N nights this week · Your most in a week<br/>render: sleep-best"]
   merge --> ranges["Over time: 7 days, 30 days, All time; hours locked;<br/>when you chose sleep, by hour, if any taps<br/>render: insights"]

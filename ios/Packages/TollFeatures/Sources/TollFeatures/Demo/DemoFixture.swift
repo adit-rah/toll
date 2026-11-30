@@ -128,11 +128,11 @@
           || scenario.headsUpAnswered
           ? 1
           : scenario == .homeLastNight
-            ? 13
+            ? 6
             : later
               ? 20
               : paused
-                ? (scenario == .sleepAfterTrial ? 15 : 8)
+                ? (scenario == .sleepAfterTrial ? 7 : 8)
                 : scenario == .sleepBest
                   ? 6
                   : scenario.skyNights.map { min($0, 5) } ?? scenario.sleepNights.map { min($0, 9) }
@@ -171,10 +171,7 @@
           state.dismissedCards.insert(TonightCard.beforeBed.rawValue)
         }
       }
-      if paused {
-        state.trial.start = calendar.date(byAdding: .day, value: -15, to: now)
-        state.trial.entitled = false
-      }
+      if paused { state.trial.entitled = false }
       if scenario == .homeLocation || scenario == .homeMorningLocation {
         state.location = .scheduleOnly
       }

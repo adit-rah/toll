@@ -6,7 +6,7 @@ import TollUI
 /// the reason's glyph for a night away, after the trial or with Screen Time off; a pinpoint where
 /// there was no night; a dashed ring for nights to come. The shape carries it, never the colour
 /// alone, and nothing reads as a miss. The latest night's day is in full colour. The free nights
-/// after the trial are two weeks, drawn a week to a row (D78).
+/// after the trial are drawn a week to a row (D78).
 struct NightDots: View {
   let bars: [HomeSnapshot.Bar]
 

@@ -106,10 +106,10 @@ struct HeadsUpTests {
 
   @Test func theFreeNightsOnly() {
     let ups = schedule(
-      state(purchased: false, finished: date(2026, 11, 9, 21)), date(2026, 11, 17, 15))
-    // Night 8 ended this morning; nights 9 to 14 are left.
-    #expect(ups.count == 6)
-    #expect(ups.last?.start == date(2026, 11, 22, 22, 30))
+      state(purchased: false, finished: date(2026, 11, 13, 21)), date(2026, 11, 17, 15))
+    // Night 4 ended this morning; nights 5 to 7 are left.
+    #expect(ups.count == 3)
+    #expect(ups.last?.start == date(2026, 11, 19, 22, 30))
   }
 
   @Test func noneOnceTheFreeNightsHaveEnded() {

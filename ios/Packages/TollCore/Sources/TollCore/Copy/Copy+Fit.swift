@@ -7,7 +7,9 @@ extension Copy {
   public enum Fit {
     /// Welcome, under the free nights: the whole purchase, quieter (#144).
     public static func start(nights: Int) -> String { "Start my \(nights) free nights" }
-    public static func buyNow(_ price: String) -> String { "Buy it now\(middleDot)\(price)" }
+    public static func buyNow(_ price: String?) -> String {
+      price.map { "Buy it now\(middleDot)\($0)" } ?? "Buy it now"
+    }
 
     public static let title = "Fit \(name) to your sleep"
     public static let line =

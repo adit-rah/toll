@@ -4,7 +4,7 @@ import TollCore
 
 /// The one non-consumable (P-4). StoreKit is the only network the app uses (spec §2).
 public enum Purchase {
-  /// Set up in App Store Connect as a non-consumable at $9.99 (docs/apple-setup.md).
+  /// A non-consumable whose price is set in App Store Connect only (docs/apple-setup.md, D34).
   public static let productID = "com.advan.toll.full"
 
   public enum Outcome: Sendable, Equatable {

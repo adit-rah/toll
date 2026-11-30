@@ -8,7 +8,7 @@ import TollUI
 /// here decides anything.
 struct HomeView: View {
   let home: HomeSnapshot
-  let price: String
+  let price: String?
   var locationFact = Copy.Setup.whileUsingFact
   let openSettings: () -> Void
   let openDoor: () -> Void

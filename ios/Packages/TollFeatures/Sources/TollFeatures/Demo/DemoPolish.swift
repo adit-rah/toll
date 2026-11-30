@@ -22,6 +22,23 @@
     }
   }
 
+  /// The price as StoreKit would answer it, since the simulator has no App Store; any scenario named
+  /// with `-no-price` after it opens as the app is before StoreKit answers (D34).
+  extension DemoScenario {
+    static let unpriced = "-no-price"
+
+    /// The scenario's own name, without `-no-price`.
+    static var named: String? {
+      UserDefaults.standard.string(forKey: "TollDemo").map { name in
+        name.hasSuffix(unpriced) ? String(name.dropLast(unpriced.count)) : name
+      }
+    }
+
+    static var storePrice: String? {
+      UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(unpriced) == true ? nil : "$9.99"
+    }
+  }
+
   extension DemoFixture {
     /// The night is on and "Use anywhere" was chosen during it: the change waits for its end (B-3).
     mutating func polish(_ scenario: DemoScenario) {

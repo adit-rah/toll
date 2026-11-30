@@ -5,7 +5,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 ## Listing
 
 - **Subtitle (30):** Your nights, phone-free *(assumed, #132: it is Welcome's title, so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
-- **Promotional text:** 14 nights free. Then $9.99 once, or it switches off. No subscription.
+- **Promotional text:** 7 nights free. Then one purchase, or it switches off. No subscription.
 - **Description:**
 
   > At night, the apps that keep you up stop opening. Everything else works.
@@ -18,7 +18,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • In the minutes before sleep, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >
-  > 14 nights free. Then $9.99 once, or it switches off. No subscription. No account.
+  > 7 nights free. Then one purchase, or it switches off. No subscription. No account.
   >
   > No servers. Nothing you do in Dusk leaves your phone.
 
@@ -26,7 +26,8 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 - **Category:** Health & Fitness (secondary: Productivity)
 - **Age rating:** 4+
 - **Privacy label:** Data Not Collected. The trial start date in iCloud Keychain (decisions D78) doesn't change it: Apple holds it end-to-end encrypted on the person's behalf, and the developer never receives it. Sleep read from Apple Health (#144) doesn't change it either: it stays on the device. Your sky's image goes only where the person sends it with the share sheet.
-- **In-app purchase:** `com.advan.toll.full`, non-consumable, $9.99. Display name "Keep it". Description: "Keeps apps locking every night after the free nights."
+- **The price** is named only in App Store Connect, never in the listing's words or the app's: the App Store shows the purchase's price beside the listing, and the app shows StoreKit's (`displayPrice`). A new price there needs no update here or in the app.
+- **In-app purchase:** `com.advan.toll.full`, non-consumable, $9.99 for now. Display name "Keep it". Description: "Keeps apps locking every night after the free nights."
 
 ## Review notes
 
@@ -35,7 +36,7 @@ Paste everything in the quote into App Store Connect's notes. No sign-in is need
 > Dusk is a personal self-control tool for sleep. The person using it locks chosen apps on their own iPhone around their own sleep, with Screen Time's individual authorization. There is no parental or remote control, no account and no server: everything stays on the device. The app makes no network requests of its own; the only network use is StoreKit's purchase and restore.
 >
 > **Quickest way to a blocked night (about 3 minutes).**
-> 1. On a fresh install, Welcome: tap "Start my 14 free nights".
+> 1. On a fresh install, Welcome: tap "Start my 7 free nights".
 > 2. "Fit Dusk to your sleep": tap "Set my hours myself" (or "Use Apple Health", see HealthKit below).
 > 3. "When do you usually fall asleep and wake up?": set Fall asleep to about 20 minutes from now and Wake up a few hours later. Continue.
 > 4. "The time around your sleep": leave it as recommended (30 minutes before sleep, 15 after waking). Apps therefore lock at once, 30 minutes before the sleep time you set. Continue.
@@ -50,7 +51,7 @@ Paste everything in the quote into App Store Connect's notes. No sign-in is need
 >
 > **What the purchase sells (3.1.1, 4.10).** The one-time purchase pays for the app's own function: locking the chosen apps every night around the person's sleep, with the buffers, the pause, home and the morning facts. It does not sell access to Screen Time or to blocking as such.
 >
-> **Free nights (3.1.1).** Welcome states the terms before anything else: "14 nights free. Then $9.99 once. No subscription. No account." Under the main button, "Buy it now · $9.99" buys at once through the App Store sheet; bought or cancelled, setup goes on. "Already bought it? Restore" restores. The 14 nights start when setup ends. Their start date is kept in the Keychain and as an iCloud Keychain item, so deleting the app or moving to a new iPhone on the same Apple Account continues the same free nights; it is only a date, and there is no server. After them, without the purchase, nothing is blocked and the app says so. Nothing is charged automatically.
+> **Free nights (3.1.1).** Welcome states the terms before anything else: "7 nights free. Then $9.99 once. No subscription. No account.", with the price as the App Store gives it (until it does, "Then one purchase."). Under the main button, "Buy it now · $9.99" buys at once through the App Store sheet; bought or cancelled, setup goes on. "Already bought it? Restore" restores. The 7 nights start when setup ends. Their start date is kept in the Keychain and as an iCloud Keychain item, so deleting the app or moving to a new iPhone on the same Apple Account continues the same free nights; it is only a date, and there is no server. After them, without the purchase, nothing is blocked and the app says so. Nothing is charged automatically.
 >
 > **Family Controls (Screen Time).** The app asks for individual authorization (`.individual`), for the person's own phone. Four extensions use it: the DeviceActivity monitor starts and ends the night at its times with the app closed (and wakes once a day just after noon so Monday's change applies that night), the shield configuration draws the block screen, the shield action handles its two buttons, and the DeviceActivity report draws Apple's screen time after bed inside the app (the app itself never receives that number).
 >

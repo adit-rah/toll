@@ -3,8 +3,13 @@ import Foundation
 extension Copy {
   /// The working name (decisions D35); every line that says it reads it from here.
   public static let name = "Dusk"
-  /// Shown until StoreKit returns the localized price (decisions D34).
-  public static let fallbackPrice = "$9.99"
+  /// "$9.99 once": every price on screen is the App Store's localized one and never written here,
+  /// so a price set in App Store Connect needs no update (D34). Nil until StoreKit answers, and the
+  /// line says "one purchase" instead.
+  static func priceOnce(_ price: String?) -> String { price.map { "\($0) once" } ?? "one purchase" }
+  static func capitalized(_ line: String) -> String {
+    line.prefix(1).uppercased() + line.dropFirst()
+  }
 
   /// Hours and minutes of a window: "8 h 30 m".
   public static func length(minutes: Int) -> String {
@@ -37,16 +42,16 @@ extension Copy {
     public static let welcomeTitle = "Your nights, phone-free."
     public static let welcomeLine =
       "At night, the apps that keep you up stop opening. Everything else works."
-    public static let offerTitle = "14 nights free"
-    public static func offerDetail(price: String) -> String {
-      "Then \(price) once. No subscription. No account."
+    public static func offerTitle(nights: Int) -> String { "\(nights) nights free" }
+    public static func offerDetail(price: String?) -> String {
+      "Then \(priceOnce(price)). No subscription. No account."
     }
 
     /// When this phone's or Apple ID's free nights are used, or bought (#46, D78).
     public static let setUp = "Set up \(name)"
     public static let offerUsedTitle = "Free nights used"
-    public static func offerUsedDetail(_ day: String, price: String) -> String {
-      "It ended \(day) on this phone. \(price) once, no subscription."
+    public static func offerUsedDetail(_ day: String, price: String?) -> String {
+      "It ended \(day) on this phone. \(capitalized(priceOnce(price))), no subscription."
     }
     public static let offerPurchasedTitle = "Purchased"
     public static let offerPurchasedDetail = "Every night is yours. No subscription."
@@ -150,12 +155,13 @@ extension Copy {
     public static func unlocks(_ n: Int, minutes: Int) -> String {
       "\(n == 1 ? "1 pause" : "\(n) pauses") a week, \(minutes) min each"
     }
-    public static func freeNightsEnded(_ day: String, price: String) -> String {
-      "Your free nights ended \(day). Nothing is blocked until the \(price) purchase."
+    public static func freeNightsEnded(_ day: String, price: String?) -> String {
+      let purchase = price.map { "\($0) purchase" } ?? "purchase"
+      return "Your free nights ended \(day). Nothing is blocked until the \(purchase)."
     }
     /// "It" was unclear (the audit): what stops is the lock (#129).
-    public static func freeUntil(_ day: String, price: String) -> String {
-      "Free until the morning of \(day). Then \(price) once, or \(name) stops locking."
+    public static func freeUntil(_ day: String, price: String?) -> String {
+      "Free until the morning of \(day). Then \(priceOnce(price)), or \(name) stops locking."
     }
   }
 }

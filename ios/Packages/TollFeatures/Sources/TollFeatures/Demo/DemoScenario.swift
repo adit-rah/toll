@@ -200,9 +200,7 @@
     case welcomeUsed = "welcome-used"
     case welcomeBought = "welcome-bought"
 
-    static var current: DemoScenario? {
-      UserDefaults.standard.string(forKey: "TollDemo").flatMap(Self.init(rawValue:))
-    }
+    static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
     /// `-TollWordless YES`: the wordless test's renders (docs/design.md §5).
     static var wordless: Bool { UserDefaults.standard.bool(forKey: "TollWordless") }

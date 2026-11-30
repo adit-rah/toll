@@ -12,6 +12,7 @@ struct TimingOfferTests {
     var state = setUp()
     state.setupFinishedAt = date(2026, 11, 16, 15)
     state.trial.start = date(2026, 11, 16, 15)
+    state.trial.purchased = true
     state.health = true
     return state
   }
@@ -20,12 +21,14 @@ struct TimingOfferTests {
     Flows.due(state, now: now, calendar: london)?.id
   }
 
+  /// From the day after the seventh night ended: that morning is the free nights' last.
   @Test func offeredOnceTheFirstWeekHasEnded() {
     let state = Self.withHealth
     // Six nights have ended by Sunday afternoon; the seventh ends on Monday morning.
     #expect(Flows.nightsEnded(state, now: date(2026, 11, 22, 15), calendar: london) == 6)
     #expect(due(state, date(2026, 11, 22, 15)) == nil)
-    #expect(due(state, date(2026, 11, 23, 15)) == Flows.timing.id)
+    #expect(due(state, date(2026, 11, 23, 15)) == nil)
+    #expect(due(state, date(2026, 11, 24, 8, 10)) == Flows.timing.id)
   }
 
   @Test func onlyWithHealthChosen() {
