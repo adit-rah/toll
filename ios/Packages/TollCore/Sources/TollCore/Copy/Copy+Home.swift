@@ -66,8 +66,8 @@ extension Copy {
     public static let trialEnded = "Your free nights ended."
     public static let trialEndedToday = "Your free nights ended this morning."
     /// "Every night after" read as a charge each night.
-    public static func onceEveryNight(_ price: String) -> String {
-      "\(price) once, for good"
+    public static func onceEveryNight(_ price: String?) -> String {
+      "\(capitalized(priceOnce(price))), for good"
     }
     public static let noBlockSpoken = "no block"
     public static let missedSpoken = "not blocked"
@@ -87,7 +87,6 @@ extension Copy {
     /// While a pause is open, on the hero: locks now, as the pause sheet's button does.
     public static let lockAgain = Door.lockAgain
     public static let turnBackOn = "Turn \(name) back on"
-    public static func once(_ price: String) -> String { "\(price) once" }
 
     public static let locationBanner = Setup.whileUsingFact
     /// D37: running without location is a fact, not a fault (#45).

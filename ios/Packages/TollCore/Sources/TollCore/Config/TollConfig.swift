@@ -69,8 +69,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
 
   public struct Trial: Codable, Sendable, Equatable {
     public init() {}
-    /// Two weeks of the Sleep block's nights (D78).
-    public var nights = 14
+    /// A week of the Sleep block's nights (P-2; back from D78's 14, founders, 2026-11-30).
+    public var nights = 7
   }
 
   public struct HeadsUp: Codable, Sendable, Equatable {
@@ -237,6 +237,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// still leaves the heads-up and Tonight's hour before the lock as they were (D68, `band`).
     public var chooseBeforeMinutes = 90
     /// Offered once this many of the night's hours have ended since setup: the first week (D65).
+    /// Not on the morning the last of them ends, the free nights' last (`Flows.timing`).
     public var offerAfterNights = 7
 
     /// The most a week's start moves either way, for the words that promise it.

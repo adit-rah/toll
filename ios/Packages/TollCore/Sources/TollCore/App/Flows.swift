@@ -89,12 +89,14 @@ public enum Flows {
   }
 
   /// Never during a night (its gap included) or a pause, nor in the hour before the lock (the
-  /// band's, `band.nightMinutes`), nor before setup is done; and not twice on one day.
+  /// band's, `band.nightMinutes`), nor before setup is done; and not twice on one day. Nor after the
+  /// free nights without the purchase: the purchase is the one thing Tonight offers then, as the
+  /// band shows it (D33).
   public static func calm(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults,
     besides id: String? = nil
   ) -> Bool {
-    guard state.setupFinishedAt != nil, !state.isBlocking, state.door == nil,
+    guard state.setupFinishedAt != nil, state.trial.entitled, !state.isBlocking, state.door == nil,
       state.doorAskedAt == nil, let lock = state.lockSleep
     else { return false }
     if lock.schedule.occurrence(containing: now, calendar: calendar) != nil { return false }

@@ -154,14 +154,16 @@ struct PurchaseSheet: View {
     }
   }
 
+  /// StoreKit's price, or words in its place on the same line until it answers, so nothing moves
+  /// when it does.
   private var price: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text(model.price)
+      Text(model.price ?? Copy.Purchase.onePurchase)
         .tollType(
           TollType(size: 34, lineHeight: 40, weight: .semibold, style: .largeTitle, tabular: true)
         )
         .foregroundStyle(TollColor.label)
-      Text(Copy.Purchase.once).tollType(.body, TollColor.label2)
+      if model.price != nil { Text(Copy.Purchase.once).tollType(.body, TollColor.label2) }
     }
     .accessibilityElement(children: .combine)
   }

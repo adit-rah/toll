@@ -1,8 +1,8 @@
 # The free nights, their end and the purchase
 
-**What it's for:** 14 nights free, then $9.99 once. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked. When the free nights end, Dusk is Off until bought; buying, restoring or an Ask to Buy approval turns it back on.
+**What it's for:** 7 nights free, then one purchase at the App Store's price. The app states only the price StoreKit gives (`displayPrice`), so a price set in App Store Connect needs no update; until StoreKit answers, the lines say "one purchase" and the sheet "One purchase", with no number. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked. When the free nights end, Dusk is Off until bought; buying, restoring or an Ask to Buy approval turns it back on.
 
-**Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (14 nights, both Keychain copies, earliest wins), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height).
+**Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height).
 
 **Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `FreeNights`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`; `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
 
@@ -13,25 +13,30 @@ flowchart TD
   done(["Onboarding's Done"]) --> begin[("Keychain: the free nights' start, this phone and iCloud;<br/>the earliest on record wins, else now")]
   begin --> stateStart[("state.json: trial.start")]
   launch(["Every launch and foreground"]) --> settle[("Keychain: both copies set to the earliest;<br/>state.json: trial.start the earlier of the two")]
-  stateStart --> during["Tonight: Night 5 of 14 free, segments, in the bar<br/>render: home-first-week"]
+  stateStart --> during["Tonight: Night 5 of 7 free, segments, in the bar<br/>render: home-first-week"]
   during -->|"the pill"| sheet["The purchase sheet<br/>render: home-pill-purchase"]
-  during -.->|"the 14th night is next"| lastNight["Tonight: Last free night tonight, amber<br/>render: home-last-night"]
+  during -.->|"the 7th night is next"| lastNight["Tonight: Last free night tonight, amber<br/>render: home-last-night"]
   lastNight -->|"the pill"| sheet
   lastNight -.->|"its end: the first wake after it (monitor, app or block screen)"| notEntitled[("reconcile: entitled false; every shield off; nothing scheduled to block")]
-  notEntitled --> offState["Tonight: Dusk is off this morning; Turn Dusk back on · $9.99 once, for good<br/>render: home-paused"]
+  notEntitled --> offState["Tonight: Dusk is off this morning; Turn Dusk back on · $9.99 once, for good<br/>(One purchase, for good until StoreKit answers); no other card, no last night's row<br/>render: home-paused"]
   offState -->|"Turn Dusk back on"| sheet
-  notEntitled --> sleepFrozen["Your sleep: Your free nights, two rows of seven dots<br/>render: sleep-after-trial"]
-  settingsRow["Settings: Free nights · Night 5 of 14, $9.99 once<br/>render: settings"]
+  notEntitled --> sleepFrozen["Your sleep: Your free nights, one row of seven dots<br/>render: sleep-after-trial"]
+  settingsRow["Settings: Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers)<br/>render: settings"]
   settingsRow -->|"$9.99 once"| sheet
 ```
 
-No pill shows while any block is on, while away, or with no night (D33, D75). Off also stops the heads-up ([heads-up.md](heads-up.md)) and the Tonight cards ([tonight.md](tonight.md)).
+No pill shows while any block is on, while away, or with no night (D33, D75). Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
+
+**The morning the free nights end** is also the first week's: one thing at a time (`TrialEndOrderTests`).
+1. Unbought: Off and "Turn Dusk back on" only. No card, no last night's row, no one-time flow; Your sleep keeps the 7 nights' sky and dots.
+2. Bought that morning: last night's row comes back, with the 7-night landmark if every free night ran. Monday's card shows only if the gap changed this week (it's about tonight).
+3. Personal timing's card ([once-personal-timing.md](once-personal-timing.md)) waits for the next day. Bought on a later day, it can follow the purchase that day.
 
 ## Buying and restoring
 
 ```mermaid
 flowchart TD
-  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once, Keep it, Restore purchase<br/>render: purchase"]
+  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it, Restore purchase<br/>render: purchase, purchase-no-price"]
   sheet -->|"Keep it"| payment{{"App Store payment sheet"}}
   payment -.->|"cancelled"| sheet
   payment -.->|"bought"| bought[("state.json: trial.purchased; reconcile: entitled")]

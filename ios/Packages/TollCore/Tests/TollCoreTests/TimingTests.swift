@@ -13,6 +13,7 @@ struct TimingTests {
     var state = setUp()
     state.setupFinishedAt = date(2026, 11, 16, 15)
     state.trial.start = date(2026, 11, 16, 15)
+    state.trial.purchased = true
     state.gap = before
     state.health = true
     state.timing.on = true

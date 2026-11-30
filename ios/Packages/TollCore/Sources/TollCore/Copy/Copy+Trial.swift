@@ -10,6 +10,8 @@ extension Copy {
       "No servers. We never see your data",
     ]
     public static let once = "once"
+    /// In the price's place until StoreKit has said it.
+    public static let onePurchase = "One purchase"
     public static let keep = "Keep it"
     public static let restore = "Restore purchase"
     public static let notNow = "Not now"

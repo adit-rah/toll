@@ -26,8 +26,9 @@ public final class AppModel {
   /// answer shows once, until "OK" or the app goes to the background.
   var headsUpTurnedOn = false
   public let config = TollConfig.defaults
-  /// The App Store's localized price once it answers (D34).
-  public private(set) var price = Copy.fallbackPrice
+  /// The App Store's localized price once it answers (D34); nil until then, and screens say "one
+  /// purchase" rather than a number of their own.
+  public private(set) var price: String?
   /// The last command the coordinator refused, for the screen that sent it.
   public private(set) var lastError: CommandError?
   @ObservationIgnored let locationAccess = LocationAccess()
@@ -71,6 +72,7 @@ public final class AppModel {
           log = fixture.log.reversed()
         }
         state.trial.purchased = state.trial.purchased || demo == .welcomeBought
+        price = DemoScenario.storePrice
         return
       }
     #endif
@@ -82,7 +84,7 @@ public final class AppModel {
     Task {
       await Purchase.watch { [weak self] purchased in await self?.setPurchased(purchased) }
     }
-    Task { if let price = await Purchase.displayPrice() { self.price = price } }
+    readPrice()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
     countApps()
   }
@@ -98,6 +100,8 @@ public final class AppModel {
     // iCloud Keychain may have brought an earlier start from another phone since (D78).
     send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])
     recordNights()
+    // Offline at launch, the price is asked for again until the App Store answers.
+    if price == nil { readPrice() }
     dueFlow = Flows.due(state, now: Date(), calendar: .current, config: config)?.id
     Task {
       setPurchased(await Purchase.isPurchased())
@@ -109,6 +113,10 @@ public final class AppModel {
         send(presence.isInside ? .arrived : .left, [.presence(place, presence)])
       }
     }
+  }
+
+  private func readPrice() {
+    Task { if let price = await Purchase.displayPrice() { self.price = price } }
   }
 
   /// One record per ended Sleep night into the night log, so the nights outlive the transition

@@ -304,6 +304,14 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 286 | The same phone, in a week whose start settled on the insight: open Tonight in the evening before the lock | The line under the time reads "30 min earlier (later) this week, from what Dusk found", one line at the default size; the time sits where the learning line had it | | |
 | 287 | Force-quit and reopen Dusk in that week | The found wording shows from the first frame, with no swap from "to learn what helps" | | |
 | 288 | Turn personal timing off in Settings › Sleep and save | The learning footnote goes; an insight already shown stays on Your sleep; Tonight's reason is gone from the next night | | |
+| 289 | Fresh install, online: Welcome | "7 nights free", one row of seven segments, "Then <App Store price> once…", "Buy it now · <price>" (D121) | | |
+| 290 | Fresh install in Airplane Mode: Welcome; then Airplane Mode off and bring Dusk to the foreground | First "Then one purchase…" and "Buy it now", no number anywhere; then the price appears in place and nothing moves | | |
+| 291 | Change the purchase's price in App Store Connect (sandbox), then relaunch | Welcome, the sheet, Settings and the Off card show the new price with no app update | | |
+| 292 | Each evening of the free nights, Tonight's pill | "Night 1 of 7 free" … "Last free night tonight" on night 7; Settings' segments match | | |
+| 293 | Morning after night 7, unbought, Health chosen | Off, "Your free nights ended this morning.", "Turn Dusk back on · <price> once, for good"; no other card, no last night's row, no personal-timing card all day | | |
+| 294 | Same morning, buy from the Off card | "Every night is yours"; after Done, last night's row with "7 nights. The Big Dipper is in your sky." (if all ran) and no timing card; the next morning the timing card shows | | |
+| 295 | TestFlight phone whose trial began 8+ nights ago: install the update without opening Dusk, then open it | Note whether a heads-up still fires that evening and whether the night locks (it should not). After opening: Off; the purchase sheet's facts and Your sleep's dots cover the first 7 nights | | |
+| 296 | TestFlight phone on night 3 under the old build: update | "Night 3 of 7 free"; the free nights end after night 7 | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

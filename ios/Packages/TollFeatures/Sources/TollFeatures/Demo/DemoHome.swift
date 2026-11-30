@@ -35,7 +35,7 @@
         openPurchase: {}
       ) {
         HomeView(
-          home: home, price: Copy.fallbackPrice,
+          home: home, price: app.price,
           openSettings: {}, openDoor: {},
           openPurchase: { buying = true }, fixLocation: {}, snippet: scenario.snippet,
           lastNightStartsOpen: [

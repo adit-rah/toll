@@ -170,16 +170,16 @@ extension Trial.Offer {
   }
 }
 
-/// "14 nights free · Then $9.99 once. No subscription. No account.", or what this phone or Apple
-/// ID already used or bought (#46, D78).
+/// "7 nights free · Then $9.99 once. No subscription. No account.", or what this phone or Apple
+/// ID already used or bought (#46, D78). The price is StoreKit's, nil until it answers.
 private struct OfferCard: View {
   let offer: Trial.Offer
-  let price: String
+  let price: String?
   let nights: Int
 
   private var title: String {
     switch offer {
-    case .fresh, .running: Copy.Setup.offerTitle
+    case .fresh, .running: Copy.Setup.offerTitle(nights: nights)
     case .used: Copy.Setup.offerUsedTitle
     case .purchased: Copy.Setup.offerPurchasedTitle
     }
@@ -205,9 +205,9 @@ private struct OfferCard: View {
         Text(detail)
           .tollType(TollType(size: 14, lineHeight: 20, weight: .regular, style: .subheadline))
           .foregroundStyle(TollColor.label2)
-        // The deal as a shape before the first tap: two weeks of free nights, none used (#77).
+        // The deal as a shape before the first tap: a week of free nights, none used (#77).
         if case .fresh = offer {
-          FreeNights(used: 0, total: nights, spoken: Copy.Setup.offerTitle).padding(.top, 6)
+          FreeNights(used: 0, total: nights, spoken: title).padding(.top, 6)
         }
       }
       .fixedSize(horizontal: false, vertical: true)

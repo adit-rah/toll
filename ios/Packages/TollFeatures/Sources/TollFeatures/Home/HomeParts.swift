@@ -4,9 +4,9 @@ import TollData
 import TollUI
 
 /// "Turn Dusk back on · $9.99 once, for good": the one card after the trial (D33), with Off's glyph,
-/// and the one thing to tap there (the audit).
+/// and the one thing to tap there (the audit). The price is StoreKit's, nil until it answers.
 struct OffCard: View {
-  let price: String
+  let price: String?
   let open: () -> Void
 
   var body: some View {

@@ -85,11 +85,11 @@ struct HomeSnapshotTests {
     s.trial.start = date(2026, 11, 13, 15)
     #expect(
       snapshot(s, date(2026, 11, 17, 15)).pill
-        == .init(text: "Night 5 of 14 free", kind: .trial, night: 5, nights: 14))
+        == .init(text: "Night 5 of 7 free", kind: .trial, night: 5, nights: 7))
     run(&s, date(2026, 11, 17, 23))
     #expect(snapshot(s, date(2026, 11, 17, 23)).pill == nil)
     var last = setUp()
-    last.trial.start = date(2026, 11, 4, 15)
+    last.trial.start = date(2026, 11, 11, 15)
     #expect(snapshot(last, date(2026, 11, 17, 15)).pill?.kind == .lastNight)
   }
 

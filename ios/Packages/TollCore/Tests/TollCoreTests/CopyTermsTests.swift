@@ -29,6 +29,14 @@ struct CopyTermsTests {
     #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
   }
 
+  /// D34: every price on screen is StoreKit's, so one set in App Store Connect needs no update.
+  @Test func copyStatesNoPrice() throws {
+    let prices = try Self.copyLiterals().filter { _, literal in
+      literal.range(of: #"[$€£¥]\s?\d|\d[.,]\d\d\b"#, options: .regularExpression) != nil
+    }
+    #expect(prices.isEmpty, "\(prices.map { "\($0.0): \"\($0.1)\"" })")
+  }
+
   @Test func scannerSkipsInterpolationsAndComments() {
     let source = """
       // "door" in a comment

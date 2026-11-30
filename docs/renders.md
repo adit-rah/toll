@@ -61,7 +61,7 @@ Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen
 | `welcome-running` · `welcome-used` · `welcome-bought` | Welcome's other offers (#141): a trial started on this phone 3 days ago, one that ended (30 days ago), and bought |
 | `home-pause-waiting` · `door-open-used` | Tonight with the pause's wait running and its sheet swiped away (Pause brings it back); the pause open past its 2 minutes, "This pause is used" over Lock again (#129, #141) |
 | `home-held-home` · `home-blocked-anywhere` | The night locked with "Use anywhere" chosen during it, held until it ends (B-3, #129); and locked with home not set (#141) |
-| `sleep-after-trial` | Your sleep after the free nights ended, not bought: the free nights' dots, two rows of seven (#129) |
+| `sleep-after-trial` | Your sleep the morning the free nights ended, not bought: the free nights' dots, one row of seven, and the 7-night sky (#129) |
 | `settings-screen-time-off` · `settings-log` | Settings with Screen Time off for Dusk, and the activity log (#141) |
 | `sleep-health-improving` · `sleep-health-flat` · `sleep-health-noisy` · `sleep-dusk` · `sleep-few` | Your sleep's measures (#88) at 8:10 am, after four weeks of a watch's nights falling asleep earlier, staying about the same, and too noisy to say; the same improving weeks from Dusk's own nights alone (Health not chosen: the stand-ins and "Add your sleep from Apple Health"); and three nights with Health (values, no comparisons). Scroll to them: `sleep-health-improving: gesture scroll-down` |
 | `home-morning-asleep` · `home-morning-asleep-open` · `home-morning-ask-open` | Last night's row and open card led by Health's sleep ("Asleep 11:20 pm – 6:55 am · 7 h 35 m"); and the morning after the first night for someone who skipped Health, open on "See how you slept" (#86) |
@@ -73,6 +73,8 @@ home: tap --label "Settings" --wait-timeout 5
 insights: gesture scroll-down; gesture scroll-down
 ```
 Steps are AXe commands without `axe` and `--udid` (`tap --label`, `tap --id`, `gesture scroll-up|down`, `type 'text'`, `swipe …`). Where `gesture scroll-down` doesn't move a page (seen on the iPhone SE in Settings › Sleep), repeat `swipe --start-x 200 --start-y 440 --end-x 200 --end-y 90 --duration 0.15`; each swipe takes about 20 s on the runner, so split long lines across dispatches. Find labels in a scenario's `ui.json`. For a state no tap reaches, add a scenario.
+
+The price is StoreKit's (D34) and the simulator has no App Store, so demos show $9.99 as StoreKit would. Any scenario with `-no-price` after its name (`welcome-no-price`, `purchase-no-price`, `home-paused-no-price`, `settings-no-price`) opens as the app is before StoreKit answers, with words in the price's place.
 
 Demo scenarios run on a pinned clock (`DemoClock`): 11:40 pm for states inside Sleep's 10:30 pm – 7:00 am, 7:55 pm for the evening before it, 8:10 am for the mornings, whatever the runner's time; the fixture is in place before the first frame, and demos never reconcile against the real store. Door countdowns use the real clock.
 

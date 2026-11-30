@@ -45,8 +45,8 @@ struct PillView: View {
   }
 }
 
-/// The free nights as segments, a week to a row (D59, D78): two rows of seven read as two weeks
-/// without words, and fit the pill and Welcome's card where fourteen in a line would not.
+/// The free nights as segments, a week to a row (D59, D78): one row of seven reads as a week
+/// without words, and more nights would wrap a week to a row.
 struct FreeNights: View {
   let used: Int
   let total: Int
