@@ -8,7 +8,7 @@ iPhone app: buy back your sleep. When the user is home inside their sleep window
   - `TollData` — app-only services: Keychain, location, StoreKit. Never imported by extensions.
   - `TollUI` — tokens and components. `TollFeatures` — one folder per screen.
   - `SleepModel` — the sleep model's phone half: pure Swift, reads the exported artifact (decisions D52).
-- `site/` — the website (home, privacy, support): plain HTML and CSS on Cloudflare Pages, nothing third party; the privacy page is `docs/privacy.md` word for word (`docs/site.md`).
+- The website lives in its own private repo; `docs/privacy.md` here is its privacy page's source (`docs/site.md`).
 - `datascience/` — the sleep model in Python: reference, simulator, replay, export. Never imported by the app (`datascience/README.md`).
 
 ## Commands
