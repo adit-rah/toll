@@ -23,7 +23,7 @@ If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-code
 - Agreements: the Paid Apps agreement, with tax and banking, must be active before the in-app purchase can be bought, even in TestFlight's sandbox.
 - Privacy label: Data Not Collected (MVP spec §9). Reading Health on the device doesn't change it (`docs/app-store.md`).
 - A privacy policy URL is required, and with HealthKit the policy must say what Health data is read and that it stays on the device (`docs/privacy.md`).
-- Before review: set `TOLL_PRIVACY_URL` (where `docs/privacy.md` is published) and `TOLL_SUPPORT_EMAIL` in `ios/Config/Base.xcconfig`; Settings hides those rows while they are empty.
+- `TOLL_PRIVACY_URL` (https://dusk.alders.dev/privacy/, where `docs/privacy.md` is published) and `TOLL_SUPPORT_EMAIL` (dusk@alders.dev) are set in `ios/Config/Base.xcconfig`; Settings hides those rows when they are empty. App Store Connect's Support URL is https://dusk.alders.dev/support/ and its Privacy Policy URL https://dusk.alders.dev/privacy/.
 - Listing, subtitle and review notes: `docs/app-store.md`, checked against the app after D97 and D98. Paste its quoted notes into App Review Information; no demo account is needed. Each entitlement and Info.plist key has a sentence there, so a new capability needs one before it ships.
 - Age rating: answer the questionnaire with no objectionable content, no user-generated content, no web access and no gambling; Dusk has no account and no chat (4+).
 - Export compliance: `ITSAppUsesNonExemptEncryption` is false in `ios/Config/App-Info.plist`, so builds skip the question.

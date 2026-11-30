@@ -312,6 +312,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 294 | Same morning, buy from the Off card | "Every night is yours"; after Done, last night's row with "7 nights. The Big Dipper is in your sky." (if all ran) and no timing card; the next morning the timing card shows | | |
 | 295 | TestFlight phone whose trial began 8+ nights ago: install the update without opening Dusk, then open it | Note whether a heads-up still fires that evening and whether the night locks (it should not). After opening: Off; the purchase sheet's facts and Your sleep's dots cover the first 7 nights | | |
 | 296 | TestFlight phone on night 3 under the old build: update | "Night 3 of 7 free"; the free nights end after night 7 | | |
+| 297 | Settings: tap Privacy, then Contact | Privacy opens https://dusk.alders.dev/privacy/ (the policy, its date matching `docs/privacy.md`); Contact opens Mail to dusk@alders.dev | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |
