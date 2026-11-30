@@ -47,7 +47,7 @@ When the user is at home inside their sleep window, everything on the phone is b
 
 **Trial and purchase**
 - P-1. The first screen and the store listing state the terms: 7 nights free, then one purchase, no subscription. The price on screen is the App Store's (`displayPrice`), never one written in the app; until StoreKit answers, the words say "one purchase" (amended by D78 and D34, and back to 7 nights on 2026-11-30; the words are in `Copy`).
-- P-2. The trial covers the first 7 nights *(config)* after setup, whether or not the user was home (D78's 14, back to 7 on 2026-11-30).
+- P-2. The trial covers the first 7 nights *(config)* after setup, whether or not the user was home (D78's 14, back to 7 in D121).
 - P-3. After the trial, without a purchase, the block does not turn on. The status screen shows the week's summary and the purchase.
 - P-4. One non-consumable purchase. Restore is available in Settings and on the purchase screen. Trial start is stored where a reinstall does not reset it.
 - P-5. No price, feature or reminder varies by user. No prompts to buy before the trial ends, other than a quiet "night 5 of 7" line on the status screen.
@@ -82,7 +82,7 @@ Consequences for this product:
 Plain words, facts only, no encouragement. Titles sit at one position on every screen. Light and dark. Visual foundations and motion rules carry over from `toll-design.md` §2.
 
 **Setup (shown once)**
-1. **Welcome.** `[Name]`. "7 nights free. Then $9.99 once. No subscription." ("Then one purchase." until StoreKit gives the price.) Button: "Start my 7 free nights" (D78, D34, D97; 7 nights from 2026-11-30).
+1. **Welcome.** `[Name]`. "7 nights free. Then $9.99 once. No subscription." ("Then one purchase." until StoreKit gives the price.) Button: "Start my 7 free nights" (D78, D34, D97; 7 nights from D121).
 2. **Wake time.** "When do you get up?" A time picker. Beneath: "Your nights: 10:30 pm to 7:00 am" (wake time minus 8 h 30 min *(config)*), editable. Button: "Continue".
 3. **Home.** "Where do you sleep?" A map centred on the current location with the region drawn. Button: "This is home". Precedes the location prompt with one line: "`[Name]` only checks whether you are home. It never records where you go."
 4. **Permissions.** "`[Name]` needs two things": Screen Time, Location. One button, "Allow", runs the system prompts. If denied: the row says so, one line explains, the button becomes "Try again". There is no skip.

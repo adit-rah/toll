@@ -804,3 +804,16 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **What.** `site/` leaves this repo for a private one, which Cloudflare Pages deploys. Cloudflare's GitHub app is given that repo only, so nothing in the deploy reaches this public repo, and a change here can't publish the site.
 - **No link to the code.** The site no longer links this repo ("Read the app's code", "Source code"). This repo stays public, so anyone can still check that nothing leaves the phone; the site just doesn't point at it.
 - **What stays here.** `docs/privacy.md` is still the privacy page's source, and `docs/app-store.md` and the app's copy are still the site's words (`docs/site.md`).
+
+**D121. Seven free nights again, and no price written in the app** (2026-11-30, founder, in chat; amends D78 and D82, returns to P-1's and D7's seven nights; changes D34's fallback and D112's timing).
+- **Seven nights.** `trial.nights` is 7. Welcome ("7 nights free", "Start my 7 free nights"), the pill ("Night 5 of 7 free"), Settings, the purchase sheet and Your sleep all read it from the config. D82's segments are one row of seven. D78's start in the Keychain and iCloud Keychain is unchanged.
+- **The price is StoreKit's only, so it can change in App Store Connect with no app update.** The app holds no price. Until StoreKit answers, each line reads without a number: "Then one purchase.", "Buy it now", "One purchase, for good", "…until the purchase.", Settings' "Keep it", and the sheet's "One purchase" on the price's own line, so nothing moves when the price arrives. The app asks again at each foreground while the price is unknown. `CopyTermsTests` fails on a currency amount in `Copy`. The store listing's words name no price; the website's do and are changed by hand with it.
+- **The morning the free nights end comes first.** It is also the first week's last morning, where D112's offer and D79's 7-night landmark land:
+  1. Unbought: Off and "Turn Dusk back on" only. `Flows.calm` needs entitlement, as the band already did.
+  2. Bought that morning: last night's row returns, with the landmark if all 7 nights ran. Monday's card only in a week the gap changed.
+  3. Personal timing from the next day (the 7th night since setup ended before today). Bought later, it can follow the purchase that day.
+  - Tested in `TrialEndOrderTests` and `TimingOfferTests`.
+- **Phones mid-trial.** No migration: a trial started more than 7 nights ago ends at the first reconcile after the update. Heads-ups planned under 14 nights can fire until Dusk is opened (row 295).
+- **Demos** show $9.99 as StoreKit's stand-in; `<scenario>-no-price` shows the app before StoreKit answers.
+- **Proposed, not built:** on the morning the free nights end, the purchase sheet could lead with the person's own 7-night sky (the Big Dipper when every night ran), with the facts already there, no loss framing and no share.
+- **Assumed, for the founders:** personal timing waits a day even for someone who bought during the trial; "One purchase" sits at the price's size on the sheet.
