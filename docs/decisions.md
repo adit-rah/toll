@@ -799,3 +799,8 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **Privacy.** The privacy page is `docs/privacy.md` word for word, and changes with it. `docs/privacy.md` was brought up to D118: the night log, screen time after bed, personal timing and its insight, and sharing the sky.
 - **Deploy.** Cloudflare Pages builds nothing: output `site`, branch `main` (`docs/site.md`). Once the domain works, `TOLL_PRIVACY_URL` and `TOLL_SUPPORT_EMAIL` are set, and App Store Connect's URLs point at /privacy/ and /support/.
 - **Assumed, for the founders:** the site links the public repo ("Read the app's code"); the hero's button goes to "How it works" until there is an App Store link.
+
+**D120. The website moves to its own private repo** (2026-11-30, founder: keep the site's deploy out of the public repo's hot path; amends D119).
+- **What.** `site/` leaves this repo for a private one, which Cloudflare Pages deploys. Cloudflare's GitHub app is given that repo only, so nothing in the deploy reaches this public repo, and a change here can't publish the site.
+- **No link to the code.** The site no longer links this repo ("Read the app's code", "Source code"). This repo stays public, so anyone can still check that nothing leaves the phone; the site just doesn't point at it.
+- **What stays here.** `docs/privacy.md` is still the privacy page's source, and `docs/app-store.md` and the app's copy are still the site's words (`docs/site.md`).
