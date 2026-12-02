@@ -4,7 +4,7 @@
 
 **Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height).
 
-**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `FreeNights`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`; `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
+**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `FreeNights`; `TollCore/App/StoreAnswer.swift` (which failure is which), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`; `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
 
 ## The free nights and their end
 
@@ -37,19 +37,27 @@ No pill shows while any block is on, while away, or with no night (D33, D75). Of
 ```mermaid
 flowchart TD
   sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it, Restore purchase<br/>render: purchase, purchase-no-price"]
-  sheet -->|"Keep it"| payment{{"App Store payment sheet"}}
+  sheet -->|"Keep it"| lookup{{"App Store: the product (its price first, if the sheet has none)"}}
+  lookup -.->|"given"| payment{{"App Store payment sheet"}}
+  lookup -.->|"nothing, or an error: offline, or not set up in App Store Connect"| unanswered["The App Store didn't answer: Try again, Not now<br/>render: purchase-unanswered"]
   payment -.->|"cancelled"| sheet
   payment -.->|"bought"| bought[("state.json: trial.purchased; reconcile: entitled")]
   payment -.->|"Ask to Buy: waiting for a parent"| pending["Waiting for approval<br/>render: purchase-pending"]
-  payment -.->|"failed"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
-  failed -->|"Try again"| payment
+  payment -.->|"no network"| unanswered
+  payment -.->|"refused, or unverified"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
+  failed -->|"Try again"| lookup
   failed -->|"Not now"| closed(["Sheet closes"])
+  unanswered -->|"Try again"| lookup
+  unanswered -->|"Not now"| closed
+  unanswered -.-> storeLog[("store.jsonl: StoreKit's words, the latest 20<br/>Settings' activity log, testing only")]
+  failed -.-> storeLog
   pending -->|"OK"| closed
   bought --> doneSheet["Every night is yours: Dusk keeps locking your apps every night; all segments filled; Done<br/>render: purchase-done"]
   doneSheet -->|"Done"| closed
   sheet -->|"Restore purchase"| sync{{"App Store sync (may ask for the Apple Account)"}}
   sync -.->|"found"| bought
   sync -.->|"none"| restoreNone["No purchase found: OK<br/>render: purchase-restore-none"]
+  sync -.->|"an error (also logged)"| storeLog
   restoreNone -->|"OK"| sheet
 
   updates(["Later, with Dusk running: StoreKit transaction updates<br/>(Ask to Buy approved, a refund, a purchase on another phone)"]) -.-> recheck{"A current, verified, unrevoked purchase?"}
@@ -64,7 +72,7 @@ flowchart TD
   sync2 -.->|"found"| bought
 
   classDef system stroke-dasharray: 5 3
-  class payment,sync,sync2 system
+  class lookup,payment,sync,sync2 system
 ```
 
 Welcome's "Already bought it? Restore" is the same restore; see [onboarding.md](onboarding.md).
@@ -72,6 +80,7 @@ Welcome's "Already bought it? Restore" is the same restore; see [onboarding.md](
 Every outcome's button sits on the offer's "Keep it" line (#135): the terms left the bar for the scrolling content, and an outcome with one button keeps the restore link's room under it, empty (`LinkRoom`). There is no spinner in "Keep it" while the App Store answers: a spinner loops, which design §2.5 never allows; the button dims until Apple's sheet appears (#129).
 
 ## Doubts
+- **A restore that couldn't reach the App Store** still says "No purchase found", from what the phone already has; the activity log keeps StoreKit's words. Telling it apart on screen, as buying now does, is left for a later change.
 - **An approved Ask to Buy reaches Dusk only while it runs** (`Transaction.updates`) or at the next foreground. Until then the monitor still treats the night as Off, so a night can stay unlocked after approval if Dusk isn't opened. Intended (#141): the extensions never import StoreKit (spec §9, CLAUDE.md), and the pending sheet already asks the person to come back; proposed for the decisions log.
 - **A refund while Dusk stays closed** keeps blocking until the next foreground: the extensions read `trial.purchased` from the state file, and only the app asks StoreKit.
 - **The free nights after the trial on Your sleep** ("Your free nights"): `sleep-after-trial`.

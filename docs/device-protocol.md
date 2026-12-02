@@ -313,6 +313,10 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 295 | TestFlight phone whose trial began 8+ nights ago: install the update without opening Dusk, then open it | Note whether a heads-up still fires that evening and whether the night locks (it should not). After opening: Off; the purchase sheet's facts and Your sleep's dots cover the first 7 nights | | |
 | 296 | TestFlight phone on night 3 under the old build: update | "Night 3 of 7 free"; the free nights end after night 7 | | |
 | 297 | Settings: tap Privacy, then Contact | Privacy opens https://dusk.alders.dev/privacy/ (the policy, its date matching `docs/privacy.md`); Contact opens Mail to dusk@alders.dev | | |
+| 298 | Airplane Mode: open the purchase sheet ("One purchase"), tap Keep it | Keep it dims briefly, then "The App Store didn't answer" with the grey wifi-slash tile, Try again and Not now; no Apple payment sheet, nothing charged. Settings › Activity log's top line: "… · App Store lookup · …" with StoreKit's error or "no product returned" (D122) | | |
+| 299 | TestFlight before the purchase is set up in App Store Connect: tap Keep it, then open Settings' activity log | "The App Store didn't answer", not "The purchase didn't go through"; the newest log line reads "… · App Store lookup · no product returned" or StoreKit's error | | |
+| 300 | Purchase sheet opened offline ("One purchase"); Airplane Mode off; tap Keep it | The price replaces "One purchase" in place, and Apple's payment sheet follows | | |
+| 301 | Restore purchase in Airplane Mode, then open the activity log | "No purchase found" as before (#201); the log shows "… · App Store restore · …" with StoreKit's error | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

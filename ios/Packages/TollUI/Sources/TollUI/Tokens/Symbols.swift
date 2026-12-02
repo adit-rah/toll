@@ -99,6 +99,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let done = TollSymbol("checkmark")
   public static let purchased = TollSymbol("checkmark.seal")
   public static let failed = TollSymbol("xmark")
+  /// The App Store didn't answer: no purchase to buy, offline or not set up yet.
+  public static let unanswered = TollSymbol("wifi.slash")
   public static let askToBuy = TollSymbol("person.badge.clock")
   public static let notFound = TollSymbol("magnifyingglass")
   /// Anything that leaves for iOS Settings.

@@ -817,3 +817,13 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **Demos** show $9.99 as StoreKit's stand-in; `<scenario>-no-price` shows the app before StoreKit answers.
 - **Proposed, not built:** on the morning the free nights end, the purchase sheet could lead with the person's own 7-night sky (the Big Dipper when every night ran), with the facts already there, no loss framing and no share.
 - **Assumed, for the founders:** personal timing waits a day even for someone who bought during the trial; "One purchase" sits at the price's size on the sheet.
+
+**D122. The purchase sheet says when the App Store didn't answer** (2026-12-02; details of P-4, D34 and D87). `Purchase.buy()` used to return one `.failed` for three cases, so a purchase that never loaded (offline, or not yet set up in App Store Connect, as in TestFlight) got advice about payment details.
+- **Two pages.**
+  - "The App Store didn't answer / Nothing was charged. Check you're online, then try again in a minute." shows when the product lookup comes back empty or throws, or the purchase throws `StoreKitError.networkError`.
+  - "The purchase didn't go through", with the payment-details advice, shows only when the App Store refused the purchase or the transaction couldn't be verified.
+  - The rule is `StoreProblem.unanswered` in TollCore; the adapter only reports (`StoreAnswerTests`).
+- **How it looks.** The failed page's layout and height (D87). The tile is `wifi.slash` in label2, since nothing went wrong on the person's side, so it reads apart from `xmark` without words.
+- **No price yet.** "Keep it" asks for the price again first. If it comes, it shows and buying goes on; if not, the unanswered page shows without reaching for payment.
+- **Testing aid, removed before launch with the activity log.** Each buy or restore that didn't finish adds a line with StoreKit's words, or "no product returned", kept in `store.jsonl` in the App Group (the latest 20). It never leaves the phone.
+- **Left:** a restore with no answer still says "No purchase found" (#201); an unverified transaction's "Nothing was charged" may not be true (#202).

@@ -1,0 +1,69 @@
+import Foundation
+import Testing
+
+@testable import TollCore
+
+/// P-4: the purchase sheet says what happened. A purchase the App Store never gave isn't a payment
+/// problem; the activity log keeps StoreKit's words for testers.
+struct StoreAnswerTests {
+  func freshURL() -> URL {
+    FileManager.default.temporaryDirectory.appending(path: "store-\(UUID().uuidString).jsonl")
+  }
+
+  func note(_ minute: Int, _ stage: StoreProblem.Stage = .lookup, _ detail: String? = nil)
+    -> StoreNote
+  {
+    StoreNote(
+      at: date(2026, 12, 2, 21, minute), problem: StoreProblem(stage: stage, detail: detail))
+  }
+
+  func transition(_ minute: Int) -> Transition {
+    Transition(
+      at: date(2026, 12, 2, 21, minute), cause: .foreground, blockOn: false, changed: false,
+      home: true, inWindow: false, entitled: true)
+  }
+
+  @Test func onlyARefusedOrUnverifiedPurchaseIsAboutPayment() {
+    let unanswered = StoreProblem.Stage.allCases.filter { StoreProblem(stage: $0).unanswered }
+    #expect(unanswered == [.lookup, .network])
+    #expect(!Copy.Purchase.unansweredBody.contains("payment"))
+    #expect(Copy.Purchase.failedBody.contains("payment"))
+  }
+
+  @Test func theLogInterleavesNewestFirst() {
+    let lines = ActivityLine.merged(
+      [transition(30), transition(20), transition(10)], [note(25), note(10), note(5)])
+    #expect(lines.map(\.at) == [30, 25, 20, 10, 10, 5].map { date(2026, 12, 2, 21, $0) })
+    #expect(lines[3] == .store(note(10)), "a note before a transition at the same instant")
+    #expect(ActivityLine.merged([], []).isEmpty)
+  }
+
+  @Test func aLineQuotesStoreKitOrSaysNothingCameBack() {
+    let london = calendar("Europe/London")
+    let empty = Copy.Settings.line(note(14), in: london)
+    #expect(empty.hasSuffix("App Store lookup · no product returned"))
+    let refused = Copy.Settings.line(
+      .store(note(15, .purchase, "The operation couldn't be completed.")), in: london)
+    #expect(refused.hasSuffix("App Store purchase · The operation couldn't be completed."))
+  }
+
+  @Test func theStoreLogKeepsTheLatestNewestFirst() {
+    let log = StoreLog(url: freshURL())
+    #expect(log.read().isEmpty)
+    log.append(note(1))
+    log.append(note(2, .restore, "offline"))
+    #expect(log.read() == [note(2, .restore, "offline"), note(1)])
+    for minute in 3..<(StoreLog.maxLines + 10) { log.append(note(minute % 60)) }
+    let kept = log.read()
+    #expect(kept.count == StoreLog.maxLines)
+    #expect(kept.first == note((StoreLog.maxLines + 9) % 60))
+  }
+
+  @Test func aLaterBuildsStageReadsAsAPurchaseProblem() throws {
+    let url = freshURL()
+    let line = #"{"at":"2026-12-02T21:00:00Z","stage":"refund","detail":"x"}"# + "\n"
+    try Data((line + "not json\n").utf8).write(to: url)
+    let notes = StoreLog(url: url).read()
+    #expect(notes.map(\.problem) == [StoreProblem(stage: .purchase, detail: "x")])
+  }
+}

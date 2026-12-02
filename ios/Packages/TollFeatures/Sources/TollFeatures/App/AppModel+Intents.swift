@@ -134,16 +134,42 @@ extension AppModel {
     send(.entitlement, [.purchased(purchased)])
   }
 
-  func buy() async -> Purchase.Outcome {
+  /// Opened before the App Store gave a price (D34), the price is asked for again first: it shows
+  /// before Apple's sheet does, and a second empty answer is said as one rather than as a payment
+  /// problem.
+  func buy() async -> PurchaseOutcome {
+    if price == nil {
+      switch await Purchase.price() {
+      case .success(let found): price = found
+      case .failure(let problem):
+        note(problem)
+        return .problem(problem)
+      }
+    }
     let outcome = await Purchase.buy()
-    if outcome == .purchased { setPurchased(true) }
+    switch outcome {
+    case .purchased: setPurchased(true)
+    case .problem(let problem): note(problem)
+    case .cancelled, .pending: break
+    }
     return outcome
   }
 
   func restore() async -> Bool {
-    let found = await Purchase.restore()
+    let (found, problem) = await Purchase.restore()
+    if let problem { note(problem) }
     setPurchased(found)
     return found
+  }
+
+  /// Testing only: StoreKit's words into the activity log, on this phone alone.
+  private func note(_ problem: StoreProblem) {
+    #if DEBUG
+      if DemoScenario.current != nil { return }
+    #endif
+    let log = StoreLog()
+    log.append(StoreNote(at: Date(), problem: problem))
+    storeNotes = log.read()
   }
 
   /// "Night 5 of 7 free." during the trial; nil once purchased or over (D33).
