@@ -13,7 +13,8 @@ struct StoreAnswerTests {
   func note(_ minute: Int, _ stage: StoreProblem.Stage = .lookup, _ detail: String? = nil)
     -> StoreNote
   {
-    StoreNote(at: date(2026, 12, 2, 21, minute), problem: StoreProblem(stage: stage, detail: detail))
+    StoreNote(
+      at: date(2026, 12, 2, 21, minute), problem: StoreProblem(stage: stage, detail: detail))
   }
 
   func transition(_ minute: Int) -> Transition {

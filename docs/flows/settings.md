@@ -48,7 +48,7 @@ flowchart TD
   settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks;<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
   settings -->|"Privacy (when a link is set)"| privacy{{"Safari: the privacy page"}}
   settings -->|"Contact (when an address is set)"| mail{{"Mail"}}
-  settings -->|"Activity log · testing only"| log["Activity log: version, Share night records, every transition<br/>render: settings-log"]
+  settings -->|"Activity log · testing only"| log["Activity log: version, Share night records, every transition,<br/>and each purchase or restore that didn't finish, in StoreKit's words<br/>render: settings-log"]
   log -->|"Share night records"| shareSheet{{"iOS share sheet: nights.jsonl"}}
 
   classDef system stroke-dasharray: 5 3

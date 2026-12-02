@@ -28,7 +28,9 @@ public final class AppModel {
   public let config = TollConfig.defaults
   /// The App Store's localized price once it answers (D34); nil until then, and screens say "one
   /// purchase" rather than a number of their own.
-  public private(set) var price: String?
+  public internal(set) var price: String?
+  /// Testing only: each time buying or restoring didn't finish, newest first (`StoreLog`).
+  public internal(set) var storeNotes: [StoreNote] = []
   /// The last command the coordinator refused, for the screen that sent it.
   public private(set) var lastError: CommandError?
   @ObservationIgnored let locationAccess = LocationAccess()
@@ -73,6 +75,7 @@ public final class AppModel {
         }
         state.trial.purchased = state.trial.purchased || demo == .welcomeBought
         price = DemoScenario.storePrice
+        storeNotes = demo.storeNotes(now: DemoClock.now(for: demo))
         return
       }
     #endif
@@ -85,6 +88,7 @@ public final class AppModel {
       await Purchase.watch { [weak self] purchased in await self?.setPurchased(purchased) }
     }
     readPrice()
+    storeNotes = StoreLog().read()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
     countApps()
   }
@@ -116,7 +120,7 @@ public final class AppModel {
   }
 
   private func readPrice() {
-    Task { if let price = await Purchase.displayPrice() { self.price = price } }
+    Task { if case .success(let price) = await Purchase.price() { self.price = price } }
   }
 
   /// One record per ended Sleep night into the night log, so the nights outlive the transition
