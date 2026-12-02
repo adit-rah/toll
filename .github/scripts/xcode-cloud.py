@@ -197,12 +197,16 @@ def store(app: str) -> int:
         if not points:
             say("- No price: StoreKit won't return it.")
         try:
-            avail = call(f"/v2/inAppPurchases/{iap['id']}/inAppPurchaseAvailability?include=availableTerritories&limit[availableTerritories]=200")
-            terr = [t["id"] for t in avail.get("included", []) if t["type"] == "territories"]
-            new = avail.get("data", {}).get("attributes", {}).get("availableInNewTerritories")
-            say(f"- Sold in {len(terr)} territories (new territories: {new}){': ' + ', '.join(sorted(terr)[:12]) + ('…' if len(terr) > 12 else '') if terr else ''}")
+            avail = call(f"/v2/inAppPurchases/{iap['id']}/inAppPurchaseAvailability")
+            data = avail.get("data") or {}
+            terr, _ = every(f"/v1/inAppPurchaseAvailabilities/{data['id']}/availableTerritories?limit=200") if data else ([], [])
+            new = data.get("attributes", {}).get("availableInNewTerritories")
+            ids = sorted(t["id"] for t in terr)
+            say(f"- Sold in {len(ids)} territories (new territories: {new}){': ' + ', '.join(ids[:12]) + ('…' if len(ids) > 12 else '') if ids else ''}")
+            if not ids:
+                say("- Sold nowhere: StoreKit returns nothing until Availability has countries.")
         except SystemExit as error:
-            say(f"- Availability: not set ({str(error)[:160]})")
+            say(f"- Availability: none set ({str(error)[:200]})")
         try:
             shot = call(f"/v2/inAppPurchases/{iap['id']}/appStoreReviewScreenshot")
             say(f"- Review screenshot: {'yes' if shot.get('data') else 'none'}")
