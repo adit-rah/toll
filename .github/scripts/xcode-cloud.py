@@ -4,6 +4,7 @@ outside ios/ so changing it never makes a release.
 
   xcode-cloud.py watch [TAG]    wait for TAG's Xcode Cloud run, report its errors, then TestFlight's
   xcode-cloud.py rebuild TAG    start a new Xcode Cloud run for TAG, then watch it
+  xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
 
 The key comes from ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY (the .p8's text). Standard library and
 the openssl command only, so the whole of what touches the key can be read here. Writes a Markdown
@@ -172,8 +173,49 @@ def testflight(app: str, number: int) -> bool:
     return False
 
 
+def store(app: str) -> int:
+    """Why a purchase might not load in TestFlight: StoreKit returns nothing for a product that is
+    missing metadata, has no price, or isn't sold in the tester's territory."""
+    iaps, _ = every(f"/v1/apps/{app}/inAppPurchasesV2?limit=200")
+    if not iaps:
+        say("No in-app purchases on this app in App Store Connect.")
+        return 1
+    for iap in iaps:
+        a = iap["attributes"]
+        say(f"\n### `{a.get('productId')}` ({a.get('inAppPurchaseType')}): {a.get('state')}")
+        say(f"- Reference name: {a.get('name')}")
+        locs, _ = every(f"/v2/inAppPurchases/{iap['id']}/inAppPurchaseLocalizations?limit=200")
+        for loc in locs:
+            l = loc["attributes"]
+            say(f"- Localization {l.get('locale')}: “{l.get('name')}” / “{l.get('description')}” ({l.get('state')})")
+        if not locs:
+            say("- No localization (display name and description): StoreKit won't return it.")
+        prices = call(f"/v2/inAppPurchases/{iap['id']}/iapPriceSchedule?include=manualPrices,baseTerritory")
+        points = [x for x in prices.get("included", []) if x["type"] == "inAppPurchasePrices"]
+        base = next((x["id"] for x in prices.get("included", []) if x["type"] == "territories"), None)
+        say(f"- Price schedule: {len(points)} manual price(s), base territory {base}")
+        if not points:
+            say("- No price: StoreKit won't return it.")
+        try:
+            avail = call(f"/v2/inAppPurchases/{iap['id']}/inAppPurchaseAvailability?include=availableTerritories&limit[availableTerritories]=200")
+            terr = [t["id"] for t in avail.get("included", []) if t["type"] == "territories"]
+            new = avail.get("data", {}).get("attributes", {}).get("availableInNewTerritories")
+            say(f"- Sold in {len(terr)} territories (new territories: {new}){': ' + ', '.join(sorted(terr)[:12]) + ('…' if len(terr) > 12 else '') if terr else ''}")
+        except SystemExit as error:
+            say(f"- Availability: not set ({str(error)[:160]})")
+        try:
+            shot = call(f"/v2/inAppPurchases/{iap['id']}/appStoreReviewScreenshot")
+            say(f"- Review screenshot: {'yes' if shot.get('data') else 'none'}")
+        except SystemExit:
+            say("- Review screenshot: none")
+    return 0
+
+
 def main() -> int:
     verb = sys.argv[1] if len(sys.argv) > 1 else "watch"
+    if verb == "store":
+        apps = call(f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"]
+        return store(apps[0]["id"]) if apps else 1
     tag = sys.argv[2] if len(sys.argv) > 2 else subprocess.run(
         ["git", "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD"],
         capture_output=True, text=True, check=True).stdout.strip()
