@@ -172,7 +172,8 @@ capture() {
     done
   fi
   xcrun simctl io "$UDID" screenshot "$dir/screen.png" >/dev/null 2>&1
-  sips --resampleWidth 600 "$dir/screen.png" >/dev/null
+  # Half size keeps the renders branch small; FULL_SIZE=1 keeps the simulator's pixels for App Store Connect.
+  [ "${FULL_SIZE:-0}" = 1 ] || sips --resampleWidth 600 "$dir/screen.png" >/dev/null
   axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>&1 || true
   sed -n "${first},\$p" "$APPLOG" >"$dir/log.txt"
   find "$HOME/Library/Logs/DiagnosticReports" -name 'Toll*' -newer "$marker" -exec cp {} "$dir/" \; 2>/dev/null || true

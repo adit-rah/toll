@@ -19,6 +19,10 @@ on:
         description: "A simulator device type, e.g. iPhone SE (3rd generation). Blank: the newest iPhone N."
         required: false
         default: ""
+      full_size:
+        description: "Keep full-resolution screenshots (for App Store Connect)"
+        type: boolean
+        default: false
   push:
     branches-ignore: ["main", "renders/**"]
     paths: ["ios/**", ".github/workflows/render.yml"]
@@ -50,7 +54,10 @@ jobs:
       - name: Start booting a simulator
         env:
           RENDER_DEVICE: ${{ inputs.device }}
-        run: echo "UDID=$(ios/scripts/render-device.sh)" >> "$GITHUB_ENV"
+          FULL_SIZE: ${{ inputs.full_size && '1' || '0' }}
+        run: |
+          echo "UDID=$(ios/scripts/render-device.sh)" >> "$GITHUB_ENV"
+          echo "FULL_SIZE=$FULL_SIZE" >> "$GITHUB_ENV"
       # Homebrew takes minutes to tap and install; the installed copy is cached and only reinstalled
       # when it will not run.
       - name: Restore AXe
