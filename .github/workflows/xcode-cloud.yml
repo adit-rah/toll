@@ -18,6 +18,10 @@ on:
         description: "Start a new Xcode Cloud build of the tag first"
         type: boolean
         default: false
+      store:
+        description: "Instead: check the in-app purchase in App Store Connect"
+        type: boolean
+        default: false
 
 concurrency:
   group: xcode-cloud-${{ inputs.tag || 'newest' }}
@@ -46,7 +50,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           TAG: ${{ inputs.tag }}
-          VERB: ${{ inputs.rebuild && 'rebuild' || 'watch' }}
+          VERB: ${{ inputs.store && 'store' || inputs.rebuild && 'rebuild' || 'watch' }}
         run: python3 .github/scripts/xcode-cloud.py "$VERB" $TAG
       - name: Log bundles
         if: always()
