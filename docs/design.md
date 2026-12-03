@@ -104,6 +104,17 @@ Your sky (D79) is the same night in both appearances; only the land under it fol
 - **The newest star** is `newest` with a stronger halo until the next night starts.
 - **One renderer** (`SkyScene`) draws Your sleep, the landmark tile and the shared 1080 × 1920 poster (the evening light over dark land, the moon, named figures, "30 nights locked", the date small and a small wordmark).
 
+Dawn (D123) is a sunrise on a screen that is the room's only light, the same in both appearances. Its colours are `DawnColor` (`TollUI/Tokens/DawnColors.swift`):
+
+| Token | Value | Use |
+|---|---|---|
+| `night` | `#000000` | The dark part: true black, so an OLED screen's pixels are off (not the page's near-black) |
+| `ember` · `amber` · `daylight` | `#6E160A` · `#E88A2C` · `#FFEBCC` | The rise's stops by warmth 0, 0.5 and 1 (`DawnColor.light(_:)` mixes between them): deep red, amber, warm white |
+| `dim` | `#A0705C` | Words after a tap, on black: 5:1, read without lighting the room. During the rise they sit on a patch of `night` at 85% |
+| `ink` | `#3A2414` | The morning's time and Done on `daylight`: 12:1 |
+
+- **The glow** rises from the bottom edge, solid to half its height and fading to nothing at its edge, while the whole screen takes the colour as the square of the rise's share, so the end is `daylight` edge to edge. Reduce Motion draws the colour evenly over the whole screen instead.
+
 All text ≥ 4.5:1 in both; Increase Contrast takes text and the accent further. The sky keeps its own values, so its names stay 4.5:1 on every light (D89). Appearance: Dark (default) · Light · Match iPhone, in Settings.
 
 ### 2.4 Shape and depth
@@ -159,6 +170,8 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | Personal timing (#171): its offer, its switch in Settings › Sleep, and Tonight's line when this week's start isn't the person's own | `arrow.left.and.right` |
 | A "Never mind" tap ("You chose sleep") · a personal best | `iphone.slash` · `arrow.up.to.line` |
 | The heads-up before the night (the one notification, D68) | `bell` |
+| Dawn (D123): its offer, Start dawn, Settings › Dawn, last night's line · its reminder at bed · See it | `sunrise` · `bell.badge` · `play` |
+| Dawn's start sheet: charging · unplugged with enough · too low to start · the phone kept awake · other apps' notifications kept off | `battery.100percent.bolt` · `battery.75percent` · `battery.25percent` · `iphone` · `bell.slash` |
 | Before bed's helpers (D80): the capsule and its card (the gap's own glyph) · tomorrow's list on paper · the breathing tone · the word game, eyes closed · the tone playing · stopping it | `moon.haze` · `pencil` · `wind` · `eye.half.closed` · `speaker.wave.2` · `speaker.slash` |
 | Another block | its kind: `book`, `briefcase`, `bolt`, `ellipsis` |
 | **State:** blocked now (also the hours apps were locked, D75) · starts later · away · off (the free nights ended, or a block switched off; never a pause glyph, D70) · nothing can block · working with less (While Using) · waiting for Always | `lock` · `clock` · `figure.walk` · `power` · `exclamationmark.triangle` (warn) · `location.slash` · `hourglass.bottomhalf.filled` |

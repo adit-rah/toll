@@ -855,3 +855,14 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - Hidden on LCD phones.
   - The reminder comes at bed (the lock plus the gap).
   - Settings › Dawn has a 15-second preview ("See it").
+- **Decided while building it (#204):**
+  - **The night's end is wake,** the sleep's end, not the lock's end after the buffer after waking (#144): full light by the time the person meant to be up. Start dawn shows from the lock until wake; the tapped screen says both ("Dawn at 6:30 am", "Apps locked until 7:15 am").
+  - **The curve:** brightness and the whole screen's wash climb as the square of the rise's share (`dawn.curve`), so the first minutes are a low red glow; the glow's edge and the colour move evenly. 10 minutes in, the brightness is 11%; 20 minutes in, 44%.
+  - **Stopped by the battery or the heat,** the screen stays black at the lowest brightness and goes back to Auto-Lock, so the phone sleeps as it would anyway; a tap says why. The person's brightness comes back on Hold to leave, Done and the morning's end, while Dusk is in front; after the home gesture, iOS restores it when the phone locks.
+  - **A run left open** (Dusk ended without going to the background first) is recorded closed the next time Dusk comes to the front.
+  - **The state file** is schema 6, with `dawn` (`on`, `reminder`, `run`). `minReader` is 6 while Dawn or its reminder is on: an older build would drop them, and Start dawn with them.
+  - **The reminder** is `dawn-<epoch>` beside the heads-ups' `headsUp-<epoch>`, for the same 7 nights ahead (`headsUp.nightsAhead`). Handing iOS a plan replaces everything pending, so both go together, from the app and from the monitor's turn on Monday.
+  - **A battery level iOS can't report** (the simulator) doesn't stop Start; an unknown thermal state counts as serious.
+  - **Words:** the chart's "the phone stays unlocked" became "The phone won't lock by itself while Dawn is on screen": "unlock" is a word Copy keeps off screens (D65).
+  - **The rise's colours** are their own tokens (`DawnColor`, design §2.3), the same in both appearances: true black, then `#6E160A`, `#E88A2C`, `#FFEBCC`. During the rise, a tap's words sit on a patch of black so they stay readable whatever the light behind.
+  - **Settings' Dawn row** sits under Heads-up in "Is everything working?", with the night's other settings.

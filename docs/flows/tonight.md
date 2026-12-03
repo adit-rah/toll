@@ -4,7 +4,7 @@
 
 **Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings).
 
-**Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the pill, the eyebrow), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeHero`, `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
+**Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the pill, the eyebrow), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeHero`, `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
 
 ## What the state shows
 
@@ -44,6 +44,7 @@ flowchart TD
 
 Around the state, independent of it:
 - **The free-night pill** in the bar ("Night 5 of 7 free", "Last free night tonight") shows while the free nights run, nothing is blocking, and the state isn't away or Set your night (`render: home-first-week`, `home-last-night`). It opens the purchase sheet (`render: home-pill-purchase`, [purchase.md](purchase.md)).
+- **Start dawn** (D123) is a quiet capsule under the state, last, from the lock until the night ends at wake, while Dawn is on and its screen isn't up, home or away (`render: home-blocked-dawn`, `home-before-bed-dawn`; [dawn.md](dawn.md)). The morning after a Dawn that something else stopped, last night's card says so (`render: home-morning-dawn-stopped`).
 - **Another block on** (Study, Work, Gym, Other) is one quiet line under the state, "Study on until 5:00 pm", with Pause when the state doesn't already offer it (`render: home-day`).
 - **The strip** is the day from wake to wake, every block on it (`render: home-evening`, `home-day`). While the state is "Apps lock at" and last night ended within the day (it ran, was away, or had Screen Time off), last night sits at the strip's start as a faint amber stub with its moon; a tap opens last night's card in the popover (`render: home-strip-last-night`).
 
@@ -94,7 +95,7 @@ What floats between the state and the strip (`TonightBand`). Every item has a ki
 | 1. Problem | Screen Time off, a build that can't save, a night without its apps, location short of Always | Any time, until fixed | Takes the card. Last night's row may sit under it |
 | 2. Night | Before bed's card; Monday's gap card | Before bed's: in the gap only. Monday's: from Monday noon until Tuesday noon, while nothing is locked, the hour before the lock included | Loses only to a problem. On Tuesday morning, last night's row sits under Monday's card |
 | 3. Flow | A one-time flow's card (D92) | At a calm time: nothing locked, free nights left or bought, not in the hour before the lock, not during the night | Loses to a problem or a night card, and waits a day. Last night's row may sit under it |
-| 4. Setup | Home, then the heads-up, then the gap offer (one at a time); after the heads-up's Turn on, its answer once (#160) | At a calm time, and only after a night has ended since setup. The answer: until OK or the app goes to the background, held in memory | Loses to all of the above and waits for a calm time; the answer goes before a flow or the next offer. Last night's row may sit under it |
+| 4. Setup | Home, then the heads-up, then the gap offer, then Dawn on an OLED iPhone (one at a time, D123); after the heads-up's or Dawn's Turn on, its answer once (#160) | At a calm time, and only after a night has ended since setup. The answer: until OK or the app goes to the background, held in memory | Loses to all of the above and waits for a calm time; the answer goes before a flow or the next offer. Last night's row may sit under it |
 | 5. Review | Last night's folded row | From the night's end until noon, until OK, never in the hour before the lock | Always the row, never the card: it sits under whichever card shows |
 
 From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night ends, the band belongs to the night. Before the gap, it shows at most one card about the night (Monday's). In the gap, it shows Before bed's card, or nothing. Setup offers and flows wait for tomorrow. A problem still shows: it stays until fixed.
@@ -114,12 +115,15 @@ flowchart TD
   calm -->|"yes"| answer{"The heads-up's Turn on just answered by iOS?"}
   answer -->|"allowed"| answerOn["Heads-up on, the bell's tile amber with a tick, its time, OK<br/>render: home-heads-up-on"]
   answer -->|"refused"| answerOff["Notifications are off for Dusk, Open Settings, OK<br/>render: home-heads-up-denied"]
-  answer -->|"no"| flow{"A one-time flow due today?"}
+  answer -->|"no"| dawnAnswer{"Dawn's Turn on just tapped?"}
+  dawnAnswer -->|"yes"| dawnOn["Dawn is on, the sunrise's tile amber with a tick, Tap Start dawn at night, OK<br/>render: home-dawn-on"]
+  dawnAnswer -->|"no"| flow{"A one-time flow due today?"}
   answerOn --> review
   answerOff --> review
+  dawnOn --> review
   flow -->|"yes"| flowCard["The flow's card, the registry's first due: Fit Dusk to your sleep (once-fit-sleep.md),<br/>then Learn what helps your sleep (once-personal-timing.md)<br/>render: home-morning-flow, home-fit-card, home-timing-card"]
-  flow -->|"no"| setup{"A night ended since setup, and an offer due:<br/>home, then the heads-up, then the gap offer?"}
-  setup -->|"yes"| setupCard["Only when I'm home? · A heads-up before your night? · Lock apps 15 min before bed?<br/>render: home-card, home-heads-up, home-gap-offer"]
+  flow -->|"no"| setup{"A night ended since setup, and an offer due:<br/>home, then the heads-up, then the gap offer, then Dawn (an OLED iPhone, Dawn off)?"}
+  setup -->|"yes"| setupCard["Only when I'm home? · A heads-up before your night? · Lock apps 15 min before bed? · Wake to light?<br/>render: home-card, home-heads-up, home-gap-offer, home-dawn-offer"]
   setup -->|"no"| noCard
 
   problemCard --> review
@@ -162,6 +166,7 @@ flowchart LR
   tonight -->|"Pause (state or the other block's line)"| pause["The pause sheet<br/>render: door-choosing"]
   tonight -->|"Lock again, while paused"| relock[("state.json: the pause ends")]
   tonight -->|"Before bed capsule"| helpers["Before bed's sheet<br/>render: before-bed"]
+  tonight -->|"Start dawn, in the night's hours with Dawn on (dawn.md)"| dawnSheet["Dawn's start sheet<br/>render: dawn-start"]
   tonight -->|"Set your night"| nightEditor["Your nights editor<br/>render: block-night"]
   tonight -->|"last night, at the strip's start"| lastNightPopover["Last night's card in a popover<br/>render: home-strip-last-night"]
   tonight -->|"a segment of the strip"| snippet["A popover: name, state, hours, apps, place, Edit<br/>render: home-strip-night, home-strip-day"]
