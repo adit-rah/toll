@@ -44,7 +44,7 @@ public struct DawnLight: Equatable, Sendable {
     let share = min(1, max(0, share))
     let late = pow(share, config.curve)
     return DawnLight(
-      phase: .rising, progress: share, wash: late * share,
+      phase: .rising, progress: share, wash: late * late,
       warmth: pow(share, config.warmthCurve), brightness: late)
   }
 

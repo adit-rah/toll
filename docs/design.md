@@ -113,7 +113,7 @@ Dawn (D123) is a sunrise on a screen that is the room's only light, the same in 
 | `dim` | `#A0705C` | Words after a tap, on black: 5:1, read without lighting the room. During the rise they sit on a patch of `night` at 85% |
 | `ink` | `#3A2414` | The morning's time and Done on `daylight`: 12:1 |
 
-- **The glow** rises from the bottom edge, solid to half its height and fading to nothing at its edge, while the whole screen takes the colour late (the cube of the rise's share), so its top stays dark while the glow climbs and the end is `daylight` edge to edge. The colour stays deep red for the first minutes and is amber two thirds of the way in (`dawn.warmthCurve`). Reduce Motion draws the colour evenly over the whole screen instead.
+- **The glow** rises from the bottom edge, solid to half its height and fading to nothing at its edge, while the whole screen takes the colour late (the rise's share to the fourth power), so its top stays dark while the glow climbs and the end is `daylight` edge to edge. The colour stays deep red for the first minutes and is amber two thirds of the way in (`dawn.warmthCurve`). Reduce Motion draws the colour evenly over the whole screen instead.
 
 All text ≥ 4.5:1 in both; Increase Contrast takes text and the accent further. The sky keeps its own values, so its names stay 4.5:1 on every light (D89). Appearance: Dark (default) · Light · Match iPhone, in Settings.
 
