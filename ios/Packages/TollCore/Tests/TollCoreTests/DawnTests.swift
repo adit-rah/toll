@@ -100,15 +100,19 @@ struct DawnTests {
     let ten = DawnLight.at(date(2026, 11, 18, 6, 40), end: end)
     #expect(ten.phase == .rising)
     #expect(abs(ten.glow - 1.0 / 3) < 0.0001)
-    #expect(abs(ten.warmth - 1.0 / 3) < 0.0001)
+    // Still mostly deep red, at a ninth of full brightness, the screen's top barely touched.
+    #expect(ten.warmth < 0.25)
     #expect(abs(ten.brightness - 1.0 / 9) < 0.0001)
+    #expect(ten.wash < 0.05)
     let twenty = DawnLight.at(date(2026, 11, 18, 6, 50), end: end)
     #expect(twenty.glow > ten.glow)
     #expect(twenty.brightness > ten.brightness)
     #expect(twenty.wash > ten.wash)
+    // Amber by two thirds of the way.
+    #expect(twenty.warmth > 0.5 && twenty.warmth < 0.6)
     #expect(
-      DawnLight.at(end, end: end) == DawnLight(phase: .morning, progress: 1, wash: 1, brightness: 1)
-    )
+      DawnLight.at(end, end: end)
+        == DawnLight(phase: .morning, progress: 1, wash: 1, warmth: 1, brightness: 1))
     #expect(DawnLight.at(date(2026, 11, 18, 7, 29), end: end).phase == .morning)
     #expect(DawnLight.at(date(2026, 11, 18, 7, 30), end: end).phase == .over)
   }

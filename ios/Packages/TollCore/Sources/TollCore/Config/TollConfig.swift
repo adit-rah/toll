@@ -316,6 +316,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// Brightness and the whole screen's wash climb as the rise's share to this power, so the
     /// first minutes are a low red glow and the light comes on late, as the sky's does.
     public var curve = 2.0
+    /// The colour warms as the rise's share to this power, so it stays deep red for the first
+    /// minutes, is amber by two thirds of the way and warm white at the end.
+    public var warmthCurve = 1.5
     /// The dark part checks the clock, the battery and the heat this often; the rise is redrawn
     /// every `stepSeconds`, in steps too small to see (design §2.5).
     public var checkSeconds = 60

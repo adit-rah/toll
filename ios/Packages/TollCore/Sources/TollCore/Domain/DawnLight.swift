@@ -20,19 +20,21 @@ public struct DawnLight: Equatable, Sendable {
   /// How far the rise has gone: 0 at its start, 1 at the night's end.
   public var progress: Double
   /// How much of the whole screen has taken the colour, so the end is the colour edge to edge.
+  /// Later than the brightness, so the top of the screen stays dark while the glow climbs, as the
+  /// sky overhead does.
   public var wash: Double
+  /// Where the colour is: 0 deep red, 0.5 amber, 1 warm white.
+  public var warmth: Double
   /// Screen brightness: 0 the lowest, 1 full.
   public var brightness: Double
 
   /// The glow's soft top edge, as a share of the screen's height from the bottom.
   public var glow: Double { progress }
-  /// Where the colour is: 0 deep red, 0.5 amber, 1 warm white.
-  public var warmth: Double { progress }
 
-  public static let dark = DawnLight(phase: .dark, progress: 0, wash: 0, brightness: 0)
+  public static let dark = DawnLight(phase: .dark, progress: 0, wash: 0, warmth: 0, brightness: 0)
 
   static func full(_ phase: Phase) -> DawnLight {
-    DawnLight(phase: phase, progress: 1, wash: 1, brightness: 1)
+    DawnLight(phase: phase, progress: 1, wash: 1, warmth: 1, brightness: 1)
   }
 
   /// The rise at a share of its length, 0 to 1.
@@ -41,7 +43,9 @@ public struct DawnLight: Equatable, Sendable {
   {
     let share = min(1, max(0, share))
     let late = pow(share, config.curve)
-    return DawnLight(phase: .rising, progress: share, wash: late, brightness: late)
+    return DawnLight(
+      phase: .rising, progress: share, wash: late * share,
+      warmth: pow(share, config.warmthCurve), brightness: late)
   }
 
   /// The light at `now` for a night that ends at `end` (wake).
