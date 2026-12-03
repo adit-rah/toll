@@ -137,6 +137,10 @@ Motion explains where things came from and where they went. It never celebrates,
 | Your sleep: the range changes | Its numbers use `numericText` and its chart crossfades, 200 ms; the sky and the week above don't move. |
 | Your sleep's bar as the sky scrolls under it | None: it takes the page's colour at once. |
 | Blocks' folded group opens or folds (#110) | Its rows fade in after the first 100 ms as the card grows to them over 300 ms, and fade out at once as it shrinks; "New block" and the card's edge ride the same curve. The chevron turns half a turn on it. Nothing above moves; the limits stay pinned. With Reduce Motion, a 200 ms crossfade, the chevron included. |
+| Dawn: dark (D123) | None. Black at the lowest brightness; nothing is drawn. |
+| Dawn: a tap shows the time | Fades in 200 ms; after 10 seconds fades out over 450 ms. "Hold to leave" counts down with `numericText` while held; letting go puts the words back with a 200 ms crossfade. |
+| Dawn: the rise | Driven by the clock, never by an animation: over the 30 minutes before the night ends, a glow rises from the bottom edge and the screen warms from deep red through amber to warm white, while the brightness climbs to full. Redrawn every 2 seconds, in steps too small to see. Once a night; it never loops, pulses or reverses. Reduce Motion: the whole screen warms evenly, with no glow rising. |
+| Dawn: See it (Settings) | The same rise, compressed into 15 seconds, then the screen goes back with the system push. |
 | Settings | System list and pushes. |
 | Block screen (system) | None of ours; Apple animates the shield. |
 

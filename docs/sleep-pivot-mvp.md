@@ -12,7 +12,7 @@ When the user is at home inside their sleep window, everything on the phone is b
 
 **In:** setup; the nightly block; the door; trial and one-time purchase; a status screen; settings; a transition log (kept until the founders remove it).
 
-**Out:** accounts, backend, any networking beyond StoreKit; friends, school, invites, profiles; insights, charts, share cards; notifications other than the block-screen route on older iOS; multiple places or schedules; a way to end the whole night; widgets; Android. Delete the corresponding Toll code; do not flag it off.
+**Out:** accounts, backend, any networking beyond StoreKit; friends, school, invites, profiles; insights, charts, share cards; notifications other than the block-screen route on older iOS; multiple places or schedules; a way to end the whole night; widgets; Android. (Amended: one heads-up, D68, and Dawn's reminder, D123; Dawn is a screen inside the app, not a widget.) Delete the corresponding Toll code; do not flag it off.
 
 ## 3. Terms
 
@@ -25,6 +25,7 @@ When the user is at home inside their sleep window, everything on the phone is b
 | **Door** | The one way through: one chosen app, a few minutes, after a wait. |
 | **Unlock** | One use of the door. A small supply. |
 | **Night** | One sleep window, counted when it ends. |
+| **Dawn** | Dusk left open on the charger at night: the screen stays dark, then brightens over the minutes before the night ends (D123). |
 
 ## 4. Rules
 
@@ -132,6 +133,9 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `unlocks.max` | 3 |
 | `unlocks.refillNights` | 7 |
 | `trial.nights` | 7 |
+| `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
+| `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
+| `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
 ## 11. Tests
