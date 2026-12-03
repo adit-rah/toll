@@ -1,0 +1,95 @@
+#if os(iOS)
+  import Foundation
+  import TollCore
+  import UIKit
+
+  /// Dawn's one adapter (D123): the screen's brightness and Auto-Lock, the battery and the heat.
+  /// While Dusk is in front it may keep the screen awake and set its brightness; once it leaves,
+  /// iOS takes both back, and brightness can't be set from the background (Apple's QA1751). So
+  /// the person's brightness is saved before the first change and put back on leaving, and Dawn's
+  /// is set again each time Dusk is in front again, after a call or an alarm.
+  @MainActor
+  public final class DawnDevice {
+    public static let shared = DawnDevice()
+
+    #if DEBUG
+      /// Demo launches stand in for the battery and the phone: the simulator has neither.
+      public static var simulatedPower: DawnPower?
+      public static var simulatedModel: String?
+    #endif
+
+    /// The person's brightness before Dawn changed it; nil when Dawn hasn't.
+    private var saved: CGFloat?
+
+    private init() {}
+
+    /// Sets the screen's brightness, 0 the lowest, saving the person's first.
+    public func light(_ brightness: Double) {
+      #if DEBUG
+        if Self.simulatedPower != nil { return }
+      #endif
+      guard let screen else { return }
+      if saved == nil { saved = screen.brightness }
+      screen.brightness = CGFloat(min(1, max(0, brightness)))
+    }
+
+    /// Keeps the screen on while Dusk is in front, or gives it back to Auto-Lock.
+    public func keepAwake(_ on: Bool) {
+      UIApplication.shared.isIdleTimerDisabled = on
+    }
+
+    /// Puts the person's brightness back and gives the screen back to Auto-Lock. Only while Dusk is
+    /// in front: from the background iOS restores the brightness itself when the phone locks.
+    public func restore() {
+      keepAwake(false)
+      if let saved, let screen { screen.brightness = saved }
+      saved = nil
+    }
+
+    public func power() -> DawnPower {
+      #if DEBUG
+        if let simulated = Self.simulatedPower { return simulated }
+      #endif
+      let device = UIDevice.current
+      device.isBatteryMonitoringEnabled = true
+      let level = device.batteryLevel
+      return DawnPower(
+        level: level < 0 ? nil : Double(level),
+        charging: device.batteryState == .charging || device.batteryState == .full)
+    }
+
+    public func heat() -> DawnHeat {
+      switch ProcessInfo.processInfo.thermalState {
+      case .nominal: .nominal
+      case .fair: .fair
+      case .serious: .serious
+      case .critical: .critical
+      @unknown default: .serious
+      }
+    }
+
+    /// Whether this phone's black is dark: not one of `dawn.lcdModels`.
+    public func oled(_ config: TollConfig = .defaults) -> Bool {
+      !config.dawn.lcdModels.contains(Self.model)
+    }
+
+    /// The model identifier, as `utsname` gives it, or the simulated phone's.
+    static var model: String {
+      #if DEBUG
+        if let simulatedModel { return simulatedModel }
+      #endif
+      if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+        return simulated
+      }
+      var info = utsname()
+      uname(&info)
+      return withUnsafeBytes(of: &info.machine) { bytes in
+        String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+      }
+    }
+
+    private var screen: UIScreen? {
+      UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
+    }
+  }
+#endif

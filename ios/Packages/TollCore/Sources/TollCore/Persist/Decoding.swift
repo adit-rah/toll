@@ -10,7 +10,7 @@ extension DuskState {
     case schema, minReader, writtenBy, blocks, places, presence, location, pending, pendingPlaces
     case door, doorAskedAt, unlocks, trial, setupFinishedAt, runtime, screenTimeAllowed
     case dismissedCards, lastNightSeen, headsUp, gap, after, health, helpers, flows, recoveredAt
-    case timing
+    case timing, dawn
   }
 
   public init(from decoder: Decoder) throws {
@@ -42,6 +42,7 @@ extension DuskState {
     flows = c.lossyMap(.flows)
     recoveredAt = c.lossy(.recoveredAt)
     timing = c.lossy(.timing, or: Timing())
+    dawn = c.lossy(.dawn, or: Dawn())
   }
 }
 

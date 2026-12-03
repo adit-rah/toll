@@ -1,0 +1,130 @@
+import Foundation
+import Observation
+import TollCore
+import TollData
+
+/// One night's Dawn on screen (D123): it works out the light from the clock (`DawnLight`), sets the
+/// brightness and keeps the screen awake through `DawnDevice`, checks the battery and the heat
+/// (`DawnRules.check`), and says how it ended. Dark, it wakes once a minute and changes nothing on
+/// screen; during the rise it steps every `stepSeconds`.
+@MainActor
+@Observable
+final class DawnSession: Identifiable {
+  let night: DawnNight
+  let config: TollConfig.Dawn
+  /// What the screen shows; it changes only when the phase does, so the dark part draws once.
+  private(set) var phase: DawnLight.Phase
+  /// The battery or the heat stopped it: the screen stays black and goes back to Auto-Lock.
+  private(set) var stopped: DawnRun.Stop?
+  /// The clock to the minute, for the morning's time; set by the loop, not a timeline.
+  private(set) var minute: Date
+  /// A tap shows the time until then.
+  var shownUntil: Date?
+  /// Seriously hot: the brightness holds here.
+  @ObservationIgnored private var ceiling: Double?
+  @ObservationIgnored private var loop: Task<Void, Never>?
+  let clock: @MainActor () -> Date
+  private let device: DawnDevice?
+  private let end: @MainActor (DawnRun.Stop) -> Void
+  /// The screen goes; set by whoever shows it.
+  @ObservationIgnored var onFinish: @MainActor () -> Void = {}
+  @ObservationIgnored private var finished = false
+
+  /// `device` nil draws without touching the screen or the battery (demos, previews).
+  init(
+    night: DawnNight, config: TollConfig.Dawn, device: DawnDevice?,
+    clock: @escaping @MainActor () -> Date = { Date() },
+    end: @escaping @MainActor (DawnRun.Stop) -> Void
+  ) {
+    self.night = night
+    self.config = config
+    self.device = device
+    self.clock = clock
+    self.end = end
+    let now = clock()
+    phase = DawnLight.at(now, end: night.end, config: config).phase
+    minute = now
+  }
+
+  /// The light the screen and the brightness follow, from the clock.
+  func light(at now: Date) -> DawnLight {
+    DawnLight.at(now, end: night.end, config: config).held(under: ceiling)
+  }
+
+  func begin() {
+    device?.keepAwake(true)
+    step()
+    loop = Task { [weak self] in
+      while let self, !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(self.pause()))
+        self.step()
+      }
+    }
+  }
+
+  /// Back in front after a call, an alarm or Control Center: iOS may have moved the brightness.
+  func active() {
+    guard stopped == nil else {
+      device?.light(0)
+      return
+    }
+    step()
+  }
+
+  /// Dusk left the front: the run is over, and iOS takes the screen back.
+  func background() { finish(.closed, restore: false) }
+  func leave() { finish(.left, restore: true) }
+  func done() { finish(.ended, restore: true) }
+
+  func tap() {
+    shownUntil = clock().addingTimeInterval(TimeInterval(config.tapSeconds))
+  }
+
+  /// One look at the clock, the battery and the heat.
+  func step() {
+    let now = clock()
+    minute = now
+    if stopped != nil { return }
+    if let device {
+      switch DawnRules.check(device.power(), heat: device.heat()) {
+      case .stop(let stop):
+        stopped = stop
+        end(stop)
+        // Black at the lowest brightness, and Auto-Lock back: the phone sleeps as it would anyway.
+        device.light(0)
+        device.keepAwake(false)
+        loop?.cancel()
+        return
+      case .hold: ceiling = ceiling ?? light(at: now).brightness
+      case .go: ceiling = nil
+      }
+    }
+    let light = light(at: now)
+    if light.phase != phase { phase = light.phase }
+    if light.phase == .over {
+      done()
+      return
+    }
+    device?.light(light.brightness)
+  }
+
+  /// Dark, until the rise or the next check; rising, every step.
+  private func pause() -> Double {
+    let now = clock()
+    switch phase {
+    case .rising: return Double(config.stepSeconds)
+    case .dark:
+      return max(1, min(Double(config.checkSeconds), night.dawn.timeIntervalSince(now)))
+    case .morning, .over: return Double(config.checkSeconds)
+    }
+  }
+
+  private func finish(_ stop: DawnRun.Stop, restore: Bool) {
+    guard !finished else { return }
+    finished = true
+    loop?.cancel()
+    if stopped == nil { end(stop) }
+    if restore { device?.restore() } else { device?.keepAwake(false) }
+    onFinish()
+  }
+}

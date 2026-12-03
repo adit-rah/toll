@@ -58,6 +58,10 @@ struct LastNightDetails: View {
       if night.healthEmpty {
         Footnote(Copy.Morning.healthEmpty, symbol: .health).padding(.top, 10)
       }
+      // Why there was no dawn (D123): the night's facts first, then this, quietly.
+      if let stopped = night.dawnStopped {
+        Footnote(stopped, symbol: .dawn).padding(.top, 10)
+      }
       // A landmark comes straight after the night itself: on Tonight the open card can be shorter
       // than its details (#162), and the landmark is that morning's news.
       if let landmark = night.landmark {

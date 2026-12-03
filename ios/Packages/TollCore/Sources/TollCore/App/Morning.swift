@@ -67,6 +67,9 @@ public struct Morning: Equatable, Sendable {
   /// At 7, 30, 100 and 365 nights, a quiet line, the newly completed shape and a picture to share
   /// (D79).
   public var landmark: Sky.Landmark?
+  /// "Dawn stopped at 2:14 am: Dusk was closed" (D123), when something other than the person or
+  /// the morning stopped last night's Dawn.
+  public var dawnStopped: String?
 
   /// The night that ended within the last day. Nil before setup, after the trial (the off hero
   /// speaks then), and when last night was due and simply didn't run. HomeSnapshot asks only while

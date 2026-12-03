@@ -189,30 +189,42 @@ extension Font.Weight {
 /// the rest of the hero off screen.
 public struct HeroTime: View {
   let date: Date
+  var color = TollColor.label
+  var suffixColor = TollColor.label2
 
   public init(_ date: Date) {
     self.date = date
   }
 
+  /// In other colours: Dawn's screen sets the time in its own light (D123).
+  public init(_ date: Date, color: Color, suffixColor: Color) {
+    self.date = date
+    self.color = color
+    self.suffixColor = suffixColor
+  }
+
   public var body: some View {
-    HeroTimeBody(date: date).dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    HeroTimeBody(date: date, color: color, suffixColor: suffixColor)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
   }
 }
 
 private struct HeroTimeBody: View {
   let date: Date
+  let color: Color
+  let suffixColor: Color
 
   var body: some View {
     let parts = HeroTimeParts(date: date)
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       Text(parts.time)
-        .tollType(.hero, TollColor.label)
+        .tollType(.hero, color)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .contentTransition(.numericText())
         .animation(Motion.movement, value: parts.time)
       if let suffix = parts.suffix {
-        Text(suffix).tollType(.heroSuffix, TollColor.label2)
+        Text(suffix).tollType(.heroSuffix, suffixColor)
       }
     }
     .accessibilityElement(children: .ignore)

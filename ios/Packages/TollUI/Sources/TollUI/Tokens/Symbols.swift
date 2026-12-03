@@ -47,6 +47,18 @@ public struct TollSymbol: Hashable, Sendable {
   }
   /// The heads-up before the night, Dusk's one notification (D68).
   public static let headsUp = TollSymbol("bell")
+  /// Dawn (D123): its offer, Start dawn, Settings › Dawn and last night's line; its reminder.
+  public static let dawn = TollSymbol("sunrise")
+  public static let dawnReminder = TollSymbol("bell.badge")
+  /// The start sheet's facts: on a charger, unplugged with enough, unplugged too low; the phone
+  /// kept awake; other apps' notifications kept off by a Focus.
+  public static let charging = TollSymbol("battery.100percent.bolt")
+  public static let unplugged = TollSymbol("battery.75percent")
+  public static let lowBattery = TollSymbol("battery.25percent")
+  public static let awake = TollSymbol("iphone")
+  public static let focus = TollSymbol("bell.slash")
+  /// Settings › Dawn's 15-second preview.
+  public static let preview = TollSymbol("play")
   public static func block(_ kind: Block.Kind) -> TollSymbol {
     switch kind {
     case .sleep: sleep

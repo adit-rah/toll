@@ -24,7 +24,8 @@
         screenTime: scenario != .homeScreenTimeOff,
         notifications: scenario.notifications ?? .allowed, history: fixture.history,
         readOnly: scenario == .homeReadOnly, flow: scenario.flow,
-        headsUpTurnedOn: scenario.headsUpAnswered, model: scenario.sleepModel)
+        headsUpTurnedOn: scenario.headsUpAnswered, model: scenario.sleepModel,
+        dawn: DawnContext(oled: app.oled, turnedOn: scenario == .homeDawnOn))
       DuskTabs(
         tab: .constant(scenario.tab),
         tonightPath: .constant(scenario.tab == .tonight ? scenario.routes : []),
@@ -40,7 +41,7 @@
           openPurchase: { buying = true }, fixLocation: {}, snippet: scenario.snippet,
           lastNightStartsOpen: [
             .homeMorningOpen, .homeMorningLandmarkOpen, .homeMorningCardOpen,
-            .homeMorningAsleepOpen, .homeMorningAskOpen,
+            .homeMorningAsleepOpen, .homeMorningAskOpen, .homeMorningDawnStopped,
           ]
           .contains(scenario)
         )
@@ -60,6 +61,10 @@
         case .purchaseDone: PurchaseSheet(model: app, home: home, outcome: .purchased)
         case .settingsHowItWorks: HowItWorks(config: app.config)
         case .timingSheet: TimingOfferSheet(app: app) {}
+        case _ where scenario.dawnSheet:
+          if let night = home.startDawn {
+            DawnStartSheet(model: app, night: night, start: {}, cancel: {}, now: { now })
+          }
         case _ where scenario.setHomePath != nil:
           DemoSetHome(app: app, path: scenario.setHomePath ?? [])
         case _ where scenario.fitSheetPath != nil:

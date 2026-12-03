@@ -25,6 +25,8 @@ public enum Command: Sendable {
   case putAwayLastNight(Date)
   /// Settings' heads-up switch (D68).
   case headsUp(Bool)
+  /// Dawn (D123): on or off, its reminder, and the night's run starting or stopping.
+  case dawn(DawnChange)
   /// Settings › Before bed, or the card that offers the gap (D76); held while the night is on (B-3).
   case gap(Gap.Setting)
   /// Monday's card: keep last week's gap.

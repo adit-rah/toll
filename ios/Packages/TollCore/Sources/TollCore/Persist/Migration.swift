@@ -93,6 +93,7 @@ extension Migration {
 
   static let steps: [Step] = [
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
+    Step(from: 5, run: v5to6),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -139,6 +140,15 @@ extension Migration {
     if new["timing"] == nil { new["timing"] = ["on": false] }
     new["schema"] = 5
     new["minReader"] = DuskState.minReader
+    return new
+  }
+
+  /// 5 to 6 (D123): Dawn. Nobody had turned it on, so it's off, with no reminder and no run. The
+  /// reader stays where personal timing put it.
+  @Sendable static func v5to6(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    if new["dawn"] == nil { new["dawn"] = ["on": false, "reminder": false] }
+    new["schema"] = 6
     return new
   }
 }

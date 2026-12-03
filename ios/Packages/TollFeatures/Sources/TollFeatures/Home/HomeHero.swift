@@ -23,6 +23,8 @@ struct HomeHero: View {
   var setNight: (() -> Void)?
   /// In the gap before bed: the helpers' sheet (D80).
   var openHelpers: (() -> Void)?
+  /// In the night's hours with Dawn on: its start sheet (D123).
+  var openDawn: (() -> Void)?
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -90,6 +92,11 @@ struct HomeHero: View {
       if let openHelpers {
         capsule(Copy.Helpers.capsule, symbol: .beforeBed, action: openHelpers)
           .accessibilityHint(Copy.Helpers.capsuleHint)
+      }
+      // The same quiet shape again, last: Dawn is something to start, not the state (D123).
+      if let openDawn {
+        capsule(Copy.Dawn.start, symbol: .dawn, action: openDawn)
+          .accessibilityHint(Copy.Dawn.startHint)
       }
       if case .noBlocks = hero, let setNight {
         PrimaryButton(Copy.Home.setNight, action: setNight).padding(.top, 18)

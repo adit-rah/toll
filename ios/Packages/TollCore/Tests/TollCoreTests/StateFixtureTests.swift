@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4",
+    "v2-10-last-night", "v3", "v4", "v5",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v5"
+  static let newest = "v6"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -82,13 +82,19 @@ struct StateFixtureTests {
     }
     if name >= "v2-09" { #expect(state.helpers.breathMinutes == 5) }
     if name >= "v2-10" { #expect(state.lastNightSeen == date(2026, 11, 16, 0)) }
-    if name == Self.newest {
+    if name >= "v5" {
       // Personal timing (#155): chosen, the week's start in force, the generator kept.
       #expect(state.timing == Self.full().timing)
-      #expect(state.minReader == 5)
     } else {
       #expect(state.timing == Timing())
-      #expect(state.minReader == DuskState.minReader)
+    }
+    if name == Self.newest {
+      // Dawn (D123): on, its reminder on, and a night it stopped.
+      #expect(state.dawn == Self.full().dawn)
+      #expect(state.minReader == 6)
+    } else {
+      #expect(state.dawn == Dawn())
+      #expect(state.minReader == (name == "v5" ? 5 : DuskState.minReader))
     }
     let again = try DuskStore.encoder.encode(state)
     #expect(DuskStore.decode(again) == state)
@@ -132,7 +138,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v5.json` holds it.
+  /// A state with every field set, as `v6.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -183,6 +189,11 @@ struct StateFixtureTests {
       Timing.Entry(night: date(2026, 11, 23, 0), hold: nil),
     ]
     state.timing.generator = "18446744073709551557"
+    state.dawn = Dawn(
+      on: true, reminder: true,
+      run: DawnRun(
+        night: date(2026, 11, 16, 0), started: date(2026, 11, 16, 23), stop: .closed,
+        stoppedAt: date(2026, 11, 17, 2, 14)))
     state.writtenBy = "0.9.0 (42)"
     return state
   }
