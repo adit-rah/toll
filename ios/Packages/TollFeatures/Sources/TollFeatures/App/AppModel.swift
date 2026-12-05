@@ -25,6 +25,11 @@ public final class AppModel {
   /// Tonight's heads-up offer was just answered with "Turn on" (#160): in memory only, so its
   /// answer shows once, until "OK" or the app goes to the background.
   var headsUpTurnedOn = false
+  /// Dawn (D123), held by the app alone: its screen is up; its offer's "Turn on" was just tapped
+  /// (shown once, like the heads-up's); the reminder at bed was tapped, so the start sheet opens.
+  var dawnRunning = false
+  var dawnTurnedOn = false
+  var dawnAsked = false
   public let config = TollConfig.defaults
   /// The App Store's localized price once it answers (D34); nil until then, and screens say "one
   /// purchase" rather than a number of their own.
@@ -40,6 +45,7 @@ public final class AppModel {
   @ObservationIgnored private var watchingPlaces = false
   /// What was last handed to iOS, so only a change reschedules; nil reschedules on the next sync.
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
+  @ObservationIgnored var scheduledDawn: [DawnReminder]?
   /// The night log's last write, so the next waits for it.
   @ObservationIgnored private var recording: Task<Void, Never>?
   /// The one-time flow due at the last foreground (`Flows`): "Fit Dusk to your sleep" (#144).
@@ -65,6 +71,8 @@ public final class AppModel {
         ScreenTimeAuthorization.simulated = demo.screenTime
         LocationAccess.simulated = demo.location
         NotificationAdapter.simulated = demo.notifications
+        DawnDevice.simulatedPower = demo.dawnPower
+        DawnDevice.simulatedModel = demo.dawnModel
         screenTime = ScreenTimeAuthorization.state
         location = locationAccess.state
         notifications = demo.notifications
@@ -80,6 +88,9 @@ public final class AppModel {
       }
     #endif
     clearTollLeftovers()
+    // Before launching finishes, so a tap on Dawn's reminder that launched the app still lands.
+    NotificationTaps.shared.onDawn = { [weak self] in self?.dawnAsked = true }
+    NotificationTaps.shared.listen()
     // Before the first frame, so Tonight's reason and Your sleep's insight don't change under the
     // eye when the model's refresh lands.
     sleepModel = ModelStore().reading()
@@ -100,9 +111,11 @@ public final class AppModel {
     #endif
     // Opening the app always hands iOS a fresh plan (#104).
     scheduledHeadsUps = nil
+    scheduledDawn = nil
     readPermissions()
     // iCloud Keychain may have brought an earlier start from another phone since (D78).
     send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])
+    closeDawnLeftOpen()
     recordNights()
     // Offline at launch, the price is asked for again until the App Store answers.
     if price == nil { readPrice() }

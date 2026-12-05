@@ -297,6 +297,37 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var nightMinutes = 60
   }
 
+  /// Dawn (D123): the screen dark until the rise, then full light past the night's end.
+  public struct Dawn: Codable, Sendable, Equatable {
+    public init() {}
+    /// The rise takes the minutes before the night ends; full light then holds `afterMinutes`.
+    public var minutes = 30
+    public var afterMinutes = 30
+    /// Unplugged, Dawn needs this much battery to start, and stops at `stopBattery`.
+    public var startBattery = 0.4
+    public var stopBattery = 0.2
+    /// Leaving takes a hold this long; a tap shows the time this long; See it lasts this long.
+    public var holdSeconds = 3
+    public var tapSeconds = 10
+    public var previewSeconds = 15
+    /// See it's dark part and full light, as shares of its seconds; the rise takes the rest.
+    public var previewDark = 0.15
+    public var previewFull = 0.2
+    /// Brightness and the whole screen's wash climb as the rise's share to this power, so the
+    /// first minutes are a low red glow and the light comes on late, as the sky's does.
+    public var curve = 2.0
+    /// The colour warms as the rise's share to this power, so it stays deep red for the first
+    /// minutes, is amber by two thirds of the way and warm white at the end.
+    public var warmthCurve = 1.5
+    /// The dark part checks the clock, the battery and the heat this often; the rise is redrawn
+    /// every `stepSeconds`, in steps too small to see (design §2.5).
+    public var checkSeconds = 60
+    public var stepSeconds = 2
+    /// iOS 26's iPhones with LCD screens, by model identifier, where black still glows: iPhone 11,
+    /// and SE 2nd and 3rd generation. Dawn isn't offered on them.
+    public var lcdModels: Set<String> = ["iPhone12,1", "iPhone12,8", "iPhone14,6"]
+  }
+
   public var window = Window()
   public var home = Home()
   public var door = Door()
@@ -314,6 +345,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var helpers = Helpers()
   public var flows = OneTimeFlows()
   public var band = Band()
+  public var dawn = Dawn()
 
   public init() {}
 

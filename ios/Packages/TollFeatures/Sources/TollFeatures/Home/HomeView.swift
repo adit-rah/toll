@@ -24,6 +24,8 @@ struct HomeView: View {
   var dismissCard: (TonightCard) -> Void = { _ in }
   /// Before bed's helpers, from the capsule in the gap (D80).
   var openHelpers: () -> Void = {}
+  /// Dawn's start sheet, from Start dawn in the night's hours (D123).
+  var openDawn: () -> Void = {}
   /// Last night's card's "OK": put away for this morning, by the night's key.
   var putAwayLastNight: (Date) -> Void = { _ in }
   /// A block's editor, from the strip's snippet (D75).
@@ -35,6 +37,8 @@ struct HomeView: View {
   /// The heads-up's answer in the band (#160): "OK", and iOS Settings when it was refused.
   var headsUpSeen: () -> Void = {}
   var openNotificationSettings: () -> Void = {}
+  /// Dawn's answer in the band (D123): "OK".
+  var dawnSeen: () -> Void = {}
   /// Demo renders open the strip on this segment's snippet: a block, or "lastNight" (docs/renders.md).
   var snippet: String?
   /// Demo renders open last night's card in the band.
@@ -122,7 +126,8 @@ struct HomeView: View {
         place: home.heroPlace, supply: home.supply,
         openDoor: (home.unlocksLeft ?? 0) > 0 ? openDoor : nil, lockAgain: lockAgain,
         setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
-        openHelpers: home.untilBed == nil ? nil : openHelpers
+        openHelpers: home.untilBed == nil ? nil : openHelpers,
+        openDawn: home.startDawn == nil ? nil : openDawn
       )
       if case .off = home.hero {
         OffCard(price: price, open: openPurchase).padding(.top, 18)
@@ -168,7 +173,7 @@ struct HomeView: View {
         chooseNightApps: chooseNightApps, openCard: openCard, dismissCard: dismissCard,
         putAwayLastNight: putAwayLastNight, openFlow: openFlow, notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
-        openNotificationSettings: openNotificationSettings)
+        openNotificationSettings: openNotificationSettings, dawnSeen: dawnSeen)
     )
     // Design §2.5: a card fades in place; nothing else moves.
     .animation(Motion.stateChange, value: home.band)

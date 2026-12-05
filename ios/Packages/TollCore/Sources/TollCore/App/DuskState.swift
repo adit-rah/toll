@@ -6,21 +6,23 @@ import Foundation
 public struct DuskState: Codable, Hashable, Sendable {
   /// 1 was step 2's single-block file; 2 the blocks (D29); 3 added `minReader`, `writtenBy` and
   /// `flows` (#140); 4 the buffer after sleep, each buffer's target and `health` (#144); 5 personal
-  /// timing, `timing` (D99, #155).
-  public static let schema = 5
+  /// timing, `timing` (D99, #155); 6 Dawn, `dawn` (D123).
+  public static let schema = 6
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
   /// field whose loss changes what happens.
   /// 4: a build from before #144 would drop the buffer after sleep, and end the night at wake.
-  /// 5 only while personal timing has something to keep (`reader`).
+  /// 5 only while personal timing has something to keep, 6 while Dawn does (`reader`).
   public static let minReader = 4
 
   /// The `minReader` this state is written with. A build from before #155 would drop personal
-  /// timing: the person's choice and the week's start, which the next night's record needs. A file
-  /// with nothing in it loses nothing, so a downgrade still saves for everyone else.
+  /// timing: the person's choice and the week's start, which the next night's record needs. One
+  /// from before D123 would drop Dawn's switches, and Start dawn and the reminder with them. A file
+  /// with nothing in either loses nothing, so a downgrade still saves for everyone else.
   public var reader: Int {
-    timing.on || !timing.history.isEmpty ? 5 : DuskState.minReader
+    if dawn.on || dawn.reminder { return 6 }
+    return timing.on || !timing.history.isEmpty ? 5 : DuskState.minReader
   }
 
   public var schema = DuskState.schema
@@ -73,6 +75,8 @@ public struct DuskState: Codable, Hashable, Sendable {
   public var recoveredAt: Date?
   /// Personal timing (D66, D99): whether the person chose it, and the week's start in force.
   public var timing = Timing()
+  /// Dawn (D123): whether it's on, its reminder, and the latest night's run.
+  public var dawn = Dawn()
   public var runtime = RuntimeState()
 
   public init() {}

@@ -61,6 +61,7 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             SleepRow(model: model)
             HeadsUpRow(model: model)
+            DawnRow(model: model)
             SettingsRow(Copy.Settings.lastNight, detail: lastNight, symbol: .blocked)
           }
         }

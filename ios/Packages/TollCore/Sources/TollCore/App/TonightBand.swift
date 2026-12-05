@@ -29,6 +29,8 @@ public struct TonightBand: Equatable, Sendable {
     /// The answer to the heads-up offer's "Turn on" (#160), once: it's on and when it comes, or
     /// iOS's prompt was refused and only iOS Settings can allow it.
     case headsUpOn, headsUpDenied
+    /// The answer to Dawn's "Turn on" (D123), once: it's on, and Start dawn comes at night.
+    case dawnOn
     /// A one-time flow, by its id in `Flows.registry`.
     case flow(String)
     case lastNight
@@ -37,7 +39,7 @@ public struct TonightBand: Equatable, Sendable {
       switch self {
       case .screenTimeOff, .readOnly, .recovered, .location: .problem
       case .card(let card): card.kind
-      case .headsUpOn, .headsUpDenied: .setup
+      case .headsUpOn, .headsUpDenied, .dawnOn: .setup
       case .flow: .flow
       case .lastNight: .review
       }
@@ -69,6 +71,8 @@ public struct TonightBand: Equatable, Sendable {
     /// iOS's answer just after the offer's "Turn on" (#160), held in memory until "OK" or the app
     /// goes to the background, so it shows once; nil at any other time.
     public var headsUpAnswer: NotificationPermission?
+    /// Dawn's offer was just answered with "Turn on" (D123), held in memory the same way.
+    public var dawnAnswer = false
     /// The one-time flow due today, if any (`Flows.due`).
     public var flow: String?
     /// Last night can be reviewed (it ran, was away, or had Screen Time off) and the next night
@@ -112,6 +116,7 @@ public struct TonightBand: Equatable, Sendable {
     case .denied?: return .headsUpDenied
     case .notAsked?, nil: break
     }
+    if facts.dawnAnswer { return .dawnOn }
     if let flow = facts.flow { return .flow(flow) }
     if facts.nightEnded, let setup = facts.setup { return .card(setup) }
     return nil
@@ -135,7 +140,7 @@ extension TonightCard {
   public var kind: TonightBand.Kind {
     switch self {
     case .beforeBed, .gapWeek: .night
-    case .home, .headsUp, .gapOffer: .setup
+    case .home, .headsUp, .gapOffer, .dawn: .setup
     }
   }
 }

@@ -90,6 +90,8 @@ public enum Engine {
       state.helpers.breathMinutes = helpers.breath(config)
     case .headsUp(let on):
       state.headsUp = on
+    case .dawn(let change):
+      DawnRules.apply(change, to: &state, now: now, calendar: calendar, config: config)
     case .timing(let on):
       state.timing.on = on
     case .hold(let hold, let generator):
