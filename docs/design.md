@@ -138,7 +138,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Countdown | `contentTransition(.numericText(countsDown: true))` each second; the colon never blinks. |
 | The pause's bar (waiting, open) | None of its own: it steps with its countdown once a second. A continuous fill would move the whole time the sheet is open (#151). The same with Reduce Motion. |
 | Before bed: a page opens, or goes back to the choices | As the door's states (`Motion.pageSwap`); the sheet does not move. The tone's page swaps Stop for Done with a 200 ms crossfade when the tone ends. |
-| Purchase: the offer becomes an outcome, or back | As the door's states (`Motion.pageSwap`); the sheet does not move. |
+| Purchase: the offer becomes an outcome, or back; a restore's small sheet goes from "didn't answer" to "No purchase found" on Try again (#201) | As the door's states (`Motion.pageSwap`); the sheet does not move. |
 | Regret line expires | Fades out 200 ms; nothing else moves. |
 | A card or note arrives or leaves (Tonight, the block editor) | Fades 200 ms in place; nothing else moves. |
 | Last night's card opens or closes | One surface grows up from its row, or shrinks back to it, over 300 ms, with its content clipped to it; the header rides its top edge. Content fades in after the first 100 ms and out at once: the details, the row's outcome and "OK". Its chevron turns half a turn on the same curve (`chevron.up` becomes `chevron.down`). Nothing else moves. A card above the row in Tonight's band fades out over 200 ms in place as it opens, and back in as it folds; it keeps its place, and the open card grows over its room. With Reduce Motion, a 200 ms crossfade, the chevrons included. |

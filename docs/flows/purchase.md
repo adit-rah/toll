@@ -55,9 +55,13 @@ flowchart TD
   bought --> doneSheet["Every night is yours: Dusk keeps locking your apps every night; all segments filled; Done<br/>render: purchase-done"]
   doneSheet -->|"Done"| closed
   sheet -->|"Restore purchase"| sync{{"App Store sync (may ask for the Apple Account)"}}
-  sync -.->|"found"| bought
-  sync -.->|"none"| restoreNone["No purchase found: OK<br/>render: purchase-restore-none"]
-  sync -.->|"an error (also logged)"| storeLog
+  sync -.->|"a purchase on the phone, whatever the sync said"| bought
+  sync -.->|"answered: none"| restoreNone["No purchase found: OK<br/>render: purchase-restore-none"]
+  sync -.->|"sign-in closed"| sheet
+  sync -.->|"no answer: offline, or StoreKit's error; none on the phone"| restoreUnanswered["The App Store didn't answer: Check you're online, then try again in a minute.<br/>Try again, Not now<br/>render: purchase-restore-unanswered"]
+  restoreUnanswered -->|"Try again"| sync
+  restoreUnanswered -->|"Not now"| closed
+  restoreUnanswered -.-> storeLog
   restoreNone -->|"OK"| sheet
 
   updates(["Later, with Dusk running: StoreKit transaction updates<br/>(Ask to Buy approved, a refund, a purchase on another phone)"]) -.-> recheck{"A current, verified, unrevoked purchase?"}
@@ -68,19 +72,23 @@ flowchart TD
   settingsRestore["Settings: Restore purchase<br/>render: settings"]
   settingsRestore -->|"tap"| sync2{{"App Store sync"}}
   sync2 -.->|"found"| restored["Settings: Purchase restored. (row stays this visit)<br/>render: none"]
-  sync2 -.->|"none"| restoreNoneSmall["No purchase found (374 pt)<br/>render: none"]
+  sync2 -.->|"answered: none"| restoreNoneSmall["No purchase found: OK (374 pt)<br/>render: none"]
+  sync2 -.->|"no answer"| unansweredSmall["The App Store didn't answer: Try again, Not now (374 pt)<br/>render: settings-restore-unanswered"]
+  unansweredSmall -->|"Try again: none found"| restoreNoneSmall
+  unansweredSmall -->|"Try again: found"| restored
   sync2 -.->|"found"| bought
 
   classDef system stroke-dasharray: 5 3
   class lookup,payment,sync,sync2 system
 ```
 
-Welcome's "Already bought it? Restore" is the same restore; see [onboarding.md](onboarding.md).
+Welcome's "Already bought it? Restore" is the same restore, with Settings' small sheets; see [onboarding.md](onboarding.md).
+
+**Which restore page** is `RestoreOutcome` (`StoreAnswerTests`): a purchase the phone holds is restored even if the sync failed; otherwise "No purchase found" only when the App Store answered, and "The App Store didn't answer" when the sync failed. Closing the App Store's sign-in changes nothing, as closing Apple's payment sheet doesn't (#201).
 
 Every outcome's button sits on the offer's "Keep it" line (#135): the terms left the bar for the scrolling content, and an outcome with one button keeps the restore link's room under it, empty (`LinkRoom`). There is no spinner in "Keep it" while the App Store answers: a spinner loops, which design §2.5 never allows; the button dims until Apple's sheet appears (#129).
 
 ## Doubts
-- **A restore that couldn't reach the App Store** still says "No purchase found", from what the phone already has; the activity log keeps StoreKit's words. Telling it apart on screen, as buying now does, is left for a later change.
 - **An approved Ask to Buy reaches Dusk only while it runs** (`Transaction.updates`) or at the next foreground. Until then the monitor still treats the night as Off, so a night can stay unlocked after approval if Dusk isn't opened. Intended (#141): the extensions never import StoreKit (spec §9, CLAUDE.md), and the pending sheet already asks the person to come back; proposed for the decisions log.
 - **A refund while Dusk stays closed** keeps blocking until the next foreground: the extensions read `trial.purchased` from the state file, and only the app asks StoreKit.
 - **The free nights after the trial on Your sleep** ("Your free nights"): `sleep-after-trial`.
