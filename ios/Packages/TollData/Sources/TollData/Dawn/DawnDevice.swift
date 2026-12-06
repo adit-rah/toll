@@ -20,8 +20,47 @@
 
     /// The person's brightness before Dawn changed it; nil when Dawn hasn't.
     private var saved: CGFloat?
+    /// While the Dawn screen's words are up: who hears how the phone stands (#207).
+    private var standObserver: NSObjectProtocol?
+    private var standReport: (@MainActor (PhoneStand) -> Void)?
 
     private init() {}
+
+    /// Reports how the phone stands now and at each change, until `stopWatchingStand`. iOS reads
+    /// the stand only while asked, so Dawn asks only while it has words on screen (#207).
+    public func watchStand(_ report: @escaping @MainActor (PhoneStand) -> Void) {
+      standReport = report
+      if standObserver == nil {
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        standObserver = NotificationCenter.default.addObserver(
+          forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+        ) { _ in
+          MainActor.assumeIsolated { DawnDevice.shared.reportStand() }
+        }
+      }
+      reportStand()
+    }
+
+    public func stopWatchingStand() {
+      standReport = nil
+      guard let standObserver else { return }
+      NotificationCenter.default.removeObserver(standObserver)
+      UIDevice.current.endGeneratingDeviceOrientationNotifications()
+      self.standObserver = nil
+    }
+
+    private func reportStand() {
+      let stand: PhoneStand =
+        switch UIDevice.current.orientation {
+        case .portrait: .portrait
+        case .portraitUpsideDown: .upsideDown
+        case .landscapeLeft: .topLeft
+        case .landscapeRight: .topRight
+        case .faceUp, .faceDown, .unknown: .flat
+        @unknown default: .flat
+        }
+      standReport?(stand)
+    }
 
     /// Sets the screen's brightness, 0 the lowest, saving the person's first.
     public func light(_ brightness: Double) {

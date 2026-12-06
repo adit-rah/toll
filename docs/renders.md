@@ -71,6 +71,7 @@ Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen
 | `settings-dawn` · `settings-dawn-lcd` · `dawn-preview` | Settings › Dawn with Dawn and its reminder on; the same on an LCD iPhone (an SE), which says why it's off; and See it held 8 s in. Every other demo is a phone whose black is dark, whatever the simulator is |
 | `dawn-start` · `dawn-start-unplugged` · `dawn-start-low` | Dawn's start sheet over the locked Tonight at 11:40 pm: charging, unplugged at 64%, and at 32% with Start dimmed |
 | `dawn-dark` · `dawn-tapped` · `dawn-rise-10` · `dawn-rise-20` · `dawn-morning` | The Dawn screen, the night 10:30 pm – 7:00 am locked until 7:15 am: dark at 11:40 pm (all black, by design), after a tap, 10 and 20 minutes into the rise (6:40 and 6:50 am), and the morning at 7:05 am. The demo clock holds still, so nothing moves |
+| `dawn-tapped-side` · `dawn-morning-side` | The same tapped and morning screens on a stand with the phone's top to the left (#207): the words are drawn a quarter turn clockwise, so the portrait screenshot shows them sideways; turned a quarter anticlockwise, they read upright |
 | `sleep-sky-names` | Your sky at 30 nights, 8:10 am, with every name and line brought forward, as a tap on the open sky does. A tap reaches it in any light: `sleep-sky-evening: tap -x 340 -y 270` (open sky at 30 nights) |
 
 A screen behind a tap is a scenario plus AXe steps, one per line of the `scenarios` input (or the `SCENARIOS` variable locally):

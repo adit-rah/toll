@@ -224,6 +224,9 @@
     case dawnRise10 = "dawn-rise-10"
     case dawnRise20 = "dawn-rise-20"
     case dawnMorning = "dawn-morning"
+    /// The same, tapped and in the morning, on a stand on its side (#207).
+    case dawnTappedSide = "dawn-tapped-side"
+    case dawnMorningSide = "dawn-morning-side"
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 

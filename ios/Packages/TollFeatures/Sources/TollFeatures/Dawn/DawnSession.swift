@@ -20,6 +20,8 @@ final class DawnSession: Identifiable {
   private(set) var minute: Date
   /// A tap shows the time until then.
   var shownUntil: Date?
+  /// How the words turn to read upright on a stand (#207); read only while words are on screen.
+  var upright = DawnUpright.portrait
   /// Seriously hot: the brightness holds here.
   @ObservationIgnored private var ceiling: Double?
   @ObservationIgnored private var loop: Task<Void, Never>?
@@ -78,6 +80,23 @@ final class DawnSession: Identifiable {
 
   func tap() {
     shownUntil = clock().addingTimeInterval(TimeInterval(config.tapSeconds))
+    watchStand()
+  }
+
+  /// The tap's words go; the morning's stay, so the stand is still read for them.
+  func hide() {
+    shownUntil = nil
+    if phase != .morning { device?.stopWatchingStand() }
+  }
+
+  /// iOS reads how the phone stands only while asked, so Dawn asks only while words are on
+  /// screen: after a tap, and in the morning's light.
+  private func watchStand() {
+    device?.watchStand { [weak self] stand in
+      guard let self else { return }
+      let next = upright.next(stand)
+      if next != upright { upright = next }
+    }
   }
 
   /// One look at the clock, the battery and the heat.
@@ -100,7 +119,10 @@ final class DawnSession: Identifiable {
       }
     }
     let light = light(at: now)
-    if light.phase != phase { phase = light.phase }
+    if light.phase != phase {
+      phase = light.phase
+      if phase == .morning { watchStand() }
+    }
     if light.phase == .over {
       done()
       return
@@ -123,6 +145,7 @@ final class DawnSession: Identifiable {
     guard !finished else { return }
     finished = true
     loop?.cancel()
+    device?.stopWatchingStand()
     if stopped == nil { end(stop) }
     if restore { device?.restore() } else { device?.keepAwake(false) }
     onFinish()
