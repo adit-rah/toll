@@ -12,14 +12,6 @@ extension Morning {
     public var span: Span
   }
 
-  /// The one question about the night (D128): its levels, and the answer once given. It is asked
-  /// for any night with a card, blocked or not, since the sleep is the person's either way.
-  public struct Rating: Equatable, Sendable {
-    public var levels: Int
-    public var chosen: Int?
-    public var spoken: String
-  }
-
   /// What the night log adds to last night: Health's sleep from the record's correction, and the
   /// one ask for Health the morning after the first night that locked (#86). `history` is the
   /// night log's nights; `first` is whether last night was the first the lock ran.
@@ -27,13 +19,7 @@ extension Morning {
     history: [PastNight], health: Bool, first: Bool, calendar: Calendar,
     config: TollConfig = .defaults
   ) {
-    if let record = history.last(where: { $0.night == night }) {
-      let levels = config.trends.ratingLevels
-      let chosen = record.rating.flatMap { (1...levels).contains($0) ? $0 : nil }
-      rating = Rating(
-        levels: levels, chosen: chosen,
-        spoken: Copy.Rating.spokenQuestion(chosen: chosen, of: levels))
-    }
+    read = NightRead(night: night, history: history, calendar: calendar, config: config)
     let slept = history.last { $0.night == night && $0.slept != nil }?.slept
     if let slept, slept.wake > slept.onset {
       let length = max(1, ended.timeIntervalSince(started))

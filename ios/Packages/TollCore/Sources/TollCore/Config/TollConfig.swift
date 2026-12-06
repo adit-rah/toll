@@ -178,10 +178,15 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var floorMinutes = 15.0
     /// For reaches a night.
     public var floorReaches = 0.5
-    /// How the person says they slept (D128): this many levels, one tap, and the smallest change
-    /// in their average worth saying.
-    public var ratingLevels = 5
-    public var floorRating = 0.5
+    /// Last night read against the person's own usual night (D130): the usual is the middle of
+    /// up to this many earlier nights with sleep, and needs this many.
+    public var usualNights = 14
+    public var minUsual = 5
+    /// What counts as different from usual: minutes asleep, minutes earlier or later asleep, and
+    /// minutes off the usual wake.
+    public var readSleepMinutes = 20.0
+    public var readOnsetMinutes = 30.0
+    public var readWakeMinutes = 45.0
     /// For nights locked out of seven.
     public var floorNights = 2.0
     /// How steady a time is takes longer to know (weeks, not days), so it reads two weeks.

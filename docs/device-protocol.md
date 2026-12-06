@@ -328,6 +328,10 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 310 | "Remind me when apps are blocked" on: wait for the night's apps to be blocked; tap the banner | The banner, "Apps are blocked. Start dawn?" · "Plug in your phone and leave Dusk open.", comes when the night's apps are blocked (sleep time minus the buffer before sleep, D127), the time Settings › Dawn says ("A notification at 10:00 pm"); the tap opens the start sheet | | |
 | 311 | VoiceOver on: Start dawn, then swipe to the Dawn screen and use Leave dawn | Reads the time, dawn's start and Leave dawn; the action asks to confirm, then returns to Tonight | | |
 | 312 | iPhone SE (2nd or 3rd generation) or iPhone 11 | No Dawn offer, no Start dawn; Settings › Dawn says the screen can't go fully dark | | |
+| 313 | Block screen (D130), pauses left: open a blocked app in the night, light and dark | The icon is a square amber tile with the pause dots under it, centred over "Blocked until …"; the subtitle is two lines, "This app is blocked for the night." then "3 of 3 pauses left this week."; note whether iOS keeps the line break and how the two buttons sit | | |
+| 314 | The same at the largest text size, and with a long block name ("blocked during …") | Nothing clips; the pauses still start their own line | | |
+| 315 | Morning after a night with Health sleep and 5 or more earlier nights of it: open last night's card | One line reads the night against your usual ("Better than your usual night", "About…", "Below…") with why; with fewer nights or no Health sleep, no line | | |
+| 316 | Your sleep in a first week (fewer than 14 nights): look at each measure, then tap one | The chart's nights fill the card's width; the card opens a sheet with the larger chart, the nights it spans, and Done closes it; VoiceOver says the card opens | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

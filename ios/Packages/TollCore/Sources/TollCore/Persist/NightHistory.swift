@@ -31,7 +31,7 @@ extension NightRecordLine {
       locked: (dusk?["locked_min"] as? Int).map { TimeInterval($0 * 60) },
       taps: (dusk?["taps"] as? [Any])?.compactMap(time), slept: slept,
       lastReach: time(dusk?["last_reach"]), reaches: record["block_screens"] as? Int,
-      pauses: record["unlocks_used"] as? Int, rating: dusk?["rating"] as? Int)
+      pauses: record["unlocks_used"] as? Int)
   }
 }
 

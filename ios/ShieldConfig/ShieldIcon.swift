@@ -11,29 +11,34 @@ enum ShieldIcon {
   static let accent = rgb(0xE9B96E)
   static let onAccent = rgb(0x1C1408)
 
-  /// The block's own symbol on a soft amber tile, with the week's pauses as dots under it (#75, D67):
-  /// the moon only for Sleep, so a Study block shows a book. One draw, in milliseconds.
+  /// The block's own symbol on a square amber tile, with the week's pauses as dots under the tile
+  /// (#75, D67): the moon only for Sleep, so a Study block shows a book. The dots sat inside a
+  /// tall tile, which read as a stretched icon with specks in it; under a square one they read as
+  /// the count they are. One draw, in milliseconds.
   static func image(kind: Block.Kind, left: Int, max: Int) -> UIImage {
-    let size = CGSize(width: 72, height: 88)
+    let tile: CGFloat = 72
+    let dot: CGFloat = 8
+    let gap: CGFloat = 6
+    let count = Swift.max(0, max)
+    let size = CGSize(width: tile, height: count > 0 ? tile + 14 + dot : tile)
     return UIGraphicsImageRenderer(size: size).image { _ in
       accent.withAlphaComponent(0.14).setFill()
-      UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 20).fill()
-      let config = UIImage.SymbolConfiguration(pointSize: 30, weight: .medium)
+      UIBezierPath(
+        roundedRect: CGRect(x: 0, y: 0, width: tile, height: tile), cornerRadius: 20
+      ).fill()
+      let config = UIImage.SymbolConfiguration(pointSize: 32, weight: .medium)
       if let symbol = UIImage(systemName: symbolName(kind), withConfiguration: config)?
         .withTintColor(accent, renderingMode: .alwaysOriginal)
       {
         let origin = CGPoint(
-          x: (size.width - symbol.size.width) / 2, y: 36 - symbol.size.height / 2)
+          x: (tile - symbol.size.width) / 2, y: (tile - symbol.size.height) / 2)
         symbol.draw(at: origin)
       }
       // The supply, as Home and the door draw it: filled for each left, outlined for each used.
-      let dot: CGFloat = 9
-      let gap: CGFloat = 5
-      let count = Swift.max(0, max)
       let width = CGFloat(count) * dot + CGFloat(Swift.max(0, count - 1)) * gap
       for index in 0..<count {
         let rect = CGRect(
-          x: (size.width - width) / 2 + CGFloat(index) * (dot + gap), y: 66, width: dot,
+          x: (tile - width) / 2 + CGFloat(index) * (dot + gap), y: tile + 14, width: dot,
           height: dot)
         let path = UIBezierPath(ovalIn: rect.insetBy(dx: 0.75, dy: 0.75))
         if index < left {

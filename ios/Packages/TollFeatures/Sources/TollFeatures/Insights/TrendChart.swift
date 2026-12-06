@@ -29,7 +29,7 @@ struct TrendChart: View {
             with: .color(colour))
         case .bars:
           let top = scale.y(value)
-          let width = min(12, step * 0.6)
+          let width = min(16, step * 0.6)
           let rect = CGRect(
             x: x - width / 2, y: top, width: width, height: max(2, size.height - top))
           context.fill(

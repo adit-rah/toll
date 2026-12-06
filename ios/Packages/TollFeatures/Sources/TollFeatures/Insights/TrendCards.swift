@@ -8,6 +8,8 @@ import TollUI
 struct SleepTrendsSection: View {
   let trends: SleepTrends
   @Environment(\.askHealth) private var askHealth
+  /// The measure a tap has opened (D130).
+  @State private var opened: SleepTrends.Measure?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -16,7 +18,16 @@ struct SleepTrendsSection: View {
         Footnote(Copy.Trends.empty, symbol: .insights).padding(.top, TollSpacing.headerToCard)
       } else {
         VStack(spacing: 12) {
-          ForEach(trends.measures) { TrendCard(measure: $0) }
+          ForEach(trends.measures) { measure in
+            // A card looks like something to open, so it opens (D130).
+            Button {
+              opened = measure
+            } label: {
+              TrendCard(measure: measure)
+            }
+            .buttonStyle(.tollPressable)
+            .accessibilityHint(Copy.Trends.openHint)
+          }
         }
         .padding(.top, TollSpacing.headerToCard)
         switch trends.source {
@@ -32,6 +43,7 @@ struct SleepTrendsSection: View {
         HealthLink(title: Copy.Trends.addHealth, action: askHealth).padding(.top, 4)
       }
     }
+    .sheet(item: $opened) { TrendDetail(measure: $0) }
   }
 }
 
@@ -60,6 +72,7 @@ struct TrendCard: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        if !typeSize.isAccessibilitySize { Chevron() }
       }
       TrendChart(chart: measure.chart).frame(height: 48)
       if let change = measure.change {
@@ -94,7 +107,6 @@ struct TrendCard: View {
     case .reaches: .reach
     case .phoneDown: .phoneDown
     case .nightsLocked: .blocked
-    case .rating: .rating
     }
   }
 }
@@ -143,6 +155,4 @@ extension EnvironmentValues {
   /// "See how you slept" and "Add your sleep from Apple Health" (#86): iOS's sheet for Health, then
   /// the nights it has. Nil in demo renders, where it does nothing.
   @Entry var askHealth: (@MainActor @Sendable () -> Void)?
-  /// "How did you sleep?" (D128): keeps the answer for a night. Nil in demo renders.
-  @Entry var rateNight: (@MainActor @Sendable (_ night: Date, _ level: Int) -> Void)?
 }

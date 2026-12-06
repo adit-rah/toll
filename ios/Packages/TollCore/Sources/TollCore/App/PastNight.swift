@@ -21,8 +21,6 @@ public struct PastNight: Equatable, Sendable {
   /// the pauses taken; nil in records written before the record kept them.
   public var reaches: Int?
   public var pauses: Int?
-  /// How the person said they slept, 1 to `ratingLevels`; nil until they say (D128).
-  public var rating: Int?
 
   /// One night's sleep as Health measured it: when it began and ended, and the minutes asleep.
   public struct Slept: Equatable, Sendable {
@@ -40,7 +38,7 @@ public struct PastNight: Equatable, Sendable {
   public init(
     night: Date, ran: Bool, start: Date? = nil, end: Date? = nil, locked: TimeInterval? = nil,
     taps: [Date]? = nil, slept: Slept? = nil, lastReach: Date? = nil, reaches: Int? = nil,
-    pauses: Int? = nil, rating: Int? = nil
+    pauses: Int? = nil
   ) {
     self.night = night
     self.ran = ran
@@ -52,7 +50,6 @@ public struct PastNight: Equatable, Sendable {
     self.lastReach = lastReach
     self.reaches = reaches
     self.pauses = pauses
-    self.rating = rating
   }
 
   init(_ facts: NightFacts) {

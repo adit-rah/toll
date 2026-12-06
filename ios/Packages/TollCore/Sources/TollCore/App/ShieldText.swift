@@ -4,7 +4,9 @@ import Foundation
 /// here, tested, and only laid out by the extension.
 public struct ShieldText: Equatable, Sendable {
   public var title: String
-  /// Why it's blocked, then the pauses left this week: the supply shows wherever a pause is offered.
+  /// Why it's blocked, then on a line of its own the pauses left this week: the supply shows
+  /// wherever a pause is offered. Two short centred lines, where one run-on sentence wrapped
+  /// wherever the screen's width cut it.
   public var subtitle: String
   /// "Open Dusk to pause", dropped at 0: no pause is offered then (#47, D67).
   public var offersDoor: Bool
@@ -32,10 +34,10 @@ public struct ShieldText: Equatable, Sendable {
       : Copy.Shield.noneLeft(back: Copy.Door.refillDay(refill, now: now, in: calendar))
     title = time.map(Copy.Shield.title(until:)) ?? Copy.Shield.title
     guard let block, !block.isSleep else {
-      subtitle = "\(site ? Copy.Shield.siteSubtitle : Copy.Shield.subtitle) \(supply)"
+      subtitle = "\(site ? Copy.Shield.siteSubtitle : Copy.Shield.subtitle)\n\(supply)"
       return
     }
     let why = site ? Copy.Shield.siteBlockOn(block.name) : Copy.Shield.blockOn(block.name)
-    subtitle = "\(why) \(supply)"
+    subtitle = "\(why)\n\(supply)"
   }
 }

@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart TD
-  shieldScreen{{"The block screen (ShieldConfig): Blocked until …,<br/>N of 3 pauses left, Never mind, Open Dusk to pause<br/>render: none (device only)"}}
+  shieldScreen{{"The block screen (ShieldConfig): Blocked until …,<br/>the reason, and under it N of 3 pauses left this week (D130), Never mind, Open Dusk to pause<br/>render: none (device only)"}}
   shieldScreen -->|"Never mind"| tap[("ShieldAction: transitions.jsonl blockScreen; the screen closes")]
   shieldScreen -->|"Open Dusk to pause (only while pauses are left)"| asked[("ShieldAction: state.json doorAskedAt")]
   asked -.->|"iOS opens Dusk"| recent{"In Dusk: a block on and asked under 2 min ago?"}

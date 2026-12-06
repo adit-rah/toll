@@ -17,6 +17,7 @@ extension Copy {
     /// Opens the app at the pause sheet (D67): the block screen can't start a wait itself, and
     /// "Pause in Dusk" read as "Dusk is paused" (the audit).
     public static let unlock = "Open \(name) to pause"
+    /// The supply, on the subtitle's second line: its own sentence under the reason (D130).
     public static func pauses(_ left: Int, of max: Int) -> String {
       "\(left) of \(max) pauses left this week."
     }

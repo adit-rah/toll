@@ -222,10 +222,6 @@
       if let sky = scenario.skyNights, sky > nightsAgo {
         history = (nightsAgo + 1...sky).compactMap { Self.recorded($0, before: now, ran: true) }
       }
-      // Last night's record, so its card can ask how the night was (D128).
-      if scenario == .homeMorningOpen, let last = Self.recorded(1, before: now, ran: true) {
-        history.append(last)
-      }
       for back in stride(from: 1, through: nightsAgo, by: 1) {
         guard let day = calendar.date(byAdding: .day, value: -back, to: now),
           let bed = calendar.date(bySettingHour: 22, minute: 30, second: 0, of: day),

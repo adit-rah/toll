@@ -12,9 +12,6 @@ public struct SleepTrends: Equatable, Sendable {
     /// Dusk's own stand-ins when Health has no sleep: the last reach for a locked app, how steady
     /// that is, and the nights the lock ran.
     case phoneDown, phoneSteadiness, nightsLocked
-    /// How the person said they slept (D128): their own answers, so it shows with or without
-    /// Health.
-    case rating
   }
 
   /// Which way a change went, against the way this measure improves: earlier, longer, steadier,
@@ -51,6 +48,9 @@ public struct SleepTrends: Equatable, Sendable {
     public var recent: Band?
     /// How many of the last columns the recent band spans.
     public var recentColumns: Int
+    /// The nights of the first and last columns, for the opened measure's axis.
+    public var from: Date?
+    public var to: Date?
   }
 
   public struct Measure: Equatable, Sendable, Identifiable {
@@ -66,6 +66,14 @@ public struct SleepTrends: Equatable, Sendable {
     public var chart: Chart
     public var spoken: String
     public var id: Kind { kind }
+    /// Opened (D130): what the measure is and how to read its chart, the nights it spans, and
+    /// its highest and lowest night where that means something.
+    public var about: String { Copy.Trends.about(kind) }
+    public var legend: String? {
+      chart.first != nil ? Copy.Trends.legendBoth : chart.recent != nil ? Copy.Trends.legend : nil
+    }
+    public var span: String?
+    public var range: String?
 
     /// A stand-in from Dusk's own nights, not measured sleep.
     public var standIn: Bool { [.phoneDown, .phoneSteadiness, .nightsLocked].contains(kind) }
@@ -115,14 +123,6 @@ public struct SleepTrends: Equatable, Sendable {
         reader.spread(.phoneSteadiness, reach),
       ].compactMap { $0 }
     }
-    // The person's own answers: the one sleep outcome someone with no watch has, so it leads
-    // their measures; beside Health's sleep it follows it.
-    let ratings = reader.series { $0.rating.map(Double.init) }
-    if let measure = reader.mean(
-      .rating, ratings, lowerIsBetter: false, floor: rules.floorRating)
-    {
-      measures.insert(measure, at: source == .health ? measures.count : 0)
-    }
     let reaches = reader.series { night in
       night.ran ? (night.reaches ?? night.taps?.count).map(Double.init) : nil
     }
@@ -135,7 +135,7 @@ public struct SleepTrends: Equatable, Sendable {
     if source == .health, let first = measures.firstIndex(where: { $0.kind == .asleepBy }) {
       measures[first].context = reader.lockedLine()
     }
-    self.measures = measures
+    self.measures = measures.map { reader.opened($0) }
   }
 
   public var isEmpty: Bool { measures.isEmpty }
@@ -186,14 +186,11 @@ struct Reader {
         by: look.d)
     }
     let value = Copy.Trends.value(kind, now, calendar: calendar, anchor: anchor)
-    let detail =
-      kind == .rating
-      ? Copy.Trends.ratingDetail(of: rules.ratingLevels, nights: recent.count)
-      : Copy.Trends.detail(kind, nights: recent.count)
+    let detail = Copy.Trends.detail(kind, nights: recent.count)
     return SleepTrends.Measure(
       kind: kind, value: value, detail: detail, change: change,
       chart: chart(
-        series, style: [.reaches, .timeAsleep, .rating].contains(kind) ? .bars : .times,
+        series, style: kind == .reaches || kind == .timeAsleep ? .bars : .times,
         first: firstLevel.map { .init(low: $0, high: $0) }, recent: .init(low: now, high: now)),
       spoken: Copy.Trends.spoken(kind, value: value, detail: detail, change: change?.line))
   }
@@ -284,11 +281,16 @@ struct Reader {
   ) -> SleepTrends.Chart {
     let count = rules.chartNights
     let byNight = Dictionary(series.map { ($0.night, $0.value) }, uniquingKeysWith: { a, _ in a })
-    let values: [Double?] = (0..<count).map { column in
+    let all: [Double?] = (0..<count).map { column in
       calendar.date(byAdding: .day, value: column - count + 1, to: anchor).flatMap { byNight[$0] }
     }
+    // The chart starts at the first night it has: in someone's first week, columns for nights
+    // before they began left the drawing pushed into the card's right half.
+    let values = Array(all.drop { $0 == nil })
+    let from = calendar.date(byAdding: .day, value: 1 - values.count, to: anchor)
     return SleepTrends.Chart(
       style: style, values: values, first: first, recent: recent,
-      recentColumns: min(count, columns ?? rules.recentNights))
+      recentColumns: min(values.count, columns ?? rules.recentNights),
+      from: values.isEmpty ? nil : from, to: values.isEmpty ? nil : anchor)
   }
 }

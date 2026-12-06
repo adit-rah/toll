@@ -39,7 +39,7 @@ Each of these was a conflict between two recorded decisions. The founder settled
 | 5 | "Buy it now" on Welcome (D97) against P-5 and D33 (no prompt to buy before the free nights end). | **P-5's rule is withdrawn:** paying is said upfront. |
 | 6 | Away and blocked looked alike on Tonight: both a 64 pt morning time (D75, D105, D106). | **Away has no big time.** |
 | 7 | Last night's card had "OK" beside its chevron: two closes with different results (D91, D93). | **"OK" is gone.** |
-| 8 | Decided, not built: D65's one-tap rating; D121's purchase sheet led by the person's nights. | **Built:** D128, D129. |
+| 8 | Decided, not built: D65's one-tap rating; D121's purchase sheet led by the person's nights. | **Built:** D129. D128's rating was built, then withdrawn by the founder as friction; last night is read automatically instead (D130). |
 
 Still open: "night ends" is the block's end on Tonight and waking in Dawn's words, and the night's name drifts ("Tonight", "Your nights", "Your night", "Sleep"). Spec §1, §3 and §7 still describe the product before D27 and D65; "as amended" covers it, but a cold reader meets the old product first.
 

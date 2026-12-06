@@ -15,7 +15,6 @@ extension Copy {
       case .reaches: "Reaching for your phone"
       case .phoneDown: "Phone down by"
       case .nightsLocked: "Nights blocked"
-      case .rating: "How you slept"
       }
     }
 
@@ -31,7 +30,7 @@ extension Copy {
         let minutes = (value / 5).rounded() * 5
         return time(noon.addingTimeInterval(minutes * 60), in: calendar)
       case .timeAsleep: return length(minutes: Int((value / 5).rounded() * 5))
-      case .reaches, .rating: return perNight(value)
+      case .reaches: return perNight(value)
       case .steadiness, .phoneSteadiness: return spread(value)
       case .nightsLocked: return String(Int(value))
       }
@@ -56,13 +55,7 @@ extension Copy {
       case .phoneDown: "Your last reach for a blocked app, on average, last \(n) nights"
       case .phoneSteadiness: "Around your usual last reach, last \(n) nights"
       case .nightsLocked: "The last \(n) nights"
-      case .rating: "Your answers, last \(n) nights"
       }
-    }
-
-    /// "Out of 5, your answers on the last 4 nights": the scale is said, since 3.8 alone isn't.
-    static func ratingDetail(of levels: Int, nights n: Int) -> String {
-      "Out of \(levels), your answers on the last \(n) nights"
     }
 
     /// "25 min earlier than your first 7 nights", "About the same as your first 7 nights".
@@ -82,8 +75,6 @@ extension Copy {
       case .nightsLocked:
         let n = Int(abs(d).rounded())
         return "\(n) \(d > 0 ? "more" : "fewer") \(than)"
-      case .rating:
-        return "\(perNight(abs(d))) \(d > 0 ? "higher" : "lower") \(than)"
       case .steadiness, .phoneSteadiness:
         return ""
       }
@@ -123,6 +114,37 @@ extension Copy {
       let line = "\(name(kind)): \(value). \(detail)."
       return change.map { "\(line) \($0)." } ?? line
     }
+
+    /// A measure opened (D130): what it is and how to read its chart, in a sentence or two.
+    static func about(_ kind: SleepTrends.Kind) -> String {
+      switch kind {
+      case .asleepBy:
+        "When Apple Health says you fell asleep. Each dot is a night, and higher is earlier."
+      case .timeAsleep: "How long you slept, from Apple Health. Each bar is a night."
+      case .steadiness:
+        "How far your time of falling asleep moves from night to night. A narrower band is steadier."
+      case .reaches:
+        "How many times you opened a blocked app while your night was on. Each bar is a night."
+      case .phoneDown:
+        "The last time you opened a blocked app in the night. Each dot is a night, and higher is earlier."
+      case .phoneSteadiness:
+        "How far your last reach moves from night to night. A narrower band is steadier."
+      case .nightsLocked: "The nights your apps were blocked. Each bar is one."
+      }
+    }
+    static let legend = "The line is your average for the last week."
+    static let legendBoth =
+      "The solid line is your average for the last week, the dashed line for your first nights."
+    /// "Mon 30 Nov – Sat 5 Dec": the nights a chart spans.
+    static func span(from: Date, to: Date, calendar: Calendar) -> String {
+      let day = Date.FormatStyle(
+        date: .omitted, time: .omitted, calendar: calendar, timeZone: calendar.timeZone
+      ).weekday(.abbreviated).day().month(.abbreviated)
+      return "\(from.formatted(day)) – \(to.formatted(day))"
+    }
+    static func range(_ low: String, _ high: String) -> String { "Between \(low) and \(high)" }
+    public static let done = "Done"
+    public static let openHint = "Opens this measure"
 
     /// Under the measures, where they come from.
     public static let fromDusk =

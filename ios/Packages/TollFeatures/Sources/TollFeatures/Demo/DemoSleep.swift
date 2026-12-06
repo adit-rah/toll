@@ -82,15 +82,10 @@
           onset: start, wake: start.addingTimeInterval(length * 60), minutes: Int(length))
       // The last reach for a locked app comes a little before sleep.
       let reach = reaches > 0 ? eleven.addingTimeInterval((onset - 12) * 60) : nil
-      // "How did you sleep?" (D128): answered most mornings, not all, since it's optional; it
-      // follows the story's sleep.
-      let step = story == .improving || story == .dusk ? min(1, 2 * progress) : 0.5
-      let rating = back % 5 == 2 ? nil : min(5, max(1, Int((3 + step + w * 0.8).rounded())))
       return PastNight(
         night: calendar.startOfDay(for: day), ran: true, start: lock,
         end: lock.addingTimeInterval(9.25 * 3600), locked: 9.25 * 3600, taps: [], slept: slept,
-        lastReach: reach, reaches: reaches, pauses: back % 9 == 4 ? 1 : 0,
-        rating: back == 1 ? 4 : rating)
+        lastReach: reach, reaches: reaches, pauses: back % 9 == 4 ? 1 : 0)
     }
   }
 #endif

@@ -38,9 +38,8 @@ public struct Morning: Equatable, Sendable {
   /// That same morning, once Health was chosen and had nothing for the night: a quiet line, so the
   /// answer visibly landed.
   public var healthEmpty = false
-  /// "How did you sleep?" (D128): asked on the card once the night has a record to keep the
-  /// answer, and what the person answered, if they have.
-  public var rating: Rating?
+  /// Last night against the person's own usual night (D130), when Health has enough of both.
+  public var read: NightRead?
   /// When the block first came on and last went off; the planned hours when it didn't run.
   public var from: String
   public var to: String

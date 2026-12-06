@@ -10,7 +10,7 @@ struct ShieldTextTests {
     let text = ShieldText(
       state: s, block: s.sleepBlock, now: date(2026, 11, 17, 23), calendar: london)
     #expect(text.title.hasPrefix("Blocked until 7"))
-    #expect(text.subtitle == "This app is blocked for the night. 3 of 3 pauses left this week.")
+    #expect(text.subtitle == "This app is blocked for the night.\n3 of 3 pauses left this week.")
     #expect(text.offersDoor)
   }
 
@@ -23,7 +23,7 @@ struct ShieldTextTests {
     let text = ShieldText(
       state: s, block: s.block(BlockID("study")), now: date(2026, 11, 17, 10), calendar: london)
     #expect(text.title.hasPrefix("Blocked until 5"))
-    #expect(text.subtitle == "This app is blocked during Study. 3 of 3 pauses left this week.")
+    #expect(text.subtitle == "This app is blocked during Study.\n3 of 3 pauses left this week.")
     #expect(text.kind == .study)
     #expect(text.unlocksLeft == 3 && text.unlocksMax == 3)
   }
@@ -43,7 +43,7 @@ struct ShieldTextTests {
     #expect(
       ShieldText(state: s, block: s.sleepBlock, now: date(2026, 11, 17, 23), calendar: london)
         .subtitle
-        == "This app is blocked for the night. 3 of 3 pauses left this week.")
+        == "This app is blocked for the night.\n3 of 3 pauses left this week.")
   }
 
   @Test func atNoneLeftNoPauseIsOfferedAndItSaysWhenTheyComeBack() {
@@ -55,6 +55,6 @@ struct ShieldTextTests {
     #expect(!text.offersDoor)
     #expect(text.unlocksLeft == 0)
     #expect(
-      text.subtitle == "This app is blocked for the night. No pauses left. They come back Monday.")
+      text.subtitle == "This app is blocked for the night.\nNo pauses left. They come back Monday.")
   }
 }

@@ -144,7 +144,6 @@ struct LiveHome: View {
     .modifier(DawnPresenter(model: model, asking: $dawnSheet))
     // "See how you slept" on last night's card and Your sleep's link to Health (#86).
     .environment(\.askHealth, { [model] in Task { await model.askHealth() } })
-    .environment(\.rateNight, { [model] night, level in model.rate(night, level) })
     .onChange(of: model.showsDoor, initial: true) { _, shows in
       if shows { doorUp = true }
     }

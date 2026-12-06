@@ -37,18 +37,17 @@ flowchart TD
   found -->|"no, timing off"| noFinding(["Nothing about it"])
   soonerCard -.->|"the insight stops holding (PersonState.shown falls away)"| learning
   merge --> source{"Health's sleep on 3 or more of the last 7 nights?"}
-  source -->|"yes"| healthMeasures["Night by night: Asleep by, Time asleep, How steady, then How you slept (D128), Reaching for your phone<br/>render: sleep-health-improving, sleep-health-flat, sleep-health-noisy"]
-  source -->|"no, Health chosen"| healthEmpty["How you slept first (D128), then Dusk's stand-ins: Phone down by, Nights blocked, How steady, Reaching for your phone;<br/>Health has no sleep for these nights. A watch adds real sleep times.<br/>render: none"]
-  source -->|"no, Health not chosen"| duskMeasures["How you slept first, then the same stand-ins; From Dusk's own nights, not measured sleep;<br/>Add your sleep from Apple Health<br/>render: sleep-dusk"]
+  source -->|"yes"| healthMeasures["Night by night: Asleep by, Time asleep, How steady, Reaching for your phone<br/>render: sleep-health-improving, sleep-health-flat, sleep-health-noisy"]
+  source -->|"no, Health chosen"| healthEmpty["Dusk's stand-ins: Phone down by, Nights blocked, How steady, Reaching for your phone;<br/>Health has no sleep for these nights. A watch adds real sleep times.<br/>render: none"]
+  source -->|"no, Health not chosen"| duskMeasures["The same stand-ins; From Dusk's own nights, not measured sleep;<br/>Add your sleep from Apple Health<br/>render: sleep-dusk"]
   duskMeasures -->|"Add your sleep from Apple Health"| healthSheet{{"iOS: Health's read access, sleep only"}}
   healthSheet -.->|"whatever iOS answers"| healthChosen[("state.json: health = true; recent records corrected")]
   healthMeasures --> enough{"For each measure: 3 or more values in the last 7 nights<br/>(How steady: 7 in the last 14)?"}
   healthEmpty --> enough
   duskMeasures --> enough
   enough -->|"no measure has"| noMeasures["How your nights change shows here after a few nights."]
-  enough -->|"yes"| measureCard["Its value (a trimmed mean, moving each night), the last 14 nights as dots or bars"]
-  enough -.->|"How you slept: 3 or more answers in the last 7 nights (D128)"| ratingCard["bubble.left · How you slept · 3.8 · Out of 5, your answers on the last 4 nights; the last 14 nights as bars;<br/>its change under the same rules: 0.6 higher than your first 7 nights<br/>render: sleep-health-improving, sleep-dusk"]
-  ratingCard --> compare
+  enough -->|"yes"| measureCard["Its value (a trimmed mean, moving each night), the last 14 nights as dots or bars, from the first night there is; a chevron"]
+  measureCard -->|"tap the card (D130)"| detail["The measure opened in a sheet: value, the chart larger, the nights it spans, its change,<br/>Between … and …, what it measures and how the chart reads; Done<br/>render: sleep-health-improving + tap"]
   measureCard --> compare{"The week judged at the latest Monday noon: 7 first nights (14 for How steady)<br/>and 5 of that week's nights after them (10 of its two weeks)?"}
   compare -->|"no"| noCompare(["No comparison: render: sleep-few"])
   compare -->|"yes"| clears{"The change clears the floor and this look's test<br/>(spent over the weekly looks; a change said last week keeps the first look's)?"}
@@ -78,7 +77,7 @@ flowchart TD
 Nothing about the sky is stored. It is worked out each time from the nights the lock ran (`NightsRan`: the night records, the transition log and the state together) and the fixed order in `SkyCatalogue`. The only thing kept is how many nights this phone last showed (`dusk.sky.seen`), so the newest star arrives once. See `data.md`.
 
 ## Doubts
-- **"How you slept" is the person's word, not a measurement** (D128): the mean of their 1 to 5 answers (`SleepTrends.Kind.rating`, read from `dusk.rating` in the night records), so it shows with or without Health. A night without an answer is left out, never marked, and nothing asks for it. It is the one sleep outcome someone with no watch has, so it leads their measures; beside Health's sleep it follows it.
+- **A card opens** (D130): a tap on a measure shows it in a sheet, the chart larger with the nights it spans, its range, its change and what it measures (`TrendDetail`; `SleepTrends.Measure.about`, `span`, `range`). A chart starts at the first night there is, so a first week fills its card.
 - **The measures are only as true as their nights.** Without Health, "Phone down by" is the last reach for a blocked app, which says nothing on a night with no reach and hasn't been checked against measured sleep; it is named as Dusk's own and never as sleep. The first nights are the first seven with a value since setup, not Health's history before Dusk.
 - **The sleep model's one causal line** is the only sentence in the app that says "because" (a test checks it), since only the start was randomized. It is read from `model.json` once at launch and after each refresh, and held in memory, so it changes only between openings. An insight that stops holding leaves without a word; the learning footnote takes its place while timing is on. A person settled back at their own time (the range inside ±15 min, D66) has no insight and keeps reading "still learning".
 - **Nights reach the records only on foreground.** Until Dusk is opened, the log's nights fill in; if Dusk isn't opened for long enough that the log is trimmed past a night before it's recorded, that night's star never comes. See `data.md`, risk 3.

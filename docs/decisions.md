@@ -163,6 +163,17 @@ Still owed by the app (the spec's "App side owes the data side"): one night reco
 - It replaces the eyebrow, the segments and the two counts, so the sheet keeps its height. While the free nights run, or when none was blocked, the sheet is as it was (`PurchaseWeek`).
 - No loss framing and no share, as D121 proposed: the picture is what they did, and the footnote already says what stops.
 
+**D130. The night is read, not asked; measures open; the block screen is tidied** (2026-12-06, founder, in chat, after using the build). Withdraws D128.
+- **D128's "How did you sleep?" is withdrawn.** The founder's word: an answer the person has to go out of their way to give does not get given. The bars, the "How you slept" measure, `dusk.rating` and `NightLog.rate` are removed; a record that already carries `dusk.rating` is read as before and the field ignored.
+- **Last night's card reads the night instead** (`NightRead`, pure, tested): "Better than your usual night", "About your usual night" or "Below your usual night", with the trend glyph and the reasons in one line ("35 min more sleep · asleep 30 min earlier"). Nothing to tap.
+  - **The rule.** Last night's Health sleep against the person's own median over their last 14 nights with sleep, at least 5 of them. Time asleep 20 min or more over or under counts one for or against; falling asleep 30 min or more earlier counts for, later against; waking 45 min or more off the usual, either way, counts against. More for than against is better, the reverse below, otherwise about usual.
+  - **The person's own usual is the only yardstick.** No population norm, no score, no number called sleep debt: against one's own usual a debt sums to nothing, and against anyone else's it breaks the copy rules (D65: true numbers, no shortfall).
+  - **Health only.** Without Health's sleep, or with fewer than 5 earlier nights, the card says nothing rather than guess from the phone.
+  - **Assumed, for data science:** the three thresholds and the equal weights (`TollConfig.Trends.readSleepMinutes`, `readOnsetMinutes`, `readWakeMinutes`, `usualNights`, `minUsual`).
+- **A measure's card opens.** The cards on Your sleep looked like things to tap and did nothing. Each now carries a chevron and opens a sheet (`TrendDetail`): the value, the chart larger with the nights it spans under it, the change, the range ("Between 11:50 pm and 1:35 am") for times and lengths, and one or two sentences on what the measure is and how its chart reads. The sheet uses the standard sheet presentation; no motion is added.
+- **A chart starts at the first night there is.** In a first fortnight the nights were drawn in the right of the card with the left empty; leading empty nights are now dropped so the nights fill it (`Reader.chart`). A night missing between two others still shows as a gap.
+- **The block screen.** iOS places the icon, the title, the subtitle and the two buttons; Dusk chooses only what they say and the icon's picture. The subtitle is now two lines, the reason and then the pauses ("This app is blocked for the night." / "3 of 3 pauses left this week."), instead of one run-on paragraph, and the icon is a square tile with the pause dots under it rather than inside a taller one, so it centres over the title. The words, D47's and D127's, are unchanged. Device only: not seen on a phone yet.
+
 ## Findings for spec §5 (desk research, 2026-11-17; device checks pending)
 
 | # | Unknown | What Apple's docs and staff say | Device check |
