@@ -13,9 +13,7 @@ struct LastNightBand: View {
   /// Below accessibility sizes the open card keeps to the room above the strip and its details
   /// scroll inside it (#162); at accessibility sizes the page scrolls instead.
   var scrollsInside = false
-  let putAway: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var typeSize
   /// Each opening starts at the top of the details, as nothing about the card is kept.
   @State private var scroll = ScrollPosition(edge: .top)
   @State private var moreBelow = false
@@ -42,14 +40,11 @@ struct LastNightBand: View {
     .clipShape(shape)
   }
 
-  /// Under the header, which stays put while they scroll, so "OK" and the fold are always in reach.
+  /// Under the header, which stays put while they scroll, so the fold is always in reach.
   /// The scroll view hugs the details when they fit, and nothing bounces.
   @ViewBuilder private var details: some View {
     let content = VStack(alignment: .leading, spacing: 0) {
       LastNightDetails(night: night)
-      // At accessibility sizes "OK" beside "Last night" and the chevron crowded the header
-      // (#162), so it ends the card instead, where the review ends.
-      if typeSize.isAccessibilitySize { ok.padding(.top, 8) }
     }
     .padding(.top, 2)
     .padding(.bottom, TollSpacing.noteCardVertical)
@@ -88,9 +83,9 @@ struct LastNightBand: View {
     }
   }
 
-  /// The row, and the open card's header: one button that opens or folds, with "OK" over it beside
-  /// the chevron once open, below accessibility sizes. The chevron is one view in both, so it turns
-  /// with the card instead of being swapped for another.
+  /// The row, and the open card's header: one button that opens or folds, and the only control
+  /// that closes it (D127: "OK" beside the chevron was a second close with a different result).
+  /// The chevron is one view in both, so it turns with the card instead of being swapped.
   private var header: some View {
     Button(action: toggle) {
       HStack(spacing: 8) {
@@ -105,22 +100,7 @@ struct LastNightBand: View {
     .accessibilityValue(open ? Copy.Morning.unfolded : Copy.Morning.folded)
     .accessibilityHint(open ? Copy.Morning.foldHint : Copy.Morning.unfoldHint)
     .accessibilityIdentifier("tonight.lastNight")
-    // Over the room the row's status leaves; the two are never shown together.
-    .overlay(alignment: .trailing) {
-      if !typeSize.isAccessibilitySize {
-        ok.padding(.trailing, Self.chevronWidth + 8).shown(open, reduceMotion: reduceMotion)
-      }
-    }
   }
-
-  private var ok: some View {
-    Button(Copy.Morning.ok, action: putAway)
-      .tollType(.action, TollColor.label2)
-      .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
-      .contentShape(Rectangle())
-  }
-
-  private static let chevronWidth: CGFloat = 14
 
   /// `chevron.up` turned half a turn as the card opens, which is `chevron.down` (design §2.6); with
   /// Reduce Motion the two crossfade instead of turning.
@@ -134,7 +114,7 @@ struct LastNightBand: View {
         glyph(.unfold).rotationEffect(.degrees(open ? 180 : 0))
       }
     }
-    .frame(width: Self.chevronWidth)
+    .frame(width: 14)
   }
 
   /// "☾ Last night  🔒 Locked 8 h 45 m" on one line when it fits, else the status under the title,

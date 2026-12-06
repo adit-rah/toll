@@ -78,11 +78,11 @@ struct TimingInsightTests {
         .finding)
     #expect(finding.sooner)
     #expect(finding.value == "Asleep 12 min sooner")
-    #expect(finding.line == "You fell asleep sooner because apps locked 30 min earlier.")
+    #expect(finding.line == "You fell asleep sooner because apps were blocked 30 min earlier.")
     #expect(finding.detail == "Likely 5 to 19 min, from 34 nights")
     #expect(
       finding.spoken
-        == "Asleep 12 minutes sooner. You fell asleep sooner because apps locked 30 minutes earlier. Likely 5 to 19 minutes, from 34 nights."
+        == "Asleep 12 minutes sooner. You fell asleep sooner because apps were blocked 30 minutes earlier. Likely 5 to 19 minutes, from 34 nights."
     )
   }
 
@@ -93,7 +93,7 @@ struct TimingInsightTests {
     let finding = try #require(sleep.finding)
     #expect(!finding.sooner)
     #expect(finding.value == "Asleep 8 min later")
-    #expect(finding.line == "You fell asleep later because apps locked 30 min earlier.")
+    #expect(finding.line == "You fell asleep later because apps were blocked 30 min earlier.")
     #expect(finding.detail == "Likely 3 to 14 min, from 41 nights")
     #expect(sleep.learning == nil)
   }
@@ -139,7 +139,8 @@ struct TimingInsightTests {
     }
     #expect(!because.isEmpty)
     for (file, literal) in because {
-      #expect(file == "Copy+Timing.swift" && literal.contains("because apps locked"), "\(literal)")
+      #expect(
+        file == "Copy+Timing.swift" && literal.contains("because apps were blocked"), "\(literal)")
     }
   }
 }

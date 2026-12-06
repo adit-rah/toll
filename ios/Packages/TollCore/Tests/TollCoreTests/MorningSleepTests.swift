@@ -71,7 +71,7 @@ struct MorningSleepTests {
   @Test func withoutSleepTheLockLeads() throws {
     let night = try morning(state(health: true, setup: setUpBefore), history: earlier)
     #expect(night.asleep == nil)
-    #expect(night.status.hasPrefix("Locked"))
+    #expect(night.status.hasPrefix("Blocked"))
     #expect(night.healthEmpty == false)
   }
 

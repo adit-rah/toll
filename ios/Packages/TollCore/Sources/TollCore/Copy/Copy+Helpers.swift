@@ -44,7 +44,7 @@ extension Copy {
     /// Settings › Before bed, under the gap.
     public static let setting = "Something to do before sleep"
     public static let settingDetail =
-      "On Tonight after apps lock: a list on paper, slow breathing or a word game."
+      "On Tonight once apps are blocked: a list on paper, slow breathing or a word game."
     public static func breathLength(_ minutes: Int) -> String { "Breathing tone · \(minutes) min" }
   }
 }

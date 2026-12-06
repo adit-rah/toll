@@ -42,7 +42,7 @@ extension Copy {
     /// The time around sleep.
     public static let aroundTitle = "The time around your sleep"
     public static let aroundLine =
-      "Apps lock a while before you fall asleep, and stay locked a while after you wake."
+      "Apps are blocked from a while before you fall asleep until a while after you wake."
     public static let before = "Before sleep"
     public static let after = "After waking"
     /// The buffers are the same recommended start for everyone; only the hours come from Health.
@@ -53,9 +53,9 @@ extension Copy {
     /// Each side's sheet: what it does, and for after waking what it's for, claimed no more
     /// strongly than that.
     public static let beforeSheet =
-      "Apps lock this long before you fall asleep. It grows a step after a week with few pauses."
+      "Apps are blocked this long before you fall asleep. It grows a step after a week with few pauses."
     public static let afterSheet =
-      "Apps stay locked this long after you wake, for a calmer start to the morning. It grows a step after a week with few pauses."
+      "Apps stay blocked this long after you wake, for a calmer start to the morning. It grows a step after a week with few pauses."
     public static let done = "Done"
     /// A buffer's row: tonight's minutes and what it grows to, or none.
     public static func grows(_ minutes: Int, to target: Int) -> String {
@@ -67,7 +67,7 @@ extension Copy {
     /// Setup's rows lead with what the minutes do to the clock: when apps lock and open is the
     /// news on that screen, the minutes its cause (D105).
     public static func locks(at time: String, _ minutes: Int, to target: Int) -> String {
-      minutes == 0 ? off : "Lock at \(time)\(middleDot)\(grows(minutes, to: target))"
+      minutes == 0 ? off : "Blocked from \(time)\(middleDot)\(grows(minutes, to: target))"
     }
     public static func opens(at time: String, _ minutes: Int, to target: Int) -> String {
       minutes == 0 ? off : "Open at \(time)\(middleDot)\(grows(minutes, to: target))"
@@ -76,12 +76,12 @@ extension Copy {
     public static let growsTo = "Grows to"
     public static func minutes(_ minutes: Int) -> String { "\(minutes) min" }
     /// The drawing's ends: when apps lock, and when they open again.
-    public static func lockAt(_ time: String) -> String { "Lock \(time)" }
+    public static func lockAt(_ time: String) -> String { "Blocked from \(time)" }
     public static func openAt(_ time: String) -> String { "Open \(time)" }
     public static func pictureLabel(lock: String, asleep: String, wake: String, open: String)
       -> String
     {
-      "Apps lock at \(lock), asleep \(asleep) to \(wake), apps open at \(open)"
+      "Apps blocked from \(lock), asleep \(asleep) to \(wake), apps open at \(open)"
     }
 
     /// Ready and Tonight: the buffer after waking, beside "15 min before sleep".
@@ -96,7 +96,7 @@ extension Copy {
     /// The one-time flow for people already using Dusk (#144), as Tonight's card and its sheet.
     public static let cardTitle = "Fit \(name) to your sleep"
     public static let cardDetail =
-      "Set when you sleep, and a while before and after it with apps locked."
+      "Set when you sleep, and a while before and after it with apps blocked."
     public static let cardAction = "Start"
     public static let save = "Save"
     public static let cancel = "Cancel"
@@ -109,7 +109,7 @@ extension Copy {
     }
     public static let sheetTitle = "Sleep"
     public static let sheetBody =
-      "When you usually sleep, and how long apps stay locked around it."
+      "When you usually sleep, and how long apps stay blocked around it."
     public static let weekends = "Fri and Sat nights"
   }
 }

@@ -23,7 +23,7 @@ struct HomeSnapshotTests {
     #expect(
       home.hero
         == .tonight(start: date(2026, 11, 17, 22, 30), detail: "At home · starts in 3 h 12 m"))
-    #expect(home.eyebrow == "Apps lock at")
+    #expect(home.eyebrow == "Apps blocked from")
     #expect(home.unlocksLeft == nil)
     #expect(home.timeline?.segments.map(\.state) == [.later])
   }
@@ -35,7 +35,7 @@ struct HomeSnapshotTests {
     #expect(
       home.hero
         == .blocked(until: date(2026, 11, 18, 7), detail: "You're home"))
-    #expect(home.eyebrow == "Apps locked until")
+    #expect(home.eyebrow == "Apps blocked until")
     #expect(home.timeline?.segments.map(\.state) == [.on])
     #expect(home.unlocksLeft == 3)
   }
@@ -63,10 +63,10 @@ struct HomeSnapshotTests {
   @Test func awayInsideTheNight() {
     let home = snapshot(setUp(home: false), date(2026, 11, 17, 23))
     #expect(home.hero == .away(end: date(2026, 11, 18, 7)))
-    #expect(home.eyebrow == "Night ends at")
+    #expect(home.eyebrow == "You're away")
     // The hero says away; the pill neither repeats it nor sells at night (D33).
     #expect(home.pill == nil)
-    #expect(home.timeline?.segments.first?.stateText == "Apps lock when you're home")
+    #expect(home.timeline?.segments.first?.stateText == "Apps are blocked once you're home")
   }
 
   /// With no night, the way forward is its editor, and there's nothing to sell yet (the audit).

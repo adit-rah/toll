@@ -137,7 +137,7 @@ struct BuffersTests {
       GapCard(.gapWeek, state: state, now: monday, calendar: london, config: config))
     #expect(
       card.title
-        == "This week, apps lock 30 min before sleep and stay locked 25 min after you wake")
+        == "This week, apps are blocked 30 min before sleep and stay blocked 25 min after you wake")
     #expect(card.detail == "Up from 15 and 10")
     #expect(card.action == "Keep last week's")
     #expect(apply(.keepGap, &state, date(2026, 11, 23, 14)) == nil)

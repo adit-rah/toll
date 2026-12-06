@@ -39,7 +39,7 @@ extension Copy {
     public static let tryAgain = "Try again"
     public static let openSettings = "Open Settings"
 
-    public static let welcomeTitle = "Your nights, phone-free."
+    public static let welcomeTitle = "A quieter phone at night."
     public static let welcomeLine =
       "At night, the apps that keep you up stop opening. Everything else works."
     public static func offerTitle(nights: Int) -> String { "\(nights) nights free" }
@@ -135,7 +135,9 @@ extension Copy {
 
     public static let readyEyebrow = "You're set"
     /// The lock, which starts the gap before bed (D76); bed is on the night's picture.
-    public static func readyLine(_ lock: String) -> String { "Apps lock at \(lock) tonight." }
+    public static func readyLine(_ lock: String) -> String {
+      "Apps are blocked from \(lock) tonight."
+    }
     public static func readyNow(_ end: String) -> String { "From now until \(end)." }
     public static let anywhere = "Anywhere"
     public static let anywhereDetail = "At its set times, wherever you are"
@@ -163,7 +165,7 @@ extension Copy {
     }
     /// "It" was unclear (the audit): what stops is the lock (#129).
     public static func freeUntil(_ day: String, price: String?) -> String {
-      "Free until the morning of \(day). Then \(priceOnce(price)), or \(name) stops locking."
+      "Free until the morning of \(day). Then \(priceOnce(price)), or \(name) stops blocking."
     }
   }
 }

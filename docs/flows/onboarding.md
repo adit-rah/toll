@@ -1,6 +1,6 @@
 # Onboarding to the first night
 
-**What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Seven screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. No map, no location and no notification prompt; those are offered after the first night ([set-home.md](set-home.md), [heads-up.md](heads-up.md)).
+**What it's for:** the shortest path from a first launch to a first blocked night, fitted to the person's sleep (#144). Seven screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. No map, no location and no notification prompt; those are offered after the first night ([set-home.md](set-home.md), [heads-up.md](heads-up.md)).
 
 **Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
 
@@ -43,7 +43,7 @@ flowchart TD
   foundWeekends -->|"Continue"| around
   ask -->|"Continue (off while the hours are invalid)"| around
 
-  around["4 · The time around your sleep: the night drawn lock → sleep → open, the lock's ends marked with their times;<br/>two rows, each led by the clock time it makes (D126): Before sleep · Lock at 10:50 pm · 30 min tonight, growing to 60 ›, After waking · Open at 7:25 am · 15 min tonight, growing to 30 ›;<br/>'Recommended to start. Tap either to change it.'<br/>render: setup-around"]
+  around["4 · The time around your sleep: the night drawn lock → sleep → open, the lock's ends marked with their times;<br/>two rows, each led by the clock time it makes (D126): Before sleep · Blocked from 10:50 pm · 30 min tonight, growing to 60 ›, After waking · Open at 7:25 am · 15 min tonight, growing to 30 ›;<br/>'Recommended to start. Tap either to change it.'<br/>render: setup-around"]
   around -->|"a row"| bufferSheet["That side's sheet: Tonight (minutes), Grows to (minutes), None; Done<br/>render: setup-around-before"]
   bufferSheet -->|"Done: the picture and the row show the change"| around
   around -.->|"after waking set to None"| aroundOff["The same with no time after waking: None<br/>render: setup-around-off"]
@@ -63,11 +63,11 @@ flowchart TD
   appsCheck -->|"no"| apps
   appsCheck -->|"yes: Continue"| ready
 
-  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · You can pause 3 times a week, 10 min each; the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops locking<br/>render: ready, ready-health"]
+  ready["7 · You're set: Apps are blocked from 10:50 pm tonight.<br/>the night drawn, then three lines: Blocked from 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · You can pause 3 times a week, 10 min each; the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops blocking<br/>render: ready, ready-health"]
   ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (sleep, no place), gap and after growing from their starts to their targets, health, setupFinishedAt")]
   begin --> inLock{"Inside tonight's lock already?"}
-  inLock -->|"no"| evening["Tonight: Apps lock at, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
-  inLock -->|"yes"| locked["Tonight: Apps locked until<br/>render: home-blocked-anywhere"]
+  inLock -->|"no"| evening["Tonight: Apps blocked from, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
+  inLock -->|"yes"| locked["Tonight: Apps blocked until<br/>render: home-blocked-anywhere"]
   evening -.->|"lock time: the monitor wakes"| locked
   locked -.->|"the lock ends, after the buffer after waking"| morningAfter["Tonight: last night's card; the home card once it is put away<br/>render: home-morning-card"]
   morningAfter --> later(["Offers after the first night: set-home.md, heads-up.md"])
@@ -84,5 +84,5 @@ Going Back from any step keeps what was chosen; leaving the app before Ready's D
 - **"Use Apple Health" waits on iOS's sheet and the read, with the button disabled and nothing moving** (design §2.5 has no spinner). On a phone with years of sleep the read is a few hundred samples, so the wait should be short; it isn't measured.
 - **The buffers are a baseline, not fitted.** Everyone is offered 30 before sleep growing to 60, and 15 after waking growing to 30 (`BufferSuggestion`, TollConfig `suggestion`). Health fits the hours only: it can't say how long a person takes to fall asleep, and how much nights vary needs weeks more data. A new person has no weeks, so onboarding always offers the baseline; #145's fitted targets reach people through the one-time flow ([once-fit-sleep.md](once-fit-sleep.md)).
 - **Most people without a watch land on the asking screen.** An iPhone alone has written no sleep to Health since iOS 18; only a worn tracker or manual entries do.
-- **A night that is on at Done:** `ready` covers the title ("From now until 7:25 am"), and `home-blocked-anywhere` Tonight locked with home not set (#141).
+- **A night that is on at Done:** `ready` covers the title ("From now until 7:25 am"), and `home-blocked-anywhere` Tonight blocked with home not set (#141).
 - **An unreadable state file sends a set-up phone back here.** See `data.md`.

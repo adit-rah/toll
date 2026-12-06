@@ -8,7 +8,7 @@ extension Copy {
     /// Tonight's card, the one-time flow's.
     public static let cardTitle = "Learn what helps your sleep"
     public static func cardDetail(_ minutes: Int) -> String {
-      "Some weeks, apps could lock up to \(minutes) min earlier or later."
+      "Some weeks, apps could be blocked up to \(minutes) min earlier or later."
     }
     public static let cardAction = "See how"
 
@@ -17,7 +17,7 @@ extension Copy {
     public static let line =
       "\(name) can try a slightly different start some weeks and compare how you slept, from Apple Health. It all stays on this phone."
     public static func moves(_ minutes: Int) -> String {
-      "Some weeks, apps lock up to \(minutes) min earlier or later"
+      "Some weeks, apps are blocked up to \(minutes) min earlier or later"
     }
     public static let movesDetail = "One start for the whole week, Monday to Sunday"
     public static let wake = "Your wake-up time never moves"
@@ -65,7 +65,7 @@ extension Copy {
       "Asleep \(minutes) min \(sooner ? "sooner" : "later")"
     }
     public static func foundLine(sooner: Bool, earlier: Int) -> String {
-      "You fell asleep \(sooner ? "sooner" : "later") because apps locked \(earlier) min earlier."
+      "You fell asleep \(sooner ? "sooner" : "later") because apps were blocked \(earlier) min earlier."
     }
     public static func foundDetail(_ low: Int, _ high: Int, nights: Int) -> String {
       let range = low == high ? "\(low)" : "\(low) to \(high)"
@@ -77,7 +77,7 @@ extension Copy {
       let way = sooner ? "sooner" : "later"
       let range = low == high ? "\(low)" : "\(low) to \(high)"
       return
-        "Asleep \(minutes) minutes \(way). You fell asleep \(way) because apps locked \(earlier) minutes earlier. Likely \(range) minutes, from \(nights) nights."
+        "Asleep \(minutes) minutes \(way). You fell asleep \(way) because apps were blocked \(earlier) minutes earlier. Likely \(range) minutes, from \(nights) nights."
     }
     /// With personal timing on and nothing found yet. It may find nothing, so it promises nothing.
     public static func learning(nights: Int?) -> String {

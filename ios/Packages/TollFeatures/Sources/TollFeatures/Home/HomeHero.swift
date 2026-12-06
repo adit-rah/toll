@@ -192,6 +192,7 @@ struct HomeHero: View {
     switch hero {
     case .off: .off
     case .screenTimeOff: .broken
+    case .away: .away
     default: nil
     }
   }
@@ -212,8 +213,8 @@ struct HomeHero: View {
     case .tonight(let start, _): start
     case .blocked(let until, _): until
     case .paused(let until, _): until
-    case .away(let end): end
-    case .off, .screenTimeOff, .noBlocks: nil
+    // Away has no big time (D127): a morning time at that size read as "blocked until".
+    case .away, .off, .screenTimeOff, .noBlocks: nil
     }
   }
 
@@ -221,7 +222,7 @@ struct HomeHero: View {
     switch hero {
     case .tonight(_, let detail), .blocked(_, let detail): detail
     case .paused(_, let nightEnd): Copy.Home.thenLockedUntil(Copy.time(nightEnd))
-    case .away: Copy.Home.locksWhenHome
+    case .away(let end): Copy.Home.blockedOnceHome(until: Copy.time(end))
     case .off(let today): today ? Copy.Home.trialEndedToday : Copy.Home.trialEnded
     case .screenTimeOff: Copy.Home.screenTimeOffDetail
     case .noBlocks: ""

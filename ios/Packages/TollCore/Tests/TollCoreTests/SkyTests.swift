@@ -57,7 +57,7 @@ struct SkyTests {
   @Test func landmarksCompleteAShape() throws {
     let seven = try #require(Sky(nights: 7, newestIsNew: true).landmark)
     #expect(seven.line == "7 nights. The Big Dipper is in your sky.")
-    #expect(seven.number == "7 nights locked")
+    #expect(seven.number == "7 nights blocked")
     #expect(seven.shape.stars.count == 7)
     #expect(seven.shape.lines.count == 7)
     #expect(seven.shape.newest == 6)
@@ -93,15 +93,15 @@ struct SkyTests {
   @Test func spoken() {
     #expect(
       Sky(nights: 23, newestIsNew: false).spoken
-        == "Your sky. 23 nights locked. 3 constellations: the Big Dipper, Cassiopeia, the Little "
+        == "Your sky. 23 nights blocked. 3 constellations: the Big Dipper, Cassiopeia, the Little "
         + "Dipper.")
     #expect(
       Sky(nights: 7, newestIsNew: false).spoken
-        == "Your sky. 7 nights locked. 1 constellation: the Big Dipper.")
-    #expect(Sky(nights: 1, newestIsNew: false).spoken == "Your sky. 1 night locked.")
+        == "Your sky. 7 nights blocked. 1 constellation: the Big Dipper.")
+    #expect(Sky(nights: 1, newestIsNew: false).spoken == "Your sky. 1 night blocked.")
     #expect(
       Sky(nights: 0, newestIsNew: false).spoken
-        == "Your sky. Your first star comes with your first locked night.")
+        == "Your sky. Your first star comes with your first blocked night.")
   }
 
   /// Only a completed figure is named, beside its own stars, as a chart sets it.

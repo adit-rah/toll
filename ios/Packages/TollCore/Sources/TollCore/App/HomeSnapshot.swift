@@ -324,7 +324,7 @@ public struct HomeSnapshot: Equatable, Sendable {
           Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide)))
     case .blocked: return Copy.Home.blockedUntil
     case .paused: return Copy.Home.pausedUntil
-    case .away: return Copy.Home.nightEndsAt
+    case .away: return Copy.Home.youreAway
     case .off: return Copy.Home.isOff
     case .screenTimeOff: return Copy.Home.screenTimeOffEyebrow
     case .noBlocks: return Copy.Home.yourNight

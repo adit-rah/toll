@@ -15,8 +15,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let sleep = TollSymbol("moon")
   /// The night's end, opposite the moon at its start (D68: moon start – end sun).
   public static let sun = TollSymbol("sun.max")
-  /// A "Never mind" tap: "You chose sleep 3 times" (#103).
-  public static let phoneDown = TollSymbol("iphone.slash")
+  /// A "Never mind" tap is a reach for a blocked app, and wears the reach's glyph (D57, D127).
+  public static let phoneDown = TollSymbol("hand.tap")
   /// A personal best, against the person's own past (D65).
   public static let best = TollSymbol("arrow.up.to.line")
   /// The buffer before sleep, when apps lock before the moon (D76): Tonight's gap cards and Ready.

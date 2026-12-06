@@ -90,7 +90,7 @@ struct DawnPlanTests {
       plain(morning.lastNight?.dawnStopped) == "Dawn stopped at 2:14 am: the battery was at 20%")
   }
 
-  // MARK: The reminder at bed
+  // MARK: The reminder when apps are blocked
 
   func reminders(
     _ state: DuskState, _ now: Date, oled: Bool = true,
@@ -99,15 +99,15 @@ struct DawnPlanTests {
     DawnReminder.schedule(state, oled: oled, permission: permission, now: now, calendar: london)
   }
 
-  @Test func atBedForTheNextSevenNights() {
+  @Test func whenAppsAreBlockedForTheNextSevenNights() {
     let plan = reminders(state(dawn: true, reminder: true), date(2026, 11, 17, 15))
     #expect(plan.count == 7)
-    #expect(plan.first?.at == date(2026, 11, 17, 22, 30))
-    #expect(plan.last?.at == date(2026, 11, 23, 22, 30))
-    #expect(plain(plan.first?.title) == "Bed at 10:30 pm")
-    #expect(plan.first?.body == "Start dawn and leave Dusk open on the charger.")
-    #expect(
-      plan.first?.identifier == "dawn-\(Int(date(2026, 11, 17, 22, 30).timeIntervalSince1970))")
+    // The night's apps are blocked 30 min before sleep at 10:30 pm: the reminder comes then, not
+    // when the person has said they're asleep (D127).
+    #expect(plan.first?.at == date(2026, 11, 17, 22))
+    #expect(plan.first?.title == "Apps are blocked. Start dawn?")
+    #expect(plan.first?.body == "Plug in your phone and leave Dusk open.")
+    #expect(plan.first?.identifier == "dawn-\(Int(date(2026, 11, 17, 22).timeIntervalSince1970))")
   }
 
   @Test func onlyWhenSwitchedOnOnAnOLEDPhoneAndAllowed() {
@@ -122,7 +122,7 @@ struct DawnPlanTests {
     var s = state(dawn: true, reminder: true)
     run(&s, date(2026, 11, 17, 23))
     let plan = reminders(s, date(2026, 11, 17, 23))
-    #expect(plan.first?.at == date(2026, 11, 18, 22, 30))
+    #expect(plan.first?.at == date(2026, 11, 18, 22))
   }
 
   @Test func noneAfterTheFreeNights() {
@@ -137,7 +137,7 @@ struct DawnPlanTests {
     let s = state(dawn: true, reminder: true)
     let now = date(2026, 11, 23, 12, 1)
     #expect(
-      WeekTurn.dawnReminders(s, now: now, calendar: london).first?.at == date(2026, 11, 23, 22, 30))
+      WeekTurn.dawnReminders(s, now: now, calendar: london).first?.at == date(2026, 11, 23, 22))
     #expect(WeekTurn.dawnReminders(state(), now: now, calendar: london).isEmpty)
   }
 

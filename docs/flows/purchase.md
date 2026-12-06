@@ -36,7 +36,7 @@ No pill shows while any block is on, while away, or with no night (D33, D75). Of
 
 ```mermaid
 flowchart TD
-  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it, Restore purchase<br/>render: purchase, purchase-no-price"]
+  sheet["The purchase sheet: free nights as segments, the nights blocked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it, Restore purchase<br/>render: purchase, purchase-no-price"]
   sheet -->|"Keep it"| lookup{{"App Store: the product (its price first, if the sheet has none)"}}
   lookup -.->|"given"| payment{{"App Store payment sheet"}}
   lookup -.->|"nothing, or an error: offline, or not set up in App Store Connect"| unanswered["The App Store didn't answer: Try again, Not now<br/>render: purchase-unanswered"]
@@ -52,7 +52,7 @@ flowchart TD
   unanswered -.-> storeLog[("store.jsonl: StoreKit's words, the latest 20<br/>Settings' activity log, testing only")]
   failed -.-> storeLog
   pending -->|"OK"| closed
-  bought --> doneSheet["Every night is yours: Dusk keeps locking your apps every night; all segments filled; Done<br/>render: purchase-done"]
+  bought --> doneSheet["Every night is yours: Dusk keeps blocking your apps every night; all segments filled; Done<br/>render: purchase-done"]
   doneSheet -->|"Done"| closed
   sheet -->|"Restore purchase"| sync{{"App Store sync (may ask for the Apple Account)"}}
   sync -.->|"found"| bought

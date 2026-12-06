@@ -13,9 +13,9 @@ extension Copy {
     public static let all = "All time"
     /// The hours the night kept its apps locked, and only the night's (D75, the audit): "phone-free"
     /// read as all time off the phone, and Study's hours aren't sleep.
-    public static let hoursLabel = "locked at night"
+    public static let hoursLabel = "blocked at night"
     public static func hours(_ hours: Int) -> String { "\(hours) h" }
-    public static let when = "When you chose sleep"
+    public static let when = "When you reached for your phone"
     public static func mostAt(_ hour: String) -> String { "Most at \(hour)" }
     /// The chart for VoiceOver: what it counts, the peak and the total.
     public static func chartSpoken(peak: String?, total: Int) -> String {

@@ -121,7 +121,6 @@ struct LiveHome: View {
             helpersUp = true
           },
           openDawn: { dawnSheet = snapshot(Date()).startDawn },
-          putAwayLastNight: { model.putAwayLastNight($0) },
           // Pushed on Tonight, so Back returns to the strip it came from (D75).
           openBlock: { path.append(.block($0)) },
           openFlow: {

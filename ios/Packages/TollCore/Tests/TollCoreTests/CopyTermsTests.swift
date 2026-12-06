@@ -30,6 +30,17 @@ struct CopyTermsTests {
   }
 
   /// D34: every price on screen is StoreKit's, so one set in App Store Connect needs no update.
+  /// D127: apps are blocked, never locked. "Lock" is left to the phone's own lock, in the lines
+  /// that mean it.
+  @Test func appsAreBlockedNeverLocked() throws {
+    let phones = ["won't lock by itself", "Lock your phone"]
+    let found = try Self.copyLiterals().filter { _, literal in
+      literal.lowercased().replacingOccurrences(of: "block", with: "").contains("lock")
+        && !phones.contains { literal.contains($0) }
+    }
+    #expect(found.isEmpty, "\(found.map { "\($0.0): \"\($0.1)\"" })")
+  }
+
   @Test func copyStatesNoPrice() throws {
     let prices = try Self.copyLiterals().filter { _, literal in
       literal.range(of: #"[$€£¥]\s?\d|\d[.,]\d\d\b"#, options: .regularExpression) != nil

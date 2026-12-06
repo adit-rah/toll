@@ -6,14 +6,14 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 
 | Chart | What it covers | Decisions |
 |---|---|---|
-| [onboarding.md](onboarding.md) | First launch to the first locked night: Welcome, Fit Dusk to your sleep (Apple Health), your sleep, the time around it, Screen Time, the apps, Ready | D68, D71, D76, D78, D82, #144 |
+| [onboarding.md](onboarding.md) | First launch to the first blocked night: Welcome, Fit Dusk to your sleep (Apple Health), your sleep, the time around it, Screen Time, the apps, Ready | D68, D71, D76, D78, D82, #144 |
 | [once-fit-sleep.md](once-fit-sleep.md) | One-time flow #1 for people set up before #144: Tonight's card and its sheet of sleep and both buffers | D86, D91, D92, #144 |
 | [once-personal-timing.md](once-personal-timing.md) | One-time flow #2 after the first week, with Health chosen: Tonight's card and its sheet, Turn on or Keep my own time, and Tonight's reason when a week's start moves | D65, D92, D94, D105, D107, #171 |
 | [set-home.md](set-home.md) | "Only when I'm home": the map, the location prompts, Always, and "Use anywhere" | D68, D71, D84 |
 | [heads-up.md](heads-up.md) | The heads-up before the night: Tonight's offer, iOS's prompt, Settings' switch, the monitor's replan at Monday's turn | D68, D72, #127 |
 | [before-bed.md](before-bed.md) | The gap before bed (Monday's judgement, with Dusk closed too; Monday's card, the offer to older installs, Settings), personal timing's week's start, and the helpers in the gap | D76, D80, D83, D85, D99, #127, #155 |
 | [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip | D69, D73, D75, D86, D91, D93 |
-| [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Lock again | D67, D70, D84 |
+| [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Block again | D67, D70, D84 |
 | [dawn.md](dawn.md) | Dawn: turning it on, Settings › Dawn and See it, the reminder at bed, each night from Start dawn to the morning, leaving, every way it stops, and last night's line | D123 |
 | [purchase.md](purchase.md) | The free nights, their end, buying, Ask to Buy, restore, refunds | D33, D78, D82, D84 |
 | [settings.md](settings.md) | Settings and every sheet or screen it opens, Settings › Sleep included | D72, D83, D84, D85, #144 |

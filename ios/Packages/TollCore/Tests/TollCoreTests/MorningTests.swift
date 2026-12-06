@@ -51,15 +51,15 @@ struct MorningTests {
     #expect(last.gaps.isEmpty)
     #expect(last.from.hasPrefix("10:30") || last.from.hasPrefix("22:30"))
     #expect(last.to.hasPrefix("7:00") || last.to.hasPrefix("07:00"))
-    #expect(last.putDown == "You chose sleep over a locked app 3 times")
+    #expect(last.putDown == "You reached for a blocked app 3 times")
     #expect(last.eyebrow == "Last night")
-    #expect(plain(last.headline) == "Apps locked from 10:30 pm to 7:00 am")
+    #expect(plain(last.headline) == "Apps blocked from 10:30 pm to 7:00 am")
     #expect(last.openLine == nil)
     #expect(last.weekTitle == "Your first 7 nights")
     #expect(last.week.last?.isLatest == true)
     #expect(morning.lastNightCard)
     // The hero is tonight's all day (founder, 25 Nov).
-    #expect(morning.eyebrow == "Apps lock at")
+    #expect(morning.eyebrow == "Apps blocked from")
     // On the strip, where the night ended: its start.
     let segment = try #require(morning.timeline?.segments.first)
     #expect(segment.key == "lastNight")
@@ -121,7 +121,7 @@ struct MorningTests {
     #expect(morning.putDown == nil)
     #expect(
       home(date(2026, 11, 17, 9), night(taps: 1)).lastNight?.putDown
-        == "You chose sleep over a locked app once")
+        == "You reached for a blocked app once")
   }
 
   /// "Unlock in Dusk" isn't putting it down (D46).
@@ -171,7 +171,7 @@ struct MorningTests {
     #expect(morning.putDown == nil)
     #expect(morning.spoken.contains("Away from home"))
     #expect(morning.eyebrow == "Last night")
-    #expect(morning.headline == "Away from home, so nothing locked")
+    #expect(morning.headline == "Away from home, so nothing was blocked")
   }
 
   @Test func screenTimeOffIsNamed() {
@@ -189,7 +189,7 @@ struct MorningTests {
   @Test func aNightThatDidntRunShowsNothing() {
     let morning = home(date(2026, 11, 17, 9), [])
     #expect(morning.lastNight == nil)
-    #expect(morning.eyebrow == "Apps lock at")
+    #expect(morning.eyebrow == "Apps blocked from")
   }
 
   @Test func afterTheTrialTheMorningIsTheTrialsToSay() {
@@ -203,13 +203,13 @@ struct MorningTests {
   @Test func aStartThatIsntTonightNamesItsDay() {
     var s = state
     s.blocks[0].schedule = WeeklySchedule(rules: [.init(days: Weekday.weekdays, window: usual)])
-    #expect(home(date(2026, 11, 20, 15), [], state: s).eyebrow == "Apps lock at")
+    #expect(home(date(2026, 11, 20, 15), [], state: s).eyebrow == "Apps blocked from")
     let saturday = home(date(2026, 11, 21, 15), [], state: s)
-    #expect(saturday.eyebrow == "Apps lock Monday at")
+    #expect(saturday.eyebrow == "Apps blocked Monday from")
     #expect(
       saturday.hero
         == .tonight(start: date(2026, 11, 23, 22, 30), detail: "At home · starts in 2 d 7 h"))
-    #expect(home(date(2026, 11, 22, 15), [], state: s).eyebrow == "Apps lock tomorrow at")
+    #expect(home(date(2026, 11, 22, 15), [], state: s).eyebrow == "Apps blocked tomorrow from")
   }
 
   /// Filled when it ran; hollow when it didn't, with a mark for why; never a dash (D65).
@@ -249,11 +249,8 @@ struct MorningTests {
       "great", "well done", "nice", "good", "bad", "streak", "missed", "fail", "!", "sleep", "%",
       " of ",
     ]
-    // "Sleep" is banned as the block's name (D68); "You chose sleep" is the founder's phrase for a
-    // "Never mind" tap, so it's the one line that may say it.
-    let choseSleep = Set([1, 3, 23].map(Copy.Morning.putDown))
     for line in lines {
-      for word in banned where !(word == "sleep" && choseSleep.contains(line)) {
+      for word in banned {
         #expect(!line.lowercased().contains(word), "\(line)")
       }
     }

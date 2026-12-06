@@ -135,7 +135,7 @@ struct WeekTurnTests {
     #expect(lines.count == 5)
     #expect(
       lines[2]
-        == "Apps lock a while before you fall asleep and stay locked a while after you wake. Set to grow with you, each can change every Monday at noon: 15 min longer after a week with few pauses in it, 15 min shorter after one with 2 or more."
+        == "Apps are blocked from a while before you fall asleep until a while after you wake. Set to grow with you, each can change every Monday at noon: 15 min longer after a week with few pauses in it, 15 min shorter after one with 2 or more."
     )
     #expect(
       lines[3]

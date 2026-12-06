@@ -14,7 +14,7 @@ extension Copy {
       case .steadiness, .phoneSteadiness: "How steady"
       case .reaches: "Reaching for your phone"
       case .phoneDown: "Phone down by"
-      case .nightsLocked: "Nights locked"
+      case .nightsLocked: "Nights blocked"
       }
     }
 
@@ -52,7 +52,7 @@ extension Copy {
       case .timeAsleep: "A night on average, last \(n) nights"
       case .steadiness: "Around your usual time, last \(n) nights"
       case .reaches: "Times a night, last \(n) nights"
-      case .phoneDown: "Your last reach for a locked app, on average, last \(n) nights"
+      case .phoneDown: "Your last reach for a blocked app, on average, last \(n) nights"
       case .phoneSteadiness: "Around your usual last reach, last \(n) nights"
       case .nightsLocked: "The last \(n) nights"
       }
@@ -94,7 +94,7 @@ extension Copy {
     }
 
     static func locked(_ n: Int, of total: Int) -> String {
-      "Locked \(n) of the last \(total) nights"
+      "Blocked \(n) of the last \(total) nights"
     }
 
     static func pauses(_ n: Int, nights: Int) -> String {

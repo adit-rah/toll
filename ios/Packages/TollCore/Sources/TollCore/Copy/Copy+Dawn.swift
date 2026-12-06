@@ -38,14 +38,14 @@ extension Copy {
     /// The Dawn screen, after a tap.
     public static func dawnAt(_ time: String) -> String { "Dawn at \(time)" }
     public static func fullBy(_ time: String) -> String { "Full light by \(time)" }
-    public static func lockedUntil(_ time: String) -> String { "Apps locked until \(time)" }
+    public static func lockedUntil(_ time: String) -> String { "Apps blocked until \(time)" }
     public static let holdToLeave = "Hold to leave"
     public static func leavingIn(_ seconds: Int) -> String { "Leaving in \(seconds)" }
     public static let done = "Done"
     /// VoiceOver's way out, and its confirmation.
     public static let leave = "Leave dawn"
     public static let leaveQuestion = "Leave dawn?"
-    public static let leaveDetail = "The screen goes back to Tonight. Apps stay locked."
+    public static let leaveDetail = "The screen goes back to Tonight. Apps stay blocked."
     public static let leaveConfirm = "Leave"
     public static let stay = "Stay"
     public static let spokenDark = "Dawn. The screen is dark."
@@ -63,8 +63,8 @@ extension Copy {
     }
     public static let toggle = "Dawn"
     public static let toggleDetail = "Start dawn shows on Tonight at night"
-    public static let remind = "Remind me at bed"
-    public static func remindDetail(_ bed: String) -> String { "A notification at \(bed)" }
+    public static let remind = "Remind me when apps are blocked"
+    public static func remindDetail(_ time: String) -> String { "A notification at \(time)" }
     public static let remindDenied = "Notifications are off for Dusk in iOS Settings"
     public static let seeIt = "See it"
     public static func seeItDetail(seconds: Int) -> String { "The rise in \(seconds) seconds" }
@@ -72,9 +72,9 @@ extension Copy {
       "Dusk stays open all night, so plug in your phone. It won't lock by itself while Dawn is on screen."
     public static let lcd = "This iPhone's screen can't go fully dark, so Dawn is off."
 
-    /// The reminder at bed.
-    public static func reminderTitle(_ bed: String) -> String { "Bed at \(bed)" }
-    public static let reminderBody = "Start dawn and leave Dusk open on the charger."
+    /// The reminder, when the night's apps are blocked (D127).
+    public static let reminderTitle = "Apps are blocked. Start dawn?"
+    public static let reminderBody = "Plug in your phone and leave Dusk open."
 
     /// Last night's card, when Dawn stopped before the morning.
     public static func stopped(at time: String, _ stop: DawnRun.Stop) -> String {

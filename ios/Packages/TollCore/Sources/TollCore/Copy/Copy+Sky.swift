@@ -27,7 +27,7 @@ extension Copy {
     public static let fadeNames = "Double-tap to fade the names."
 
     /// Under an empty sky, before the first night the lock runs.
-    public static let empty = "Your first star comes with your first locked night."
+    public static let empty = "Your first star comes with your first blocked night."
 
     /// A star's night, in its popover: "Mon 23 Nov".
     public static func night(_ night: Date, calendar: Calendar = .current) -> String {
@@ -36,7 +36,7 @@ extension Copy {
 
     /// "Locked 10:15 pm – 7:00 am": when the lock came on and went off that night.
     public static func locked(_ from: String, _ until: String) -> String {
-      "Locked \(from) – \(until)"
+      "Blocked \(from) – \(until)"
     }
 
     /// The shared picture's small date: "24 November 2026".
@@ -69,7 +69,7 @@ extension Copy {
     /// The wordmark at the foot of the shared picture.
     public static let wordmark = Copy.name
 
-    /// The number in the shared picture, as the card says it: "30 nights locked".
+    /// The number in the shared picture, as the card says it: "30 nights blocked".
     public static func number(_ nights: Int) -> String { Copy.YourSleep.nights(nights) }
 
     /// The landmark line's count: "30 nights".

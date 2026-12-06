@@ -14,14 +14,14 @@ extension Copy {
     /// Monday's card: this week's number, and last week's when it grew. An ease says only the new
     /// number (D65).
     public static func weekCard(_ minutes: Int) -> String {
-      "This week, apps lock \(minutes) min before sleep"
+      "This week, apps are blocked \(minutes) min before sleep"
     }
     public static func afterWeekCard(_ minutes: Int) -> String {
-      "This week, apps stay locked \(minutes) min after you wake"
+      "This week, apps stay blocked \(minutes) min after you wake"
     }
     /// Both sides changed the same Monday: one line names both, so neither goes unsaid.
     public static func bothWeekCard(before: Int, after: Int) -> String {
-      "This week, apps lock \(before) min before sleep and stay locked \(after) min after you wake"
+      "This week, apps are blocked \(before) min before sleep and stay blocked \(after) min after you wake"
     }
     public static func upFrom(_ minutes: Int) -> String { "Up from \(minutes)" }
     public static func upFromBoth(_ before: Int, _ after: Int) -> String {
@@ -33,10 +33,10 @@ extension Copy {
 
     /// The one card for an install from before D76.
     public static func offerCard(_ minutes: Int) -> String {
-      "Lock apps \(minutes) min before sleep?"
+      "Block apps \(minutes) min before sleep?"
     }
     public static func offerDetail(lock: String, wake: String) -> String {
-      "Apps lock at \(lock). Your night still ends at \(wake)."
+      "Apps are blocked from \(lock). Your night still ends at \(wake)."
     }
     public static let turnOn = Home.turnOn
 

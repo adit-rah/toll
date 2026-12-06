@@ -67,7 +67,7 @@ struct SleepTrendsTests {
     let firstLevel = SleepTrends.Band(low: 705, high: 705)
     #expect(asleepBy.chart.first == firstLevel)
     #expect(asleepBy.spoken.hasPrefix("Asleep by: 11:15"))
-    #expect(asleepBy.context == "Locked 7 of the last 7 nights")
+    #expect(asleepBy.context == "Blocked 7 of the last 7 nights")
   }
 
   /// A shift smaller than the floor, or one lost in the person's own noise, is "about the same".

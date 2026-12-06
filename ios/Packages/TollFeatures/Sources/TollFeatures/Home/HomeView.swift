@@ -26,8 +26,6 @@ struct HomeView: View {
   var openHelpers: () -> Void = {}
   /// Dawn's start sheet, from Start dawn in the night's hours (D123).
   var openDawn: () -> Void = {}
-  /// Last night's card's "OK": put away for this morning, by the night's key.
-  var putAwayLastNight: (Date) -> Void = { _ in }
   /// A block's editor, from the strip's snippet (D75).
   var openBlock: (BlockID) -> Void = { _ in }
   /// The one-time flow's card in the band (D92): its action, "Not now", and that it was seen.
@@ -171,7 +169,7 @@ struct HomeView: View {
       actions: TonightBandActions(
         fixLocation: fixLocation, turnOnScreenTime: turnOnScreenTime,
         chooseNightApps: chooseNightApps, openCard: openCard, dismissCard: dismissCard,
-        putAwayLastNight: putAwayLastNight, openFlow: openFlow, notNowFlow: notNowFlow,
+        openFlow: openFlow, notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
         openNotificationSettings: openNotificationSettings, dawnSeen: dawnSeen)
     )

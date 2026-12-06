@@ -1,8 +1,9 @@
 import Foundation
 
-/// Dawn's reminder at bed (D123, amending D68): a second notification, switched on by the person,
-/// at the night's stored start, bed, which is the lock plus the gap. Tapping it opens the start
-/// sheet. Planned with the heads-up and handed to iOS beside it, under its own identifier.
+/// Dawn's reminder (D123, amending D68): a second notification, switched on by the person, when
+/// the night's apps are blocked. The night's stored start is when the person falls asleep (D97),
+/// too late to be told to plug in, so it comes at the block's start (D127). Tapping it opens the
+/// start sheet. Planned with the heads-up and handed to iOS beside it, under its own identifier.
 public struct DawnReminder: Hashable, Sendable {
   /// Pending notifications are named with this and the time in seconds since 1970.
   public static let prefix = "dawn-"
@@ -23,7 +24,7 @@ public struct DawnReminder: Hashable, Sendable {
     guard state.dawn.on, state.dawn.reminder, oled, permission == .allowed,
       state.setupFinishedAt != nil, var sleep = state.sleepBlock
     else { return [] }
-    // A held edit (B-3) applies when tonight's night ends, so every bed after it uses its hours.
+    // A held edit (B-3) applies when tonight's night ends, so every night after it uses its hours.
     let tonightEnds = state.runtime.active[sleep.id]
     if case .save(let draft) = state.pending[sleep.id] { sleep = draft }
     guard sleep.isOn else { return [] }
@@ -31,16 +32,14 @@ public struct DawnReminder: Hashable, Sendable {
     var result: [DawnReminder] = []
     var cursor = max(now, tonightEnds ?? now)
     for _ in 0..<config.headsUp.nightsAhead {
-      guard let bed = sleep.schedule.nextStart(after: cursor, calendar: calendar) else { break }
-      cursor = bed
+      guard let start = lock.nextStart(after: cursor, calendar: calendar) else { break }
+      cursor = start
       guard
         HeadsUp.entitled(
-          state.trial, at: bed, schedule: lock, calendar: calendar, config: config)
+          state.trial, at: start, schedule: lock, calendar: calendar, config: config)
       else { break }
       result.append(
-        DawnReminder(
-          at: bed, title: Copy.Dawn.reminderTitle(Copy.time(bed, in: calendar)),
-          body: Copy.Dawn.reminderBody))
+        DawnReminder(at: start, title: Copy.Dawn.reminderTitle, body: Copy.Dawn.reminderBody))
     }
     return result
   }

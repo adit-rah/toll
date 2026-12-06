@@ -29,7 +29,7 @@ The extensions can't read Screen Time's authorization or StoreKit; they log what
 
 ```mermaid
 flowchart TD
-  stOff(["Screen Time off for Dusk, after setup"]) --> tonight["Tonight: Screen Time is off (the state) and the note:<br/>Dusk needs Screen Time to lock your apps. Turn on<br/>render: home-screen-time-off"]
+  stOff(["Screen Time off for Dusk, after setup"]) --> tonight["Tonight: Screen Time is off (the state) and the note:<br/>Dusk needs Screen Time to block your apps. Turn on<br/>render: home-screen-time-off"]
   stOff --> settingsRow["Settings: Screen Time · Off, Turn on<br/>render: none"]
   stOff --> quiet(["No heads-up; no offers in Tonight's band;<br/>night records say screen_time_off; last night's card says so if it's back on by morning"])
   tonight -->|"Turn on"| request{{"iOS: Family Controls prompt"}}

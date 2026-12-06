@@ -136,7 +136,7 @@ struct DayTimelineTests {
     let strip = day(setUp(home: false), date(2026, 11, 17, 23))
     #expect(strip.segments.first?.state == .away)
     #expect(strip.segments.first?.phase == .later)
-    #expect(strip.segments.first?.stateText == "Apps lock when you're home")
+    #expect(strip.segments.first?.stateText == "Apps are blocked once you're home")
   }
 
   @Test func nothingWillBlockIsOff() {
@@ -206,13 +206,16 @@ struct DayTimelineTests {
       Copy.Strip.yourNight, Copy.Strip.onNow, Copy.Strip.paused, Copy.Strip.tonight,
       Copy.Strip.laterToday, Copy.Strip.tomorrow, Copy.Strip.ended, Copy.Strip.whenHome,
       Copy.Strip.whenThere, Copy.Strip.edit, Copy.Strip.hint, Copy.Home.locksAt,
-      Copy.Home.blockedUntil, Copy.Home.pausedUntil, Copy.Home.nightEndsAt, Copy.Home.isOff,
+      Copy.Home.blockedUntil, Copy.Home.pausedUntil, Copy.Home.youreAway, Copy.Home.isOff,
       Copy.Morning.locked(from: "10:15 pm", to: "7:00 am"), Copy.Morning.lastNight,
       Copy.Home.nightsLabel(4), Copy.Insights.hoursLabel,
     ]
     for line in lines {
       #expect(!line.lowercased().contains("phone-free"), "\(line)")
-      #expect(!line.lowercased().contains("block"), "the night isn't a block (D68): \(line)")
+      // Apps are blocked, never locked: one verb for the state (D74, D127).
+      #expect(
+        line.lowercased().replacingOccurrences(of: "block", with: "").contains("lock") == false,
+        "\(line)")
     }
   }
 }

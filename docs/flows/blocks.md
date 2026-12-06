@@ -1,6 +1,6 @@
 # Blocks and the block editor
 
-**What it's for:** every block in one place. The night leads as its own card; other blocks (Study, Work, Gym, Other) are compact rows, and adding one is a kind, the apps and Save. Editing changes the name, kind, apps, hours and place in place. A change to a block that is on waits until it ends. Another block has a switch under its details: it can't be turned off inside its hours, and turned on inside them it first locks at its next start. The night's editor is "Your nights": no name, no kind, no Delete, and its place is home, set with the same map as Tonight and Settings.
+**What it's for:** every block in one place. The night leads as its own card; other blocks (Study, Work, Gym, Other) are compact rows, and adding one is a kind, the apps and Save. Editing changes the name, kind, apps, hours and place in place. A change to a block that is on waits until it ends. Another block has a switch under its details: it can't be turned off inside its hours, and turned on inside them it first blocks at its next start. The night's editor is "Your nights": no name, no kind, no Delete, and its place is home, set with the same map as Tonight and Settings.
 
 **Implements:** D29 (blocks), D39, D40 and D45 (the limits: 40 apps and sites, 8 sets of hours, 8 blocks), D63 and D64 (the tab, the limits pinned at the bottom), D68 and D73 (quieter blocks, adding in three taps, kinds bring names and hours), D37 and #63 (a place without Always: run anyway or wait), D84 (the night's Place opens the home map), #110 (lines as glyphed facts, apps as icons, the folded group), D87 (the note for a block that's on sits above Save and never moves the page), B-3 (edits to an active block wait), #161 (the switch: never off inside its hours, on from the next start, none for the night; B-4).
 
@@ -40,11 +40,11 @@ flowchart TD
   editing -->|"From, Until, the day chips"| hours{"A ninth set of hours?"}
   hours -->|"yes"| hoursFull(["Said under the hours; Save stays off"])
   hours -->|"no"| editing
-  hours -.->|"either way"| length(["The length under the fields: 8 h, or the night's sleep and the minutes locked around it"])
+  hours -.->|"either way"| length(["The length under the fields: 8 h, or the night's sleep and the minutes blocked around it"])
   editing -->|"the switch (not the night)"| switchCheck{"Inside its hours?"}
   switchCheck -->|"yes, and on"| switchLocked(["The switch dimmed: Can be turned off after 5:00 pm<br/>render: block-edit-on"])
   switchCheck -->|"yes, and off: turned on"| switchWaits(["Starts at its next hours, Wed 9 am<br/>render: block-edit-off: tap --label On"])
-  switchCheck -->|"no"| switchFree(["On or off; off says nothing locks on its hours<br/>render: block-edit-off"])
+  switchCheck -->|"no"| switchFree(["On or off; off says nothing is blocked on its hours<br/>render: block-edit-off"])
   switchWaits --> editing
   switchFree --> editing
   editing -->|"Place"| placePicker["Place: search, current location, or Anywhere; then the map and its size<br/>render: block-place"]
@@ -59,7 +59,7 @@ flowchart TD
   save{"The engine: too many blocks, places, sets of hours or apps?"}
   save -->|"refused"| refusal(["A note says why; nothing saved"])
   save -->|"turned off inside its hours"| refusal
-  save -->|"turned on inside its hours"| onNext[("state.json: on, and the hours it's in count as ended (B-4); it first locks at the next start")]
+  save -->|"turned on inside its hours"| onNext[("state.json: on, and the hours it's in count as ended (B-4); it first blocks at the next start")]
   onNext --> popped
   save -->|"block on now"| held[("state.json: pending edit; applied when it ends (B-3); its row says so in amber with a clock")]
   save -->|"otherwise"| applied[("state.json: the block; schedules and shield on the next reconcile")]
@@ -84,7 +84,7 @@ The tab bar hides on the editor so Save can sit at the bottom. At accessibility 
 
 ## Doubts
 - **The switch waits for Save,** like every other change in the editor; a block switched off or on has no other place to say so than its row on Blocks.
-- **Off is refused inside the hours even away from the block's place,** when nothing is locking: otherwise leaving the place, switching off and coming back would be a way out.
+- **Off is refused inside the hours even away from the block's place,** when nothing is blocking: otherwise leaving the place, switching off and coming back would be a way out.
 - **The folded group forgets a tap** when Blocks leaves memory: it follows whether a block is on again.
 - **No render reaches the apps list or the Without Always question.** The simulator has no app tokens, so the apps list is empty there anyway.
 - **The night can't be left without apps:** removing every app in the picker keeps Save off (`canSave`), with no note saying why beyond the Apps row's "Choose apps to save".

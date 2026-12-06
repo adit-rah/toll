@@ -13,8 +13,8 @@ extension Copy {
     public static let ended = "Ended"
     public static let off = Home.off
     public static let waiting = Blocks.waiting
-    public static let whenHome = "Apps lock when you're home"
-    public static let whenThere = "Apps lock when you're there"
+    public static let whenHome = "Apps are blocked once you're home"
+    public static let whenThere = "Apps are blocked once you're there"
     public static let edit = "Edit"
     /// The strip's VoiceOver action and the snippet link's label: "Edit Your night", "Edit Study".
     public static func edit(_ title: String) -> String { "Edit \(title)" }

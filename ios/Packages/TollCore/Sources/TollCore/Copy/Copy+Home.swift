@@ -17,17 +17,21 @@ extension Copy {
     public static let tonight = "Tonight"
     public static let today = "Today"
     /// Over the big time, what it means (D75): when the apps lock, until when they're locked.
-    public static let locksAt = "Apps lock at"
-    public static let locksTomorrowAt = "Apps lock tomorrow at"
+    public static let locksAt = "Apps blocked from"
+    public static let locksTomorrowAt = "Apps blocked tomorrow from"
     /// A start that isn't tonight: "Apps lock Monday at".
-    public static func locksOn(_ day: String) -> String { "Apps lock \(day) at" }
-    public static let blockedUntil = "Apps locked until"
+    public static func locksOn(_ day: String) -> String { "Apps blocked \(day) from" }
+    public static let blockedUntil = "Apps blocked until"
     /// A pause is open (D67): until it ends, then the night goes on.
     public static let pausedUntil = "Paused until"
-    public static func thenLockedUntil(_ time: String) -> String { "Then locked until \(time)" }
+    public static func thenLockedUntil(_ time: String) -> String { "Then blocked until \(time)" }
     /// Away in the night's hours: the big time is the night's end.
-    public static let nightEndsAt = "Night ends at"
-    public static let locksWhenHome = Strip.whenHome
+    /// Away in the night's hours (D127): its own state, not a time under a different label, since
+    /// nothing is blocked and the big time said otherwise at a glance.
+    public static let youreAway = "You're away"
+    public static func blockedOnceHome(until time: String) -> String {
+      "Apps are blocked once you're home, until \(time)"
+    }
     /// After the free nights (D70, D74): what's off is the app, said with its name.
     public static let isOff = "\(name) is off"
     public static let yourNight = Strip.yourNight
@@ -47,7 +51,7 @@ extension Copy {
     public static func startsIn(_ duration: String, atHome: Bool) -> String {
       atHome ? "At home · starts in \(duration)" : "Starts in \(duration), if you're home"
     }
-    /// Under "Apps locked until" at home. The pauses are said beside their dots, with their week.
+    /// Under "Apps blocked until" at home. The pauses are said beside their dots, with their week.
     public static let youreHome = "You're home"
     /// A change to "Only when I'm home" held until the night ends (B-3, #129).
     public static func homeFromNextNight(_ on: Bool) -> String {
@@ -99,7 +103,7 @@ extension Copy {
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
     public static let screenTimeOffDetail = "Nothing blocks tonight"
-    public static let screenTimeOffCard = "\(name) needs Screen Time to lock your apps."
+    public static let screenTimeOffCard = "\(name) needs Screen Time to block your apps."
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
@@ -114,11 +118,11 @@ extension Copy {
     /// Under a count of nights, never "of 7": a shortfall isn't shown (D65). Says what was counted,
     /// not "phone-free", which read as time off the phone (D75).
     public static func nightsLabel(_ n: Int) -> String {
-      n == 1 ? "night with apps locked" : "nights with apps locked"
+      n == 1 ? "night with apps blocked" : "nights with apps blocked"
     }
-    /// "Never mind" taps, about the person rather than the app's work (D65), in the founder's words.
+    /// "Never mind" taps, said as Your sleep says them (D127).
     public static func putDownLabel(_ n: Int) -> String {
-      n == 1 ? "time you chose sleep" : "times you chose sleep"
+      n == 1 ? "time you reached for a blocked app" : "times you reached for a blocked app"
     }
 
     public static let blocks = "Blocks"

@@ -72,7 +72,7 @@ extension Copy {
       let step =
         config.gap.step == config.after.step ? "\(config.gap.step) min" : "a step"
       return
-        "Apps lock a while before you fall asleep and stay locked a while after you wake. Set to grow with you, each can change every \(day) at noon: \(step) longer after a week with few pauses in it, \(step) shorter after one with \(config.gap.hardPauses) or more."
+        "Apps are blocked from a while before you fall asleep until a while after you wake. Set to grow with you, each can change every \(day) at noon: \(step) longer after a week with few pauses in it, \(step) shorter after one with \(config.gap.hardPauses) or more."
     }
 
     static func wait(_ seconds: Int) -> String {

@@ -20,7 +20,7 @@ struct DawnRow: View {
   }
 }
 
-/// Settings › Dawn: what it does, the switch, Remind me at bed, See it (a 15-second preview), and
+/// Settings › Dawn: what it does, the switch, the reminder, See it (a 15-second preview), and
 /// what leaving Dusk open all night means. On an LCD iPhone, only why it's off.
 struct DawnSettingsView: View {
   let model: AppModel
@@ -83,9 +83,9 @@ struct DawnSettingsView: View {
     }
   }
 
-  /// Bed, the night's stored start: the reminder comes then.
+  /// When the night's apps are next blocked: the reminder comes then (D127).
   private var bed: String? {
-    model.state.sleepBlock?.schedule.nextStart(after: model.now, calendar: .current)
+    model.state.lockSleep?.schedule.nextStart(after: model.now, calendar: .current)
       .map { Copy.time($0) }
   }
 

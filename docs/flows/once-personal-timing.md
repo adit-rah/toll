@@ -22,7 +22,7 @@ flowchart TD
   done -->|"yes"| none
   done -->|"no: Flows.due = personal-timing"| slot{"TonightBand (tonight.md): a problem, a night card or the heads-up's answer wins;<br/>else this, before any offer; last night's row may sit under it"}
   slot -->|"held by another kind"| none
-  slot -->|"its turn"| card["Card: timing glyph · Learn what helps your sleep ·<br/>Some weeks, apps could lock up to 30 min earlier or later. · See how › · Not now<br/>render: home-timing-card"]
+  slot -->|"its turn"| card["Card: timing glyph · Learn what helps your sleep ·<br/>Some weeks, apps could be blocked up to 30 min earlier or later. · See how › · Not now<br/>render: home-timing-card"]
   card -.->|"appears"| shown[("flows['personal-timing'] = shown, today: offered again at every calm moment today")]
   card -->|"Not now"| notNow{"Third Not now? (flows.offers = 3)"}
   notNow -->|"no"| recNotNow[("flows['personal-timing'] = notNow, notNow + 1")]
@@ -35,8 +35,8 @@ flowchart TD
   on -.->|"at once, and at every opening"| draw(["The week's start is drawn (TimingRules.ask → SleepModel.chooseStart), see before-bed.md"])
   draw --> held{"This week's start isn't the person's own?"}
   held -->|"yes, settled on the insight, which still shows (#182)"| foundReason["Tonight: the same place: timing glyph · 30 min earlier this week, from what Dusk found<br/>(Your sleep's insight is headed What Dusk found)<br/>render: home-timing-settled"]
-  held -->|"yes"| reason["Tonight: Apps lock at 9:30 pm; under it, in the minutes-before-sleep line's place,<br/>timing glyph · 30 min earlier this week, to learn what helps (label2, quieter than the line it replaces)<br/>render: home-timing-held"]
-  held -->|"no"| own(["Tonight as usual: Apps lock at … · N min before sleep<br/>render: home-evening"])
+  held -->|"yes"| reason["Tonight: Apps blocked from 9:30 pm; under it, in the minutes-before-sleep line's place,<br/>timing glyph · 30 min earlier this week, to learn what helps (label2, quieter than the line it replaces)<br/>render: home-timing-held"]
+  held -->|"no"| own(["Tonight as usual: Apps blocked from … · N min before sleep<br/>render: home-evening"])
   kept --> own
 ```
 

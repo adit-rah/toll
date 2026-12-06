@@ -126,7 +126,7 @@ extension Copy {
     /// off; turned on inside them, it waits for the next start.
     public static func offAfter(_ time: String) -> String { "Can be turned off after \(time)" }
     public static func startsAt(_ when: String) -> String { "Starts at its next hours, \(when)" }
-    public static let offLine = "Nothing locks on its hours while it's off"
+    public static let offLine = "Nothing is blocked on its hours while it's off"
     public static let cannotSwitchOff = "It can be turned off once its hours end."
     public static let changesLater = "Changes apply when this block ends."
 

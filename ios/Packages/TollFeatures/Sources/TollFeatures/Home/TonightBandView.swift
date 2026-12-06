@@ -29,7 +29,7 @@ struct TonightBandView: View {
           VStack(spacing: Self.between) {
             card(hidden: lastNightOpen && night != nil)
             if let night {
-              LastNightBand(night: night, open: .constant(false), putAway: {}).hidden()
+              LastNightBand(night: night, open: .constant(false)).hidden()
             }
           }
           .fixedSize(horizontal: false, vertical: true)
@@ -58,10 +58,7 @@ struct TonightBandView: View {
 
   @ViewBuilder private var lastNight: some View {
     if let night {
-      LastNightBand(night: night, open: $lastNightOpen, scrollsInside: growsUp) {
-        lastNightOpen = false
-        actions.putAwayLastNight(night.night)
-      }
+      LastNightBand(night: night, open: $lastNightOpen, scrollsInside: growsUp)
     }
   }
 
@@ -138,7 +135,6 @@ struct TonightBandActions {
   var chooseNightApps: () -> Void = {}
   var openCard: (TonightCard) -> Void = { _ in }
   var dismissCard: (TonightCard) -> Void = { _ in }
-  var putAwayLastNight: (Date) -> Void = { _ in }
   var openFlow: () -> Void = {}
   var notNowFlow: () -> Void = {}
   var flowShown: () -> Void = {}

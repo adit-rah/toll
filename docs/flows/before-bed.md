@@ -1,6 +1,6 @@
 # Before sleep: the buffers and the helpers
 
-**What it's for:** the apps lock a little before sleep and, since #144, stay locked a little after waking. Each buffer grows with the person toward its own target, week by week, unless they fix it. During the buffer before sleep Tonight offers three small helpers for the minutes until sleep. This chart covers how the buffers are set (onboarding, the one offer to an install from before D76, Monday's card, Settings › Sleep) and the helpers. People set up before #144 are offered the buffer after by [once-fit-sleep.md](once-fit-sleep.md).
+**What it's for:** the apps are blocked a little before sleep and, since #144, stay blocked a little after waking. Each buffer grows with the person toward its own target, week by week, unless they fix it. During the buffer before sleep Tonight offers three small helpers for the minutes until sleep. This chart covers how the buffers are set (onboarding, the one offer to an install from before D76, Monday's card, Settings › Sleep) and the helpers. People set up before #144 are offered the buffer after by [once-fit-sleep.md](once-fit-sleep.md).
 
 **Implements:** D66 and D99 (personal timing: the week's start, moved inside the buffer before sleep, #155), D76, D77 and D83 (the gap, its weekly rule, Monday's card, the offer to older installs), #127 (Monday's judgement runs with Dusk closed), #144 (the buffer after waking, each side's target, the same rule on both sides, a pause counting against the side it was asked in), D80 and D85 (the helpers, their card and capsule, Settings' switch), B-3 (a buffer changed during the night waits until it ends; targets and the helpers' switch apply at once).
 
@@ -13,7 +13,7 @@ flowchart TD
   newInstall(["Onboarding's Done"]) --> grows15[("state.json: gap and after growing from the starts chosen<br/>(30 and 15 recommended; 0 is none) to the targets chosen (60 and 30 recommended)")]
   olderInstall(["A state file from before the gap"]) --> existing[("state.json: gap 0, fixed, offered")]
   existing --> offerCheck{"Tonight's band free for an offer<br/>(see tonight.md)?"}
-  offerCheck -->|"yes"| offerCard["Tonight: Lock apps 30 min before sleep? with the lock and wake times<br/>render: home-gap-offer"]
+  offerCheck -->|"yes"| offerCard["Tonight: Block apps 30 min before sleep? with the lock and wake times<br/>render: home-gap-offer"]
   offerCard -->|"Turn on"| setGap
   offerCard -->|"Not now"| offerGone[("state.json: offered off; the card never returns")]
 
@@ -23,7 +23,7 @@ flowchart TD
   judge -->|"anything else, or a fixed gap"| hold(["No change; no card"])
   changed -.->|"the same wake, Dusk open or not"| moved{{"DeviceActivity: the lock's schedule moves to tonight's new start;<br/>from the monitor, the heads-ups go to iOS again at their new times (heads-up.md)"}}
   changed --> weekCard{"Still Monday's night (until Tuesday noon),<br/>nothing blocking, no warning, free nights not over?"}
-  weekCard -->|"yes"| gapWeek["Tonight: This week, apps lock 30 min before sleep · Up from 15<br/>(when both sides changed, one line names both: … before sleep and stay locked 30 min after you wake · Up from 30 and 15 · Keep last week's)<br/>render: home-gap-week"]
+  weekCard -->|"yes"| gapWeek["Tonight: This week, apps are blocked 30 min before sleep · Up from 15<br/>(when both sides changed, one line names both: … before sleep and stay blocked 30 min after you wake · Up from 30 and 15 · Keep last week's)<br/>render: home-gap-week"]
   gapWeek -->|"Keep 15 (only after a rise)"| setGap
   gapWeek -->|"OK"| seen[("state.json: both sides' changes seen")]
 
@@ -38,7 +38,7 @@ flowchart TD
   setGap -->|"yes"| sameGap{"The same as the one in force?"}
   sameGap -->|"yes"| nothingHeld[("state.json: no pending change; one held before is taken back")]
   sameGap -->|"no"| held[("state.json: gap.pending; applied when the night ends (B-3)")]
-  applyNow --> lockMoves["Tonight: Apps lock at … · N min before sleep;<br/>the strip's lower steps either side of the moon; heads-up moves<br/>render: home-evening"]
+  applyNow --> lockMoves["Tonight: Apps blocked from … · N min before sleep;<br/>the strip's lower steps either side of the moon; heads-up moves<br/>render: home-evening"]
   held -.->|"the night ends: the monitor or the app reconciles"| applyNow
 
   classDef system stroke-dasharray: 5 3
@@ -59,7 +59,7 @@ flowchart TD
   allowed --> draw{"SleepModel.chooseStart: the latest hold, from state.json or the night log,<br/>still in this week and allowed?"}
   draw -->|"yes: kept, nothing drawn"| inForce
   draw -->|"no: drawn with the kept generator"| inForce[("state.json: timing.history gets the start from that night;<br/>timing.generator")]
-  inForce --> lockMoves2["Tonight: Apps lock at … · N min before sleep, the start included;<br/>the strip, the heads-ups to the week's end<br/>render: home-evening"]
+  inForce --> lockMoves2["Tonight: Apps blocked from … · N min before sleep, the start included;<br/>the strip, the heads-ups to the week's end<br/>render: home-evening"]
   inForce -.->|"the same reconcile"| moved2{{"DeviceActivity: the lock's schedule moves"}}
 
   reconcile(["Any wake between nights: the app, the monitor's sweep or noon wake, the block screen"]) --> keep{"The next night still in the start's week, the buffer still allowing it,<br/>personal timing still on?"}
@@ -81,7 +81,7 @@ A change to the buffer before sleep that the start no longer fits gives that nig
 ```mermaid
 flowchart TD
   lock(["The lock starts: bed minus the gap"]) --> inGap{"The night locked, not paused, before bed,<br/>helpers on?"}
-  inGap -->|"no"| plain["Tonight: Apps locked until …<br/>render: home-blocked"]
+  inGap -->|"no"| plain["Tonight: Apps blocked until …<br/>render: home-blocked"]
   inGap -->|"yes"| capsule["Tonight: a grey Before sleep capsule under the pauses<br/>render: home-before-bed"]
   capsule --> cardCheck{"No warning, and the card not answered before?"}
   cardCheck -->|"yes"| card["Tonight: Something for the next N minutes?<br/>render: home-before-bed-card"]

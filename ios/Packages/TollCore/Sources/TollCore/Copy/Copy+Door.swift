@@ -67,11 +67,11 @@ extension Copy {
     /// D-4: said here and nowhere else. A time, not a second countdown beside the big one; the
     /// bar's tick marks the same moment (#129).
     public static func regretBefore(_ time: String) -> String {
-      "Lock again before \(time) and you keep the pause."
+      "Block again before \(time) and you keep the pause."
     }
-    public static let lockAgain = "Lock again"
-    /// Over "Lock again" once the regret window is over: the button now ends a pause that's spent.
-    public static let pauseUsed = "This pause is used. Locking ends it early."
+    public static let lockAgain = "Block again"
+    /// Over "Block again" once the regret window is over: the button now ends a pause that's spent.
+    public static let pauseUsed = "This pause is used. Blocking again ends it early."
 
     // None left
     public static let noneTitle = "No pauses left"

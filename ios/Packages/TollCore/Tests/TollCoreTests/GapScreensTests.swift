@@ -43,7 +43,7 @@ struct GapScreensTests {
 
   @Test func tonightSaysWhenAppsLockAndHowLongBeforeBed() {
     let home = snapshot(installed(), date(2026, 11, 17, 19))
-    #expect(home.eyebrow == "Apps lock at")
+    #expect(home.eyebrow == "Apps blocked from")
     #expect(home.hero == .tonight(start: date(2026, 11, 17, 22, 15), detail: home.heroDetail))
     #expect(home.beforeBed == "15 min before sleep")
   }
@@ -74,7 +74,7 @@ struct GapScreensTests {
     let home = snapshot(state, date(2026, 11, 23, 14))
     #expect(home.card == .gapWeek)
     let card = try #require(home.gapCard)
-    #expect(card.title == "This week, apps lock 30 min before sleep")
+    #expect(card.title == "This week, apps are blocked 30 min before sleep")
     #expect(card.detail == "Up from 15")
     #expect(card.action == "Keep 15")
     #expect(card.dismiss == "OK")
@@ -89,7 +89,7 @@ struct GapScreensTests {
     state.gap.tally.pausesInGap = 2
     run(&state, date(2026, 11, 23, 12))
     let card = try #require(snapshot(state, date(2026, 11, 23, 14)).gapCard)
-    #expect(card.title == "This week, apps lock 15 min before sleep")
+    #expect(card.title == "This week, apps are blocked 15 min before sleep")
     #expect(card.detail == nil && card.action == nil)
   }
 
@@ -126,8 +126,9 @@ struct GapScreensTests {
     #expect(home.card == .gapOffer)
     let card = try #require(home.gapCard)
     // The offer is a new install's start: 30 since #144.
-    #expect(card.title == "Lock apps 30 min before sleep?")
-    #expect(plain(card.detail) == "Apps lock at 10:00 pm. Your night still ends at 7:00 am.")
+    #expect(card.title == "Block apps 30 min before sleep?")
+    #expect(
+      plain(card.detail) == "Apps are blocked from 10:00 pm. Your night still ends at 7:00 am.")
     #expect(card.action == "Turn on")
 
     var yes = state
@@ -201,7 +202,7 @@ struct GapScreensTests {
     #expect(picture.timeline.start == 4.5 / 16)
     #expect(
       plain(picture.timeline.label)
-        == "Apps lock at 10:15 pm, asleep 10:30 pm to 7:00 am, apps open at 7:00 am")
+        == "Apps blocked from 10:15 pm, asleep 10:30 pm to 7:00 am, apps open at 7:00 am")
     #expect(
       NightPicture(.everyDay(usual), now: date(2026, 11, 17, 15), calendar: london)?
         .timeline.lock == nil)

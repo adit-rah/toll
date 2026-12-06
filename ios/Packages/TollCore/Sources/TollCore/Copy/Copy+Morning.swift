@@ -9,7 +9,7 @@ extension Copy {
     public static let lastNight = "Last night"
     /// Over the bar: what it shows.
     public static func locked(from: String, to: String) -> String {
-      "Apps locked from \(from) to \(to)"
+      "Apps blocked from \(from) to \(to)"
     }
     /// Under the bar, where it breaks: a pause, or a time away.
     public static func open(_ breaks: [(String, String)]) -> String? {
@@ -17,15 +17,16 @@ extension Copy {
       return breaks.count == 1
         ? "Apps open from \(first.0) to \(first.1)" : "Apps open \(breaks.count) times in the night"
     }
-    /// The "Never mind" taps on the block screen: each time a locked app was opened and left
-    /// (the founder's "You chose sleep", 24 Nov 2026).
+    /// The "Never mind" taps on the block screen: each time a blocked app was opened and left
+    /// Said as the fact it is, the same count Your sleep draws falling: one number can't be a win
+    /// here and a thing to reduce there (D127).
     public static func putDown(_ n: Int) -> String {
       n == 1
-        ? "You chose sleep over a locked app once"
-        : "You chose sleep over a locked app \(n) times"
+        ? "You reached for a blocked app once"
+        : "You reached for a blocked app \(n) times"
     }
-    public static let away = "Away from home, so nothing locked"
-    public static let noScreenTime = "Screen Time was off, so nothing locked"
+    public static let away = "Away from home, so nothing was blocked"
+    public static let noScreenTime = "Screen Time was off, so nothing was blocked"
     /// Over the dots: the last seven nights, or the first seven from setup with some still to come.
     public static let lastSeven = "Last 7 nights"
     public static let firstSeven = "Your first 7 nights"
@@ -33,8 +34,8 @@ extension Copy {
     public static let ok = "OK"
 
     /// The folded card's status (founder, 25 Nov): the night's outcome at a glance.
-    public static func statusLocked(_ length: String) -> String { "Locked \(length)" }
-    public static let statusAway = "Away, nothing locked"
+    public static func statusLocked(_ length: String) -> String { "Blocked \(length)" }
+    public static let statusAway = "Away, nothing blocked"
     public static let statusNoScreenTime = "Screen Time was off"
     /// The folded card for VoiceOver: "Last night, apps locked 8 hours 45 minutes".
     public static func spokenStatus(_ night: String, landmark: String?) -> String {
@@ -42,7 +43,7 @@ extension Copy {
       return landmark.map { "\(line). \($0)" } ?? line
     }
     public static func spokenLocked(minutes: Int) -> String {
-      "apps locked " + spokenLength(minutes)
+      "apps blocked " + spokenLength(minutes)
     }
     /// "8 hours 45 minutes".
     static func spokenLength(_ minutes: Int) -> String {
@@ -54,7 +55,7 @@ extension Copy {
       ]
       return parts.compactMap { $0 }.joined(separator: " ")
     }
-    public static let spokenStatusAway = "away from home, nothing locked"
+    public static let spokenStatusAway = "away from home, nothing blocked"
 
     /// Health's sleep leads the card when there is some (#88): "Asleep 11:20 pm – 6:55 am · 7 h
     /// 35 m", and on the folded row "Asleep 7 h 35 m".
@@ -79,24 +80,24 @@ extension Copy {
     public static let unfoldHint = "Double-tap to show last night."
     public static let foldHint = "Double-tap to hide last night."
 
-    /// "Apps locked from 10:30 pm to 7:00 am, open from 12:40 am to 12:50 am".
+    /// "Apps blocked from 10:30 pm to 7:00 am, open from 12:40 am to 12:50 am".
     public static func spokenRan(from: String, to: String, gaps: [(String, String)]) -> String {
       ([locked(from: from, to: to)] + gaps.map { "open from \($0.0) to \($0.1)" })
         .joined(separator: ", ")
     }
     public static func spokenAway(from: String, to: String) -> String {
-      "Away from home from \(from) to \(to), so nothing locked"
+      "Away from home from \(from) to \(to), so nothing was blocked"
     }
     public static func spokenNoScreenTime(from: String, to: String) -> String {
-      "Screen Time was off from \(from) to \(to), so nothing locked"
+      "Screen Time was off from \(from) to \(to), so nothing was blocked"
     }
   }
 
   /// Your sleep (D63, D65, #103): one number per card, compared only with the person's own past.
   public enum YourSleep {
-    /// "23 nights locked" (founder, 24 Nov): the count says what it counts.
+    /// "23 nights blocked" (founder, 24 Nov): the count says what it counts.
     public static func nights(_ n: Int) -> String {
-      n == 1 ? "1 night locked" : "\(n) nights locked"
+      n == 1 ? "1 night blocked" : "\(n) nights blocked"
     }
     public static let newWeek = "A new week"
     public static func lastWeek(_ n: Int) -> String {

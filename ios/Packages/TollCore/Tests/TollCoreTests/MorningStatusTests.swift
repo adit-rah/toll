@@ -35,8 +35,8 @@ struct MorningStatusTests {
   @Test func aNightThatRanSaysHowLong() throws {
     let ran = try morning(night())
     #expect(ran.lockedMinutes == 510)
-    #expect(ran.status == "Locked 8 h 30 m")
-    #expect(ran.statusSpoken == "Last night, apps locked 8 hours 30 minutes")
+    #expect(ran.status == "Blocked 8 h 30 m")
+    #expect(ran.statusSpoken == "Last night, apps blocked 8 hours 30 minutes")
   }
 
   /// A break still reads as a night that ran; the length leaves the break out, so it stays true.
@@ -47,7 +47,7 @@ struct MorningStatusTests {
         line(date(2026, 11, 17, 0, 50), .doorEnd, active: [sleep]),
       ]))
     #expect(paused.lockedMinutes == 500)
-    #expect(paused.status == "Locked 8 h 20 m")
+    #expect(paused.status == "Blocked 8 h 20 m")
   }
 
   @Test func awayAndScreenTimeOffAreNamed() throws {
@@ -55,8 +55,8 @@ struct MorningStatusTests {
       line(date(2026, 11, 16, 22, 30), .windowStart, active: [], home: false),
       line(date(2026, 11, 17, 7), .windowEnd, active: [], home: false),
     ])
-    #expect(away.status == "Away, nothing locked")
-    #expect(away.statusSpoken == "Last night, away from home, nothing locked")
+    #expect(away.status == "Away, nothing blocked")
+    #expect(away.statusSpoken == "Last night, away from home, nothing blocked")
     let off = try morning([
       line(date(2026, 11, 16, 22, 30), .windowStart, active: [sleep], screenTime: false),
       line(date(2026, 11, 17, 7), .windowEnd, active: [], screenTime: false),
@@ -71,15 +71,15 @@ struct MorningStatusTests {
     landmark.landmark = Sky(nights: 30, newestIsNew: true).landmark
     let line = try #require(landmark.landmark?.line)
     #expect(landmark.status == line)
-    #expect(landmark.statusSpoken == "Last night, apps locked 8 hours 30 minutes. \(line)")
+    #expect(landmark.statusSpoken == "Last night, apps blocked 8 hours 30 minutes. \(line)")
   }
 
   @Test func lengthsAreSaidInWords() {
-    #expect(Copy.Morning.spokenLocked(minutes: 45) == "apps locked 45 minutes")
-    #expect(Copy.Morning.spokenLocked(minutes: 60) == "apps locked 1 hour")
-    #expect(Copy.Morning.spokenLocked(minutes: 61) == "apps locked 1 hour 1 minute")
-    #expect(Copy.Morning.spokenLocked(minutes: 0) == "apps locked 0 minutes")
-    #expect(Copy.Morning.statusLocked(Copy.Home.duration(45 * 60)) == "Locked 45 m")
+    #expect(Copy.Morning.spokenLocked(minutes: 45) == "apps blocked 45 minutes")
+    #expect(Copy.Morning.spokenLocked(minutes: 60) == "apps blocked 1 hour")
+    #expect(Copy.Morning.spokenLocked(minutes: 61) == "apps blocked 1 hour 1 minute")
+    #expect(Copy.Morning.spokenLocked(minutes: 0) == "apps blocked 0 minutes")
+    #expect(Copy.Morning.statusLocked(Copy.Home.duration(45 * 60)) == "Blocked 45 m")
   }
 
   /// Facts, never grades (D65): the row's words pass the same test as the card's.

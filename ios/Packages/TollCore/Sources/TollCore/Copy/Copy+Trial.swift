@@ -19,7 +19,7 @@ extension Copy {
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
     public static let doneTitle = "Every night is yours"
-    public static let doneLine = "\(name) keeps locking your apps every night."
+    public static let doneLine = "\(name) keeps blocking your apps every night."
     public static let done = "Done"
     public static let pendingTitle = "Waiting for approval"
     /// During the trial nothing is off yet (#48).
