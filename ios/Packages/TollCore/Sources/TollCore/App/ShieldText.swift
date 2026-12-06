@@ -6,23 +6,36 @@ public struct ShieldText: Equatable, Sendable {
   public var title: String
   /// Why it's blocked, then the pauses left this week: the supply shows wherever a pause is offered.
   public var subtitle: String
-  /// "Open Dusk to pause", dropped at 0: no pause is offered then (#47, D67).
+  /// "Use a pause", dropped at 0: no pause is offered then (#47, D67).
   public var offersDoor: Bool
   /// What the block screen's picture draws (#75): the block's symbol, and the pauses as dots.
   public var kind: Block.Kind
   public var unlocksLeft: Int
+  /// 0 when the state couldn't be read: no dots for a supply it doesn't know.
   public var unlocksMax: Int
 
-  /// `site`: the shield is over a website, which isn't "this app" (the audit).
+  /// `state` is nil when the shared file couldn't be read. `site`: the shield is over a website,
+  /// which isn't "this app" (the audit). It says why only for a block it knows is on; otherwise
+  /// "This app is blocked.", since "for the night" at 4 pm was the wrong reason (#218, D127).
   public init(
-    state: DuskState, block: Block?, now: Date, calendar: Calendar = .current,
+    state: DuskState?, block: Block?, now: Date, calendar: Calendar = .current,
     config: TollConfig = .defaults, site: Bool = false
   ) {
-    let end = block.flatMap { state.runtime.active[$0.id] }
-    let time = end.map { Copy.time($0, in: calendar) }
+    let end = block.flatMap { block in state?.runtime.active[block.id] }
+    let on = end == nil ? nil : block
+    title = end.map { Copy.Shield.title(until: Copy.time($0, in: calendar)) } ?? Copy.Shield.title
+    kind = on?.kind ?? .sleep
+    let blocked = site ? Copy.Shield.siteBlocked : Copy.Shield.blocked
+    guard let state else {
+      // The sheet the button opens says so if none are left (D47), so it stays.
+      offersDoor = true
+      unlocksLeft = 0
+      unlocksMax = 0
+      subtitle = blocked
+      return
+    }
     let left = state.unlocks.left(config, now: now, calendar: calendar)
     offersDoor = left > 0
-    kind = block?.kind ?? .sleep
     unlocksLeft = left
     unlocksMax = config.unlocks.max
     let refill = UnlockSupply.refill(after: now, calendar: calendar, config: config)
@@ -30,12 +43,13 @@ public struct ShieldText: Equatable, Sendable {
       left > 0
       ? Copy.Shield.pauses(left, of: config.unlocks.max)
       : Copy.Shield.noneLeft(back: Copy.Door.refillDay(refill, now: now, in: calendar))
-    title = time.map(Copy.Shield.title(until:)) ?? Copy.Shield.title
-    guard let block, !block.isSleep else {
-      subtitle = "\(site ? Copy.Shield.siteSubtitle : Copy.Shield.subtitle) \(supply)"
-      return
-    }
-    let why = site ? Copy.Shield.siteBlockOn(block.name) : Copy.Shield.blockOn(block.name)
+    let why =
+      switch on {
+      case nil: blocked
+      case let block? where block.isSleep:
+        site ? Copy.Shield.siteSubtitle : Copy.Shield.subtitle
+      case let block?: site ? Copy.Shield.siteBlockOn(block.name) : Copy.Shield.blockOn(block.name)
+      }
     subtitle = "\(why) \(supply)"
   }
 }

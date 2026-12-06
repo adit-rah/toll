@@ -10,6 +10,8 @@ public struct DuskStore: StatePort {
   let nights: NightLog
   /// Written into the file as `writtenBy`.
   let build: String?
+  /// A coordinated read; tests stand in for a process whose coordination is refused.
+  var coordinatedRead: @Sendable (URL) -> FileContents = { CoordinatedFile.contents($0) }
 
   public init(url: URL = AppGroup.file("state.json"), nights: NightLog = NightLog()) {
     self.url = url
@@ -20,14 +22,17 @@ public struct DuskStore: StatePort {
     }
   }
 
-  /// Never writes: ShieldConfig reads through this alone.
+  /// Never writes.
   public func load() -> DuskState {
     loadIfReadable() ?? DuskState()
   }
 
-  /// Nil when the file is there but can't be opened, so a reader keeps what it had.
+  /// Never writes: ShieldConfig reads through this alone. Nil when the file is there but can't be
+  /// opened, so a reader keeps what it had, and the block screen says only what it knows. A refused
+  /// coordination isn't enough to make it unreadable: the block screen's process may be refused
+  /// one, and then it showed no block while one was on (#218).
   public func loadIfReadable() -> DuskState? {
-    switch CoordinatedFile.contents(url) {
+    switch CoordinatedFile.snapshot(url, coordinated: coordinatedRead) {
     case .missing: DuskState()
     case .unreadable: nil
     case .data(let data): read(data, now: Date()).state

@@ -46,6 +46,31 @@ struct ShieldTextTests {
         == "This app is blocked for the night. 3 of 3 pauses left this week.")
   }
 
+  /// #218, D127: a state it couldn't read says nothing it can't stand behind: no hour, no night, no
+  /// count of pauses, no dots, and the pause button still opens Dusk, which knows.
+  @Test func anUnreadableStateGetsNeutralWords() {
+    let text = ShieldText(state: nil, block: nil, now: date(2026, 12, 7, 16, 27), calendar: london)
+    #expect(text.title == "Blocked")
+    #expect(text.subtitle == "This app is blocked.")
+    #expect(text.offersDoor)
+    #expect(text.unlocksMax == 0)
+    let site = ShieldText(
+      state: nil, block: nil, now: date(2026, 12, 7, 16, 27), calendar: london, site: true)
+    #expect(site.subtitle == "This site is blocked.")
+  }
+
+  /// A shield still up with nothing on (B-4's stale block) isn't "for the night" at 4 pm.
+  @Test func nothingOnGetsNeutralWordsAndTheSupply() {
+    var s = setUp()
+    run(&s, date(2026, 12, 7, 16, 27))
+    #expect(s.activeBlocks.isEmpty)
+    let text = ShieldText(
+      state: s, block: s.sleepBlock, now: date(2026, 12, 7, 16, 27), calendar: london)
+    #expect(text.title == "Blocked")
+    #expect(text.subtitle == "This app is blocked. 3 of 3 pauses left this week.")
+    #expect(text.kind == .sleep)
+  }
+
   @Test func atNoneLeftNoPauseIsOfferedAndItSaysWhenTheyComeBack() {
     var s = setUp()
     run(&s, date(2026, 11, 17, 23))

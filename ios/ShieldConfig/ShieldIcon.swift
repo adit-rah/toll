@@ -3,13 +3,21 @@ import UIKit
 
 /// Dusk's block screen colours and mark (the design canvas: amber on near-black, a moon), drawn in
 /// code so the extension carries no asset. Always dark: the block screen is mostly seen at night.
-/// The values are the dark `TollColor` tokens; the extension does not link TollUI.
+/// The values are the dark `TollColor` tokens, but for the buttons, which follow what iOS 26 draws;
+/// the extension does not link TollUI.
 enum ShieldIcon {
   static let background = rgb(0x131210)
   static let label = rgb(0xEEECE6)
   static let secondaryLabel = rgb(0xAAA69E)
   static let accent = rgb(0xE9B96E)
-  static let onAccent = rgb(0x1C1408)
+  /// "Never mind" (D127). iOS 26 draws its label white whatever colour it's given, and white on
+  /// `accent` is 1.8:1; on this deeper amber it's 5.7:1, and this light label 5.2:1 if iOS honours
+  /// it. No amber holds 4.5:1 with both white and the dark `onAccent` (#1C1408): white wins.
+  static let button = rgb(0x8A5D1E)
+  static let onButton = rgb(0xF6F4EF)
+  /// "Use a pause" on iOS 26's own grey capsule (about #40403F), where `secondaryLabel` is 4.3:1:
+  /// the increased-contrast secondary label, 5.6:1.
+  static let buttonSecondaryLabel = rgb(0xC2BEB6)
 
   /// The block's own symbol on a soft amber tile, with the week's pauses as dots under it (#75, D67):
   /// the moon only for Sleep, so a Study block shows a book. One draw, in milliseconds.
