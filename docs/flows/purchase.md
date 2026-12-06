@@ -44,7 +44,11 @@ flowchart TD
   payment -.->|"bought"| bought[("state.json: trial.purchased; reconcile: entitled")]
   payment -.->|"Ask to Buy: waiting for a parent"| pending["Waiting for approval<br/>render: purchase-pending"]
   payment -.->|"no network"| unanswered
-  payment -.->|"refused, or unverified"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
+  payment -.->|"refused"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
+  payment -.->|"bought, but the transaction couldn't be verified"| unconfirmed["The purchase couldn't be confirmed: If you were charged, restore the purchase.<br/>Restoring never charges. Restore purchase, Not now<br/>render: purchase-unconfirmed"]
+  unconfirmed -->|"Restore purchase"| sync
+  unconfirmed -->|"Not now"| closed
+  unconfirmed -.-> storeLog
   failed -->|"Try again"| lookup
   failed -->|"Not now"| closed(["Sheet closes"])
   unanswered -->|"Try again"| lookup

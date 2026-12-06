@@ -163,6 +163,8 @@
     case purchaseFailed = "purchase-failed"
     /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect.
     case purchaseUnanswered = "purchase-unanswered"
+    /// A transaction that couldn't be verified (#202).
+    case purchaseUnconfirmed = "purchase-unconfirmed"
     case purchaseRestoreNone = "purchase-restore-none"
     case purchaseDone = "purchase-done"
     case blocks

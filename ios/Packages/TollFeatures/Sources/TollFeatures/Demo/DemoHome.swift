@@ -56,6 +56,7 @@
         case .purchasePending: PurchaseSheet(model: app, home: home, outcome: .pending)
         case .purchaseFailed: PurchaseSheet(model: app, home: home, outcome: .failed)
         case .purchaseUnanswered: PurchaseSheet(model: app, home: home, outcome: .unanswered)
+        case .purchaseUnconfirmed: PurchaseSheet(model: app, home: home, outcome: .unconfirmed)
         case .purchaseRestoreNone:
           PurchaseSheet(model: app, home: home, outcome: .nothingToRestore)
         case .purchaseDone: PurchaseSheet(model: app, home: home, outcome: .purchased)
