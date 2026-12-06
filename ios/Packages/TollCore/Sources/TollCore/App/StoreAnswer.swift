@@ -33,8 +33,12 @@ public struct StoreProblem: Error, Sendable, Equatable {
 
   /// The App Store never gave the purchase: offline, or the purchase isn't set up in App Store
   /// Connect yet. Apple's payment sheet never showed, so advice about payment details is wrong
-  /// here; only a purchase the App Store refused, or one that couldn't be verified, earns it.
+  /// here; only a purchase the App Store refused earns it.
   public var unanswered: Bool { stage == .lookup || stage == .network }
+
+  /// A transaction came back that couldn't be verified (#202). The person may have been charged,
+  /// so this is never told as "Nothing was charged"; restoring finds the purchase if there was one.
+  public var unconfirmed: Bool { stage == .verification }
 }
 
 /// How the App Store's sync of this Apple Account's purchases went, as the StoreKit adapter saw it.

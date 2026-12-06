@@ -151,6 +151,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Dawn: dark (D123) | None. Black at the lowest brightness; nothing is drawn. |
 | Dawn: a tap shows the time | Fades in 200 ms; after 10 seconds fades out over 450 ms. "Hold to leave" counts down with `numericText` while held; letting go puts the words back with a 200 ms crossfade. |
 | Dawn: the rise | Driven by the clock, never by an animation: over the 30 minutes before the night ends, a glow rises from the bottom edge and the screen warms from deep red through amber to warm white, while the brightness climbs to full. Redrawn every 2 seconds, in steps too small to see. Once a night; it never loops, pulses or reverses. Reduce Motion: the whole screen warms evenly, with no glow rising. |
+| Dawn: the phone turns while words show (#207) | None. The tap's or the morning's words take the new stand at once, upright; the black and the glow don't turn. |
 | Dawn: See it (Settings) | The same rise, compressed into 15 seconds, then the screen goes back with the system push. |
 | Settings | System list and pushes. |
 | Block screen (system) | None of ours; Apple animates the shield. |
@@ -180,7 +181,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | Home · another place · no place (anywhere) | `house` · `mappin` · `globe` |
 | Current position, the Location permission · Precise | `location` · `scope` |
 | Screen Time · weekends differ · wake time | `hourglass` · `calendar` · `alarm` |
-| Done (also a block's hours that have ended today, on the strip's snippet, D75) · purchased · failed · the App Store didn't answer · waiting for approval · nothing found | `checkmark` · `checkmark.seal` · `xmark` · `wifi.slash` · `person.badge.clock` · `magnifyingglass` |
+| Done (also a block's hours that have ended today, on the strip's snippet, D75) · purchased · failed · the App Store didn't answer · waiting for approval · nothing found · a purchase that couldn't be confirmed (#202) | `checkmark` · `checkmark.seal` · `xmark` · `wifi.slash` · `person.badge.clock` · `magnifyingglass` · `seal` |
 | Leaves for iOS Settings · privacy | `arrow.up.forward.app` · `hand.raised` |
 | Changes can't be saved until Dusk is updated (an older build read the file, #140) | `exclamationmark.arrow.triangle.2.circlepath` |
 | Insights · Settings · add · delete · forward | `chart.bar` · `gearshape` · `plus` · `trash` · `chevron.right` |

@@ -34,6 +34,8 @@ struct PurchaseSheet: View {
     case unanswered
     /// A restore the App Store didn't answer (`RestoreOutcome.unanswered`, #201).
     case restoreUnanswered
+    /// A transaction that couldn't be verified (`StoreProblem.unconfirmed`, #202).
+    case unconfirmed
   }
 
   /// The offer and its outcomes crossfade in place (design §2.5). The stack stays while they come
@@ -84,6 +86,16 @@ struct PurchaseSheet: View {
         symbol: .unanswered, tint: TollColor.label2, title: Copy.Purchase.unansweredTitle,
         line: Copy.Purchase.restoreUnansweredBody
       ) { await restore() }
+    // The person may have been charged, so the way on is to restore, which never charges.
+    case .unconfirmed:
+      OutcomeSheet(
+        symbol: .unconfirmed, tint: TollColor.label2, title: Copy.Purchase.unconfirmedTitle,
+        line: Copy.Purchase.unconfirmedBody, height: Self.height, overhang: Self.linkOverhang
+      ) {
+        PrimaryButton(Copy.Purchase.restore) { Task { await restore() } }.disabled(working)
+        QuietButton(Copy.Purchase.notNow, type: .smallQuiet) { dismiss() }
+          .frame(maxWidth: .infinity)
+      }
     case .nothingToRestore:
       OutcomeSheet(
         symbol: .notFound, tint: TollColor.label2, title: Copy.Purchase.restoreNoneTitle,
@@ -210,7 +222,8 @@ struct PurchaseSheet: View {
     case .purchased: outcome = .purchased
     case .cancelled: break
     case .pending: outcome = .pending
-    case .problem(let problem): outcome = problem.unanswered ? .unanswered : .failed
+    case .problem(let problem):
+      outcome = problem.unanswered ? .unanswered : problem.unconfirmed ? .unconfirmed : .failed
     }
   }
 
@@ -226,8 +239,8 @@ struct PurchaseSheet: View {
   }
 }
 
-/// Purchase · waiting for approval, failed, no answer, nothing to restore: a 48 pt tile, a title, a
-/// sentence.
+/// Purchase · waiting for approval, failed, no answer, not confirmed, nothing to restore: a 48 pt
+/// tile, a title, a sentence.
 struct OutcomeSheet<Actions: View>: View {
   let symbol: TollSymbol
   let tint: Color
