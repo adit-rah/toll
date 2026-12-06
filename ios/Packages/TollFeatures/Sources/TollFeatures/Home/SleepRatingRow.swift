@@ -49,8 +49,9 @@ struct SleepRatingRow: View {
   /// it, in a target at least 44 pt tall.
   private func bar(_ level: Int) -> some View {
     let filled = chosen.map { level <= $0 } ?? false
-    let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
-    let height = 8 + CGFloat(level) * 24 / CGFloat(rating.levels)
+    let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+    // From 10 to 40 pt: steep enough to read as a scale that rises, not as five fields.
+    let height = 4 + CGFloat(level) * 36 / CGFloat(rating.levels)
     return Button {
       tapped = level
       rateNight?(night, level)
@@ -58,7 +59,7 @@ struct SleepRatingRow: View {
       shape
         .fill(filled ? TollColor.accent : Color.clear)
         .overlay {
-          shape.strokeBorder(filled ? TollColor.accent : TollColor.label2, lineWidth: 1.5)
+          shape.strokeBorder(filled ? TollColor.accent : TollColor.label2, lineWidth: 1)
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget, alignment: .bottom)

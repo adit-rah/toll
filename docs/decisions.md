@@ -159,7 +159,7 @@ Still owed by the app (the spec's "App side owes the data side"): one night reco
 - **Assumed, for the founders:** the model does not read the answer yet; the change line uses the trends' existing test, which data science has not checked for a five-level scale.
 
 **D129. Once the free nights are over, the purchase sheet leads with them** (2026-12-06, founder, in chat; builds D121's proposal).
-- The sheet opens on the person's own sky, a star for each free night that was blocked, in the evening's light, with "6 nights blocked" on the land and "You reached for a blocked app 14 times" as one quiet line. Then "Keep your nights.", what the purchase keeps, the price and the buttons, unchanged.
+- The sheet opens on the person's own sky, a star for each free night that was blocked, in the evening's light, with "6 nights blocked" under it and "You reached for a blocked app 14 times" as one quiet line. Then "Keep your nights.", what the purchase keeps, the price and the buttons, unchanged.
 - It replaces the eyebrow, the segments and the two counts, so the sheet keeps its height. While the free nights run, or when none was blocked, the sheet is as it was (`PurchaseWeek`).
 - No loss framing and no share, as D121 proposed: the picture is what they did, and the footnote already says what stops.
 
