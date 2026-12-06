@@ -45,7 +45,7 @@ flowchart TD
   bought -->|"no"| freeNights["Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers)<br/>render: settings"]
   freeNights -->|"$9.99 once"| purchase["The purchase sheet, see purchase.md<br/>render: purchase"]
   bought -->|"yes"| purchased(["Purchased · Every night is yours (reports only)"])
-  settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., or No purchase found"])
+  settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., No purchase found, or The App Store didn't answer"])
 
   settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks;<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
   settings -->|"Privacy (when a link is set)"| privacy{{"Safari: the privacy page"}}

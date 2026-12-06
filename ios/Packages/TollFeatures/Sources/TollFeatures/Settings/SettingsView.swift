@@ -10,7 +10,8 @@ struct SettingsView: View {
   let model: AppModel
   var openPurchase: () -> Void = {}
   @State private var explaining = false
-  @State private var nothingToRestore = false
+  /// A restore that found nothing, or got no answer (#201): its sheet is up.
+  @State private var restoreAnswer: RestoreOutcome?
   @State private var restoring = false
   /// Restored on this visit: the row stays to say so (`Copy.Settings.restored`).
   @State private var restored = false
@@ -132,7 +133,15 @@ struct SettingsView: View {
     .background(TollColor.bg)
     .tollPushed(Copy.Settings.title)
     .sheet(isPresented: $explaining) { HowItWorks(config: model.config) }
-    .sheet(isPresented: $nothingToRestore) { RestoreNoneSheet() }
+    .sheet(
+      isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })
+    ) {
+      if let restoreAnswer {
+        RestoreSheet(outcome: restoreAnswer, restore: { await model.restore() }) {
+          restored = true
+        }
+      }
+    }
     .sheet(isPresented: $settingHome) { SetHomeFlow(app: model) { settingHome = false } }
   }
 
@@ -210,10 +219,10 @@ struct SettingsView: View {
   private func restore() async {
     restoring = true
     defer { restoring = false }
-    if await model.restore() {
-      restored = true
-    } else {
-      nothingToRestore = true
+    switch await model.restore() {
+    case .restored: restored = true
+    case .cancelled: break
+    case let answer: restoreAnswer = answer
     }
   }
 }

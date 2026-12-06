@@ -25,6 +25,8 @@ flowchart TD
   restore -.->|"found"| welcomeBought
   restore -.->|"none found"| restoreNone["No purchase found<br/>render: none"]
   restoreNone -->|"OK"| welcomeFresh
+  restore -.->|"no answer"| restoreUnanswered["The App Store didn't answer: Try again, Not now<br/>render: settings-restore-unanswered (the same sheet)"]
+  restoreUnanswered -->|"Not now"| welcomeFresh
 
   welcomeFresh -->|"Start my 7 free nights"| fit
   welcomeRunning -->|"Start my 7 free nights"| fit
