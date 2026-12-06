@@ -36,7 +36,7 @@ flowchart TD
   headsUpRow -->|"yes"| headsUpDenied["Heads-up · Off in iOS Settings, Open Settings<br/>render: settings-heads-up-denied"]
   headsUpSwitch -->|"switch, see heads-up.md"| headsUpFlow(["heads-up.md"])
   headsUpDenied -->|"Open Settings"| iosSettingsN{{"iOS Settings: Dusk › Notifications"}}
-  settings -->|"Dawn · On, Off, or Not on this iPhone (D123)"| dawnScreen["Dawn (pushed): what it does; the switch, Remind me at bed with its time, See it;<br/>on an LCD iPhone only why it's off; see dawn.md<br/>render: settings-dawn, settings-dawn-lcd"]
+  settings -->|"Dawn · On, Off, or Not on this iPhone (D123)"| dawnScreen["Dawn (pushed): what it does; the switch, Remind me at bed with its time, See it;<br/>on an LCD iPhone only why it's off; the tab bar hides, as in Sleep (#207); see dawn.md<br/>render: settings-dawn, settings-dawn-lcd"]
   dawnScreen -->|"See it"| dawnPreview["The light in 15 seconds, full screen, then back<br/>render: dawn-preview"]
   settings --> lastNight(["Last night · Mon 10:30 pm – 7:00 am, or Not yet (reports only)"])
 
@@ -45,7 +45,7 @@ flowchart TD
   bought -->|"no"| freeNights["Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers)<br/>render: settings"]
   freeNights -->|"$9.99 once"| purchase["The purchase sheet, see purchase.md<br/>render: purchase"]
   bought -->|"yes"| purchased(["Purchased · Every night is yours (reports only)"])
-  settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., or No purchase found"])
+  settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., No purchase found, or The App Store didn't answer"])
 
   settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks;<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
   settings -->|"Privacy (when a link is set)"| privacy{{"Safari: the privacy page"}}

@@ -60,6 +60,10 @@
         case .purchaseRestoreNone:
           PurchaseSheet(model: app, home: home, outcome: .nothingToRestore)
         case .purchaseDone: PurchaseSheet(model: app, home: home, outcome: .purchased)
+        case .purchaseRestoreUnanswered:
+          PurchaseSheet(model: app, home: home, outcome: .restoreUnanswered)
+        case .settingsRestoreUnanswered:
+          RestoreSheet(outcome: .unanswered, restore: { .unanswered })
         case .settingsHowItWorks: HowItWorks(config: app.config)
         case .timingSheet: TimingOfferSheet(app: app) {}
         case _ where scenario.dawnSheet:

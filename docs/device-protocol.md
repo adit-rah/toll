@@ -316,7 +316,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 298 | Airplane Mode: open the purchase sheet ("One purchase"), tap Keep it | Keep it dims briefly, then "The App Store didn't answer" with the grey wifi-slash tile, Try again and Not now; no Apple payment sheet, nothing charged. Settings › Activity log's top line: "… · App Store lookup · …" with StoreKit's error or "no product returned" (D122) | | |
 | 299 | TestFlight before the purchase is set up in App Store Connect: tap Keep it, then open Settings' activity log | "The App Store didn't answer", not "The purchase didn't go through"; the newest log line reads "… · App Store lookup · no product returned" or StoreKit's error | | |
 | 300 | Purchase sheet opened offline ("One purchase"); Airplane Mode off; tap Keep it | The price replaces "One purchase" in place, and Apple's payment sheet follows | | |
-| 301 | Restore purchase in Airplane Mode, then open the activity log | "No purchase found" as before (#201); the log shows "… · App Store restore · …" with StoreKit's error | | |
+| 301 | Without a purchase on the Apple ID, in Airplane Mode: Restore purchase on the purchase sheet, then in Settings; then open the activity log; then Airplane Mode off and Try again | Each says "The App Store didn't answer" with the grey wifi-slash tile, "Check you're online, then try again in a minute.", Try again and Not now; never "No purchase found" (#201). The log shows "… · App Store restore · …" with StoreKit's error. Online, Try again turns the same page into "No purchase found" in place | | |
 | 302 | Dawn (D123), iPhone with OLED, wired charger: Start dawn at bed, leave it face up all night | Black all night, nothing lit but other apps' banners; the rise starts 30 min before the night ends and reaches full; full light holds 30 min, then the phone auto-locks. Note the battery % and whether iOS showed Optimized Battery Charging | | |
 | 303 | The same on a MagSafe charger | As 302. Note whether the phone felt warm in the morning and whether the rise ever held (thermal) | | |
 | 304 | The same unplugged from 100% | Note the battery % at the night's end: the cost of a night of Dawn. If it reaches 20%, Dawn stops and last night's card says so | | |
@@ -328,6 +328,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 310 | Remind me at bed on: wait for bed; tap the banner | The banner comes at the lock plus the gap; the tap opens the start sheet | | |
 | 311 | VoiceOver on: Start dawn, then swipe to the Dawn screen and use Leave dawn | Reads the time, dawn's start and Leave dawn; the action asks to confirm, then returns to Tonight | | |
 | 312 | iPhone SE (2nd or 3rd generation) or iPhone 11 | No Dawn offer, no Start dawn; Settings › Dawn says the screen can't go fully dark | | |
+| 313 | Start dawn with the phone on a stand on its side, each way round; tap; turn it upright while the words show; lay it flat and tap; let the morning come on the stand (#207) | The time, Dawn at…, and Hold to leave read upright each way; turning the phone turns them at once with no animation; flat, they stay as last stood; the morning's time and Done read upright; the black and the glow look as in portrait; Hold to leave still works | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

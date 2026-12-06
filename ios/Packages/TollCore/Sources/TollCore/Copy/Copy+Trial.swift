@@ -41,6 +41,9 @@ extension Copy {
     public static let unconfirmedTitle = "The purchase couldn't be confirmed"
     public static let unconfirmedBody =
       "If you were charged, restore the purchase. Restoring never charges."
+    /// A restore the App Store didn't answer (#201). A restore never charges, so this says only
+    /// what to do.
+    public static let restoreUnansweredBody = "Check you're online, then try again in a minute."
     public static let tryAgain = "Try again"
     public static let restoreNoneTitle = "No purchase found"
     public static let restoreNoneBody =

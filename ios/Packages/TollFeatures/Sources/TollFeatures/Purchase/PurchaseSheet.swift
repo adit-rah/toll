@@ -32,6 +32,8 @@ struct PurchaseSheet: View {
     case pending, failed, nothingToRestore
     /// The App Store gave no purchase to buy (`StoreProblem.unanswered`).
     case unanswered
+    /// A restore the App Store didn't answer (`RestoreOutcome.unanswered`, #201).
+    case restoreUnanswered
     /// A transaction that couldn't be verified (`StoreProblem.unconfirmed`, #202).
     case unconfirmed
   }
@@ -71,12 +73,19 @@ struct PurchaseSheet: View {
     case .failed:
       retry(
         symbol: .failed, tint: TollColor.warn, title: Copy.Purchase.failedTitle,
-        line: Copy.Purchase.failedBody)
+        line: Copy.Purchase.failedBody
+      ) { await buy() }
     // Nothing went wrong on the person's side, so the tile is grey, as "No purchase found" is.
     case .unanswered:
       retry(
         symbol: .unanswered, tint: TollColor.label2, title: Copy.Purchase.unansweredTitle,
-        line: Copy.Purchase.unansweredBody)
+        line: Copy.Purchase.unansweredBody
+      ) { await buy() }
+    case .restoreUnanswered:
+      retry(
+        symbol: .unanswered, tint: TollColor.label2, title: Copy.Purchase.unansweredTitle,
+        line: Copy.Purchase.restoreUnansweredBody
+      ) { await restore() }
     // The person may have been charged, so the way on is to restore, which never charges.
     case .unconfirmed:
       OutcomeSheet(
@@ -99,13 +108,17 @@ struct PurchaseSheet: View {
     }
   }
 
-  /// A purchase that didn't finish: what happened, "Try again" on "Keep it"'s line, "Not now".
-  private func retry(symbol: TollSymbol, tint: Color, title: String, line: String) -> some View {
+  /// A purchase or restore that didn't finish: what happened, "Try again" on "Keep it"'s line, "Not
+  /// now".
+  private func retry(
+    symbol: TollSymbol, tint: Color, title: String, line: String,
+    again: @escaping @MainActor () async -> Void
+  ) -> some View {
     OutcomeSheet(
       symbol: symbol, tint: tint, title: title, line: line, height: Self.height,
       overhang: Self.linkOverhang
     ) {
-      PrimaryButton(Copy.Purchase.tryAgain) { Task { await buy() } }.disabled(working)
+      PrimaryButton(Copy.Purchase.tryAgain) { Task { await again() } }.disabled(working)
       QuietButton(Copy.Purchase.notNow, type: .smallQuiet) { dismiss() }
         .frame(maxWidth: .infinity)
     }
@@ -217,27 +230,18 @@ struct PurchaseSheet: View {
   private func restore() async {
     working = true
     defer { working = false }
-    outcome = await model.restore() ? .purchased : .nothingToRestore
-  }
-}
-
-/// Purchase · nothing to restore, from Settings' "Restore purchase".
-struct RestoreNoneSheet: View {
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    OutcomeSheet(
-      symbol: .notFound, tint: TollColor.label2, title: Copy.Purchase.restoreNoneTitle,
-      line: Copy.Purchase.restoreNoneBody
-    ) {
-      PrimaryButton(Copy.Purchase.ok) { dismiss() }
+    switch await model.restore() {
+    case .restored: outcome = .purchased
+    case .nothingFound: outcome = .nothingToRestore
+    case .unanswered: outcome = .restoreUnanswered
+    case .cancelled: break
     }
   }
 }
 
 /// Purchase · waiting for approval, failed, no answer, not confirmed, nothing to restore: a 48 pt
 /// tile, a title, a sentence.
-private struct OutcomeSheet<Actions: View>: View {
+struct OutcomeSheet<Actions: View>: View {
   let symbol: TollSymbol
   let tint: Color
   let title: String

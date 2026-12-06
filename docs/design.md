@@ -138,7 +138,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Countdown | `contentTransition(.numericText(countsDown: true))` each second; the colon never blinks. |
 | The pause's bar (waiting, open) | None of its own: it steps with its countdown once a second. A continuous fill would move the whole time the sheet is open (#151). The same with Reduce Motion. |
 | Before bed: a page opens, or goes back to the choices | As the door's states (`Motion.pageSwap`); the sheet does not move. The tone's page swaps Stop for Done with a 200 ms crossfade when the tone ends. |
-| Purchase: the offer becomes an outcome, or back | As the door's states (`Motion.pageSwap`); the sheet does not move. |
+| Purchase: the offer becomes an outcome, or back; a restore's small sheet goes from "didn't answer" to "No purchase found" on Try again (#201) | As the door's states (`Motion.pageSwap`); the sheet does not move. |
 | Regret line expires | Fades out 200 ms; nothing else moves. |
 | A card or note arrives or leaves (Tonight, the block editor) | Fades 200 ms in place; nothing else moves. |
 | Last night's card opens or closes | One surface grows up from its row, or shrinks back to it, over 300 ms, with its content clipped to it; the header rides its top edge. Content fades in after the first 100 ms and out at once: the details, the row's outcome and "OK". Its chevron turns half a turn on the same curve (`chevron.up` becomes `chevron.down`). Nothing else moves. A card above the row in Tonight's band fades out over 200 ms in place as it opens, and back in as it folds; it keeps its place, and the open card grows over its room. With Reduce Motion, a 200 ms crossfade, the chevrons included. |
@@ -151,6 +151,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Dawn: dark (D123) | None. Black at the lowest brightness; nothing is drawn. |
 | Dawn: a tap shows the time | Fades in 200 ms; after 10 seconds fades out over 450 ms. "Hold to leave" counts down with `numericText` while held; letting go puts the words back with a 200 ms crossfade. |
 | Dawn: the rise | Driven by the clock, never by an animation: over the 30 minutes before the night ends, a glow rises from the bottom edge and the screen warms from deep red through amber to warm white, while the brightness climbs to full. Redrawn every 2 seconds, in steps too small to see. Once a night; it never loops, pulses or reverses. Reduce Motion: the whole screen warms evenly, with no glow rising. |
+| Dawn: the phone turns while words show (#207) | None. The tap's or the morning's words take the new stand at once, upright; the black and the glow don't turn. |
 | Dawn: See it (Settings) | The same rise, compressed into 15 seconds, then the screen goes back with the system push. |
 | Settings | System list and pushes. |
 | Block screen (system) | None of ours; Apple animates the shield. |

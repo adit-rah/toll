@@ -40,6 +40,18 @@ struct StoreAnswerTests {
     #expect(Copy.Purchase.unconfirmedBody.contains("restore"))
   }
 
+  /// #201: only an answer from the App Store can say there's no purchase.
+  @Test func aRestoreSaysNoneFoundOnlyWhenTheAppStoreAnswered() {
+    let offline = StoreSync.failed(StoreProblem(stage: .restore, detail: "offline"))
+    #expect(RestoreOutcome(found: false, sync: .answered) == .nothingFound)
+    #expect(RestoreOutcome(found: false, sync: offline) == .unanswered)
+    #expect(RestoreOutcome(found: false, sync: .cancelled) == .cancelled)
+    for sync in [StoreSync.answered, .cancelled, offline] {
+      #expect(RestoreOutcome(found: true, sync: sync) == .restored, "the phone's own purchase")
+    }
+    #expect(!Copy.Purchase.restoreUnansweredBody.contains("charged"), "a restore never charges")
+  }
+
   @Test func theLogInterleavesNewestFirst() {
     let lines = ActivityLine.merged(
       [transition(30), transition(20), transition(10)], [note(25), note(10), note(5)])

@@ -166,6 +166,9 @@
     /// A transaction that couldn't be verified (#202).
     case purchaseUnconfirmed = "purchase-unconfirmed"
     case purchaseRestoreNone = "purchase-restore-none"
+    /// A restore the App Store didn't answer (#201): on the purchase sheet, and over Settings.
+    case purchaseRestoreUnanswered = "purchase-restore-unanswered"
+    case settingsRestoreUnanswered = "settings-restore-unanswered"
     case purchaseDone = "purchase-done"
     case blocks
     /// Blocks on a weekday at 11 am, Study on (#89).
@@ -223,6 +226,9 @@
     case dawnRise10 = "dawn-rise-10"
     case dawnRise20 = "dawn-rise-20"
     case dawnMorning = "dawn-morning"
+    /// The same, tapped and in the morning, on a stand on its side (#207).
+    case dawnTappedSide = "dawn-tapped-side"
+    case dawnMorningSide = "dawn-morning-side"
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
@@ -326,7 +332,7 @@
     var routes: [HomeRoute] {
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
-        .settingsScreenTimeOff, .settingsHowItWorks:
+        .settingsScreenTimeOff, .settingsHowItWorks, .settingsRestoreUnanswered:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -344,7 +350,7 @@
     var presentsSheet: Bool {
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
-        || dawnSheet
+        || dawnSheet || self == .settingsRestoreUnanswered
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

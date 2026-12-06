@@ -8,15 +8,18 @@
   /// sheet's battery, and the Dawn screen itself.
   extension DemoScenario {
     static let dawnScreens: [DemoScenario] = [
-      .dawnDark, .dawnTapped, .dawnRise10, .dawnRise20, .dawnMorning,
+      .dawnDark, .dawnTapped, .dawnRise10, .dawnRise20, .dawnMorning, .dawnTappedSide,
+      .dawnMorningSide,
     ]
 
     var dawnScreen: Bool { Self.dawnScreens.contains(self) }
     var dawnSheet: Bool { [.dawnStart, .dawnStartUnplugged, .dawnStartLow].contains(self) }
+    /// On a stand with its top to the left (#207): the render shows the words a quarter turned.
+    var dawnSide: Bool { self == .dawnTappedSide || self == .dawnMorningSide }
 
     /// 11:40 pm with the night locked, as `home-blocked`.
     var dawnNightScene: Bool {
-      dawnSheet || [.homeBlockedDawn, .dawnDark, .dawnTapped].contains(self)
+      dawnSheet || [.homeBlockedDawn, .dawnDark, .dawnTapped, .dawnTappedSide].contains(self)
     }
 
     /// Ten and twenty minutes into the rise, and five minutes after the night's end at 7:00.
@@ -24,7 +27,7 @@
       switch self {
       case .dawnRise10: (6, 40)
       case .dawnRise20: (6, 50)
-      case .dawnMorning: (7, 5)
+      case .dawnMorning, .dawnMorningSide: (7, 5)
       default: nil
       }
     }
@@ -105,7 +108,10 @@
         let held = DawnSession(night: night, config: app.config.dawn, device: nil, clock: { now }) {
           _ in
         }
-        if scenario == .dawnTapped { held.shownUntil = now.addingTimeInterval(3600) }
+        if scenario == .dawnTapped || scenario == .dawnTappedSide {
+          held.shownUntil = now.addingTimeInterval(3600)
+        }
+        if scenario.dawnSide { held.upright = DawnUpright.portrait.next(.topLeft) }
         session = held
       }
     }
