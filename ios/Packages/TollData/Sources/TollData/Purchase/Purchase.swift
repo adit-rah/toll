@@ -64,15 +64,18 @@ public enum Purchase {
   }
 
   /// Asks the App Store for this Apple Account's purchases, then reads them. A sync that fails
-  /// still reads what the phone already has.
-  public static func restore() async -> (found: Bool, problem: StoreProblem?) {
-    var problem: StoreProblem?
+  /// still reads what the phone already has; `RestoreOutcome` decides what the person is told.
+  public static func restore() async -> (found: Bool, sync: StoreSync) {
+    let sync: StoreSync
     do {
       try await AppStore.sync()
+      sync = .answered
+    } catch StoreKitError.userCancelled {
+      sync = .cancelled
     } catch {
-      problem = StoreProblem(stage: .restore, detail: describe(error))
+      sync = .failed(StoreProblem(stage: .restore, detail: describe(error)))
     }
-    return (await isPurchased(), problem)
+    return (await isPurchased(), sync)
   }
 
   /// The localized words and the case, since StoreKit's localized text alone is often generic.

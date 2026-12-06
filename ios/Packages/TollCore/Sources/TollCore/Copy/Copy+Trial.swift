@@ -36,6 +36,9 @@ extension Copy {
     public static let unansweredTitle = "The App Store didn't answer"
     public static let unansweredBody =
       "Nothing was charged. Check you're online, then try again in a minute."
+    /// A restore the App Store didn't answer (#201). A restore never charges, so this says only
+    /// what to do.
+    public static let restoreUnansweredBody = "Check you're online, then try again in a minute."
     public static let tryAgain = "Try again"
     public static let restoreNoneTitle = "No purchase found"
     public static let restoreNoneBody =
