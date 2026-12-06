@@ -155,11 +155,11 @@ extension AppModel {
     return outcome
   }
 
-  func restore() async -> Bool {
-    let (found, problem) = await Purchase.restore()
-    if let problem { note(problem) }
+  func restore() async -> RestoreOutcome {
+    let (found, sync) = await Purchase.restore()
+    if case .failed(let problem) = sync { note(problem) }
     setPurchased(found)
-    return found
+    return RestoreOutcome(found: found, sync: sync)
   }
 
   /// Testing only: StoreKit's words into the activity log, on this phone alone.

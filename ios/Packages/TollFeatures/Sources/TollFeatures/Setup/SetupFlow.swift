@@ -46,7 +46,8 @@ struct SetupFlowContent: View {
 struct WelcomeView: View {
   let model: SetupModel
   @State private var restoring = false
-  @State private var nothingToRestore = false
+  /// A restore that found nothing, or got no answer (#201).
+  @State private var restoreAnswer: RestoreOutcome?
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -92,7 +93,13 @@ struct WelcomeView: View {
       }
     }
     .toolbar(.hidden, for: .navigationBar)
-    .sheet(isPresented: $nothingToRestore) { RestoreNoneSheet() }
+    .sheet(
+      isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })
+    ) {
+      if let restoreAnswer {
+        RestoreSheet(outcome: restoreAnswer, restore: { await model.app.restore() }) {}
+      }
+    }
   }
 
   private func promise(picture: Bool = true) -> some View {
@@ -124,12 +131,14 @@ struct WelcomeView: View {
       } else {
         LinkRoom()
       }
-      // Found, the card says Purchased and setup goes on from the button; not found, the user is
-      // told and stays here (#46). Once bought the link keeps its room, so the button stays put.
+      // Found, the card says Purchased and setup goes on from the button; otherwise a sheet says
+      // whether none was found or the App Store didn't answer (#46, #201), over Welcome. Once bought
+      // the link keeps its room, so the button stays put.
       QuietButton(Copy.Setup.restore, type: .smallQuiet) {
         Task {
           restoring = true
-          nothingToRestore = !(await model.app.restore())
+          let answer = await model.app.restore()
+          restoreAnswer = answer == .nothingFound || answer == .unanswered ? answer : nil
           restoring = false
         }
       }

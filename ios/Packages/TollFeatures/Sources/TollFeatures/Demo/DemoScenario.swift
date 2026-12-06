@@ -164,6 +164,9 @@
     /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect.
     case purchaseUnanswered = "purchase-unanswered"
     case purchaseRestoreNone = "purchase-restore-none"
+    /// A restore the App Store didn't answer (#201): on the purchase sheet, and over Settings.
+    case purchaseRestoreUnanswered = "purchase-restore-unanswered"
+    case settingsRestoreUnanswered = "settings-restore-unanswered"
     case purchaseDone = "purchase-done"
     case blocks
     /// Blocks on a weekday at 11 am, Study on (#89).
@@ -324,7 +327,7 @@
     var routes: [HomeRoute] {
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
-        .settingsScreenTimeOff, .settingsHowItWorks:
+        .settingsScreenTimeOff, .settingsHowItWorks, .settingsRestoreUnanswered:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -342,7 +345,7 @@
     var presentsSheet: Bool {
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
-        || dawnSheet
+        || dawnSheet || self == .settingsRestoreUnanswered
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

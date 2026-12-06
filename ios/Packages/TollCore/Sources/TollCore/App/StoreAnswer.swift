@@ -37,6 +37,40 @@ public struct StoreProblem: Error, Sendable, Equatable {
   public var unanswered: Bool { stage == .lookup || stage == .network }
 }
 
+/// How the App Store's sync of this Apple Account's purchases went, as the StoreKit adapter saw it.
+public enum StoreSync: Sendable, Equatable {
+  case answered
+  /// The person closed the App Store's sign-in.
+  case cancelled
+  case failed(StoreProblem)
+}
+
+/// What a restore found (P-4, #201). The adapter reports the sync and what the phone holds; which
+/// page follows is decided here.
+public enum RestoreOutcome: Sendable, Equatable {
+  case restored
+  /// The App Store answered, and this Apple Account hasn't bought it.
+  case nothingFound
+  /// Nothing changes, as when Apple's payment sheet is closed.
+  case cancelled
+  /// The App Store's answer never came, and the phone holds no purchase. Only an answer can say
+  /// there is none, so this never reads as "No purchase found".
+  case unanswered
+
+  /// A purchase the phone already holds counts even when the sync failed.
+  public init(found: Bool, sync: StoreSync) {
+    if found {
+      self = .restored
+      return
+    }
+    switch sync {
+    case .answered: self = .nothingFound
+    case .cancelled: self = .cancelled
+    case .failed: self = .unanswered
+    }
+  }
+}
+
 /// One line of the testing log about the App Store (removed before launch with the activity log).
 public struct StoreNote: Sendable, Equatable {
   public var at: Date
