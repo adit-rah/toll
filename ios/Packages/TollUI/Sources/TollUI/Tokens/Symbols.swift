@@ -154,6 +154,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let timeAsleep = TollSymbol("bed.double")
   /// How steady a time is from night to night.
   public static let steady = TollSymbol("metronome")
+  /// How the person said they slept (D128): their own answer, not a measurement.
+  public static let rating = TollSymbol("bubble.left")
   /// Reaching for a locked app after the lock.
   public static let reach = TollSymbol("hand.tap")
   /// A change against the person's own first nights: the way this measure improves, the other

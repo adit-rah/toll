@@ -15,6 +15,7 @@ extension Copy {
       case .reaches: "Reaching for your phone"
       case .phoneDown: "Phone down by"
       case .nightsLocked: "Nights blocked"
+      case .rating: "How you slept"
       }
     }
 
@@ -30,7 +31,7 @@ extension Copy {
         let minutes = (value / 5).rounded() * 5
         return time(noon.addingTimeInterval(minutes * 60), in: calendar)
       case .timeAsleep: return length(minutes: Int((value / 5).rounded() * 5))
-      case .reaches: return perNight(value)
+      case .reaches, .rating: return perNight(value)
       case .steadiness, .phoneSteadiness: return spread(value)
       case .nightsLocked: return String(Int(value))
       }
@@ -55,7 +56,13 @@ extension Copy {
       case .phoneDown: "Your last reach for a blocked app, on average, last \(n) nights"
       case .phoneSteadiness: "Around your usual last reach, last \(n) nights"
       case .nightsLocked: "The last \(n) nights"
+      case .rating: "Your answers, last \(n) nights"
       }
+    }
+
+    /// "Out of 5, your answers on the last 4 nights": the scale is said, since 3.8 alone isn't.
+    static func ratingDetail(of levels: Int, nights n: Int) -> String {
+      "Out of \(levels), your answers on the last \(n) nights"
     }
 
     /// "25 min earlier than your first 7 nights", "About the same as your first 7 nights".
@@ -75,6 +82,8 @@ extension Copy {
       case .nightsLocked:
         let n = Int(abs(d).rounded())
         return "\(n) \(d > 0 ? "more" : "fewer") \(than)"
+      case .rating:
+        return "\(perNight(abs(d))) \(d > 0 ? "higher" : "lower") \(than)"
       case .steadiness, .phoneSteadiness:
         return ""
       }

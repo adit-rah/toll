@@ -51,6 +51,10 @@ struct LastNightDetails: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
         [night.asleep?.spoken, night.spoken].compactMap { $0 }.joined(separator: ". "))
+      // The one thing the card asks (D128), straight after the night it is about.
+      if let rating = night.rating {
+        SleepRatingRow(night: night.night, rating: rating).padding(.top, 16)
+      }
       // Once, the morning after the first night, for someone who skipped Health (#86).
       if night.asksHealth, let askHealth {
         HealthLink(title: Copy.Morning.seeHowYouSlept, action: askHealth).padding(.top, 6)

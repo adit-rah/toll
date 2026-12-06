@@ -27,6 +27,13 @@ extension AppModel {
     await correctNightsFromHealth()
   }
 
+  /// "How did you sleep?" answered (D128): the night's record gets the answer as a correction,
+  /// and Your sleep reads the nights again.
+  func rate(_ night: Date, _ level: Int) {
+    guard NightLog().rate(night, level, calendar: .current, config: config) else { return }
+    history = NightLog().past(calendar: .current)
+  }
+
   /// The day after a night, its record gets Health's sleep as a correction (D92's `rev`). Only for
   /// people who chose Health, and only for the last `health.correctDays`.
   func correctNightsFromHealth() async {

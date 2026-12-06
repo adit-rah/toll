@@ -12,6 +12,9 @@ public struct SleepTrends: Equatable, Sendable {
     /// Dusk's own stand-ins when Health has no sleep: the last reach for a locked app, how steady
     /// that is, and the nights the lock ran.
     case phoneDown, phoneSteadiness, nightsLocked
+    /// How the person said they slept (D128): their own answers, so it shows with or without
+    /// Health.
+    case rating
   }
 
   /// Which way a change went, against the way this measure improves: earlier, longer, steadier,
@@ -112,6 +115,14 @@ public struct SleepTrends: Equatable, Sendable {
         reader.spread(.phoneSteadiness, reach),
       ].compactMap { $0 }
     }
+    // The person's own answers: the one sleep outcome someone with no watch has, so it leads
+    // their measures; beside Health's sleep it follows it.
+    let ratings = reader.series { $0.rating.map(Double.init) }
+    if let measure = reader.mean(
+      .rating, ratings, lowerIsBetter: false, floor: rules.floorRating)
+    {
+      measures.insert(measure, at: source == .health ? measures.count : 0)
+    }
     let reaches = reader.series { night in
       night.ran ? (night.reaches ?? night.taps?.count).map(Double.init) : nil
     }
@@ -175,11 +186,14 @@ struct Reader {
         by: look.d)
     }
     let value = Copy.Trends.value(kind, now, calendar: calendar, anchor: anchor)
-    let detail = Copy.Trends.detail(kind, nights: recent.count)
+    let detail =
+      kind == .rating
+      ? Copy.Trends.ratingDetail(of: rules.ratingLevels, nights: recent.count)
+      : Copy.Trends.detail(kind, nights: recent.count)
     return SleepTrends.Measure(
       kind: kind, value: value, detail: detail, change: change,
       chart: chart(
-        series, style: kind == .reaches || kind == .timeAsleep ? .bars : .times,
+        series, style: [.reaches, .timeAsleep, .rating].contains(kind) ? .bars : .times,
         first: firstLevel.map { .init(low: $0, high: $0) }, recent: .init(low: now, high: now)),
       spoken: Copy.Trends.spoken(kind, value: value, detail: detail, change: change?.line))
   }

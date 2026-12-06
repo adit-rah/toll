@@ -94,6 +94,7 @@ struct TrendCard: View {
     case .reaches: .reach
     case .phoneDown: .phoneDown
     case .nightsLocked: .blocked
+    case .rating: .rating
     }
   }
 }
@@ -142,4 +143,6 @@ extension EnvironmentValues {
   /// "See how you slept" and "Add your sleep from Apple Health" (#86): iOS's sheet for Health, then
   /// the nights it has. Nil in demo renders, where it does nothing.
   @Entry var askHealth: (@MainActor @Sendable () -> Void)?
+  /// "How did you sleep?" (D128): keeps the answer for a night. Nil in demo renders.
+  @Entry var rateNight: (@MainActor @Sendable (_ night: Date, _ level: Int) -> Void)?
 }
