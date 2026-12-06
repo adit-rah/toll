@@ -4,7 +4,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Listing
 
-- **Subtitle (30):** Your nights, phone-free *(assumed, #132: it is Welcome's title, so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
+- **Subtitle (30):** A quieter phone at night *(assumed, #132: it follows Welcome's title as changed in D127, so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
 - **Promotional text:** 7 nights free. Then one purchase, or it switches off. No subscription.
 - **Description:**
 

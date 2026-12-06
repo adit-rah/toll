@@ -138,7 +138,30 @@ Still owed by the app (the spec's "App side owes the data side"): one night reco
 - **The night's editor names its two times as sleep**: the moon, "Sleep", "Fall asleep" and "Wake up", as Settings › Sleep does. They were "Hours", "From" and "Until", which are the lock's words for times that aren't the lock's.
 - **Setup's buffer rows lead with the clock time** each makes ("Lock at 10:00 pm · 30 min tonight, growing to 60"), by D105.
 - **Copy:** the Health line says a watch or sleep app is needed before the choice; Dawn's Sleep Focus line is conditional; the home card says who it is for; Screen Time off's card gives the reason for its button; three dangling "It"s named.
-- **Open, each a conflict between recorded decisions** (the audit's "Open" list): lock or block as the one verb (D74 against D75's partial rename); taps on a locked app counted as a win on the morning card and as a thing to reduce on Your sleep (D57); "night ends" as the lock's end on Tonight and as waking in Dawn; Dawn's reminder at the time the person is asleep (D97 against D123); Welcome's "phone-free" (D65, D75) and its "Buy it now" (D97 against P-5 and D33).
+- **The conflicts between recorded decisions** this audit found are settled in D127.
+
+**D127. The founder settles the audit's conflicts** (2026-12-06, founder, in chat; amends D33, D57, D65's wording, D74, D75, D91, D93, D97, D105, D106, D123 and spec P-5).
+- **Apps are blocked, never locked.** One verb for the state everywhere (D74): "Apps blocked from 10:00 pm", "Apps blocked until 7:15 am", "Block again", "Blocked 8 h 45 m", "6 nights blocked". D75's "lock" is withdrawn. "Lock" is left to the phone's own lock ("Lock your phone and put it down", "It won't lock by itself"); the lock glyph stays as the state's sign. `CopyTermsTests.appsAreBlockedNeverLocked` enforces it. "Block" is also still the noun for a set of hours.
+- **A tap on a blocked app is a reach, and fewer is better.** The morning card says "You reached for a blocked app 3 times", the fact Your sleep draws falling, with the same glyph (`hand.tap`). "You chose sleep" is withdrawn: one count can't be a win on one screen and a thing to reduce on another (D57).
+- **Paying is said upfront.** P-5's and D33's "no prompts to buy before the free nights end" is withdrawn; Welcome keeps "Buy it now" (D97) as a plain option, not an exception. What stays of P-5: no price, feature or reminder varies by person, and nothing nags.
+- **Welcome's headline is "A quieter phone at night."** "Your nights, phone-free." contradicted its own next line and D75. "Buy back your sleep" was offered and turned down by the founder as preaching. *Assumed, for the founder:* the replacement's wording.
+- **Dawn's reminder comes when apps are blocked,** not at the night's stored start, which D97 made the time the person falls asleep. "Remind me when apps are blocked"; the banner reads "Apps are blocked. Start dawn?".
+- **Away in the night's hours has no big time.** The walking figure stands large over "You're away", with "Apps are blocked once you're home, until 7:15 am". A morning time at that size read as "blocked until" (amends D75, D105, D106).
+- **Last night's card has no "OK".** Its chevron folds it and it folds itself each time Tonight appears; two controls that both looked like "close" had different results (amends D91, D93). The app no longer writes `lastNightSeen`.
+- **Still open:** "night ends" is the block's end on Tonight and waking in Dawn's words; the night's own name drifts ("Tonight", "Your nights", "Your night", "Sleep").
+
+**D128. "How did you sleep?": one optional answer a night** (2026-12-06, founder, in chat: five levels; builds D65's "one optional one-tap rating").
+- **Where.** On last night's card, straight after the night's bar: the question, five bars rising from "Badly" to "Very well", solid up to the answer and outlined past it, and the answer's name beside the question. One tap answers; another bar changes it.
+- **Never asked for.** No notification, no second ask, no mark on a night without an answer, and the card shows it only when the night has a record to keep it. It is asked after any night with a card, blocked or away, since the sleep is the person's either way.
+- **Kept on the phone** as a correction to the night's record, as Health's sleep is (D92): the same night appended one revision up with `dusk.rating`, 1 to 5, which both model readers ignore (`NightLog.rate`).
+- **Your sleep draws it** as "How you slept": the last 14 nights as bars, the last week's average out of 5, and a change against the person's own first nights under the same rules as every measure (floor 0.5, `TollConfig.Trends.floorRating`). It shows from three answers, leads the measures for someone with no sleep from Health, and follows Health's sleep otherwise.
+- **The words judge the night, not the person.** The scale's names are the person's own answer; Dusk's lines about a night stay facts.
+- **Assumed, for the founders:** the model does not read the answer yet; the change line uses the trends' existing test, which data science has not checked for a five-level scale.
+
+**D129. Once the free nights are over, the purchase sheet leads with them** (2026-12-06, founder, in chat; builds D121's proposal).
+- The sheet opens on the person's own sky, a star for each free night that was blocked, in the evening's light, with "6 nights blocked" on the land and "You reached for a blocked app 14 times" as one quiet line. Then "Keep your nights.", what the purchase keeps, the price and the buttons, unchanged.
+- It replaces the eyebrow, the segments and the two counts, so the sheet keeps its height. While the free nights run, or when none was blocked, the sheet is as it was (`PurchaseWeek`).
+- No loss framing and no share, as D121 proposed: the picture is what they did, and the footnote already says what stops.
 
 ## Findings for spec §5 (desk research, 2026-11-17; device checks pending)
 

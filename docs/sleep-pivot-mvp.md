@@ -51,7 +51,7 @@ When the user is at home inside their sleep window, everything on the phone is b
 - P-2. The trial covers the first 7 nights *(config)* after setup, whether or not the user was home (D78's 14, back to 7 in D121).
 - P-3. After the trial, without a purchase, the block does not turn on. The status screen shows the week's summary and the purchase.
 - P-4. One non-consumable purchase. Restore is available in Settings and on the purchase screen. Trial start is stored where a reinstall does not reset it.
-- P-5. No price, feature or reminder varies by user. No prompts to buy before the trial ends, other than a quiet "night 5 of 7" line on the status screen.
+- P-5. No price, feature or reminder varies by user. No prompts to buy before the trial ends, other than a quiet "night 5 of 7" line on the status screen. (Amended by D127: paying is said upfront, so Welcome offers the purchase beside the free nights; nothing nags.)
 
 ## 5. Platform facts and unknowns
 

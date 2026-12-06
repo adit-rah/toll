@@ -2,9 +2,9 @@
 
 **What it's for:** 7 nights free, then one purchase at the App Store's price. The app states only the price StoreKit gives (`displayPrice`), so a price set in App Store Connect needs no update; until StoreKit answers, the lines say "one purchase" and the sheet "One purchase", with no number. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked. When the free nights end, Dusk is Off until bought; buying, restoring or an Ask to Buy approval turns it back on.
 
-**Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height).
+**Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height), D127 (paying is said upfront: P-5's and D33's "no prompts to buy before the free nights end" is withdrawn, so Welcome's "Buy it now" is a plain option; the pill still hides while anything is blocked), D129 (once the free nights are over, the sheet leads with the person's own nights).
 
-**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `FreeNights`; `TollCore/App/StoreAnswer.swift` (which failure is which), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`; `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
+**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `FreeNights`; `TollCore/App/StoreAnswer.swift` (which failure is which), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollCore/App/PurchaseWeek.swift` (`HomeSnapshot.purchaseWeek`); `TollFeatures/Purchase/PurchaseSheet.swift`, `PurchaseLead.swift`; `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
 
 ## The free nights and their end
 
@@ -37,6 +37,9 @@ No pill shows while any block is on, while away, or with no night (D33, D75). Of
 ```mermaid
 flowchart TD
   sheet["The purchase sheet: free nights as segments, the nights blocked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it, Restore purchase<br/>render: purchase, purchase-no-price"]
+  sheet -.->|"the free nights are over (Tonight says Dusk is off) and at least one of them was blocked (D129)"| sheetEnded["The same sheet, led by the person's sky: a star per blocked free night, evening light,<br/>6 nights blocked on the land; one quiet line, You reached for a blocked app 14 times (if any);<br/>then Keep your nights., what buying keeps, the price and the buttons as before;<br/>no eyebrow, no free-night segments, no two counts<br/>render: purchase-ended"]
+  sheetEnded -->|"Keep it"| lookup
+  sheetEnded -->|"Restore purchase"| sync
   sheet -->|"Keep it"| lookup{{"App Store: the product (its price first, if the sheet has none)"}}
   lookup -.->|"given"| payment{{"App Store payment sheet"}}
   lookup -.->|"nothing, or an error: offline, or not set up in App Store Connect"| unanswered["The App Store didn't answer: Try again, Not now<br/>render: purchase-unanswered"]
@@ -76,6 +79,8 @@ flowchart TD
 ```
 
 Welcome's "Already bought it? Restore" is the same restore; see [onboarding.md](onboarding.md).
+
+While the free nights run, or when none of them was blocked, the sheet is the first one above: the eyebrow, the segments and the counts. Once they are over it leads with the person's own nights instead (`PurchaseWeek`, `PurchaseLead`, D129), a picture of what they did with nothing said about losing it; the lead takes the segments' and the counts' place, so the sheet keeps its height.
 
 Every outcome's button sits on the offer's "Keep it" line (#135): the terms left the bar for the scrolling content, and an outcome with one button keeps the restore link's room under it, empty (`LinkRoom`). There is no spinner in "Keep it" while the App Store answers: a spinner loops, which design §2.5 never allows; the button dims until Apple's sheet appears (#129).
 

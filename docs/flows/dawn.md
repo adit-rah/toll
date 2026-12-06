@@ -2,7 +2,7 @@
 
 **What it's for:** Dusk left open on the charger keeps the screen dark through the night, then brightens it over the 30 minutes before the night ends. The person starts it on purpose, every night. Getting past it takes a 3-second hold, and past that the night's lock is still on.
 
-**Implements:** D123 (Dawn), on top of D67 (the pause), D68 (the heads-up, amended: Dawn's reminder is a second notification) and the band's Setup kind (Tonight's band).
+**Implements:** D123 (Dawn), on top of D67 (the pause), D68 (the heads-up, amended: Dawn's reminder is a second notification), D127 (the reminder comes when the night's apps are blocked, not at sleep time) and the band's Setup kind (Tonight's band).
 
 **Code:** `TollCore/Domain/Dawn.swift` (`Dawn`, `DawnRun`, `DawnChange`, `DawnPower`, `DawnHeat`), `Domain/DawnLight.swift` (the light at any instant, and See it's), `App/DawnRules.swift` (`DawnNight`: when Start dawn shows, when Start is allowed, the stop rules, the record, last night's line), `App/DawnSheet.swift` (the start sheet's words), `App/DawnReminder.swift` (the reminder's plan), `App/HomeSnapshot+Dawn.swift` (`DawnContext`), `TonightCard.dawn`, `TonightBand.Item.dawnOn`, `Copy+Dawn.swift`, `TollConfig.dawn`; `TollData/Dawn/DawnDevice.swift` (the one adapter: brightness, Auto-Lock, battery, heat, the phone's model), `TollData/Notifications/NotificationTaps.swift` (the reminder's tap); `TollFeatures/Dawn/` (`DawnPresenter`: sheet then screen; `DawnStartSheet`; `DawnSession`: the screen's clock, checks and record; `DawnView`, `DawnInfo`, `DawnGlow`; `DawnSettings`: the row and Settings › Dawn; `DawnPreview`: See it), `App/AppModel+Dawn.swift`; `TollUI/Tokens/DawnColors.swift`.
 
@@ -21,16 +21,16 @@ flowchart TD
   settingsRow["Settings: Dawn · On, Off, or Not on this iPhone<br/>render: settings"]
   settingsRow -->|"tap"| lcd{"An LCD iPhone?"}
   lcd -->|"yes"| lcdRow["Settings › Dawn: what it does, and: This iPhone's screen can't go fully dark, so Dawn is off.<br/>render: settings-dawn-lcd"]
-  lcd -->|"no"| settings["Settings › Dawn: what it does; the switch; Remind me at bed (while on), with the time;<br/>See it; and: Dusk stays open all night, so plug in your phone. It won't lock by itself while Dawn is on screen.<br/>render: settings-dawn"]
+  lcd -->|"no"| settings["Settings › Dawn: what it does; the switch; Remind me when apps are blocked (while on) · A notification at 10:00 pm;<br/>See it; and: Dusk stays open all night, so plug in your phone. It won't lock by itself while Dawn is on screen.<br/>render: settings-dawn"]
   settings -->|"switch on"| dawnOn
   settings -->|"switch off"| dawnOff[("state.json: dawn off, reminder off")]
-  settings -->|"Remind me at bed on"| remindOn[("state.json: dawn.reminder")]
+  settings -->|"Remind me when apps are blocked on"| remindOn[("state.json: dawn.reminder")]
   remindOn --> asked{"iOS asked before?"}
   asked -->|"no"| prompt{{"iOS: notifications prompt (alerts only)"}}
   asked -->|"yes"| plan
   prompt -.->|"Allow or Don't Allow"| plan{"For each of the next 7 nights: Dawn on, reminder on, an OLED iPhone,<br/>the night's block on that night, free or bought, iOS allows?"}
-  plan -->|"those nights"| pending{{"iOS pending notifications: dawn-epoch at bed<br/>(the lock plus the gap), replaced with the heads-up's plan"}}
-  settings -.->|"iOS said no to notifications"| remindDenied["Remind me at bed · Notifications are off for Dusk in iOS Settings, leaves for iOS Settings<br/>render: none"]
+  plan -->|"those nights"| pending{{"iOS pending notifications: dawn-epoch when the night's apps are blocked<br/>(the block's start: sleep time minus the buffer before sleep, D127), replaced with the heads-up's plan"}}
+  settings -.->|"iOS said no to notifications"| remindDenied["Remind me when apps are blocked · Notifications are off for Dusk in iOS Settings, leaves for iOS Settings<br/>render: none"]
   settings -->|"See it"| preview["Pushed, full screen: the light in 15 seconds, brightness and all:<br/>dark, the rise, full light, then back; a tap goes back sooner<br/>render: dawn-preview"]
 
   classDef system stroke-dasharray: 5 3
@@ -41,7 +41,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  reminder{{"Banner at bed: Bed at 10:30 pm. Start dawn and leave Dusk open on the charger."}}
+  reminder{{"Banner when the night's apps are blocked (D127): Apps are blocked. Start dawn?<br/>Plug in your phone and leave Dusk open."}}
   tonight["Tonight in the night's hours, Dawn on: the state as ever, Start dawn under it, a quiet capsule<br/>render: home-blocked-dawn, home-before-bed-dawn"]
   reminder -->|"tap: if Start dawn would show now"| sheet
   tonight -->|"Start dawn"| sheet["Start sheet: Dawn at 6:30 am. Dark until then, full light by 7:00 am.<br/>Charging, or Not charging · 64%; The phone won't lock by itself while Dawn is on screen;<br/>With Sleep Focus on, other apps' notifications stay off the screen. Start · Not now<br/>(started in the rise: Dawn started at 6:30 am. Full light by 7:00 am.)<br/>render: dawn-start, dawn-start-unplugged"]

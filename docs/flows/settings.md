@@ -36,7 +36,7 @@ flowchart TD
   headsUpRow -->|"yes"| headsUpDenied["Heads-up · Off in iOS Settings, Open Settings<br/>render: settings-heads-up-denied"]
   headsUpSwitch -->|"switch, see heads-up.md"| headsUpFlow(["heads-up.md"])
   headsUpDenied -->|"Open Settings"| iosSettingsN{{"iOS Settings: Dusk › Notifications"}}
-  settings -->|"Dawn · On, Off, or Not on this iPhone (D123)"| dawnScreen["Dawn (pushed): what it does; the switch, Remind me at bed with its time, See it;<br/>on an LCD iPhone only why it's off; see dawn.md<br/>render: settings-dawn, settings-dawn-lcd"]
+  settings -->|"Dawn · On, Off, or Not on this iPhone (D123)"| dawnScreen["Dawn (pushed): what it does; the switch, Remind me when apps are blocked with its time, See it;<br/>on an LCD iPhone only why it's off; see dawn.md<br/>render: settings-dawn, settings-dawn-lcd"]
   dawnScreen -->|"See it"| dawnPreview["The light in 15 seconds, full screen, then back<br/>render: dawn-preview"]
   settings --> lastNight(["Last night · Mon 10:30 pm – 7:00 am, or Not yet (reports only)"])
 

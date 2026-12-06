@@ -2,7 +2,7 @@
 
 **What it's for:** the shortest path from a first launch to a first blocked night, fitted to the person's sleep (#144). Seven screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. No map, no location and no notification prompt; those are offered after the first night ([set-home.md](set-home.md), [heads-up.md](heads-up.md)).
 
-**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
+**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D127 (paying is said upfront: the price and "Buy it now" on Welcome are a plain option, not an exception, since P-5's and D33's "no prompts to buy before the free nights end" is withdrawn; Welcome's title is "A quieter phone at night."), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
 
 **Code:** `TollFeatures/Setup/SetupFlow.swift` (Welcome), `SetupModel.swift`, `FitDraft.swift`, `FitView.swift`, `SleepTimesView.swift`, `AroundView.swift`, `ScreenTimeView.swift`, `BlocklistView.swift`, `ReadyView.swift`, `NightPictureView.swift`; `AppModel+Health.swift` and TollData's `SleepSource` (Health); TollCore's `SleepNight`, `SleepEstimate`, `BufferSuggestion` and `Fit`; `AppModel.finishSetup`; `Engine.apply(.finishSetup)`; `RootView` decides between setup and the tabs.
 
@@ -69,7 +69,7 @@ flowchart TD
   inLock -->|"no"| evening["Tonight: Apps blocked from, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
   inLock -->|"yes"| locked["Tonight: Apps blocked until<br/>render: home-blocked-anywhere"]
   evening -.->|"lock time: the monitor wakes"| locked
-  locked -.->|"the lock ends, after the buffer after waking"| morningAfter["Tonight: last night's card; the home card once it is put away<br/>render: home-morning-card"]
+  locked -.->|"the lock ends, after the buffer after waking"| morningAfter["Tonight: last night's row, under the home card<br/>render: home-morning-card"]
   morningAfter --> later(["Offers after the first night: set-home.md, heads-up.md"])
 
   classDef system stroke-dasharray: 5 3

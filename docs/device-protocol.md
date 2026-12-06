@@ -48,7 +48,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 30 | A night away, then a blocked night, with an unlock spent before (#61) | The refill's "N more blocked nights" drops by one only after the blocked night | | |
 | 31 | Block screen of an app on a Study block, then on Sleep, with 2 unlocks left (#75) | The picture is a book over ●●○ for Study, a moon over ●●○ for Sleep | | |
 | 32 | After two nights, Settings › Transition log › Share night records (#51) | A file with one line per ended night; tonight's isn't there until it ends; opening the app again adds no duplicates | | |
-| 33 | After a blocked night with two "Never mind" taps, open the app at 8 am (#103) | Tonight shows "Apps blocked last night": a moon → sun bar with the real on and off times, "You reached for a blocked app 2 times", last night's dot filled | | |
+| 33 | After a blocked night with two "Never mind" taps, open the app at 8 am (#103) | Tonight shows last night's row, "Last night"; opened, "Apps blocked from … to …" over a moon → sun bar with the real on and off times, "You reached for a blocked app 2 times", last night's dot filled | | |
 | 34 | Pause for 10 minutes during the night, open the app the next morning (#103) | The bar has a gap at the pause; VoiceOver reads "open from … to …" | | |
 | 35 | Open the app at 12:01 pm after a blocked night (#103) | The morning card is gone; the hero shows "Apps blocked from" and tonight's start | | |
 | 36 | Monday morning after a week of nights, then again after Monday's night starts (#103) | Your sleep reads "A new week · N nights last week" over seven empty dots, then "This week" with Monday filled | | |
@@ -86,12 +86,12 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 68 | Evening before the night, home set | "Apps blocked from", 10:30 pm, "At home · starts in …"; nothing says "phone-free" | | |
 | 69 | Weekday-only night, Saturday afternoon | "Apps blocked Monday from" | | |
 | 70 | During the night, Pause, wait out the 60 s, swipe the sheet down | Hero "Paused until hh:mm · Then blocked until 7:00 am" with Block again; the sheet closes freely; Block again blocks; after 10 min "Apps blocked until" returns with the app closed | | |
-| 71 | Leave home during the night | "Night ends at 7:00 am · Apps are blocked once you're home"; no pill | | |
+| 71 | Leave home during the night | The walking figure, large, over "You're away"; no big time; "Apps are blocked once you're home, until 7:00 am"; no pill (D127) | | |
 | 72 | In the free nights, tap the pill | Purchase sheet; the pill dims on press; VoiceOver reads its hint | | |
 | 73 | On a weekday, tap the night, Study and Gym on the strip; tap Edit | Each snippet is right; Edit opens that block's editor and Back reads "Tonight" | | |
 | 74 | VoiceOver across the strip | "Now, …", then one element per segment with its snippet and an "Edit …" action | | |
 | 75 | AX5: tap the night | The snippet opens as a sheet and scrolls; the state is above any card | | |
-| 76 | Morning after a blocked night | "Apps blocked last night", "You reached for a blocked app N times", "Tonight 10:30 pm" over the strip | | |
+| 76 | Morning after a blocked night | The hero says "Apps blocked from" 10:30 pm; last night's row says "Last night" and "Blocked 8 h 45 m"; opened, "Apps blocked from … to …" and "You reached for a blocked app N times" | | |
 | 77 | Your sleep with Study used that week | "N h blocked at night" excludes Study's hours; "N nights blocked" | | |
 | 78 | During the free nights, note "Night N of 14", delete Dusk, reinstall, open it (#115) | Welcome shows the trial still running; after setup the pill shows the same "Night N of 14 free"; Settings shows "Free nights · Night N of 14" | | |
 | 79 | On a second iPhone on the same Apple ID with iCloud Keychain on, install Dusk and wait for Keychain to sync | Welcome and Ready continue from the first phone's start ("Free until the morning of …" matches), or "Free nights used" if they ended; the pill matches | | |
@@ -155,7 +155,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 137 | Revoke Screen Time in iOS Settings while apps are blocked, then open Dusk | Note whether the shield lifts and whether the schedules survive; Tonight says Screen Time is off | | |
 | 138 | Approve an Ask to Buy on the parent's phone while Dusk stays closed after the free nights | Note whether that night blocks before Dusk is opened (#141) | | |
 | 139 | Wake after a blocked night and open Tonight before noon | The hero says "Apps blocked from …"; last night's card fades in above the strip; the hero doesn't move when it comes or goes | | |
-| 140 | Tap "OK" on the card, then relaunch | It fades out in 200 ms and doesn't come back that morning; the strip's start still opens it | | |
+| 140 | Retired (D127): the card has no "OK"; folding is the chevron's, and nothing puts the card away for the morning. Was: tap "OK" on the card, then relaunch | Nothing to check | | |
 | 141 | At 3 pm, tap last night at the strip's left edge | A popover with the same card and no Edit; at AX5 a sheet that scrolls | | |
 | 142 | Open Tonight after tonight's lock starts | No last-night stub on the strip and no card | | |
 | 143 | The next morning | A new card for the new night, though yesterday's was put away | | |
@@ -173,7 +173,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 155 | Tap the row, then tap the open card's header | The card grows up from the row over about 300 ms and its content fades in, with the strip and hero still; the header folds it back | | |
 | 156 | Open it, switch to Your sleep and back; open it, lock the phone and come back | Folded both times | | |
 | 157 | Reduce Motion on: open and close it | A crossfade; nothing slides | | |
-| 158 | Open it and tap OK | It fades out and doesn't return that morning; the strip's start still opens the full card | | |
+| 158 | Retired (D127): the open card has no "OK". Was: open it and tap OK | Nothing to check | | |
 | 159 | A morning after a night with a pause; after an away night; after Screen Time off | "Blocked" with the length minus the pause; the walking figure with "Away, nothing blocked"; the hourglass with "Screen Time was off" | | |
 | 160 | The 30th night's morning | The row shows the landmark's line; open, the card has the tile and Share, under the state with the screen scrolling if it doesn't fit; the hero stays put | | |
 | 161 | VoiceOver on the row, folded and open; then AX5 | "Last night, apps blocked …", "Collapsed" or "Expanded", and the hint; double-tap opens and closes. At AX5 the row wraps and nothing is cut off | | |
@@ -275,7 +275,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 257 | Ready at AX5 | Only Done stays pinned; the free nights' segments and footnote scroll with the content | | |
 | 258 | Scroll the open card's details, fold it, open it again | It opens at the top of its details, with no visible jump on folding | | |
 | 259 | With the card's details fitting (no landmark, large phone), drag on the open card | Nothing scrolls or bounces inside it; the page behaves as before | | |
-| 260 | At AX5, open last night's card, scroll to its end and tap OK | OK ends the card and the card is put away; the header shows only "Last night" and the chevron | | |
+| 260 | At AX5, open last night's card and scroll to its end | No "OK" ends the card (D127); the header shows only "Last night" and the chevron, which folds it | | |
 | 261 | At AX5, edit a block that's on, and let a block come on mid-edit | Only Save is pinned; Delete block and the note end the page; the note fades in at the end and nothing above it moves | | |
 | 262 | Health chosen; on the afternoon after the 7th night ends since setup, open Tonight | The card "Learn what helps your sleep" with "See how" and "Not now"; it isn't there the afternoon before, and never within an hour of the lock (D112) | | |
 | 263 | Skip Health at setup; open Tonight after 8 nights | No timing card; Settings › Sleep shows "Needs your sleep from Apple Health" with "Use Apple Health" | | |
@@ -289,7 +289,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 271 | Then reinstall the v1 build and open it | No crash; Tonight shows its lock, and personal timing goes on drawing or falls back to your own time | | |
 | 272 | Personal timing on, Health chosen, over the first four weeks | No insight is shown before 28 nights with Health's sleep | | |
 | 273 | With Health on, open Your sleep on Monday after 12:00 before the watch has synced Sunday night; let it sync, then open Dusk again | The week's lines may change once (a line appears, or the minutes change) and not again that week; How steady reads "± N min" as before (D114) | | |
-| 274 | iPhone SE, at the default size and at the largest size below the accessibility sizes, a morning with the home offer above last night's row: open last night, scroll its details, fold it | The offer fades in place. The open card takes exactly the offer's and the row's room under the state, with "OK" and the fold in its header; its details scroll inside, the cut edge fading while more is below. The state, the band and the strip don't move, and the strip can be reached by scrolling the page (D115) | | |
+| 274 | iPhone SE, at the default size and at the largest size below the accessibility sizes, a morning with the home offer above last night's row: open last night, scroll its details, fold it | The offer fades in place. The open card takes exactly the offer's and the row's room under the state, with the fold in its header; its details scroll inside, the cut edge fading while more is below. The state, the band and the strip don't move, and the strip can be reached by scrolling the page (D115) | | |
 | 275 | iPhone SE at that largest size: edit a block while it's on; tap Name and type | Only "Save for after …" is pinned; Delete block, then "… is on until …", end the page. Nothing moves between the bar and the page while the keyboard is up | | |
 | 276 | iPhone 17 at the same size: the same | The bar holds the note, Delete block and Save, as before | | |
 | 277 | AX5, Settings › Sleep with helpers on: change Breathing tone with − / +; then with VoiceOver, swipe up and down on it | "Breathing tone · 3 min" has no broken word, and the − / + sit under it. VoiceOver reads one adjustable row with the minutes; the change applies on Save | | |
@@ -325,7 +325,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 307 | During the dark part: tap; then hold Hold to leave for 1 s and let go; then hold 3 s | The time shows 10 s and fades; letting go early keeps Dawn; 3 s returns to Tonight with the person's own brightness and Auto-Lock | | |
 | 308 | During the dark part: swipe home; open Dusk in the morning | Dawn stopped; last night's card says Dawn stopped at the time, Dusk was closed | | |
 | 309 | A call comes in during the dark part, and later the Clock alarm rings during the rise | Each shows over Dusk; after each, Dusk is in front again and Dawn goes on where the clock says | | |
-| 310 | Remind me at bed on: wait for bed; tap the banner | The banner comes at the lock plus the gap; the tap opens the start sheet | | |
+| 310 | "Remind me when apps are blocked" on: wait for the night's apps to be blocked; tap the banner | The banner, "Apps are blocked. Start dawn?" · "Plug in your phone and leave Dusk open.", comes when the night's apps are blocked (sleep time minus the buffer before sleep, D127), the time Settings › Dawn says ("A notification at 10:00 pm"); the tap opens the start sheet | | |
 | 311 | VoiceOver on: Start dawn, then swipe to the Dawn screen and use Leave dawn | Reads the time, dawn's start and Leave dawn; the action asks to confirm, then returns to Tonight | | |
 | 312 | iPhone SE (2nd or 3rd generation) or iPhone 11 | No Dawn offer, no Start dawn; Settings › Dawn says the screen can't go fully dark | | |
 
