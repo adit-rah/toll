@@ -14,6 +14,7 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 | [before-bed.md](before-bed.md) | The gap before bed (Monday's judgement, with Dusk closed too; Monday's card, the offer to older installs, Settings), personal timing's week's start, and the helpers in the gap | D76, D80, D83, D85, D99, #127, #155 |
 | [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip | D69, D73, D75, D86, D91, D93 |
 | [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Lock again | D67, D70, D84 |
+| [dawn.md](dawn.md) | Dawn: turning it on, Settings › Dawn and See it, the reminder at bed, each night from Start dawn to the morning, leaving, every way it stops, and last night's line | D123 |
 | [purchase.md](purchase.md) | The free nights, their end, buying, Ask to Buy, restore, refunds | D33, D78, D82, D84 |
 | [settings.md](settings.md) | Settings and every sheet or screen it opens, Settings › Sleep included | D72, D83, D84, D85, #144 |
 | [permissions.md](permissions.md) | Losing and getting back Screen Time, location and notifications | D8, D10, D37, D48, D72 |
@@ -61,6 +62,7 @@ There is no CI check. A pull request that changes a flow updates its chart, and 
 | `…/TollCore/App/` (`Flows+Timing`, `TimingLine`), `…/TollFeatures/Settings/TimingRow.swift` | once-personal-timing, tonight, settings |
 | `…/TollFeatures/BeforeBed/` | before-bed |
 | `…/TollFeatures/Door/` | pause |
+| `…/TollFeatures/Dawn/`, `…/TollCore/Domain/Dawn*`, `…/TollCore/App/Dawn*` | dawn, tonight, heads-up, settings, data |
 | `…/TollFeatures/Purchase/` | purchase |
 | `…/TollFeatures/Settings/` | settings, heads-up, before-bed, permissions |
 | `…/TollFeatures/Insights/` | your-sleep |

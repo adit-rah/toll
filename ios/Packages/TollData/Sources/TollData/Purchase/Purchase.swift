@@ -7,12 +7,20 @@ public enum Purchase {
   /// A non-consumable whose price is set in App Store Connect only (docs/apple-setup.md, D34).
   public static let productID = "com.advan.toll.full"
 
-  public enum Outcome: Sendable, Equatable {
-    case purchased, cancelled, pending, failed
+  /// The App Store's localized price, or what kept it: an empty answer or StoreKit's error.
+  public static func price() async -> Result<String, StoreProblem> {
+    await product().map(\.displayPrice)
   }
 
-  public static func displayPrice() async -> String? {
-    try? await Product.products(for: [productID]).first?.displayPrice
+  private static func product() async -> Result<Product, StoreProblem> {
+    do {
+      guard let product = try await Product.products(for: [productID]).first else {
+        return .failure(StoreProblem(stage: .lookup))
+      }
+      return .success(product)
+    } catch {
+      return .failure(StoreProblem(stage: .lookup, detail: describe(error)))
+    }
   }
 
   public static func isPurchased() async -> Bool {
@@ -26,31 +34,52 @@ public enum Purchase {
     return false
   }
 
-  public static func buy() async -> Outcome {
-    guard let product = try? await Product.products(for: [productID]).first else { return .failed }
+  /// Reports what StoreKit said; `StoreProblem` decides what the person is told.
+  public static func buy() async -> PurchaseOutcome {
+    let product: Product
+    switch await self.product() {
+    case .success(let found): product = found
+    case .failure(let problem): return .problem(problem)
+    }
     do {
-      switch try await product.purchase() {
+      let result = try await product.purchase()
+      switch result {
       case .success(.verified(let transaction)):
         await transaction.finish()
         return .purchased
-      case .success(.unverified):
-        return .failed
+      case .success(.unverified(_, let error)):
+        return .problem(StoreProblem(stage: .verification, detail: describe(error)))
       case .userCancelled:
         return .cancelled
       case .pending:
         return .pending
       @unknown default:
-        return .failed
+        return .problem(StoreProblem(stage: .purchase, detail: String(describing: result)))
       }
+    } catch StoreKitError.networkError(let error) {
+      return .problem(StoreProblem(stage: .network, detail: describe(error)))
     } catch {
-      return .failed
+      return .problem(StoreProblem(stage: .purchase, detail: describe(error)))
     }
   }
 
-  /// Asks the App Store for this Apple Account's purchases, then reads them.
-  public static func restore() async -> Bool {
-    try? await AppStore.sync()
-    return await isPurchased()
+  /// Asks the App Store for this Apple Account's purchases, then reads them. A sync that fails
+  /// still reads what the phone already has.
+  public static func restore() async -> (found: Bool, problem: StoreProblem?) {
+    var problem: StoreProblem?
+    do {
+      try await AppStore.sync()
+    } catch {
+      problem = StoreProblem(stage: .restore, detail: describe(error))
+    }
+    return (await isPurchased(), problem)
+  }
+
+  /// The localized words and the case, since StoreKit's localized text alone is often generic.
+  private static func describe(_ error: Error) -> String {
+    let words = error.localizedDescription
+    let raw = String(describing: error)
+    return words == raw ? words : "\(words) (\(raw))"
   }
 
   /// Purchases that finish outside the app's own flow: Ask to Buy approvals, refunds, another phone.

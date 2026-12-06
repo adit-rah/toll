@@ -12,6 +12,12 @@
       [.homePauseWaiting, .homeHeldHome, .homeBlockedAnywhere].contains(self)
     }
 
+    /// The activity log with a purchase the App Store didn't answer, as a tester would find it.
+    func storeNotes(now: Date) -> [StoreNote] {
+      guard self == .settingsLog else { return [] }
+      return [StoreNote(at: now.addingTimeInterval(-60), problem: StoreProblem(stage: .lookup))]
+    }
+
     /// Welcome's offer from a trial start kept in the Keychain (P-4): days before now.
     var trialStartedDaysAgo: Int? {
       switch self {

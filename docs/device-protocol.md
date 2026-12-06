@@ -313,6 +313,21 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 295 | TestFlight phone whose trial began 8+ nights ago: install the update without opening Dusk, then open it | Note whether a heads-up still fires that evening and whether the night locks (it should not). After opening: Off; the purchase sheet's facts and Your sleep's dots cover the first 7 nights | | |
 | 296 | TestFlight phone on night 3 under the old build: update | "Night 3 of 7 free"; the free nights end after night 7 | | |
 | 297 | Settings: tap Privacy, then Contact | Privacy opens https://dusk.alders.dev/privacy/ (the policy, its date matching `docs/privacy.md`); Contact opens Mail to dusk@alders.dev | | |
+| 298 | Airplane Mode: open the purchase sheet ("One purchase"), tap Keep it | Keep it dims briefly, then "The App Store didn't answer" with the grey wifi-slash tile, Try again and Not now; no Apple payment sheet, nothing charged. Settings › Activity log's top line: "… · App Store lookup · …" with StoreKit's error or "no product returned" (D122) | | |
+| 299 | TestFlight before the purchase is set up in App Store Connect: tap Keep it, then open Settings' activity log | "The App Store didn't answer", not "The purchase didn't go through"; the newest log line reads "… · App Store lookup · no product returned" or StoreKit's error | | |
+| 300 | Purchase sheet opened offline ("One purchase"); Airplane Mode off; tap Keep it | The price replaces "One purchase" in place, and Apple's payment sheet follows | | |
+| 301 | Restore purchase in Airplane Mode, then open the activity log | "No purchase found" as before (#201); the log shows "… · App Store restore · …" with StoreKit's error | | |
+| 302 | Dawn (D123), iPhone with OLED, wired charger: Start dawn at bed, leave it face up all night | Black all night, nothing lit but other apps' banners; the rise starts 30 min before the night ends and reaches full; full light holds 30 min, then the phone auto-locks. Note the battery % and whether iOS showed Optimized Battery Charging | | |
+| 303 | The same on a MagSafe charger | As 302. Note whether the phone felt warm in the morning and whether the rise ever held (thermal) | | |
+| 304 | The same unplugged from 100% | Note the battery % at the night's end: the cost of a night of Dawn. If it reaches 20%, Dawn stops and last night's card says so | | |
+| 305 | Auto-Brightness on, a lamp switched on and off in the room during the dark part and during the rise | Dusk's brightness holds; if iOS moves it, write down when | | |
+| 306 | Low Power Mode on, then Start dawn | The screen stays awake all night as in 302 | | |
+| 307 | During the dark part: tap; then hold Hold to leave for 1 s and let go; then hold 3 s | The time shows 10 s and fades; letting go early keeps Dawn; 3 s returns to Tonight with the person's own brightness and Auto-Lock | | |
+| 308 | During the dark part: swipe home; open Dusk in the morning | Dawn stopped; last night's card says Dawn stopped at the time, Dusk was closed | | |
+| 309 | A call comes in during the dark part, and later the Clock alarm rings during the rise | Each shows over Dusk; after each, Dusk is in front again and Dawn goes on where the clock says | | |
+| 310 | Remind me at bed on: wait for bed; tap the banner | The banner comes at the lock plus the gap; the tap opens the start sheet | | |
+| 311 | VoiceOver on: Start dawn, then swipe to the Dawn screen and use Leave dawn | Reads the time, dawn's start and Leave dawn; the action asks to confirm, then returns to Tonight | | |
+| 312 | iPhone SE (2nd or 3rd generation) or iPhone 11 | No Dawn offer, no Start dawn; Settings › Dawn says the screen can't go fully dark | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

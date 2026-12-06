@@ -86,6 +86,7 @@ struct TonightBandView: View {
     case .card(let card):
       TonightCardView(
         card: card, headsUp: home.headsUp, gap: home.gapCard, untilBed: home.untilBed,
+        dawnEnd: home.dawnEnd,
         open: { actions.openCard(card) }, dismiss: { actions.dismissCard(card) })
     // The offer's answer (#160): the bell on, with its time; or refused, the way to iOS Settings.
     case .headsUpOn:
@@ -101,6 +102,11 @@ struct TonightBandView: View {
         symbol: .headsUp, title: Copy.HeadsUp.refused, detail: Copy.HeadsUp.refusedDetail,
         action: Copy.HeadsUp.openSettings, dismiss: Copy.HeadsUp.ok, leaves: true,
         open: actions.openNotificationSettings, putAway: actions.headsUpSeen)
+    // Dawn's answer (D123): on, and where to start it.
+    case .dawnOn:
+      BandCard(
+        symbol: .dawn, title: Copy.Dawn.isOn, detail: Copy.Dawn.isOnDetail, action: nil,
+        dismiss: Copy.HeadsUp.ok, done: true, open: {}, putAway: actions.dawnSeen)
     case .flow(let id):
       // Each one-time flow in its own words, on the offers' quiet card: #1 Fit Dusk to your sleep
       // (#144), #2 personal timing (#171).
@@ -139,4 +145,6 @@ struct TonightBandActions {
   /// The heads-up's answer (#160): "OK" puts it away; refused, iOS Settings allows it.
   var headsUpSeen: () -> Void = {}
   var openNotificationSettings: () -> Void = {}
+  /// Dawn's answer (D123): "OK" puts it away.
+  var dawnSeen: () -> Void = {}
 }

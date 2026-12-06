@@ -34,11 +34,14 @@ public enum NotificationAdapter {
     return await permission()
   }
 
-  /// Replaces everything pending with these (`HeadsUpNotifications`, shared with the monitor).
-  public static func schedule(_ headsUps: [HeadsUp], calendar: Calendar = .current) {
+  /// Replaces everything pending with these and Dawn's reminders (`HeadsUpNotifications`, shared
+  /// with the monitor).
+  public static func schedule(
+    _ headsUps: [HeadsUp], dawn: [DawnReminder] = [], calendar: Calendar = .current
+  ) {
     #if DEBUG
       if simulated != nil { return }
     #endif
-    HeadsUpNotifications.replace(headsUps, calendar: calendar)
+    HeadsUpNotifications.replace(headsUps, dawn: dawn, calendar: calendar)
   }
 }

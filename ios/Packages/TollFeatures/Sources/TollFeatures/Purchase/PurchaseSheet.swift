@@ -30,6 +30,8 @@ struct PurchaseSheet: View {
     /// Bought or restored: something appears, instead of the sheet just closing (#77).
     case purchased
     case pending, failed, nothingToRestore
+    /// The App Store gave no purchase to buy (`StoreProblem.unanswered`).
+    case unanswered
   }
 
   /// The offer and its outcomes crossfade in place (design §2.5). The stack stays while they come
@@ -65,14 +67,14 @@ struct PurchaseSheet: View {
         LinkRoom(type: .smallQuiet)
       }
     case .failed:
-      OutcomeSheet(
+      retry(
         symbol: .failed, tint: TollColor.warn, title: Copy.Purchase.failedTitle,
-        line: Copy.Purchase.failedBody, height: Self.height, overhang: Self.linkOverhang
-      ) {
-        PrimaryButton(Copy.Purchase.tryAgain) { Task { await buy() } }.disabled(working)
-        QuietButton(Copy.Purchase.notNow, type: .smallQuiet) { dismiss() }
-          .frame(maxWidth: .infinity)
-      }
+        line: Copy.Purchase.failedBody)
+    // Nothing went wrong on the person's side, so the tile is grey, as "No purchase found" is.
+    case .unanswered:
+      retry(
+        symbol: .unanswered, tint: TollColor.label2, title: Copy.Purchase.unansweredTitle,
+        line: Copy.Purchase.unansweredBody)
     case .nothingToRestore:
       OutcomeSheet(
         symbol: .notFound, tint: TollColor.label2, title: Copy.Purchase.restoreNoneTitle,
@@ -82,6 +84,18 @@ struct PurchaseSheet: View {
         PrimaryButton(Copy.Purchase.ok) { outcome = nil }
         LinkRoom(type: .smallQuiet)
       }
+    }
+  }
+
+  /// A purchase that didn't finish: what happened, "Try again" on "Keep it"'s line, "Not now".
+  private func retry(symbol: TollSymbol, tint: Color, title: String, line: String) -> some View {
+    OutcomeSheet(
+      symbol: symbol, tint: tint, title: title, line: line, height: Self.height,
+      overhang: Self.linkOverhang
+    ) {
+      PrimaryButton(Copy.Purchase.tryAgain) { Task { await buy() } }.disabled(working)
+      QuietButton(Copy.Purchase.notNow, type: .smallQuiet) { dismiss() }
+        .frame(maxWidth: .infinity)
     }
   }
 
@@ -183,7 +197,7 @@ struct PurchaseSheet: View {
     case .purchased: outcome = .purchased
     case .cancelled: break
     case .pending: outcome = .pending
-    case .failed: outcome = .failed
+    case .problem(let problem): outcome = problem.unanswered ? .unanswered : .failed
     }
   }
 
@@ -208,7 +222,8 @@ struct RestoreNoneSheet: View {
   }
 }
 
-/// Purchase · waiting for approval, failed, nothing to restore: a 48 pt tile, a title, a sentence.
+/// Purchase · waiting for approval, failed, no answer, nothing to restore: a 48 pt tile, a title, a
+/// sentence.
 private struct OutcomeSheet<Actions: View>: View {
   let symbol: TollSymbol
   let tint: Color

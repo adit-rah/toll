@@ -97,13 +97,17 @@ public struct HomeSnapshot: Equatable, Sendable {
   /// In the gap before bed, with the helpers on: whole minutes until bed. Tonight's quiet "Before
   /// bed" capsule and its one card (D80); nil at any other time.
   public var untilBed: Int?
+  /// Start dawn under the state (D123): the night it would light, during its lock hours.
+  public var startDawn: DawnNight?
+  /// Dawn's offer names the next night's end.
+  public var dawnEnd: Date?
 
   public init(
     state: DuskState, log: [Transition], now: Date, calendar: Calendar,
     config: TollConfig = .defaults, screenTime: Bool = true,
     notifications: NotificationPermission = .allowed, history: [PastNight] = [],
     readOnly: Bool = false, flow: String? = nil, headsUpTurnedOn: Bool = false,
-    model: ModelReading? = nil
+    model: ModelReading? = nil, dawn: DawnContext? = nil
   ) {
     let sleep = state.sleepBlock
     screenTimeOff = state.setupFinishedAt != nil && !screenTime
@@ -128,7 +132,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     untilBed = Self.untilBed(state, hero: hero, now: now, calendar: calendar)
     var facts = Self.bandFacts(
       state, now: now, calendar: calendar, notifications: notifications, untilBed: untilBed,
-      headsUpTurnedOn: headsUpTurnedOn)
+      headsUpTurnedOn: headsUpTurnedOn, dawn: dawn)
     facts.screenTimeOff = screenTimeOff
     facts.readOnly = readOnly
     facts.recovered = recovered
@@ -186,6 +190,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     if !screenTimeOff {
       otherBlock = Self.otherBlock(state, hero: hero, unlocksLeft: unlocksLeft, calendar: calendar)
     }
+    addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
   }
 
   // MARK: Parts

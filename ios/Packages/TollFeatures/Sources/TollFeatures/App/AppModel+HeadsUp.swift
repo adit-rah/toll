@@ -36,8 +36,13 @@ extension AppModel {
     let plan = HeadsUp.schedule(
       state, screenTime: screenTime == .approved, permission: notifications, now: Date(),
       calendar: .current, config: config)
-    guard plan != scheduledHeadsUps else { return }
+    // Dawn's reminder at bed goes with it (D123): handing iOS a plan replaces everything pending.
+    let dawn = DawnReminder.schedule(
+      state, oled: oled, permission: notifications, now: Date(), calendar: .current,
+      config: config)
+    guard plan != scheduledHeadsUps || dawn != scheduledDawn else { return }
     scheduledHeadsUps = plan
-    NotificationAdapter.schedule(plan)
+    scheduledDawn = dawn
+    NotificationAdapter.schedule(plan, dawn: dawn)
   }
 }

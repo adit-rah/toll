@@ -161,6 +161,8 @@
     case settingsHowItWorks = "settings-how-it-works"
     case purchasePending = "purchase-pending"
     case purchaseFailed = "purchase-failed"
+    /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect.
+    case purchaseUnanswered = "purchase-unanswered"
     case purchaseRestoreNone = "purchase-restore-none"
     case purchaseDone = "purchase-done"
     case blocks
@@ -199,6 +201,26 @@
     case welcomeRunning = "welcome-running"
     case welcomeUsed = "welcome-used"
     case welcomeBought = "welcome-bought"
+    /// Dawn (D123, `DemoDawn`): its offer and answer, Start dawn locked and in the gap, last
+    /// night's stopped line, Settings › Dawn and on an LCD phone, See it, the start sheet charging,
+    /// unplugged and too low, and the Dawn screen dark, tapped, 10 and 20 minutes into the rise,
+    /// and in the morning.
+    case homeDawnOffer = "home-dawn-offer"
+    case homeDawnOn = "home-dawn-on"
+    case homeBlockedDawn = "home-blocked-dawn"
+    case homeBeforeBedDawn = "home-before-bed-dawn"
+    case homeMorningDawnStopped = "home-morning-dawn-stopped"
+    case settingsDawn = "settings-dawn"
+    case settingsDawnLCD = "settings-dawn-lcd"
+    case dawnPreview = "dawn-preview"
+    case dawnStart = "dawn-start"
+    case dawnStartUnplugged = "dawn-start-unplugged"
+    case dawnStartLow = "dawn-start-low"
+    case dawnDark = "dawn-dark"
+    case dawnTapped = "dawn-tapped"
+    case dawnRise10 = "dawn-rise-10"
+    case dawnRise20 = "dawn-rise-20"
+    case dawnMorning = "dawn-morning"
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
@@ -307,6 +329,8 @@
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
       case .settingsLog: [.settings, .log]
+      case .settingsDawn, .settingsDawnLCD: [.settings, .dawn]
+      case .dawnPreview: [.settings, .dawn, .dawnPreview]
       case .blockNew, .blockNewGym: [.block(nil)]
       case .blockEdit, .blockEditOn, .blockPlace, .blockDelete, .blockEditOff:
         [.block(BlockID("study"))]
@@ -318,12 +342,13 @@
     var presentsSheet: Bool {
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
+        || dawnSheet
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")
         || isDoor || rawValue.hasPrefix("purchase") || rawValue.hasPrefix("settings")
         || setHomePath != nil || self == .insights || helperSheet || fitSheetPath != nil
-        || self == .timingSheet
+        || self == .timingSheet || rawValue.hasPrefix("dawn-")
     }
   }
 
@@ -340,6 +365,8 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black)
             .ignoresSafeArea()
+        } else if scenario.dawnScreen {
+          DemoDawnScreen(app: app, scenario: scenario)
         } else if scenario.isHome {
           DemoHome(app: app, scenario: scenario)
         } else {

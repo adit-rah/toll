@@ -36,13 +36,15 @@ struct TransitionLogView: View {
     .tollPushed(Copy.Settings.log)
   }
 
-  /// Lazily, so a long log opens at once; one card, its lines split by hairlines.
+  /// Lazily, so a long log opens at once; one card, its lines split by hairlines. The App Store's
+  /// problems sit among the wakes, by time.
   @ViewBuilder private var lines: some View {
-    if model.log.isEmpty {
+    let all = ActivityLine.merged(model.log, model.storeNotes)
+    if all.isEmpty {
       NoteCard(Copy.Settings.logEmpty)
     } else {
       LazyVStack(alignment: .leading, spacing: 0) {
-        ForEach(Array(model.log.enumerated()), id: \.offset) { index, line in
+        ForEach(Array(all.enumerated()), id: \.offset) { index, line in
           if index > 0 { Hairline() }
           Text(Copy.Settings.line(line))
             .tollType(.detail, TollColor.label)

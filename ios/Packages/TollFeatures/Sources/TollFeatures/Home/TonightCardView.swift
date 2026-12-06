@@ -12,6 +12,8 @@ struct TonightCardView: View {
   var gap: GapCard?
   /// Minutes until bed, for Before bed's card (D80).
   var untilBed: Int?
+  /// The next night's end, for Dawn's offer (D123).
+  var dawnEnd: Date?
   let open: () -> Void
   let dismiss: () -> Void
 
@@ -50,6 +52,15 @@ struct TonightCardView: View {
       (
         .beforeBed, Copy.Helpers.card(minutes: untilBed ?? 0), Copy.Helpers.cardDetail,
         Copy.Helpers.showMe, Copy.Home.notNow
+      )
+    // Dawn's own glyph and the night's end, so it reads as a light before wake (D123).
+    case .dawn:
+      (
+        .dawn, Copy.Dawn.card,
+        Copy.Dawn.cardDetail(
+          minutes: TollConfig.defaults.dawn.minutes,
+          end: dawnEnd.map { Copy.time($0) } ?? ""),
+        Copy.HeadsUp.turnOn, Copy.Home.notNow
       )
     }
   }

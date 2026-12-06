@@ -1,6 +1,6 @@
 # The heads-up before the night
 
-**What it's for:** one quiet local notification 20 minutes before the apps lock, so the lock never comes as a surprise. It is Dusk's only notification. Permission is asked after the first night, from Tonight's card or Settings, never in onboarding.
+**What it's for:** one quiet local notification 20 minutes before the apps lock, so the lock never comes as a surprise. It is Dusk's only notification besides Dawn's reminder at bed (D123), which the person switches on themselves. Permission is asked after the first night, from Tonight's card or Settings, never in onboarding.
 
 **Implements:** D68 and D72 (one heads-up, asked after the first night, Settings can switch it off), D83 (it comes 20 minutes before the lock, not before bed), #127 (Monday's change moves it with Dusk closed), D65 (banners only: no sound, no badge).
 
@@ -34,10 +34,10 @@ flowchart TD
   iosSettings -.->|"back in Dusk: foreground reads the answer"| plan
 
   plan{"For each of the next 7 nights: set up, the night's block on,<br/>Screen Time allowed, free or bought that night,<br/>switch on, iOS allows?"}
-  plan -->|"those nights"| pending{{"iOS pending notifications: all replaced<br/>headsUp-epoch, 20 min before each lock"}}
+  plan -->|"those nights"| pending{{"iOS pending notifications: all replaced<br/>headsUp-epoch, 20 min before each lock, with Dawn's dawn-epoch reminders at bed (dawn.md)"}}
   plan -->|"none"| cleared{{"iOS pending notifications: all removed"}}
   turn(["Monday's turn: the monitor's wake at 12:01 changed a buffer (#127)"]) -.-> turnPlan{"Switch on, and iOS allows notifications?"}
-  turnPlan -->|"yes: the same plan, from the monitor"| pending
+  turnPlan -->|"yes: the same plan, from the monitor, Dawn's reminders with it"| pending
   turnPlan -->|"no"| turnNothing(["Nothing handed to iOS"])
   pending -.->|"20 min before the lock"| banner{{"Banner: Apps lock in 20 min, with the night's hours"}}
   banner -->|"tap"| tonight["Tonight: Apps lock at …<br/>render: home-evening"]
@@ -45,6 +45,8 @@ flowchart TD
   classDef system stroke-dasharray: 5 3
   class prompt,iosSettings,pending,cleared,banner system
 ```
+
+**Dawn's reminder (D123)** is the second notification, switched on in Settings › Dawn: its plan (`DawnReminder`) goes to iOS with this one, under its own prefix, since handing iOS a plan replaces everything pending; a tap on it opens Dawn's start sheet ([dawn.md](dawn.md)).
 
 **When the plan is handed to iOS again:** on Monday, by the monitor at the week's turn when a buffer changed, so that night's heads-up moves with the lock while Dusk stays closed (#127); after every command the app sends, at launch and on every foreground (the plan is forgotten first, so it always goes again), and when the app's 20-second refresh sees a state the monitor wrote (a held edit applied at the end of a night). Only a plan that differs from the last one is handed over.
 

@@ -109,7 +109,10 @@
         let plan = WeekTurn.headsUps(
           outcome.state, now: Date(), calendar: .current, config: config)
       else { return }
-      HeadsUpNotifications.replaceIfAllowed(plan)
+      HeadsUpNotifications.replaceIfAllowed(
+        plan,
+        dawn: WeekTurn.dawnReminders(
+          outcome.state, now: Date(), calendar: .current, config: config))
     }
   }
 

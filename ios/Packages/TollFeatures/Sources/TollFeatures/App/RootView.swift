@@ -20,7 +20,10 @@ public struct RootView: View {
       .onChange(of: scenePhase, initial: true) { _, phase in
         if phase == .active { model.foreground() }
         // The heads-up's answer shows once (#160).
-        if phase == .background { model.headsUpTurnedOn = false }
+        if phase == .background {
+          model.headsUpTurnedOn = false
+          model.dawnTurnedOn = false
+        }
       }
   }
 
@@ -72,6 +75,8 @@ struct LiveHome: View {
   @State private var fitting = false
   /// One-time flow #2, personal timing, from its card (#171).
   @State private var offeringTiming = false
+  /// Dawn's start sheet, from Start dawn or its reminder (D123).
+  @State private var dawnSheet: DawnNight?
 
   var body: some View {
     DuskTabs(
@@ -106,6 +111,7 @@ struct LiveHome: View {
             case .beforeBed:
               model.dismiss(.beforeBed)
               helpersUp = true
+            case .dawn: model.turnOnDawn(fromOffer: true)
             }
           },
           dismissCard: { model.dismiss($0) },
@@ -114,6 +120,7 @@ struct LiveHome: View {
             if !model.state.dismissed(.beforeBed) { model.dismiss(.beforeBed) }
             helpersUp = true
           },
+          openDawn: { dawnSheet = snapshot(Date()).startDawn },
           putAwayLastNight: { model.putAwayLastNight($0) },
           // Pushed on Tonight, so Back returns to the strip it came from (D75).
           openBlock: { path.append(.block($0)) },
@@ -123,7 +130,8 @@ struct LiveHome: View {
           notNowFlow: { if let id = dueFlow(Date()) { model.flow(id, .notNow) } },
           flowShown: { if let id = dueFlow(Date()) { model.flow(id, .shown) } },
           headsUpSeen: { model.headsUpTurnedOn = false },
-          openNotificationSettings: openSystemSettings
+          openNotificationSettings: openSystemSettings,
+          dawnSeen: { model.dawnTurnedOn = false }
         )
         .sheet(isPresented: $settingHome) { SetHomeFlow(app: model) { settingHome = false } }
         .sheet(isPresented: $fitting) { FitFlowSheet(app: model) { fitting = false } }
@@ -134,6 +142,7 @@ struct LiveHome: View {
       }
     }
     .sheet(isPresented: $buying) { PurchaseSheet(model: model, home: snapshot(Date())) }
+    .modifier(DawnPresenter(model: model, asking: $dawnSheet))
     // "See how you slept" on last night's card and Your sleep's link to Health (#86).
     .environment(\.askHealth, { [model] in Task { await model.askHealth() } })
     .onChange(of: model.showsDoor, initial: true) { _, shows in
@@ -162,7 +171,7 @@ struct LiveHome: View {
       // Not read yet: no offer, rather than one that vanishes a moment later.
       notifications: model.notifications ?? .allowed, history: model.history,
       readOnly: model.readOnly, flow: dueFlow(now), headsUpTurnedOn: model.headsUpTurnedOn,
-      model: model.sleepModel)
+      model: model.sleepModel, dawn: model.dawnContext)
   }
 
   /// The one-time flow due now (`Flows.due`), read with the clock so the band follows the day:
@@ -194,6 +203,8 @@ struct HomeDestination: View {
     case .nightApps(let id): BlockEditorView(app: model, editing: id, pickingApps: true)
     case .log: TransitionLogView(model: model)
     case .sleep: SleepSettingsView(model: model)
+    case .dawn: DawnSettingsView(model: model)
+    case .dawnPreview: DawnPreview(config: model.config.dawn, pinned: Self.pinnedPreview)
     }
   }
 }
@@ -204,6 +215,8 @@ enum HomeRoute: Hashable {
   case settings, log
   /// Settings › Sleep: sleep and both buffers (#144).
   case sleep
+  /// Settings › Dawn, and its See it (D123).
+  case dawn, dawnPreview
   /// A block to edit, or nil for a new one; pushed over Blocks, or over Tonight from the strip's
   /// snippet (D75), so Back returns where it came from.
   case block(BlockID?)

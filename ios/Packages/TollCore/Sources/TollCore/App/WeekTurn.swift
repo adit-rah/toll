@@ -40,6 +40,16 @@ public enum WeekTurn {
       state, screenTime: state.screenTimeAllowed != false, permission: .allowed, now: now,
       calendar: calendar, config: config)
   }
+
+  /// Dawn's reminders, handed to iOS with the heads-ups above: replacing the plan replaces every
+  /// pending notification, and bed doesn't move with the buffers, so they go back as they were.
+  /// Settings offers the reminder only on a phone whose black is dark, so it's on only there.
+  public static func dawnReminders(
+    _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults
+  ) -> [DawnReminder] {
+    DawnReminder.schedule(
+      state, oled: true, permission: .allowed, now: now, calendar: calendar, config: config)
+  }
 }
 
 extension Gap {

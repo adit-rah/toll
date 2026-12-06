@@ -12,6 +12,12 @@
       let night =
         scenario == .homeBlocked || scenario == .homeScreenTimeOff || scenario == .homeAway
         || scenario.isDoor || scenario == .homePauseOpen || scenario == .sleepSkyNight
+        || scenario.dawnNightScene
+      // Dawn's rise and its morning (D123), today.
+      if let at = scenario.dawnTime {
+        return calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: today)
+          ?? today
+      }
       // In the gap before bed: the lock came on at 10 pm, half an hour before bed (D80).
       if scenario.inGap {
         return calendar.date(bySettingHour: 22, minute: 15, second: 0, of: today) ?? today

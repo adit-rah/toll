@@ -17,6 +17,9 @@ public enum TonightCard: String, Codable, Hashable, Sendable, CaseIterable {
   /// "Something for the next 15 minutes?": once, in the gap before bed, introducing the "Before
   /// bed" capsule (D80). After warnings, home and the heads-up.
   case beforeBed
+  /// "Wake to light?" (D123): Dawn, after home, the heads-up and the gap offer, on a phone whose
+  /// black is dark, while Dawn is off.
+  case dawn
 }
 
 extension DuskState {
@@ -48,9 +51,10 @@ extension HomeSnapshot {
   /// reason.
   static func bandFacts(
     _ state: DuskState, now: Date, calendar: Calendar, notifications: NotificationPermission,
-    untilBed: Int?, headsUpTurnedOn: Bool = false
+    untilBed: Int?, headsUpTurnedOn: Bool = false, dawn: DawnContext? = nil
   ) -> TonightBand.Facts {
     var facts = TonightBand.Facts()
+    facts.dawnAnswer = dawn?.turnedOn == true && state.dawn.on
     // Only once iOS has answered: while its prompt is up, the offer stays as it was.
     if headsUpTurnedOn, state.headsUp, notifications != .notAsked {
       facts.headsUpAnswer = notifications
@@ -67,16 +71,18 @@ extension HomeSnapshot {
     if let side = GapRules.changed(state), state[side].change?.week == nightKey(now, calendar) {
       facts.gapWeek = true
     }
-    facts.setup = setupOffer(state, notifications: notifications)
+    facts.setup = setupOffer(state, notifications: notifications, oled: dawn?.oled == true)
     return facts
   }
 
-  /// Home, then the heads-up, then the gap offer: one offer at a time (D72).
-  static func setupOffer(_ state: DuskState, notifications: NotificationPermission) -> TonightCard?
-  {
+  /// Home, then the heads-up, then the gap offer, then Dawn: one offer at a time (D72, D123).
+  static func setupOffer(
+    _ state: DuskState, notifications: NotificationPermission, oled: Bool = false
+  ) -> TonightCard? {
     if !state.homeIsSet, !state.dismissed(.home) { return .home }
     if notifications == .notAsked, !state.dismissed(.headsUp) { return .headsUp }
     if state.gap.offered, state.gap.minutes == 0 { return .gapOffer }
+    if oled, !state.dawn.on, !state.dismissed(.dawn) { return .dawn }
     return nil
   }
 }

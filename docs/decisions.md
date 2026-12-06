@@ -817,3 +817,72 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **Demos** show $9.99 as StoreKit's stand-in; `<scenario>-no-price` shows the app before StoreKit answers.
 - **Proposed, not built:** on the morning the free nights end, the purchase sheet could lead with the person's own 7-night sky (the Big Dipper when every night ran), with the facts already there, no loss framing and no share.
 - **Assumed, for the founders:** personal timing waits a day even for someone who bought during the trial; "One purchase" sits at the price's size on the sheet.
+
+**D122. The purchase sheet says when the App Store didn't answer** (2026-12-02; details of P-4, D34 and D87). `Purchase.buy()` used to return one `.failed` for three cases, so a purchase that never loaded (offline, or not yet set up in App Store Connect, as in TestFlight) got advice about payment details.
+- **Two pages.**
+  - "The App Store didn't answer / Nothing was charged. Check you're online, then try again in a minute." shows when the product lookup comes back empty or throws, or the purchase throws `StoreKitError.networkError`.
+  - "The purchase didn't go through", with the payment-details advice, shows only when the App Store refused the purchase or the transaction couldn't be verified.
+  - The rule is `StoreProblem.unanswered` in TollCore; the adapter only reports (`StoreAnswerTests`).
+- **How it looks.** The failed page's layout and height (D87). The tile is `wifi.slash` in label2, since nothing went wrong on the person's side, so it reads apart from `xmark` without words.
+- **No price yet.** "Keep it" asks for the price again first. If it comes, it shows and buying goes on; if not, the unanswered page shows without reaching for payment.
+- **Testing aid, removed before launch with the activity log.** Each buy or restore that didn't finish adds a line with StoreKit's words, or "no product returned", kept in `store.jsonl` in the App Group (the latest 20). It never leaves the phone.
+- **Left:** a restore with no answer still says "No purchase found" (#201); an unverified transaction's "Nothing was charged" may not be true (#202).
+
+**D123. Dawn: Dusk open on the charger keeps the screen dark, then brightens it before the night ends** (2026-12-03, founder, in chat, #204; amends spec §2's "widgets" and "notifications" lines and D68's "No other notifications"; adds a term to spec §3). The founder asked for something like a sunrise lamp shown the way StandBy shows a clock, started on purpose, with battery health and the flows handled with care.
+- **Not StandBy.** iOS gives other apps only widgets and Live Activities in StandBy. In a dark room StandBy dims them and tints them red, a widget can't set the screen's brightness, and a Live Activity that changes all night needs push from a server, which Dusk has none of (spec §9). So Dawn is a screen inside Dusk, left open overnight: while it's in front, an app can keep the screen awake (`isIdleTimerDisabled`) and set its brightness (`UIScreen.brightness`). Once Dusk leaves the front, iOS takes both back (Apple's QA1751), and nothing can bring Dusk back at dawn.
+- **Started on purpose, every night.** The person turns Dawn on once (an offer in Tonight's band, or Settings › Dawn). That only adds "Start dawn" to Tonight during the night's hours; nothing starts by itself. Each night, they tap it, check the start sheet, and put the phone down. An optional reminder at bed, also switched on by the person, opens the same sheet.
+- **The screen.**
+  1. **Dark until dawn:** black at the lowest brightness, nothing drawn, nothing moving.
+  2. **A tap** shows the time, when dawn starts and, while the block is on, "Apps locked until 7:00 am", dimly, for 10 seconds.
+  3. **Dawn** starts 30 minutes before the night ends (`dawn.minutes`). A glow rises from the bottom edge and warms from deep red through amber to warm white while the brightness climbs to full. It's worked out from the clock, so starting late picks up where dawn already is.
+  4. **When the night ends** the screen stays at full warm light with the time and Done for 30 minutes (`dawn.afterMinutes`). Then it hands the screen back to Auto-Lock, and iOS restores the person's brightness when the phone locks.
+- **Leaving takes a hold, and the hold is all.** "Hold to leave" for 3 seconds (`dawn.holdSeconds`), counting down in words, or VoiceOver's "Leave dawn" action with a confirmation. iOS won't let an app stop the home gesture, a call or the person's own alarm, and it shouldn't. Swiping home lands on apps the night already locks, so the effort beyond the hold is the pause, as on any night (D67).
+- **Battery and heat.**
+  - The dark part draws only the black screen at the lowest brightness: no animation, and a check once a minute.
+  - Unplugged, Dawn needs 40% to start (`dawn.startBattery`) and stops at 20% (`dawn.stopBattery`). Stopping gives the screen back to Auto-Lock so the phone sleeps as it would anyway.
+  - If iOS reports the phone `serious`ly hot, the brightness stops rising. At `critical`, Dawn stops.
+  - Charging itself is left to iOS: Optimized Battery Charging and the charge limit are iOS's, and Dusk doesn't touch them.
+  - Apple's own StandBy keeps an always-on screen lit all night on the charger. That's a precedent, not evidence about wear. The device rows measure what a night costs.
+- **Only on phones whose black is dark.** On iPhones with LCD screens (iPhone 11, SE 2nd and 3rd generation, the iOS 26 phones without OLED), black still glows, so Dawn isn't offered and Settings › Dawn says why. The list of model identifiers lives in `TollConfig`.
+- **Said plainly before it starts.** The start sheet says whether the phone is charging, the battery level when it isn't, that the phone stays unlocked while Dawn is on screen, and that Sleep Focus keeps other apps' notifications off it.
+- **Each night's outcome is kept,** so last night's card can say why there was no dawn: "Dawn stopped at 2:14 am: Dusk was closed" (the battery, the heat). It's one record in `state.json`, replaced each night.
+- **Rules in TollCore,** tested: when Dawn may start, the light at any minute (glow, colour, brightness), the stop rules, and the record. The screen, brightness, battery and heat are read and set by one adapter.
+- **Motion:** design §2.5 gets Dawn's rows. A slow rise driven by the clock, never looping. Reduce Motion warms the whole screen evenly instead of a rising glow.
+- **Assumed, for the founders:**
+  - Dawn is 30 minutes and has no setting for its length.
+  - No alarm sound: people's own alarms ring over Dusk.
+  - It needs free nights left or the purchase, like the rest of the night.
+  - Hidden on LCD phones.
+  - The reminder comes at bed (the lock plus the gap).
+  - Settings › Dawn has a 15-second preview ("See it").
+- **Decided while building it (#204):**
+  - **The night's end is wake,** the sleep's end, not the lock's end after the buffer after waking (#144): full light by the time the person meant to be up. Start dawn shows from the lock until wake; the tapped screen says both ("Dawn at 6:30 am", "Apps locked until 7:15 am").
+  - **The curve:** brightness climbs as the square of the rise's share (`dawn.curve`) and the colour warms as its 1.5th power (`dawn.warmthCurve`), so the first minutes are a low deep-red glow, amber comes two thirds of the way in, and warm white at the end. The glow's edge climbs evenly; the whole screen takes the colour later still (the fourth power: a fifth of the way at 20 minutes, half at 25), so its top stays dark while the glow rises, as the sky overhead does. 10 minutes in, the brightness is 11%; 20 minutes in, 44%. The first renders, with the colour and the wash moving evenly, read as an orange screen gone muddy brown.
+  - **Stopped by the battery or the heat,** the screen stays black at the lowest brightness and goes back to Auto-Lock, so the phone sleeps as it would anyway; a tap says why. The person's brightness comes back on Hold to leave, Done and the morning's end, while Dusk is in front; after the home gesture, iOS restores it when the phone locks.
+  - **A run left open** (Dusk ended without going to the background first) is recorded closed the next time Dusk comes to the front.
+  - **The state file** is schema 6, with `dawn` (`on`, `reminder`, `run`). `minReader` is 6 while Dawn or its reminder is on: an older build would drop them, and Start dawn with them.
+  - **The reminder** is `dawn-<epoch>` beside the heads-ups' `headsUp-<epoch>`, for the same 7 nights ahead (`headsUp.nightsAhead`). Handing iOS a plan replaces everything pending, so both go together, from the app and from the monitor's turn on Monday.
+  - **A battery level iOS can't report** (the simulator) doesn't stop Start; an unknown thermal state counts as serious.
+  - **Words:** the chart's "the phone stays unlocked" became "The phone won't lock by itself while Dawn is on screen": "unlock" is a word Copy keeps off screens (D65).
+  - **The rise's colours** are their own tokens (`DawnColor`, design §2.3), the same in both appearances: true black, then `#6E160A`, `#E88A2C`, `#FFEBCC`. During the rise, a tap's words sit on a patch of black so they stay readable whatever the light behind.
+  - **Settings' Dawn row** sits under Heads-up in "Is everything working?", with the night's other settings.
+
+**D124. The founders confirm what D117 to D123 assumed** (2026-12-06, founder, in chat: "Im good with your decisions"; confirms D117, D118, D121 and D123).
+- **D117:** no tab bar while Settings › Sleep is open; Back to Settings brings it back.
+- **D118:** Tonight points to the insight rather than restating its minutes. The later case is told as the model's fact about earlier starts. The insight leads Your sleep, above the measures. The learning footnote shows whenever timing is on and nothing is found. An insight still shows after timing is switched off. The range is the model's 90% range, worded "Likely".
+- **D121:** personal timing waits a day even for someone who bought during the free nights; "One purchase" sits at the price's size on the sheet.
+- **D123 (Dawn):**
+  - 30 minutes, with no setting for its length.
+  - No alarm sound.
+  - It needs free nights left or the purchase.
+  - It's hidden on LCD iPhones.
+  - The reminder comes at bed.
+  - Settings › Dawn has a 15-second preview.
+  - As built: full light comes at wake, before the lock's own end after the buffer.
+- **D119's assumption** (the site links the public repo) was already replaced by D120, which took the link away.
+- **Still open:** the device rows (#206 for Dawn, and the protocol's unrun rows, #208), which a local test agent will run on the founder's phone.
+
+**D125. The app icon is Horizon** (2026-12-06, founder, in chat). The Toll-era ring is replaced by the last light over the land, under the evening sky, with one star, in design §2.3's sky palette.
+- **Chosen over the alternatives.** The other concepts were the Big Dipper, a doorway and a quarter moon, and three sharper versions of Horizon itself. The founder saw them all on a mock home screen beside common apps and chose the original Horizon.
+- **The trade-off, accepted.** It's a soft picture among crisp single shapes, so it stands out on a home screen. It isn't out of place for being dark, since several common apps are dark tiles too.
+- **Format.** The asset catalog's three 1024 PNGs: default (opaque), dark (transparent background) and tinted (grayscale). Sources are in `docs/icon/`, with the art also split into two layers for a later Icon Composer `.icon`, which needs a Mac.

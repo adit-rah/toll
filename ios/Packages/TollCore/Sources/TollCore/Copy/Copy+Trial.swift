@@ -27,9 +27,15 @@ extension Copy {
       "Someone in your family group needs to approve this. Your free nights continue until then."
     public static let pendingBody =
       "Someone in your family group needs to approve this. \(name) turns back on as soon as they do."
+    /// The App Store refused the purchase, or it couldn't be verified.
     public static let failedTitle = "The purchase didn't go through"
     public static let failedBody =
       "Nothing was charged. Check your payment details in Settings › Apple Account, then try again."
+    /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect yet.
+    /// Apple's payment sheet never showed, so nothing here is about payment.
+    public static let unansweredTitle = "The App Store didn't answer"
+    public static let unansweredBody =
+      "Nothing was charged. Check you're online, then try again in a minute."
     public static let tryAgain = "Try again"
     public static let restoreNoneTitle = "No purchase found"
     public static let restoreNoneBody =

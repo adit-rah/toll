@@ -8,7 +8,7 @@
       [
         .homeMorning, .homeMorningOpen, .homeMorningGap, .homeMorningAway, .homeMorningCard,
         .homeStripLastNight,
-        .sleepMonday, .sleepBest, .homeMorningAskOpen,
+        .sleepMonday, .sleepBest, .homeMorningAskOpen, .homeMorningDawnStopped,
       ]
       .contains(self) || Self.bandMornings.contains(self) || sleepStory != nil
         || (skyNights != nil && ![.sleepSkyEvening, .sleepSkyNight].contains(self))
@@ -26,7 +26,9 @@
     var isGap: Bool { self == .homeGapOffer || mondaysCard || nightHour }
 
     /// Before bed's scenarios (D80): Tonight in the gap, with the helpers' sheet over it for some.
-    var inGap: Bool { [.homeBeforeBed, .homeBeforeBedCard].contains(self) || helperSheet }
+    var inGap: Bool {
+      [.homeBeforeBed, .homeBeforeBedCard, .homeBeforeBedDawn].contains(self) || helperSheet
+    }
     var helperSheet: Bool { rawValue.hasPrefix("before-bed") }
     var helperPage: Helper? {
       switch self {
@@ -74,7 +76,7 @@
       let waiting = scenario == .doorWaiting || scenario == .homePauseWaiting
       let blocked =
         scenario == .homeBlocked || scenario == .homeScreenTimeOff || scenario.isDoor || pauseOpen
-        || scenario.inGap || scenario.blockedToo
+        || scenario.inGap || scenario.blockedToo || scenario.dawnNightScene
       let night = TimeWindow(start: ClockTime(hour: 22, minute: 30), end: ClockTime(hour: 7))
       state.places = scenario.homeNotSet ? [library] : [home, library]
       // "Nothing scheduled" is a night with no hours: the one block Dusk always has (D73).
@@ -271,6 +273,7 @@
         }
       }
       polish(scenario)
+      dawn(scenario, now: now)
       timing(scenario, now: now)
       insight(scenario, now: now)
       log.sort { $0.at < $1.at }

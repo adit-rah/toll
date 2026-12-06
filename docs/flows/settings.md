@@ -4,7 +4,7 @@
 
 **Implements:** D36 (dark first, switchable), #45 and D48 (Screen Time off is a button here), D68 and D72 (the heads-up switch, and iOS Settings after a denial), D71 and D84 (Only when I'm home, the one home picker; held changes say when they apply), D83 and D85 (Before bed held the gap and the helpers; #144 makes it Settings › Sleep, with sleep and both buffers), D84 ("Last night · Mon 10:30 pm – 7:00 am", "Purchase restored.", the version line), D62 (the night records can be shared from the activity log), D65 and #171 (personal timing's switch in Settings › Sleep, needing Health).
 
-**Code:** `TollFeatures/Settings/SettingsView.swift`, `SettingsParts.swift` (`HowItWorks`, `AppearancePicker`), `HeadsUpRow.swift`, `BeforeBedRow.swift` (`SleepRow`, `SleepSettingsView`, `BufferChoiceCard`), `TimingRow.swift` (`TimingSetting` in TollCore), `TransitionLogView.swift`; `App/Appearance.swift`; `RootView.HomeDestination`.
+**Code:** `TollFeatures/Settings/SettingsView.swift`, `SettingsParts.swift` (`HowItWorks`, `AppearancePicker`), `HeadsUpRow.swift`, `BeforeBedRow.swift` (`SleepRow`, `SleepSettingsView`, `BufferChoiceCard`), `TimingRow.swift` (`TimingSetting` in TollCore), `TransitionLogView.swift`; `Dawn/DawnSettings.swift` (`DawnRow`, `DawnSettingsView`), `Dawn/DawnPreview.swift` (D123); `App/Appearance.swift`; `RootView.HomeDestination`.
 
 ```mermaid
 flowchart TD
@@ -36,6 +36,8 @@ flowchart TD
   headsUpRow -->|"yes"| headsUpDenied["Heads-up · Off in iOS Settings, Open Settings<br/>render: settings-heads-up-denied"]
   headsUpSwitch -->|"switch, see heads-up.md"| headsUpFlow(["heads-up.md"])
   headsUpDenied -->|"Open Settings"| iosSettingsN{{"iOS Settings: Dusk › Notifications"}}
+  settings -->|"Dawn · On, Off, or Not on this iPhone (D123)"| dawnScreen["Dawn (pushed): what it does; the switch, Remind me at bed with its time, See it;<br/>on an LCD iPhone only why it's off; see dawn.md<br/>render: settings-dawn, settings-dawn-lcd"]
+  dawnScreen -->|"See it"| dawnPreview["The light in 15 seconds, full screen, then back<br/>render: dawn-preview"]
   settings --> lastNight(["Last night · Mon 10:30 pm – 7:00 am, or Not yet (reports only)"])
 
   settings -->|"Appearance: Dark, Light, Match phone"| appearance[("UserDefaults: appearance (this phone)")]
@@ -48,7 +50,7 @@ flowchart TD
   settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks;<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
   settings -->|"Privacy (when a link is set)"| privacy{{"Safari: the privacy page"}}
   settings -->|"Contact (when an address is set)"| mail{{"Mail"}}
-  settings -->|"Activity log · testing only"| log["Activity log: version, Share night records, every transition<br/>render: settings-log"]
+  settings -->|"Activity log · testing only"| log["Activity log: version, Share night records, every transition,<br/>and each purchase or restore that didn't finish, in StoreKit's words<br/>render: settings-log"]
   log -->|"Share night records"| shareSheet{{"iOS share sheet: nights.jsonl"}}
 
   classDef system stroke-dasharray: 5 3
