@@ -866,3 +866,18 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - **Words:** the chart's "the phone stays unlocked" became "The phone won't lock by itself while Dawn is on screen": "unlock" is a word Copy keeps off screens (D65).
   - **The rise's colours** are their own tokens (`DawnColor`, design §2.3), the same in both appearances: true black, then `#6E160A`, `#E88A2C`, `#FFEBCC`. During the rise, a tap's words sit on a patch of black so they stay readable whatever the light behind.
   - **Settings' Dawn row** sits under Heads-up in "Is everything working?", with the night's other settings.
+
+**D124. The founders confirm what D117 to D123 assumed** (2026-12-06, founder, in chat: "Im good with your decisions"; confirms D117, D118, D121 and D123).
+- **D117:** no tab bar while Settings › Sleep is open; Back to Settings brings it back.
+- **D118:** Tonight points to the insight rather than restating its minutes. The later case is told as the model's fact about earlier starts. The insight leads Your sleep, above the measures. The learning footnote shows whenever timing is on and nothing is found. An insight still shows after timing is switched off. The range is the model's 90% range, worded "Likely".
+- **D121:** personal timing waits a day even for someone who bought during the free nights; "One purchase" sits at the price's size on the sheet.
+- **D123 (Dawn):**
+  - 30 minutes, with no setting for its length.
+  - No alarm sound.
+  - It needs free nights left or the purchase.
+  - It's hidden on LCD iPhones.
+  - The reminder comes at bed.
+  - Settings › Dawn has a 15-second preview.
+  - As built: full light comes at wake, before the lock's own end after the buffer.
+- **D119's assumption** (the site links the public repo) was already replaced by D120, which took the link away.
+- **Still open:** the device rows (#206 for Dawn, and the protocol's unrun rows, #208), which a local test agent will run on the founder's phone.
