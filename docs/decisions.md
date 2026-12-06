@@ -881,3 +881,8 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - As built: full light comes at wake, before the lock's own end after the buffer.
 - **D119's assumption** (the site links the public repo) was already replaced by D120, which took the link away.
 - **Still open:** the device rows (#206 for Dawn, and the protocol's unrun rows, #208), which a local test agent will run on the founder's phone.
+
+**D125. The app icon is Horizon** (2026-12-06, founder, in chat). The Toll-era ring is replaced by the last light over the land, under the evening sky, with one star, in design §2.3's sky palette.
+- **Chosen over the alternatives.** The other concepts were the Big Dipper, a doorway and a quarter moon, and three sharper versions of Horizon itself. The founder saw them all on a mock home screen beside common apps and chose the original Horizon.
+- **The trade-off, accepted.** It's a soft picture among crisp single shapes, so it stands out on a home screen. It isn't out of place for being dark, since several common apps are dark tiles too.
+- **Format.** The asset catalog's three 1024 PNGs: default (opaque), dark (transparent background) and tinted (grayscale). Sources are in `docs/icon/`, with the art also split into two layers for a later Icon Composer `.icon`, which needs a Mac.
