@@ -13,7 +13,7 @@ Expect 7–8 minutes for one or two screens, most of it the runner setting up. `
 | File | What it is |
 |---|---|
 | `README.md` | Index: commit, Xcode, device, and every screenshot in a table. A build failure or a run that stopped early says so here |
-| `<variant>/<scenario>/screen.png` | Screenshot, half size (600 px wide). A dispatch with `full_size` set (`FULL_SIZE=1` locally) keeps the simulator's pixels, 1320 × 2868 on the newest iPhone N: App Store Connect's 6.9" size |
+| `<variant>/<scenario>/screen.png` | Screenshot, half size (600 px wide). A dispatch with `full_size` set (`FULL_SIZE=1` locally) keeps the simulator's pixels instead: 1206 × 2622 on the newest iPhone N, and App Store Connect's 6.9" size, 1320 × 2868, with `device` set to `iPhone 17 Pro Max` |
 | `<variant>/<scenario>/ui.json` | Accessibility tree from `axe describe-ui`: label, value, traits and frame of every element. Read it for VoiceOver labels (design §5), truncated text, and what is actually on screen |
 | `<variant>/<scenario>/log.txt` | The app's OSLog lines for that launch (subsystem `com.advan.toll`) |
 | `<variant>/<scenario>/launch.txt` | What `simctl` said when installing and opening the app; read it when a screenshot shows the home screen |
