@@ -13,7 +13,7 @@ Expect 7–8 minutes for one or two screens, most of it the runner setting up. `
 | File | What it is |
 |---|---|
 | `README.md` | Index: commit, Xcode, device, and every screenshot in a table. A build failure or a run that stopped early says so here |
-| `<variant>/<scenario>/screen.png` | Screenshot, half size (600 px wide) |
+| `<variant>/<scenario>/screen.png` | Screenshot, half size (600 px wide). A dispatch with `full_size` set (`FULL_SIZE=1` locally) keeps the simulator's pixels instead: 1206 × 2622 on the newest iPhone N, and App Store Connect's 6.9" size, 1320 × 2868, with `device` set to `iPhone 17 Pro Max` |
 | `<variant>/<scenario>/ui.json` | Accessibility tree from `axe describe-ui`: label, value, traits and frame of every element. Read it for VoiceOver labels (design §5), truncated text, and what is actually on screen |
 | `<variant>/<scenario>/log.txt` | The app's OSLog lines for that launch (subsystem `com.advan.toll`) |
 | `<variant>/<scenario>/launch.txt` | What `simctl` said when installing and opening the app; read it when a screenshot shows the home screen |
@@ -70,7 +70,7 @@ Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen
 | `home-dawn-offer` · `home-dawn-on` · `home-blocked-dawn` · `home-before-bed-dawn` · `home-morning-dawn-stopped` | Dawn on Tonight (D123): its offer in the band at 7:55 pm and its answer after Turn on; Start dawn under the locked state at 11:40 pm and in the gap at 10:15 pm; and last night's card open at 8:10 am after a Dawn that stopped at 2:14 am because Dusk was closed |
 | `settings-dawn` · `settings-dawn-lcd` · `dawn-preview` | Settings › Dawn with Dawn and its reminder on; the same on an LCD iPhone (an SE), which says why it's off; and See it held 8 s in. Every other demo is a phone whose black is dark, whatever the simulator is |
 | `dawn-start` · `dawn-start-unplugged` · `dawn-start-low` | Dawn's start sheet over the locked Tonight at 11:40 pm: charging, unplugged at 64%, and at 32% with Start dimmed |
-| `dawn-dark` · `dawn-tapped` · `dawn-rise-10` · `dawn-rise-20` · `dawn-morning` | The Dawn screen, the night 10:30 pm – 7:00 am locked until 7:15 am: dark at 11:40 pm (all black, by design), after a tap, 10 and 20 minutes into the rise (6:40 and 6:50 am), and the morning at 7:05 am. The demo clock holds still, so nothing moves |
+| `dawn-dark` · `dawn-tapped` · `dawn-rise-10` · `dawn-rise-20` · `dawn-rise-20-tapped` · `dawn-morning` | The Dawn screen, the night 10:30 pm – 7:00 am locked until 7:15 am: dark at 11:40 pm (all black, by design), after a tap, 10 and 20 minutes into the rise (6:40 and 6:50 am), the rise at 20 minutes after a tap (its words on their patch of black; a real tap shows them for 10 s, too short for the runner's capture), and the morning at 7:05 am. The demo clock holds still, so nothing moves |
 | `dawn-tapped-side` · `dawn-morning-side` | The same tapped and morning screens on a stand with the phone's top to the left (#207): the words are drawn a quarter turn clockwise, so the portrait screenshot shows them sideways; turned a quarter anticlockwise, they read upright |
 | `sleep-sky-names` | Your sky at 30 nights, 8:10 am, with every name and line brought forward, as a tap on the open sky does. A tap reaches it in any light: `sleep-sky-evening: tap -x 340 -y 270` (open sky at 30 nights) |
 

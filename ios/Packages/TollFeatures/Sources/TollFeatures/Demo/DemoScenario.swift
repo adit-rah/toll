@@ -225,6 +225,7 @@
     case dawnTapped = "dawn-tapped"
     case dawnRise10 = "dawn-rise-10"
     case dawnRise20 = "dawn-rise-20"
+    case dawnRise20Tapped = "dawn-rise-20-tapped"
     case dawnMorning = "dawn-morning"
     /// The same, tapped and in the morning, on a stand on its side (#207).
     case dawnTappedSide = "dawn-tapped-side"
