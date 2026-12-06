@@ -22,7 +22,24 @@ struct SettingsView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         ScreenTitle(Copy.Settings.title, kind: .pushed)
-        SettingsSection(Copy.Settings.working, top: 16) {
+        // What the person came to change leads; the checks only report, so they follow.
+        SettingsSection(Copy.Settings.yourNight, top: 16) {
+          Card {
+            SleepRow(model: model)
+            Button {
+              settingHome = true
+            } label: {
+              SettingsRow(
+                Copy.Settings.onlyAtHome, detail: onlyAtHome, glyph: true,
+                symbol: model.state.homeIsSet ? .home : .anywhere
+              ) { Chevron() }
+            }
+            .buttonStyle(.plain)
+            HeadsUpRow(model: model)
+            DawnRow(model: model)
+          }
+        }
+        SettingsSection(Copy.Settings.working) {
           Card {
             if model.screenTime == .approved {
               SettingsRow(Copy.Settings.screenTime, symbol: .screenTime) {
@@ -50,18 +67,6 @@ struct SettingsView: View {
               .buttonStyle(.plain)
             }
             locationRow
-            Button {
-              settingHome = true
-            } label: {
-              SettingsRow(
-                Copy.Settings.onlyAtHome, detail: onlyAtHome, glyph: true,
-                symbol: model.state.homeIsSet ? .home : .anywhere
-              ) { Chevron() }
-            }
-            .buttonStyle(.plain)
-            SleepRow(model: model)
-            HeadsUpRow(model: model)
-            DawnRow(model: model)
             SettingsRow(Copy.Settings.lastNight, detail: lastNight, symbol: .blocked)
           }
         }

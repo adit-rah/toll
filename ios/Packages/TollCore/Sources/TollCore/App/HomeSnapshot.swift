@@ -54,6 +54,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   /// Set while a block is on: the hero's dots and its "Pause" capsule.
   public var unlocksLeft: Int?
   public var supply: Supply
+  /// A pause's wait is running (D-1): when it ends, for the countdown that takes "Pause"'s place.
+  public var pauseOpensAt: Date?
   public var locationBanner: Bool
   public var heroPlace: HeroPlace?
   /// The one way Dusk fails completely: Screen Time switched off after setup (#45). Takes the
@@ -119,6 +121,9 @@ public struct HomeSnapshot: Equatable, Sendable {
     pill = Self.pill(state, now: now, calendar: calendar, config: config)
     supply = Supply(state: state, now: now, calendar: calendar, config: config)
     unlocksLeft = state.isBlocking && !screenTimeOff ? supply.left : nil
+    if unlocksLeft != nil, let door = state.door, door.phase == .waiting {
+      pauseOpensAt = door.waitEndsAt
+    }
     // No selling at night (D33), away included; with no night there's nothing to sell yet.
     switch hero {
     case .away, .noBlocks: pill = nil

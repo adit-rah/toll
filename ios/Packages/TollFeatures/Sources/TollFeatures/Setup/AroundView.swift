@@ -27,17 +27,15 @@ struct AroundStep: View {
 
   var body: some View {
     SetupPage(title: Copy.Fit.aroundTitle, subtitle: Copy.Fit.aroundLine) {
-      if let picture = NightPicture(
+      let picture = NightPicture(
         .everyDay(draft.window), gap: draft.before.start, after: draft.after.start,
         now: Date(), calendar: .current)
-      {
+      if let picture {
         NightPictureView(picture: picture).padding(.top, 24)
       }
       Card {
         ForEach(Gap.Side.allCases, id: \.self) { side in
-          BufferRow(side: side, detail: Copy.Fit.grows(draft[side].start, to: draft[side].target)) {
-            editing = side
-          }
+          BufferRow(side: side, detail: detail(side, picture)) { editing = side }
         }
       }
       .padding(.top, 20)
@@ -53,6 +51,22 @@ struct AroundStep: View {
       if let editing {
         BufferSheet(draft: draft, side: editing) { self.editing = nil }
       }
+    }
+  }
+
+  private func detail(_ side: Gap.Side, _ picture: NightPicture?) -> String {
+    let buffer = draft[side]
+    switch side {
+    case .before:
+      guard let lock = picture?.lockTime else {
+        return Copy.Fit.grows(buffer.start, to: buffer.target)
+      }
+      return Copy.Fit.locks(at: lock, buffer.start, to: buffer.target)
+    case .after:
+      guard let open = picture?.openTime else {
+        return Copy.Fit.grows(buffer.start, to: buffer.target)
+      }
+      return Copy.Fit.opens(at: open, buffer.start, to: buffer.target)
     }
   }
 }

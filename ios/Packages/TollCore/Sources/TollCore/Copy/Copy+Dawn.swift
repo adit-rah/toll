@@ -31,7 +31,7 @@ extension Copy {
       percent.map { "Plug in to start\(middleDot)\($0)%" } ?? "Plug in to start"
     }
     public static let staysOpen = "The phone won't lock by itself while Dawn is on screen."
-    public static let focus = "Sleep Focus keeps other apps' notifications off the screen."
+    public static let focus = "With Sleep Focus on, other apps' notifications stay off the screen."
     public static let go = "Start"
     public static let notNow = Home.notNow
 

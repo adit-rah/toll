@@ -42,8 +42,10 @@ extension Copy {
       "\(count) blocks on until \(time)"
     }
 
+    /// Away before a night that waits for home: the condition is said, or the big time promises
+    /// a lock that won't come (spec §7, "if you're home").
     public static func startsIn(_ duration: String, atHome: Bool) -> String {
-      atHome ? "At home · starts in \(duration)" : "Starts in \(duration)"
+      atHome ? "At home · starts in \(duration)" : "Starts in \(duration), if you're home"
     }
     /// Under "Apps locked until" at home. The pauses are said beside their dots, with their week.
     public static let youreHome = "You're home"
@@ -58,7 +60,7 @@ extension Copy {
     }
     /// The Tonight card that offers home, from the morning after the first night (D68, #102).
     public static let homeCard = "Only when I'm home?"
-    public static let homeCardDetail = "Your night starts when you get home, not before."
+    public static let homeCardDetail = "Out late? Apps stay open until you're home."
     public static let setHome = "Set home"
     public static let notNow = Setup.notNow
     public static let onNow = "On now"
@@ -84,6 +86,9 @@ extension Copy {
     public static let pause = "Pause"
     /// The capsule's VoiceOver label: "Pause" alone has no object.
     public static let pauseSpoken = "Pause blocking"
+    /// In the capsule's place while a pause's wait runs: the wait is still seen with its sheet
+    /// closed, and a tap brings the sheet back.
+    public static func opensIn(_ clock: String) -> String { "Opens in \(clock)" }
     /// While a pause is open, on the hero: locks now, as the pause sheet's button does.
     public static let lockAgain = Door.lockAgain
     public static let turnBackOn = "Turn \(name) back on"
@@ -94,7 +99,7 @@ extension Copy {
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
     public static let screenTimeOffDetail = "Nothing blocks tonight"
-    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be blocked."
+    public static let screenTimeOffCard = "\(name) needs Screen Time to lock your apps."
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =

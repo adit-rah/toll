@@ -4,6 +4,9 @@ extension Copy {
   /// Settings (the design canvas).
   public enum Settings {
     public static let title = "Settings"
+    /// The night's own choices, first: what Settings is opened to change.
+    public static let yourNight = "Your night"
+    /// Checks only: what Dusk needs from iOS, and whether last night ran.
     public static let working = "Is everything working?"
     public static let screenTime = "Screen Time"
     public static let location = "Location"

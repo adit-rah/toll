@@ -71,7 +71,11 @@ extension Copy {
     public static let hours = "Hours"
     public static let apps = "Apps to block"
     public static let chooseApps = Setup.chooseApps
-    public static let explainer = "During these hours, at this place, these apps won't open."
+    public static func explainer(atPlace: Bool) -> String {
+      atPlace
+        ? "During these hours, at this place, these apps won't open."
+        : "During these hours, these apps won't open."
+    }
     public static let save = "Save block"
     public static let saveEdit = "Save"
     public static func saveAfter(_ time: String) -> String { "Save for after \(time)" }

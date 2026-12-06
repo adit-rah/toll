@@ -16,6 +16,8 @@ struct HomeHero: View {
   var held: HeldStart?
   var place: HomeSnapshot.HeroPlace?
   var supply: HomeSnapshot.Supply?
+  /// A pause's wait is running: the capsule counts it down and reopens its sheet.
+  var pauseOpensAt: Date?
   let openDoor: (() -> Void)?
   /// While a pause is open: lock now, as the pause sheet's button does.
   var lockAgain: (() -> Void)?
@@ -124,8 +126,15 @@ struct HomeHero: View {
           .accessibilityHidden(true)
       }
       if case .blocked = hero, let openDoor {
-        capsule(Copy.Home.pause, symbol: .unlock, action: openDoor)
-          .accessibilityLabel(Copy.Home.pauseSpoken)
+        if let pauseOpensAt {
+          capsule(symbol: .wait, action: openDoor) {
+            Countdown(
+              endsAt: pauseOpensAt, text: Copy.Home.opensIn, spoken: Copy.Door.opensInSpoken)
+          }
+        } else {
+          capsule(Copy.Home.pause, symbol: .unlock, action: openDoor)
+            .accessibilityLabel(Copy.Home.pauseSpoken)
+        }
       }
       if case .paused = hero, let lockAgain {
         capsule(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
@@ -137,12 +146,18 @@ struct HomeHero: View {
   private func capsule(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
     -> some View
   {
+    capsule(symbol: symbol, action: action) { Text(title) }
+  }
+
+  private func capsule(
+    symbol: TollSymbol, action: @escaping () -> Void, @ViewBuilder title: () -> some View
+  ) -> some View {
     Button(action: action) {
       HStack(spacing: 6) {
         Image(symbol: symbol).unredacted()
           .tollGlyph(13, weight: .semibold)
           .accessibilityHidden(true)
-        Text(title)
+        title()
       }
       .tollType(.smallQuiet, TollColor.label2)
       .padding(.horizontal, 12)

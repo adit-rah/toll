@@ -13,7 +13,7 @@ extension Copy {
 
     public static let title = "Fit \(name) to your sleep"
     public static let line =
-      "\(name) reads your past sleep from Apple Health to suggest your hours. It never leaves this phone."
+      "If a watch or sleep app records your sleep in Apple Health, \(name) reads it to suggest your hours. It stays on this phone."
     public static let useHealth = "Use Apple Health"
     public static let setMyself = "Set my hours myself"
     public static let healthWhy = "Sleep only. Nothing is written to Health."
@@ -55,7 +55,7 @@ extension Copy {
     public static let beforeSheet =
       "Apps lock this long before you fall asleep. It grows a step after a week with few pauses."
     public static let afterSheet =
-      "Apps stay locked this long after you wake, for a calmer start to the morning. It grows the same way."
+      "Apps stay locked this long after you wake, for a calmer start to the morning. It grows a step after a week with few pauses."
     public static let done = "Done"
     /// A buffer's row: tonight's minutes and what it grows to, or none.
     public static func grows(_ minutes: Int, to target: Int) -> String {
@@ -63,6 +63,14 @@ extension Copy {
         ? off
         : minutes >= target
           ? "\(minutes) min every night" : "\(minutes) min tonight, growing to \(target)"
+    }
+    /// Setup's rows lead with what the minutes do to the clock: when apps lock and open is the
+    /// news on that screen, the minutes its cause (D105).
+    public static func locks(at time: String, _ minutes: Int, to target: Int) -> String {
+      minutes == 0 ? off : "Lock at \(time)\(middleDot)\(grows(minutes, to: target))"
+    }
+    public static func opens(at time: String, _ minutes: Int, to target: Int) -> String {
+      minutes == 0 ? off : "Open at \(time)\(middleDot)\(grows(minutes, to: target))"
     }
     public static let tonight = "Tonight"
     public static let growsTo = "Grows to"

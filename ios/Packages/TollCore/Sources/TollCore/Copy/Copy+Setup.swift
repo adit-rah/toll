@@ -51,7 +51,7 @@ extension Copy {
     public static let setUp = "Set up \(name)"
     public static let offerUsedTitle = "Free nights used"
     public static func offerUsedDetail(_ day: String, price: String?) -> String {
-      "It ended \(day) on this phone. \(capitalized(priceOnce(price))), no subscription."
+      "They ended \(day) on this phone. \(capitalized(priceOnce(price))), no subscription."
     }
     public static let offerPurchasedTitle = "Purchased"
     public static let offerPurchasedDetail = "Every night is yours. No subscription."
@@ -153,7 +153,9 @@ extension Copy {
     }
     /// Ready's first word on pauses, so it says how long one lasts (#129).
     public static func unlocks(_ n: Int, minutes: Int) -> String {
-      "\(n == 1 ? "1 pause" : "\(n) pauses") a week, \(minutes) min each"
+      n == 1
+        ? "You can pause once a week, for \(minutes) min"
+        : "You can pause \(n) times a week, \(minutes) min each"
     }
     public static func freeNightsEnded(_ day: String, price: String?) -> String {
       let purchase = price.map { "\($0) purchase" } ?? "purchase"

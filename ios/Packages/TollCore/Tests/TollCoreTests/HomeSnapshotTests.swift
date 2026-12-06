@@ -40,6 +40,26 @@ struct HomeSnapshotTests {
     #expect(home.unlocksLeft == 3)
   }
 
+  /// Away before a night that waits for home: the time alone would promise a lock that won't come.
+  @Test func eveningAwaySaysTheNightWaitsForHome() {
+    let home = snapshot(setUp(home: false), date(2026, 11, 17, 19, 18))
+    #expect(
+      home.hero
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "Starts in 3 h 12 m, if you're home"))
+  }
+
+  /// The wait goes on with its sheet closed (D-1), so Tonight keeps showing it.
+  @Test func aRunningWaitShowsWhenThePauseOpens() {
+    var s = setUp()
+    run(&s, date(2026, 11, 17, 23))
+    #expect(snapshot(s, date(2026, 11, 17, 23)).pauseOpensAt == nil)
+    s.door = Door(waitEndsAt: date(2026, 11, 17, 23, 1))
+    let waiting = snapshot(s, date(2026, 11, 17, 23))
+    #expect(waiting.pauseOpensAt == date(2026, 11, 17, 23, 1))
+    #expect(waiting.hero == .blocked(until: date(2026, 11, 18, 7), detail: "You're home"))
+  }
+
   @Test func awayInsideTheNight() {
     let home = snapshot(setUp(home: false), date(2026, 11, 17, 23))
     #expect(home.hero == .away(end: date(2026, 11, 18, 7)))

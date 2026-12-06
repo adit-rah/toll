@@ -148,7 +148,7 @@ struct BlockEditorView: View {
       .padding(.top, 12)
     }
     if !model.isSleep, model.isNew {
-      Footnote(Copy.Blocks.explainer).padding(.top, 12)
+      Footnote(Copy.Blocks.explainer(atPlace: model.place != nil)).padding(.top, 12)
     }
     if let refusal = model.refusal {
       NoteCard(refusal, severity: .broken).padding(.top, 12)
@@ -224,7 +224,8 @@ struct BlockEditorView: View {
 
   /// The night with weekends different has two rules; name them as setup did (#49).
   private func hoursTitle(_ index: Int) -> String {
-    guard model.isSleep, model.block.schedule.rules.count == 2 else { return Copy.Blocks.hours }
+    guard model.isSleep else { return Copy.Blocks.hours }
+    guard model.block.schedule.rules.count == 2 else { return Copy.Fit.row }
     return index == 0 ? Copy.Setup.weeknights : Copy.Setup.weekendNights
   }
 }

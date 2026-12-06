@@ -44,7 +44,7 @@ flowchart TD
   reminder{{"Banner at bed: Bed at 10:30 pm. Start dawn and leave Dusk open on the charger."}}
   tonight["Tonight in the night's hours, Dawn on: the state as ever, Start dawn under it, a quiet capsule<br/>render: home-blocked-dawn, home-before-bed-dawn"]
   reminder -->|"tap: if Start dawn would show now"| sheet
-  tonight -->|"Start dawn"| sheet["Start sheet: Dawn at 6:30 am. Dark until then, full light by 7:00 am.<br/>Charging, or Not charging · 64%; The phone won't lock by itself while Dawn is on screen;<br/>Sleep Focus keeps other apps' notifications off the screen. Start · Not now<br/>(started in the rise: Dawn started at 6:30 am. Full light by 7:00 am.)<br/>render: dawn-start, dawn-start-unplugged"]
+  tonight -->|"Start dawn"| sheet["Start sheet: Dawn at 6:30 am. Dark until then, full light by 7:00 am.<br/>Charging, or Not charging · 64%; The phone won't lock by itself while Dawn is on screen;<br/>With Sleep Focus on, other apps' notifications stay off the screen. Start · Not now<br/>(started in the rise: Dawn started at 6:30 am. Full light by 7:00 am.)<br/>render: dawn-start, dawn-start-unplugged"]
   sheet -->|"Not now, or swiped away"| tonight
   sheet --> power{"Charging, or battery at 40% or more?"}
   power -->|"no"| low["The same sheet: Plug in to start · 32%, Start dimmed until the cable goes in (read every 2 s)<br/>render: dawn-start-low"]

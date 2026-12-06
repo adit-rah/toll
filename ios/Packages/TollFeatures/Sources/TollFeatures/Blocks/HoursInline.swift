@@ -8,7 +8,8 @@ import TollUI
 struct HoursInline: View {
   let title: String
   let rule: WeeklySchedule.Rule
-  /// The night's chips are the days its nights start, and say so.
+  /// The night's chips are the days its nights start, and say so; its two times are the person's
+  /// sleep, named as Settings › Sleep names them, since the lock is wider than they are.
   var isNight = false
   /// How long the hours are, under the fields (the audit): "8 h", or the night's sleep and buffers.
   let length: String
@@ -18,7 +19,7 @@ struct HoursInline: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: TollSpacing.rowGap) {
-        IconTile(.hours, accent: false)
+        IconTile(isNight ? .sleep : .hours, accent: false)
         Text(title).tollType(.rowTitle, TollColor.label)
       }
       // Side by side; stacked at accessibility sizes so a time never wraps.
@@ -27,7 +28,8 @@ struct HoursInline: View {
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
         : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
       layout {
-        TimeField(label: Copy.Blocks.from, time: rule.window.start) { start in
+        TimeField(label: isNight ? Copy.Fit.fallAsleep : Copy.Blocks.from, time: rule.window.start)
+        { start in
           var next = rule
           next.window.start = start
           set(next)
@@ -35,7 +37,8 @@ struct HoursInline: View {
         if !typeSize.isAccessibilitySize {
           Text("–").tollType(.bar, TollColor.label2).frame(height: 56).accessibilityHidden(true)
         }
-        TimeField(label: Copy.Blocks.until, time: rule.window.end) { end in
+        TimeField(label: isNight ? Copy.Fit.wakeUp : Copy.Blocks.until, time: rule.window.end) {
+          end in
           var next = rule
           next.window.end = end
           set(next)
