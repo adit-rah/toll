@@ -115,6 +115,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let unanswered = TollSymbol("wifi.slash")
   public static let askToBuy = TollSymbol("person.badge.clock")
   public static let notFound = TollSymbol("magnifyingglass")
+  /// A purchase that couldn't be confirmed (#202): the purchased seal without its tick.
+  public static let unconfirmed = TollSymbol("seal")
   /// Anything that leaves for iOS Settings.
   public static let openSettings = TollSymbol("arrow.up.forward.app")
   public static let privacy = TollSymbol("hand.raised")

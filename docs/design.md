@@ -181,7 +181,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | Home · another place · no place (anywhere) | `house` · `mappin` · `globe` |
 | Current position, the Location permission · Precise | `location` · `scope` |
 | Screen Time · weekends differ · wake time | `hourglass` · `calendar` · `alarm` |
-| Done (also a block's hours that have ended today, on the strip's snippet, D75) · purchased · failed · the App Store didn't answer · waiting for approval · nothing found | `checkmark` · `checkmark.seal` · `xmark` · `wifi.slash` · `person.badge.clock` · `magnifyingglass` |
+| Done (also a block's hours that have ended today, on the strip's snippet, D75) · purchased · failed · the App Store didn't answer · waiting for approval · nothing found · a purchase that couldn't be confirmed (#202) | `checkmark` · `checkmark.seal` · `xmark` · `wifi.slash` · `person.badge.clock` · `magnifyingglass` · `seal` |
 | Leaves for iOS Settings · privacy | `arrow.up.forward.app` · `hand.raised` |
 | Changes can't be saved until Dusk is updated (an older build read the file, #140) | `exclamationmark.arrow.triangle.2.circlepath` |
 | Insights · Settings · add · delete · forward | `chart.bar` · `gearshape` · `plus` · `trash` · `chevron.right` |
