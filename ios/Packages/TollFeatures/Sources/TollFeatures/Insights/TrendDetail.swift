@@ -27,6 +27,7 @@ struct TrendDetail: View {
       if let span = measure.span {
         Text(span)
           .tollType(.detail, TollColor.label2)
+          .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity, alignment: .center)
           .padding(.top, 8)
       }
