@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 29 November 2026.
+Last updated: 6 December 2026.
 
 This policy is published on Dusk's website, at /privacy/.
 
@@ -14,6 +14,7 @@ This policy is published on Dusk's website, at /privacy/.
 - **Screen time after bed.** Last night's card and Your sleep can show how much you used your iPhone after bed last night. iOS works out that number and draws it inside Dusk. Dusk cannot read it, and it is never stored, compared or sent anywhere.
 - **A night log.** For each night: when apps locked and opened again, when you got home (if you set home), the times you reached for a blocked app (never which app), the pauses you used, the helper you chose before sleep, and your sleep from Apple Health if you chose it. Tonight, Your sleep and your sky are drawn from it. It is kept on your iPhone and deleted with the app.
 - **An activity log** of when blocking turned on and off, and why, kept on your iPhone so you can see it in Settings.
+- **Dawn.** Dusk reads your iPhone's model identifier, to know whether its screen can go fully dark. When you start Dawn, it also reads the battery level, whether the phone is charging and how hot iOS says it is, to know whether to start and when to stop. It reads these on your iPhone and sends them nowhere. It keeps one record of last night's Dawn, when it started and when and why it ended, so the morning can say if it stopped early. It is replaced each night and deleted with the app.
 
 ## Apple Health
 
