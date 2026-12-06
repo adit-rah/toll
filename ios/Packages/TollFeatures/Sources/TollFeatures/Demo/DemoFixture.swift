@@ -118,7 +118,8 @@
       state.presence[home.id] = Presence(isInside: scenario != .homeAway, at: now)
       let firstWeek = scenario == .homeFirstWeek || scenario == .homePillPurchase
       let later = scenario == .homeWeek || scenario == .sleepMonday
-      let paused = scenario == .homePaused || scenario == .sleepAfterTrial
+      let paused =
+        scenario == .homePaused || scenario == .sleepAfterTrial || scenario == .purchaseEnded
       let morning = scenario.isMorning
       // Home not set: set up this evening, or the evening before the card's first night ended.
       let nightsAgo =

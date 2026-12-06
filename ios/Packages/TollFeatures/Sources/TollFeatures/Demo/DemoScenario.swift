@@ -165,6 +165,8 @@
     case purchaseUnanswered = "purchase-unanswered"
     case purchaseRestoreNone = "purchase-restore-none"
     case purchaseDone = "purchase-done"
+    /// The purchase sheet once the free nights are over: their sky leads (D129).
+    case purchaseEnded = "purchase-ended"
     case blocks
     /// Blocks on a weekday at 11 am, Study on (#89).
     case blocksDay = "blocks-day"

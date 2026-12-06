@@ -83,7 +83,7 @@ struct TrialTests {
   }
 
   /// The free nights' facts stand still after them: day 27 says what day 8 said (#48).
-  @Test func theFreeNightsAreSevenAndStayPut() {
+  @Test func theFreeNightsAreSevenAndStayPut() throws {
     var s = setUp()
     s.setupFinishedAt = date(2026, 11, 1, 15)
     s.trial.start = date(2026, 11, 1, 15)
@@ -113,6 +113,23 @@ struct TrialTests {
     #expect(day8?.nightsCounted == 7)
     #expect(day8?.timesStopped == 2)
     #expect(day8?.unlocksUsed == 1)
+
+    // Once they're over, the purchase sheet leads with them as the person's sky (D129): a star
+    // for each night that was blocked, and the same counts.
+    let during = HomeSnapshot(state: s, log: log, now: date(2026, 11, 5, 15), calendar: london)
+    run(&s, date(2026, 11, 8, 15))
+    let off = HomeSnapshot(state: s, log: log, now: date(2026, 11, 8, 15), calendar: london)
+    let week = try #require(off.purchaseWeek)
+    #expect(week.sky.nights == 6)
+    #expect(week.number == "6 nights blocked")
+    #expect(week.reaches == "You reached for a blocked app 2 times")
+    #expect(
+      week.spoken == "Your free nights. 6 nights blocked. You reached for a blocked app 2 times")
+    // While they run there's no lead, and none when no night was blocked.
+    #expect(during.purchaseWeek == nil)
+    #expect(
+      HomeSnapshot(state: s, log: [], now: date(2026, 11, 8, 15), calendar: london).purchaseWeek
+        == nil)
   }
 
   /// A reinstall after the free nights isn't promised another (#46, P-4).

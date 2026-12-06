@@ -90,6 +90,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var setNight: BlockID?
   /// The free nights' facts, for the purchase sheet.
   public var freeNights: FreeNights?
+  /// The purchase sheet's lead once the free nights are over (D129).
+  public var purchaseWeek: PurchaseWeek?
   public var otherBlock: OtherBlock?
   /// Under "Apps lock at 10:15 pm": "15 min before bed" (D76). Nil with no gap, or when the hero
   /// isn't the lock to come.
@@ -191,6 +193,7 @@ public struct HomeSnapshot: Equatable, Sendable {
       if state.lead > 0 { beforeBed = Copy.Gap.beforeBed(state.lead) }
     }
     freeNights = FreeNights(state: state, log: log, now: now, calendar: calendar, config: config)
+    purchaseWeek = PurchaseWeek(freeNights, hero: hero, now: now, config: config)
     if case .off = hero { supply.refillDay = nil }
     if !screenTimeOff {
       otherBlock = Self.otherBlock(state, hero: hero, unlocksLeft: unlocksLeft, calendar: calendar)

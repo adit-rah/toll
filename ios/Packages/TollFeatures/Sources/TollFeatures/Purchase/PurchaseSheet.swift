@@ -101,42 +101,12 @@ struct PurchaseSheet: View {
 
   private var offer: some View {
     SheetPage(height: Self.height, overhang: Self.linkOverhang) {
-      Text(Copy.Purchase.eyebrow).tollType(.eyebrow, TollColor.label2)
-      // How much of the free nights is gone, as the pill draws it and says it (#77, the audit).
-      if let free = home.freeNights {
-        FreeNights(
-          used: free.bars.filter { $0.night != .ahead }.count, total: free.bars.count,
-          tonight: home.pill.map { $0.night - 1 }, spoken: home.pill?.text ?? Copy.Purchase.eyebrow
-        )
-        .padding(.top, 8)
-      }
-      Text(Copy.Purchase.title)
-        .tollType(TollType(size: 34, lineHeight: 40, weight: .semibold, style: .largeTitle))
-        .foregroundStyle(TollColor.label)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.top, 8)
-      // The free nights only, frozen once they've ended (#48). Counts, never "5 of 7", and no
-      // zeros: a shortfall isn't shown (D65), least of all when asking for money (the audit).
-      let nights = home.freeNights?.nightsBlocked ?? 0
-      let choseSleep = home.freeNights?.timesStopped ?? 0
-      if nights > 0 || choseSleep > 0 {
-        AdaptiveStack(spacing: 12) {
-          if nights > 0 {
-            Stat(value: "\(nights)", label: Copy.Home.nightsLabel(nights), symbol: .sleep)
-          }
-          if choseSleep > 0 {
-            Stat(
-              value: "\(choseSleep)", label: Copy.Home.putDownLabel(choseSleep), symbol: .phoneDown)
-          }
-        }
-        .padding(.vertical, TollSpacing.statsCardVertical)
-        .padding(.horizontal, TollSpacing.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-          TollColor.surfaceRaised,
-          in: RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous)
-        )
-        .padding(.top, 22)
+      // Once the free nights are over, their sky leads and holds the counts (D129).
+      if let week = home.purchaseWeek {
+        PurchaseLead(week: week)
+        title.padding(.top, 18)
+      } else {
+        counts
       }
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Copy.Purchase.benefits, id: \.self) { benefit in
@@ -165,6 +135,50 @@ struct PurchaseSheet: View {
       QuietButton(Copy.Purchase.restore, type: .smallQuiet) { Task { await restore() } }
         .frame(maxWidth: .infinity)
         .disabled(working)
+    }
+  }
+
+  private var title: some View {
+    Text(Copy.Purchase.title)
+      .tollType(TollType(size: 34, lineHeight: 40, weight: .semibold, style: .largeTitle))
+      .foregroundStyle(TollColor.label)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  /// While the free nights run: how many are gone, the title, and what they've held so far.
+  @ViewBuilder private var counts: some View {
+    Text(Copy.Purchase.eyebrow).tollType(.eyebrow, TollColor.label2)
+    // How much of the free nights is gone, as the pill draws it and says it (#77, the audit).
+    if let free = home.freeNights {
+      FreeNights(
+        used: free.bars.filter { $0.night != .ahead }.count, total: free.bars.count,
+        tonight: home.pill.map { $0.night - 1 }, spoken: home.pill?.text ?? Copy.Purchase.eyebrow
+      )
+      .padding(.top, 8)
+    }
+    title.padding(.top, 8)
+    // The free nights only, frozen once they've ended (#48). Counts, never "5 of 7", and no
+    // zeros: a shortfall isn't shown (D65), least of all when asking for money (the audit).
+    let nights = home.freeNights?.nightsBlocked ?? 0
+    let choseSleep = home.freeNights?.timesStopped ?? 0
+    if nights > 0 || choseSleep > 0 {
+      AdaptiveStack(spacing: 12) {
+        if nights > 0 {
+          Stat(value: "\(nights)", label: Copy.Home.nightsLabel(nights), symbol: .sleep)
+        }
+        if choseSleep > 0 {
+          Stat(
+            value: "\(choseSleep)", label: Copy.Home.putDownLabel(choseSleep), symbol: .phoneDown)
+        }
+      }
+      .padding(.vertical, TollSpacing.statsCardVertical)
+      .padding(.horizontal, TollSpacing.cardPadding)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(
+        TollColor.surfaceRaised,
+        in: RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous)
+      )
+      .padding(.top, 22)
     }
   }
 

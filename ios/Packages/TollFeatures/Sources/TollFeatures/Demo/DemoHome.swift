@@ -52,7 +52,7 @@
       .environment(\.askHealth, {})
       .sheet(isPresented: .constant(scenario.presentsSheet)) {
         switch scenario {
-        case .purchase: PurchaseSheet(model: app, home: home)
+        case .purchase, .purchaseEnded: PurchaseSheet(model: app, home: home)
         case .purchasePending: PurchaseSheet(model: app, home: home, outcome: .pending)
         case .purchaseFailed: PurchaseSheet(model: app, home: home, outcome: .failed)
         case .purchaseUnanswered: PurchaseSheet(model: app, home: home, outcome: .unanswered)
