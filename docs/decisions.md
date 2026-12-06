@@ -866,6 +866,13 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - **Words:** the chart's "the phone stays unlocked" became "The phone won't lock by itself while Dawn is on screen": "unlock" is a word Copy keeps off screens (D65).
   - **The rise's colours** are their own tokens (`DawnColor`, design §2.3), the same in both appearances: true black, then `#6E160A`, `#E88A2C`, `#FFEBCC`. During the rise, a tap's words sit on a patch of black so they stay readable whatever the light behind.
   - **Settings' Dawn row** sits under Heads-up in "Is everything working?", with the night's other settings.
+- **Decided after (#207):**
+  - **Upright on a stand: only the words turn.** Dusk stays portrait-only, and the Dawn screen doesn't ask iOS to turn: that would bring the system's rotation animation, which design §2.5 doesn't have, and turn the glow with it. Instead `DawnDevice` reads how the phone stands (`UIDevice` orientation), TollCore's `DawnUpright` turns it into quarter turns (tested), and the tap's words, and the morning's time and Done, are laid out in the screen's height and turned upright. The black and the glow stay as they are: they look the same either way, and the glow keeps rising from the phone's bottom edge.
+  - **The morning's words turn too,** though the ticket named the tap's: on a stand on its side, the time at wake read sideways just the same.
+  - **Read only while words show,** after a tap and in the morning's light, then iOS stops reading it, so the dark part still draws nothing and reads nothing new. The first tap of a night can show the words as drawn for a moment, until iOS's first reading; after that the last stand is kept.
+  - **Flat or unknown keeps the last stand:** a phone tipped back off its stand to be tapped keeps its words where they were. Upside down turns them half way.
+  - **No motion:** a new stand takes effect at once. §2.5 says so in a row of its own.
+  - **Settings › Dawn hides the tab bar,** as Settings › Sleep does (D117). It isn't an editor, but it holds the night's own settings, and See it, pushed from it, already hid the tabs, so they came and went on the way in and back.
 
 **D124. The founders confirm what D117 to D123 assumed** (2026-12-06, founder, in chat: "Im good with your decisions"; confirms D117, D118, D121 and D123).
 - **D117:** no tab bar while Settings › Sleep is open; Back to Settings brings it back.

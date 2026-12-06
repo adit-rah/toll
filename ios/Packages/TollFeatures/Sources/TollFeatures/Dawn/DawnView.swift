@@ -28,8 +28,10 @@ struct DawnView: View {
         .accessibilityAction(named: Copy.Dawn.leave) { confirming = true }
       if session.phase == .morning && session.stopped == nil {
         DawnMorning(time: session.minute) { session.done() }
+          .upright(session.upright)
       } else if session.shownUntil != nil {
         DawnInfo(session: session, lockedUntil: lockedUntil)
+          .upright(session.upright)
           .transition(
             .asymmetric(
               insertion: .opacity.animation(Motion.stateChange),
@@ -48,7 +50,7 @@ struct DawnView: View {
       guard let until = session.shownUntil else { return }
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSince(session.clock()))))
       guard !Task.isCancelled, session.shownUntil == until else { return }
-      withAnimation(Motion.firstAppearance) { session.shownUntil = nil }
+      withAnimation(Motion.firstAppearance) { session.hide() }
     }
     .onChange(of: scenePhase) { _, phase in
       switch phase {
@@ -109,5 +111,22 @@ private struct DawnMorning: View {
       .buttonStyle(.tollPressable)
     }
     .padding(.horizontal, 24)
+  }
+}
+
+extension View {
+  /// Dawn's words turned upright for how the phone stands (#207): on its side they're laid out in
+  /// the screen's height, then turned a quarter. A new stand takes effect at once; design §2.5 has
+  /// no motion for it.
+  func upright(_ turn: DawnUpright) -> some View {
+    GeometryReader { proxy in
+      let room =
+        turn.sideways ? CGSize(width: proxy.size.height, height: proxy.size.width) : proxy.size
+      self
+        .frame(width: room.width, height: room.height)
+        .rotationEffect(.degrees(turn.degrees))
+        .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        .animation(nil, value: turn)
+    }
   }
 }

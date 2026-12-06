@@ -328,6 +328,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 310 | Remind me at bed on: wait for bed; tap the banner | The banner comes at the lock plus the gap; the tap opens the start sheet | | |
 | 311 | VoiceOver on: Start dawn, then swipe to the Dawn screen and use Leave dawn | Reads the time, dawn's start and Leave dawn; the action asks to confirm, then returns to Tonight | | |
 | 312 | iPhone SE (2nd or 3rd generation) or iPhone 11 | No Dawn offer, no Start dawn; Settings › Dawn says the screen can't go fully dark | | |
+| 313 | Start dawn with the phone on a stand on its side, each way round; tap; turn it upright while the words show; lay it flat and tap; let the morning come on the stand (#207) | The time, Dawn at…, and Hold to leave read upright each way; turning the phone turns them at once with no animation; flat, they stay as last stood; the morning's time and Done read upright; the black and the glow look as in portrait; Hold to leave still works | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

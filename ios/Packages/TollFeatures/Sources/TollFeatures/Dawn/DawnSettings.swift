@@ -59,6 +59,9 @@ struct DawnSettingsView: View {
     }
     .background(TollColor.bg)
     .tollPushed(Copy.Dawn.row)
+    // As Settings › Sleep (D117): the night's own settings hide the tabs, and See it, pushed from
+    // here, already did, so they don't come and go on the way in and back (#207).
+    .toolbar(.hidden, for: .tabBar)
   }
 
   /// Off in iOS Settings, only iOS Settings can allow it, so the row leaves for it, as the
