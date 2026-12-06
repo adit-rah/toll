@@ -1,11 +1,11 @@
 # App Store listing and review notes
 
-Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132). When a screen's words change, change the steps below in the same pull request.
+Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), and after Dawn (D123, #211). When a screen's words change, change the steps below in the same pull request.
 
 ## Listing
 
 - **Subtitle (30):** Your nights, phone-free *(assumed, #132: it is Welcome's title, so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
-- **Promotional text:** 7 nights free. Then one purchase, or it switches off. No subscription.
+- **Promotional text (170):** Dawn: leave Dusk open on the charger, and the screen stays dark, then brightens before you wake. 7 nights free. Then one purchase, or it switches off. No subscription. *(#211: 167 characters; Dawn leads, and promotional text can change without a review)*
 - **Description:**
 
   > At night, the apps that keep you up stop opening. Everything else works.
@@ -16,16 +16,17 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Need a break? A pause opens blocked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
   > • In the minutes before sleep, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
+  > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >
   > 7 nights free. Then one purchase, or it switches off. No subscription. No account.
   >
   > No servers. Nothing you do in Dusk leaves your phone.
 
-- **Keywords (100):** sleep,bedtime,night,screen time,app blocker,focus,phone,limit,block apps,wind down,routine
+- **Keywords (100):** sleep,bedtime,night,screen time,app blocker,focus,limit,block apps,wind down,routine,sunrise,dawn *(#211: "phone" made way for Dawn; the subtitle has it)*
 - **Category:** Health & Fitness (secondary: Productivity)
 - **Age rating:** 4+
-- **Privacy label:** Data Not Collected. The trial start date in iCloud Keychain (decisions D78) doesn't change it: Apple holds it end-to-end encrypted on the person's behalf, and the developer never receives it. Sleep read from Apple Health (#144) doesn't change it either: it stays on the device. Your sky's image goes only where the person sends it with the share sheet.
+- **Privacy label:** Data Not Collected. The trial start date in iCloud Keychain (decisions D78) doesn't change it: Apple holds it end-to-end encrypted on the person's behalf, and the developer never receives it. Sleep read from Apple Health (#144) doesn't change it either: it stays on the device. Nor does Dawn (D123): the battery level, charging state, thermal state and model identifier are read on the phone and never sent. Your sky's image goes only where the person sends it with the share sheet.
 - **The price** is named only in App Store Connect, never in the listing's words or the app's: the App Store shows the purchase's price beside the listing, and the app shows StoreKit's (`displayPrice`). A new price there needs no update here or in the app.
 - **In-app purchase:** `com.advan.toll.full`, non-consumable, $9.99 for now. Display name "Keep it". Description: "Keeps apps locking every night after the free nights."
 
@@ -49,7 +50,7 @@ Paste everything in the quote into App Store Connect's notes. No sign-in is need
 >
 > **The time around sleep.** The person sets when they fall asleep and wake. Apps lock a buffer before sleep (30 minutes to start) and stay locked a buffer after waking (15 minutes). Unless the person fixes them in Settings › Sleep, each can grow by 15 minutes after a week with few pauses, up to 60 and 30, and shrinks by 15 after a week with 2 or more pauses in it. The change is made at Monday noon, on the device, even with the app closed; Tonight then says the new time once.
 >
-> **What the purchase sells (3.1.1, 4.10).** The one-time purchase pays for the app's own function: locking the chosen apps every night around the person's sleep, with the buffers, the pause, home and the morning facts. It does not sell access to Screen Time or to blocking as such.
+> **What the purchase sells (3.1.1, 4.10).** The one-time purchase pays for the app's own function: locking the chosen apps every night around the person's sleep, with the buffers, the pause, home, Dawn and the morning facts. It does not sell access to Screen Time or to blocking as such.
 >
 > **Free nights (3.1.1).** Welcome states the terms before anything else: "7 nights free. Then $9.99 once. No subscription. No account.", with the price as the App Store gives it (until it does, "Then one purchase."). Under the main button, "Buy it now · $9.99" buys at once through the App Store sheet; bought or cancelled, setup goes on. "Already bought it? Restore" restores. The 7 nights start when setup ends. Their start date is kept in the Keychain and as an iCloud Keychain item, so deleting the app or moving to a new iPhone on the same Apple Account continues the same free nights; it is only a date, and there is no server. After them, without the purchase, nothing is blocked and the app says so. Nothing is charged automatically.
 >
@@ -59,11 +60,13 @@ Paste everything in the quote into App Store Connect's notes. No sign-in is need
 >
 > **Location (5.1.1, 5.1.5, 2.5.4).** Optional, and never asked at launch or in setup. After setup, Settings › "Only when I'm home" (or a card on Tonight after the first night) shows a map; "This is home" asks for While Using, then for Always. Location is used for one thing: whether the phone is inside one circle around the home the person confirmed, so the night can wait until they're home with the app closed. That is why it asks for Always. The app keeps one yes or no, never a history, and stores no coordinates but the home point. Without location, the night runs at its set times wherever the person is, and every paid feature works.
 >
-> **HealthKit (2.5.1, 5.1.1, 5.1.3).** Dusk reads one type, Sleep Analysis, and only after the person taps "Use Apple Health" on "Fit Dusk to your sleep" (or the same screen later, for people already using Dusk). It requests no write access and writes nothing to Health. It uses the sleep to suggest when the person usually falls asleep and wakes, and adds each night's sleep to the person's own night log on the device. Nothing read from Health leaves the iPhone, and it is never used for advertising. "Set my hours myself" skips Health, and every feature works without it. To see it: on a fresh install, "Start my 14 free nights", then "Use Apple Health"; with at least 7 recent nights of sleep in Health, the next screen shows the usual times; with fewer, it asks for them.
+> **HealthKit (2.5.1, 5.1.1, 5.1.3).** Dusk reads one type, Sleep Analysis, and only after the person taps "Use Apple Health" on "Fit Dusk to your sleep" (or the same screen later, for people already using Dusk). It requests no write access and writes nothing to Health. It uses the sleep to suggest when the person usually falls asleep and wakes, and adds each night's sleep to the person's own night log on the device. Nothing read from Health leaves the iPhone, and it is never used for advertising. "Set my hours myself" skips Health, and every feature works without it. To see it: on a fresh install, "Start my 7 free nights", then "Use Apple Health"; with at least 7 recent nights of sleep in Health, the next screen shows the usual times; with fewer, it asks for them.
 >
 > **Background audio (2.5.4).** The audio background mode is for one thing: the breathing tone before sleep. While apps are locked and before the sleep time, Tonight shows a small "Before sleep" button. It offers "Write tomorrow's list", "Breathe for 3 minutes" and "Try this in bed". "Breathe" makes a soft tone on the phone (no file, no network), rising and falling about six times a minute, and asks the person to lock the phone and put it down. The tone keeps playing with the screen locked for the length they set (1 to 10 minutes), then fades and stops, and the audio session is released. Nothing else plays, and nothing starts without a tap. To hear it: follow the quickest way above, so apps lock 30 minutes before sleep; tap "Before sleep" on Tonight, then "Breathe for 3 minutes", and lock the phone. Settings › Sleep › "Something to do before sleep" turns the helpers off.
 >
-> **Notifications.** One local notification, if the person turns it on: "Apps lock in 20 min", before each night. It is offered after the first night, on Tonight or in Settings, never at launch. No push, no server.
+> **Dawn (screen brightness and Auto-Lock).** Optional: the person turns it on in Settings › Dawn or from a card on Tonight, then taps "Start dawn" on Tonight and "Start" each night; nothing starts by itself. While its screen is in front, Dusk keeps the screen awake (`isIdleTimerDisabled`) and sets its brightness: black at the lowest brightness, then a light rising over the 30 minutes before the person's wake time. A 3-second hold leaves it; when Dusk leaves the front, iOS takes both back. It reads the battery level, charging state and thermal state (to start, and to stop at 20% or when critically hot) and the model identifier (to leave out LCD iPhones), on the device only. To see it: Settings › Dawn › "See it" shows the light in 15 seconds.
+>
+> **Notifications.** Local notifications only, each one turned on by the person and never asked for at launch. "Apps lock in 20 min", before each night, offered after the first night on Tonight or in Settings. And, with Dawn on, "Remind me at bed" in Settings › Dawn: "Bed at 10:30 pm. Start dawn and leave Dusk open on the charger." No push, no server.
 >
 > **Sharing.** At 7, 30, 100 and 365 nights, the morning card offers "Share": an image of the person's sky and the number of nights, made on the phone and handed to the system share sheet. Nothing is sent unless the person sends it.
 >
@@ -86,4 +89,5 @@ Every entitlement and Info.plist key in `ios/Config/` has a sentence above. A ch
 | In-App Purchase | App ID capability; no entitlement key | Free nights, What the purchase sells |
 | Keychain and iCloud Keychain | none needed (the app's own access group) | Free nights |
 | Local notifications | none needed | Notifications |
+| Screen brightness and Auto-Lock (Dawn) | none needed (`UIScreen.brightness`, `isIdleTimerDisabled`) | Dawn |
 | Four extensions | `NSExtension` in `Monitor-`, `ShieldAction-`, `ShieldConfig-`, `Report-Info.plist` | Family Controls |
