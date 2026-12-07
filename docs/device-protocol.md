@@ -110,7 +110,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 92 | Home set: during the night, Settings › Only when I'm home › Use anywhere | The sheet closes, the row reads "Off from 7:00 am", and the night stays home-gated until it ends | | |
 | 93 | Blocks › your night › Place | The same map opens, with "Use anywhere" under it | | |
 | 94 | Open a blocked website | "This site is blocked for the night." | | |
-| 95 | With pauses left, open a blocked app | The second button reads "Open Dusk to pause" | | |
+| 95 | With pauses left, open a blocked app | The second button reads "Use a pause" (D127; "Open Dusk to pause" before it) | | |
 | 96 | Restore purchase in Settings with a purchase on the Apple ID | The row reads "Purchase restored." and is gone the next time Settings opens | | |
 | 97 | AX5: open a pause and wait 2 minutes | "This pause is used. Locking ends it early." over a pinned "Lock again" | | |
 | 98 | AX5: open the purchase sheet | "Keep it" stays pinned; the price and footnote scroll | | |
@@ -231,7 +231,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 213 | Ask for a pause between sleep and wake | `unlocks_used` 1; `pauses_before` and `pauses_after` both 0 | | |
 | 214 | Locked with 1 pause left, start a pause, then swipe the sheet down during the 60 s wait | Tonight still says apps are locked, with Pause and the dots unchanged; Pause reopens the sheet on the running wait; the dot empties only when the wait ends | | |
 | 215 | Open a pause and watch the sheet for 3 minutes | The bar steps once a second and never glides; the regret note names a time and fades at it; "This pause is used. Locking ends it early." appears over Lock again, which doesn't move | | |
-| 216 | With no pauses left, tap "Open Dusk to pause" on a stale block screen | The week shows as night dots from Monday, the nights to come dashed; VoiceOver reads each night by its day | | |
+| 216 | With no pauses left, tap "Use a pause" on a stale block screen | The week shows as night dots from Monday, the nights to come dashed; VoiceOver reads each night by its day | | |
 | 217 | Choose a pause with VoiceOver on | The dots read "2 of 3 pauses left this week. This uses 1 of 2 left this week." | | |
 | 218 | The morning after a night with a pause, open last night's card | A pause glyph sits over the break; a night with a time away from home shows a break with no glyph | | |
 | 219 | During the night, Settings › Sleep › Save with nothing changed | Nothing says a change is waiting | | |
@@ -329,6 +329,12 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 311 | VoiceOver on: Start dawn, then swipe to the Dawn screen and use Leave dawn | Reads the time, dawn's start and Leave dawn; the action asks to confirm, then returns to Tonight | | |
 | 312 | iPhone SE (2nd or 3rd generation) or iPhone 11 | No Dawn offer, no Start dawn; Settings › Dawn says the screen can't go fully dark | | |
 | 313 | Start dawn with the phone on a stand on its side, each way round; tap; turn it upright while the words show; lay it flat and tap; let the morning come on the stand (#207) | The time, Dawn at…, and Hold to leave read upright each way; turning the phone turns them at once with no animation; flat, they stay as last stood; the morning's time and Done read upright; the black and the glow look as in portrait; Hold to leave still works | | |
+| 314 | A Study block made earlier, started by its hours with Dusk closed; open one of its apps (#218, D127) | "Blocked until" its end, e.g. "Blocked until 5:00 pm"; "This app is blocked during Study. N of 3 pauses left this week."; a book over the dots. Never "for the night" | | |
+| 315 | Save a new block whose hours began 10 minutes ago, then open one of its apps at once; then edit a block whose hours ended earlier today so they began 10 minutes ago, Save, and open one of its apps | Both as 314, with that block's name and end | | |
+| 316 | The night locked: open a blocked app, then a blocked website in Safari | "Blocked until 7:00 am" (the night's end), "This app is blocked for the night." / "This site is blocked for the night.", then the pauses; a moon over the dots | | |
+| 317 | Phone attached to a Mac, Console filtered to subsystem `com.advan.toll`, category `shield`, while doing 314 to 316; then once more just after a restart, before unlocking (a blocked app from Control Centre or a notification, if one opens) | No "state unreadable" line while unlocked. If there is one, the block screen reads "Blocked" / "This app is blocked." with no count and no dots: write down when, since the plain read was meant to cover it | | |
+| 318 | Screenshot the block screen in 314 and 316 (iOS 26) | "Never mind" is a deeper amber capsule (about #8A5D1E) with a white or near-white label that reads easily; sample the capsule and the label: the label is at least 4.5:1 on the capsule. "Use a pause" is light grey on iOS's grey capsule, at least 4.5:1. Note the colours iOS drew for the page, both capsules and both labels | | |
+| 319 | "Use a pause" at the default text size, then at the largest Larger Text size (Settings › Accessibility › Display & Text Size) | One line at the default size. At the largest, note whether either button wraps or is cut; if "Use a pause" wraps at the default, D127's next is "Pause" | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

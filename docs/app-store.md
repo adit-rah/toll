@@ -44,9 +44,9 @@ Paste everything in the quote into App Store Connect's notes. No sign-in is need
 > 5. "Allow Screen Time": tap Allow, then Continue on Apple's sheet, then Continue.
 > 6. "What keeps you up?": tap "Choose apps", pick any app (Safari or Calendar will do), Done, Continue.
 > 7. Ready says "From now until …". Tap Done. Tonight shows "Apps locked until …".
-> 8. Open the app you picked: the block screen says "Blocked until …", with "Never mind" and "Open Dusk to pause".
+> 8. Open the app you picked: the block screen says "Blocked until …", with "Never mind" and "Use a pause".
 >
-> **The pause.** The only way to open blocked apps early, and it is limited on purpose. Tap "Pause" on Tonight, or "Open Dusk to pause" on the block screen, which opens Dusk at the same sheet; then "Pause for 10 min". A 60-second wait follows, which costs nothing to cancel. Then every blocked app opens for 10 minutes and locks again on its own, with the app open or closed. "Lock again" within the first 2 minutes gives the pause back. There are 3 a week, back every Monday at noon. There is no button that ends the night early.
+> **The pause.** The only way to open blocked apps early, and it is limited on purpose. Tap "Pause" on Tonight, or "Use a pause" on the block screen, which opens Dusk at the same sheet; then "Pause for 10 min". A 60-second wait follows, which costs nothing to cancel. Then every blocked app opens for 10 minutes and locks again on its own, with the app open or closed. "Lock again" within the first 2 minutes gives the pause back. There are 3 a week, back every Monday at noon. There is no button that ends the night early.
 >
 > **The time around sleep.** The person sets when they fall asleep and wake. Apps lock a buffer before sleep (30 minutes to start) and stay locked a buffer after waking (15 minutes). Unless the person fixes them in Settings › Sleep, each can grow by 15 minutes after a week with few pauses, up to 60 and 30, and shrinks by 15 after a week with 2 or more pauses in it. The change is made at Monday noon, on the device, even with the app closed; Tonight then says the new time once.
 >

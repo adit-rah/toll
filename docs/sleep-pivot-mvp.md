@@ -97,7 +97,10 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 - A gear for Settings. Nothing else.
 
 **Block screen (system-rendered)**
-- Title: "Blocked until 7:00 am." Subtitle: "You're home and it's your sleep time." Buttons: "Open `[Name]`" · "OK".
+- Title: "Blocked until 7:00 am". Subtitle: why, then the pauses: "This app is blocked for the night. 3 of 3 pauses left this week." Another block: "This app is blocked during Study." A website: "This site is blocked …". None left: "No pauses left. They come back Monday."
+- When it can't tell which block is on: "Blocked" and "This app is blocked." When it can't read the state at all, the pauses are left out too.
+- Buttons: "Never mind" · "Use a pause", which opens `[Name]` at the pause; none left, no second button.
+- (Amended by D32, D67, D84 and D127.)
 
 **Door (sheet over Status, opened from the block screen)**
 - Choosing: "Open one app for 5 minutes?" "Unlocks left: 2 of 3." Button: "Choose app" → system picker limited to one. Quiet: "Not now".

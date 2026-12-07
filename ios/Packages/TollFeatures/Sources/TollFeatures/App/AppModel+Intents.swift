@@ -94,7 +94,7 @@ extension AppModel {
 
   // MARK: Pause (the spec's door, D67)
 
-  /// Opens the pause sheet: "Open Dusk to pause" was tapped on the block screen in the last two minutes,
+  /// Opens the pause sheet: "Use a pause" was tapped on the block screen in the last two minutes,
   /// or a pause is under way.
   var showsDoor: Bool {
     guard state.isBlocking else { return false }

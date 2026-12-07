@@ -66,6 +66,16 @@ public enum CoordinatedFile {
     return result
   }
 
+  /// For a reader that never writes, the block screen above all: coordinated where the process may
+  /// coordinate, else the file as it lies (#218). Only for a file every writer replaces whole
+  /// (`Writer.replace`), so a reader sees the old file or the new one, never half.
+  public static func snapshot(
+    _ url: URL, coordinated: (URL) -> FileContents = { contents($0) }
+  ) -> FileContents {
+    let read = coordinated(url)
+    return read == .unreadable ? FileContents(at: url) : read
+  }
+
   /// One coordinated read and write: `body` sees what's there and may replace it, atomically, or
   /// keep copies beside it first. Returns false, without calling `body`, if coordination refused.
   @discardableResult
