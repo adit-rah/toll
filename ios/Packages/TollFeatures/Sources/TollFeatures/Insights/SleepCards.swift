@@ -20,7 +20,7 @@ struct WeekDotsCard: View {
         }
         .accessibilityElement(children: .combine)
       }
-      NightDots(bars: sleep.dots)
+      NightDots(bars: sleep.dots, key: true)
     }
     .padding(.vertical, TollSpacing.statsCardVertical)
     .padding(.horizontal, TollSpacing.cardPadding)

@@ -89,7 +89,7 @@ struct LastNightDetails: View {
         .accessibilityAddTraits(.isHeader)
         .padding(.top, 16)
         .padding(.bottom, 8)
-      NightDots(bars: night.week)
+      NightDots(bars: night.week, key: true)
       AfterBedRow().padding(.top, 16)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

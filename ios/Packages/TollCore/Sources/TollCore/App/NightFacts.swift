@@ -122,7 +122,8 @@ public struct NightFacts: Equatable, Sendable {
         } else if let last = lastSleeping, facts.blockEnd.map({ $0 < last }) ?? true {
           facts.blockEnd = line.at
         }
-        if let helper = line.cause.helper { facts.helper = helper }
+        // Before bed only: one opened lying awake (D138) isn't what the record's field means.
+        if let helper = line.cause.helper, line.at < occurrence.start { facts.helper = helper }
         if line.cause == .arrived, line.home == true, line.at < end {
           facts.homeArrival = line.at
         }

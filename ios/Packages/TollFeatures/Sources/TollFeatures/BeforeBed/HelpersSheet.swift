@@ -6,9 +6,11 @@ import TollUI
 /// Before bed (D80): three small things for the minutes between the lock and bed, a sheet over
 /// Tonight from its quiet capsule or its one card. The choices, then the one picked; each ends with
 /// the phone down. Nothing typed, timed or saved, and no visual pacer: the tone does the pacing.
-/// Every page is the same height, so swapping pages never moves the sheet.
+/// Every page is the same height, so swapping pages never moves the sheet. Opened after bed (D138),
+/// the choices are led by Sleep help's advice for someone lying awake (D134): get up for a while.
 struct HelpersSheet: View {
   let model: AppModel
+  let inBed: Bool
   let close: () -> Void
   @State private var page: Helper?
   /// The tone, observed so its page follows it; demo renders stand in a time without a sound.
@@ -16,12 +18,17 @@ struct HelpersSheet: View {
   private let demoUntil: Date?
   @Environment(\.dynamicTypeSize) private var typeSize
   static let height: CGFloat = 520
+  /// Room for the advice above the three, at the default size.
+  static let inBedHeight: CGFloat = 610
+  private var height: CGFloat { inBed ? Self.inBedHeight : Self.height }
 
   /// Reopened while the tone plays, it opens on the tone.
   init(
-    model: AppModel, page: Helper? = nil, demoUntil: Date? = nil, close: @escaping () -> Void
+    model: AppModel, inBed: Bool = false, page: Helper? = nil, demoUntil: Date? = nil,
+    close: @escaping () -> Void
   ) {
     self.model = model
+    self.inBed = inBed
     self.close = close
     self.demoUntil = demoUntil
     _page = State(initialValue: page ?? (BreathTone.shared.playing ? .breathe : nil))
@@ -42,13 +49,16 @@ struct HelpersSheet: View {
     switch page {
     case nil: choices
     case .list:
-      HelperPage(helper: .list, title: Copy.Helpers.listTitle, lines: [Copy.Helpers.listBody]) {
+      HelperPage(
+        helper: .list, title: Copy.Helpers.listTitle, lines: [Copy.Helpers.listBody],
+        height: height
+      ) {
         finish
       }
     case .breathe:
       HelperPage(
         helper: .breathe, title: Copy.Helpers.breathe(minutes: model.breathMinutes),
-        lines: [Copy.Helpers.breatheBody]
+        lines: [Copy.Helpers.breatheBody], height: height
       ) {
         if let until = demoUntil ?? tone.endsAt {
           PrimaryButton(tone: .neutral, action: { model.stopBreath() }) {
@@ -69,7 +79,7 @@ struct HelpersSheet: View {
     case .words:
       HelperPage(
         helper: .words, title: Copy.Helpers.words,
-        lines: [Copy.Helpers.wordsBody, Copy.Helpers.wordsEnd]
+        lines: [Copy.Helpers.wordsBody, Copy.Helpers.wordsEnd], height: height
       ) {
         finish
       }
@@ -78,9 +88,17 @@ struct HelpersSheet: View {
 
   /// Each choice a row with its own glyph, so the three read apart without the words.
   private var choices: some View {
-    SheetPage(height: Self.height, overhang: 16) {
-      SheetTitle(Copy.Helpers.sheetTitle)
-      SheetBody(Copy.Helpers.sheetBody)
+    SheetPage(height: height, overhang: 16) {
+      SheetTitle(inBed ? Copy.Helpers.inBedTitle : Copy.Helpers.sheetTitle)
+      if inBed {
+        // The advice first, in the sentence's full colour: the helpers are the other way.
+        Text(Copy.Helpers.inBedAdvice)
+          .tollType(.sheetBody, TollColor.label)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.top, 10)
+      }
+      SheetBody(inBed ? Copy.Helpers.inBedBody : Copy.Helpers.sheetBody)
       VStack(spacing: 0) {
         choice(.list, Copy.Helpers.list, detail: Copy.Helpers.listDetail)
         Hairline()
@@ -135,10 +153,11 @@ private struct HelperPage<Actions: View>: View {
   let helper: Helper
   let title: String
   let lines: [String]
+  let height: CGFloat
   @ViewBuilder let actions: Actions
 
   var body: some View {
-    SheetPage(height: HelpersSheet.height, overhang: 16) {
+    SheetPage(height: height, overhang: 16) {
       IconTile(.helper(helper), size: .sheet, accent: false)
       SheetTitle(title).padding(.top, 18)
       ForEach(lines, id: \.self) { SheetBody($0) }

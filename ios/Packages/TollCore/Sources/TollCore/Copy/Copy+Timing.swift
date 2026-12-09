@@ -74,34 +74,42 @@ extension Copy {
       return "\(moved(offset)) than your own time, \(why)"
     }
 
-    /// Your sleep's insight (#189): the one sentence in the app that may say "because", since only
-    /// the start was randomized. Sooner or later, the range, and the nights it rests on.
+    /// Your sleep's insight (#189, D138): a finding about the weeks compared, not a cause. The way
+    /// leads; the sentence holds the model's range, never one exact number; Apple Health is named as
+    /// the measure.
     public static let foundTitle = "What \(name) found"
-    public static func foundValue(_ minutes: Int, sooner: Bool) -> String {
-      "Asleep \(minutes) min \(sooner ? "sooner" : "later")"
+    public static func foundValue(sooner: Bool) -> String {
+      "Asleep \(sooner ? "sooner" : "later")"
     }
-    public static func foundLine(sooner: Bool, earlier: Int) -> String {
-      "You fell asleep \(sooner ? "sooner" : "later") because apps locked \(earlier) min earlier."
+    public static func foundLine(sooner: Bool, earlier: Int, low: Int, high: Int) -> String {
+      "In weeks when apps locked \(earlier) min earlier, you fell asleep \(range(low, high)) min \(sooner ? "sooner" : "later")."
     }
-    public static func foundDetail(_ low: Int, _ high: Int, nights: Int) -> String {
-      let range = low == high ? "\(low)" : "\(low) to \(high)"
-      return "Likely \(range) min, from \(nights) nights"
+    public static func foundDetail(nights: Int) -> String {
+      "From \(nights) nights of sleep in Apple Health"
     }
     public static func foundSpoken(
-      _ minutes: Int, sooner: Bool, earlier: Int, low: Int, high: Int, nights: Int
+      sooner: Bool, earlier: Int, low: Int, high: Int, nights: Int
     ) -> String {
       let way = sooner ? "sooner" : "later"
-      let range = low == high ? "\(low)" : "\(low) to \(high)"
       return
-        "Asleep \(minutes) minutes \(way). You fell asleep \(way) because apps locked \(earlier) minutes earlier. Likely \(range) minutes, from \(nights) nights."
+        "Asleep \(way). In weeks when apps locked \(earlier) minutes earlier, you fell asleep \(range(low, high)) minutes \(way). From \(nights) nights of sleep in Apple Health."
     }
-    /// With personal timing on and nothing found yet. It may find nothing, so it promises nothing.
-    public static func learning(nights: Int?) -> String {
+    static func range(_ low: Int, _ high: Int) -> String {
+      low == high ? "\(low)" : "\(low) to \(high)"
+    }
+    /// With personal timing on and nothing found. It may find nothing, so it promises nothing;
+    /// past the nights the model needs, it says nothing clear showed rather than "still learning".
+    public static func learning(nights: Int?, enough: Int) -> String {
+      let nights = nights ?? 0
+      if nights >= enough {
+        return
+          "Nothing clear yet from \(nights) nights of sleep in Apple Health. \(name) keeps comparing, and anything it finds shows here."
+      }
       let so =
-        switch nights ?? 0 {
+        switch nights {
         case 0: ""
-        case 1: ", from 1 night so far"
-        case let n: ", from \(n) nights so far"
+        case 1: ", from 1 night of sleep in Apple Health so far"
+        case let n: ", from \(n) nights of sleep in Apple Health so far"
         }
       return "\(name) is still learning what helps your sleep\(so). Anything it finds shows here."
     }

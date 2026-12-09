@@ -41,10 +41,20 @@ extension Copy {
     public static let done = "Done"
     public static let somethingElse = "Something else"
 
+    /// After bed until wake (D138), for someone lying awake: the same quiet capsule and sheet,
+    /// led by Sleep help's advice to get up for a while (D134).
+    public static let inBedCapsule = "Lying awake?"
+    public static let inBedCapsuleHint =
+      "What to do if you've been awake a while, and a list on paper, slow breathing or a word game"
+    public static let inBedTitle = "Lying awake?"
+    public static let inBedAdvice =
+      "If it's been a while, get up and do something quiet in dim light. Go back to bed when you feel sleepy."
+    public static let inBedBody = "Or pick one here. Each ends with the phone down."
+
     /// Settings › Before bed, under the gap.
     public static let setting = "Something to do before sleep"
     public static let settingDetail =
-      "On Tonight after apps lock: a list on paper, slow breathing or a word game."
+      "On Tonight after apps lock and through the night: a list on paper, slow breathing or a word game."
     public static func breathLength(_ minutes: Int) -> String { "Breathing tone · \(minutes) min" }
   }
 }

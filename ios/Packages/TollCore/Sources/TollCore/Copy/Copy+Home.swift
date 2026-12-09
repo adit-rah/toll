@@ -72,7 +72,10 @@ extension Copy {
       "\(capitalized(priceOnce(price))), for good"
     }
     public static let noBlockSpoken = "no block"
-    public static let missedSpoken = "not locked"
+    /// A night that was due and didn't lock, and one that locked without Health's sleep (D138):
+    /// what happened, never whose doing.
+    public static let missedSpoken = "didn't lock"
+    public static let noSleepSpoken = "locked, no sleep in Apple Health"
     public static let awaySpoken = "away, nothing locked"
     public static let offNight = "off"
     public static let noScreenTimeSpoken = "Screen Time off, nothing locked"

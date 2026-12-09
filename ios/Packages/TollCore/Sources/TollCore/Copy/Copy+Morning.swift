@@ -104,5 +104,9 @@ extension Copy {
     }
     public static func best(_ n: Int) -> String { "\(n) nights this week" }
     public static let bestDetail = "Your most in a week"
+    /// Under the nights' dots, beside the mark each explains (D138). Health's can mean a night it
+    /// didn't record as well as one without sleep, so it says both, and blames no one.
+    public static let keyNotLocked = "Apps didn't lock."
+    public static let keyNoSleep = "No sleep in Apple Health. It may not have been recorded."
   }
 }
