@@ -51,7 +51,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let dawn = TollSymbol("sunrise")
   public static let dawnReminder = TollSymbol("bell.badge")
   /// The start sheet's facts: on a charger, unplugged with enough, unplugged too low; the phone
-  /// kept awake; other apps' notifications kept off by a Focus.
+  /// kept awake and facing the person; other apps' notifications kept off by a Focus. Its line
+  /// that Dawn makes no sound leads with `wake`'s alarm: the person's own (D134).
   public static let charging = TollSymbol("battery.100percent.bolt")
   public static let unplugged = TollSymbol("battery.75percent")
   public static let lowBattery = TollSymbol("battery.25percent")
@@ -144,6 +145,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let restore = TollSymbol("arrow.clockwise")
   /// How it works, Dusk's rules in a sheet.
   public static let howItWorks = TollSymbol("questionmark.circle")
+  /// Sleep help (D134): what Dusk isn't, and a doctor for trouble sleeping that keeps coming back.
+  public static let sleepHelp = TollSymbol("stethoscope")
   /// Writing to the founders.
   public static let contact = TollSymbol("envelope")
   /// The activity log, kept while Dusk is tested.

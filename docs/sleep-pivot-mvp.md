@@ -139,6 +139,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |
+| `dawn.leaveBrightness` | 10%: the most Dawn hands back in the dark part (D134) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
 ## 11. Tests

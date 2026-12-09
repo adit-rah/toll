@@ -180,13 +180,30 @@ struct AppearancePicker: View {
 /// How it works, as a sheet, with a button to close it: a swipe isn't the only way out (the audit).
 struct HowItWorks: View {
   let config: TollConfig
-  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     // Five paragraphs since the buffers' line (#127): tall enough that the last isn't under Done.
-    SheetPage(height: 610) {
-      SheetTitle(Copy.Settings.howItWorks)
-      ForEach(Copy.Settings.howItWorksLines(config), id: \.self) { line in
+    HelpSheet(Copy.Settings.howItWorks, lines: Copy.Settings.howItWorksLines(config), height: 610)
+  }
+}
+
+/// Help's sheets: a title, its paragraphs and Done. Sleep help (D134) is three short ones.
+struct HelpSheet: View {
+  let title: String
+  let lines: [String]
+  let height: CGFloat
+  @Environment(\.dismiss) private var dismiss
+
+  init(_ title: String, lines: [String], height: CGFloat) {
+    self.title = title
+    self.lines = lines
+    self.height = height
+  }
+
+  var body: some View {
+    SheetPage(height: height) {
+      SheetTitle(title)
+      ForEach(lines, id: \.self) { line in
         Text(line)
           .tollType(.sheetBody, TollColor.label)
           .fixedSize(horizontal: false, vertical: true)
@@ -195,6 +212,12 @@ struct HowItWorks: View {
     } actions: {
       PrimaryButton(Copy.Setup.done) { dismiss() }
     }
+  }
+}
+
+extension HelpSheet {
+  static var sleepHelp: HelpSheet {
+    HelpSheet(Copy.Settings.sleepHelp, lines: Copy.Settings.sleepHelpLines, height: 440)
   }
 }
 
