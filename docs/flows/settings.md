@@ -48,7 +48,7 @@ flowchart TD
   turnOffRow -->|"yes, and something is locked (a pause included)"| turnOffLocked(["Turn Dusk off · You can turn Dusk off after 7:15 am (reports only, never a way out of the lock)<br/>render: settings-turn-off-locked"])
   turnOffRow -->|"yes, nothing locked"| turnOffSheet["Turn Dusk off sheet: nothing locks, no heads-up or Dawn, blocks, pauses and settings kept;<br/>in the free nights, nights while off don't count; Tonight · Back on tomorrow at 7:15 am,<br/>A week · Back on … , Until I turn it on; Turn off, Cancel<br/>render: settings-turn-off"]
   turnOffSheet -->|"Turn off"| turnOffCmd[(".turnOff(length): refused if something locked since; offs in state.json (schema 11)")]
-  turnOffRow -->|"yes, off"| turnOffOn["Dusk is off · Back on … or Until you turn it on · Turn on<br/>render: none (the row on home-off-week's Settings)"]
+  turnOffRow -->|"yes, off"| turnOffOn["Dusk is off · Back on … or Until you turn it on · Turn on<br/>render: none"]
   turnOffOn -->|"Turn on"| turnOnCmd[(".turnOn: at once")]
   settings -->|"Appearance: Dark is the default; Dark, Light, Match phone"| appearance[("UserDefaults: appearance (this phone)")]
   settings --> bought{"Bought?"}
