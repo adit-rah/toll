@@ -70,6 +70,10 @@ extension Copy {
       }
     }
     public static let cancel = "Cancel"
+    /// Said to VoiceOver as the wait starts (D139).
+    public static func waitStartedSpoken(minutes: Int, seconds: Int) -> String {
+      "Wait started. \(opensInSpoken(minutes: minutes, seconds: seconds))"
+    }
 
     // Open
     public static let isOpen = "Paused"
@@ -80,6 +84,11 @@ extension Copy {
         block.map { "Apps locked during \($0) are open until then." }
         ?? "The locked apps are open until then."
       return othersOn ? "\(open) Other blocks stay on." : open
+    }
+    /// Said to VoiceOver as the wait ends and the apps open (D139); nil is the night.
+    public static func openedSpoken(until time: String, block: String? = nil) -> String {
+      let paused = block.map { "\($0) paused" } ?? isOpen
+      return "\(paused). \(locked(block)) are open until \(time)."
     }
     public static let leftWord = "left"
     public static func leftSpoken(minutes: Int, seconds: Int) -> String {

@@ -160,6 +160,13 @@ struct LiveHome: View {
     .onChange(of: model.doorPending) { _, pending in
       if !pending { doorUp = false }
     }
+    // Here rather than on the sheet, so it's said with the sheet swiped away too (D139).
+    .onChange(of: model.state.door?.phase) { before, _ in
+      if let words = PauseAnnouncement.text(from: before, state: model.state, config: model.config)
+      {
+        AccessibilityNotification.Announcement(words).post()
+      }
+    }
     .sheet(isPresented: doorShown) {
       TimelineView(.periodic(from: .now, by: 1)) { tick in
         DoorSheet(model: model, now: tick.date)

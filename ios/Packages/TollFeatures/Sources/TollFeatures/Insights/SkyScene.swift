@@ -42,7 +42,8 @@ struct SkyScene: View {
             .position(x: size.width - moonInset.width, y: moonInset.height)
         }
         SkyStarsLayer(
-          drawing: drawing, layout: layout, names: names, bright: bright, ground: horizon)
+          drawing: drawing, layout: layout, light: light, names: names, bright: bright,
+          ground: horizon)
         SkyNewest(
           drawing: drawing, layout: layout, star: newestStar, lines: newestLines,
           linesShown: newestLinesShown, bright: bright)

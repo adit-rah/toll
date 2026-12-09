@@ -4,12 +4,14 @@ import TollUI
 
 /// Your sky's lit stars (D79): sized by real magnitude with a soft halo, tinted by their real B–V,
 /// joined by thin lines that stop short of each disc, and the names of completed figures set beside
-/// them like a chart. Names and lines are faint; a figure a tap brought forward (`SkyFocus`) is
-/// drawn bright over its faint self and crossfades in 200 ms (design §2.5). The newest star and its
-/// lines are drawn apart (`SkyNewest`), so they can arrive once. Nothing here moves on its own.
+/// them like a chart. Lines are faint, and names as faint as their light allows while legible
+/// (D139); a figure a tap brought forward (`SkyFocus`) is drawn bright over its faint self and
+/// crossfades in 200 ms (design §2.5). The newest star and its lines are drawn apart
+/// (`SkyNewest`), so they can arrive once. Nothing here moves on its own.
 struct SkyStarsLayer: View {
   let drawing: Sky.Drawing
   let layout: SkyLayout
+  let light: SkyLight
   var names = true
   /// The figures drawn bright.
   var bright: Set<Constellation> = []
@@ -20,7 +22,7 @@ struct SkyStarsLayer: View {
   var body: some View {
     ZStack {
       Canvas { context, size in
-        draw(nil, line: SkyColor.line, name: SkyColor.line, in: &context, size: size)
+        draw(nil, line: SkyColor.line, name: SkyColor.palette(light).name, in: &context, size: size)
       }
       // One layer per figure, so each brightens or fades on its own.
       ForEach(figures, id: \.self) { figure in
