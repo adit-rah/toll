@@ -93,6 +93,10 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// Reach times kept a night, the latest: enough for Your sleep's hours, and a year's item
     /// stays under 32 KB even if every night had more.
     public var tapsPerNight = 8
+    /// Days from this phone's first own night before it may make a missing iCloud copy: time for
+    /// iCloud Keychain to bring a new phone the old phone's item, which a copy of its own could
+    /// replace.
+    public var shareAfterDays = 2
   }
 
   public struct HeadsUp: Codable, Sendable, Equatable {

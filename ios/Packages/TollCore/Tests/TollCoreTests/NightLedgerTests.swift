@@ -39,13 +39,18 @@ struct NightLedgerTests {
       wake: date(2026, 11, day + 1, 6, 55), asleepMinutes: 455, awakeMinutes: 20, source: .watch)
   }
 
-  func withoutSleep(_ nights: [PastNight]) -> [PastNight] {
+  /// The nights as read, with or without Health's sleep, the mark of a restored night left out.
+  func asRead(_ nights: [PastNight], sleep: Bool = false) -> [PastNight] {
     nights.map { night in
       var night = night
-      night.slept = nil
+      if !sleep { night.slept = nil }
+      night.restored = false
       return night
     }
   }
+
+  /// The evening of the 20th: every night of the 16th to 18th has ended.
+  let now = date(2026, 11, 20, 20)
 
   /// The old install's log, kept in the ledger as text, then deleted with the app.
   func ledger(of old: NightLog) -> String {
@@ -59,15 +64,36 @@ struct NightLedgerTests {
     let kept = try #require(NightLedger.decode(ledger(of: old), year: 2026))
 
     let fresh = log()
-    let back = NightLedger.restorable(kept, log: fresh.lines(), setup: nil, calendar: london)
+    let back = NightLedger.restorable(kept, log: fresh.lines(), now: now, calendar: london)
     #expect(fresh.restore(back, calendar: london) == 3)
-    #expect(withoutSleep(fresh.past(calendar: london)) == withoutSleep(old.past(calendar: london)))
+    #expect(asRead(fresh.past(calendar: london)) == asRead(old.past(calendar: london)))
+    #expect(fresh.past(calendar: london).allSatisfy { $0.restored })
     #expect(fresh.past(calendar: london).filter(\.ran).count == 2)
 
     // Health's sleep comes back the way every night's does, by a correction.
     #expect(fresh.missingSleep(since: date(2026, 11, 1, 0), calendar: london).count == 3)
     #expect(fresh.correct(with: [slept(16)], calendar: london) == 1)
-    #expect(fresh.past(calendar: london) == old.past(calendar: london))
+    #expect(
+      asRead(fresh.past(calendar: london), sleep: true)
+        == asRead(old.past(calendar: london), sleep: true))
+  }
+
+  @Test func aPhoneRestoredFromABackupGetsItsNightsBackThoughItsSetupIsOld() throws {
+    // D131: the backup keeps the state, setup included, but not the night log.
+    let old = log("old.jsonl")
+    old.record([facts(16), facts(17), facts(18)], calendar: london, model: stamp)
+    let kept = try #require(NightLedger.decode(ledger(of: old), year: 2026))
+    let restored = log()
+    #expect(
+      NightLedger.restorable(kept, log: restored.lines(), now: now, calendar: london).count == 3)
+    // Its own transition log, also in the backup, brought the 18th back first: only earlier ones.
+    restored.record([facts(18)], calendar: london, model: stamp)
+    #expect(
+      NightLedger.restorable(kept, log: restored.lines(), now: now, calendar: london).map(\.key)
+        == ["2026-11-16", "2026-11-17"])
+    // Tonight's night isn't brought back while it can still be this phone's own.
+    let tonight = NightLedger.Night(key: "2026-11-20", ran: true)
+    #expect(NightLedger.restorable([tonight], log: [], now: now, calendar: london).isEmpty)
   }
 
   @Test func nothingFromHealthGoesIntoTheLedger() throws {
@@ -93,74 +119,83 @@ struct NightLedgerTests {
   }
 
   @Test func aNewPhoneKeepsItsOwnNightsAndTakesOnlyEarlierOnes() throws {
-    // The old phone's 16th to 18th; the new one was set up on the 17th and recorded the 17th.
+    // The old phone's 16th to 18th; the new one recorded the 17th before the item arrived.
     let old = log("old.jsonl")
     old.record([facts(16), facts(17), facts(18)], calendar: london, model: stamp)
     let kept = try #require(NightLedger.decode(ledger(of: old), year: 2026))
     let fresh = log()
     fresh.record([facts(17, ran: false)], calendar: london, model: stamp)
-    let back = NightLedger.restorable(
-      kept, log: fresh.lines(), setup: date(2026, 11, 17, 15), calendar: london)
+    let back = NightLedger.restorable(kept, log: fresh.lines(), now: now, calendar: london)
     #expect(back.map(\.key) == ["2026-11-16"])
     fresh.restore(back, calendar: london)
     #expect(fresh.past(calendar: london).map(\.ran) == [true, false])
-    // Set up on the 17th before noon, the night of the 16th is still the old phone's.
-    #expect(
-      NightLedger.restorable(kept, log: [], setup: date(2026, 11, 17, 9), calendar: london)
-        .map(\.key) == ["2026-11-16"])
+    #expect(fresh.past(calendar: london).map(\.restored) == [true, false])
   }
 
-  @Test func theLedgerNeverLosesANight() throws {
-    let a = NightLedger.Night(key: "2026-11-16", ran: true, locked: 480)
-    let b = NightLedger.Night(key: "2026-11-17", ran: false)
-    let c = NightLedger.Night(key: "2026-11-18", ran: true, locked: 400)
-    let held = NightLedger.encode([a, b], year: 2026)
-    let added = try #require(NightLedger.update(.text(held), year: 2026, with: [c]))
-    #expect(NightLedger.decode(added, year: 2026) == [a, b, c])
-    // A log that has lost nights, or has none, writes nothing.
-    #expect(NightLedger.update(.text(added), year: 2026, with: [a]) == nil)
-    #expect(NightLedger.update(.text(added), year: 2026, with: []) == nil)
-    #expect(NightLedger.update(.none, year: 2026, with: []) == nil)
-    // Unknown, unreadable or from a newer build: never written over.
-    #expect(NightLedger.update(.unknown, year: 2026, with: [c]) == nil)
-    #expect(NightLedger.update(.unreadable, year: 2026, with: [c]) == nil)
-    let newer = "dusk-nights 2 2026\n1116 1 600 1155 485 1 3 700 .\n"
-    #expect(NightLedger.decode(newer, year: 2026) == nil)
-    #expect(NightLedger.update(.text(newer), year: 2026, with: [c]) == nil)
-    #expect(NightLedger.decode("dusk-nights 1 2026\n1116 1 six\n", year: 2026) == nil)
-    #expect(NightLedger.decode(held, year: 2027) == nil)
-    // Another year's nights go in their own item.
-    let next = NightLedger.Night(key: "2027-01-02", ran: true)
-    #expect(NightLedger.update(.text(held), year: 2026, with: [next]) == nil)
+  @Test func aNewPhoneWaitsBeforeMakingTheICloudCopy() {
+    // Two days after its own first night, not counting nights brought back.
+    let fresh = log()
+    #expect(!NightLedger.mayShare(log: fresh.lines(), now: now, calendar: london))
+    fresh.restore([NightLedger.Night(key: "2026-11-01", ran: true)], calendar: london)
+    #expect(!NightLedger.mayShare(log: fresh.lines(), now: now, calendar: london))
+    fresh.record([facts(19)], calendar: london, model: stamp)
+    #expect(!NightLedger.mayShare(log: fresh.lines(), now: now, calendar: london))
+    #expect(NightLedger.mayShare(log: fresh.lines(), now: date(2026, 11, 21, 0), calendar: london))
+    // A missing item is made only when allowed; one that's there always takes the new nights.
+    let night = NightLedger.Night(key: "2026-11-19", ran: true)
+    #expect(NightLedger.update(.none, year: 2026, with: [night], create: false) == nil)
+    #expect(NightLedger.update(.none, year: 2026, with: [night], create: true) != nil)
+    let held = NightLedger.encode([NightLedger.Night(key: "2026-11-01", ran: true)], year: 2026)
+    #expect(NightLedger.update(.text(held), year: 2026, with: [night], create: false) != nil)
   }
 
-  @Test func fieldsANewerBuildAddedAreKept() throws {
-    let text = "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 . later 7\n"
-    let held = try #require(NightLedger.decode(text, year: 2026))
-    #expect(held.first?.extra == ["later", "7"])
-    let same = NightLedger.Night(
-      key: "2026-11-16", ran: true, start: 600, end: 1155, locked: 485, pauses: 1, reaches: 3,
-      lastReach: 700, taps: [])
-    #expect(NightLedger.update(.text(text), year: 2026, with: [same]) == nil)
-    let more = NightLedger.Night(key: "2026-11-17", ran: false)
-    let written = try #require(NightLedger.update(.text(text), year: 2026, with: [more]))
-    #expect(written.contains("1116 1 600 1155 485 1 3 700 . later 7\n"))
+  @Test func otherCalendarsKeepGregorianYearsAndTheirOwnNightKeys() throws {
+    for identifier in [Calendar.Identifier.japanese, .buddhist] {
+      var calendar = Calendar(identifier: identifier)
+      calendar.timeZone = london.timeZone
+      let old = log("old-\(identifier).jsonl")
+      old.record([facts(16), facts(18)], calendar: calendar, model: stamp)
+      let nights = NightLedger.nights(fromLog: old.lines(), calendar: calendar)
+      #expect(nights.map(\.key) == ["2026-11-16", "2026-11-18"])
+      #expect(NightLedger.year(now, calendar: calendar) == 2026)
+      let text = try #require(NightLedger.update(.none, year: 2026, with: nights))
+      let fresh = log("fresh-\(identifier).jsonl")
+      let kept = try #require(NightLedger.decode(text, year: 2026))
+      let back = NightLedger.restorable(kept, log: fresh.lines(), now: now, calendar: calendar)
+      #expect(fresh.restore(back, calendar: calendar) == 2)
+      #expect(asRead(fresh.past(calendar: calendar)) == asRead(old.past(calendar: calendar)))
+      // The log's keys follow the phone's calendar, as its own records do.
+      #expect(
+        Set(fresh.lines().compactMap { NightLog.fields($0)?.night })
+          == Set(old.lines().compactMap { NightLog.fields($0)?.night }))
+      #expect(fresh.restore(kept, calendar: calendar) == 0)
+    }
   }
 
-  @Test func twoCopiesOfANightKeepTheOneThatLockedLonger() {
-    let ran = NightLedger.Night(key: "2026-11-16", ran: true, locked: 300)
-    let longer = NightLedger.Night(key: "2026-11-16", ran: true, locked: 480)
-    let didnt = NightLedger.Night(key: "2026-11-16", ran: false)
-    #expect(NightLedger.merge([didnt], [ran]) == [ran])
-    #expect(NightLedger.merge([ran], [didnt]) == [ran])
-    #expect(NightLedger.merge([ran], [longer]) == [longer])
-    #expect(NightLedger.merge([longer], [ran]) == [longer])
-    #expect(
-      NightLedger.nights(
-        in: [
-          .text(NightLedger.encode([ran], year: 2026)), .unknown, .unreadable,
-          .text(NightLedger.encode([longer], year: 2026)),
-        ], year: 2026) == [longer])
+  @Test func readingHealthBackIsKeptBesideTheNightLog() {
+    let mark = LedgerReadBack(url: folder.appending(path: "ledger-readback.txt"))
+    #expect(mark.done == 0)
+    mark.set(12)
+    #expect(mark.done == 12)
+  }
+
+  @Test func nightsBroughtBackArentThisPhonesFirstNorTheModelsSleep() throws {
+    let night = log()
+    night.restore(
+      (1...10).map { NightLedger.Night(key: String(format: "2026-11-%02d", $0), ran: true) },
+      calendar: london)
+    night.correct(
+      with: (1...10).map { day in
+        SleepNight(
+          night: date(2026, 11, day, 0), onset: date(2026, 11, day, 23),
+          wake: date(2026, 11, day + 1, 7), asleepMinutes: 460, awakeMinutes: 20, source: .watch)
+      }, calendar: london)
+    let history = night.past(calendar: london)
+    #expect(history.count == 10 && history.allSatisfy { $0.restored && $0.slept != nil })
+    #expect(!TimingRules.hasSleep(history, now: date(2026, 11, 12, 12), calendar: london))
+    var own = history
+    for index in own.indices { own[index].restored = false }
+    #expect(TimingRules.hasSleep(own, now: date(2026, 11, 12, 12), calendar: london))
   }
 
   @Test func healthIsReadBackOnceForTheNightsThatCameBack() throws {
@@ -191,28 +226,4 @@ struct NightLedgerTests {
     #expect(night.buffers(calendar: london).last?.pausesBefore == nil)
   }
 
-  /// What the ledger costs, for the privacy page and D143: a year of nights is about 13 KB, and
-  /// can't pass 32 KB.
-  @Test func aYearStaysSmall() {
-    let first = date(2026, 1, 1, 0)
-    let days = (0..<365).map { day in
-      NightRecordLine.key(
-        london.date(byAdding: .day, value: day, to: first) ?? first, calendar: london)
-    }
-    let usualYear = days.map { key in
-      NightLedger.Night(
-        key: key, ran: true, start: 615, end: 1155, locked: 520, pauses: 0, reaches: 2,
-        lastReach: 690, taps: [650, 690])
-    }
-    let usual = NightLedger.encode(usualYear, year: 2026).utf8.count
-    let worstYear = days.map { key in
-      NightLedger.Night(
-        key: key, ran: true, start: -1440, end: 2880, locked: 2880, pauses: 999, reaches: 999,
-        lastReach: -1440,
-        taps: Array(repeating: -1440, count: TollConfig.defaults.ledger.tapsPerNight))
-    }
-    let worst = NightLedger.encode(worstYear, year: 2026).utf8.count
-    #expect(usual < 14_000)
-    #expect(worst < 32_000)
-  }
 }

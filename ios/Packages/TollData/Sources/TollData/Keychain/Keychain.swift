@@ -95,8 +95,16 @@ public struct Keychain: Sendable {
       }
       return
     }
-    SecItemDelete(base(account, scope) as CFDictionary)
-    guard let value else { return }
+    guard let value else {
+      SecItemDelete(base(account, scope) as CFDictionary)
+      return
+    }
+    // An item that's there is changed in place: deleting it first would sync the deletion to every
+    // phone even when the add after it failed (D143).
+    let changed = SecItemUpdate(
+      base(account, scope) as CFDictionary,
+      [kSecValueData as String: Data(value.utf8)] as CFDictionary)
+    guard changed == errSecItemNotFound else { return }
     var query = base(account, scope)
     query[kSecValueData as String] = Data(value.utf8)
     // A synced item can't be tied to this device.

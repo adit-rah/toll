@@ -4,7 +4,8 @@ import TollCore
 /// Dusk's own record of each night (D143), kept as the free nights' start is (D78): in this phone's
 /// Keychain, which outlives deleting the app, and as an iCloud Keychain item, which follows the
 /// Apple ID to a new phone, end-to-end encrypted, never on a Dusk server. One item a year in each,
-/// account `nights.<year>`. The rules are TollCore's `NightLedger`; this only reads and writes.
+/// account `nights.<year>` (Gregorian). The rules are TollCore's `NightLedger`; this only reads and
+/// writes.
 public struct NightLedgerStore: Sendable {
   let keychain: Keychain
 
@@ -13,15 +14,14 @@ public struct NightLedgerStore: Sendable {
   }
 
   /// After the app records the nights: the ledger's nights the night log lacks from before this
-  /// phone's setup go back into it, then every night in the log goes into both copies. Returns how
-  /// many came back, or nil if one couldn't be written.
+  /// phone's own first night go back into it, then every night in the log goes into both copies.
+  /// Returns how many came back, or nil if one couldn't be written.
   @discardableResult
   public func sync(
-    log: NightLog = NightLog(), setup: Date?, now: Date, calendar: Calendar,
-    config: TollConfig = .defaults
+    log: NightLog = NightLog(), now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> Int? {
     let first = config.ledger.firstYear
-    let years = first...max(first, calendar.component(.year, from: now) + 1)
+    let years = first...max(first, NightLedger.year(now, calendar: calendar) + 1)
     let scopes: [Keychain.Scope] = [.thisPhone, .appleID]
     var readings: [Int: [Keychain.Scope: NightLedger.Reading]] = [:]
     for year in years {
@@ -31,12 +31,17 @@ public struct NightLedgerStore: Sendable {
       NightLedger.nights(in: scopes.compactMap { readings[year]?[$0] }, year: year)
     }
     let back = log.restore(
-      NightLedger.restorable(held, log: log.lines(), setup: setup, calendar: calendar),
+      NightLedger.restorable(held, log: log.lines(), now: now, calendar: calendar),
       calendar: calendar)
-    let nights = NightLedger.nights(fromLog: log.lines(), calendar: calendar, config: config)
+    let lines = log.lines()
+    let nights = NightLedger.nights(fromLog: lines, calendar: calendar, config: config)
+    let share = NightLedger.mayShare(log: lines, now: now, calendar: calendar, config: config)
     for (year, copies) in readings {
       for (scope, reading) in copies {
-        guard let text = NightLedger.update(reading, year: year, with: nights) else { continue }
+        guard
+          let text = NightLedger.update(
+            reading, year: year, with: nights, create: scope == .thisPhone || share)
+        else { continue }
         keychain.set(text, account: Self.account(year), in: scope)
       }
     }

@@ -159,8 +159,7 @@ public final class AppModel {
         state, model: ModelStore.stamp, now: Date(), calendar: .current, config: config)
       // Dusk's own record of the nights, kept through a reinstall and on a new phone, and the
       // nights it holds that this phone's log doesn't (D143).
-      NightLedgerStore().sync(
-        setup: state.setupFinishedAt, now: Date(), calendar: .current, config: config)
+      NightLedgerStore().sync(now: Date(), calendar: .current, config: config)
       let reading = ModelStore().refresh().flatMap { ModelStore.reading(of: $0) }
       let past = NightLog().past(calendar: .current)
       await self?.show(history: past, model: reading)

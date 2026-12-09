@@ -35,10 +35,9 @@ extension AppModel {
     guard state.health else { return }
     let recent = Calendar.current.date(
       byAdding: .day, value: -config.health.correctDays, to: Date())
-    let restored = await Task.detached(priority: .utility) {
-      NightLog().restored(calendar: .current)
+    let (restored, done) = await Task.detached(priority: .utility) {
+      (NightLog().restored(calendar: .current), LedgerReadBack().done)
     }.value
-    let done = UserDefaults.standard.integer(forKey: Self.readBackKey)
     guard let since = recent.map({ restored.readBack(recent: $0, done: done) }),
       !NightLog().missingSleep(since: since, calendar: .current).isEmpty
     else { return }
@@ -48,12 +47,8 @@ extension AppModel {
     guard !nights.isEmpty else { return }
     _ = await Task.detached(priority: .utility) {
       NightLog().correct(with: nights, calendar: .current)
+      LedgerReadBack().set(restored.count)
     }.value
-    UserDefaults.standard.set(restored.count, forKey: Self.readBackKey)
     history = NightLog().past(calendar: .current)
   }
-
-  /// How many nights brought back from the ledger Health's sleep was last read back for. The app's
-  /// own defaults, so deleting the app clears it, which is when nights come back again.
-  static let readBackKey = "dusk.ledger.readBack"
 }

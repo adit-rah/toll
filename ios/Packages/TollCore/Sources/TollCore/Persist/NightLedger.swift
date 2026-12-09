@@ -19,7 +19,7 @@ public enum NightLedger {
   static let minutes = -1440...2880
 
   public struct Night: Equatable, Sendable {
-    /// The night's key, `yyyy-MM-dd`, as the night log writes it.
+    /// The night's day, `yyyy-MM-dd` in the Gregorian calendar (`NightLedger.key`).
     public var key: String
     public var ran: Bool
     /// Minutes from the night's noon.
@@ -85,12 +85,15 @@ public enum NightLedger {
   }
 
   /// The item's new text, with every night it held and these: nil when nothing changes, or when
-  /// the item can't be read or the Keychain didn't answer, so no night is ever removed.
-  public static func update(_ reading: Reading, year: Int, with nights: [Night]) -> String? {
+  /// the item can't be read or the Keychain didn't answer, so no night is ever removed. A missing
+  /// item is made only when `create` says so (`mayShare`).
+  public static func update(
+    _ reading: Reading, year: Int, with nights: [Night], create: Bool = true
+  ) -> String? {
     let own = nights.filter { $0.year == year }
     switch reading {
     case .unknown, .unreadable: return nil
-    case .none: return own.isEmpty ? nil : encode(own, year: year)
+    case .none: return own.isEmpty || !create ? nil : encode(own, year: year)
     case .text(let text):
       guard let held = decode(text, year: year) else { return nil }
       let merged = merge(held, own)

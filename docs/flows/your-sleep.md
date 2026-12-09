@@ -11,8 +11,8 @@
 ```mermaid
 flowchart TD
   foreground(["Each foreground"]) --> record[("nights.jsonl: one line per ended night not yet recorded<br/>(built from transitions.jsonl)")]
-  record --> ledger[("Keychain and iCloud Keychain: the night ledger (D143)<br/>nights the log lacks from before the day of setup are appended to it (a reinstall, a new phone);<br/>then every night in the log is added to the ledger, never Health's sleep")]
-  ledger --> readBack{"Health chosen, and nights came back that Health's sleep wasn't read back for?<br/>(UserDefaults dusk.ledger.readBack)"}
+  record --> ledger[("Keychain and iCloud Keychain: the night ledger (D143)<br/>nights the log lacks from before this phone's first own night (or tonight) are appended to it (a reinstall, a new phone, a backup restore);<br/>then every night in the log is added to the ledger, never Health's sleep")]
+  ledger --> readBack{"Health chosen, and nights came back that Health's sleep wasn't read back for?<br/>(App Group: ledger-readback.txt)"}
   readBack -->|"yes"| healthBack[("Each restored night gets Health's sleep as a correction,<br/>read back to the earliest of them")]
   readBack -->|"no"| merge
   healthBack --> merge

@@ -12,18 +12,62 @@ extension NightLedger {
     }
   }
 
-  /// The nights to bring back into the night log: those it doesn't have from before the day of this
-  /// phone's setup, or all of them before setup ends. A night from that day on is this phone's own
-  /// to record from its log, so a copy from another phone on the same Apple ID never takes its
-  /// place.
+  /// The nights to bring back into the night log: those it doesn't have from before the first night
+  /// this phone recorded itself, or, with none yet, from before tonight. A night from then on is
+  /// this phone's own to record, so another phone's copy of it never takes its place. Not the day
+  /// of setup: a phone restored from a backup keeps its setup but starts the night log again
+  /// (D131), and its nights must come back too.
   public static func restorable(
-    _ nights: [Night], log lines: [Data], setup: Date?, calendar: Calendar
+    _ nights: [Night], log lines: [Data], now: Date, calendar: Calendar
   ) -> [Night] {
-    let logged = Set(lines.compactMap { NightLog.fields($0)?.night })
-    let before = setup.map { NightRecordLine.key($0, calendar: calendar) }
-    return nights.filter { night in
-      !logged.contains(night.key) && before.map { night.key < $0 } ?? true
-    }
+    let past = NightLog.current(lines).compactMap { NightRecordLine.past($0, calendar: calendar) }
+    let logged = Set(past.map { key($0.night, calendar: calendar) })
+    let own = past.filter { !$0.restored }.map { key($0.night, calendar: calendar) }.min()
+    let before = own ?? key(nightKey(now, calendar), calendar: calendar)
+    return nights.filter { !logged.contains($0.key) && $0.key < before }
+  }
+
+  /// Whether this phone may create the iCloud copy of a year's item that it found missing: only
+  /// once its own first night is `ledger.shareAfterDays` old, so a new phone gives iCloud Keychain
+  /// time to bring the old phone's item before writing one of its own, which could replace it.
+  /// The copy on this phone is made at once.
+  public static func mayShare(
+    log lines: [Data], now: Date, calendar: Calendar, config: TollConfig = .defaults
+  ) -> Bool {
+    let own = NightLog.current(lines).compactMap { NightRecordLine.past($0, calendar: calendar) }
+      .filter { !$0.restored }.map(\.night).min()
+    guard let own,
+      let ready = calendar.date(byAdding: .day, value: config.ledger.shareAfterDays, to: own)
+    else { return false }
+    return now >= ready
+  }
+
+  /// A night's key in the ledger: its day as `yyyy-MM-dd` in the Gregorian calendar, whatever the
+  /// phone's calendar, so a Japanese or Buddhist year never names an item. The night log's own key
+  /// follows the phone's calendar (`NightRecordLine.key`); the two meet through the night's date.
+  public static func key(_ night: Date, calendar: Calendar) -> String {
+    gregorian(calendar.timeZone).string(from: night)
+  }
+
+  /// The night a ledger key names, at the start of its day in the phone's time zone.
+  static func day(_ key: String, calendar: Calendar) -> Date? {
+    gregorian(calendar.timeZone).date(from: key).map { calendar.startOfDay(for: $0) }
+  }
+
+  /// The year a moment falls in, as the ledger's items are named.
+  public static func year(_ date: Date, calendar: Calendar) -> Int {
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = calendar.timeZone
+    return gregorian.component(.year, from: date)
+  }
+
+  private static func gregorian(_ zone: TimeZone) -> DateFormatter {
+    let day = DateFormatter()
+    day.calendar = Calendar(identifier: .gregorian)
+    day.timeZone = zone
+    day.locale = Locale(identifier: "en_US_POSIX")
+    day.dateFormat = "yyyy-MM-dd"
+    return day
   }
 }
 
@@ -36,7 +80,7 @@ extension NightLedger.Night {
     }
     func count(_ value: Int?) -> Int? { value.map { min(max($0, 0), 999) } }
     self.init(
-      key: NightRecordLine.key(past.night, calendar: calendar), ran: past.ran,
+      key: NightLedger.key(past.night, calendar: calendar), ran: past.ran,
       start: past.start.map(minutes), end: past.end.map(minutes),
       locked: past.locked.map { min(Int(($0 / 60).rounded()), NightLedger.minutes.upperBound) },
       pauses: count(past.pauses), reaches: count(past.reaches),
@@ -51,12 +95,7 @@ extension NightRecordLine {
   /// so neither model reader takes it (`ModelCache.current`, `latest` in Python), and Health's
   /// sleep reaches it as any night's does, by a correction.
   public static func restored(_ night: NightLedger.Night, calendar: Calendar) -> Data? {
-    let day = DateFormatter()
-    day.calendar = calendar
-    day.timeZone = calendar.timeZone
-    day.locale = Locale(identifier: "en_US_POSIX")
-    day.dateFormat = "yyyy-MM-dd"
-    guard let date = day.date(from: night.key),
+    guard let date = NightLedger.day(night.key, calendar: calendar),
       let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date)
     else { return nil }
     let iso = ISO8601DateFormatter()
@@ -75,7 +114,7 @@ extension NightRecordLine {
       dusk["taps"] = taps.map { iso.string(from: noon.addingTimeInterval(TimeInterval($0 * 60))) }
     }
     let record: [String: Any] = [
-      "record": format, "rev": 1, "night": night.key,
+      "record": format, "rev": 1, "night": key(date, calendar: calendar),
       "block_start": time(night.start), "block_end": time(night.end),
       "block_screens": number(night.reaches), "unlocks_used": number(night.pauses),
       "sleep_onset": NSNull(), "wake": NSNull(), "asleep_min": NSNull(), "awake_min": NSNull(),
@@ -96,7 +135,9 @@ extension NightLog {
   public func restore(_ nights: [NightLedger.Night], calendar: Calendar) -> Int? {
     // On a fresh install this makes the file, which Health's sleep then joins (D131).
     defer { AppGroup.keepOutOfBackup(url) }
-    let known = Set(lines().compactMap { Self.fields($0)?.night })
+    let known = Set(
+      lines().compactMap { NightRecordLine.past($0, calendar: calendar) }
+        .map { NightLedger.key($0.night, calendar: calendar) })
     var added = 0
     for night in nights.sorted(by: { $0.key < $1.key }) where !known.contains(night.key) {
       guard let line = NightRecordLine.restored(night, calendar: calendar),
