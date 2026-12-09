@@ -63,7 +63,7 @@ flowchart TD
   stDenied -->|"Try again"| fcPrompt
   stAllowed -->|"Continue"| apps
 
-  apps["6 · What keeps you up?; 'A blocked app says when it opens, and offers a pause.' under the title;<br/>under the apps: Apple's list, a whole category at once,<br/>'Leave out anything you need at night, like maps, rides or an authenticator.'<br/>render: blocklist"]
+  apps["6 · What keeps you up?; 'A locked app says when it opens, and offers a pause.' under the title;<br/>under the apps: Apple's list, a whole category at once,<br/>'Leave out anything you need at night, like maps, rides or an authenticator.'<br/>render: blocklist"]
   apps -->|"Choose apps / Choose more"| picker{{"Apple's apps picker"}}
   picker -.->|"picked"| appsCheck{"At least one app, site or category,<br/>and at most 40 apps and sites?"}
   appsCheck -->|"no"| apps

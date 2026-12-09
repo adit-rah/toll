@@ -19,10 +19,11 @@ public struct RootView: View {
       .preferredColorScheme(scheme)
       .onChange(of: scenePhase, initial: true) { _, phase in
         if phase == .active { model.foreground() }
-        // The heads-up's answer shows once (#160).
+        // Confirmations and the note after "Not now" show once (#160, D137).
         if phase == .background {
           model.headsUpTurnedOn = false
           model.dawnTurnedOn = false
+          model.notNowNote = false
         }
       }
   }
@@ -113,7 +114,7 @@ struct LiveHome: View {
             case .timingWeek: break
             // Shown once: opening it answers it.
             case .beforeBed:
-              model.dismiss(.beforeBed)
+              model.dismiss(.beforeBed, notNow: false)
               helpersInBed = false
               helpersUp = true
             case .dawn: model.turnOnDawn(fromOffer: true)
@@ -123,7 +124,7 @@ struct LiveHome: View {
           // Opening them answers their card too.
           openHelpers: {
             helpersInBed = snapshot(Date()).helpersInBed
-            if !model.state.dismissed(.beforeBed) { model.dismiss(.beforeBed) }
+            if !model.state.dismissed(.beforeBed) { model.dismiss(.beforeBed, notNow: false) }
             helpersUp = true
           },
           openDawn: { dawnSheet = snapshot(Date()).startDawn },
@@ -137,7 +138,7 @@ struct LiveHome: View {
           flowShown: { if let id = dueFlow(Date()) { model.flow(id, .shown) } },
           headsUpSeen: { model.headsUpAnswerSeen() },
           openNotificationSettings: openSystemSettings,
-          dawnSeen: { model.dawnTurnedOn = false }
+          faded: { model.faded($0) }
         )
         .sheet(isPresented: $settingHome) { SetHomeFlow(app: model) { settingHome = false } }
         .sheet(isPresented: $fitting) { FitFlowSheet(app: model) { fitting = false } }
@@ -179,7 +180,8 @@ struct LiveHome: View {
       // Not read yet: no offer, rather than one that vanishes a moment later.
       notifications: model.notifications ?? .allowed, history: model.history,
       readOnly: model.readOnly, flow: dueFlow(now), headsUpTurnedOn: model.headsUpTurnedOn,
-      model: model.sleepModel, dawn: model.dawnContext, appsLost: model.appsLost)
+      model: model.sleepModel, dawn: model.dawnContext, appsLost: model.appsLost,
+      notNowNote: model.notNowNote)
   }
 
   /// The one-time flow due now (`Flows.due`), read with the clock so the band follows the day:

@@ -40,12 +40,25 @@ public struct TonightBand: Equatable, Sendable {
     /// A one-time flow, by its id in `Flows.registry`.
     case flow(String)
     case lastNight
+    /// After "Not now" on an offer, which is final (D137): Settings keeps it. In the card's place,
+    /// once.
+    case notNowNote
+
+    /// A confirmation, or the note after "Not now": it says what just happened and goes on its own
+    /// after `band.fadeSeconds` (D137). A problem stays until it's fixed, and every other card
+    /// until it's answered.
+    public var fades: Bool {
+      switch self {
+      case .headsUpOn, .dawnOn, .notNowNote: true
+      default: false
+      }
+    }
 
     public var kind: Kind {
       switch self {
       case .screenTimeOff, .readOnly, .recovered, .missedNight, .appsLost, .location: .problem
       case .card(let card): card.kind
-      case .headsUpOn, .headsUpDenied, .dawnOn: .setup
+      case .headsUpOn, .headsUpDenied, .dawnOn, .notNowNote: .setup
       case .flow: .flow
       case .lastNight: .review
       }
@@ -87,6 +100,8 @@ public struct TonightBand: Equatable, Sendable {
     public var headsUpRefused = false
     /// Dawn's offer was just answered with "Turn on" (D123), held in memory the same way.
     public var dawnAnswer = false
+    /// "Not now" was just tapped on an offer (D137), held in memory until its note fades.
+    public var notNowNote = false
     /// The one-time flow due today, if any (`Flows.due`).
     public var flow: String?
     /// Last night can be reviewed (it ran, was away, or had Screen Time off) and the next night
@@ -122,6 +137,8 @@ public struct TonightBand: Equatable, Sendable {
     if facts.missedNight { return .missedNight }
     if facts.appsLost { return .appsLost }
     if facts.location { return .location }
+    // In the place of the card it follows, whatever the time: that card was there a moment ago.
+    if facts.notNowNote { return .notNowNote }
     guard facts.entitled else { return nil }
     if facts.nightOn, facts.beforeBed { return .card(.beforeBed) }
     if facts.gapWeek, !facts.blocking, facts.nightEnded { return .card(.gapWeek) }
@@ -154,6 +171,15 @@ public struct TonightBand: Equatable, Sendable {
 }
 
 extension TonightCard {
+  /// An offer: its "Not now" is final, and the note after it says Settings keeps it (D137). Monday's
+  /// card and the week's start only say something; theirs is "OK".
+  public var isOffer: Bool {
+    switch self {
+    case .home, .headsUp, .gapOffer, .dawn, .beforeBed: true
+    case .gapWeek, .timingWeek: false
+    }
+  }
+
   /// Before bed's card and Monday's are about the night; the rest are setup offers.
   public var kind: TonightBand.Kind {
     switch self {

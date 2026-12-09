@@ -9,9 +9,9 @@
 ```mermaid
 flowchart TD
   shieldRead{"ShieldConfig reads state.json, coordinated or as it lies (D127): readable? a block on?"}
-  shieldRead -.->|"a block on: Blocked until …, why it's blocked, N of 3 pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
-  shieldRead -.->|"read, nothing on: Blocked, This app is blocked., N of 3 pauses left"| shieldScreen
-  shieldRead -.->|"unreadable: Blocked, This app is blocked., no count, no dots"| shieldScreen
+  shieldRead -.->|"a block on: Locked until …, why it's locked, N of 3 pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
+  shieldRead -.->|"read, nothing on: Locked, This app is locked., N of 3 pauses left"| shieldScreen
+  shieldRead -.->|"unreadable: Locked, This app is locked., no count, no dots"| shieldScreen
   shieldScreen -->|"Never mind"| tap[("ShieldAction: transitions.jsonl blockScreen; the screen closes")]
   shieldScreen -->|"Use a pause (only while pauses are left, or when it couldn't tell)"| asked[("ShieldAction: state.json doorAskedAt")]
   asked -.->|"iOS opens Dusk"| recent{"In Dusk: a block on and asked under 2 min ago?"}
@@ -25,7 +25,7 @@ flowchart TD
   askedHere --> sheet
 
   sheet{"The sheet: a pause under way? pauses left?"}
-  sheet -->|"none under way, some left"| choosing["Pause blocking for 10 minutes? the dots, one dashed: This uses 1 of 2 left this week; the 60 s wait<br/>render: door-choosing"]
+  sheet -->|"none under way, some left"| choosing["Pause the lock for 10 minutes? the dots, one dashed: This uses 1 of 2 left this week; the 60 s wait<br/>render: door-choosing"]
   sheet -->|"none under way, none left"| noneLeft["No pauses left · back Monday; the week's nights as dots, those to come dashed<br/>render: door-none"]
   sheet -->|"waiting"| waiting
   sheet -->|"open"| openPause

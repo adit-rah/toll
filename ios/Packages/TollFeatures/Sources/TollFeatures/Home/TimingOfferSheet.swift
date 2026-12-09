@@ -5,8 +5,8 @@ import TollUI
 /// One-time flow #2, personal timing (#171, D65), from its card in Tonight's band: what it does,
 /// what it never does, and where it's turned off, each led by its tile, as the setup sheets draw
 /// them. "Turn on" and "Keep my own time" both answer it for good; Cancel or a swipe leaves it
-/// offered, so it comes back another day; the card's "Not now" counts toward putting it off
-/// (`Flows`).
+/// offered, so it comes back another day; the card's "Not now" puts it off for good, as on every
+/// offer (`Flows`, D137).
 struct TimingOfferSheet: View {
   let app: AppModel
   let close: () -> Void

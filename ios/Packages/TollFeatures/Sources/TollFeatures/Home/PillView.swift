@@ -3,8 +3,9 @@ import TollCore
 import TollUI
 
 /// The pill in the bar (under it at accessibility sizes). A free night is grey on `surface`, the last one amber on its tint (D33).
-/// It opens the purchase sheet (D75), so it carries a chevron, dims while pressed and says what a tap
-/// does. Away from home has no pill: the hero says it (the audit).
+/// It shows every free night (D137). While the price may show it opens the purchase sheet (D75),
+/// so it carries a chevron, dims while pressed and says what a tap does; while anything is locked
+/// it's the same shape as a plain label, with no chevron, since nothing is sold then.
 struct PillView: View {
   let pill: HomeSnapshot.Pill
   /// Off only where the bar is too narrow for both: the words still say which night.
@@ -12,36 +13,47 @@ struct PillView: View {
   let open: () -> Void
 
   var body: some View {
+    Group {
+      if pill.opens {
+        Button(action: open) { shape(chevron: true) }
+          .buttonStyle(.tollPressable)
+          .accessibilityHint(Copy.Home.pillHint)
+      } else {
+        shape(chevron: false)
+          .accessibilityElement(children: .combine)
+      }
+    }
+    .accessibilityIdentifier("tonight.pill")
+    .padding(.vertical, -7)
+  }
+
+  private func shape(chevron: Bool) -> some View {
     let last = pill.kind == .lastNight
-    Button(action: open) {
-      HStack(spacing: 6) {
-        // The free nights as segments, the ones already ended filled and tonight's ringed (#77,
-        // the audit): night 2 and night 9 look different without the words.
-        if segments {
-          FreeNights(
-            used: pill.night - 1, total: pill.nights, tonight: pill.night - 1, spoken: pill.text
-          )
-          .accessibilityHidden(true)
-        }
-        Text(pill.text)
+    return HStack(spacing: 6) {
+      // The free nights as segments, the ones already ended filled and tonight's ringed (#77,
+      // the audit): night 2 and night 9 look different without the words.
+      if segments {
+        FreeNights(
+          used: pill.night - 1, total: pill.nights, tonight: pill.night - 1, spoken: pill.text
+        )
+        .accessibilityHidden(true)
+      }
+      Text(pill.text)
+      if chevron {
         Image(symbol: .forward).unredacted().tollGlyph(10, weight: .bold)
           .accessibilityHidden(true)
       }
-      .tollType(
-        last ? .trailing : TollType(size: 13, lineHeight: 18, weight: .medium, style: .footnote),
-        last ? TollColor.accent : TollColor.label2
-      )
-      .padding(.leading, 14)
-      .padding(.trailing, 12)
-      .frame(minHeight: 30)
-      .tollSurface(Capsule(), fill: last ? TollColor.accentSoft : TollColor.surface)
-      .frame(minHeight: TollSpacing.minTapTarget)
-      .contentShape(Rectangle())
     }
-    .buttonStyle(.tollPressable)
-    .accessibilityHint(Copy.Home.pillHint)
-    .accessibilityIdentifier("tonight.pill")
-    .padding(.vertical, -7)
+    .tollType(
+      last ? .trailing : TollType(size: 13, lineHeight: 18, weight: .medium, style: .footnote),
+      last ? TollColor.accent : TollColor.label2
+    )
+    .padding(.leading, 14)
+    .padding(.trailing, chevron ? 12 : 14)
+    .frame(minHeight: 30)
+    .tollSurface(Capsule(), fill: last ? TollColor.accentSoft : TollColor.surface)
+    .frame(minHeight: TollSpacing.minTapTarget)
+    .contentShape(Rectangle())
   }
 }
 

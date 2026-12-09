@@ -96,7 +96,7 @@ struct NightMarksTests {
   /// Plain words for each, saying what happened and not whose doing (D65's banned words hold).
   @Test func theWordsBlameNoOne() {
     #expect(Copy.Home.missedSpoken == "didn't lock")
-    #expect(Copy.Home.noSleepSpoken == "blocked, no sleep in Apple Health")
+    #expect(Copy.Home.noSleepSpoken == "locked, no sleep in Apple Health")
     #expect(HomeSnapshot.Bar.Key.notLocked.text == "Apps didn't lock.")
     #expect(
       HomeSnapshot.Bar.Key.noSleep.text

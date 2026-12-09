@@ -75,7 +75,9 @@ struct BandCard: View {
   let title: String
   let detail: String?
   let action: String?
-  let dismiss: String
+  /// Nil for a confirmation, which fades on its own (D137): with no action either, it has no
+  /// buttons at all.
+  let dismiss: String?
   /// The tile in amber, and a tick before the title: what the card names is on (#160).
   var done = false
   /// The action leaves for iOS Settings, so it carries that glyph instead of the chevron.
@@ -108,15 +110,18 @@ struct BandCard: View {
             .tollType(.action, TollColor.accent)
             .frame(minHeight: TollSpacing.minTapTarget)
           }
-          Button(dismiss, action: putAway)
-            .tollType(.action, TollColor.label2)
-            .frame(minHeight: TollSpacing.minTapTarget)
+          if let dismiss {
+            Button(dismiss, action: putAway)
+              .tollType(.action, TollColor.label2)
+              .frame(minHeight: TollSpacing.minTapTarget)
+          }
         }
         .padding(.top, 2)
       }
     }
     .padding(.top, TollSpacing.noteCardVertical)
-    .padding(.bottom, 2)
+    // The buttons' own height makes the room under them; without any, the card's padding does.
+    .padding(.bottom, action == nil && dismiss == nil ? TollSpacing.noteCardVertical : 2)
     .padding(.horizontal, TollSpacing.cardPadding)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tollSurface()

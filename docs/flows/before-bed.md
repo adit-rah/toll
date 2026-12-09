@@ -15,7 +15,8 @@ flowchart TD
   existing --> offerCheck{"Tonight's band free for an offer<br/>(see tonight.md)?"}
   offerCheck -->|"yes"| offerCard["Tonight: Lock apps 30 min before sleep? with the lock and wake times<br/>render: home-gap-offer"]
   offerCard -->|"Turn on"| setGap
-  offerCard -->|"Not now"| offerGone[("state.json: offered off; the card never returns")]
+  offerCard -->|"Not now: final"| offerGone[("state.json: offered off; the card never returns")]
+  offerGone --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
 
   monday(["The first wake on or after Monday noon: the monitor's daily wake at 12:01 (#127),<br/>or before it the app, another monitor wake or the block screen"]) --> judge{"Each side: grows, and last week's tally for that side says?"}
   judge -->|"smooth week: a step of 15, up to its target, never past 60 (D135)"| changed[("state.json: gap.change or after.change for this week")]
@@ -90,7 +91,8 @@ flowchart TD
   inGap -->|"yes"| capsule["Tonight: a grey Before sleep capsule under the pauses<br/>render: home-before-bed"]
   capsule --> cardCheck{"No warning, and the card not answered before?"}
   cardCheck -->|"yes"| card["Tonight: Something for the next N minutes?<br/>render: home-before-bed-card"]
-  card -->|"Not now"| answered[("state.json: dismissedCards gets beforeBed")]
+  card -->|"Not now: final"| answered[("state.json: dismissedCards gets beforeBed")]
+  answered --> beforeBedNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137); the capsule stays<br/>render: none"]
   card -->|"Show me"| answeredOpen[("state.json: dismissedCards gets beforeBed")]
   answeredOpen --> choices
   capsule -->|"Before sleep"| choices

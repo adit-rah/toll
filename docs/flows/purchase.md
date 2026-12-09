@@ -14,9 +14,9 @@ flowchart TD
   begin --> stateStart[("state.json: trial.start")]
   launch(["Every launch and foreground"]) --> settle[("Keychain: both copies set to the earliest;<br/>state.json: trial.start the earlier of the two")]
   stateStart --> during["Tonight: Night 5 of 7 free, segments, in the bar<br/>render: home-first-week"]
-  during -->|"the pill"| sheet["The purchase sheet<br/>render: home-pill-purchase"]
+  during -->|"the pill, while nothing is locked and not in the night's hours (D137)"| sheet["The purchase sheet<br/>render: home-pill-purchase"]
   during -.->|"the 7th night is next"| lastNight["Tonight: Last free night tonight, amber<br/>render: home-last-night"]
-  lastNight -->|"the pill"| sheet
+  lastNight -->|"the pill, the same way"| sheet
   lastNight -.->|"its end: the first wake after it (monitor, app or block screen)"| notEntitled[("reconcile: entitled false; every shield off; every DeviceActivity schedule stopped<br/>and no place watched until bought (D130)")]
   notEntitled --> offState["Tonight: Dusk is off this morning; Turn Dusk back on · $9.99 once, for good<br/>(One purchase, for good until StoreKit answers); no other card, no last night's row<br/>render: home-paused"]
   offState -.->|"inside the night's lock hours"| offNight["The same card without its price<br/>render: home-paused-night"]
@@ -27,7 +27,7 @@ flowchart TD
   settingsRow -->|"$9.99 once"| sheet
 ```
 
-No pill shows while any block is on, while away, in the night's lock hours, or with no night (D33, D75, D133); Settings' price and the Off card's follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
+The pill shows every free night (D137), but opens nothing while any block is on, while away, or in the night's lock hours: there it's a plain label with no chevron (D33, D75, D133); with no night there's no pill; Settings' price and the Off card's follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
 
 **The morning the free nights end** is also the first week's: one thing at a time (`TrialEndOrderTests`).
 1. Unbought: Off and "Turn Dusk back on" only. No card, no last night's row, no one-time flow; Your sleep keeps the 7 nights' sky and dots.

@@ -91,7 +91,7 @@ extension Copy {
     public static let screenTimeLine =
       "Apple asks next. It's how \(name) keeps apps closed at night. You can change it in Settings."
     public static let screenTime = "Screen Time"
-    public static let screenTimeWhy = "To block apps at night"
+    public static let screenTimeWhy = "To lock apps at night"
     public static let locationTitle = "Allow location"
     public static let locationLine =
       "Apple asks next. With Always, your night starts when you get home."
@@ -105,7 +105,7 @@ extension Copy {
     public static let whileUsing = "While Using"
     public static let preciseLocation = "Precise Location"
     public static let screenTimeDenied =
-      "Without Screen Time, \(name) can't block anything. Tap Try again and choose Continue, or turn it on in Settings › Screen Time."
+      "Without Screen Time, \(name) can't lock anything. Tap Try again and choose Continue, or turn it on in Settings › Screen Time."
 
     public static let alwaysTitle = "Choose Always"
     public static let alwaysLine =
@@ -164,12 +164,12 @@ extension Copy {
     }
     /// What to expect (D133): on the apps step, what opening a blocked app looks like; on Ready,
     /// on a fresh start, that the first nights may be harder. Facts, no promise about later ones.
-    public static let blockedPreview = "A blocked app says when it opens, and offers a pause."
+    public static let blockedPreview = "A locked app says when it opens, and offers a pause."
     public static let blockSubtitle = "\(blockLine) \(blockedPreview)"
     public static let firstNights = "The first few nights may feel harder than later ones."
     public static func freeNightsEnded(_ day: String, price: String?) -> String {
       let purchase = price.map { "\($0) purchase" } ?? "purchase"
-      return "Your free nights ended \(day). Nothing is blocked until the \(purchase)."
+      return "Your free nights ended \(day). Nothing is locked until the \(purchase)."
     }
     /// "It" was unclear (the audit): what stops is the lock (#129).
     public static func freeUntil(_ day: String, price: String?) -> String {
