@@ -41,7 +41,9 @@ extension Copy {
     public static func pauseFor(minutes: Int) -> String { "Pause for \(minutes) min" }
     public static let notNow = "Not now"
     public static func waitFirst(seconds: Int) -> String {
-      "You wait \(Settings.duration(seconds)) first. Cancelling costs nothing."
+      // The night's stays "60 seconds", as the sheet has always said; longer waits in minutes.
+      let wait = seconds >= 120 ? Settings.duration(seconds) : "\(seconds) seconds"
+      return "You wait \(wait) first. Cancelling costs nothing."
     }
     /// Over the chips that change which block is paused, with more than one on (D136).
     public static let which = "Which block"
