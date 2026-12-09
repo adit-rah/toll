@@ -21,6 +21,16 @@ extension DuskState {
     return locking.count == 1 ? locking[0] : shownBlock(naming: ids)
   }
 
+  /// The time a reconcile now would decide by (D12, D130): while a block is on, the anchored time,
+  /// so a clock set forward past a block's end neither ends it here nor sends its pause to another
+  /// block while its shield stays. Read only; extensions compare blocks' ends against this.
+  public func lockTime(clock: any TollClock, config: TollConfig = .defaults) -> Date {
+    var copy = self
+    return Engine.trustedNow(
+      &copy, wall: clock.now, monotonic: clock.monotonic, config: config
+    ).now
+  }
+
   /// The state as a reconcile now would leave it, not saved: ShieldAction decides what to ask from
   /// this, so a block that has started but whose wake hasn't run yet is seen (D142).
   public func reconciled(clock: any TollClock, config: TollConfig = .defaults) -> DuskState {

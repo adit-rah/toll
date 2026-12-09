@@ -68,6 +68,6 @@ final class ShieldActionExtension: ShieldActionDelegate {
       } ?? []
     return PauseAsk(
       state: state, naming: naming, categoryOnly: app == nil && site == nil && category != nil,
-      now: clock.now)
+      now: state?.lockTime(clock: clock) ?? clock.now)
   }
 }

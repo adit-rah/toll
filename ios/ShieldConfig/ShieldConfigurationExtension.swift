@@ -37,7 +37,8 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
   ) -> ShieldConfiguration {
     let state = DuskStore().loadIfReadable()
     if state == nil { logger.error("state unreadable") }
-    let now = Date()
+    // The time the blocks run by: a clock set forward doesn't end one here (D12, D142).
+    let now = state?.lockTime(clock: SystemClock()) ?? Date()
     // The blocks on that name the app: the one locking it is shown, and with more than one
     // locking it the screen names them all and offers no pause (D136, D142).
     let naming =
