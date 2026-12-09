@@ -8,15 +8,21 @@ import Testing
   /// first line, and a file from a build before the mark gets it the next time Dusk opens. Darwin
   /// only: Linux has no backup mark, so CI's Mac runs these.
   extension NightKeeperTests {
+    /// Read fresh: Foundation caches resource values, which would hide what a write did.
     func inBackup(_ url: URL) throws -> Bool {
-      try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup != true
+      var fresh = url
+      fresh.removeAllCachedResourceValues()
+      return try fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        != true
     }
 
     func putBack(_ url: URL) throws {
       var values = URLResourceValues()
       values.isExcludedFromBackup = false
       var target = url
+      target.removeAllCachedResourceValues()
       try target.setResourceValues(values)
+      #expect(try inBackup(url))
     }
 
     @Test func theMonitorsFirstNightIsKeptOutOfBackups() throws {

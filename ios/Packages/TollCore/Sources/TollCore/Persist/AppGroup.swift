@@ -36,6 +36,8 @@ public enum AppGroup {
       var values = URLResourceValues()
       values.isExcludedFromBackup = true
       var marked = url
+      // A cached "already excluded" would skip the write, though the file may have lost the mark.
+      marked.removeAllCachedResourceValues()
       try? marked.setResourceValues(values)
     #endif
   }
