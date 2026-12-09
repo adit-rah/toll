@@ -21,10 +21,13 @@ flowchart TD
   card -->|"Turn on"| switchOn[("state.json: headsUp on, dismissedCards gets headsUp")]
   card -.->|"Turn on, once iOS has answered"| answer{"iOS allows it?"}
   answer -->|"yes"| answerOn["In the card's place, once: Heads-up on, the time it comes, OK<br/>render: home-heads-up-on"]
-  answer -->|"no"| answerOff["In the card's place, once: Notifications are off for Dusk, Open Settings, OK<br/>render: home-heads-up-denied"]
+  answer -->|"no"| answerOff["In the card's place: Notifications are off for Dusk, Open Settings, Turn off<br/>render: home-heads-up-denied"]
   answerOff -->|"Open Settings"| iosSettings
   answerOn -->|"OK, or the app goes to the background"| gone(["Gone for good: it's held in memory only"])
-  answerOff -->|"OK, or the app goes to the background"| gone
+  answerOff -->|"Turn off"| switchOff
+  revoked(["Later: the heads-up on, notifications turned off in iOS Settings (D133)"]) -.->|"at a calm time on Tonight"| revokedCard["The same card: Open Settings, Turn off<br/>render: home-heads-up-refused"]
+  revokedCard -->|"Open Settings"| iosSettings
+  revokedCard -->|"Turn off"| switchOff
 
   settingsRow["Settings: Heads-up switch<br/>render: settings"]
   settingsRow -->|"switch on"| switchOn

@@ -10,6 +10,7 @@
     init(app: AppModel, path: [SetupModel.Step]) {
       let model = SetupModel(app: app, path: path)
       DemoScenario.current?.prepare(model.draft)
+      model.buyPage = DemoScenario.current?.welcomeBuyPage
       if let days = DemoScenario.current?.trialStartedDaysAgo {
         model.trialStart = Calendar.current.date(byAdding: .day, value: -days, to: Date())
       }
@@ -34,7 +35,7 @@
     init(app: AppModel, path: [SetHomeModel.Step]) {
       let model = SetHomeModel(app: app, path: path)
       model.placesHome = false
-      if !model.mapBlocked {
+      if !model.mapBlocked, !model.asksFirst {
         model.home = Place(
           name: Copy.Setup.homeName, latitude: 51.5246, longitude: -0.0786, radiusMeters: 150)
       }

@@ -75,6 +75,54 @@ public enum RestoreOutcome: Sendable, Equatable {
   }
 }
 
+/// The page a purchase or a restore lands on (D122). The purchase sheet shows each over its offer;
+/// Welcome's "Buy it now" shows the same pages, smaller, before setup goes on (D133).
+public enum PurchasePage: Sendable, Equatable, Hashable {
+  /// Bought or restored: something appears, instead of the sheet just closing (#77).
+  case purchased
+  /// Ask to Buy: waiting for someone in the family group.
+  case pending
+  /// The App Store refused the purchase.
+  case failed
+  /// The App Store gave no purchase to buy (`StoreProblem.unanswered`).
+  case unanswered
+  /// A transaction that couldn't be verified (`StoreProblem.unconfirmed`, #202).
+  case unconfirmed
+  /// The App Store answered a restore: none.
+  case nothingToRestore
+  /// A restore the App Store didn't answer (#201).
+  case restoreUnanswered
+
+  /// Nil when the person closed Apple's sheet: nothing changes.
+  public init?(_ outcome: PurchaseOutcome) {
+    switch outcome {
+    case .purchased: self = .purchased
+    case .cancelled: return nil
+    case .pending: self = .pending
+    case .problem(let problem):
+      self = problem.unanswered ? .unanswered : problem.unconfirmed ? .unconfirmed : .failed
+    }
+  }
+
+  /// Nil when the person closed the App Store's sign-in: nothing changes.
+  public init?(_ outcome: RestoreOutcome) {
+    switch outcome {
+    case .restored: self = .purchased
+    case .nothingFound: self = .nothingToRestore
+    case .unanswered: self = .restoreUnanswered
+    case .cancelled: return nil
+    }
+  }
+
+  /// Welcome's "Buy it now" (D133): bought or closed, setup goes on as before (#144); anything
+  /// else is said first, over Welcome, so a purchase that didn't go through isn't taken for one
+  /// that did.
+  public static func welcome(_ outcome: PurchaseOutcome) -> PurchasePage? {
+    guard let page = PurchasePage(outcome), page != .purchased else { return nil }
+    return page
+  }
+}
+
 /// One line of the testing log about the App Store (removed before launch with the activity log).
 public struct StoreNote: Sendable, Equatable {
   public var at: Date

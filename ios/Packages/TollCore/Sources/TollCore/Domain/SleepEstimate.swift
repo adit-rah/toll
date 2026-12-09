@@ -24,6 +24,13 @@ public struct SleepEstimate: Equatable, Sendable {
   /// Fri and Sat nights, only when they differ from the rest by `health.weekendSplitMinutes`.
   public var weekends: Usual?
 
+  /// An estimate as it was found, read back from setup's saved progress (D133).
+  public init(nights: Int, usual: Usual, weekends: Usual?) {
+    self.nights = nights
+    self.usual = usual
+    self.weekends = weekends
+  }
+
   /// Nil with fewer than `health.minNights` recent nights: Dusk asks instead.
   public init?(
     _ all: [SleepNight], now: Date, calendar: Calendar, config: TollConfig = .defaults

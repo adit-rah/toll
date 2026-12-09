@@ -167,9 +167,12 @@ struct SettingsView: View {
         used: night.map { $0 - 1 } ?? (model.state.trial.entitled ? 0 : nights), total: nights,
         tonight: night.map { $0 - 1 }
       ) {
-        Button(Copy.Settings.once(model.price), action: openPurchase)
-          .tollType(.link, TollColor.accent)
-          .frame(minHeight: TollSpacing.minTapTarget)
+        // The price waits out the night and anything blocked; the count stays (D133).
+        if Selling.allowed(model.state, now: Date(), calendar: .current) {
+          Button(Copy.Settings.once(model.price), action: openPurchase)
+            .tollType(.link, TollColor.accent)
+            .frame(minHeight: TollSpacing.minTapTarget)
+        }
       }
     }
   }

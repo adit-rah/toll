@@ -12,7 +12,7 @@ struct BlocksView: View {
   var body: some View {
     let snapshot = BlocksSnapshot(
       state: model.state, now: model.now, calendar: .current, config: model.config,
-      screenTime: model.screenTime == .approved)
+      screenTime: model.screenTime == .approved, appsLost: model.appsLost)
     GeometryReader { proxy in
       ScrollView {
         page(snapshot)

@@ -99,6 +99,9 @@ extension Copy {
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
       "Dusk couldn't read its settings and kept your night. Choose your apps again."
+    /// The night's apps can't be read back on this phone, as after a restore to a new one (D133).
+    public static let appsLostCard =
+      "\(name) can't read your night's apps on this phone. Choose them again."
     public static let chooseApps = Setup.chooseApps
     /// A TestFlight build older than the one that last wrote the state file (#140).
     public static let readOnlyCard =

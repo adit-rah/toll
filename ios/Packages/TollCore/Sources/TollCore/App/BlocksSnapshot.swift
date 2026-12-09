@@ -47,7 +47,7 @@ public struct BlocksSnapshot: Equatable, Sendable {
   /// schedule says (#45).
   public init(
     state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults,
-    screenTime: Bool = true
+    screenTime: Bool = true, appsLost: Set<BlockID> = []
   ) {
     let blocking = screenTime || state.setupFinishedAt == nil
     night = state.sleepBlock.map {
@@ -55,6 +55,21 @@ public struct BlocksSnapshot: Equatable, Sendable {
     }
     others = state.blocks.filter { !$0.isSleep }.map {
       Self.row($0, state: state, now: now, calendar: calendar, blocking: blocking)
+    }
+    // Apps that can't be read back on this phone lead the row, so the block isn't taken as
+    // shielding something (D133).
+    let lost = Fact(.apps, Copy.Blocks.appsLost)
+    if var shown = night, appsLost.contains(shown.id) {
+      shown.facts = [lost] + shown.facts.filter { $0.kind != .apps }
+      shown.detail = Self.line(shown.facts)
+      night = shown
+    }
+    others = others.map { row in
+      guard appsLost.contains(row.id) else { return row }
+      var row = row
+      row.facts.insert(lost, at: 0)
+      row.detail = Self.line(row.facts)
+      return row
     }
     limits = BlockLimits(state: state, config: config)
     group = Self.group(others, state: state, calendar: calendar, config: config)

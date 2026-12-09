@@ -61,6 +61,10 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var screenTimeOff: Bool
   /// The night came back without its apps (#140): after Screen Time off, before location.
   public var recovered: Bool
+  /// The night's apps can't be read back on this phone (D133), as after a restore to a new one.
+  public var appsLost = false
+  /// The price may show (`Selling`, D133): not while anything blocks, nor in the night's hours.
+  public var sells = true
   /// A build older than the state file's `minReader` (#140): it can't save changes.
   public var readOnly: Bool
   /// What floats between the state and the strip, top to bottom: at most one card, then last
@@ -107,11 +111,13 @@ public struct HomeSnapshot: Equatable, Sendable {
     config: TollConfig = .defaults, screenTime: Bool = true,
     notifications: NotificationPermission = .allowed, history: [PastNight] = [],
     readOnly: Bool = false, flow: String? = nil, headsUpTurnedOn: Bool = false,
-    model: ModelReading? = nil, dawn: DawnContext? = nil
+    model: ModelReading? = nil, dawn: DawnContext? = nil, appsLost: Set<BlockID> = []
   ) {
     let sleep = state.sleepBlock
     screenTimeOff = state.setupFinishedAt != nil && !screenTime
     recovered = state.nightNeedsApps
+    self.appsLost = !recovered && sleep.map { appsLost.contains($0.id) } == true
+    sells = Selling.allowed(state, now: now, calendar: calendar)
     self.readOnly = readOnly
     // The hero's times are the lock's, which starts the gap before bed (D76).
     hero = Self.hero(state, sleep: state.lockSleep, now: now, calendar: calendar, config: config)
@@ -122,7 +128,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     // No selling at night (D33), away included; with no night there's nothing to sell yet.
     switch hero {
     case .away, .noBlocks: pill = nil
-    default: break
+    default: if !sells { pill = nil }
     }
     if hero == .noBlocks { setNight = sleep?.id }
     // Only a night at home loses anything without Always; with home not set, nothing does (D68).
@@ -136,6 +142,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     facts.screenTimeOff = screenTimeOff
     facts.readOnly = readOnly
     facts.recovered = recovered
+    facts.appsLost = self.appsLost
     facts.location = locationBanner
     facts.missedNight = MissedNight.check(
       state, log: log, now: now, calendar: calendar, config: config)

@@ -9,7 +9,7 @@ struct SetupFlow: View {
   @State private var model: SetupModel
 
   init(app: AppModel) {
-    _model = State(initialValue: SetupModel(app: app))
+    _model = State(initialValue: SetupModel(app: app, file: .app))
   }
 
   var body: some View {
@@ -38,6 +38,8 @@ struct SetupFlowContent: View {
     }
     .setupProgress(step: model.path.last?.number, of: SetupModel.Step.questions)
     .tint(TollColor.accent)
+    // Each step is kept as it's reached, so a closed app opens where it was (D133).
+    .onChange(of: model.path) { model.keep() }
   }
 }
 
@@ -94,6 +96,13 @@ struct WelcomeView: View {
     }
     .toolbar(.hidden, for: .navigationBar)
     .sheet(
+      isPresented: Binding(
+        get: { model.buyPage != nil }, set: { if !$0 { model.buyPage = nil } }),
+      onDismiss: { model.boughtOrNot() }
+    ) {
+      if let page = model.buyPage { WelcomeBuySheet(model: model, page: page) }
+    }
+    .sheet(
       isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })
     ) {
       if let restoreAnswer {
@@ -121,8 +130,9 @@ struct WelcomeView: View {
       PrimaryButton(
         offer.isFree ? Copy.Fit.start(nights: model.app.config.trial.nights) : Copy.Setup.setUp
       ) { model.go(.fit) }
-      // The whole purchase, quieter, under the free nights (#144): bought or not, setup goes on.
-      // Once bought, its room stays, so a restore found here moves nothing (#135).
+      // The whole purchase, quieter, under the free nights (#144): bought or not, setup goes on,
+      // after saying any answer but bought (D133). Once bought, its room stays, so a restore found
+      // here moves nothing (#135).
       if offer != .purchased {
         QuietButton(Copy.Fit.buyNow(model.app.price)) {
           Task { await model.buyNow() }
