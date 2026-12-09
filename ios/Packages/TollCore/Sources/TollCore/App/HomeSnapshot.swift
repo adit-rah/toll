@@ -18,20 +18,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     case noBlocks
   }
 
-  /// The quiet pill under the bar (the canvas): the free night, or the last one in amber (D33). It
-  /// opens the purchase sheet (D75). Away from home is the hero's to say, so there's no label for it.
-  public struct Pill: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable {
-      case trial, lastNight
-    }
-
-    public var text: String
-    public var kind: Kind
-    /// The free night it is (from 1), drawn as segments beside the words (#77).
-    public var night: Int
-    public var nights = 7
-  }
-
   /// Where tonight's block runs, for the glyph before the hero's line: at Home, or anywhere on its
   /// hours (D37). Nil when neither applies.
   public enum HeroPlace: Equatable, Sendable {
@@ -106,7 +92,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     config: TollConfig = .defaults, screenTime: Bool = true,
     notifications: NotificationPermission = .allowed, history: [PastNight] = [],
     readOnly: Bool = false, flow: String? = nil, headsUpTurnedOn: Bool = false,
-    model: ModelReading? = nil, dawn: DawnContext? = nil, appsLost: Set<BlockID> = []
+    model: ModelReading? = nil, dawn: DawnContext? = nil, appsLost: Set<BlockID> = [],
+    notNowNote: Bool = false
   ) {
     let sleep = state.sleepBlock
     screenTimeOff = state.setupFinishedAt != nil && !screenTime
@@ -124,11 +111,10 @@ public struct HomeSnapshot: Equatable, Sendable {
     night = sleep?.id
     nightOffersPause =
       (unlocksLeft ?? 0) > 0 && (state.door.map { state.charged($0) == sleep?.id } ?? true)
-    // No selling at night (D33), away included; with no night there's nothing to sell yet.
-    switch hero {
-    case .away, .noBlocks: pill = nil
-    default: if !sells { pill = nil }
-    }
+    // Every free night says which it is (D137); with no night there's none to name. Nothing is sold
+    // while anything is locked or in the night's hours, away included (D33), so it's a label then.
+    if hero == .noBlocks { pill = nil }
+    pill?.opens = sells
     if hero == .noBlocks { setNight = sleep?.id }
     // Only a night at home loses anything without Always; with home not set, nothing does (D68).
     // Another block at a place says so on Blocks, since Tonight doesn't mention other blocks.
@@ -147,6 +133,7 @@ public struct HomeSnapshot: Equatable, Sendable {
       state, log: log, now: now, calendar: calendar, config: config)
     facts.nightOn = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil
     facts.flow = flow
+    facts.notNowNote = notNowNote
     heroPlace =
       sleep == nil
       ? nil : state.location == .scheduleOnly ? .anywhere : sleep?.place != nil ? .home : .anywhere
@@ -272,22 +259,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     let ends = schedule.ends(after: start, through: now, calendar: calendar)
     guard ends.count >= nights else { return false }
     return calendar.isDate(ends[nights - 1], inSameDayAs: now)
-  }
-
-  /// No selling at night: hidden while anything is blocked (D33).
-  static func pill(_ state: DuskState, now: Date, calendar: Calendar, config: TollConfig) -> Pill? {
-    guard !state.trial.purchased, !state.isBlocking, let start = state.trial.start,
-      let night = Trial.night(
-        since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: calendar,
-        config: config)
-    else { return nil }
-    if night == config.trial.nights {
-      return Pill(
-        text: Copy.Home.lastNightPill, kind: .lastNight, night: night, nights: config.trial.nights)
-    }
-    return Pill(
-      text: Copy.Home.nightPill(night, of: config.trial.nights), kind: .trial, night: night,
-      nights: config.trial.nights)
   }
 
   /// Over the big time (D75). Tonight's start is "Apps lock at"; a start that isn't tonight names its

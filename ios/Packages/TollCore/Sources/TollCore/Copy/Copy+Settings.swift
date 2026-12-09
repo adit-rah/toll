@@ -59,7 +59,7 @@ extension Copy {
         "During your night, the apps you chose don't open. Everything else works.",
         "With home set and location on Always, your night starts once you're home. Otherwise it starts and ends at its set times, wherever you are.",
         aroundSleep(config, day: day),
-        "A pause opens the night's apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(config.unlocks.max) a week, back every \(day) at noon. You can choose how many, or none, on Blocks.",
+        "A pause opens the night's locked apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(config.unlocks.max) a week, back every \(day) at noon. You can choose how many, or none, on Blocks.",
         "Other blocks work the same way, on their own hours, with their own pauses. A pause opens only its block's apps.",
       ]
     }

@@ -26,7 +26,8 @@
         readOnly: scenario == .homeReadOnly, flow: scenario.flow,
         headsUpTurnedOn: scenario.headsUpAnswered, model: scenario.sleepModel,
         dawn: DawnContext(oled: app.oled, turnedOn: scenario == .homeDawnOn),
-        appsLost: scenario == .homeAppsLost ? [BlockID("sleep")] : [])
+        appsLost: scenario == .homeAppsLost ? [BlockID("sleep")] : [],
+        notNowNote: scenario == .homeNotNow)
       DuskTabs(
         tab: .constant(scenario.tab),
         tonightPath: .constant(scenario.tab == .tonight ? scenario.routes : []),

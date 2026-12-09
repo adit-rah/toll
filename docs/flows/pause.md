@@ -9,10 +9,10 @@
 ```mermaid
 flowchart TD
   shieldRead{"ShieldConfig reads state.json, coordinated or as it lies (D127): readable? which block's shield is up?"}
-  shieldRead -.->|"a block on: Blocked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
+  shieldRead -.->|"a block on: Locked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
   shieldRead -.->|"that block allows none: … No pauses for this block., no second button"| shieldScreen
-  shieldRead -.->|"read, nothing on: Blocked, This app is blocked., the night's count"| shieldScreen
-  shieldRead -.->|"unreadable: Blocked, This app is blocked., no count, no dots"| shieldScreen
+  shieldRead -.->|"read, nothing on: Locked, This app is locked., the night's count"| shieldScreen
+  shieldRead -.->|"unreadable: Locked, This app is locked., no count, no dots"| shieldScreen
   shieldScreen -->|"Never mind"| tap[("ShieldAction: transitions.jsonl blockScreen; the screen closes")]
   shieldScreen -->|"Use a pause (only while that block has some left, or when it couldn't tell)"| asked[("ShieldAction: state.json doorAskedAt, and doorAskedFor: the block the screen showed")]
   asked -.->|"iOS opens Dusk"| recent{"In Dusk: a block on and asked under 2 min ago?"}
@@ -27,7 +27,7 @@ flowchart TD
   askedDay --> sheet
 
   sheet{"The sheet (PauseChoice): a pause under way? which block? some left?"}
-  sheet -->|"none under way, the block has some left"| choosing["Pause Study for 10 minutes? (the night: Pause the night …); chips with more than one block on; its dots, one dashed; its wait<br/>render: door-choosing, door-study, door-choose"]
+  sheet -->|"none under way, the block has some left"| choosing["Pause Study for 10 minutes? (the night: Pause the lock …); chips with more than one block on; its dots, one dashed; its wait<br/>render: door-choosing, door-study, door-choose"]
   sheet -->|"none under way, the block has none left"| noneLeft["No pauses left · back Monday; the week's nights as dots; Study has 3 a week …<br/>render: door-none"]
   sheet -->|"no block on allows pauses"| noPauses["No pauses: The block that's on allows none.<br/>render: door-no-pauses"]
   sheet -->|"waiting"| waiting
@@ -44,7 +44,7 @@ flowchart TD
   waiting -->|"Cancel"| cancelled[("state.json: the pause removed; nothing spent")]
   cancelled --> tonightLocked
   waiting -.->|"the wait ends: the monitor's 'door' start, or the sheet's own timer"| opens[("reconcile: one of that block's pauses spent; its store cleared, the others kept;<br/>the night's counted in the gap's week if asked before bed")]
-  opens --> openPause["10:00 left: Apps blocked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm and you keep the pause<br/>render: door-open"]
+  opens --> openPause["10:00 left: Apps locked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm and you keep the pause<br/>render: door-open"]
   openPause -->|"Lock again, within 2 min"| returned[("state.json: the pause ends and goes back to its block")]
   openPause -.->|"2 minutes pass"| usedPause["This pause is used. Locking ends it early. Lock again<br/>render: door-open-used"]
   usedPause -->|"Lock again"| ended[("state.json: the pause ends")]

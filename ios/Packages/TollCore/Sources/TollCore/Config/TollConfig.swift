@@ -310,8 +310,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
   /// show it.
   public struct OneTimeFlows: Codable, Sendable, Equatable {
     public init() {}
-    /// Offered at most this many times; "Not now" on the last applies its defaults.
-    public var offers = 3
+    /// Offered at most this many times; "Not now" on the last applies its defaults. One: "Not now"
+    /// on any offer is final, and Settings keeps the choice (D137).
+    public var offers = 1
   }
 
   /// The sweep after each window (D14, D130): one DeviceActivity interval that wakes the monitor at
@@ -341,6 +342,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public struct Band: Codable, Sendable, Equatable {
     public init() {}
     public var nightMinutes = 60
+    /// A confirmation ("Heads-up on", "Dawn is on") or the note after "Not now" stays this long,
+    /// then fades on its own (D137). Problems stay until fixed.
+    public var fadeSeconds = 6
   }
 
   /// Dawn (D123): the screen dark until the rise, then full light past the night's end.

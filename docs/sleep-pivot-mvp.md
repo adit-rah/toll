@@ -91,16 +91,16 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 6. **Ready.** "Tonight at 10:30 pm, if you're home." Button: "OK".
 
 **Status (the only main screen)**
-- Top: state in one line. "Blocked until 7:00 am" / "Starts at 10:30 pm, if you're home" / "You're away. Nothing is blocked."
+- Top: state in one line. "Locked until 7:00 am" / "Starts at 10:30 pm, if you're home" / "You're away. Nothing is locked." ("locked" is the state's one word, D137.)
 - Beneath: "Unlocks left: 2 of 3". If below the maximum: "One returns after 4 more nights without using any."
-- During the trial: "Night 5 of 7 free."
+- During the trial: "Night 5 of 7 free.", every free night; while anything is locked it's a label, not a way to buy (D137).
 - A gear for Settings. Nothing else.
 
 **Block screen (system-rendered)**
-- Title: "Blocked until 7:00 am". Subtitle: why, then the pauses: "This app is blocked for the night. 3 of 3 pauses left this week." Another block: "This app is blocked during Study." A website: "This site is blocked …". None left: "No pauses left. They come back Monday."
-- When it can't tell which block is on: "Blocked" and "This app is blocked." When it can't read the state at all, the pauses are left out too.
+- Title: "Locked until 7:00 am". Subtitle: why, then the pauses: "This app is locked for the night. 3 of 3 pauses left this week." Another block: "This app is locked during Study." A website: "This site is locked …". None left: "No pauses left. They come back Monday."
+- When it can't tell which block is on: "Locked" and "This app is locked." When it can't read the state at all, the pauses are left out too.
 - Buttons: "Never mind" · "Use a pause", which opens `[Name]` at the pause; none left, no second button.
-- (Amended by D32, D67, D84 and D127.)
+- (Amended by D32, D67, D84, D127 and D137.)
 
 **Door (sheet over Status, opened from the block screen)**
 - Choosing: "Open one app for 5 minutes?" "Unlocks left: 2 of 3." Button: "Choose app" → system picker limited to one. Quiet: "Not now".
@@ -110,7 +110,7 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 
 **Trial ended (replaces Status until purchase)**
 - "Seven nights." Then facts from the log: nights blocked at home, times the block screen came up, unlocks used.
-- Button: "Keep it — $24.99 once". Quiet: "Restore purchase". One line: "Without it, nothing is blocked."
+- Button: "Keep it — $24.99 once". Quiet: "Restore purchase". One line: "Without it, nothing is locked." (D137)
 
 **Settings**
 - Sleep window · Home · Keep open · Restore purchase · Privacy policy · Support address · Transition log (until removed) · Version.
@@ -143,6 +143,8 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |
 | `dawn.leaveBrightness` | 10%: the most Dawn hands back in the dark part (D134) |
+| `band.fadeSeconds` | 6: a confirmation, or the note after "Not now", stays this long on Tonight, then fades (D137) |
+| `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
 ## 11. Tests

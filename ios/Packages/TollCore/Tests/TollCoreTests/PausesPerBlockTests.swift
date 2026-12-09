@@ -127,7 +127,7 @@ struct PausesPerBlockTests {
       state: s, block: s.sleepBlock, now: date(2026, 11, 17, 23), calendar: london)
     #expect(!text.offersDoor)
     #expect(text.unlocksMax == 0)
-    #expect(text.subtitle == "This app is blocked for the night. No pauses for this block.")
+    #expect(text.subtitle == "This app is locked for the night. No pauses for this block.")
     let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23), calendar: london)
     #expect(home.supply.max == 0)
     #expect(home.unlocksLeft == 0)
@@ -271,7 +271,7 @@ struct PausesPerBlockTests {
 
   /// The sheet and the editor say the block's own numbers; the night's wait stays in seconds.
   @Test func theWordsFollowTheBlock() {
-    #expect(Copy.Door.question(minutes: 10) == "Pause the night for 10 minutes?")
+    #expect(Copy.Door.question(minutes: 10) == "Pause the lock for 10 minutes?")
     #expect(Copy.Door.question(minutes: 15, block: "Study") == "Pause Study for 15 minutes?")
     #expect(
       Copy.Door.waitFirst(seconds: 60) == "You wait 60 seconds first. Cancelling costs nothing.")
@@ -279,6 +279,6 @@ struct PausesPerBlockTests {
     #expect(Copy.Blocks.pausesCount(0) == "None")
     #expect(
       Copy.Door.opensUntilThen("Study", othersOn: true)
-        == "Apps blocked during Study are open until then. Other blocks stay on.")
+        == "Apps locked during Study are open until then. Other blocks stay on.")
   }
 }

@@ -127,8 +127,11 @@
         scenario == .homeAnywhere || scenario.setHomePath != nil
         ? 0
         : firstWeek
-          || [.homeCard, .homeMorningCard, .homeMorningCardOpen, .homeHeadsUp, .homeMorningAskOpen]
-            .contains(scenario)
+          || [
+            .homeCard, .homeMorningCard, .homeMorningCardOpen, .homeHeadsUp, .homeMorningAskOpen,
+            .homeNotNow,
+          ]
+          .contains(scenario)
           || scenario.headsUpAnswered
           ? 1
           : scenario == .homeLastNight

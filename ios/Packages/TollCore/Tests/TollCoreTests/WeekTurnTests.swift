@@ -138,7 +138,7 @@ struct WeekTurnTests {
     )
     #expect(
       lines[3]
-        == "A pause opens the night's apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon. You can choose how many, or none, on Blocks."
+        == "A pause opens the night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon. You can choose how many, or none, on Blocks."
     )
   }
 
@@ -153,7 +153,7 @@ struct WeekTurnTests {
     #expect(lines[2].contains("every Sunday at noon: a step longer"))
     #expect(
       lines[3]
-        == "A pause opens the night's apps for 5 minutes, after a 30-second wait. You get 2 a week, back every Sunday at noon. You can choose how many, or none, on Blocks."
+        == "A pause opens the night's locked apps for 5 minutes, after a 30-second wait. You get 2 a week, back every Sunday at noon. You can choose how many, or none, on Blocks."
     )
   }
 }

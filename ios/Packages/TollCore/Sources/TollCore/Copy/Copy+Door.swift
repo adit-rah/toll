@@ -34,9 +34,9 @@ extension Copy {
     public static func comeBack(_ day: String) -> String { "Pauses come back \(day)." }
 
     // Choosing
-    /// Names what's paused (D136): the night, or the block by its name. Nil is the night.
+    /// Names what's paused (D136): the night as "the lock" (D137), a block by its name.
     public static func question(minutes: Int, block: String? = nil) -> String {
-      "Pause \(block ?? "the night") for \(minutes) minutes?"
+      "Pause \(block ?? "the lock") for \(minutes) minutes?"
     }
     public static func pauseFor(minutes: Int) -> String { "Pause for \(minutes) min" }
     public static let notNow = "Not now"
@@ -52,14 +52,14 @@ extension Copy {
     public static func chipSpoken(_ block: String) -> String { "Pause \(block)" }
 
     // Waiting
-    /// Blocked apps, not "every app": nothing else was closed (the audit). Only the block's
+    /// Locked apps, not "every app": nothing else was closed (the audit). Only the block's
     /// (D136); nil is the night.
     public static func onceWaitEnds(minutes: Int, block: String? = nil) -> String {
-      "\(blocked(block)) open for \(minutes) minutes when the wait ends."
+      "\(locked(block)) open for \(minutes) minutes when the wait ends."
     }
-    /// "Apps blocked for the night", "Apps blocked during Study": the block screen's own words.
-    static func blocked(_ block: String?) -> String {
-      block.map { "Apps blocked during \($0)" } ?? "Apps blocked for the night"
+    /// "Locked apps", "Apps locked during Study": the block screen's own words (D137).
+    static func locked(_ block: String?) -> String {
+      block.map { "Apps locked during \($0)" } ?? "Locked apps"
     }
     public static let leaveFreely = "You can leave this screen. The wait keeps going."
     public static func opensInSpoken(minutes: Int, seconds: Int) -> String {
@@ -73,10 +73,12 @@ extension Copy {
 
     // Open
     public static let isOpen = "Paused"
-    public static func locksAt(_ time: String) -> String { "Blocking again at \(time)" }
+    public static func locksAt(_ time: String) -> String { "Locks again at \(time)" }
     /// With another block on, a pause lifts only its own (D136), and says so.
     public static func opensUntilThen(_ block: String? = nil, othersOn: Bool = false) -> String {
-      let open = "\(blocked(block)) are open until then."
+      let open =
+        block.map { "Apps locked during \($0) are open until then." }
+        ?? "The locked apps are open until then."
       return othersOn ? "\(open) Other blocks stay on." : open
     }
     public static let leftWord = "left"
@@ -109,7 +111,7 @@ extension Copy {
     public static let noPausesTitle = "No pauses"
     public static let noPausesBody =
       "The block that's on allows none. You can change that on Blocks."
-    public static let othersWork = "Everything you didn't block still works."
+    public static let othersWork = "Everything you didn't lock still works."
     public static let ok = "OK"
   }
 

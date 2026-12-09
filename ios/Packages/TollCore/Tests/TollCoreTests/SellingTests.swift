@@ -37,7 +37,8 @@ struct SellingTests {
     away.trial.start = date(2026, 11, 13, 15)
     let night = snapshot(away, date(2026, 11, 17, 23))
     #expect(!night.sells)
-    #expect(night.pill == nil)
+    // Still the free night it is, as a label (D137).
+    #expect(night.pill?.opens == false)
   }
 
   @Test func onlyAStoredCountWithNothingReadIsLost() {

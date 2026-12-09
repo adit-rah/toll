@@ -13,10 +13,11 @@ flowchart TD
   offerCheck{"Tonight's band, Setup kind: a calm time, a night has ended since setup,<br/>Home, heads-up and gap offers done or put away, an OLED iPhone,<br/>Dawn off and its offer not put away?"}
   offerCheck -->|"yes"| offer["Tonight: Wake to light? Leave Dusk open on the charger. The screen stays dark,<br/>then brightens over the 30 minutes before 7:00 am. It makes no sound, so keep your alarm set.<br/>Turn on · Not now<br/>render: home-dawn-offer"]
   offerCheck -->|"no"| noOffer(["No card; Settings › Dawn still has it"])
-  offer -->|"Not now"| putAway[("state.json: dismissedCards gets dawn")]
+  offer -->|"Not now: final"| putAway[("state.json: dismissedCards gets dawn")]
+  putAway --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   offer -->|"Turn on"| dawnOn[("state.json: dawn.on")]
-  dawnOn --> answer["In the card's place, once, the sunrise tile amber with a tick: Dawn is on. Tap Start dawn at night. OK<br/>render: home-dawn-on"]
-  answer -->|"OK, or the app goes to the background"| gone(["Gone: held in memory only"])
+  dawnOn --> answer["In the card's place, once, the sunrise tile amber with a tick: Dawn is on. Tap Start dawn at night.; no button<br/>render: home-dawn-on"]
+  answer -->|"after band.fadeSeconds (6 s) it fades; with VoiceOver, once Tonight is left; or the app goes to the background (D137)"| gone(["Gone: held in memory only"])
 
   settingsRow["Settings: Dawn · On, Off, or Not on this iPhone<br/>render: settings"]
   settingsRow -->|"tap"| lcd{"An LCD iPhone?"}
