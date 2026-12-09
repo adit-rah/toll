@@ -64,8 +64,12 @@ struct SettingsView: View {
             // Only reported: iOS never says whether reading was allowed (D133), and Health's own
             // app is where it's changed.
             SettingsRow(Copy.Settings.health, detail: Copy.Settings.healthFor, symbol: .health) {
-              PermissionState(
-                text: model.state.health ? Copy.Settings.on : Copy.Settings.off, tone: .neutral)
+              // Off is a choice, not something working with less: plain words, no warning glyph.
+              if model.state.health {
+                PermissionState(text: Copy.Settings.on, tone: .good)
+              } else {
+                Text(Copy.Settings.off).tollType(.action, TollColor.label2)
+              }
             }
             Button {
               settingHome = true
