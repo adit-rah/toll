@@ -18,6 +18,7 @@ extension Engine {
     }
     return nil
   }
+
   static func upsert(_ block: Block, in blocks: inout [Block]) {
     if let index = blocks.firstIndex(where: { $0.id == block.id }) {
       blocks[index] = block
@@ -43,11 +44,11 @@ extension Engine {
   }
 
   static func remove(_ id: BlockID, from state: inout DuskState) {
-    let places = places(of: id, in: state)
+    let held = places(of: id, in: state)
     state.blocks.removeAll { $0.id == id }
     state.runtime.lastEnd[id] = nil
     state.pending[id] = nil
-    forget(places, in: &state)
+    forget(held, in: &state)
   }
 
   /// The places a block holds, stored and held, that a change to it may let go of. Never the Sleep
