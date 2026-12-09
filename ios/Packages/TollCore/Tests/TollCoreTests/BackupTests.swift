@@ -16,13 +16,16 @@ import Testing
         != true
     }
 
-    func putBack(_ url: URL) throws {
-      var values = URLResourceValues()
-      values.isExcludedFromBackup = false
-      var target = url
-      target.removeAllCachedResourceValues()
-      try target.setResourceValues(values)
-      #expect(try inBackup(url))
+    /// The log as a build before D131 left it: the same night, in a file that was never marked.
+    func unmarkedLog() throws -> Files {
+      let made = Files()
+      made.log(monday)
+      made.keeper.keepRecent(state, model: stamp, now: date(2026, 11, 17, 7, 1), calendar: london)
+      let files = Files()
+      files.log(monday)
+      try Data(contentsOf: made.keeper.nights.url).write(to: files.keeper.nights.url)
+      #expect(try inBackup(files.keeper.nights.url))
+      return files
     }
 
     @Test func theMonitorsFirstNightIsKeptOutOfBackups() throws {
@@ -36,21 +39,14 @@ import Testing
     }
 
     @Test func aLogFromAnEarlierBuildIsMarkedWhenDuskOpens() throws {
-      let files = Files()
-      files.log(monday)
-      files.keeper.keepRecent(state, model: stamp, now: date(2026, 11, 17, 7, 1), calendar: london)
-      try putBack(files.keeper.nights.url)
-      #expect(try inBackup(files.keeper.nights.url))
+      let files = try unmarkedLog()
       #expect(
         files.keeper.keep(state, model: stamp, now: date(2026, 11, 17, 9), calendar: london) == 0)
       #expect(try !inBackup(files.keeper.nights.url))
     }
 
     @Test func healthsCorrectionKeepsTheLogOutOfBackups() throws {
-      let files = Files()
-      files.log(monday)
-      files.keeper.keepRecent(state, model: stamp, now: date(2026, 11, 17, 7, 1), calendar: london)
-      try putBack(files.keeper.nights.url)
+      let files = try unmarkedLog()
       let slept = SleepNight(
         night: date(2026, 11, 16, 0), onset: date(2026, 11, 16, 23, 5),
         wake: date(2026, 11, 17, 6, 50), asleepMinutes: 440, awakeMinutes: 15, source: .watch)
