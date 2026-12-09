@@ -12,7 +12,9 @@ struct NightEndTests {
   /// The state file before the first unlock after a restart: there, but it can't be opened.
   struct Unreadable: StatePort {
     func load() -> DuskState { DuskState() }
-    func update<T>(_ body: (inout DuskState, StateAccess) -> T) -> Stored<T>? { nil }
+    func update<T>(
+      _ body: (inout DuskState, StateAccess) -> T, written: (T, StateAccess) -> Void
+    ) -> Stored<T>? { nil }
   }
 
   func make(registered: [TimeWindow]?) -> (Coordinator, Fakes) {

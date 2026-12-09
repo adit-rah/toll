@@ -59,15 +59,6 @@ public struct Block: Codable, Hashable, Sendable, Identifiable {
 
   /// What the shield keeps open: only inside a category, so nothing without one (D140).
   public var keepsOpen: Data? { categoryCount > 0 && keptOpenCount > 0 ? keptOpen : nil }
-
-  /// The blocks that may hold an app known only by its category: iOS hands the block screen's
-  /// button a category-shielded app's category alone, never the app (D140). A block that keeps
-  /// apps open inside its categories may be keeping this one, so one that keeps none is surely
-  /// the one whose shield is up, and the screen named it; with none such, all of them.
-  public static func holdingCategory(_ naming: [Block]) -> [Block] {
-    let whole = naming.filter { $0.keepsOpen == nil }
-    return whole.isEmpty ? naming : whole
-  }
 }
 
 /// A place blocks share by id, so moving Home moves every block at Home.
