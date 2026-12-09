@@ -23,7 +23,7 @@
     /// The day of the week the scenario falls on, the latest such day: 1 is Sunday, 2 Monday.
     var weekday: Int? {
       switch self {
-      case .sleepBest: 1
+      case .sleepBest, .sleepNightsMarked: 1
       case .sleepMonday, .homeGapWeek, .homeGapWeekTiming, .homeNightHourMonday: 2
       case .homeMorningGapWeek: 3
       default: nil

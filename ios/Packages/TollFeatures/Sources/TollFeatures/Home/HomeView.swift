@@ -22,7 +22,7 @@ struct HomeView: View {
   /// The Tonight card's link and its "Not now" (#102).
   var openCard: (TonightCard) -> Void = { _ in }
   var dismissCard: (TonightCard) -> Void = { _ in }
-  /// Before bed's helpers, from the capsule in the gap (D80).
+  /// Before bed's helpers, from the capsule in the gap (D80) or in bed (D138).
   var openHelpers: () -> Void = {}
   /// Dawn's start sheet, from Start dawn in the night's hours (D123).
   var openDawn: () -> Void = {}
@@ -126,7 +126,8 @@ struct HomeView: View {
         place: home.heroPlace, supply: home.supply,
         openDoor: (home.unlocksLeft ?? 0) > 0 ? openDoor : nil, lockAgain: lockAgain,
         setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
-        openHelpers: home.untilBed == nil ? nil : openHelpers,
+        openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
+        inBed: home.helpersInBed,
         openDawn: home.startDawn == nil ? nil : openDawn
       )
       if case .off = home.hero {

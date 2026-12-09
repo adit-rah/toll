@@ -7,7 +7,7 @@ extension HomeSnapshot {
       /// Sleep ran; "Never mind" was tapped this many times (0 is drawn as 0).
       case stopped(Int)
       /// Sleep was due and nothing blocked, and the user wasn't away: it counts, and is drawn as a
-      /// plain hollow dot, never a dash or "missed" (D65).
+      /// hollow dot with its own mark, never a dash or "missed" (D65, D138).
       case missed
       /// Away from home through Sleep's hours: named, and not counted (#44).
       case away
@@ -27,6 +27,10 @@ extension HomeSnapshot {
     /// The newest night that isn't still ahead: last night until tonight's block comes on. Amber on
     /// the board.
     public var isLatest: Bool
+    /// The night's key, noon to noon, as the night log keys it.
+    public var key: Date?
+    /// The lock ran and Apple Health has no sleep for the night (D138); set by `markingSleep`.
+    public var noSleep = false
 
     public var count: Int {
       if case .stopped(let count) = night { return count }
@@ -187,7 +191,8 @@ struct Week {
     let nights = slots.map(night)
     let latest = nights.lastIndex { $0 != .ahead }
     bars = zip(slots, nights).enumerated().map { index, pair in
-      HomeSnapshot.Bar(day: pair.0.formatted(style), night: pair.1, isLatest: index == latest)
+      HomeSnapshot.Bar(
+        day: pair.0.formatted(style), night: pair.1, isLatest: index == latest, key: pair.0)
     }
     blocked = nights.filter { if case .stopped = $0 { true } else { false } }.count
     counted = blocked + nights.filter { $0 == .missed }.count

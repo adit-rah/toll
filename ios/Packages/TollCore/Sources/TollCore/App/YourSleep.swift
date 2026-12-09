@@ -1,34 +1,5 @@
 import Foundation
 
-extension HomeSnapshot.Bar {
-  /// How a night reads as a dot (D65): filled when the block ran; hollow when it didn't, with a mark
-  /// for a night that couldn't block. A night that was due and didn't run is a plain hollow dot,
-  /// never a dash or "missed"; it still counts as This week counts it (#44, D54).
-  public enum Dot: Equatable, Sendable {
-    case ran
-    case hollow(Mark?)
-    /// No night: before setup, or none scheduled.
-    case noNight
-    case ahead
-  }
-
-  public enum Mark: Equatable, Sendable {
-    case away, off, noScreenTime
-  }
-
-  public var dot: Dot {
-    switch night {
-    case .stopped: .ran
-    case .missed: .hollow(nil)
-    case .away: .hollow(.away)
-    case .off: .hollow(.off)
-    case .noScreenTime: .hollow(.noScreenTime)
-    case .noBlock: .noNight
-    case .ahead: .ahead
-    }
-  }
-}
-
 /// Your sleep (D63, D65, #103): the nights so far, this week as seven dots, and a personal best when
 /// one is true. Weeks run Monday night to Sunday night, keyed noon to noon (D67's week). Compared
 /// only with the person's own past, and only when it's better; one number per card; nothing new
@@ -84,7 +55,8 @@ public struct YourSleep: Equatable, Sendable {
     self.now = now
     trends = SleepTrends(
       nights: past, health: state.health, now: now, calendar: calendar, config: config)
-    (finding, learning) = Self.finding(model, timingOn: state.timing.on)
+    (finding, learning) = Self.finding(
+      model, timingOn: state.timing.on, enough: config.timing.insightAfterNights)
     let ran = Set(past.filter(\.ran).map(\.night))
     let total = ran.count
     nights = total > 0 ? Copy.YourSleep.nights(total) : nil
@@ -98,7 +70,7 @@ public struct YourSleep: Equatable, Sendable {
     let week = Week(
       log: lines, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
       slots: slots, regret: TimeInterval(config.door.regretSeconds))
-    dots = week.bars
+    dots = week.bars.markingSleep(past, health: state.health)
     weekTitle = Copy.Home.thisWeek
     lastWeek = nil
     best = nil

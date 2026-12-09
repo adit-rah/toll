@@ -1,8 +1,8 @@
 # Before sleep: the buffers and the helpers
 
-**What it's for:** the apps lock a little before sleep and, since #144, stay locked a little after waking. Each buffer grows with the person toward its own target, week by week, unless they fix it. During the buffer before sleep Tonight offers three small helpers for the minutes until sleep. This chart covers how the buffers are set (onboarding, the one offer to an install from before D76, Monday's card, Settings › Sleep) and the helpers. People set up before #144 are offered the buffer after by [once-fit-sleep.md](once-fit-sleep.md).
+**What it's for:** the apps lock a little before sleep and, since #144, stay locked a little after waking. Each buffer grows with the person toward its own target, week by week, unless they fix it. During the buffer before sleep Tonight offers three small helpers for the minutes until sleep, and from bed until wake the same helpers for someone lying awake, led by the advice to get up for a while (D138). This chart covers how the buffers are set (onboarding, the one offer to an install from before D76, Monday's card, Settings › Sleep) and the helpers. People set up before #144 are offered the buffer after by [once-fit-sleep.md](once-fit-sleep.md).
 
-**Implements:** D135 (the week's changes said before their night: Monday's card with the lock's minutes, tonight's time, the week's nights and why; a held start's own card; the heads-up's "was"; Settings › Sleep's row for the week; Keep fixes; growing stops at 60; personal timing drawn from the turn and only with Health's sleep), D66 and D99 (personal timing: the week's start, moved inside the buffer before sleep, #155), D76, D77 and D83 (the gap, its weekly rule, Monday's card, the offer to older installs), #127 (Monday's judgement runs with Dusk closed), #144 (the buffer after waking, each side's target, the same rule on both sides, a pause counting against the side it was asked in), D80 and D85 (the helpers, their card and capsule, Settings' switch), B-3 (a buffer changed during the night waits until it ends; targets and the helpers' switch apply at once).
+**Implements:** D138 (the helpers after bed for someone lying awake), D135 (the week's changes said before their night: Monday's card with the lock's minutes, tonight's time, the week's nights and why; a held start's own card; the heads-up's "was"; Settings › Sleep's row for the week; Keep fixes; growing stops at 60; personal timing drawn from the turn and only with Health's sleep), D66 and D99 (personal timing: the week's start, moved inside the buffer before sleep, #155), D76, D77 and D83 (the gap, its weekly rule, Monday's card, the offer to older installs), #127 (Monday's judgement runs with Dusk closed), #144 (the buffer after waking, each side's target, the same rule on both sides, a pause counting against the side it was asked in), D80 and D85 (the helpers, their card and capsule, Settings' switch), B-3 (a buffer changed during the night waits until it ends; targets and the helpers' switch apply at once).
 
 **Code:** `TollCore/App/GapRules.swift`, `WeekLock.swift`, `TimingRules.swift`, `Domain/Timing.swift`, `WeekTurn.swift`, `GapSnapshot.swift`, `Domain/Gap.swift`, `TonightCard` (`gapWeek`, `gapOffer`, `beforeBed`), `HomeSnapshot.untilBed`; `TollFeatures/App/AppModel+Gap.swift`, `AppModel+Helpers.swift`, `Settings/BeforeBedRow.swift`, `BeforeBed/HelpersSheet.swift`, `TollData/Audio/BreathTone.swift`.
 
@@ -109,13 +109,21 @@ flowchart TD
   listPage -->|"Done"| closed
   breathePage -->|"Done"| closed
   wordsPage -->|"Done"| closed
-  plain -.->|"bed comes: the capsule goes"| plain
+  plain -.->|"bed comes: the capsule asks Lying awake? instead"| inBed
+  inBed{"Bed to wake (D138): the night locked, not paused, helpers on?"}
+  inBed -->|"no"| noCapsule(["No capsule; from wake on, the night is over"])
+  inBed -->|"yes"| awakeCapsule["Tonight: the same grey capsule in the same place, moon.haze · Lying awake?<br/>render: home-blocked, home-blocked-dawn"]
+  awakeCapsule -->|"Lying awake?"| awakeChoices["Lying awake? · If it's been a while, get up and do something quiet in dim light.<br/>Go back to bed when you feel sleepy. · Or pick one here. Each ends with the phone down.<br/>The same three, the same pages (Sleep help's advice, D134)<br/>render: home-awake"]
+  awakeChoices -->|"a helper"| awakeLogged[("transitions.jsonl: the helper's line, as before bed;<br/>the record's helper field keeps only one opened before bed")]
+  awakeChoices -->|"Not now"| closed
+  awakeLogged -.->|"a log line only: the shield, the pauses and the night stay as they are"| inBed
 
   classDef system stroke-dasharray: 5 3
   class tone system
 ```
 
 ## Doubts
+- **Helpers after bed** (D138): the entry is Tonight's quiet capsule, in the before-bed capsule's place, rather than the pause sheet a blocked app leads to, which is about the pause. Someone has to open Dusk to find it. Opening one writes the helper's log line, as before bed; the night record's private `helper` takes only one opened before bed, so its meaning for the sleep model doesn't change.
 - **Keep fixes** (D135): "Keep 15 every night" puts last week's number back as a fixed buffer, so the next calm week doesn't grow it back. Growing comes back only from Settings › Sleep.
 - **Notice without opening Dusk** is the heads-up's "was" clause only; with the heads-up off, a change is said in the app, from the turn (D135).
 - **Monday's card can be missed.** It shows only between Monday noon and Tuesday noon, and only while nothing blocks, so a person who opens Dusk only inside a long Study block that day never sees it; the change still applies. That matches D76's "this week's gap" but isn't stated anywhere.

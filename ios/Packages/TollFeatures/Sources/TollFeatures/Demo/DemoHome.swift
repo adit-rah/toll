@@ -43,6 +43,7 @@
           lastNightStartsOpen: [
             .homeMorningOpen, .homeMorningLandmarkOpen, .homeMorningCardOpen,
             .homeMorningAsleepOpen, .homeMorningAskOpen, .homeMorningDawnStopped,
+            .homeMorningMarked,
           ]
           .contains(scenario)
         )
@@ -68,6 +69,7 @@
         case .settingsHowItWorks: HowItWorks(config: app.config)
         case .settingsSleepHelp: HelpSheet.sleepHelp
         case .timingSheet: TimingOfferSheet(app: app) {}
+        case .homeAwake: HelpersSheet(model: app, inBed: true) {}
         case _ where scenario.dawnSheet:
           if let night = home.startDawn {
             DawnStartSheet(model: app, night: night, start: {}, cancel: {}, now: { now })

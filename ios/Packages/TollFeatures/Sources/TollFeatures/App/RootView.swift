@@ -71,6 +71,8 @@ struct LiveHome: View {
   @State private var settingHome = false
   /// Before bed's helpers, from the capsule or its card (D80).
   @State private var helpersUp = false
+  /// Opened after bed (D138): kept while the sheet is up, so bed coming doesn't change its words.
+  @State private var helpersInBed = false
   /// One-time flow #1, "Fit Dusk to your sleep", from its card (#144).
   @State private var fitting = false
   /// One-time flow #2, personal timing, from its card (#171).
@@ -112,6 +114,7 @@ struct LiveHome: View {
             // Shown once: opening it answers it.
             case .beforeBed:
               model.dismiss(.beforeBed)
+              helpersInBed = false
               helpersUp = true
             case .dawn: model.turnOnDawn(fromOffer: true)
             }
@@ -119,6 +122,7 @@ struct LiveHome: View {
           dismissCard: { model.dismiss($0) },
           // Opening them answers their card too.
           openHelpers: {
+            helpersInBed = snapshot(Date()).helpersInBed
             if !model.state.dismissed(.beforeBed) { model.dismiss(.beforeBed) }
             helpersUp = true
           },
@@ -140,7 +144,9 @@ struct LiveHome: View {
         .sheet(isPresented: $offeringTiming) {
           TimingOfferSheet(app: model) { offeringTiming = false }
         }
-        .sheet(isPresented: $helpersUp) { HelpersSheet(model: model) { helpersUp = false } }
+        .sheet(isPresented: $helpersUp) {
+          HelpersSheet(model: model, inBed: helpersInBed) { helpersUp = false }
+        }
       }
     }
     .sheet(isPresented: $buying) { PurchaseSheet(model: model, home: snapshot(Date())) }

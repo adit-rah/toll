@@ -2,16 +2,19 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Seven nights as seven dots (D65, #103): filled when the block ran; hollow when it didn't, with
-/// the reason's glyph for a night away, after the trial or with Screen Time off; a pinpoint where
-/// there was no night; a dashed ring for nights to come. The shape carries it, never the colour
-/// alone, and nothing reads as a miss. The latest night's day is in full colour. The free nights
-/// after the trial are drawn a week to a row (D78).
+/// Seven nights as seven dots (D65, #103, D138): filled when the block ran, with Health's mark cut
+/// out of it when Apple Health has no sleep for the night; hollow when it didn't, with the reason's
+/// glyph: away, after the trial, Screen Time off, or simply didn't lock. A pinpoint where there was
+/// no night; a dashed ring for nights to come. The shape carries it, never the colour alone, and
+/// nothing reads as a miss. The latest night's day is in full colour. The free nights after the
+/// trial are drawn a week to a row (D78). With `key`, the two marks that don't name themselves are
+/// said in words under the row, only when it holds them.
 struct NightDots: View {
   let bars: [HomeSnapshot.Bar]
+  var key = false
 
   var body: some View {
-    VStack(spacing: 14) {
+    VStack(alignment: .leading, spacing: 14) {
       ForEach(Array(stride(from: 0, to: bars.count, by: 7)), id: \.self) { first in
         HStack(spacing: 0) {
           ForEach(first..<min(first + 7, bars.count), id: \.self) { index in
@@ -26,9 +29,17 @@ struct NightDots: View {
             .accessibilityLabel(NightSpoken.label(bar))
           }
         }
+        .tollChartTypeLimit()
+      }
+      if key {
+        // Read by VoiceOver too: Health's line says what the dot's words can't, that a night may
+        // simply not have been recorded.
+        ForEach(bars.keys, id: \.self) { mark in
+          Footnote(
+            mark.text, symbol: mark == .notLocked ? TollSymbol.notLocked : TollSymbol.noHealthSleep)
+        }
       }
     }
-    .tollChartTypeLimit()
   }
 }
 
@@ -40,15 +51,21 @@ private struct NightDot: View {
     switch dot {
     case .ran:
       Circle().fill(TollColor.accent).frame(width: Self.side, height: Self.side)
+    case .ranWithoutSleep:
+      Circle().fill(TollColor.accent)
+        .overlay {
+          Image(symbol: .noHealthSleep).unredacted()
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(TollColor.onAccent)
+        }
+        .frame(width: Self.side, height: Self.side)
     case .hollow(let mark):
       Circle()
         .strokeBorder(TollColor.label3, lineWidth: 1.5)
         .overlay {
-          if let mark {
-            Image(symbol: symbol(mark)).unredacted()
-              .font(.system(size: 11, weight: .semibold))
-              .foregroundStyle(TollColor.label2)
-          }
+          Image(symbol: symbol(mark)).unredacted()
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(TollColor.label2)
         }
         .frame(width: Self.side, height: Self.side)
     case .noNight:
@@ -63,6 +80,7 @@ private struct NightDot: View {
 
   private func symbol(_ mark: HomeSnapshot.Bar.Mark) -> TollSymbol {
     switch mark {
+    case .notLocked: .notLocked
     case .away: .away
     case .off: .off
     case .noScreenTime: .screenTime
@@ -76,7 +94,7 @@ enum NightSpoken {
   static func label(_ bar: HomeSnapshot.Bar) -> String {
     let state: String =
       switch bar.night {
-      case .stopped: Copy.Home.blockedSpoken
+      case .stopped: bar.noSleep ? Copy.Home.noSleepSpoken : Copy.Home.blockedSpoken
       case .missed: Copy.Home.missedSpoken
       case .away: Copy.Home.awaySpoken
       case .off: Copy.Home.offNight
