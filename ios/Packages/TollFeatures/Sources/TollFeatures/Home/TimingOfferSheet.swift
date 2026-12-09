@@ -40,6 +40,8 @@ struct TimingOffer: View {
     SetupPage(title: Copy.Timing.title, subtitle: Copy.Timing.line, endsWithLink: true) {
       Card {
         row(Copy.Timing.moves(config.timing.mostMinutes), Copy.Timing.movesDetail, .timing)
+        // Before anything is promised: an answer is slow and may never come (D135).
+        row(Copy.Timing.slow, Copy.Timing.slowDetail(config.timing.insightAfterNights), .insights)
         row(Copy.Timing.wake, Copy.Timing.wakeDetail, .sun)
         row(Copy.Timing.limits(config.gap.manualMax), Copy.Timing.limitsDetail, .beforeBed)
         row(Copy.Timing.off, Copy.Timing.offDetail, .settings)

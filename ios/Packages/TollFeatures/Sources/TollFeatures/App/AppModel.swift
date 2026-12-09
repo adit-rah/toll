@@ -80,6 +80,7 @@ public final class AppModel {
           let fixture = DemoFixture(scenario: demo, now: DemoClock.now(for: demo))
           state = fixture.state
           log = fixture.log.reversed()
+          history = fixture.history
         }
         state.trial.purchased = state.trial.purchased || demo == .welcomeBought
         price = DemoScenario.storePrice
@@ -119,7 +120,9 @@ public final class AppModel {
     recordNights()
     // Offline at launch, the price is asked for again until the App Store answers.
     if price == nil { readPrice() }
-    dueFlow = Flows.due(state, now: Date(), calendar: .current, config: config)?.id
+    dueFlow =
+      Flows.due(
+        state, now: Date(), calendar: .current, config: config, history: history)?.id
     Task {
       setPurchased(await Purchase.isPurchased())
       guard watchingPlaces else { return }

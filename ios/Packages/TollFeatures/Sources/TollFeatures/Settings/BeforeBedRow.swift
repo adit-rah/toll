@@ -78,13 +78,27 @@ struct SleepSettingsView: View {
         if nightOn {
           Footnote(Copy.Gap.tonightStays).padding(.top, TollSpacing.underCard)
         }
+        // This week's lock, what moved it, and the change still to come (D135), as saved.
+        if let week = WeekLock(
+          settings: model.state, now: Date(), calendar: .current, config: model.config,
+          insight: model.sleepModel?.insight)
+        {
+          Card {
+            CardRow(week.title, detail: week.detail, size: .list) {
+              IconTile(.beforeBed, accent: false)
+            }
+            .accessibilityElement(children: .combine)
+          }
+          .padding(.top, 12)
+        }
         helpersCard.padding(.top, 12)
         // Under the helpers: it's offered once after the first week, so it comes last (D65).
         Card {
-          TimingRow(setting: TimingSetting(model.state, config: model.config), on: $timing) {
+          TimingRow(setting: timingSetting, on: $timing) {
             Task {
               await model.askHealth()
-              timing = true
+              // On only if Health brought enough sleep to learn from (D135).
+              timing = timingSetting.kind != .needsSleep
             }
           }
         }
@@ -114,6 +128,11 @@ struct SleepSettingsView: View {
       }
       .disabled(!draft.schedule.isValid)
     }
+  }
+
+  private var timingSetting: TimingSetting {
+    TimingSetting(
+      model.state, sleep: model.history, now: Date(), calendar: .current, config: model.config)
   }
 
   private var helpersCard: some View {
@@ -237,7 +256,7 @@ struct BufferChoiceSheet: View {
           ) { choice.minutes = $0 }
           Hairline()
           MinutesRow(
-            title: Copy.Fit.growsTo, minutes: choice.target, range: 0...limits.manualMax,
+            title: Copy.Fit.growsTo, minutes: choice.target, range: 0...limits.growsUpTo,
             step: limits.manualStep, scale: scale
           ) { choice.target = max($0, choice.minutes) }
         case .fixed:

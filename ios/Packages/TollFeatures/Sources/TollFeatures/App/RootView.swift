@@ -107,6 +107,8 @@ struct LiveHome: View {
             case .home: settingHome = true
             case .headsUp: Task { await model.turnOnHeadsUp(fromOffer: true) }
             case .gapWeek, .gapOffer: model.openGapCard(card)
+            // Only says the week's start: OK is its one answer.
+            case .timingWeek: break
             // Shown once: opening it answers it.
             case .beforeBed:
               model.dismiss(.beforeBed)
@@ -177,7 +179,8 @@ struct LiveHome: View {
   /// The one-time flow due now (`Flows.due`), read with the clock so the band follows the day:
   /// none in the hour before the lock or during the night.
   private func dueFlow(_ now: Date) -> String? {
-    Flows.due(model.state, now: now, calendar: .current, config: model.config)?.id
+    Flows.due(
+      model.state, now: now, calendar: .current, config: model.config, history: model.history)?.id
   }
 
   private var doorShown: Binding<Bool> {

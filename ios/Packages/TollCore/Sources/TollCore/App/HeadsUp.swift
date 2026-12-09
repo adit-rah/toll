@@ -47,7 +47,7 @@ public struct HeadsUp: Hashable, Sendable {
     // Personal timing's start runs to the end of its week (D99); the nights after use the plan.
     guard let hold = state.timing.inForce, let week = Timing.week(hold.start),
       Timing.allowed(before: state.gap.upcoming, config: config).contains(hold.offset)
-    else { return plan }
+    else { return moved(plan, state, calendar: calendar) { _ in state.gap.upcoming } }
     let held = nights(
       sleep.schedule.locking(
         before: max(0, state.gap.upcoming - hold.offset), after: state.after.upcoming),
@@ -57,9 +57,34 @@ public struct HeadsUp: Hashable, Sendable {
       Timing.week(NightRecordLine.key(nightKey(headsUp.start, calendar), calendar: calendar))
         == week
     }
-    return Array(
+    let all = Array(
       (held.filter(inHold) + plan.filter { !inHold($0) }).sorted { $0.at < $1.at }
         .prefix(config.headsUp.nightsAhead))
+    return moved(all, state, calendar: calendar) {
+      inHold($0) ? max(0, state.gap.upcoming - hold.offset) : state.gap.upcoming
+    }
+  }
+
+  /// A night whose lock moved from the night before, by the weekly rule, the week's start or the
+  /// person, says so after its times (D135): "10:00 pm – 7:15 am · 45 min before sleep, was 30".
+  /// The night before is the heads-up before it, or what the night ran with.
+  static func moved(
+    _ nights: [HeadsUp], _ state: DuskState, calendar: Calendar, lead: (HeadsUp) -> Int
+  ) -> [HeadsUp] {
+    var previous: (night: Date, lead: Int)?
+    return nights.map { headsUp in
+      var headsUp = headsUp
+      let night = nightKey(headsUp.start, calendar)
+      let minutes = lead(headsUp)
+      if let before = calendar.date(byAdding: .day, value: -1, to: night) {
+        let was =
+          previous.flatMap { $0.night == before ? $0.lead : nil }
+          ?? state.lead(forNight: before, calendar: calendar)
+        if was != minutes { headsUp.body += Copy.middleDot + Copy.HeadsUp.moved(minutes, was: was) }
+      }
+      previous = (night, minutes)
+      return headsUp
+    }
   }
 
   /// The rule: the next `nightsAhead` nights of `schedule` that start after `after` (or now), each

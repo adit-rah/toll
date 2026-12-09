@@ -179,7 +179,8 @@ public struct HomeSnapshot: Equatable, Sendable {
           state, screenTime: screenTime, now: now, calendar: calendar, config: config
         ).first
     }
-    gapCard = Self.gapCard(card, state: state, now: now, calendar: calendar, config: config)
+    gapCard = Self.gapCard(
+      card, state: state, now: now, calendar: calendar, config: config, insight: model?.insight)
     timeline = day.segments.isEmpty ? nil : day
     if case .tonight = hero {
       heldStart = HeldStart(state, insight: model?.insight)

@@ -8,6 +8,10 @@ extension Copy {
     public static func title(minutes: Int) -> String { "Apps lock in \(minutes) min" }
     /// The lock to wake, as moon start – end sun puts it.
     public static func body(start: String, end: String) -> String { "\(start) – \(end)" }
+    /// Added on a night whose lock moved from the night before (D135): "45 min before sleep, was 30".
+    public static func moved(_ minutes: Int, was: Int) -> String {
+      "\(minutes) min before sleep, was \(was)"
+    }
 
     /// Tonight's card, from the morning after the first night.
     public static let card = "A heads-up before your night?"

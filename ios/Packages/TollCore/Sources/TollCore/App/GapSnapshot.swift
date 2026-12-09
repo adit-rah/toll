@@ -21,7 +21,8 @@ public struct BeforeBed: Equatable, Sendable {
     held = gap.pending != nil
     nightOn = state.sleepBlock.map { state.runtime.active[$0.id] != nil } ?? false
     setting = gap.pending ?? gap.setting
-    target = gap.target
+    // A target from before D135 may be past what growing reaches.
+    target = min(gap.target, config.limits(side).growsUpTo)
     switch setting {
     case .grows(let minutes):
       var gap = gap
@@ -66,7 +67,8 @@ public struct BeforeBed: Equatable, Sendable {
   public var grows: Bool { if case .grows = setting { true } else { false } }
 }
 
-/// The words on Tonight's gap cards (D76): Monday's, and the one offer to an install from before it.
+/// The words on Tonight's gap cards (D76): Monday's, the week's start (D135), and the one offer to an
+/// install from before it.
 public struct GapCard: Equatable, Sendable {
   public var title: String
   public var detail: String?
@@ -74,27 +76,28 @@ public struct GapCard: Equatable, Sendable {
   public var action: String?
   public var dismiss: String
 
-  init?(_ card: TonightCard, state: DuskState, now: Date, calendar: Calendar, config: TollConfig) {
+  init?(
+    _ card: TonightCard, state: DuskState, now: Date, calendar: Calendar, config: TollConfig,
+    insight: ModelReading.Insight? = nil
+  ) {
     switch card {
     case .gapWeek:
-      let changes = GapRules.changes(state).compactMap { side in
-        state[side].change.map { (side, $0) }
-      }
-      guard let (side, change) = changes.first else { return nil }
-      let grew = changes.filter { $0.1.grew }.map(\.1)
-      if changes.count > 1, let after = changes.last?.1 {
-        title = Copy.Gap.bothWeekCard(before: change.to, after: after.to)
-      } else {
-        title = side == .before ? Copy.Gap.weekCard(change.to) : Copy.Gap.afterWeekCard(change.to)
-      }
-      // An ease says only the new numbers (D65); a rise says what it was, and offers it back.
+      guard
+        let (lock, changes) = WeekLock.mondayCard(
+          state, now: now, calendar: calendar, insight: insight)
+      else { return nil }
+      (title, detail, dismiss) = (lock.title, lock.detail, Copy.Gap.okay)
+      // A rise offers last week's back, fixed (D135); an ease only informs (D65).
+      let grew = changes.filter(\.grew)
       switch grew.count {
-      case 0: (detail, action) = (nil, nil)
-      case 1: (detail, action) = (Copy.Gap.upFrom(grew[0].from), Copy.Gap.keep(grew[0].from))
-      default:
-        (detail, action) = (Copy.Gap.upFromBoth(grew[0].from, grew[1].from), Copy.Gap.keepBoth)
+      case 0: action = nil
+      case 1: action = Copy.Gap.keep(grew[0].from)
+      default: action = Copy.Gap.keepBoth
       }
-      dismiss = Copy.Gap.okay
+    case .timingWeek:
+      guard let lock = WeekLock.timingCard(state, now: now, calendar: calendar, insight: insight)
+      else { return nil }
+      (title, detail, action, dismiss) = (lock.title, lock.detail, nil, Copy.Gap.okay)
     case .gapOffer:
       guard
         let schedule = state.sleepBlock?.schedule.locking(config.gap.start),
@@ -114,8 +117,11 @@ public struct GapCard: Equatable, Sendable {
 
 extension HomeSnapshot {
   static func gapCard(
-    _ card: TonightCard?, state: DuskState, now: Date, calendar: Calendar, config: TollConfig
+    _ card: TonightCard?, state: DuskState, now: Date, calendar: Calendar, config: TollConfig,
+    insight: ModelReading.Insight? = nil
   ) -> GapCard? {
-    card.flatMap { GapCard($0, state: state, now: now, calendar: calendar, config: config) }
+    card.flatMap {
+      GapCard($0, state: state, now: now, calendar: calendar, config: config, insight: insight)
+    }
   }
 }

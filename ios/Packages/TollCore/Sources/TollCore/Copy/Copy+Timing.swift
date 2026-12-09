@@ -8,7 +8,7 @@ extension Copy {
     /// Tonight's card, the one-time flow's.
     public static let cardTitle = "Learn what helps your sleep"
     public static func cardDetail(_ minutes: Int) -> String {
-      "Some weeks, apps could lock up to \(minutes) min earlier or later."
+      "Some weeks, apps could lock up to \(minutes) min earlier or later. \(slow)."
     }
     public static let cardAction = "See how"
 
@@ -26,6 +26,11 @@ extension Copy {
       "Never more than \(minutes) min before sleep"
     }
     public static let limitsDetail = "And never after you fall asleep"
+    /// Said before it's on (D135): an answer takes weeks of nights, and may never come.
+    public static let slow = "It's slow, and may find nothing"
+    public static func slowDetail(_ nights: Int) -> String {
+      "Nothing shows before \(nights) nights of sleep from Apple Health"
+    }
     public static let off = "Turn it off any time"
     public static let offDetail = "In Settings › Sleep"
     public static let turnOn = "Turn on"
@@ -34,9 +39,13 @@ extension Copy {
     /// Settings › Sleep's switch.
     public static let row = "Learn what helps your sleep"
     public static func rowDetail(_ minutes: Int) -> String {
-      "Some weeks, up to \(minutes) min earlier or later"
+      "Some weeks, up to \(minutes) min earlier or later. \(slow)."
     }
     public static let rowNeedsHealth = "Needs your sleep from Apple Health"
+    /// Health chosen, but too few recent nights of sleep for the model to learn from (D135).
+    public static func rowNeedsSleep(_ nights: Int, days: Int) -> String {
+      "Needs sleep in Apple Health on \(nights) of the last \(days) nights. A watch adds it."
+    }
     public static func thisWeek(_ offset: Int) -> String {
       offset == 0 ? "This week: your own time" : "This week: \(moved(offset))"
     }
@@ -56,6 +65,13 @@ extension Copy {
     }
     public static func heldFoundSpoken(_ offset: Int) -> String {
       "\(abs(offset)) minutes \(offset < 0 ? "earlier" : "later") this week, from what \(name) found. It's on \(Tabs.sleep)."
+    }
+
+    /// The week's card and Settings › Sleep (D135): why this week's lock moved, against the time
+    /// the person would have without it.
+    public static func weekReason(_ offset: Int, found: Bool) -> String {
+      let why = found ? "from what \(name) found" : "to learn what helps"
+      return "\(moved(offset)) than your own time, \(why)"
     }
 
     /// Your sleep's insight (#189): the one sentence in the app that may say "because", since only

@@ -10,8 +10,9 @@ public struct TonightBand: Equatable, Sendable {
     /// Something is wrong (Screen Time off, a build that can't save, a night without its apps,
     /// location short of Always). At any time, until it's fixed.
     case problem
-    /// About the night itself: Before bed's card in the gap, Monday's card before the lock. They
-    /// lose their reason once the night has passed, so they come before what can wait.
+    /// About the night itself: Before bed's card in the gap, Monday's card or the week's start before
+    /// the lock. They lose their reason once the night has passed, so they come before what can
+    /// wait.
     case night
     /// A one-time flow (D92): something a person must decide once, at a calm time.
     case flow
@@ -66,6 +67,8 @@ public struct TonightBand: Equatable, Sendable {
     public var beforeBed = false
     /// Monday's gap card is unseen and still this week's night (D76).
     public var gapWeek = false
+    /// Personal timing's new start is unseen and its first night hasn't passed (D135).
+    public var timingWeek = false
     /// The first setup offer due by its own facts: home, the heads-up, then the gap offer (D72).
     public var setup: TonightCard?
     /// iOS's answer just after the offer's "Turn on" (#160), held in memory until "OK" or the app
@@ -109,6 +112,7 @@ public struct TonightBand: Equatable, Sendable {
     guard facts.entitled else { return nil }
     if facts.nightOn, facts.beforeBed { return .card(.beforeBed) }
     if facts.gapWeek, !facts.blocking, facts.nightEnded { return .card(.gapWeek) }
+    if facts.timingWeek, !facts.blocking, facts.nightEnded { return .card(.timingWeek) }
     guard calm else { return nil }
     // What the person just did is answered before anything new is offered.
     switch facts.headsUpAnswer {
@@ -139,7 +143,7 @@ extension TonightCard {
   /// Before bed's card and Monday's are about the night; the rest are setup offers.
   public var kind: TonightBand.Kind {
     switch self {
-    case .beforeBed, .gapWeek: .night
+    case .beforeBed, .gapWeek, .timingWeek: .night
     case .home, .headsUp, .gapOffer, .dawn: .setup
     }
   }

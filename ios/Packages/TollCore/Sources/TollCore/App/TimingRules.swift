@@ -55,9 +55,34 @@ public enum TimingRules {
     return true
   }
 
+  /// What the app asks the sleep model, or nil: as `ask(_:now:calendar:config:)`, and only while
+  /// Health has enough recent sleep for the model to learn from (D135). Without it, the lock stays
+  /// at the person's own time rather than moving for nothing.
+  public static func ask(
+    _ state: DuskState, sleep history: [PastNight], now: Date, calendar: Calendar,
+    config: TollConfig = .defaults
+  ) -> Ask? {
+    guard hasSleep(history, now: now, calendar: calendar, config: config) else { return nil }
+    return ask(state, now: now, calendar: calendar, config: config)
+  }
+
+  /// Health has sleep for at least `timing.minSleepNights` of the nights in the last
+  /// `timing.sleepLookbackDays` (D135): what offering personal timing and drawing a start need.
+  public static func hasSleep(
+    _ history: [PastNight], now: Date, calendar: Calendar, config: TollConfig = .defaults
+  ) -> Bool {
+    guard
+      let since = calendar.date(byAdding: .day, value: -config.timing.sleepLookbackDays, to: now)
+    else { return false }
+    let nights = Set(history.filter { $0.slept != nil && $0.night >= since }.map(\.night))
+    return nights.count >= config.timing.minSleepNights
+  }
+
   /// What to ask the sleep model, or nil when nothing is to be drawn: personal timing is off, the
   /// person hasn't chosen Health (D65: the model learns only from Health's sleep), the night's lock
-  /// is on or too close, or tonight's start is already held.
+  /// is on or too close, tonight's start is already held, or its week hasn't turned yet. A week's
+  /// start is drawn from the week's turn at Monday noon (D135), after the buffers are judged, so
+  /// Monday's card says the whole week's lock once, with the buffer it will really have.
   public static func ask(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> Ask? {
@@ -66,6 +91,10 @@ public enum TimingRules {
       next.start.timeIntervalSince(now) >= TimeInterval(config.timing.chooseBeforeMinutes * 60)
     else { return nil }
     let night = NightRecordLine.key(next.key, calendar: calendar)
+    let turn = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+    guard Timing.week(NightRecordLine.key(turn, calendar: calendar)) == Timing.week(night) else {
+      return nil
+    }
     if let hold = state.timing.inForce, keeps(hold, night: night, state, config: config) {
       return nil
     }
@@ -89,5 +118,7 @@ public enum TimingRules {
     else { return }
     state.timing.generator = String(generator)
     state.timing.put(hold, from: next.key)
+    // A new start away from the person's own is announced once more (`TonightCard.timingWeek`).
+    if hold.offset != 0 { state.dismissedCards.remove(TonightCard.timingWeek.rawValue) }
   }
 }

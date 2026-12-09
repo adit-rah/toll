@@ -8,7 +8,7 @@ struct TonightCardView: View {
   let card: TonightCard
   /// The heads-up the card offers, for its time (#104).
   var headsUp: HeadsUp?
-  /// A gap card's words (D76): Monday's, or the offer.
+  /// A gap card's words (D76): Monday's, the week's start (D135), or the offer.
   var gap: GapCard?
   /// Minutes until bed, for Before bed's card (D80).
   var untilBed: Int?
@@ -41,10 +41,10 @@ struct TonightCardView: View {
           minutes: TollConfig.defaults.headsUp.leadMinutes),
         Copy.HeadsUp.turnOn, Copy.Home.notNow
       )
-    // The gap's own glyph, before the moon (D76).
-    case .gapWeek, .gapOffer:
+    // The gap's own glyph, before the moon (D76); the week's start has personal timing's (D135).
+    case .gapWeek, .gapOffer, .timingWeek:
       (
-        .beforeBed, gap?.title ?? "", gap?.detail, gap?.action,
+        card == .timingWeek ? .timing : .beforeBed, gap?.title ?? "", gap?.detail, gap?.action,
         gap?.dismiss ?? Copy.Home.notNow
       )
     // The capsule's glyph, so the card reads as the capsule's (D80).

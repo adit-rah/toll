@@ -90,8 +90,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// this once.
     public var start = 30
     public var step = 15
-    /// The target everyone grows toward: the weekly rule never grows it past this; a person may
-    /// choose more by hand.
+    /// The target everyone grows toward, and the most the weekly rule grows either buffer, whatever
+    /// target was chosen or fitted (D135): more is a fixed buffer, chosen by hand.
     public var cap = 60
     public var manualMax = 90
     /// Settings' fixed gap moves in these steps, 0 to `manualMax`.
@@ -239,6 +239,16 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// Offered once this many of the night's hours have ended since setup: the first week (D65).
     /// Not on the morning the last of them ends, the free nights' last (`Flows.timing`).
     public var offerAfterNights = 7
+    /// Offered, and a week's start drawn, only with this many nights of sleep in Apple Health in the
+    /// last `sleepLookbackDays` (D135). The model learns only from Health's sleep, and needs 5
+    /// nights to tell how much a person's nights vary (D113); two weeks covers the first week the
+    /// offer waits for, with room for nights the watch was charging. Without them the lock would
+    /// move for nothing: a person who refused Health, or has no watch or sleep app, has none.
+    public var minSleepNights = 5
+    public var sleepLookbackDays = 14
+    /// The model shows nothing before this many usable nights (D113): the offer says it's slow.
+    /// The artifact's `insight.min_nights`; a test checks they agree.
+    public var insightAfterNights = 28
 
     /// The most a week's start moves either way, for the words that promise it.
     public var mostMinutes: Int { offsets.map(abs).max() ?? 0 }
@@ -364,11 +374,12 @@ public struct TollConfig: Codable, Sendable, Equatable {
     case .before:
       .init(
         start: gap.start, step: gap.step, target: gap.cap, manualMax: gap.manualMax,
-        manualStep: gap.manualStep)
+        manualStep: gap.manualStep, growsUpTo: min(gap.cap, gap.manualMax))
     case .after:
       .init(
         start: after.start, step: after.step, target: after.target,
-        manualMax: after.manualMax, manualStep: after.manualStep)
+        manualMax: after.manualMax, manualStep: after.manualStep,
+        growsUpTo: min(gap.cap, after.manualMax))
     }
   }
 }
