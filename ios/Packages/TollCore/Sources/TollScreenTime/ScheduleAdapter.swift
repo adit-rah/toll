@@ -4,40 +4,67 @@
   import OSLog
   import TollCore
 
-  /// SchedulePort on DeviceActivity: a repeating schedule per window with a sweep after it, and the
-  /// door's interval. They only wake the monitor; the engine decides (docs/architecture.md).
+  /// SchedulePort on DeviceActivity: a repeating schedule per window with a sweep after it, the
+  /// noon wake and the door's interval. They only wake the monitor; the engine decides
+  /// (docs/architecture.md).
   public struct ScheduleAdapter: SchedulePort {
-    /// The sweep starts a minute after a window ends and lasts the platform's minimum (D14).
-    static let sweepDelayMinutes = 1
+    private let config: TollConfig
     private let logger = Logger(subsystem: "com.advan.toll", category: "schedule")
 
-    public init() {}
+    public init(config: TollConfig = .defaults) {
+      self.config = config
+    }
 
+    /// Compares with what DeviceActivity has: starts a window or sweep it lacks or has with other
+    /// times, and stops the stale. iOS can drop schedules (Screen Time access removed and given
+    /// back, a restore), and the app's launch puts them back (D130). One already right is never
+    /// started again: starting a schedule inside its interval wakes the monitor at once.
     public func monitor(windows: [TimeWindow]) throws {
       let center = DeviceActivityCenter()
-      let wanted = Set(windows.flatMap { [Activity.window($0).name, Activity.sweep($0).name] })
+      var wanted: [DeviceActivityName: DeviceActivitySchedule] = [:]
+      for window in windows where window.isValid {
+        wanted[Activity.window(window).name] = DeviceActivitySchedule(
+          intervalStart: window.start.components, intervalEnd: window.end.components,
+          repeats: true)
+        let sweep = NightEnd.sweep(after: window, config: config)
+        wanted[Activity.sweep(window).name] = DeviceActivitySchedule(
+          intervalStart: sweep.start.components, intervalEnd: sweep.end.components, repeats: true,
+          warningTime: DateComponents(minute: sweep.warningMinutes))
+      }
       let stale = center.activities.filter { name in
         switch Activity(name) {
-        case .window, .sweep: !wanted.contains(name)
+        case .window, .sweep: wanted[name] == nil
         case .turn, .door: false
         case .unknown: true
         }
       }
       if !stale.isEmpty { center.stopMonitoring(stale) }
-      for window in windows where window.isValid {
-        try center.startMonitoring(
-          Activity.window(window).name,
-          during: DeviceActivitySchedule(
-            intervalStart: window.start.components, intervalEnd: window.end.components,
-            repeats: true))
-        let sweep = window.end.adding(minutes: Self.sweepDelayMinutes)
-        try center.startMonitoring(
-          Activity.sweep(window).name,
-          during: DeviceActivitySchedule(
-            intervalStart: sweep.components,
-            intervalEnd: sweep.adding(minutes: TimeWindow.minimumMinutes).components, repeats: true)
-        )
+      for (name, schedule) in wanted where !Self.same(center.schedule(for: name), schedule) {
+        logger.info("starting \(name.rawValue, privacy: .public)")
+        try center.startMonitoring(name, during: schedule)
       }
+      WindowsFile().write(windows)
+    }
+
+    /// From the names when DeviceActivity lists any: Dusk's own activity woke the monitor, so an
+    /// empty list is a read that failed, and the file written beside the state answers instead.
+    public func registeredWindows() -> [TimeWindow]? {
+      let names = DeviceActivityCenter().activities
+      guard !names.isEmpty else { return WindowsFile().read() }
+      return names.compactMap { name -> TimeWindow? in
+        guard case .window(let window) = Activity(name) else { return nil }
+        return window
+      }
+    }
+
+    /// By the minutes Dusk sets, whatever parts iOS hands them back in: a 105-minute warning may
+    /// come back as 1 hour 45, and a false difference would start the schedule again every time.
+    static func same(_ have: DeviceActivitySchedule?, _ want: DeviceActivitySchedule) -> Bool {
+      guard let have else { return false }
+      return NightEnd.minutes(have.intervalStart) == NightEnd.minutes(want.intervalStart)
+        && NightEnd.minutes(have.intervalEnd) == NightEnd.minutes(want.intervalEnd)
+        && have.repeats == want.repeats
+        && NightEnd.minutes(have.warningTime) == NightEnd.minutes(want.warningTime)
     }
 
     /// From the end of the wait, the platform's minimum interval (15 minutes), warning at the pause's
@@ -90,9 +117,8 @@
     /// The coordinator every host uses: the App Group file, the shield, DeviceActivity and the log.
     public static func live(config: TollConfig = .defaults) -> Coordinator {
       Coordinator(
-        store: DuskStore(), shield: ShieldAdapter(), schedule: ScheduleAdapter(),
-        log: TransitionLog(),
-        config: config)
+        store: DuskStore(), shield: ShieldAdapter(), schedule: ScheduleAdapter(config: config),
+        log: TransitionLog(), config: config)
     }
 
     /// Reconcile now, with the system clock: what a host does when it wakes (B-5).

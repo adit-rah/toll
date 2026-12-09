@@ -118,7 +118,12 @@ public struct WeekLock: Equatable, Sendable {
     _ state: DuskState, week: Date, calendar: Calendar, config: TollConfig
   ) -> String? {
     var gap = state.gap
-    guard gap.judged else { return nil }
+    // Monday judges it only while growing, a growing setting held for the night's end included.
+    switch gap.pending {
+    case .fixed: return nil
+    case .grows: break
+    case nil: guard gap.mode == .grows else { return nil }
+    }
     gap.minutes = gap.upcoming
     gap.mode = .grows
     let start = gap.minutes

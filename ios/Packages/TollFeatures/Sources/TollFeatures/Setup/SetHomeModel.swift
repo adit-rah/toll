@@ -51,12 +51,21 @@ final class SetHomeModel {
 
   // MARK: The map
 
-  /// Asks While Using the first time; a later call finds where the user is.
+  /// iOS hasn't been asked: the map's one button asks, so the prompt follows a tap rather than the
+  /// screen opening (D133), as Screen Time's and location's own screens do.
+  var asksFirst: Bool { app.location == .notDetermined }
+
+  /// "Find my location": iOS's While Using prompt; its answer finds where the user is.
+  func askLocation() {
+    app.locationAccess.requestWhileUsing()
+  }
+
+  /// Finds where the user is once iOS allows it; before that, nothing (the button asks).
   func locate() async {
     guard placesHome else { return }
     switch app.location {
     case .notDetermined:
-      app.locationAccess.requestWhileUsing()
+      return
     case .whileUsing, .always:
       guard home == nil, !locating else { return }
       locating = true

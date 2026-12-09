@@ -84,6 +84,14 @@ extension Copy {
         from: DateComponents(year: 2026, month: 1, day: 3 + weekday, hour: 12))
       return day.map { Copy.weekday($0, in: calendar) } ?? ""
     }
+    /// Settings › Sleep help (D134): what Dusk isn't, where to go for trouble sleeping that keeps
+    /// coming back, and what to do when awake in bed. Calm, and only here, never in setup.
+    public static let sleepHelp = "Sleep help"
+    public static let sleepHelpLines = [
+      "Dusk isn't a treatment for insomnia or any other sleep disorder.",
+      "If trouble sleeping keeps coming back, talk to a doctor. Ask about CBT-I, cognitive behavioural therapy for insomnia.",
+      "Awake in bed for a while? Get up and do something quiet in dim light. Go back to bed when you feel sleepy.",
+    ]
     public static let privacy = "Privacy"
     public static let privacyLine = "No servers. We never see your data"
     public static let contact = "Contact"

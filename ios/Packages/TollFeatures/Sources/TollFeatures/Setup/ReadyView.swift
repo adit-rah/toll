@@ -6,9 +6,10 @@ import TollUI
 
 /// Ready (D68, #76, #144): tonight as pictures. A tick before the eyebrow, when apps lock, tonight
 /// drawn lock · sleep · open, the same three as lines, then one short line of the rest: where it
-/// runs (anywhere until home is set), the apps' count and the week's pauses. Short enough to read
-/// whole at the default size; it scrolls at accessibility sizes, where the free nights' footnote
-/// scrolls with it and only Done stays pinned (#168). No back button: onboarding is done.
+/// runs (anywhere until home is set), the apps' count and the week's pauses; under it, on a fresh
+/// start, that the first nights may be harder (D133). Short enough to read whole at the default
+/// size; it scrolls at accessibility sizes, where the free nights' footnote scrolls with it and
+/// only Done stays pinned (#168). No back button: onboarding is done.
 struct ReadyView: View {
   let model: SetupModel
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -66,6 +67,11 @@ struct ReadyView: View {
       .tollSurface()
       .accessibilityElement(children: .combine)
       .padding(.top, 12)
+      // On a fresh start, that the first nights may be harder (D133): one line, which still fits
+      // above the free nights at the default size.
+      if freshStart {
+        Footnote(Copy.Setup.firstNights).padding(.top, TollSpacing.underCard)
+      }
       if typeSize.isAccessibilitySize {
         trial.padding(.top, 24)
       }

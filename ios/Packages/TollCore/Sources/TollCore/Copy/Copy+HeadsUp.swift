@@ -28,6 +28,8 @@ extension Copy {
     public static let refused = "Notifications are off for Dusk"
     public static let refusedDetail = "Allow them in iOS Settings to get the heads-up."
     public static let ok = Morning.ok
+    /// The refused card's second choice (D133): the heads-up can't come, so it says what it does.
+    public static let turnOff = "Turn off"
 
     public static let row = "Heads-up"
     public static func rowDetail(minutes: Int) -> String { "\(minutes) min before apps lock" }

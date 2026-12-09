@@ -67,7 +67,7 @@ flowchart TD
   applied --> popped
 
   editor -->|"Delete block"| deleteSheet["The delete sheet: what stops being blocked; the other blocks stay<br/>render: block-delete"]
-  deleteSheet -->|"Delete block, or Delete at 5:00 pm while on"| deleted[("state.json: removed now, or pending delete")]
+  deleteSheet -->|"Delete block, or Delete at 5:00 pm while on"| deleted[("state.json: removed now, or pending delete; its place, if no other block uses it,<br/>forgotten then or at the end, and no longer watched (D130)")]
   deleteSheet -->|"Cancel"| editor
   deleted --> popped
 
@@ -80,7 +80,7 @@ flowchart TD
   class firstPicker,picker system
 ```
 
-The tab bar hides on the editor so Save can sit at the bottom. At accessibility sizes, and at xxxL on a phone under 700 pt tall (the SE), only Save is pinned (#178); Delete block and the note for a block that's on end the scrolling page, the note last, so its coming moves nothing (#162; `render: ax5/block-edit-on`). Saving a place moves it for every block that uses it (`savePlace` keeps its id); a move of a place an active block uses waits like an edit.
+The tab bar hides on the editor so Save can sit at the bottom. At accessibility sizes, and at xxxL on a phone under 700 pt tall (the SE), only Save is pinned (#178); Delete block and the note for a block that's on end the scrolling page, the note last, so its coming moves nothing (#162; `render: ax5/block-edit-on`). Saving a place moves it for every block that uses it (`savePlace` keeps its id); a move of a place an active block uses waits like an edit. A place another block lets go of, by Delete or by a new place or Anywhere, is forgotten once no block uses it, stored or held, so it stops being watched and counting toward the 20; Home stays after "Use anywhere" (D130).
 
 ## Doubts
 - **The switch waits for Save,** like every other change in the editor; a block switched off or on has no other place to say so than its row on Blocks.

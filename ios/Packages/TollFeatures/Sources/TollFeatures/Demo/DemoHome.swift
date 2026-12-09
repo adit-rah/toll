@@ -25,7 +25,8 @@
         notifications: scenario.notifications ?? .allowed, history: fixture.history,
         readOnly: scenario == .homeReadOnly, flow: scenario.flow,
         headsUpTurnedOn: scenario.headsUpAnswered, model: scenario.sleepModel,
-        dawn: DawnContext(oled: app.oled, turnedOn: scenario == .homeDawnOn))
+        dawn: DawnContext(oled: app.oled, turnedOn: scenario == .homeDawnOn),
+        appsLost: scenario == .homeAppsLost ? [BlockID("sleep")] : [])
       DuskTabs(
         tab: .constant(scenario.tab),
         tonightPath: .constant(scenario.tab == .tonight ? scenario.routes : []),
@@ -65,6 +66,7 @@
         case .settingsRestoreUnanswered:
           RestoreSheet(outcome: .unanswered, restore: { .unanswered })
         case .settingsHowItWorks: HowItWorks(config: app.config)
+        case .settingsSleepHelp: HelpSheet.sleepHelp
         case .timingSheet: TimingOfferSheet(app: app) {}
         case _ where scenario.dawnSheet:
           if let night = home.startDawn {

@@ -55,8 +55,9 @@ struct DawnView: View {
     .onChange(of: scenePhase) { _, phase in
       switch phase {
       case .active: session.active()
+      case .inactive: session.inactive()
       case .background: session.background()
-      default: break
+      @unknown default: break
       }
     }
   }

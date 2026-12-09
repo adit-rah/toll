@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v7"
+  static let newest = "v8"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -96,7 +96,7 @@ struct StateFixtureTests {
       #expect(state.dawn == Dawn())
       #expect(state.minReader == (name == "v5" ? 5 : DuskState.minReader))
     }
-    if name == Self.newest {
+    if name >= "v7" {
       // Chosen, and the night whose heads-up came (D132).
       #expect(state.headsUp == true)
       #expect(state.runtime.headsUpNight == date(2026, 11, 16, 0))
@@ -109,6 +109,8 @@ struct StateFixtureTests {
       #expect(state.headsUp == nil)
       #expect(state.runtime.nextHeadsUp == nil)
     }
+    // The clock's time from before it was set forward (D130).
+    #expect(state.runtime.clockJump == (name == Self.newest ? Self.full().runtime.clockJump : nil))
     let again = try DuskStore.encoder.encode(state)
     #expect(DuskStore.decode(again) == state)
   }
@@ -151,7 +153,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v7.json` holds it.
+  /// A state with every field set, as `v8.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -208,6 +210,8 @@ struct StateFixtureTests {
         night: date(2026, 11, 16, 0), started: date(2026, 11, 16, 23), stop: .closed,
         stoppedAt: date(2026, 11, 17, 2, 14)))
     state.runtime.headsUpNight = date(2026, 11, 16, 0)
+    state.runtime.clockJump = ClockJump(
+      from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
     state.writtenBy = "0.9.0 (42)"
     return state
   }

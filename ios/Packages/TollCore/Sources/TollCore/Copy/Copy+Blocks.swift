@@ -16,6 +16,10 @@ extension Copy {
     /// A row's hours and days under one clock: "6 pm – 7 pm, Weekdays", which wraps after the comma.
     public static func hoursOn(_ hours: String, days: String) -> String { "\(hours), \(days)" }
     public static let wholeCategory = "Whole category"
+    /// A block whose apps can't be read back on this phone (D133): its row says what to do.
+    public static let appsLost = "Choose apps again"
+    /// Under the night's apps, as in setup: a whole category can catch an app needed at night.
+    public static let nightAppsNote = Setup.categoryNote
     public static let website = "Website"
     public static let appsAndSites = "Apps and sites"
     /// The schedules iOS lets the app keep (D40), in plain words: blocks with the same hours share one.

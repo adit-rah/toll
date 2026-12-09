@@ -64,6 +64,8 @@ extension HomeSnapshot {
     if headsUpTurnedOn, state.headsUp == true, notifications != .notAsked {
       facts.headsUpAnswer = notifications
     }
+    // Also after the offer's own refusal is put away: the heads-up is still on and can't come.
+    facts.headsUpRefused = state.headsUp == true && notifications == .denied
     facts.entitled = state.trial.entitled
     facts.blocking = state.isBlocking
     facts.nextLock = state.lockSleep?.schedule.nextStart(after: now, calendar: calendar)

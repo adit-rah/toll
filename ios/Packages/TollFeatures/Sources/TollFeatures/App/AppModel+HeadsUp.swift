@@ -29,6 +29,13 @@ extension AppModel {
     send(.edit, [.headsUp(false)])
   }
 
+  /// Tonight's answer card's OK (#160). Refused by iOS, the heads-up can't come, so it's turned
+  /// off here too and the card doesn't come back; Settings turns it on again (D133).
+  func headsUpAnswerSeen() {
+    headsUpTurnedOn = false
+    if notifications == .denied, state.headsUp == true { turnOffHeadsUp() }
+  }
+
   /// Hands iOS the plan when it differs from what it has. Unread permission waits: an empty plan
   /// then would clear notifications that are still right.
   func syncHeadsUp() {

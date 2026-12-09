@@ -175,11 +175,8 @@ struct TimingTests {
   }
 
   /// The night's end lets a week's start go; the noon wake is the second chance if that wake was
-  /// missed, so a later start never runs into Monday's night.
+  /// missed, so a later start never runs into Monday's night. It runs every day now (D130).
   @Test func theNoonWakeRunsWhileAStartIsHeld() {
-    var plan = Self.timed()
-    plan.gap.mode = .fixed
-    #expect(WeekTurn.schedule(plan) == nil)
     var state = Self.held(Self.later)
     state.gap.mode = .fixed
     #expect(WeekTurn.schedule(state) == WeekTurn.window())

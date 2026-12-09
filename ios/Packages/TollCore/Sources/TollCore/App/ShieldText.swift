@@ -16,12 +16,16 @@ public struct ShieldText: Equatable, Sendable {
 
   /// `state` is nil when the shared file couldn't be read. `site`: the shield is over a website,
   /// which isn't "this app" (the audit). It says why only for a block it knows is on; otherwise
-  /// "This app is blocked.", since "for the night" at 4 pm was the wrong reason (#218, D127).
+  /// "This app is blocked.", since "for the night" at 4 pm was the wrong reason (#218, D127). A
+  /// block whose end has passed isn't on: a shield the morning's wakes missed never claims a time
+  /// gone by (B-4, D130).
   public init(
     state: DuskState?, block: Block?, now: Date, calendar: Calendar = .current,
     config: TollConfig = .defaults, site: Bool = false
   ) {
-    let end = block.flatMap { block in state?.runtime.active[block.id] }
+    let end = block.flatMap { block in state?.runtime.active[block.id] }.flatMap {
+      $0 > now ? $0 : nil
+    }
     let on = end == nil ? nil : block
     title = end.map { Copy.Shield.title(until: Copy.time($0, in: calendar)) } ?? Copy.Shield.title
     kind = on?.kind ?? .sleep
