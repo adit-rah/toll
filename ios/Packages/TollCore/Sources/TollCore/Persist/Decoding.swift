@@ -8,7 +8,8 @@ import Foundation
 extension DuskState {
   enum CodingKeys: String, CodingKey {
     case schema, minReader, writtenBy, blocks, places, presence, location, pending, pendingPlaces
-    case door, doorAskedAt, unlocks, trial, setupFinishedAt, runtime, screenTimeAllowed
+    case door, doorAskedAt, doorAskedFor, supplies, trial, setupFinishedAt, runtime
+    case screenTimeAllowed
     case dismissedCards, lastNightSeen, headsUp, gap, after, health, helpers, flows, recoveredAt
     case timing, dawn
   }
@@ -27,7 +28,9 @@ extension DuskState {
     pendingPlaces = c.lossyMap(.pendingPlaces)
     door = c.lossy(.door)
     doorAskedAt = c.lossy(.doorAskedAt)
-    unlocks = c.lossy(.unlocks, or: UnlockSupply())
+    doorAskedFor = c.lossy(.doorAskedFor)
+    // Schema 8's shared pool is the night's from step 8 to 9 on (`Migration.v8to9`).
+    supplies = c.lossyMap(.supplies)
     trial = c.lossy(.trial, or: TrialState())
     setupFinishedAt = c.lossy(.setupFinishedAt)
     runtime = c.lossy(.runtime, or: RuntimeState())
@@ -107,6 +110,7 @@ extension UnlockSupply {
 extension Block {
   enum CodingKeys: String, CodingKey {
     case id, name, kind, place, schedule, apps, appCount, categoryCount, isOn, onlyAtPlace
+    case pauses
   }
 
   public init(from decoder: Decoder) throws {
@@ -121,7 +125,22 @@ extension Block {
       appCount: c.lossy(.appCount, or: 0),
       categoryCount: c.lossy(.categoryCount, or: 0),
       isOn: c.lossy(.isOn, or: true),
-      onlyAtPlace: c.lossy(.onlyAtPlace, or: false))
+      onlyAtPlace: c.lossy(.onlyAtPlace, or: false),
+      pauses: c.lossy(.pauses, or: Pauses()))
+  }
+}
+
+extension Block.Pauses {
+  enum CodingKeys: String, CodingKey { case weekly, waitSeconds, minutes }
+
+  /// A part that can't be read takes the default every block started with (D136).
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let defaults = Block.Pauses()
+    self.init(
+      weekly: c.lossy(.weekly, or: defaults.weekly),
+      waitSeconds: c.lossy(.waitSeconds, or: defaults.waitSeconds),
+      minutes: c.lossy(.minutes, or: defaults.minutes))
   }
 }
 
@@ -183,13 +202,19 @@ extension Place {
 }
 
 extension Door {
-  enum CodingKeys: String, CodingKey { case waitEndsAt, openedAt, expiresAt }
+  enum CodingKeys: String, CodingKey {
+    case waitEndsAt, openedAt, expiresAt, block, waitSeconds, minutes
+  }
 
+  /// A pause from before D136 has no block: it lifts every block, as it did when it started.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     self.init(waitEndsAt: try c.decode(Date.self, forKey: .waitEndsAt))
     openedAt = c.lossy(.openedAt)
     expiresAt = c.lossy(.expiresAt)
+    block = c.lossy(.block)
+    waitSeconds = c.lossy(.waitSeconds)
+    minutes = c.lossy(.minutes)
   }
 }
 

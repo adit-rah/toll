@@ -41,7 +41,7 @@ struct BlocksView: View {
       .padding(.top, 12)
       Spacer(minLength: 24)
       LimitsCard(limits: snapshot.limits)
-      Footnote(Copy.Blocks.unlocksShared, symbol: .unlock, alignment: .center)
+      Footnote(Copy.Blocks.pausesOwn, symbol: .unlock, alignment: .center)
         .padding(.top, TollSpacing.underCard)
     }
     .tollGutter()

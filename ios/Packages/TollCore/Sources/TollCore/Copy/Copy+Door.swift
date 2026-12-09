@@ -7,6 +7,10 @@ extension Copy {
     public static func pausesLeft(_ left: Int, of max: Int) -> String {
       "\(left) of \(max) pauses left this week"
     }
+    /// A day block's dots on Tonight, spoken with its name (D136).
+    public static func pausesLeftFor(_ block: String, _ left: Int, of max: Int) -> String {
+      "\(left) of \(max) pauses left for \(block)"
+    }
     public static func pausesOf(_ left: Int, _ max: Int) -> String {
       "\(left) of \(max) left this week"
     }
@@ -30,17 +34,32 @@ extension Copy {
     public static func comeBack(_ day: String) -> String { "Pauses come back \(day)." }
 
     // Choosing
-    public static func question(minutes: Int) -> String { "Pause the lock for \(minutes) minutes?" }
+    /// Names what's paused (D136): the night as "the lock" (D137), a block by its name.
+    public static func question(minutes: Int, block: String? = nil) -> String {
+      "Pause \(block ?? "the lock") for \(minutes) minutes?"
+    }
     public static func pauseFor(minutes: Int) -> String { "Pause for \(minutes) min" }
     public static let notNow = "Not now"
     public static func waitFirst(seconds: Int) -> String {
-      "You wait \(seconds) seconds first. Cancelling costs nothing."
+      // The night's stays "60 seconds", as the sheet has always said; longer waits in minutes.
+      let wait = seconds >= 120 ? Settings.duration(seconds) : "\(seconds) seconds"
+      return "You wait \(wait) first. Cancelling costs nothing."
     }
+    /// Over the chips that change which block is paused, with more than one on (D136).
+    public static let which = "Which block"
+    /// The night's chip; other blocks' say their names.
+    public static let night = "Night"
+    public static func chipSpoken(_ block: String) -> String { "Pause \(block)" }
 
     // Waiting
-    /// Locked apps, not "every app": nothing else was closed (the audit).
-    public static func onceWaitEnds(minutes: Int) -> String {
-      "Locked apps open for \(minutes) minutes when the wait ends."
+    /// Locked apps, not "every app": nothing else was closed (the audit). Only the block's
+    /// (D136); nil is the night.
+    public static func onceWaitEnds(minutes: Int, block: String? = nil) -> String {
+      "\(locked(block)) open for \(minutes) minutes when the wait ends."
+    }
+    /// "Locked apps", "Apps locked during Study": the block screen's own words (D137).
+    static func locked(_ block: String?) -> String {
+      block.map { "Apps locked during \($0)" } ?? "Locked apps"
     }
     public static let leaveFreely = "You can leave this screen. The wait keeps going."
     public static func opensInSpoken(minutes: Int, seconds: Int) -> String {
@@ -55,7 +74,13 @@ extension Copy {
     // Open
     public static let isOpen = "Paused"
     public static func locksAt(_ time: String) -> String { "Locks again at \(time)" }
-    public static let everyAppOpens = "The locked apps are open until then."
+    /// With another block on, a pause lifts only its own (D136), and says so.
+    public static func opensUntilThen(_ block: String? = nil, othersOn: Bool = false) -> String {
+      let open =
+        block.map { "Apps locked during \($0) are open until then." }
+        ?? "The locked apps are open until then."
+      return othersOn ? "\(open) Other blocks stay on." : open
+    }
     public static let leftWord = "left"
     public static func leftSpoken(minutes: Int, seconds: Int) -> String {
       switch (minutes, seconds) {
@@ -75,10 +100,17 @@ extension Copy {
 
     // None left
     public static let noneTitle = "No pauses left"
-    public static func weekly(_ max: Int, refill: Date, in calendar: Calendar = .current) -> String
-    {
-      "You get \(max) a week. They come back every \(weekday(refill, in: calendar)) at noon."
+    /// Nil is the night; a block's are said as its own (D136).
+    public static func weekly(
+      _ max: Int, refill: Date, block: String? = nil, in calendar: Calendar = .current
+    ) -> String {
+      let who = block.map { "\($0) has" } ?? "You get"
+      return "\(who) \(max) a week. They come back every \(weekday(refill, in: calendar)) at noon."
     }
+    /// No block that's on allows pauses (D136).
+    public static let noPausesTitle = "No pauses"
+    public static let noPausesBody =
+      "The block that's on allows none. You can change that on Blocks."
     public static let othersWork = "Everything you didn't lock still works."
     public static let ok = "OK"
   }

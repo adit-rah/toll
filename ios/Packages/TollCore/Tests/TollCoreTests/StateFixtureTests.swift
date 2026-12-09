@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v8"
+  static let newest = "v9"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -88,7 +88,26 @@ struct StateFixtureTests {
     } else {
       #expect(state.timing == Timing())
     }
-    if name >= "v6" {
+    if name >= "v9" {
+      // Each block's own pauses (D136): their settings, their supplies, the pause's block, and
+      // a reader that keeps a build before it from giving the night three again.
+      #expect(state.blocks.map(\.pauses) == Self.full().blocks.map(\.pauses))
+      #expect(state.supplies == Self.full().supplies)
+      #expect(state.door?.block == BlockID("sleep"))
+      #expect(state.doorAskedFor == BlockID("sleep"))
+      #expect(state.minReader == 9)
+    } else {
+      // From before D136: every block the three a week, 60 s and 10 min it had, the shared pool
+      // the night's, and a pause under way still lifting every block until it ends.
+      #expect(state.blocks.allSatisfy { $0.pauses == Block.Pauses() })
+      #expect(state.supplies.keys.sorted() == [BlockID("sleep")])
+      #expect(state.nightSupply.spent == (name == "v1" ? 1 : 0))
+      #expect(state.door?.block == nil)
+      #expect(state.doorAskedFor == nil)
+    }
+    if name >= "v9" {
+      #expect(state.dawn == Self.full().dawn)
+    } else if name >= "v6" {
       // Dawn (D123): on, its reminder on, and a night it stopped.
       #expect(state.dawn == Self.full().dawn)
       #expect(state.minReader == 6)
@@ -110,7 +129,7 @@ struct StateFixtureTests {
       #expect(state.runtime.nextHeadsUp == nil)
     }
     // The clock's time from before it was set forward (D130).
-    #expect(state.runtime.clockJump == (name == Self.newest ? Self.full().runtime.clockJump : nil))
+    #expect(state.runtime.clockJump == (name >= "v8" ? Self.full().runtime.clockJump : nil))
     let again = try DuskStore.encoder.encode(state)
     #expect(DuskStore.decode(again) == state)
   }
@@ -153,7 +172,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v8.json` holds it.
+  /// A state with every field set, as `v9.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -169,11 +188,22 @@ struct StateFixtureTests {
     var moved = libraryPlace
     moved.radiusMeters = 200
     state.pendingPlaces[moved.id] = moved
-    var door = Door(waitEndsAt: date(2026, 11, 17, 23, 1))
+    var door = Door(
+      block: BlockID("sleep"), rule: Block.Pauses(), at: date(2026, 11, 17, 23))
     door.openedAt = date(2026, 11, 17, 23, 1)
     door.expiresAt = date(2026, 11, 17, 23, 11)
     state.door = door
     state.doorAskedAt = date(2026, 11, 17, 23)
+    state.doorAskedFor = BlockID("sleep")
+    state.blocks[0].pauses.weekly = 4
+    state.blocks[1].pauses = Block.Pauses(weekly: 2, waitSeconds: 120, minutes: 15)
+    var night = UnlockSupply()
+    night.spent = 1
+    night.used = 3
+    night.week = date(2026, 11, 16, 0)
+    var study = UnlockSupply()
+    study.week = date(2026, 11, 16, 0)
+    state.supplies = [BlockID("sleep"): night, BlockID("study"): study]
     state.runtime.scheduledDoor = date(2026, 11, 17, 23, 1)
     state.dismissedCards = ["home"]
     state.gap = .growing(from: 15, to: 60)

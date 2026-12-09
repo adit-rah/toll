@@ -38,7 +38,8 @@ extension HomeSnapshot {
     }
   }
 
-  /// The week's pauses, always shown (D67): how many are left, and when they come back.
+  /// One block's pauses this week (D67, D136): how many are left of its own count, and when they
+  /// come back.
   public struct Supply: Equatable, Sendable {
     public var left: Int
     public var max: Int
@@ -58,9 +59,18 @@ extension HomeSnapshot {
       self.nightOfWeek = nightOfWeek
     }
 
+    /// The night's.
     public init(state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults) {
-      left = state.unlocks.left(config, now: now, calendar: calendar)
-      max = config.unlocks.max
+      self.init(state: state, block: state.sleepBlock, now: now, calendar: calendar, config: config)
+    }
+
+    /// `block`'s; none with no block.
+    public init(
+      state: DuskState, block: Block?, now: Date, calendar: Calendar,
+      config: TollConfig = .defaults
+    ) {
+      left = block.map { state.pausesLeft($0, now: now, calendar: calendar, config: config) } ?? 0
+      max = block?.pauseRule(config).weekly ?? 0
       refill = UnlockSupply.refill(after: now, calendar: calendar, config: config)
       refillDay = left < max ? Copy.Door.refillDay(refill, now: now, in: calendar) : nil
       let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
@@ -141,7 +151,7 @@ struct Week {
     var opened: (at: Date, night: Date)?
     var wasOpen = false
     for line in log.sorted(by: { $0.at < $1.at }) {
-      let isOpen = line.door == .open
+      let isOpen = line.pauses(sleep?.id)
       if isOpen, !wasOpen, isSleep(line) {
         opened = (line.at, key(line.at))
         kept[key(line.at), default: 0] += 1

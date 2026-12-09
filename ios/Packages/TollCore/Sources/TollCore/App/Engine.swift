@@ -36,7 +36,8 @@ public enum Engine {
         state.health = fit?.health ?? false
       }
       state.setupFinishedAt = now
-    case .saveBlock(let block):
+    case .saveBlock(var block):
+      block.pauses = block.pauses.fitted(night: block.isSleep, config: config)
       if let error = validate(block, in: state, config: config) { return error }
       if let error = BlockSwitch.save(
         block, over: state.block(block.id), in: &state, now: now, calendar: calendar)
@@ -118,20 +119,26 @@ public enum Engine {
       state.trial.start = state.trial.start.map { min($0, start) } ?? start
     case .purchased(let purchased):
       state.trial.purchased = purchased
-    case .startDoor:
-      if let refusal = DoorRules.start(&state, now: now, calendar: calendar, config: config) {
+    case .startDoor(let block):
+      if let refusal = DoorRules.start(
+        &state, block: block, now: now, calendar: calendar, config: config)
+      {
         return .door(refusal)
       }
       // The ask is answered: once this pause ends, nothing reopens the sheet (#47).
       state.doorAskedAt = nil
+      state.doorAskedFor = nil
     case .cancelDoor:
       DoorRules.cancel(&state)
       state.doorAskedAt = nil
+      state.doorAskedFor = nil
     case .lockDoor:
       DoorRules.lockAgain(&state, now: now, calendar: calendar, config: config)
       state.doorAskedAt = nil
-    case .askDoor(let at):
+      state.doorAskedFor = nil
+    case .askDoor(let at, let block):
       state.doorAskedAt = at
+      state.doorAskedFor = at == nil ? nil : block
     case .flow(let id, let version, let outcome):
       for next in Flows.record(id, version: version, outcome, in: &state, now: now, config: config)
       {
@@ -232,14 +239,16 @@ public enum Engine {
     before: DuskState, after state: inout DuskState, wall: Date, now: Date, calendar: Calendar,
     cause: ReconcileCause
   ) -> Effects {
-    let active = state.activeBlocks
-    // A pause lifts every block's shield at once (D67); reconcile puts it back when the pause ends.
-    let paused = state.door?.phase == .open
+    // Each block's shield in its own store (D136): a pause lifts only its block's, so an app that
+    // another block that's on holds stays blocked. Reconcile puts it back when the pause ends.
+    let stores = state.blocks.map { block in
+      state.runtime.active[block.id] != nil && !state.isPaused(block.id) ? block.apps : nil
+    }
     // Off after the free nights, nothing runs: no schedule wakes the monitor and no place is
     // watched, until the purchase brings them back (P-3, D130).
     let entitled = state.trial.entitled
     var effects = Effects(
-      shield: active.isEmpty || paused ? .off : ShieldPlan(selections: active.compactMap(\.apps)),
+      shield: ShieldPlan(stores: stores),
       places: state.location == .places && entitled ? state.places : [])
     let windows = entitled ? scheduledWindows(state.lockBlocks) : []
     // The app also hands them over at launch and foreground, so schedules iOS dropped (Screen Time
@@ -267,7 +276,8 @@ public enum Engine {
         home: sleepPlace.flatMap { state.presence[$0]?.isInside },
         inWindow: state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil,
         entitled: state.trial.entitled, door: state.door?.phase,
-        active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed)
+        active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed,
+        doorBlock: state.door?.block)
     }
     return effects
   }

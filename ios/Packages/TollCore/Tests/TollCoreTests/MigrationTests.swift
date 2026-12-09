@@ -29,7 +29,7 @@ struct MigrationTests {
     #expect(state.runtime.active[BlockID("sleep")] != nil)
     #expect(state.runtime.scheduledWindows == nil)
     #expect(state.trial.start != nil)
-    #expect(state.unlocks.spent == 1)
+    #expect(state.nightSupply.spent == 1)
     // A door from before D67 still names an app; it reads as a pause.
     #expect(state.door?.phase == .waiting)
     #expect(state.setupFinishedAt != nil)

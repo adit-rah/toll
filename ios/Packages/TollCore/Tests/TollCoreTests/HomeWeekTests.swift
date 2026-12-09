@@ -99,8 +99,8 @@ struct HomeWeekTests {
   /// D67: the pauses and the day they come back, Monday, at noon when its night starts.
   @Test func thePausesAreAlwaysThere() {
     var s = state()
-    s.unlocks.spent = 1
-    s.unlocks.week = date(2026, 11, 16, 0)
+    s.nightSupply.spent = 1
+    s.nightSupply.week = date(2026, 11, 16, 0)
     let home = week(s, date(2026, 11, 17, 15), [])
     #expect(
       home.supply

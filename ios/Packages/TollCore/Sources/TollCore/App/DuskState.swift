@@ -8,14 +8,16 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// `flows` (#140); 4 the buffer after sleep, each buffer's target and `health` (#144); 5 personal
   /// timing, `timing` (D99, #155); 6 Dawn, `dawn` (D123); 7 the heads-up only when chosen, and the
   /// night whose heads-up has come (D132); 8 the clock's time before it was set forward,
-  /// `runtime.clockJump` (D130).
-  public static let schema = 8
+  /// `runtime.clockJump` (D130); 9 each block's own pauses, `supplies`, `Block.pauses` and the
+  /// pause's block (D136).
+  public static let schema = 9
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
   /// field whose loss changes what happens.
   /// 4: a build from before #144 would drop the buffer after sleep, and end the night at wake.
-  /// 5 only while personal timing has something to keep, 6 while Dawn does (`reader`).
+  /// 5 only while personal timing has something to keep, 6 while Dawn does, 9 while a block's
+  /// pauses aren't the defaults (`reader`).
   public static let minReader = 4
 
   /// The `minReader` this state is written with. A build from before #155 would drop personal
@@ -23,6 +25,11 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// from before D123 would drop Dawn's switches, and Start dawn and the reminder with them. A file
   /// with nothing in either loses nothing, so a downgrade still saves for everyone else.
   public var reader: Int {
+    // A build before D136 would give every block the shared three again: a night set to none
+    // would offer pauses.
+    // A held edit counts too: a "None" waiting for the night's end is the person's.
+    let held = pending.values.compactMap(\.block)
+    if (blocks + held).contains(where: { $0.pauses != Block.Pauses() }) { return 9 }
     if dawn.on || dawn.reminder { return 6 }
     return timing.on || !timing.history.isEmpty ? 5 : DuskState.minReader
   }
@@ -43,7 +50,11 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// When a pause was last asked for, on the block screen or Tonight; the app opens the pause sheet if
   /// it is recent.
   public var doorAskedAt: Date?
-  public var unlocks = UnlockSupply()
+  /// The block it was asked for (D136): the block screen's app's, or the line on Tonight it was
+  /// tapped on. Nil: the sheet picks.
+  public var doorAskedFor: BlockID?
+  /// Each block's pauses this week, by block (D136). The pool shared before became the night's.
+  public var supplies: [BlockID: UnlockSupply] = [:]
   public var trial = TrialState()
   public var setupFinishedAt: Date?
   /// Screen Time access for Dusk as the app last read it; nil until it has. Extensions can't read it,

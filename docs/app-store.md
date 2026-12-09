@@ -1,6 +1,6 @@
 # App Store listing and review notes
 
-Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), and after Sleep help and Dawn's no-sound line (D134). When a screen's words change, change the steps below in the same pull request.
+Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), after Sleep help and Dawn's no-sound line (D134), and after each block's own pauses (D136). When a screen's words change, change the steps below in the same pull request.
 
 ## Listing
 
@@ -13,7 +13,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Fit Dusk to your sleep. It can read when you usually fall asleep and wake from Apple Health, or you set the times yourself.
   > • Apps lock a while before you fall asleep and stay locked a while after you wake: 30 and 15 minutes to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
   > • Pick the apps and sites that keep you up. Everything else stays open.
-  > • Need a break? A pause opens locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon.
+  > • Need a break? A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none. Other blocks have their own.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
   > • In the minutes before sleep, or lying awake later, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
   > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
@@ -34,7 +34,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,569 characters as pasted, newlines included, of the field's 4,000. Keep it under 3,600 so a change has room; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,580 characters as pasted after D136 and D137, newlines included, of the field's 4,000. Keep it under 3,600 so a change has room; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night, and at other hours they set, with Screen Time's individual authorization. No parental or remote control, no account, no server, nothing collected. Beyond StoreKit, it makes no network requests.
 >
@@ -46,7 +46,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 5. "Allow Screen Time": Allow, Continue on Apple's sheet, Continue.
 > 6. "Choose apps", pick any app, Done, Continue.
 > 7. Ready says "From now until …". Done.
-> 8. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: locked apps open for 10 minutes after a 60-second wait, 3 times a week. Nothing else ends a night early.
+> 8. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: locked apps open for 10 minutes after a 60-second wait, 3 times a week by default. Nothing else ends a night early.
 >
 > **Purchase (3.1.1, 4.10).** 7 nights free, then one non-consumable purchase (com.advan.toll.full), or nothing is locked. No subscription, nothing charged automatically. It pays for Dusk's own schedule, pause and Dawn, not for Screen Time. To test: "Buy it now" on Welcome, or the price in Settings › Free nights, then "Keep it". Restore: on Welcome, or Settings › "Restore purchase". The free nights' start date is kept in the Keychain and iCloud Keychain, so reinstalling continues them.
 >

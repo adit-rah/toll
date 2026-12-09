@@ -28,5 +28,7 @@ extension Copy {
     public static func noneLeft(back day: String) -> String {
       "No pauses left. They come back \(day)."
     }
+    /// A block set to allow none (D136): no button, and the reason there's none.
+    public static let noPauses = "No pauses for this block."
   }
 }

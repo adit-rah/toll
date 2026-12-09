@@ -1,57 +1,65 @@
 # The pause
 
-**What it's for:** the one way out while apps are locked. A 60-second wait that costs nothing to cancel, then every block's shield lifts for 10 minutes and comes back by itself. Three a week, shared by every block, back to three when Monday's night starts at noon. "Lock again" in the first 2 minutes gives the pause back. The code keeps the spec's names (`Door`, `Unlock`); people see "Pause".
+**What it's for:** the one way out while apps are locked. Each block has its own pauses (D136): the night 3 a week unless the person changes it, a day block its own count, wait and length (by default the same). A wait that costs nothing to cancel, then that block's shield lifts for its minutes and comes back by itself; another block that's on stays locked. Back to each block's count when Monday's night starts at noon. "Lock again" in the first 2 minutes gives the pause back to its block. A block can allow none: then nothing offers a pause for it. One pause at a time, across every block. The code keeps the spec's names (`Door`, `Unlock`); people see "Pause".
 
-**Implements:** D67 and D70 (the pause), D-3 (a free wait), D-4 (the 2-minute regret), D-7 (one at a time), D31 (the DeviceActivity warning is the timer), D32, D84 and D127 (the block screen's buttons and words), D47 (no dead ends), D75 (the sheet can be swiped away; Tonight shows the paused state), D76 (a pause asked for before bed counts against the gap's week), D87 (the sheet keeps one height).
+**Implements:** D67 and D70 (the pause), D136 (pauses per block), D-3 (a free wait), D-4 (the 2-minute regret), D-7 (one at a time), D31 (the DeviceActivity warning is the timer), D32, D84 and D127 (the block screen's buttons and words), D47 (no dead ends), D75 (the sheet can be swiped away; Tonight shows the paused state), D76 (a pause of the night asked for before bed counts against the gap's week; a day block's never does), D87 (the sheet keeps one height).
 
-**Code:** `TollCore/App/DoorRules.swift`, `Domain/Door.swift` (`Door`, `UnlockSupply`), `App/ShieldText.swift`; `ios/ShieldAction/ShieldActionExtension.swift`, `ios/ShieldConfig/ShieldConfigurationExtension.swift`, `ios/Monitor/DeviceActivityMonitorExtension.swift`; `TollScreenTime/ScheduleAdapter.swift` (`startDoor`); `TollFeatures/Door/DoorSheet.swift`, `DoorParts.swift`; `AppModel+Intents.swift` (`showsDoor`, `doorPending`, `askDoor`, `startDoor`, `cancelDoor`, `lockDoor`, `dismissDoor`); `RootView.LiveHome` (the sheet).
+**Code:** `TollCore/App/DoorRules.swift`, `Domain/Door.swift` (`Door`, `UnlockSupply`), `Domain/Pauses.swift` (`Block.Pauses`), `App/DuskState+Pauses.swift` (`supply`, `pausesLeft`, `isPaused`, `shownBlock`), `App/PauseChoice.swift`, `App/ShieldText.swift`; `ios/ShieldAction/ShieldActionExtension.swift`, `ios/ShieldConfig/ShieldConfigurationExtension.swift`, `ios/Monitor/DeviceActivityMonitorExtension.swift`; `TollScreenTime/ShieldAdapter.swift` (a store a block), `ScheduleAdapter.swift` (`startDoor`); `TollFeatures/Door/DoorSheet.swift`, `DoorParts.swift`, `DoorChoice.swift`; `AppModel+Intents.swift` (`showsDoor`, `doorPending`, `askDoor`, `startDoor`, `cancelDoor`, `lockDoor`, `dismissDoor`); `RootView.LiveHome` (the sheet).
 
 ```mermaid
 flowchart TD
-  shieldRead{"ShieldConfig reads state.json, coordinated or as it lies (D127): readable? a block on?"}
-  shieldRead -.->|"a block on: Locked until …, why it's locked, N of 3 pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
-  shieldRead -.->|"read, nothing on: Locked, This app is locked., N of 3 pauses left"| shieldScreen
+  shieldRead{"ShieldConfig reads state.json, coordinated or as it lies (D127): readable? which block's shield is up?"}
+  shieldRead -.->|"a block on: Locked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
+  shieldRead -.->|"that block allows none: … No pauses for this block., no second button"| shieldScreen
+  shieldRead -.->|"read, nothing on: Locked, This app is locked., the night's count"| shieldScreen
   shieldRead -.->|"unreadable: Locked, This app is locked., no count, no dots"| shieldScreen
   shieldScreen -->|"Never mind"| tap[("ShieldAction: transitions.jsonl blockScreen; the screen closes")]
-  shieldScreen -->|"Use a pause (only while pauses are left, or when it couldn't tell)"| asked[("ShieldAction: state.json doorAskedAt")]
+  shieldScreen -->|"Use a pause (only while that block has some left, or when it couldn't tell)"| asked[("ShieldAction: state.json doorAskedAt, and doorAskedFor: the block the screen showed")]
   asked -.->|"iOS opens Dusk"| recent{"In Dusk: a block on and asked under 2 min ago?"}
   recent -->|"yes"| sheet
   recent -->|"no"| tonightOnly(["Tonight, no sheet"])
 
-  tonightLocked["Tonight: Apps locked until …, dots, Pause<br/>render: home-blocked"]
-  dayLine["Tonight: Study on until 5:00 pm, Pause<br/>render: home-day"]
-  tonightLocked -->|"Pause (hidden with none left)"| askedHere[("state.json: doorAskedAt")]
-  dayLine -->|"Pause (when no pause is open and some are left)"| askedHere
+  tonightLocked["Tonight: Apps locked until …, the night's dots, Pause<br/>render: home-blocked"]
+  dayLine["Tonight: Study on until 5:00 pm, Study's dots, Pause<br/>render: home-day"]
+  tonightLocked -->|"Pause (hidden at 0 left, with none allowed, or while another block's pause is under way)"| askedHere[("state.json: doorAskedAt, doorAskedFor the night")]
+  dayLine -->|"Pause (hidden at 0 left, with none allowed, or while another pause is under way)"| askedDay[("state.json: doorAskedAt, doorAskedFor Study")]
   askedHere --> sheet
+  askedDay --> sheet
 
-  sheet{"The sheet: a pause under way? pauses left?"}
-  sheet -->|"none under way, some left"| choosing["Pause the lock for 10 minutes? the dots, one dashed: This uses 1 of 2 left this week; the 60 s wait<br/>render: door-choosing"]
-  sheet -->|"none under way, none left"| noneLeft["No pauses left · back Monday; the week's nights as dots, those to come dashed<br/>render: door-none"]
+  sheet{"The sheet (PauseChoice): a pause under way? which block? some left?"}
+  sheet -->|"none under way, the block has some left"| choosing["Pause Study for 10 minutes? (the night: Pause the lock …); chips with more than one block on; its dots, one dashed; its wait<br/>render: door-choosing, door-study, door-choose"]
+  sheet -->|"none under way, the block has none left"| noneLeft["No pauses left · back Monday; the week's nights as dots; Study has 3 a week …<br/>render: door-none"]
+  sheet -->|"no block on allows pauses"| noPauses["No pauses: The block that's on allows none.<br/>render: door-no-pauses"]
   sheet -->|"waiting"| waiting
   sheet -->|"open"| openPause
-  noneLeft -->|"OK"| closedAsk[("state.json: doorAskedAt cleared; the sheet closes")]
+  choosing -->|"a chip"| askedChip[("state.json: doorAskedFor that block")]
+  askedChip --> sheet
+  noneLeft -->|"OK"| closedAsk[("state.json: doorAskedAt and doorAskedFor cleared; the sheet closes")]
+  noPauses -->|"OK"| closedAsk
   choosing -->|"Not now, or swipe down"| closedAsk
-  choosing -->|"Pause for 10 min"| startCheck{"A block on, no pause open, some left?"}
+  choosing -->|"Pause for 10 min"| startCheck{"That block on, allows pauses, has some left, no pause under way?"}
   startCheck -->|"no: refused"| choosing
-  startCheck -->|"yes"| waitStore[("state.json: the pause, waiting until now + 60 s<br/>DeviceActivity 'door': 15 min from the wait's end, warning at 10")]
-  waitStore --> waiting["The wait: a bar fills over 60 s; Cancel<br/>render: door-waiting"]
+  startCheck -->|"yes"| waitStore[("state.json: the pause for that block, its wait and minutes, waiting until now + its wait<br/>DeviceActivity 'door': its minutes + 5, at least 15, warning at its minutes")]
+  waitStore --> waiting["The wait: a bar fills over the block's wait; Cancel<br/>render: door-waiting"]
   waiting -->|"Cancel"| cancelled[("state.json: the pause removed; nothing spent")]
   cancelled --> tonightLocked
-  waiting -.->|"the wait ends: the monitor's 'door' start, or the sheet's own timer"| opens[("reconcile: one pause spent; shield off for every block;<br/>counted in the gap's week if asked before bed")]
-  opens --> openPause["10:00 left, a draining bar with a tick; Lock again before 11:43 pm and you keep the pause<br/>render: door-open"]
-  openPause -->|"Lock again, within 2 min"| returned[("state.json: the pause ends and is given back")]
+  waiting -.->|"the wait ends: the monitor's 'door' start, or the sheet's own timer"| opens[("reconcile: one of that block's pauses spent; its store cleared, the others kept;<br/>the night's counted in the gap's week if asked before bed")]
+  opens --> openPause["10:00 left: Apps locked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm and you keep the pause<br/>render: door-open"]
+  openPause -->|"Lock again, within 2 min"| returned[("state.json: the pause ends and goes back to its block")]
   openPause -.->|"2 minutes pass"| usedPause["This pause is used. Locking ends it early. Lock again<br/>render: door-open-used"]
   usedPause -->|"Lock again"| ended[("state.json: the pause ends")]
-  openPause -.->|"10 minutes: the monitor's 'door' warning, or the sheet's own timer"| ended
-  openPause -.->|"every block ends while paused"| ended
-  returned --> relocked["Shield back on; Tonight: Apps locked until …<br/>render: home-blocked"]
+  openPause -.->|"its minutes: the monitor's 'door' warning, or the sheet's own timer"| ended
+  openPause -.->|"its block ends while paused"| ended
+  returned --> relocked["That block's shield back on<br/>render: home-blocked, home-day"]
   ended --> relocked
-  openPause -->|"swipe down"| heroPaused["Tonight: Paused until …, then locked until 7:00 am; Lock again<br/>render: home-pause-open"]
+  openPause -->|"swipe down, the night's"| heroPaused["Tonight: Paused until …, then locked until 7:00 am; Lock again<br/>render: home-pause-open"]
+  openPause -->|"swipe down, a day block's"| linePaused["Tonight: Study paused until 11:10 am, its dots, Lock again; the night's state as it was<br/>render: home-day-paused"]
   heroPaused -->|"Lock again"| returned
+  linePaused -->|"Lock again"| returned
   waiting -->|"swipe down"| tonightWaiting["Tonight: Apps locked until …; Pause reopens the sheet on the wait<br/>render: home-pause-waiting"]
   tonightWaiting -->|"Pause"| sheet
 
-  monday(["Monday noon (the night key): spent goes back to 0"]) -.-> tonightLocked
+  monday(["Monday noon (the night key): each block's spent goes back to 0"]) -.-> tonightLocked
 
   classDef system stroke-dasharray: 5 3
   class shieldScreen system
@@ -60,9 +68,12 @@ flowchart TD
 The sheet closes by itself when nothing is pending any more: the block ends, or the pause ends with no new ask (`AppModel.doorPending`).
 
 ## Doubts
-- **When `door-none` is reached in practice** (intended, #141): Tonight hides Pause with none left and the block screen drops its button at 0 (D47), so the "No pauses left" sheet shows only when an ask arrives with none left, for example a block screen drawn before the last pause was spent, or one that couldn't read the state (D127). It stays as the answer to that stale ask. Worth a device check.
-- **Swiping the sheet away during the wait** leaves the wait running; Tonight's state shows "Apps locked until" (the pause isn't open yet), with Pause to reopen (`home-pause-waiting`). The pause is spent only when the wait ends (`DoorRules.advance`), so Pause stays while the wait runs, even if it is to spend the week's last (#124).
-- **Every bar of the sheet keeps one line** (#135): choosing's "Not now" has an empty room under Cancel and Lock again (`LinkRoom`, TollUI). The bar steps with its countdown once a second, with no motion of its own (design §2.5, #151).
+- **When `door-none` is reached in practice** (intended, #141): Tonight hides Pause with none left and the block screen drops its button at 0 (D47), so the "No pauses left" sheet shows only when an ask arrives with none left, for example a block screen drawn before the last pause was spent, or one that couldn't read the state (D127), or a chip changed to a block with none left. It stays as the answer to that stale ask. Worth a device check.
+- **`door-no-pauses`** is reached the same way: a block screen that couldn't read the state, while every block that's on allows none.
+- **Swiping the sheet away during the wait** leaves the wait running; Tonight's state shows "Apps locked until" (the pause isn't open yet), with Pause to reopen (`home-pause-waiting`). The pause is spent only when the wait ends (`DoorRules.advance`), so Pause stays while the wait runs, even if it is to spend the week's last (#124). A day block's line keeps its Pause through its own wait the same way.
+- **One at a time across blocks** (D-7, D136): while Study's pause is under way the night's Pause is hidden, and the reverse. A Study pause that runs into the night's lock leaves the night locked; the night's own pause waits until Study's ends, at most its minutes.
+- **A pause from before D136** (open at the upgrade) has no block: it lifts every block until its time, as it was started to, and is charged to the night, where the shared pool went.
+- **Every bar of the sheet keeps one line** (#135): choosing's "Not now" has an empty room under Cancel and Lock again (`LinkRoom`, TollUI). The bar steps with its countdown once a second, with no motion of its own (design §2.5, #151). The chips' row makes every state of the sheet taller (530 pt) whenever more than one block could be paused, so it still never moves between them.
 - **Two timers end a pause:** the monitor's DeviceActivity warning and the sheet's own `Task.sleep`. Each sends a reconcile, and reconcile reads the stored times, so both are safe; the transition log can show two lines for one end.
 - **Why the block screen read no block on v0.2.67** (#218) isn't confirmed on the phone: a refused coordinated read is the likeliest cause, and the plain read after it the fix (D127). Device row 317 reads Console for "state unreadable".
-- **The block screen can't be rendered** (Family Controls in the simulator), so its node has no scenario; its words are tested in `ShieldTextTests` and checked in `docs/device-protocol.md`.
+- **The block screen can't be rendered** (Family Controls in the simulator), so its node has no scenario; its words are tested in `ShieldTextTests` and `PausesPerBlockTests` and checked in `docs/device-protocol.md`.

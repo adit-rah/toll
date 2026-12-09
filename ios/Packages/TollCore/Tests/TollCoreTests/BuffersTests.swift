@@ -94,13 +94,13 @@ struct BuffersTests {
     var state = installed()
     // After waking: 7:02 am, inside the 10 minutes after 7.
     run(&state, date(2026, 11, 17, 7, 2))
-    #expect(apply(.startDoor, &state, date(2026, 11, 17, 7, 2)) == nil)
+    #expect(apply(.startDoor(), &state, date(2026, 11, 17, 7, 2)) == nil)
     run(&state, date(2026, 11, 17, 7, 3, 1))
     #expect(state.after.tally.pausesInGap == 1)
     #expect(state.gap.tally.pausesInGap == 0)
     // Asleep: counts against nobody.
     run(&state, date(2026, 11, 17, 23, 30))
-    #expect(apply(.startDoor, &state, date(2026, 11, 17, 23, 30)) == nil)
+    #expect(apply(.startDoor(), &state, date(2026, 11, 17, 23, 30)) == nil)
     run(&state, date(2026, 11, 17, 23, 31, 1))
     #expect(state.after.tally.pausesInGap == 1)
     #expect(state.gap.tally.pausesInGap == 0)
@@ -113,7 +113,7 @@ struct BuffersTests {
       run(&state, date(2026, 11, day, 22, 50), .windowStart)
       if [17, 18].contains(day) {
         run(&state, date(2026, 11, day + 1, 7, 5))
-        #expect(apply(.startDoor, &state, date(2026, 11, day + 1, 7, 5)) == nil)
+        #expect(apply(.startDoor(), &state, date(2026, 11, day + 1, 7, 5)) == nil)
         run(&state, date(2026, 11, day + 1, 7, 6, 1))
       }
       run(&state, date(2026, 11, day + 1, 7, 40), .windowEnd)

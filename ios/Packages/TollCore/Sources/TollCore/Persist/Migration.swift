@@ -74,7 +74,7 @@ enum Migration {
     state.runtime.lastEnd[sleep.id] = old.lastNightEnd
     state.runtime.clockAnchor = old.clockAnchor
     state.door = old.door
-    state.unlocks = old.unlocks ?? UnlockSupply()
+    state.supplies[sleep.id] = old.unlocks
     state.doorAskedAt = old.doorAskedAt
     state.gap = .existing
     state.after.offered = true
@@ -94,6 +94,7 @@ extension Migration {
   static let steps: [Step] = [
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
     Step(from: 5, run: v5to6), Step(from: 6, run: v6to7), Step(from: 7, run: v7to8),
+    Step(from: 8, run: v8to9),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -168,6 +169,35 @@ extension Migration {
   @Sendable static func v7to8(_ old: [String: Any]) -> [String: Any] {
     var new = old
     new["schema"] = 8
+    return new
+  }
+
+  /// 8 to 9 (D136): each block has its own pauses. The pool every block shared becomes the
+  /// night's, spent count and week included, so the night has what it had left; every other block
+  /// starts its week with nothing spent. Every block keeps the three a week, 60 s and 10 minutes
+  /// it had. A pause under way keeps no block, so it lifts every block until it ends, as it was
+  /// started to. The reader stays until a count is changed: an older build then only refills
+  /// every block's pauses to the shared three.
+  @Sendable static func v8to9(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    let defaults = TollConfig.defaults
+    let pauses: [String: Any] = [
+      "weekly": defaults.unlocks.max, "waitSeconds": defaults.door.waitSeconds,
+      "minutes": defaults.door.minutes,
+    ]
+    var blocks = new["blocks"] as? [[String: Any]] ?? []
+    for index in blocks.indices where blocks[index]["pauses"] == nil {
+      blocks[index]["pauses"] = pauses
+    }
+    new["blocks"] = blocks
+    let night = blocks.first { $0["kind"] as? String == Block.Kind.sleep.rawValue }
+    if let pool = new["unlocks"], let id = night?["id"] as? String {
+      new["supplies"] = [id: pool]
+    } else {
+      new["supplies"] = [String: Any]()
+    }
+    new["unlocks"] = nil
+    new["schema"] = 9
     return new
   }
 }

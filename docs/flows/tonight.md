@@ -2,7 +2,7 @@
 
 **What it's for:** Tonight is the glance: what the night is doing now, what to do about it if anything, and the whole day as a strip. This chart covers what the state shows and in which order the code decides it, Tonight's band (which card, and last night's row, when), what each part opens, and how a day moves through the states.
 
-**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings), D130 (a night due that didn't lock is said, as a problem), D135 (Monday's card with the lock's minutes, time, nights and why; the week's start card; Health named under last night's sleep), D137 (the time never moves with the row under it; the pill every free night, a label while anything is locked; "Not now" final, with a note that fades; confirmations that fade; "locked" for the state), D138 (Lying awake? in the state's row from bed until wake; Last 7 nights marks a night that didn't lock and one with no sleep in Health apart).
+**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings), D130 (a night due that didn't lock is said, as a problem), D135 (Monday's card with the lock's minutes, time, nights and why; the week's start card; Health named under last night's sleep), D137 (the time never moves with the row under it; the pill every free night, a label while anything is locked; "Not now" final, with a note that fades; confirmations that fade; "locked" for the state), D138 (Lying awake? in the state's row from bed until wake; Last 7 nights marks a night that didn't lock and one with no sleep in Health apart), D136 (each block's own pauses: the night's in the state's row, a day block's on its line, and its own pause said there).
 
 **Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the eyebrow), `HomeSnapshot+Pill.swift` (the pill), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `MissedNight.swift` (a night that didn't lock), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeLayout` (where the state, its row, the band and the strip go), `HomeHero` (the state's words and its row), `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
 
@@ -15,9 +15,9 @@ flowchart TD
   open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, or bought?"}
   entitled -->|"no"| off["power at 64 pt: Dusk is off, this morning or since; Turn Dusk back on card<br/>render: home-paused"]
   entitled -->|"yes"| nightOn{"The night's block on now?"}
-  nightOn -->|"yes"| pauseOpen{"A pause open?"}
+  nightOn -->|"yes"| pauseOpen{"The night's own pause open?"}
   pauseOpen -->|"yes"| paused["pause: Paused until …, then lock: locked until 7:00 am; Lock again<br/>render: home-pause-open"]
-  pauseOpen -->|"no"| locked["lock: Apps locked until …; You're home (or nothing with home not set); the pauses as dots; Pause<br/>render: home-blocked, home-blocked-anywhere, home-pause-waiting"]
+  pauseOpen -->|"no (another block's pause leaves it locked)"| locked["lock: Apps locked until …; You're home (or nothing with home not set); the night's pauses as dots; Pause (none of either when the night allows none)<br/>render: home-blocked, home-blocked-anywhere, home-pause-waiting"]
   locked -.->|"Only when I'm home changed tonight (held, B-3)"| lockedHeld["… · Anywhere from the next night (or Only at home from the next night)<br/>render: home-held-home"]
   nightOn -->|"no"| hasNight{"A night block with a next start?"}
   hasNight -->|"no"| noNight["moon: Your night: Set your night<br/>render: home-no-blocks"]
@@ -47,7 +47,7 @@ Around the state, independent of it:
 - **The free-night pill** in the bar ("Night 5 of 7 free", "Last free night tonight") shows every free night, until bought, unless the state is Set your night (D137; `render: home-first-week`, `home-last-night`). While the price may show (`Selling`: nothing locked and not in the night's hours) it's a button with a chevron that opens the purchase sheet (`render: home-pill-purchase`, [purchase.md](purchase.md)); while anything is locked, Study included, or in the night's hours, away included, it's the same shape as a plain label with no chevron, and nothing opens (D33; `render: home-blocked`, `home-day`, `home-away`).
 - **Lying awake?** (D138) is the before-bed capsule's place in the state's row (D137) and its glyph, from bed until wake, while the night is locked, not paused, with the helpers on: it opens the same helpers, led by the advice to get up for a while (`render: home-blocked`, `home-awake`; [before-bed.md](before-bed.md)). It sits under the pauses, never above the time.
 - **Start dawn** (D123) is a quiet capsule under the state, last, from the lock until the night ends at wake, while Dawn is on and its screen isn't up, home or away (`render: home-blocked-dawn`, `home-before-bed-dawn`; [dawn.md](dawn.md)). The morning after a Dawn that something else stopped, last night's card says so (`render: home-morning-dawn-stopped`).
-- **Another block on** (Study, Work, Gym, Other) is one quiet line under the state, "Study on until 5:00 pm", with Pause when the state doesn't already offer it (`render: home-day`).
+- **Another block on** (Study, Work, Gym, Other) is one quiet line under the state, "Study on until 5:00 pm", with that block's own pauses as dots (spoken "2 of 3 pauses left for Study") and its own Pause, whatever the state offers (`render: home-day`). At 0 left, or with none allowed, Pause is absent, not dimmed; while another block's pause is under way it waits (D-7). While its own pause is open the line reads "Study paused until 11:10 am", led by the pause glyph, with Lock again in Pause's place (`render: home-day-paused`). Two or more on: "2 blocks on until 5:00 pm" with one Pause, and the sheet's chips pick (D136).
 - **The strip** is the day from wake to wake, every block on it (`render: home-evening`, `home-day`). While the state is "Apps lock at" and last night ended within the day (it ran, was away, or had Screen Time off), last night sits at the strip's start as a faint amber stub with its moon; a tap opens last night's card in the popover (`render: home-strip-last-night`).
 
 ## Last night's card
@@ -174,8 +174,8 @@ flowchart LR
   tonight -->|"gear"| settings["Settings<br/>render: settings"]
   tonight -->|"the pill"| purchase["The purchase sheet<br/>render: home-pill-purchase"]
   tonight -->|"Dusk is off: Turn Dusk back on"| purchase
-  tonight -->|"Pause (state or the other block's line)"| pause["The pause sheet<br/>render: door-choosing"]
-  tonight -->|"Lock again, while paused"| relock[("state.json: the pause ends")]
+  tonight -->|"Pause (state: the night's; the other block's line: that block's)"| pause["The pause sheet, for that block<br/>render: door-choosing, door-study"]
+  tonight -->|"Lock again, while paused (state or line)"| relock[("state.json: the pause ends")]
   tonight -->|"Before bed capsule"| helpers["Before bed's sheet<br/>render: before-bed"]
   tonight -->|"Lying awake?, bed to wake (D138)"| awakeHelpers["The same sheet, led by the advice to get up for a while<br/>render: home-awake"]
   tonight -->|"Start dawn, in the night's hours with Dawn on (dawn.md)"| dawnSheet["Dawn's start sheet<br/>render: dawn-start"]
@@ -195,9 +195,11 @@ flowchart TD
   wake -.->|"last night was due and didn't run: away, Screen Time off, or no word of where the phone was"| afternoon
   wake -.->|"last night was due at home or anywhere and didn't lock, Screen Time on (D130)"| missed["Apps lock at …, with the note: Last night didn't lock. Dusk has set it up again.<br/>until the next night starts; opening Dusk has checked the schedules<br/>render: home-morning-missed"]
   missed -.->|"the lock: the next night starts"| atHome
-  afternoon -.->|"a day block starts (e.g. Study 9–5 on weekdays)"| dayLine["Apps lock at … with Study on until 5:00 pm, Pause; the pill a label<br/>render: home-day"]
+  afternoon -.->|"a day block starts (e.g. Study 9–5 on weekdays)"| dayLine["Apps lock at … with Study on until 5:00 pm, Study's dots, Pause; the pill a label<br/>render: home-day"]
+  dayLine -->|"Pause, then its wait"| dayPaused["Apps lock at … with Study paused until 11:10 am, Lock again<br/>render: home-day-paused"]
+  dayPaused -.->|"its minutes, or Lock again"| dayLine
   dayLine -.->|"the day block ends"| afternoon
-  afternoon -.->|"Monday noon: three pauses again, last week's gap judged"| afternoon
+  afternoon -.->|"Monday noon: each block's pauses back, last week's gap judged"| afternoon
   afternoon -.->|"60 min before the lock: the band is the night's; offers wait"| nightHour["Apps lock at …; Monday's card or nothing<br/>render: home-night-hour, home-night-hour-monday"]
   nightHour -.->|"20 min before the lock: the heads-up, if on"| nightHour
   nightHour -.->|"the lock"| atHome

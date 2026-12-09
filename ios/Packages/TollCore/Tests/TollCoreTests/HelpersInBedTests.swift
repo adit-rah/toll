@@ -37,7 +37,7 @@ struct HelpersInBedTests {
 
   @Test func notDuringAPauseNorWithTheHelpersOff() {
     var paused = locked()
-    #expect(apply(.startDoor, &paused, date(2026, 11, 18, 1)) == nil)
+    #expect(apply(.startDoor(), &paused, date(2026, 11, 18, 1)) == nil)
     run(&paused, date(2026, 11, 18, 1, 2), .doorStart)
     #expect(!home(paused, date(2026, 11, 18, 1, 2)).helpersInBed)
 
@@ -50,11 +50,11 @@ struct HelpersInBedTests {
   @Test func openingOneNeverOpensAnApp() {
     var state = locked()
     let before = run(&state, date(2026, 11, 18, 2, 39))
-    let pauses = state.unlocks
+    let pauses = state.supplies
     for helper in Helper.allCases {
       let effects = run(&state, date(2026, 11, 18, 2, 40), helper.cause)
       #expect(effects.shield == before.shield && !effects.shield.isOff)
-      #expect(state.door == nil && state.unlocks == pauses)
+      #expect(state.door == nil && state.supplies == pauses)
     }
     #expect(home(state, date(2026, 11, 18, 2, 41)).helpersInBed)
   }

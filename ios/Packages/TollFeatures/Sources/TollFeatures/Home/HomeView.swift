@@ -11,8 +11,10 @@ struct HomeView: View {
   let price: String?
   var locationFact = Copy.Setup.whileUsingFact
   let openSettings: () -> Void
-  let openDoor: () -> Void
-  /// While a pause is open, from the hero (the pause sheet can be swiped away).
+  /// The pause sheet for this block (D136): the night's from the hero, a day block's from its
+  /// line; nil lets the sheet pick.
+  let openDoor: (BlockID?) -> Void
+  /// While a pause is open, from the hero or a day block's line (the sheet can be swiped away).
   var lockAgain: () -> Void = {}
   let openPurchase: () -> Void
   let fixLocation: () -> Void
@@ -138,7 +140,7 @@ struct HomeView: View {
     HomeHero(
       hero: home.hero, eyebrow: home.eyebrow, beforeBed: home.beforeBed, held: home.heldStart,
       place: home.heroPlace, supply: home.supply,
-      openDoor: (home.unlocksLeft ?? 0) > 0 ? openDoor : nil, lockAgain: lockAgain,
+      openDoor: home.nightOffersPause ? { openDoor(home.night) } : nil, lockAgain: lockAgain,
       setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
       openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
       inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn, part: part)
@@ -154,7 +156,8 @@ struct HomeView: View {
         OffCard(price: price, sells: home.sells, open: openPurchase).padding(.top, 18)
       }
       if let other = home.otherBlock {
-        OtherBlockLine(line: other, openDoor: openDoor).padding(.top, 14)
+        OtherBlockLine(line: other, openDoor: { openDoor(other.block) }, lockAgain: lockAgain)
+          .padding(.top, 14)
       }
     }
     .frame(maxWidth: .infinity)

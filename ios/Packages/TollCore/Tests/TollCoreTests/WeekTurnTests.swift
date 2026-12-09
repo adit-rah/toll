@@ -30,7 +30,7 @@ struct WeekTurnTests {
     for day in 16...20 {
       run(&state, date(2026, 11, day, lock.0, lock.1), .windowStart)
       if paused.contains(day) {
-        #expect(apply(.startDoor, &state, date(2026, 11, day, lock.0, lock.1)) == nil)
+        #expect(apply(.startDoor(), &state, date(2026, 11, day, lock.0, lock.1)) == nil)
         run(&state, date(2026, 11, day, lock.0, lock.1 + 1, 1), .doorStart)
         run(&state, date(2026, 11, day, lock.0, lock.1 + 12), .doorEnd)
       }
@@ -138,7 +138,7 @@ struct WeekTurnTests {
     )
     #expect(
       lines[3]
-        == "A pause opens locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon."
+        == "A pause opens the night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon. You can choose how many, or none, on Blocks."
     )
   }
 
@@ -153,7 +153,7 @@ struct WeekTurnTests {
     #expect(lines[2].contains("every Sunday at noon: a step longer"))
     #expect(
       lines[3]
-        == "A pause opens locked apps for 5 minutes, after a 30-second wait. You get 2 a week, back every Sunday at noon."
+        == "A pause opens the night's locked apps for 5 minutes, after a 30-second wait. You get 2 a week, back every Sunday at noon. You can choose how many, or none, on Blocks."
     )
   }
 }

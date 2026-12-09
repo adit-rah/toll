@@ -67,18 +67,19 @@
         && NightEnd.minutes(have.warningTime) == NightEnd.minutes(want.warningTime)
     }
 
-    /// From the end of the wait, the platform's minimum interval (15 minutes), warning at the pause's
-    /// 10 (D67): the warning is the timer that runs with the app closed (D31). Its start lifts the
-    /// shields; the warning puts them back.
+    /// From the end of the wait, at least the platform's minimum interval (15 minutes), warning at
+    /// the pause's own minutes (D67, D136): the warning is the timer that runs with the app closed
+    /// (D31). Its start lifts the block's shield; the warning puts it back. One pause at a time, so
+    /// one activity, whichever block it's for.
     public func startDoor(_ door: Door, config: TollConfig) throws {
       let calendar = Calendar.current
       let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-      let interval = DoorRules.intervalMinutes(config)
+      let interval = DoorRules.intervalMinutes(door, config: config)
       let end = door.waitEndsAt.addingTimeInterval(TimeInterval(interval * 60))
       let schedule = DeviceActivitySchedule(
         intervalStart: calendar.dateComponents(parts, from: door.waitEndsAt),
         intervalEnd: calendar.dateComponents(parts, from: end), repeats: false,
-        warningTime: DateComponents(minute: interval - config.door.minutes))
+        warningTime: DateComponents(minute: interval - door.length(config)))
       do {
         try DeviceActivityCenter().startMonitoring(Activity.door.name, during: schedule)
       } catch {

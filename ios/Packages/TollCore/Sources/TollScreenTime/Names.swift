@@ -5,9 +5,12 @@
   import TollCore
 
   extension ManagedSettingsStore.Name {
-    /// The one store every block's shield lives in, so the door's exception applies to all of them.
-    /// Computed because `Name` is not Sendable.
-    public static var sleep: Self { Self("sleep") }
+    /// A block's own store (D136), by its place in the state. Computed because `Name` is not
+    /// Sendable.
+    public static func block(_ index: Int) -> Self { Self("block.\(index)") }
+    /// The one store every block's shield lived in before D136, named for the night: cleared at
+    /// every apply, so it never holds a shield again.
+    public static var shared: Self { Self("sleep") }
   }
 
   /// What a DeviceActivity name stands for. Names carry their window ("w.2230-0700"), so the monitor

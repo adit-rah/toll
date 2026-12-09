@@ -120,6 +120,8 @@ struct BlockEditorView: View {
       .buttonStyle(.plain)
     }
     .padding(.top, model.isSleep ? TollSpacing.titleToContent : 12)
+    // Its own pauses (D136), under its details; nothing about them in onboarding.
+    PausesCard(model: model).padding(.top, 14)
     // Last and apart: a quiet card under the block's details, never above them (D105).
     if model.savedSwitch != nil {
       Card {

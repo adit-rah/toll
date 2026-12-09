@@ -172,7 +172,7 @@ struct GapRuleTests {
     for day in 16...20 {
       run(&state, date(2026, 11, day, 22, 10), .windowStart)
       if [17, 18].contains(day) {
-        #expect(apply(.startDoor, &state, date(2026, 11, day, 22, 10)) == nil)
+        #expect(apply(.startDoor(), &state, date(2026, 11, day, 22, 10)) == nil)
         run(&state, date(2026, 11, day, 22, 11, 1))
         run(&state, date(2026, 11, day, 22, 22))
       }
@@ -187,7 +187,7 @@ struct GapRuleTests {
   @Test func aPauseAfterBedDoesNotCount() {
     var state = installed()
     run(&state, date(2026, 11, 16, 23))
-    #expect(apply(.startDoor, &state, date(2026, 11, 16, 23)) == nil)
+    #expect(apply(.startDoor(), &state, date(2026, 11, 16, 23)) == nil)
     run(&state, date(2026, 11, 16, 23, 1, 1))
     #expect(state.door?.phase == .open)
     #expect(state.gap.tally.pausesInGap == 0)
