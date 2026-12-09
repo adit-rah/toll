@@ -27,6 +27,10 @@ public struct TollSymbol: Hashable, Sendable {
   public static let open = TollSymbol("lock.open")
   /// Apple Health, where Dusk can read past sleep (#144).
   public static let health = TollSymbol("heart.text.square")
+  /// The nights' dots (D138): a night that was due and didn't lock, and a night that locked with no
+  /// sleep in Apple Health (not recorded, or none). Facts, never faults.
+  public static let notLocked = TollSymbol("lock.slash")
+  public static let noHealthSleep = TollSymbol("heart.slash")
   /// Personal timing (D65, #171): the week's lock may start a little either way. Its offer, its
   /// switch in Settings › Sleep, and Tonight's line when this week's start isn't the person's own.
   public static let timing = TollSymbol("arrow.left.and.right")

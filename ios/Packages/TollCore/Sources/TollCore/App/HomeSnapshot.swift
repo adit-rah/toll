@@ -82,6 +82,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   /// In the gap before bed, with the helpers on: whole minutes until bed. Tonight's quiet "Before
   /// bed" capsule and its one card (D80); nil at any other time.
   public var untilBed: Int?
+  /// After bed until wake, the same helpers for someone lying awake (D138).
+  public var helpersInBed = false
   /// Start dawn under the state (D123): the night it would light, during its lock hours.
   public var startDawn: DawnNight?
   /// Dawn's offer names the next night's end.
@@ -121,6 +123,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     locationBanner =
       state.setupFinishedAt != nil && state.location == .scheduleOnly && sleep?.place != nil
     untilBed = Self.untilBed(state, hero: hero, now: now, calendar: calendar)
+    helpersInBed = Self.helpersInBed(state, hero: hero, now: now, calendar: calendar)
     var facts = Self.bandFacts(
       state, now: now, calendar: calendar, notifications: notifications, untilBed: untilBed,
       headsUpTurnedOn: headsUpTurnedOn, dawn: dawn)
@@ -150,7 +153,10 @@ public struct HomeSnapshot: Equatable, Sendable {
       // The seven nights up to last night, all day: the card is about last night.
       let upTo = Week(
         log: log, now: night.ended, calendar: calendar, since: state.setupFinishedAt, sleep: sleep)
-      night.week = upTo.bars
+      night.week = upTo.bars.markingSleep(
+        state.health
+          ? PastNight.merged(history: history, state: state, log: log, now: now, calendar: calendar)
+          : [], health: state.health)
       night.weekTitle = upTo.firstWeek ? Copy.Morning.firstSeven : Copy.Morning.lastSeven
       if night.outcome == .ran {
         // Only a night that ran can be a landmark; the count reads the night log too (D79).

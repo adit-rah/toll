@@ -21,8 +21,10 @@ struct HomeHero: View {
   var lockAgain: (() -> Void)?
   /// With no night: its editor ("Set your night").
   var setNight: (() -> Void)?
-  /// In the gap before bed: the helpers' sheet (D80).
+  /// In the gap before bed: the helpers' sheet (D80); after bed, the same for someone lying awake.
   var openHelpers: (() -> Void)?
+  /// After bed until wake (D138): the capsule asks "Lying awake?" in the same place.
+  var inBed = false
   /// In the night's hours with Dawn on: its start sheet (D123).
   var openDawn: (() -> Void)?
   /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
@@ -107,10 +109,14 @@ struct HomeHero: View {
       if showsPauses, let supply, supply.max > 0 {
         pauses(supply)
       }
-      // Under the pauses, the same quiet shape: findable, not inviting (D61, D80).
+      // Under the pauses, the same quiet shape: findable, not inviting (D61, D80). Never above the
+      // time, and in bed the same place and glyph, so nothing moves at bed (D138).
       if let openHelpers {
-        capsule(Copy.Helpers.capsule, symbol: .beforeBed, action: openHelpers)
-          .accessibilityHint(Copy.Helpers.capsuleHint)
+        capsule(
+          inBed ? Copy.Helpers.inBedCapsule : Copy.Helpers.capsule, symbol: .beforeBed,
+          action: openHelpers
+        )
+        .accessibilityHint(inBed ? Copy.Helpers.inBedCapsuleHint : Copy.Helpers.capsuleHint)
       }
       // The same quiet shape again, last: Dawn is something to start, not the state (D123).
       if let openDawn {

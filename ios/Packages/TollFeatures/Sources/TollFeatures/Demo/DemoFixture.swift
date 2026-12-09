@@ -78,6 +78,7 @@
         scenario == .homeBlocked || scenario == .homeScreenTimeOff
         || (scenario.isDoor && !scenario.isDay) || pauseOpen
         || scenario.inGap || scenario.blockedToo || scenario.dawnNightScene
+        || scenario == .homeAwake
       let night = TimeWindow(start: ClockTime(hour: 22, minute: 30), end: ClockTime(hour: 7))
       state.places = scenario.homeNotSet ? [library] : [home, library]
       // "Nothing scheduled" is a night with no hours: the one block Dusk always has (D73).
@@ -291,6 +292,7 @@
       insight(scenario, now: now)
       log.sort { $0.at < $1.at }
       addSleep(scenario, now: now)
+      markNights(scenario, now: now)
     }
 
     /// A night the night log kept, `back` nights before `now`: 10:30 pm to 7 am, with a tap or two.

@@ -15,7 +15,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Pick the apps and sites that keep you up. Everything else stays open.
   > • Need a break? A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none. Other blocks have their own.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
-  > • In the minutes before sleep, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
+  > • In the minutes before sleep, or lying awake later, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
   > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >

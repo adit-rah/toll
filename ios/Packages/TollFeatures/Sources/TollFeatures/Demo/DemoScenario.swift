@@ -44,6 +44,12 @@
     case sleepInsightSooner = "sleep-insight-sooner"
     case sleepInsightLater = "sleep-insight-later"
     case sleepLearning = "sleep-learning"
+    /// Nights told apart (D138, `DemoNights`): one that didn't lock and one with no sleep in
+    /// Health, on Your sleep's week and in last night's open card; and the helpers' sheet opened
+    /// lying awake at 11:40 pm.
+    case sleepNightsMarked = "sleep-nights-marked"
+    case homeMorningMarked = "home-morning-marked"
+    case homeAwake = "home-awake"
     /// Each side's small sheet: before sleep from onboarding, after waking from Settings › Sleep.
     case aroundBefore = "setup-around-before"
     case settingsSleepAfter = "settings-sleep-after"
@@ -385,6 +391,7 @@
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
         || dawnSheet || self == .settingsRestoreUnanswered || self == .settingsSleepHelp
+        || self == .homeAwake
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")
