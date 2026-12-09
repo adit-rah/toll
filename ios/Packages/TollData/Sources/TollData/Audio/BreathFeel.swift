@@ -58,7 +58,8 @@
       ) { [weak self] _ in
         MainActor.assumeIsolated { self?.halt() }
       }
-      engine.stoppedHandler = { [weak self] _ in
+      // Core Haptics calls it on its own queue, so it only hops to the main actor.
+      engine.stoppedHandler = { @Sendable [weak self] _ in
         Task { @MainActor in self?.halt() }
       }
     }
@@ -72,7 +73,7 @@
       observer = nil
       try? player?.stop(atTime: CHHapticTimeImmediate)
       player = nil
-      engine?.stoppedHandler = { _ in }
+      engine?.stoppedHandler = { @Sendable _ in }
       engine?.stop()
       engine = nil
       if endsAt != nil { UIApplication.shared.isIdleTimerDisabled = false }
