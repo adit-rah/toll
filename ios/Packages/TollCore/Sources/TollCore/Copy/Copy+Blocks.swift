@@ -26,7 +26,7 @@ extension Copy {
     public static let timeWindows = "Sets of hours"
     public static func used(_ used: Int, of max: Int) -> String { "\(used) of \(max)" }
     /// Under Blocks' list (the audit): each block's pauses are its own (D136).
-    public static let unlocksShared = "Each block has its own pauses. A pause opens only its apps."
+    public static let pausesOwn = "Each block has its own pauses. A pause opens only its apps."
 
     // Pauses (D136): the editor's section.
     public static let pauses = "Pauses"

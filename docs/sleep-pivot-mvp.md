@@ -42,9 +42,9 @@ When the user is at home inside their sleep window, everything on the phone is b
 - D-2. When the wait ends the chosen app is unblocked for 5 minutes of use *(config)*, then blocked again. If the timing callback is missed, re-block on the next reconcile after the stored expiry.
 - D-3. Opening the door spends one unlock at the moment the app is unblocked, not when the wait starts. Cancelling during the wait costs nothing.
 - D-4. Regret: if the user taps "Lock again" within 2 minutes *(config)* of the app being unblocked, the unlock is returned. The app says this on the door-open screen. It is not mentioned anywhere else.
-- D-5. Supply: 3 unlocks *(config)*, shown wherever the door is offered. At 0 the door is not offered and the screen says when one returns.
-- D-6. Refill: one unlock returns after 7 consecutive nights *(config)* in which none was spent, up to the maximum. There is no other way to get one.
-- D-7. One door at a time. There is no way to end the block for the night.
+- D-5. Supply: 3 unlocks *(config)*, shown wherever the door is offered. At 0 the door is not offered and the screen says when one returns. (Amended by D67 and D136: each block has its own pauses. The night has 3 a week unless the person changes it in its block editor, 0 to 7 *(config)*; another block also sets its own wait and minutes from the config's choices, starting at the night's. A block set to 0 offers no pause anywhere, and its block screen says "No pauses for this block.")
+- D-6. Refill: one unlock returns after 7 consecutive nights *(config)* in which none was spent, up to the maximum. There is no other way to get one. (Amended by D67 and D136: each block's pauses come back to its own count at noon on Monday, none carried over. A day block's pause never counts toward the night's buffer week.)
+- D-7. One door at a time. There is no way to end the block for the night. (Amended by D136: one pause at a time across every block; a pause lifts only its own block's shield, so another block that's on stays locked.)
 
 **Trial and purchase**
 - P-1. The first screen and the store listing state the terms: 7 nights free, then one purchase, no subscription. The price on screen is the App Store's (`displayPrice`), never one written in the app; until StoreKit answers, the words say "one purchase" (amended by D78 and D34, and back to 7 nights on 2026-11-30; the words are in `Copy`).
@@ -135,6 +135,9 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `door.regretSeconds` | 120 |
 | `unlocks.max` | 3 |
 | `unlocks.refillNights` | 7 |
+| `unlocks.weekly` | 0–7: what a block's weekly pauses may be, 0 being none; every block starts at `unlocks.max` (D136) |
+| `door.waitChoices` · `door.minuteChoices` | 30, 60, 120, 300 s · 5, 10, 15, 30 min: a day block's wait and length; the night keeps `door.waitSeconds` and `door.minutes` (D136) |
+| `door.backupMinutes` | 5: the pause's DeviceActivity interval runs this far past its minutes, at least 15 (D136) |
 | `trial.nights` | 7 |
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |

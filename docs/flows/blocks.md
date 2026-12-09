@@ -1,10 +1,10 @@
 # Blocks and the block editor
 
-**What it's for:** every block in one place. The night leads as its own card; other blocks (Study, Work, Gym, Other) are compact rows, and adding one is a kind, the apps and Save. Editing changes the name, kind, apps, hours and place in place. A change to a block that is on waits until it ends. Another block has a switch under its details: it can't be turned off inside its hours, and turned on inside them it first locks at its next start. The night's editor is "Your nights": no name, no kind, no Delete, and its place is home, set with the same map as Tonight and Settings.
+**What it's for:** every block in one place. The night leads as its own card; other blocks (Study, Work, Gym, Other) are compact rows, and adding one is a kind, the apps and Save. Editing changes the name, kind, apps, hours and place in place. A change to a block that is on waits until it ends. Every block has its own pauses, set in a Pauses section under its details (D136): the night only its count a week, None among them; another block its count, the wait first and how long a pause opens it. Another block has a switch under its details: it can't be turned off inside its hours, and turned on inside them it first locks at its next start. The night's editor is "Your nights": no name, no kind, no Delete, and its place is home, set with the same map as Tonight and Settings.
 
-**Implements:** D29 (blocks), D39, D40 and D45 (the limits: 40 apps and sites, 8 sets of hours, 8 blocks), D63 and D64 (the tab, the limits pinned at the bottom), D68 and D73 (quieter blocks, adding in three taps, kinds bring names and hours), D37 and #63 (a place without Always: run anyway or wait), D84 (the night's Place opens the home map), #110 (lines as glyphed facts, apps as icons, the folded group), D87 (the note for a block that's on sits above Save and never moves the page), B-3 (edits to an active block wait), #161 (the switch: never off inside its hours, on from the next start, none for the night; B-4).
+**Implements:** D29 (blocks), D39, D40 and D45 (the limits: 40 apps and sites, 8 sets of hours, 8 blocks), D63 and D64 (the tab, the limits pinned at the bottom), D68 and D73 (quieter blocks, adding in three taps, kinds bring names and hours), D37 and #63 (a place without Always: run anyway or wait), D84 (the night's Place opens the home map), #110 (lines as glyphed facts, apps as icons, the folded group), D87 (the note for a block that's on sits above Save and never moves the page), B-3 (edits to an active block wait), #161 (the switch: never off inside its hours, on from the next start, none for the night; B-4), D136 (each block's own pauses; none in onboarding).
 
-**Code:** `TollFeatures/Blocks/` (`BlocksView`, `OtherBlocks`, `AppsRow`, `BlockEditorView`, `BlockEditorModel`, `BlockEditorParts`, `HoursInline`, `BlockAppsView`, `PlacePicker`); `TollCore/App/BlocksSnapshot.swift`, `BlockRows.swift`, `BlockFacts.swift`, `BlockGroup.swift`, `BlockDraft.swift`, `BlockLimits.swift`, `BlockSwitch.swift`; `Engine.apply(.saveBlock, .deleteBlock, .savePlace)`, `Engine.validate`.
+**Code:** `TollFeatures/Blocks/` (`BlocksView`, `OtherBlocks`, `AppsRow`, `BlockEditorView`, `BlockEditorModel`, `BlockEditorParts`, `PausesCard`, `HoursInline`, `BlockAppsView`, `PlacePicker`); `TollCore/Domain/Pauses.swift` (`Block.Pauses`, `fitted`); `TollCore/App/BlocksSnapshot.swift`, `BlockRows.swift`, `BlockFacts.swift`, `BlockGroup.swift`, `BlockDraft.swift`, `BlockLimits.swift`, `BlockSwitch.swift`; `Engine.apply(.saveBlock, .deleteBlock, .savePlace)`, `Engine.validate`.
 
 ```mermaid
 flowchart TD
@@ -27,7 +27,7 @@ flowchart TD
   firstPicker -.->|"picked, or closed"| newDraft["The new block: name, Apps, hours, Place (Anywhere)<br/>render: block-new-gym"]
   newDraft --> editing
 
-  editor["Edit a block: kind, name, Apps, hours, Place, Delete block, Save<br/>render: block-edit"]
+  editor["Edit a block: kind, name, Apps, hours, Place, Pauses, Delete block, Save<br/>render: block-edit"]
   editor --> isOn{"The block on now?"}
   isOn -->|"yes"| onNote["Study is on until 5:00 pm. above Save for after 5:00 pm<br/>render: block-edit-on"]
   isOn -->|"no"| editing
@@ -47,6 +47,8 @@ flowchart TD
   switchCheck -->|"no"| switchFree(["On or off; off says nothing locks on its hours<br/>render: block-edit-off"])
   switchWaits --> editing
   switchFree --> editing
+  editing -->|"Pauses: a week, Wait first, Opens for (steppers)"| pauses(["0 reads None: the wait and length go, and the note says its block screen offers none; Monday noon brings them back<br/>render: block-edit: gesture scroll-down"])
+  pauses --> editing
   editing -->|"Place"| placePicker["Place: search, current location, or Anywhere; then the map and its size<br/>render: block-place"]
   placePicker -->|"Use this place, or Use anywhere"| editing
   editing -->|"Save block / Save"| canSave{"A kind, some apps, valid hours, within 40 apps and sites,<br/>a name of 1–24 characters?"}
@@ -62,7 +64,7 @@ flowchart TD
   save -->|"turned on inside its hours"| onNext[("state.json: on, and the hours it's in count as ended (B-4); it first locks at the next start")]
   onNext --> popped
   save -->|"block on now"| held[("state.json: pending edit; applied when it ends (B-3); its row says so in amber with a clock")]
-  save -->|"otherwise"| applied[("state.json: the block; schedules and shield on the next reconcile")]
+  save -->|"otherwise"| applied[("state.json: the block, its pauses fitted to the config's choices (the night's wait and length the config's); schedules and shield on the next reconcile")]
   held --> popped(["Back to where it came from: Blocks, or Tonight's strip"])
   applied --> popped
 
@@ -71,10 +73,10 @@ flowchart TD
   deleteSheet -->|"Cancel"| editor
   deleted --> popped
 
-  nightEditor["Your nights: Apps, the hours (weeknights and Fri and Sat nights if they differ), Place<br/>render: block-night"]
+  nightEditor["Your nights: Apps, the hours (weeknights and Fri and Sat nights if they differ), Place, Pauses a week (None to 7)<br/>render: block-night"]
   nightEditor -->|"Place"| homeSheet["The home map sheet, see set-home.md<br/>render: set-home-set"]
   homeSheet -.->|"closes: the editor reads home back"| nightEditor
-  nightEditor -->|"Apps, hours"| editing
+  nightEditor -->|"Apps, hours, pauses a week"| editing
 
   classDef system stroke-dasharray: 5 3
   class firstPicker,picker system
