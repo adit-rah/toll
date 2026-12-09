@@ -5,7 +5,8 @@ import Foundation
 public struct Effects: Hashable, Sendable {
   /// Always present: reconcile decides the whole shield every time (B-5).
   public var shield: ShieldPlan
-  /// Set only when the windows to monitor changed.
+  /// The windows to monitor, set when they changed and at the app's launch and foreground; the
+  /// adapter changes only what DeviceActivity has differently.
   public var windows: [TimeWindow]?
   public var door: DoorSchedulePlan?
   /// The monitor's daily wake at the week's turn (#127), or nil to have none. Decided every time,

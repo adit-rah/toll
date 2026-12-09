@@ -109,7 +109,8 @@ struct StateStoreTests {
   }
 
   /// Before the first unlock after a restart the file is there but closed: nothing runs, nothing
-  /// is written, and no effect lifts the shield or stops a schedule.
+  /// is written, and no effect stops a schedule. Only a wake after a window's end lifts the shield
+  /// (B-4, D130, `NightEndTests`); a window's start leaves it as it is.
   @Test func aFileThatCantBeOpenedIsLeftAloneAndNothingHappens() throws {
     let files = Files()
     try FileManager.default.createDirectory(at: files.state, withIntermediateDirectories: true)
@@ -118,10 +119,15 @@ struct StateStoreTests {
     #expect(files.store.loadIfReadable() == nil)
     #expect(!ran)
     let fakes = CoordinatorTests.Fakes()
-    let outcome = Coordinator(store: files.store, shield: fakes, schedule: fakes, log: fakes)
-      .run(.sweepStart, clock: CoordinatorTests.FixedClock(now: date(2026, 11, 18, 7, 1)))
+    fakes.registered = [usual]
+    let coordinator = Coordinator(store: files.store, shield: fakes, schedule: fakes, log: fakes)
+    let outcome = coordinator.run(
+      .windowStart, clock: CoordinatorTests.FixedClock(now: date(2026, 11, 17, 22, 30)))
     #expect(outcome.access == nil)
     #expect(fakes.shields.isEmpty && fakes.windows.isEmpty && fakes.lines.isEmpty)
+    coordinator.run(.sweepStart, clock: CoordinatorTests.FixedClock(now: date(2026, 11, 18, 7, 1)))
+    #expect(fakes.shields == [.off])
+    #expect(fakes.windows.isEmpty && fakes.lines.isEmpty)
   }
 
   @Test func aFileReadInPartIsKeptOnceBeforeItsWrittenOver() throws {

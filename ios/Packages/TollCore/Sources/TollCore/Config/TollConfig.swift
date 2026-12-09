@@ -296,6 +296,27 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var offers = 3
   }
 
+  /// The sweep after each window (D14, D130): one DeviceActivity interval that wakes the monitor at
+  /// its start, at its warning and at its end, so no shield outlives its night (B-4) though one or
+  /// two of the wakes are missed or come while the phone is off.
+  public struct Sweep: Codable, Sendable, Equatable {
+    public init() {}
+    /// Its start, after the window's end, so the two never come together.
+    public var delayMinutes = 1
+    /// Its warning, from its start: the second chance, where the sweep used to end.
+    public var warningMinutes = 15
+    /// Its length: the end is a last chance for a phone that was off through the first two.
+    public var minutes = 120
+  }
+
+  /// With nothing on, the wall clock ahead of the monotonic anchor by more than this was set
+  /// forward: night ends are noted only up to the anchored time, so setting the clock forward and
+  /// back can't skip a night (D13, D130).
+  public struct Clock: Codable, Sendable, Equatable {
+    public init() {}
+    public var jumpMinutes = 5
+  }
+
   /// Tonight's band (`TonightBand`): from this many minutes before the lock, it belongs to the
   /// night. Offers wait for tomorrow and last night's row is done; the heads-up (20 min) and Before
   /// bed's gap come inside it.
@@ -352,6 +373,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var helpers = Helpers()
   public var flows = OneTimeFlows()
   public var band = Band()
+  public var sweep = Sweep()
+  public var clock = Clock()
   public var dawn = Dawn()
 
   public init() {}

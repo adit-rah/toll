@@ -45,7 +45,7 @@ flowchart TD
   class moved system
 ```
 
-The monitor's turn is a daily DeviceActivity interval from 12:01 to 12:16, `t.1201-1216`, set by every saved reconcile while either buffer grows (`WeekTurn`). Its start and its end both reconcile, so a start before the first unlock after a restart still gets a second chance. On days other than Monday it changes nothing.
+The monitor's turn is a daily DeviceActivity interval from 12:01 to 12:16, `t.1201-1216`, set by every saved reconcile once set up, while free nights are left or Dusk is bought (`WeekTurn`; every day since D130, as the last wake after a missed morning). Its start and its end both reconcile, so a start before the first unlock after a restart still gets a second chance. On days other than Monday it changes nothing, unless a missed morning left a shield up.
 
 ## Personal timing's start
 

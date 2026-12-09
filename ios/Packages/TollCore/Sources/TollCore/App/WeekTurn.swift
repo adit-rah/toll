@@ -5,7 +5,7 @@ import Foundation
 /// would wait for that night's lock, which DeviceActivity still starts at last week's time. So the
 /// monitor also wakes just after noon every day: on Monday that wake judges the week, moves the
 /// DeviceActivity schedule to the new lock and hands iOS the heads-ups at their new times. On the
-/// other days it changes nothing. Daily, like every other schedule Dusk sets, rather than weekly:
+/// other days it changes nothing, unless a missed morning left a shield up (D130). Daily, like every other schedule Dusk sets, rather than weekly:
 /// a repeating schedule by hour and minute is the form already checked on device.
 public enum WeekTurn {
   /// The daily interval that wakes the monitor: from just after noon, for the platform's minimum.
@@ -14,14 +14,13 @@ public enum WeekTurn {
     return TimeWindow(start: start, end: start.adding(minutes: TimeWindow.minimumMinutes))
   }
 
-  /// The turn to schedule: once set up, while either buffer is judged weekly, or while personal
-  /// timing holds a start. Sunday night's end lets that start go; if that wake was missed, the
-  /// noon wake still does, so a later start never locks Monday's night at last week's time. A
-  /// fixed buffer is never judged, so with both fixed and no start held nothing needs the wake.
+  /// The turn to schedule: once set up, every day, while free nights are left or Dusk is bought.
+  /// Monday's judgement needs it while a buffer grows, and personal timing while it holds a start
+  /// (Sunday night's end lets that start go; if that wake was missed, the noon wake still does).
+  /// Every day it is also the last wake after a night whose end and sweep were all missed, such as
+  /// with the phone off across the morning (B-4, D130).
   public static func schedule(_ state: DuskState, config: TollConfig = .defaults) -> TimeWindow? {
-    guard state.setupFinishedAt != nil,
-      Gap.Side.allCases.contains(where: { state[$0].judged }) || state.timing.inForce != nil
-    else { return nil }
+    guard state.setupFinishedAt != nil, state.trial.entitled else { return nil }
     return window(config)
   }
 
@@ -49,17 +48,5 @@ public enum WeekTurn {
   ) -> [DawnReminder] {
     DawnReminder.schedule(
       state, oled: true, permission: .allowed, now: now, calendar: calendar, config: config)
-  }
-}
-
-extension Gap {
-  /// Whether Monday's rule will judge it: growing, unless a fixed setting is held for the night's
-  /// end.
-  var judged: Bool {
-    switch pending {
-    case .grows: true
-    case .fixed: false
-    case nil: mode == .grows
-    }
   }
 }

@@ -71,6 +71,39 @@ struct ReconcileTests {
     #expect(!s.isBlocking)
   }
 
+  /// D130: with nothing on, the clock set to tomorrow morning, Dusk opened, then the clock set back:
+  /// tonight still locks, since its start isn't before an end the phone never reached.
+  @Test func clockSetForwardAndBackCannotSkipTonight() {
+    var s = setUp()
+    run(&s, date(2026, 11, 17, 15))
+    run(&s, date(2026, 11, 18, 8), .launch, monotonic: boot(date(2026, 11, 17, 15, 5)))
+    #expect(s.runtime.lastEnd[BlockID("sleep")] == date(2026, 11, 17, 7))
+    run(&s, date(2026, 11, 17, 15, 10), .launch, monotonic: boot(date(2026, 11, 17, 15, 10)))
+    run(&s, date(2026, 11, 17, 22, 30), .windowStart)
+    #expect(s.isBlocking)
+  }
+
+  /// A block that starts while the clock is ahead takes its anchor then, as every block does (D12):
+  /// the anchor kept from before the change must not hold it past its end (B-4).
+  @Test func aNightStartedWithTheClockAheadStillEndsOnTime() {
+    var s = setUp()
+    run(&s, date(2026, 11, 17, 20))
+    // Two hours ahead from 8:45 pm: it reads 10:45 pm, inside the night.
+    run(&s, date(2026, 11, 17, 22, 45), monotonic: boot(date(2026, 11, 17, 20, 45)))
+    #expect(s.isBlocking)
+    // At 7:00 am by the clock (5:00 am since the anchor), the night ends.
+    run(&s, date(2026, 11, 18, 7), .windowEnd, monotonic: boot(date(2026, 11, 18, 5)))
+    #expect(!s.isBlocking)
+  }
+
+  /// A clock a few minutes out is not a jump: night ends are noted as ever.
+  @Test func driftIsNotAJump() {
+    var s = setUp(home: false)
+    run(&s, date(2026, 11, 17, 6, 55))
+    run(&s, date(2026, 11, 17, 7, 2), .windowEnd, monotonic: boot(date(2026, 11, 17, 6, 58)))
+    #expect(s.runtime.lastEnd[BlockID("sleep")] == date(2026, 11, 17, 7))
+  }
+
   @Test func clockSetBackAfterTheMorningDoesNotBlockAgain() {
     var s = setUp()
     run(&s, date(2026, 11, 18, 7, 5))
@@ -178,10 +211,22 @@ struct ReconcileTests {
     #expect(!s.isBlocking)
   }
 
+  /// The monitor's wakes hand over the windows only when they changed: starting a schedule inside its
+  /// interval wakes the monitor again.
   @Test func windowsAreScheduledOnceUntilTheyChange() {
     var s = setUp()
-    #expect(run(&s, date(2026, 11, 17, 15)).windows == [usual])
-    #expect(run(&s, date(2026, 11, 17, 16)).windows == nil)
+    #expect(run(&s, date(2026, 11, 17, 15), .edit).windows == [usual])
+    #expect(run(&s, date(2026, 11, 17, 16), .sweepStart).windows == nil)
+    #expect(run(&s, date(2026, 11, 17, 16), .weekTurn).windows == nil)
+  }
+
+  /// D130: the app's launch and foreground hand them over every time, so the adapter can put back
+  /// what iOS dropped though the hours didn't change.
+  @Test func theAppChecksTheSchedulesEveryTime() {
+    var s = setUp()
+    run(&s, date(2026, 11, 17, 15), .edit)
+    #expect(run(&s, date(2026, 11, 17, 16), .launch).windows == [usual])
+    #expect(run(&s, date(2026, 11, 17, 17), .foreground).windows == [usual])
   }
 }
 

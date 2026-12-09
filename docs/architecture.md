@@ -65,9 +65,12 @@ DuskState (schema 6, one coordinated JSON file in the App Group)
 ## Scheduling
 
 DeviceActivity only wakes the monitor; reconcile decides.
-- **Window schedules:** one repeating daily schedule per distinct time window across all blocks, plus a sweep after each. On days a rule does not cover, its wakes change nothing.
-- **Turn schedule (#127):** one repeating daily interval from 12:01, while either buffer grows, so Monday's judgement runs at noon even with Dusk closed; the monitor then hands iOS the heads-ups at the new lock. Other days' wakes change nothing.
+- **Window schedules:** one repeating daily schedule per distinct time window across all blocks, plus a sweep after each. On days a rule does not cover, its wakes change nothing. The sweep wakes the monitor three times: its start a minute after the window's end, its warning 15 minutes later, and its end two hours after its start, for a phone that was off through the first two (`NightEnd.sweep`, D130).
+- **Turn schedule (#127):** one repeating daily interval from 12:01, every day once set up, so Monday's judgement runs at noon even with Dusk closed; the monitor then hands iOS the heads-ups at the new lock. Other days' wakes change nothing, unless a missed morning left a shield up (D130).
 - **Door schedule:** one 15-minute interval from the end of the wait, with its warning set so it fires at the door's minutes. That is the closest thing iOS offers to a timer that runs while the app is closed.
+- **Checked by the app (D130):** the monitor's wakes hand the adapter the windows only when they change, since starting a schedule inside its interval wakes the monitor again. The app's launch and foreground hand them over every time, and the adapter starts what DeviceActivity lacks or has with other times, so schedules iOS dropped come back with the hours unchanged.
+- **Off runs nothing (D130):** after the free nights, without the purchase, no schedule is kept and no place is watched; the purchase brings them back.
+- **A wake that can't read the state (D130):** before the first unlock after a restart the state file can't be opened, and nothing runs. A wake after a window's end (the window's end, the sweep, the noon wake) still lifts the shield when no window Dusk registered holds now: their names carry their times. Uncertain after the end is lifted (B-4).
 
 ## Migration
 

@@ -45,14 +45,13 @@ struct WeekTurnTests {
     #expect(turn.isValid)
   }
 
-  @Test func everyReconcileAsksForTheTurnWhileABufferGrows() {
+  /// Every day once set up (D130): Monday's judgement needs it while a buffer grows, and with both
+  /// fixed it's still the last wake after a morning whose wakes were all missed.
+  @Test func everyReconcileAsksForTheTurn() {
     var state = installed()
     #expect(run(&state, date(2026, 11, 17, 9)).turn == turn)
-    // A fixed buffer is never judged; with both fixed nothing needs the wake.
     #expect(apply(.gap(.fixed(30)), &state, date(2026, 11, 17, 9)) == nil)
-    #expect(run(&state, date(2026, 11, 17, 9)).turn == nil)
-    #expect(
-      apply(.buffer(.after, .grows(15), target: nil), &state, date(2026, 11, 17, 9)) == nil)
+    #expect(apply(.buffer(.after, .fixed(0), target: nil), &state, date(2026, 11, 17, 9)) == nil)
     #expect(run(&state, date(2026, 11, 17, 9)).turn == turn)
   }
 
