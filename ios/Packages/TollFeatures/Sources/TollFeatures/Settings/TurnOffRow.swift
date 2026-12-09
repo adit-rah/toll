@@ -26,6 +26,8 @@ struct TurnOffRow: View {
       case .lockedUntil(let until):
         // Reports only: it isn't a way out of the lock.
         SettingsRow(Copy.TurnOff.row, detail: Copy.TurnOff.after(Copy.time(until)), symbol: .off)
+          // The line already names the row: said once.
+          .accessibilityLabel(Copy.TurnOff.after(Copy.time(until)))
       case .off(let until):
         Button {
           model.turnOn()
@@ -54,7 +56,7 @@ struct TurnOffSheet: View {
 
   var body: some View {
     let now = model.now
-    SheetPage(height: 560, overhang: 16) {
+    SheetPage(height: 490, overhang: 16) {
       SheetTitle(Copy.TurnOff.title)
       SheetBody(Copy.TurnOff.body)
       if counting {
