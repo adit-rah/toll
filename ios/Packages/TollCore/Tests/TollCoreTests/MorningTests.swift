@@ -208,7 +208,8 @@ struct MorningTests {
     #expect(saturday.eyebrow == "Apps lock Monday at")
     #expect(
       saturday.hero
-        == .tonight(start: date(2026, 11, 23, 22, 30), detail: "At home · starts in 2 d 7 h"))
+        == .tonight(
+          start: date(2026, 11, 23, 22, 30), detail: "At home · starts in 2\u{00A0}d 7\u{00A0}h"))
     #expect(home(date(2026, 11, 22, 15), [], state: s).eyebrow == "Apps lock tomorrow at")
   }
 

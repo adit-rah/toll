@@ -22,7 +22,8 @@ struct HomeSnapshotTests {
     let home = snapshot(s, date(2026, 11, 17, 19, 18))
     #expect(
       home.hero
-        == .tonight(start: date(2026, 11, 17, 22, 30), detail: "At home · starts in 3 h 12 m"))
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "At home · starts in 3\u{00A0}h 12\u{00A0}m"))
     #expect(home.eyebrow == "Apps lock at")
     #expect(home.unlocksLeft == nil)
     #expect(home.timeline?.segments.map(\.state) == [.later])
@@ -168,7 +169,8 @@ struct HomeSnapshotTests {
     // The start is the big time, so the line doesn't repeat it (D75).
     #expect(
       home.hero
-        == .tonight(start: date(2026, 11, 17, 22, 30), detail: "Anywhere · starts in 3 h 12 m"))
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · starts in 3\u{00A0}h 12\u{00A0}m"))
   }
 
   @Test func theBannerOnlyWithoutLocation() {
