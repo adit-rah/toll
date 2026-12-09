@@ -56,7 +56,7 @@ struct TurnOffSheet: View {
 
   var body: some View {
     let now = model.now
-    SheetPage(height: 490, overhang: 16) {
+    SheetPage(height: 520, overhang: 16) {
       SheetTitle(Copy.TurnOff.title)
       SheetBody(Copy.TurnOff.body)
       if counting {
