@@ -13,7 +13,9 @@ public struct Card<Content: View>: View {
       Group(subviews: content) { rows in
         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
           if index > 0 { Hairline() }
-          row
+          // Each row its whole height: in the block editor at the largest sizes on an iPhone SE,
+          // rows were given less and their words spilled over their neighbours (D139).
+          row.fixedSize(horizontal: false, vertical: true)
         }
       }
     }

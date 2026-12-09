@@ -107,7 +107,7 @@ Your sky (D79) is the same night in both appearances; only the land under it fol
 | `palette(.night)` | `#04060D` → `#0A0E26` → `#141A3B`, glow `#2A3366` @ 35% | Opened from 9 pm: almost no glow |
 | `palette(.morning)` | `#070A18` → `#131B3D` → `#2C3A5E` → `#4A5A7A`, glow `#B4C2D6` @ 45% | Opened from 5 am: cool, pale blue-grey |
 | `star` · `line` · `newest` · `text` | `#EEECE6` · `#646B76` · `#E9B96E` · `#EEECE6` | Lit stars before their B–V tint · figure lines · the newest star · words on the sky |
-| `palette(_).name` | evening `#D0D3D9` · night `#A2A8B2` · morning `#EEECE6` | Constellation names before a tap: each light's faintest grey that is 4.5:1 or more at every placed name (D139). Measured behind the names in the renders: evening 5.0:1 and night 6.1:1 at the worst; the morning's glow is the brightest, so its names are the sky's `text`, 5.0:1 |
+| `palette(_).name` | evening `#D0D3D9` · night `#A2A8B2` · morning `#EEECE6` | Constellation names before a tap: each light's faintest grey that keeps placed names 4.5:1 or more (D139). Measured behind every name in wordless renders at 5 to 180 nights, the poster included (the brightest tenth of the sky around each): evening 5.0:1 and night 6.0:1 at the worst. The morning's glow is the brightest, so its names are the sky's `text`, 5.2:1 or more, except 4.4:1 at the brightest point measured, low over the horizon around Orion |
 | `lineBright` · `nameBright` | `#A2A8B2` · `#EEECE6` | Lines and names a tap brought forward |
 | `dust` · `moon` | `#DDE3F0` at 7–35% · `#F1EEE4` | The fixed dust and the Milky Way · the moon, its earthshine at 10% |
 
