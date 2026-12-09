@@ -2,9 +2,9 @@
 
 **What it's for:** every block in one place. The night leads as its own card; other blocks (Study, Work, Gym, Other) are compact rows, and adding one is a kind, the apps and Save. Editing changes the name, kind, apps, hours and place in place. A change to a block that is on waits until it ends. Every block has its own pauses, set in a Pauses section under its details (D136): the night only its count a week, None among them; another block its count, the wait first and how long a pause opens it. Another block has a switch under its details: it can't be turned off inside its hours, and turned on inside them it first locks at its next start. The night's editor is "Your nights": no name, no kind, no Delete, and its place is home, set with the same map as Tonight and Settings.
 
-**Implements:** D29 (blocks), D39, D40 and D45 (the limits: 40 apps and sites, 8 sets of hours, 8 blocks), D63 and D64 (the tab, the limits pinned at the bottom), D68 and D73 (quieter blocks, adding in three taps, kinds bring names and hours), D37 and #63 (a place without Always: run anyway or wait), D84 (the night's Place opens the home map), #110 (lines as glyphed facts, apps as icons, the folded group), D87 (the note for a block that's on sits above Save and never moves the page), B-3 (edits to an active block wait), #161 (the switch: never off inside its hours, on from the next start, none for the night; B-4), D136 (each block's own pauses; none in onboarding).
+**Implements:** D29 (blocks), D39, D40 and D45 (the limits: 40 apps and sites, 8 sets of hours, 8 blocks), D63 and D64 (the tab, the limits pinned at the bottom), D68 and D73 (quieter blocks, adding in three taps, kinds bring names and hours), D37 and #63 (a place without Always: run anyway or wait), D84 (the night's Place opens the home map), #110 (lines as glyphed facts, apps as icons, the folded group), D87 (the note for a block that's on sits above Save and never moves the page), B-3 (edits to an active block wait), #161 (the switch: never off inside its hours, on from the next start, none for the night; B-4), D136 (each block's own pauses; none in onboarding), D142 (a note when some apps are also on a block with overlapping hours).
 
-**Code:** `TollFeatures/Blocks/` (`BlocksView`, `OtherBlocks`, `AppsRow`, `BlockEditorView`, `BlockEditorModel`, `BlockEditorParts`, `PausesCard`, `HoursInline`, `BlockAppsView`, `PlacePicker`); `TollCore/Domain/Pauses.swift` (`Block.Pauses`, `fitted`); `TollCore/App/BlocksSnapshot.swift`, `BlockRows.swift`, `BlockFacts.swift`, `BlockGroup.swift`, `BlockDraft.swift`, `BlockLimits.swift`, `BlockSwitch.swift`; `Engine.apply(.saveBlock, .deleteBlock, .savePlace)`, `Engine.validate`.
+**Code:** `TollFeatures/Blocks/` (`BlocksView`, `OtherBlocks`, `AppsRow`, `BlockEditorView`, `BlockEditorModel`, `BlockEditorParts`, `PausesCard`, `HoursInline`, `BlockAppsView`, `PlacePicker`); `TollCore/Domain/Pauses.swift` (`Block.Pauses`, `fitted`); `TollCore/App/BlockOverlap.swift`, `BlocksSnapshot.swift`, `BlockRows.swift`, `BlockFacts.swift`, `BlockGroup.swift`, `BlockDraft.swift`, `BlockLimits.swift`, `BlockSwitch.swift`; `Engine.apply(.saveBlock, .deleteBlock, .savePlace)`, `Engine.validate`.
 
 ```mermaid
 flowchart TD
@@ -55,6 +55,10 @@ flowchart TD
   switchFree --> editing
   editing -->|"Pauses: a week, Wait first, Opens for (steppers)"| pauses(["0 reads None: the wait and length go, and the note says its block screen offers none; Monday noon brings them back<br/>render: block-edit: gesture scroll-down"])
   pauses --> editing
+  editing -.->|"apps, hours or the switch change"| sharedCheck{"On, and some of its apps also on another block that's on in some of the same hours? (BlockOverlap, Blocklist.shared)"}
+  sharedCheck -->|"yes"| sharedNote(["Under the notes, fading in place: 2 of the apps you chose are also on your night. A pause can't open them while both are on.<br/>render: block-edit-shared"])
+  sharedCheck -->|"no"| editing
+  sharedNote --> editing
   editing -->|"Place"| placePicker["Place: search, current location, or Anywhere; then the map and its size<br/>render: block-place"]
   placePicker -->|"Use this place, or Use anywhere"| editing
   editing -->|"Save block / Save"| canSave{"A kind, some apps, valid hours, within 40 apps and sites,<br/>a name of 1–24 characters?"}
@@ -98,4 +102,5 @@ The tab bar hides on the editor so Save can sit at the bottom. At accessibility 
 - **Off is refused inside the hours even away from the block's place,** when nothing is locking: otherwise leaving the place, switching off and coming back would be a way out.
 - **The folded group forgets a tap** when Blocks leaves memory: it follows whether a block is on again.
 - **No render reaches the apps list or the Without Always question.** The simulator has no app tokens, so the apps list is empty there anyway.
+- **The note on shared apps (D142) compares names only:** an app named in this block and locked by its category in another isn't counted, since Dusk can't see which category an app is in. Hours are compared as each block would be saved, the night's with its minutes before and after sleep; places aren't, so two blocks at different places that can't both be on still get the note.
 - **The night can't be left without apps:** removing every app in the picker keeps Save off (`canSave`), with no note saying why beyond the Apps row's "Choose apps to save".

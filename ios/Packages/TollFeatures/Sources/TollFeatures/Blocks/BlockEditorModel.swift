@@ -116,6 +116,21 @@ final class BlockEditorModel {
       categories: counts.categories, apps: counts.apps, keptOpen: keptOpenCount)
   }
 
+  /// Some of these apps are also on another block that's on in some of the same hours, where a
+  /// pause of either can't open them (D142): said where the overlap is made.
+  var sharedNote: String? {
+    let others = BlockOverlap.others(block, in: app.state)
+    guard !others.isEmpty else { return nil }
+    #if DEBUG
+      // Renders have no app tokens; the scenario says how many are shared.
+      if let demo = DemoScenario.current?.sharedApps {
+        return BlockOverlap.note(shared: demo, on: others)
+      }
+    #endif
+    let shared = Blocklist.shared(selection, with: others)
+    return BlockOverlap.note(shared: shared.count, on: shared.blocks)
+  }
+
   /// Always open shows only while a category is chosen: there's nothing to keep open otherwise.
   var hasCategories: Bool { counts.categories > 0 }
 

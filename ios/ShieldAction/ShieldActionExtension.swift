@@ -7,7 +7,8 @@ import TollScreenTime
 /// the pause sheet (D67). Either reconciles first, so a block still up after it should have ended
 /// comes down at the first tap (B-4, B-5). "Never mind" taps are what "times it stopped you" counts
 /// (D24); "Use a pause" is logged apart, as asking for a pause (#44). A pause lifts only its own
-/// block (D136), so the ask names the block the screen showed, found as ShieldConfig finds it.
+/// block (D136), so the ask names the block the screen showed, found as ShieldConfig finds it, and
+/// for an app more than one block locks it asks for none (D142).
 final class ShieldActionExtension: ShieldActionDelegate {
   override func handle(
     action: ShieldAction, for application: ApplicationToken,
@@ -34,23 +35,34 @@ final class ShieldActionExtension: ShieldActionDelegate {
     to action: ShieldAction, app: ApplicationToken?, category: ActivityCategoryToken?,
     site: WebDomainToken?
   ) -> ShieldActionResponse {
-    let unlocks = action == .secondaryButtonPressed
-    if unlocks {
-      let block = shown(app: app, category: category, site: site)
-      Coordinator.live().wake(.doorAsked, [.askDoor(Date(), block: block)])
-    } else {
+    guard action == .secondaryButtonPressed else {
       Coordinator.live().wake(.blockScreen)
+      return .close
     }
-    return unlocks ? .openParentalControlsApp : .close
+    switch ask(app: app, category: category, site: site) {
+    case .block(let block):
+      Coordinator.live().wake(.doorAsked, [.askDoor(Date(), block: block)])
+      return .openParentalControlsApp
+    case .lockedByMore:
+      // A screen drawn before a second block started still had the button (D142). Nothing is
+      // asked, so no pause is spent on an app another block keeps locked; iOS draws the screen
+      // again, now naming both blocks without the button.
+      Coordinator.live().wake(.doorAsked)
+      return .defer
+    }
   }
 
-  /// The block the screen showed; nil when the state can't be read, and the sheet picks.
-  private static func shown(
+  /// The block the screen showed, or none when more than one locks the app (D142); nil when the
+  /// state can't be read, and the sheet picks.
+  private static func ask(
     app: ApplicationToken?, category: ActivityCategoryToken?, site: WebDomainToken?
-  ) -> BlockID? {
-    guard let state = DuskStore().loadIfReadable() else { return nil }
-    let naming = Blocklist.blocks(
-      state.activeBlocks, containing: app, category: category, site: site)
-    return state.shownBlock(naming: naming.map(\.id))?.id
+  ) -> PauseAsk {
+    let state = DuskStore().loadIfReadable()
+    let naming =
+      state.map {
+        Blocklist.blocks($0.activeBlocks, containing: app, category: category, site: site)
+          .map(\.id)
+      } ?? []
+    return PauseAsk(state: state, naming: naming, now: Date())
   }
 }

@@ -93,5 +93,31 @@
       return app == nil && site == nil && category != nil
         ? Block.holdingCategory(naming) : naming
     }
+
+    /// How many of `selection`'s apps, sites and categories `blocks` also name, and the blocks
+    /// that do (D142). By name only: tokens don't say which category an app is in, so an app named
+    /// here inside a category another block locks isn't counted.
+    public static func shared(_ selection: FamilyActivitySelection, with blocks: [Block])
+      -> (count: Int, blocks: [Block])
+    {
+      var apps = Set<ApplicationToken>()
+      var sites = Set<WebDomainToken>()
+      var categories = Set<ActivityCategoryToken>()
+      var holding: [Block] = []
+      for block in blocks {
+        let other = Self.selection(from: block.apps)
+        let named = (
+          selection.applicationTokens.intersection(other.applicationTokens),
+          selection.webDomainTokens.intersection(other.webDomainTokens),
+          selection.categoryTokens.intersection(other.categoryTokens)
+        )
+        guard !named.0.isEmpty || !named.1.isEmpty || !named.2.isEmpty else { continue }
+        apps.formUnion(named.0)
+        sites.formUnion(named.1)
+        categories.formUnion(named.2)
+        holding.append(block)
+      }
+      return (apps.count + sites.count + categories.count, holding)
+    }
   }
 #endif

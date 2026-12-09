@@ -30,5 +30,14 @@ extension Copy {
     }
     /// A block set to allow none (D136): no button, and the reason there's none.
     public static let noPauses = "No pauses for this block."
+    /// More than one block that's on locks the app (D142). A pause lifts only its own block, so
+    /// none is offered, and the reason is the person's own choice of blocks.
+    public static func lockedByMore(_ names: [String], site: Bool) -> String {
+      let all = names.count == 2 ? "both" : "all"
+      let thing = site ? "site" : "app"
+      return "\(list(names)) \(all) lock this \(thing), so a pause can't open it."
+    }
+    /// The night among other blocks' names, last: "Study and your night".
+    public static let yourNight = "your night"
   }
 }

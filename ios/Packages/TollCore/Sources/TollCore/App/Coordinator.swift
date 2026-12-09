@@ -52,6 +52,10 @@ public struct Coordinator: Sendable {
       }
       let effects = Engine.reconcile(
         &state, wall: now, monotonic: monotonic, calendar: calendar, cause: cause, config: config)
+      // Inside the file's lock (#244): stores go by a block's place in `blocks`, so a plan from a
+      // state another process has since changed, applied after that process's own, could leave a
+      // block's apps in no store. Read only, the shield still follows the state as read.
+      shield.apply(effects.shield)
       return Outcome(state: state, effects: effects, error: error)
     }
     // An empty state reconciled would lift the shield and stop every schedule: do nothing instead,
@@ -71,11 +75,10 @@ public struct Coordinator: Sendable {
     return outcome
   }
 
-  /// Read only, the shield still follows the state as read, but nothing is logged and schedules
+  /// The shield is already set, inside the update. Read only, nothing is logged and schedules
   /// aren't touched: what they were set to couldn't be saved, so every wake would set them again,
   /// and a line for a change that wasn't kept would be read as a fact of the night.
   private func perform(_ effects: Effects, saved: Bool) {
-    shield.apply(effects.shield)
     guard saved else { return }
     if let line = effects.log { log.append(line) }
     if let windows = effects.windows {
