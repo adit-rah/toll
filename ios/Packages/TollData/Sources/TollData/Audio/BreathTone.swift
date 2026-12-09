@@ -4,10 +4,11 @@
   import Observation
   import TollCore
 
-  /// Before bed's breathing tone (D80): a soft sine made on the phone, nothing loaded or fetched.
-  /// The person asked for it, so it plays as a timer does: through the silent switch, on with the
-  /// screen locked (the background audio mode), and other audio pauses until it ends. It rises and
-  /// falls with `Breath` and fades away at the end. No visual pacer anywhere.
+  /// Before bed's breathing tone (D80, D129): a soft chord made on the phone, nothing loaded or
+  /// fetched. The person asked for it, so it plays as a timer does: through the silent switch, on
+  /// with the screen locked (the background audio mode), and other audio pauses until it ends. Its
+  /// pitch holds; it gets louder and softer with `Breath` and fades away at the end. No visual
+  /// pacer anywhere.
   @MainActor
   @Observable
   public final class BreathTone {
@@ -38,8 +39,7 @@
       guard rate > 0, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)
       else { return }
       let tone = ToneGenerator(
-        breath: breath, low: config.lowHz, high: config.highHz, loudness: config.loudness,
-        rate: rate)
+        breath: breath, chord: Chord(config), loudness: config.loudness, rate: rate)
       let source = Self.source(tone, format: format)
       engine.attach(source)
       engine.connect(source, to: engine.mainMixerNode, format: format)
@@ -109,33 +109,50 @@
     }
   }
 
-  /// The sine itself, one sample at a time, following the breath's pitch and loudness. Unchecked
-  /// Sendable: once the engine starts, only the render thread touches its counters.
+  /// The chord itself, one sample at a time, at the breath's loudness. Each voice keeps its own
+  /// phase, laid out before the engine starts, so the render thread neither allocates nor locks;
+  /// every phase starts at 0 and the gain starts and ends at 0, so there's no click either way.
+  /// Unchecked Sendable: once the engine starts, only the render thread touches its counters.
   private final class ToneGenerator: @unchecked Sendable {
     let breath: Breath
-    let low: Double
-    let high: Double
     let loudness: Double
     let rate: Double
+    private let steps: UnsafeMutableBufferPointer<Double>
+    private let weights: UnsafeMutableBufferPointer<Double>
+    private let phases: UnsafeMutableBufferPointer<Double>
     private var frame = 0
-    private var phase = 0.0
 
-    init(breath: Breath, low: Double, high: Double, loudness: Double, rate: Double) {
+    init(breath: Breath, chord: Chord, loudness: Double, rate: Double) {
       self.breath = breath
-      self.low = low
-      self.high = high
       self.loudness = loudness
       self.rate = rate
+      let count = chord.voices.count
+      steps = .allocate(capacity: count)
+      weights = .allocate(capacity: count)
+      phases = .allocate(capacity: count)
+      for (index, voice) in chord.voices.enumerated() {
+        steps[index] = 2 * .pi * voice.hertz / rate
+        weights[index] = voice.weight
+        phases[index] = 0
+      }
+    }
+
+    deinit {
+      steps.deallocate()
+      weights.deallocate()
+      phases.deallocate()
     }
 
     func render(_ frames: Int, into buffers: UnsafeMutableAudioBufferListPointer) {
       for index in 0..<frames {
-        let seconds = Double(frame) / rate
-        let hertz = low + (high - low) * breath.pitch(at: seconds)
-        // The phase carries on as the pitch moves, so the glide has no steps.
-        phase += 2 * .pi * hertz / rate
-        if phase >= 2 * .pi { phase -= 2 * .pi }
-        let sample = Float(sin(phase) * breath.gain(at: seconds) * loudness)
+        var chord = 0.0
+        for voice in 0..<phases.count {
+          chord += sin(phases[voice]) * weights[voice]
+          // Kept within one turn so long tones don't lose precision.
+          phases[voice] += steps[voice]
+          if phases[voice] >= 2 * .pi { phases[voice] -= 2 * .pi }
+        }
+        let sample = Float(chord * breath.gain(at: Double(frame) / rate) * loudness)
         for buffer in buffers {
           buffer.mData?.assumingMemoryBound(to: Float.self)[index] = sample
         }

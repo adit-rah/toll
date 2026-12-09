@@ -32,7 +32,7 @@ extension Copy {
     public static let listBody =
       "Five minutes. Everything you need to do in the next few days, as specific as you can. Then put the phone down."
     public static let breatheBody =
-      "Lock your phone and put it down. Breathe in as the tone rises, out as it falls."
+      "Lock your phone and put it down. Breathe in as the tone gets louder, out as it gets softer."
     public static func toneUntil(_ time: String) -> String { "The tone ends at \(time)" }
     public static let stopTone = "Stop the tone"
     public static let wordsBody =

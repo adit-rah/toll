@@ -122,11 +122,11 @@ struct BeforeBedTests {
     let breath = Breath(minutes: 3)
     #expect(breath.perMinute == 6)
     #expect(breath.length == 180)
-    #expect(breath.pitch(at: 0) == 0)
-    #expect(abs(breath.pitch(at: 4.5) - 1) < 1e-9)
-    #expect(breath.pitch(at: 2) < breath.pitch(at: 4))
-    #expect(breath.pitch(at: 6) > breath.pitch(at: 9))
-    #expect(abs(breath.pitch(at: 10)) < 1e-9)
+    #expect(breath.fill(at: 0) == 0)
+    #expect(abs(breath.fill(at: 4.5) - 1) < 1e-9)
+    #expect(breath.fill(at: 2) < breath.fill(at: 4))
+    #expect(breath.fill(at: 6) > breath.fill(at: 9))
+    #expect(abs(breath.fill(at: 10)) < 1e-9)
   }
 
   @Test func theToneComesInSwellsAndFadesAway() {
@@ -137,6 +137,25 @@ struct BeforeBedTests {
     #expect(breath.gain(at: 170) < breath.gain(at: 160))
     #expect(breath.gain(at: 180) == 0)
     #expect(Breath(minutes: 10).length == 600)
+  }
+
+  @Test func theToneIsQuietAtTheBottomOfABreathNeverSilent() {
+    let breath = Breath(minutes: 3)
+    #expect(abs(breath.gain(at: 100) - 0.2) < 1e-9)
+    #expect(abs(breath.gain(at: 104.5) - 1) < 1e-9)
+    #expect((10..<165).allSatisfy { breath.gain(at: Double($0)) >= 0.2 - 1e-9 })
+  }
+
+  @Test func theChordHoldsItsNotesAndItsWeightsAddUpToOne() {
+    let chord = Chord()
+    #expect(chord.voices.count == 8)
+    #expect(
+      chord.voices.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element.hertz) == [
+        174.6, 261.6, 349.2, 440.0,
+      ])
+    #expect(abs(chord.voices[1].hertz - 174.6 * 1.003) < 1e-9)
+    #expect(abs(chord.voices.map(\.weight).reduce(0, +) - 1) < 1e-9)
+    #expect(chord.voices[0].weight > chord.voices[6].weight)
   }
 
   // MARK: The night record
