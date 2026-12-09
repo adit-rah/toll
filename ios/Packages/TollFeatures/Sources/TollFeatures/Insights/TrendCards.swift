@@ -20,7 +20,8 @@ struct SleepTrendsSection: View {
         }
         .padding(.top, TollSpacing.headerToCard)
         switch trends.source {
-        case .health: EmptyView()
+        case .health:
+          Footnote(Copy.Trends.fromHealth, symbol: .health).padding(.top, 12)
         case .healthEmpty:
           Footnote(Copy.Trends.healthEmpty, symbol: .health).padding(.top, 12)
         case .dusk:

@@ -138,7 +138,7 @@ struct BuffersTests {
     #expect(
       card.title
         == "This week, apps lock 30 min before sleep and stay locked 25 min after you wake")
-    #expect(card.detail == "Up from 15 and 10")
+    #expect(card.detail?.hasSuffix("tonight · Up from 15 and 10 after a calm week") == true)
     #expect(card.action == "Keep last week's")
     #expect(apply(.keepGap, &state, date(2026, 11, 23, 14)) == nil)
     #expect(state.gap.minutes == 15)
@@ -170,7 +170,8 @@ struct BuffersTests {
     #expect(apply(.fit(later), &state, date(2026, 11, 16, 23, 30)) == nil)
     #expect(state.after.minutes == 10)
     #expect(state.after.pending == .grows(20))
-    #expect(state.gap.target == 75)
+    // Growing stops at 60 whatever the target chosen (D135).
+    #expect(state.gap.target == 60)
     #expect(state.pending[BlockID("sleep")] != nil)
     run(&state, date(2026, 11, 17, 7, 11))
     #expect(state.sleepBlock?.schedule == later.sleep)

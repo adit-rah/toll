@@ -121,8 +121,12 @@ struct TimingTests {
     // Once it ends, the next night is Monday's, the next week's: the plan, until the app draws.
     run(&state, date(2026, 11, 30, 9))
     #expect(Self.lockStart(state) == time(22))
+    // The next week's start is drawn from its turn at noon, after the buffers are judged (D135).
+    #expect(TimingRules.ask(state, now: date(2026, 11, 30, 9), calendar: london) == nil)
+    run(&state, date(2026, 11, 30, 12, 30))
     #expect(
-      TimingRules.ask(state, now: date(2026, 11, 30, 9), calendar: london)?.night == "2026-11-30")
+      TimingRules.ask(state, now: date(2026, 11, 30, 12, 30), calendar: london)?.night
+        == "2026-11-30")
     #expect(state.timing.hold(forNight: date(2026, 11, 29, 0)) == Self.earlier)
     #expect(state.timing.hold(forNight: date(2026, 11, 30, 0)) == nil)
   }

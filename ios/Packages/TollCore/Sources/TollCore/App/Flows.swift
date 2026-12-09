@@ -9,16 +9,15 @@ public struct OneTimeFlow: Sendable, Identifiable {
   public var version: Int
   /// Whether this person needs it, from the state alone: set up before a build, no answer yet.
   public var applies: @Sendable (DuskState) -> Bool
-  /// Whether it's time yet, for a flow that waits on the person's nights (the first week, D65).
-  public var ready: @Sendable (DuskState, Date, Calendar, TollConfig) -> Bool
+  /// Whether it's time yet, for a flow that waits on the person's nights (the first week, D65),
+  /// and what the night log says of them (Health's sleep, D135).
+  public var ready: @Sendable (DuskState, FlowNow) -> Bool
   /// What the state becomes if it's put off for good, chosen so nothing changes for the person.
   public var defaults: @Sendable (DuskState) -> [Command]
 
   public init(
     id: String, version: Int, applies: @escaping @Sendable (DuskState) -> Bool,
-    ready: @escaping @Sendable (DuskState, Date, Calendar, TollConfig) -> Bool = { _, _, _, _ in
-      true
-    },
+    ready: @escaping @Sendable (DuskState, FlowNow) -> Bool = { _, _ in true },
     defaults: @escaping @Sendable (DuskState) -> [Command]
   ) {
     self.id = id
@@ -27,6 +26,14 @@ public struct OneTimeFlow: Sendable, Identifiable {
     self.ready = ready
     self.defaults = defaults
   }
+}
+
+/// When a flow is asked about, and the nights the night log holds.
+public struct FlowNow: Sendable {
+  public var now: Date
+  public var calendar: Calendar
+  public var config: TollConfig
+  public var history: [PastNight]
 }
 
 /// How a one-time flow last went, kept in the state so it asks once per version.
@@ -72,8 +79,9 @@ public enum Flows {
   /// a calm moment.
   public static func due(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults,
-    registry: [OneTimeFlow] = registry
+    history: [PastNight] = [], registry: [OneTimeFlow] = registry
   ) -> OneTimeFlow? {
+    let at = FlowNow(now: now, calendar: calendar, config: config, history: history)
     // "One a day" is one flow a day: the one offered today stays offered all day, until it's
     // answered or put off, and no other flow joins it.
     if let today = registry.first(where: { shownToday($0, state, now: now, calendar: calendar) }) {
@@ -82,7 +90,7 @@ public enum Flows {
     }
     guard calm(state, now: now, calendar: calendar, config: config) else { return nil }
     return registry.first { flow in
-      guard flow.applies(state), flow.ready(state, now, calendar, config) else { return false }
+      guard flow.applies(state), flow.ready(state, at) else { return false }
       guard let record = state.flows[flow.id], record.version >= flow.version else { return true }
       return !record.done
     }

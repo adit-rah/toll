@@ -116,6 +116,16 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// personal timing holds one (D99). Never below 0: the lock never starts after bed.
   public var lead: Int { max(0, gap.minutes - (timing.inForce?.offset ?? 0)) }
 
+  /// The lead a night ran with, or will by what's in force, from its key: the buffer then, moved by
+  /// the start held for that night's week.
+  func lead(forNight night: Date, calendar: Calendar) -> Int {
+    let hold = timing.hold(forNight: night).flatMap { hold in
+      Timing.week(hold.start) == Timing.week(NightRecordLine.key(night, calendar: calendar))
+        ? hold : nil
+    }
+    return max(0, gap.minutes(forNight: night) - (hold?.offset ?? 0))
+  }
+
   /// One side's buffer.
   public subscript(side: Gap.Side) -> Gap {
     get { side == .before ? gap : after }

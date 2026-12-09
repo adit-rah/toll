@@ -37,7 +37,7 @@ struct TrialEndOrderTests {
   func home(_ state: DuskState, _ now: Date) -> HomeSnapshot {
     HomeSnapshot(
       state: state, log: week, now: now, calendar: london,
-      flow: Flows.due(state, now: now, calendar: london)?.id)
+      flow: Flows.due(state, now: now, calendar: london, history: healthNights())?.id)
   }
 
   @Test func unboughtTheMorningIsThePurchaseAlone() {
@@ -67,7 +67,9 @@ struct TrialEndOrderTests {
     let last = try #require(tonight.lastNight)
     #expect(last.landmark?.nights == 7)
     #expect(Flows.due(s, now: date(2026, 11, 24, 15), calendar: london) == nil)
-    #expect(Flows.due(s, now: date(2026, 11, 25, 8, 10), calendar: london)?.id == Flows.timing.id)
+    #expect(
+      Flows.due(s, now: date(2026, 11, 25, 8, 10), calendar: london, history: healthNights())?.id
+        == Flows.timing.id)
   }
 
   /// Bought on a later day: timing can follow the purchase on that day, once the sheet is gone.
@@ -77,6 +79,8 @@ struct TrialEndOrderTests {
     #expect(Flows.due(s, now: date(2026, 11, 26, 15), calendar: london) == nil)
     #expect(apply(.purchased(true), &s, date(2026, 11, 26, 15, 1)) == nil)
     run(&s, date(2026, 11, 26, 15, 1))
-    #expect(Flows.due(s, now: date(2026, 11, 26, 15, 2), calendar: london)?.id == Flows.timing.id)
+    #expect(
+      Flows.due(s, now: date(2026, 11, 26, 15, 2), calendar: london, history: healthNights())?.id
+        == Flows.timing.id)
   }
 }

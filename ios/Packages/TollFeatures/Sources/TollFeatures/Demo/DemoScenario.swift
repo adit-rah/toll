@@ -34,6 +34,8 @@
     case homeTimingCard = "home-timing-card"
     case timingSheet = "timing-sheet"
     case homeTimingHeld = "home-timing-held"
+    /// The week's start just drawn, said on Tonight with its time, its nights and why (D135).
+    case homeTimingWeek = "home-timing-week"
     case settingsSleepTimingOff = "settings-sleep-timing-off"
     case settingsSleepTimingOn = "settings-sleep-timing-on"
     /// The sleep model's insight (#189, `DemoInsight`): Tonight's week settled on it, and Your
@@ -151,6 +153,8 @@
     /// The gap before bed (D76): Monday evening after it grew from 15 to 30, and the one offer to an
     /// install from before it.
     case homeGapWeek = "home-gap-week"
+    /// Monday's card when the week's start is held too: the lock's minutes, then why (D135).
+    case homeGapWeekTiming = "home-gap-week-timing"
     case homeGapOffer = "home-gap-offer"
     /// Before bed's helpers (D80), at 10:15 pm in a 30-minute gap: Tonight's capsule, its one card,
     /// the sheet's choices and each page (the tone shown playing, silently), and Settings › Before

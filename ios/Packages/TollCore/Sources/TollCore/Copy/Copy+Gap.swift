@@ -23,11 +23,28 @@ extension Copy {
     public static func bothWeekCard(before: Int, after: Int) -> String {
       "This week, apps lock \(before) min before sleep and stay locked \(after) min after you wake"
     }
-    public static func upFrom(_ minutes: Int) -> String { "Up from \(minutes)" }
-    public static func upFromBoth(_ before: Int, _ after: Int) -> String {
-      "Up from \(before) and \(after)"
+    /// The week's nights, Monday's to Sunday's (D135): "Mon 14 Dec – Sun 20 Dec".
+    public static func dates(_ first: Date, _ last: Date, calendar: Calendar = .current) -> String {
+      "\(Sky.night(first, calendar: calendar)) – \(Sky.night(last, calendar: calendar))"
     }
-    public static func keep(_ minutes: Int) -> String { "Keep \(minutes)" }
+    /// The next lock, so the card's minutes and the time agree (D135): "10:00 pm tonight".
+    public static func tonightAt(_ time: String) -> String { "\(time) tonight" }
+    /// Why it grew. An ease gives no reason (D65).
+    public static func upFrom(_ minutes: Int) -> String { "Up from \(minutes) after a calm week" }
+    public static func upFromBoth(_ before: Int, _ after: Int) -> String {
+      "Up from \(before) and \(after) after a calm week"
+    }
+    /// With a week's start held, the title's minutes are the lock's, so the buffer is named as the
+    /// person's own time.
+    public static func ownTime(_ minutes: Int, upFrom: Int?) -> String {
+      let own = "Your own time is \(minutes) min before sleep"
+      return upFrom.map { "\(own), up from \($0) after a calm week" } ?? own
+    }
+    public static func afterUpFrom(_ minutes: Int) -> String {
+      "After waking, up from \(minutes) after a calm week"
+    }
+    /// Keeping last week's number fixes it: the rule won't grow it back (D135).
+    public static func keep(_ minutes: Int) -> String { "Keep \(minutes) every night" }
     public static let keepBoth = "Keep last week's"
     public static let okay = "OK"
 
@@ -54,6 +71,12 @@ extension Copy {
         .joined(separator: middleDot)
     }
     public static let fromTomorrow = "From tomorrow night"
+    /// Settings › Sleep's row for the week (D135): the change still to come, if the weeks go well.
+    public static func canGrow(_ minutes: Int, from day: String, weeks: Int) -> String {
+      weeks == 1
+        ? "Can grow to \(minutes) min from \(day), if this week is calm"
+        : "Can grow to \(minutes) min from \(day), after \(weeks) calm weeks"
+    }
 
     public static let fixedOption = "The same every night"
     public static let tonightStays = "Tonight stays as it is. This applies from tomorrow night."

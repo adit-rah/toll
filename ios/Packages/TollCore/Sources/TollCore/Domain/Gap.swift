@@ -26,6 +26,8 @@ public struct Gap: Codable, Hashable, Sendable {
     public var target: Int
     public var manualMax: Int
     public var manualStep: Int
+    /// The most the weekly rule grows it, and so the most "Grows to" offers (D135).
+    public var growsUpTo: Int
   }
 
   /// What the person chose in Settings, or on a Tonight card.
@@ -140,12 +142,13 @@ public struct Gap: Codable, Hashable, Sendable {
   }
 
   /// The next number the weekly rule would grow it to; nil when fixed or at its target.
-  public func next(_ step: Int) -> Int? {
-    guard mode == .grows, minutes < target else { return nil }
-    return min(minutes + step, target)
+  public func next(_ step: Int, upTo cap: Int = TollConfig.defaults.gap.cap) -> Int? {
+    let top = min(target, cap)
+    guard mode == .grows, minutes < top else { return nil }
+    return min(minutes + step, top)
   }
 
-  public func next(_ config: TollConfig) -> Int? { next(config.gap.step) }
+  public func next(_ config: TollConfig) -> Int? { next(config.gap.step, upTo: config.gap.cap) }
 
   /// A setting held inside its bounds: growing, at most its target; fixed, 0 to the manual most.
   public static func clamped(_ setting: Setting, _ config: TollConfig) -> Setting {
@@ -159,9 +162,9 @@ public struct Gap: Codable, Hashable, Sendable {
     }
   }
 
-  /// A target a person or the suggestion chose, inside what a person may choose.
+  /// A target a person or the suggestion chose, inside what the weekly rule grows to (D135).
   public static func clamped(target: Int, limits: Limits) -> Int {
-    min(max(target, 0), limits.manualMax)
+    min(max(target, 0), limits.growsUpTo)
   }
 
   /// Puts a setting in force from the next night to start, keyed by today. A gap that starts

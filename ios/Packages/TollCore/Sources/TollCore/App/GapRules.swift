@@ -80,14 +80,15 @@ enum GapRules {
     }
   }
 
-  /// Monday's card's "Keep 15": last week's buffer, still growing. The card names the side that
-  /// changed, the buffer before sleep first; answering it answers both.
+  /// Monday's card's "Keep 15": last week's buffer, fixed, so the weekly rule doesn't grow it
+  /// back next week (D135); "Grows with you" in Settings › Sleep turns growing back on. The card
+  /// names the side that changed, the buffer before sleep first; answering it answers both.
   static func keep(_ state: inout DuskState, now: Date, calendar: Calendar, config: TollConfig) {
     let sides = changes(state)
     seen(&state)
     for side in sides {
       guard let change = state[side].change, change.grew else { continue }
-      set(side, .grows(change.from), &state, now: now, calendar: calendar, config: config)
+      set(side, .fixed(change.from), &state, now: now, calendar: calendar, config: config)
     }
   }
 
@@ -102,8 +103,11 @@ enum GapRules {
     return unseen.filter { state[$0].change?.week == week }
   }
 
+  /// Monday's card answered, kept or put away. It said the week's start too, so that card is
+  /// answered with it (D135).
   static func seen(_ state: inout DuskState) {
     for side in Gap.Side.allCases { state[side].change?.seen = true }
+    state.dismissedCards.insert(TonightCard.timingWeek.rawValue)
   }
 
   /// B-3: a change held through the night applies once the night's block is off.

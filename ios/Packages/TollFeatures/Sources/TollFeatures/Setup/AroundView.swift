@@ -100,7 +100,7 @@ struct BufferSheet: View {
         ) { draft.setStart(side, $0) }
         Hairline()
         MinutesRow(
-          title: Copy.Fit.growsTo, minutes: buffer.target, range: 0...limits.manualMax,
+          title: Copy.Fit.growsTo, minutes: buffer.target, range: 0...limits.growsUpTo,
           step: limits.manualStep, scale: scale
         ) { draft.setTarget(side, $0) }
         Hairline()

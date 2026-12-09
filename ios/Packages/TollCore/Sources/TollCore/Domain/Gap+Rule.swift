@@ -17,7 +17,7 @@ extension Gap {
   }
 
   /// Monday `week`'s judgement of the week before it (D76): smooth grows by a step, up to the
-  /// buffer's target, unless frozen or still owed smooth weeks after an ease; hard or Screen Time
+  /// buffer's target and never past `gap.cap` (D135), unless frozen or still owed smooth weeks after an ease; hard or Screen Time
   /// off eases by a step; Screen Time off also freezes growth for the next Mondays. Anything else
   /// holds. Returns the new number. Both sides use the same rule, each with its own step (#144).
   mutating func judge(
@@ -34,9 +34,11 @@ extension Gap {
     streak = verdict == .smooth ? streak + 1 : 0
     let needed = eased ? config.gap.smoothAfterEase : 1
     let frozen = frozenThrough.map { week <= $0 } ?? false
-    let grow = verdict == .smooth && streak >= needed && !frozen && minutes < target
+    // A target from before D135 may be past the cap; growing stops at the cap all the same.
+    let top = min(target, config.gap.cap)
+    let grow = verdict == .smooth && streak >= needed && !frozen && minutes < top
     var next = minutes
-    if grow { next = min(next + step, target) }
+    if grow { next = min(next + step, top) }
     if ease { next -= step }
     if grow { streak = 0 }
     eased = (eased && !grow) || ease
