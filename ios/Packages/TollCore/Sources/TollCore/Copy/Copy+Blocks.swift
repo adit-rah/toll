@@ -238,6 +238,7 @@ extension Copy {
       case .cannotSwitchOff: cannotSwitchOff
       case .noSleepBlock: "Your nights are already set."
       case .readOnly: Home.readOnlyCard
+      case .cannotTurnOff: TurnOff.cannot
       case .door: ""
       }
     }

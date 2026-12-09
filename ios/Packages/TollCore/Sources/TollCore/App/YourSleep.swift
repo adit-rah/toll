@@ -53,8 +53,10 @@ public struct YourSleep: Equatable, Sendable {
         calendar: calendar)
     }
     self.now = now
+    // A night Dusk was off isn't one that didn't lock (D141).
     trends = SleepTrends(
-      nights: past, health: state.health, now: now, calendar: calendar, config: config)
+      nights: past.filter { !$0.off }, health: state.health, now: now, calendar: calendar,
+      config: config)
     (finding, learning) = Self.finding(
       model, timingOn: state.timing.on, enough: config.timing.insightAfterNights)
     let ran = Set(past.filter(\.ran).map(\.night))
@@ -70,7 +72,7 @@ public struct YourSleep: Equatable, Sendable {
     let week = Week(
       log: lines, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
       gap: state.gap, after: state.after, timing: state.timing, slots: slots,
-      regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach)
+      regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach, off: state.offs)
     dots = week.bars.markingSleep(past, health: state.health)
     weekTitle = Copy.Home.thisWeek
     lastWeek = nil

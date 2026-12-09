@@ -363,6 +363,18 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var fadeSeconds = 6
   }
 
+  /// Turning Dusk off from Settings (D141).
+  public struct Off: Codable, Sendable, Equatable {
+    public init() {}
+    /// "For a week" comes back on when the night this many nights on, tonight's the first, ends.
+    public var weekNights = 7
+    /// An ended turn off is kept this many days, for the nights' dots and records, unless the free
+    /// nights are still counting: then until they end or Dusk is bought.
+    public var keepDays = 14
+    /// At most this many kept, the oldest dropped first.
+    public var kept = 30
+  }
+
   /// Dawn (D123): the screen dark until the rise, then full light past the night's end.
   public struct Dawn: Codable, Sendable, Equatable {
     public init() {}
@@ -417,6 +429,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var sweep = Sweep()
   public var clock = Clock()
   public var dawn = Dawn()
+  public var off = Off()
 
   public init() {}
 

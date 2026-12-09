@@ -88,6 +88,8 @@ struct SettingsView: View {
         }
         SettingsSection(Copy.Settings.app) {
           Card {
+            // Not a row at all when hidden, so the card draws no hairline for it (D141).
+            if model.turnOffRow != .hidden { TurnOffRow(model: model) }
             AppearanceRow(selection: $appearance)
             freeNights
             // An action, not a place: no chevron. Gone once bought, except to say it worked.

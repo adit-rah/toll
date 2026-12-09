@@ -10,15 +10,16 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// night whose heads-up has come (D132); 8 the clock's time before it was set forward,
   /// `runtime.clockJump` (D130); 9 each block's own pauses, `supplies`, `Block.pauses` and the
   /// pause's block (D136); 10 the apps a block keeps open inside its categories,
-  /// `Block.keptOpen`, and breathing without sound, `Helpers.silent` (D140).
-  public static let schema = 10
+  /// `Block.keptOpen`, and breathing without sound, `Helpers.silent` (D140); 11 Dusk turned off
+  /// from Settings, `offs` (D141).
+  public static let schema = 11
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
   /// field whose loss changes what happens.
   /// 4: a build from before #144 would drop the buffer after sleep, and end the night at wake.
   /// 5 only while personal timing has something to keep, 6 while Dawn does, 9 while a block's
-  /// pauses aren't the defaults, 10 while a block keeps apps open (`reader`).
+  /// pauses aren't the defaults, 10 while a block keeps apps open, 11 while Dusk is off (`reader`).
   public static let minReader = 4
 
   /// The `minReader` this state is written with. A build from before #155 would drop personal
@@ -26,6 +27,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// from before D123 would drop Dawn's switches, and Start dawn and the reminder with them. A file
   /// with nothing in either loses nothing, so a downgrade still saves for everyone else.
   public var reader: Int {
+    // A build before D141 would lock the nights the person turned Dusk off for, and write over the
+    // turn off, so it would stay on after this build came back.
+    if offs.inForce != nil { return 11 }
     // A build before D136 would give every block the shared three again: a night set to none
     // would offer pauses.
     // A held edit counts too: a "None" waiting for the night's end is the person's.
@@ -96,6 +100,10 @@ public struct DuskState: Codable, Hashable, Sendable {
   public var timing = Timing()
   /// Dawn (D123): whether it's on, its reminder, and the latest night's run.
   public var dawn = Dawn()
+  /// Dusk turned off from Settings (D141), oldest first: the one in force has no `ended`. Ended
+  /// ones stay while the free nights still count them, and `off.keepDays` after, for the nights'
+  /// dots and records. One that can't be read is dropped: an unreadable file never means off.
+  public var offs: [DuskOff] = []
   public var runtime = RuntimeState()
 
   public init() {}
@@ -155,6 +163,11 @@ public struct DuskState: Codable, Hashable, Sendable {
   public func place(_ id: PlaceID?) -> Place? { id.flatMap { id in places.first { $0.id == id } } }
 
   public var isBlocking: Bool { !runtime.active.isEmpty }
+  /// Dusk is off now, as a screen says it (D141): the reconcile that ends it at `until` may not
+  /// have run yet.
+  public func off(at now: Date) -> DuskOff? {
+    offs.inForce.flatMap { $0.holds(at: now) ? $0 : nil }
+  }
   public var activeBlocks: [Block] { blocks.filter { runtime.active[$0.id] != nil } }
 }
 

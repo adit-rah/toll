@@ -95,6 +95,7 @@ extension Migration {
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
     Step(from: 5, run: v5to6), Step(from: 6, run: v6to7), Step(from: 7, run: v7to8),
     Step(from: 8, run: v8to9), Step(from: 9, run: v9to10),
+    Step(from: 10, run: v10to11),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -206,6 +207,14 @@ extension Migration {
   @Sendable static func v9to10(_ old: [String: Any]) -> [String: Any] {
     var new = old
     new["schema"] = 10
+    return new
+  }
+
+  /// 10 to 11 (D141): nobody had turned Dusk off, so there's nothing to add; a missing `offs` is
+  /// on. The reader stays until Dusk is turned off.
+  @Sendable static func v10to11(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    new["schema"] = 11
     return new
   }
 }

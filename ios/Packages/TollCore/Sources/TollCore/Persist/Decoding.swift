@@ -11,7 +11,7 @@ extension DuskState {
     case door, doorAskedAt, doorAskedFor, supplies, trial, setupFinishedAt, runtime
     case screenTimeAllowed
     case dismissedCards, lastNightSeen, headsUp, gap, after, health, helpers, flows, recoveredAt
-    case timing, dawn
+    case timing, dawn, offs
   }
 
   public init(from decoder: Decoder) throws {
@@ -47,6 +47,7 @@ extension DuskState {
     recoveredAt = c.lossy(.recoveredAt)
     timing = c.lossy(.timing, or: Timing())
     dawn = c.lossy(.dawn, or: Dawn())
+    offs = c.lossyArray(.offs)
   }
 }
 

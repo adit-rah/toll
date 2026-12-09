@@ -54,7 +54,7 @@ public struct HeadsUp: Hashable, Sendable {
       sleep.schedule.locking(before: state.gap.upcoming, after: state.after.upcoming),
       trial: state.trial, screenTime: screenTime,
       now: now, after: tonightEnds,
-      calendar: calendar, config: config)
+      calendar: calendar, config: config, off: state.offs)
     // Personal timing's start runs to the end of its week (D99); the nights after use the plan.
     guard let hold = state.timing.inForce, let week = Timing.week(hold.start),
       Timing.allowed(before: state.gap.upcoming, config: config).contains(hold.offset)
@@ -63,7 +63,7 @@ public struct HeadsUp: Hashable, Sendable {
       sleep.schedule.locking(
         before: max(0, state.gap.upcoming - hold.offset), after: state.after.upcoming),
       trial: state.trial, screenTime: screenTime, now: now, after: tonightEnds,
-      calendar: calendar, config: config)
+      calendar: calendar, config: config, off: state.offs)
     func inHold(_ headsUp: HeadsUp) -> Bool {
       Timing.week(NightRecordLine.key(nightKey(headsUp.start, calendar), calendar: calendar))
         == week
@@ -101,21 +101,30 @@ public struct HeadsUp: Hashable, Sendable {
   /// The rule: the next `nightsAhead` nights of `schedule` that start after `after` (or now), each
   /// with its heads-up the lead before it. A night whose heads-up time has passed gets none rather
   /// than a late one. None while Screen Time is off, and none for a night after the free nights
-  /// unless it's bought (P-2), since nothing would block then.
+  /// unless it's bought (P-2), since nothing would block then. None for a night that starts while
+  /// Dusk is turned off (D141); the nights after it are planned as if it weren't there, so a week
+  /// off is followed by its heads-ups with Dusk closed.
   public static func nights(
     _ schedule: WeeklySchedule, trial: TrialState, screenTime: Bool, now: Date, after: Date? = nil,
-    calendar: Calendar, config: TollConfig = .defaults
+    calendar: Calendar, config: TollConfig = .defaults, off: [DuskOff] = []
   ) -> [HeadsUp] {
     guard screenTime else { return [] }
     let lead = TimeInterval(config.headsUp.leadMinutes * 60)
     var result: [HeadsUp] = []
     var cursor = max(now, after ?? now)
-    for _ in 0..<config.headsUp.nightsAhead {
+    var (looked, skipped) = (0, 0)
+    while looked < config.headsUp.nightsAhead, skipped <= 2 * config.off.weekNights {
       guard let start = schedule.nextStart(after: cursor, calendar: calendar),
         let night = schedule.occurrence(containing: start, calendar: calendar)
       else { break }
       cursor = start
-      guard entitled(trial, at: start, schedule: schedule, calendar: calendar, config: config)
+      if off.covers(start) {
+        skipped += 1
+        continue
+      }
+      looked += 1
+      guard
+        entitled(trial, at: start, schedule: schedule, calendar: calendar, config: config, off: off)
       else { break }
       let at = start.addingTimeInterval(-lead)
       guard at > now else { continue }
@@ -133,12 +142,12 @@ public struct HeadsUp: Hashable, Sendable {
   /// counted by their ends, so a free night is one that starts before the free nights' last end.
   static func entitled(
     _ trial: TrialState, at start: Date, schedule: WeeklySchedule, calendar: Calendar,
-    config: TollConfig
+    config: TollConfig, off: [DuskOff] = []
   ) -> Bool {
     if trial.purchased { return true }
     guard let since = trial.start else { return trial.entitled }
     return Trial.night(
-      since: since, now: start, sleep: schedule, calendar: calendar, config: config)
+      since: since, now: start, sleep: schedule, calendar: calendar, config: config, off: off)
       != nil
   }
 }

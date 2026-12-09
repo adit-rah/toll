@@ -28,6 +28,8 @@ struct HomeView: View {
   var openHelpers: () -> Void = {}
   /// Dawn's start sheet, from Start dawn in the night's hours (D123).
   var openDawn: () -> Void = {}
+  /// Dusk turned off from Settings: on again (D141).
+  var turnOn: () -> Void = {}
   /// Last night's card's "OK": put away for this morning, by the night's key.
   var putAwayLastNight: (Date) -> Void = { _ in }
   /// A block's editor, from the strip's snippet (D75).
@@ -143,7 +145,8 @@ struct HomeView: View {
       openDoor: home.nightOffersPause ? { openDoor(home.night) } : nil, lockAgain: lockAgain,
       setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
       openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
-      inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn, part: part)
+      inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn,
+      turnOn: turnOn, part: part)
   }
 
   /// What hangs under the state and comes and goes with the time of night: the pauses and the

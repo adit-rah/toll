@@ -26,7 +26,7 @@ extension BlocksSnapshot {
     let rowState: Row.State
     if Engine.waitsForAlways(block, state) {
       (stateText, rowState) = (Copy.Blocks.waiting, .waiting)
-    } else if !block.isOn || !state.trial.entitled || !blocking {
+    } else if !block.isOn || !state.trial.entitled || !blocking || state.off(at: now) != nil {
       (stateText, rowState) = (Copy.Home.off, .off)
     } else if state.runtime.active[block.id] != nil {
       (stateText, rowState) = (Copy.Home.onNow, .on)

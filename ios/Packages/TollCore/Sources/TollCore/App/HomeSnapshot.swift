@@ -13,6 +13,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     case away(end: Date)
     /// After the trial ("Off", D70); `endedToday` reads "this morning".
     case off(endedToday: Bool)
+    /// Turned off from Settings (D141), back on then, or when turned on; `detail` says which.
+    case turnedOff(until: Date?, detail: String)
     /// Screen Time is off for Dusk after setup: nothing can be blocked, so nothing claims it is (#45).
     case screenTimeOff
     case noBlocks
@@ -105,7 +107,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     self.readOnly = readOnly
     // The hero's times are the lock's, which starts the gap before bed (D76).
     hero = Self.hero(state, sleep: state.lockSleep, now: now, calendar: calendar, config: config)
-    if screenTimeOff, state.trial.entitled { hero = .screenTimeOff }
+    // Turned off is the person's choice, and nothing locks either way: the band says Screen Time.
+    if screenTimeOff, state.trial.entitled, state.off(at: now) == nil { hero = .screenTimeOff }
     pill = Self.pill(state, now: now, calendar: calendar, config: config)
     supply = Supply(state: state, block: sleep, now: now, calendar: calendar, config: config)
     let nightOn = sleep.map { state.runtime.active[$0.id] != nil } ?? false
@@ -144,17 +147,20 @@ public struct HomeSnapshot: Equatable, Sendable {
     eyebrow = Self.eyebrow(hero, now: now, calendar: calendar)
     let week = Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
-      gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach)
+      gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach,
+      off: state.offs)
     bars = week.bars
-    // Until the next night starts: once it does, the hero is about it.
-    if case .tonight = hero,
+    // Until the next night starts: once it does, the hero is about it. Turned off the morning
+    // after, last night stays to review (D141).
+    if hero.reviewsLastNight,
       state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) == nil,
       var night = Morning(state: state, log: log, now: now, calendar: calendar, config: config)
     {
       // The seven nights up to last night, all day: the card is about last night.
       let upTo = Week(
         log: log, now: night.ended, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
-        gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach)
+        gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach,
+        off: state.offs)
       night.week = upTo.bars.markingSleep(
         state.health
           ? PastNight.merged(history: history, state: state, log: log, now: now, calendar: calendar)
@@ -207,6 +213,10 @@ public struct HomeSnapshot: Equatable, Sendable {
       return .off(
         endedToday: Self.trialEndedToday(state, now: now, calendar: calendar, config: config))
     }
+    if let off = state.off(at: now) {
+      return .turnedOff(
+        until: off.until, detail: Copy.TurnOff.until(off.until, now: now, calendar: calendar))
+    }
     // Only the night takes the hero; another block that's on is one quiet line under it (D68).
     if let sleep, let end = state.runtime.active[sleep.id] {
       // Only the night's own pause, or one from before D136; a day block's leaves it locked.
@@ -254,19 +264,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     return max(1, Int((bed.timeIntervalSince(now) / 60).rounded(.up)))
   }
 
-  /// The free nights' last night ended this morning (the canvas's "ended this morning").
-  static func trialEndedToday(
-    _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
-  ) -> Bool {
-    guard let start = state.trial.start, let schedule = state.sleepBlock?.schedule else {
-      return false
-    }
-    let nights = config.trial.nights
-    let ends = schedule.ends(after: start, through: now, calendar: calendar)
-    guard ends.count >= nights else { return false }
-    return calendar.isDate(ends[nights - 1], inSameDayAs: now)
-  }
-
   /// Over the big time (D75). Tonight's start is "Apps lock at"; a start that isn't tonight names its
   /// day, so a weekday night seen on a Friday doesn't read as tonight. A night starting after
   /// midnight still counts as tonight.
@@ -287,7 +284,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     case .blocked: return Copy.Home.blockedUntil
     case .paused: return Copy.Home.pausedUntil
     case .away: return Copy.Home.nightEndsAt
-    case .off: return Copy.Home.isOff
+    case .off, .turnedOff: return Copy.Home.isOff
     case .screenTimeOff: return Copy.Home.screenTimeOffEyebrow
     case .noBlocks: return Copy.Home.yourNight
     }

@@ -21,6 +21,9 @@ public struct PastNight: Equatable, Sendable {
   /// the pauses taken; nil in records written before the record kept them.
   public var reaches: Int?
   public var pauses: Int?
+  /// Dusk was off: turned off from Settings (D141), or after the free nights. Not a night that
+  /// didn't lock, so Your sleep's measures leave it out, as the week's dots do.
+  public var off = false
 
   /// One night's sleep as Health measured it: when it began and ended, and the minutes asleep.
   public struct Slept: Equatable, Sendable {
@@ -58,6 +61,7 @@ public struct PastNight: Equatable, Sendable {
       end: facts.ran ? facts.blockEnd ?? facts.plannedEnd : nil, locked: facts.locked,
       taps: facts.taps, lastReach: facts.lastReach, reaches: facts.stops + facts.doorAsks,
       pauses: facts.unlocksUsed)
+    off = facts.paused && !facts.ran
   }
 
   /// How long the block kept the night's apps locked.
@@ -83,7 +87,7 @@ public struct PastNight: Equatable, Sendable {
       let since = max(setup, lines.first.map { $0.at.addingTimeInterval(-86_400) } ?? setup)
       for facts in NightFacts.ended(
         log: lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
-        since: since, now: now, calendar: calendar, regret: regret)
+        since: since, now: now, calendar: calendar, regret: regret, off: state.offs)
       {
         guard var recorded = byNight[facts.night], recorded.ran || !facts.ran else {
           byNight[facts.night] = PastNight(facts)

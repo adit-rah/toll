@@ -89,7 +89,7 @@ public struct Morning: Equatable, Sendable {
         log: lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
         since: since,
         now: now, calendar: calendar, regret: TimeInterval(config.door.regretSeconds),
-        sweep: config.sweep.reach
+        sweep: config.sweep.reach, off: state.offs
       ).last,
       now.timeIntervalSince(night.plannedEnd) < 24 * 3600, !night.paused
     else { return nil }

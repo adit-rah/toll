@@ -66,7 +66,8 @@ extension HomeSnapshot {
     }
     // Also after the offer's own refusal is put away: the heads-up is still on and can't come.
     facts.headsUpRefused = state.headsUp == true && notifications == .denied
-    facts.entitled = state.trial.entitled
+    // Turned off (D141), nothing is offered: it waits for Dusk to be on.
+    facts.entitled = state.trial.entitled && state.off(at: now) == nil
     facts.blocking = state.isBlocking
     facts.nextLock = state.lockSleep?.schedule.nextStart(after: now, calendar: calendar)
     facts.beforeBed = untilBed != nil && !state.dismissed(.beforeBed)

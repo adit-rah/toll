@@ -144,6 +144,10 @@ public enum Engine {
       {
         _ = apply(next, to: &state, now: now, calendar: calendar, config: config)
       }
+    case .turnOff(let length):
+      return TurnOffRules.turnOff(length, &state, now: now, calendar: calendar, config: config)
+    case .turnOn:
+      TurnOffRules.turnOn(&state, now: now, calendar: calendar)
     }
     return nil
   }
@@ -157,6 +161,7 @@ public enum Engine {
     let clock = trustedNow(&state, wall: wall, monotonic: monotonic, config: config)
     let now = clock.now
     HeadsUp.note(&state, now: now)
+    TurnOffRules.advance(&state, now: clock.endsBy, config: config)
     state.trial.entitled = Trial.isEntitled(state, now: now, calendar: calendar, config: config)
     noteEnds(&state, now: clock.endsBy, calendar: calendar)
     GapRules.advance(&state, now: now, calendar: calendar, config: config)
@@ -182,11 +187,12 @@ public enum Engine {
 
   /// B-1, generalised (D29): a block is on when entitled, switched on, inside one of its occurrences,
   /// at its place (or it has none, or location is off, D37), and that occurrence began after the
-  /// block's last end seen (B-4). The night's occurrences start the gap before bed (D76).
+  /// block's last end seen (B-4). The night's occurrences start the gap before bed (D76). Nothing
+  /// while Dusk is turned off (D141).
   static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
     -> [BlockID: Date]
   {
-    guard state.trial.entitled else { return [:] }
+    guard state.trial.entitled, state.offs.inForce == nil else { return [:] }
     var active: [BlockID: Date] = [:]
     for block in state.lockBlocks where block.isOn && isAtPlace(block, state) {
       guard let occurrence = block.schedule.occurrence(containing: now, calendar: calendar) else {
