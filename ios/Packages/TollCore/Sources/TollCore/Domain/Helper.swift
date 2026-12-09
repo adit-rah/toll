@@ -50,9 +50,10 @@ public struct Helpers: Codable, Hashable, Sendable {
   }
 }
 
-/// The breathing tone's shape over time, pure so it can be tested (D80): the pitch rises through
-/// each in-breath and falls through each out-breath, eased at both ends so the turns are soft; the
-/// loudness swells a little with it, comes in at the start and fades away over the last seconds.
+/// The breathing tone's shape over time, pure so it can be tested (D80, D129): the breath fills
+/// through each in-breath and empties through each out-breath, eased at both ends so the turns are
+/// soft, and the tone's loudness follows it from a quiet floor to its top. It comes in at the start
+/// and fades away over the last seconds.
 public struct Breath: Equatable, Sendable {
   public var inhale: Double
   public var exhale: Double
@@ -60,7 +61,7 @@ public struct Breath: Equatable, Sendable {
   public var length: Double
   public var fadeIn: Double
   public var fadeOut: Double
-  public var swell: Double
+  public var loudnessFloor: Double
 
   public init(minutes: Int, config: TollConfig = .defaults) {
     let helpers = config.helpers
@@ -69,14 +70,14 @@ public struct Breath: Equatable, Sendable {
     length = Double(minutes) * 60
     fadeIn = helpers.fadeInSeconds
     fadeOut = helpers.fadeOutSeconds
-    swell = helpers.swell
+    loudnessFloor = helpers.loudnessFloor
   }
 
   public var cycle: Double { inhale + exhale }
   public var perMinute: Double { 60 / cycle }
 
-  /// 0 at the bottom of a breath, 1 at the top.
-  public func pitch(at seconds: Double) -> Double {
+  /// How full the breath is: 0 at the bottom, 1 at the top.
+  public func fill(at seconds: Double) -> Double {
     let t = seconds.truncatingRemainder(dividingBy: cycle)
     if t < inhale { return (1 - cos(.pi * t / inhale)) / 2 }
     return (1 + cos(.pi * (t - inhale) / exhale)) / 2
@@ -87,7 +88,30 @@ public struct Breath: Equatable, Sendable {
     guard seconds >= 0, seconds < length else { return 0 }
     let coming = fadeIn > 0 ? min(1, seconds / fadeIn) : 1
     let going = fadeOut > 0 ? min(1, (length - seconds) / fadeOut) : 1
-    let breathing = (1 - swell) + swell * pitch(at: seconds)
+    let breathing = loudnessFloor + (1 - loudnessFloor) * fill(at: seconds)
     return breathing * coming * going
+  }
+}
+
+/// The breathing tone's notes (D129): each of the config's notes and its slightly sharp double.
+/// Their weights add up to 1, so the chord's peak, even with every voice in step, is never past
+/// the loudness it's played at.
+public struct Chord: Equatable, Sendable {
+  public struct Voice: Equatable, Sendable {
+    public var hertz: Double
+    public var weight: Double
+  }
+
+  public var voices: [Voice]
+
+  public init(_ helpers: TollConfig.Helpers = TollConfig.defaults.helpers) {
+    let notes = zip(helpers.chordHz, helpers.chordWeights).filter { $0.0 > 0 && $0.1 > 0 }
+    let total = notes.reduce(0) { $0 + 2 * $1.1 }
+    voices = notes.flatMap { hertz, weight in
+      [
+        Voice(hertz: hertz, weight: weight / total),
+        Voice(hertz: hertz * helpers.chordDetune, weight: weight / total),
+      ]
+    }
   }
 }

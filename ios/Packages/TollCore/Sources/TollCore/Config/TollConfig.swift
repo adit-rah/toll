@@ -256,8 +256,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var morningFromHour = 5
   }
 
-  /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone rises
-  /// while breathing in and falls while breathing out.
+  /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets
+  /// louder while breathing in and softer while breathing out (D129).
   public struct Helpers: Codable, Sendable, Equatable {
     public init() {}
     /// How long the tone plays; Settings › Before bed moves it within `breathRange`.
@@ -269,13 +269,20 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// The tone comes in over this many seconds, and fades over the last `fadeOutSeconds`.
     public var fadeInSeconds = 3.0
     public var fadeOutSeconds = 15.0
-    /// A low sine from `lowHz` at the bottom of the breath to `highHz` at the top: soft, not shrill.
-    public var lowHz = 196.0
-    public var highHz = 262.0
-    /// Its loudness at the top of a breath, 0 to 1 of the phone's volume; quieter at the bottom.
+    /// The tone is a soft chord, F3, C4, F4 and A4, that holds its pitch: a sine that slid with
+    /// the breath was unsettling, so only the loudness follows it (D129). The low F is the
+    /// strongest and the top note the quietest, so it stays warm, not bright.
+    public var chordHz = [174.6, 261.6, 349.2, 440.0]
+    public var chordWeights = [1.0, 0.6, 0.45, 0.25]
+    /// Each note is doubled this much sharper. The pair beats slowly, a soft chorus that keeps the
+    /// held chord from sounding bare.
+    public var chordDetune = 1.003
+    /// Its loudness at the top of a breath, 0 to 1 of the phone's volume. The chord's peak, every
+    /// note in step, is never past it, so it's no louder than the old sine at the same volume.
     public var loudness = 0.3
-    /// How much quieter the bottom of a breath is than the top, 0 to 1.
-    public var swell = 0.35
+    /// The bottom of a breath's loudness, 0 to 1 of the top: much quieter, so the breath is easy
+    /// to follow, but never silent.
+    public var loudnessFloor = 0.2
 
     public var breathRange: ClosedRange<Int> { breathMinMinutes...breathMaxMinutes }
   }

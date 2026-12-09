@@ -335,6 +335,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 317 | Phone attached to a Mac, Console filtered to subsystem `com.advan.toll`, category `shield`, while doing 314 to 316; then once more just after a restart, before unlocking (a blocked app from Control Centre or a notification, if one opens) | No "state unreadable" line while unlocked. If there is one, the block screen reads "Blocked" / "This app is blocked." with no count and no dots: write down when, since the plain read was meant to cover it | | |
 | 318 | Screenshot the block screen in 314 and 316 (iOS 26) | "Never mind" is a deeper amber capsule (about #8A5D1E) with a white or near-white label that reads easily; sample the capsule and the label: the label is at least 4.5:1 on the capsule. "Use a pause" is light grey on iOS's grey capsule, at least 4.5:1. Note the colours iOS drew for the page, both capsules and both labels | | |
 | 319 | "Use a pause" at the default text size, then at the largest Larger Text size (Settings › Accessibility › Display & Text Size) | One line at the default size. At the largest, note whether either button wraps or is cut; if "Use a pause" wraps at the default, D127's next is "Pause" | | |
+| 320 | Breathe for 3 min, with headphones and then on the speaker (#221, D129) | A soft held chord whose pitch never moves: louder with each in-breath, softer with each out-breath, quiet but not silent between; no click when it starts, at Stop or at its end | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |
