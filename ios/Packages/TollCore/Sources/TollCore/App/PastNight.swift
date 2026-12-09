@@ -24,6 +24,10 @@ public struct PastNight: Equatable, Sendable {
   /// Dusk was off: turned off from Settings (D141), or after the free nights. Not a night that
   /// didn't lock, so Your sleep's measures leave it out, as the week's dots do.
   public var off = false
+  /// Brought back from the night ledger after a reinstall or on a new phone (D143), not recorded
+  /// by this phone: it counts in Your sleep and the sky, but not as this phone's first night, and
+  /// not as sleep the model learned from.
+  public var restored = false
 
   /// One night's sleep as Health measured it: when it began and ended, and the minutes asleep.
   public struct Slept: Equatable, Sendable {
@@ -41,8 +45,9 @@ public struct PastNight: Equatable, Sendable {
   public init(
     night: Date, ran: Bool, start: Date? = nil, end: Date? = nil, locked: TimeInterval? = nil,
     taps: [Date]? = nil, slept: Slept? = nil, lastReach: Date? = nil, reaches: Int? = nil,
-    pauses: Int? = nil
+    pauses: Int? = nil, restored: Bool = false
   ) {
+    self.restored = restored
     self.night = night
     self.ran = ran
     self.start = start

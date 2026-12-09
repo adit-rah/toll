@@ -84,6 +84,14 @@ struct MorningSleepTests {
     #expect(later.asksHealth == false)
   }
 
+  /// After a reinstall the nights brought back from the ledger aren't this phone's (D143): its
+  /// first own night still asks once.
+  @Test func nightsBroughtBackDontTakeTheFirstMorningsAsk() throws {
+    var restored = earlier
+    restored[0].restored = true
+    #expect(try morning(state(health: false), history: restored).asksHealth)
+  }
+
   /// Choosing Health after setup changes nothing about the night.
   @Test func choosingHealthKeepsTheNight() {
     var s = state(health: false)

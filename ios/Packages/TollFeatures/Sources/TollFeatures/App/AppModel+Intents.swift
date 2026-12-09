@@ -21,6 +21,11 @@ extension AppModel {
     send(
       .edit,
       [.finishSetup(sleep: Blocklist.counted(sleep), home: home, trialStart: trialStart, fit: fit)])
+    #if DEBUG
+      if DemoScenario.current != nil { return }
+    #endif
+    // Nights kept from before a reinstall get Health's sleep now, if it was chosen (D143).
+    recordNights()
   }
 
   /// Sleep and both buffers, from the one-time flow or Settings › Sleep (#144). Held while the

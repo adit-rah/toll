@@ -85,6 +85,20 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var nights = 7
   }
 
+  /// Dusk's own record of each night in the Keychain (D143), one item a year.
+  public struct Ledger: Codable, Sendable, Equatable {
+    public init() {}
+    /// The first year a night can be in it: Dusk's first nights.
+    public var firstYear = 2026
+    /// Reach times kept a night, the latest: enough for Your sleep's hours, and a year's item
+    /// stays under 32 KB even if every night had more.
+    public var tapsPerNight = 8
+    /// Days from this phone's first own night before it may make a missing iCloud copy: time for
+    /// iCloud Keychain to bring a new phone the old phone's item, which a copy of its own could
+    /// replace.
+    public var shareAfterDays = 2
+  }
+
   public struct HeadsUp: Codable, Sendable, Equatable {
     public init() {}
     /// The one notification comes this long before each night (D68).
@@ -414,6 +428,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var door = Door()
   public var unlocks = Unlocks()
   public var trial = Trial()
+  public var ledger = Ledger()
   public var blocks = Blocks()
   public var headsUp = HeadsUp()
   public var gap = Gap()
