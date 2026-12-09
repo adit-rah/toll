@@ -1,10 +1,10 @@
 import Foundation
 
-/// The quiet sky behind Tonight (D144, a trial): by evening, night and morning, Your sky's night
-/// with a field of small background stars; by day, a pale sky with none. It isn't Your sky: no
-/// constellations, no lines, no names. The stars grow a little with each night the lock ran (Your
-/// sky's count) and level off, and like Your sky they only add (D79): a night lit never takes a
-/// star away or dims one. They stay far fainter than Your sky's stars, and nothing here moves.
+/// The sky behind Tonight (D144, a trial): by evening, night and morning, Your sky's night with a
+/// field of background stars; by day, a pale sky (Dark may keep a faint few). It isn't Your sky: no
+/// constellations, no lines, no names. The stars grow with each night the lock ran (Your sky's
+/// count) and level off, and like Your sky they only add (D79): a night lit never takes a star away
+/// or dims one. They stay below Your sky's stars, drawn whole, and nothing here moves.
 public struct TonightSky: Equatable, Sendable {
   /// The hour's light: Your sky's three (`SkyLight`), with the day apart.
   public enum Light: String, CaseIterable, Sendable {
@@ -25,12 +25,13 @@ public struct TonightSky: Equatable, Sendable {
   }
 
   /// A background star: where it sits in the star field (0 to 1 across and down), its radius in
-  /// points and its opacity.
+  /// points, its opacity, and whether it has a soft glow (a few of the larger ones).
   public struct Star: Equatable, Sendable {
     public var x: Double
     public var y: Double
     public var radius: Double
     public var brightness: Double
+    public var glow = false
   }
 
   /// A rectangle in points that stars keep out of: a line of text or a control.
@@ -54,15 +55,30 @@ public struct TonightSky: Equatable, Sendable {
   public var light: Light
   /// The stars the nights have lit, for an evening, night or morning sky.
   public var field: [Star]
+  /// By day, in Dark: the first few, faint (`sky.tonightDayStars`).
+  public var dayField: [Star]
+  /// Whether Light's sky has stars, as ink (`sky.tonightStarsInLight`).
+  public var starsInLight: Bool
 
   public init(nights: Int = 0, light: Light = .night, config: TollConfig = .defaults) {
     let nights = max(0, nights)
     self.nights = nights
     self.light = light
     let level = Self.brightness(nights: nights, config: config)
-    field = Self.places(Self.count(nights: nights, config: config)).map { place in
-      Star(x: place.x, y: place.y, radius: place.radius, brightness: level * place.weight)
+    let places = Self.places(Self.count(nights: nights, config: config), config: config)
+    field = places.map { place in
+      var star = place
+      star.brightness *= level
+      return star
     }
+    let sky = config.sky
+    dayField = places.prefix(max(0, sky.tonightDayStars)).map { place in
+      var star = place
+      star.brightness *= sky.tonightDayBrightness
+      star.glow = false
+      return star
+    }
+    starsInLight = sky.tonightStarsInLight
   }
 
   /// Tonight's sky as of `now`, from every night that ran (`NightsRan`).
@@ -75,9 +91,11 @@ public struct TonightSky: Equatable, Sendable {
       nights: ran.count, light: Light(at: now, calendar: calendar, config: config), config: config)
   }
 
-  /// The stars a sky in this light shows: none by day.
-  public func stars(in light: Light) -> [Star] {
-    light == .day ? [] : field
+  /// The stars a sky in this light and appearance shows: in Light only if it has ink stars, and
+  /// never by day; by day in Dark, the faint few.
+  public func stars(in light: Light, dark: Bool) -> [Star] {
+    guard dark else { return starsInLight && light != .day ? field : [] }
+    return light == .day ? dayField : field
   }
 
   /// How far the nights have taken the sky, 0 to 1: quick at first, slower and slower, never back.
@@ -100,18 +118,22 @@ public struct TonightSky: Equatable, Sendable {
 
   /// The first `count` places a star can take, always in the same order, so a sky with more stars
   /// keeps every star of a sky with fewer. A Halton sequence spreads any first few evenly; a small
-  /// seeded jitter takes away its grid. `weight` is the star's share of the sky's brightness.
-  static func places(_ count: Int) -> [(x: Double, y: Double, radius: Double, weight: Double)] {
+  /// seeded jitter takes away its grid. `brightness` is the star's share of the sky's, 0.45 to 1;
+  /// a glowing star is a quarter larger.
+  static func places(_ count: Int, config: TollConfig) -> [Star] {
     guard count > 0 else { return [] }
+    let sky = config.sky
     var random = SplitMix(seed: 0x7019_5C1E)
     return (1...count).map { index in
       let x = halton(index, base: 2) + (random.unit() - 0.5) * 0.04
       let y = halton(index, base: 3) + (random.unit() - 0.5) * 0.04
       let faint = random.unit()
-      return (
-        min(1, max(0, x)), min(1, max(0, y)), 0.45 + 0.5 * random.unit(),
-        0.45 + 0.55 * faint * faint
-      )
+      let size = random.unit()
+      let glow = random.unit() < sky.tonightGlowShare
+      let radius = sky.tonightRadiusFrom + (sky.tonightRadiusUpTo - sky.tonightRadiusFrom) * size
+      return Star(
+        x: min(1, max(0, x)), y: min(1, max(0, y)), radius: glow ? radius * 1.25 : radius,
+        brightness: 0.45 + 0.55 * faint * faint, glow: glow)
     }
   }
 

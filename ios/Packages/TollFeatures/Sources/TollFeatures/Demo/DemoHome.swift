@@ -21,7 +21,7 @@
       let fixture = DemoFixture(scenario: scenario, now: now)
       let home = HomeSnapshot(
         state: fixture.state, log: fixture.log, now: now, calendar: .current,
-        screenTime: scenario != .homeScreenTimeOff,
+        config: scenario.skyConfig, screenTime: scenario != .homeScreenTimeOff,
         notifications: scenario.notifications ?? .allowed, history: fixture.history,
         readOnly: scenario == .homeReadOnly, flow: scenario.flow,
         headsUpTurnedOn: scenario.headsUpAnswered, model: scenario.sleepModel,

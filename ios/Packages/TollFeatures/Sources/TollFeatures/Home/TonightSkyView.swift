@@ -74,15 +74,29 @@ struct TonightSkyBackdrop: View {
           x: Double($0.minX), y: Double($0.minY), width: Double($0.width),
           height: Double($0.height))
       }
+      let stars = sky.stars(in: light, dark: scheme == .dark)
       for star in TonightSky.clear(
-        sky.stars(in: light), width: Double(field.width), height: Double(field.height), of: boxes)
+        stars, width: Double(field.width), height: Double(field.height), of: boxes)
       {
         let point = CGPoint(
           x: CGFloat(star.x) * field.width, y: statusBar + CGFloat(star.y) * field.height)
         let r = CGFloat(star.radius)
+        let opacity = star.brightness * fade(point.y / size.height)
+        if star.glow {
+          // A very soft glow, well inside the room kept clear around words.
+          let halo = r * 3.5
+          context.fill(
+            Path(
+              ellipseIn: CGRect(
+                x: point.x - halo, y: point.y - halo, width: halo * 2, height: halo * 2)),
+            with: .radialGradient(
+              Gradient(colors: [
+                palette.star.opacity(opacity * 0.22), palette.star.opacity(0),
+              ]), center: point, startRadius: r * 0.5, endRadius: halo))
+        }
         context.fill(
           Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)),
-          with: .color(palette.star.opacity(star.brightness * fade(point.y / size.height))))
+          with: .color(palette.star.opacity(opacity)))
       }
     }
     .allowsHitTesting(false)

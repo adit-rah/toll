@@ -18,14 +18,32 @@ struct TonightSkyTests {
     #expect(TonightSky.Light(at: date(2026, 12, 9, hour), calendar: london) == light)
   }
 
-  /// A day sky has no stars; the others show the nights' field.
-  @Test func noStarsByDay() {
+  /// Variant B (the defaults): Dark shows the nights' field, and by day its first few, faint;
+  /// Light is a wash with no stars.
+  @Test func whichStarsShow() {
     let sky = TonightSky(nights: 30)
-    #expect(sky.stars(in: .day).isEmpty)
     for light in [TonightSky.Light.evening, .night, .morning] {
-      #expect(sky.stars(in: light) == sky.field)
+      #expect(sky.stars(in: light, dark: true) == sky.field)
+    }
+    let day = sky.stars(in: .day, dark: true)
+    #expect(day.count == config.sky.tonightDayStars)
+    #expect(zip(day, sky.field).allSatisfy { $0.x == $1.x && $0.brightness < $1.brightness })
+    #expect(day.allSatisfy { !$0.glow && $0.brightness <= config.sky.tonightDayBrightness })
+    for light in TonightSky.Light.allCases {
+      #expect(sky.stars(in: light, dark: false).isEmpty)
     }
     #expect(!sky.field.isEmpty)
+  }
+
+  /// Variant A (`Sky.tonightQuiet`): none by day in either appearance, ink stars in Light.
+  @Test func quietVariant() {
+    var quiet = config
+    quiet.sky = .tonightQuiet
+    let sky = TonightSky(nights: 30, config: quiet)
+    #expect(sky.stars(in: .day, dark: true).isEmpty && sky.stars(in: .day, dark: false).isEmpty)
+    #expect(sky.stars(in: .night, dark: false) == sky.field)
+    #expect(sky.field.allSatisfy { !$0.glow && $0.radius <= 0.95 && $0.brightness <= 0.55 })
+    #expect(sky.field.count < TonightSky(nights: 30).field.count)
   }
 
   /// More stars and brighter ones as nights are lit, slowly, then level: none past the caps.
@@ -57,13 +75,30 @@ struct TonightSkyTests {
     }
   }
 
-  /// Your sky's stars are drawn whole, the faintest at 0.75 pt: Tonight's stay well under both,
-  /// so the constellations in Your sleep are far the brightest.
-  @Test func farFainterThanYourSky() {
-    for star in TonightSky(nights: 10_000).field {
-      #expect(star.brightness <= 0.55)
-      #expect(star.radius < 0.75 + 0.25)
+  /// Your sky's stars are drawn whole with a halo, the brightest 2.6 pt: Tonight's are never
+  /// whole and stay smaller, so the constellations in Your sleep stay the brightest. About one
+  /// in ten glows, a quarter larger.
+  @Test func belowYourSky() {
+    let field = TonightSky(nights: 10_000).field
+    for star in field {
+      #expect(star.brightness <= config.sky.tonightBrightnessUpTo && star.brightness < 1)
+      #expect(star.radius <= config.sky.tonightRadiusUpTo * 1.25 && star.radius < 2.6)
     }
+    let glowing = field.filter(\.glow).count
+    #expect(glowing >= 2 && glowing <= 12)
+  }
+
+  /// From the first night, the field is visible: B starts at its own count and opacity.
+  @Test func visibleFromTheFirstNight() {
+    let first = TonightSky(nights: 1).field
+    #expect(first.count >= config.sky.tonightStarsFrom)
+    let level = TonightSky.brightness(nights: 1, config: config)
+    #expect(level >= config.sky.tonightBrightnessFrom)
+    // About 95% of the way by 100 nights.
+    let share =
+      (TonightSky.brightness(nights: 100, config: config) - config.sky.tonightBrightnessFrom)
+      / (config.sky.tonightBrightnessUpTo - config.sky.tonightBrightnessFrom)
+    #expect(share > 0.93)
   }
 
   /// The places spread over the whole field, not clumped: every quarter of it gets some.
