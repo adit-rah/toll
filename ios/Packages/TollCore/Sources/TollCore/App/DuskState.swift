@@ -6,8 +6,9 @@ import Foundation
 public struct DuskState: Codable, Hashable, Sendable {
   /// 1 was step 2's single-block file; 2 the blocks (D29); 3 added `minReader`, `writtenBy` and
   /// `flows` (#140); 4 the buffer after sleep, each buffer's target and `health` (#144); 5 personal
-  /// timing, `timing` (D99, #155); 6 Dawn, `dawn` (D123).
-  public static let schema = 6
+  /// timing, `timing` (D99, #155); 6 Dawn, `dawn` (D123); 7 the heads-up only when chosen, and the
+  /// night whose heads-up has come (D132).
+  public static let schema = 7
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
@@ -53,9 +54,11 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// The night whose card was put away (its noon-to-noon key): it floats again the next morning,
   /// and the strip opens it meanwhile.
   public var lastNightSeen: Date?
-  /// The heads-up before each night, as the user last set it in Settings (D68); iOS's permission
-  /// decides separately whether it can arrive.
-  public var headsUp = true
+  /// The heads-up before each night, as the person chose it on Tonight's offer or in Settings
+  /// (D68, D132): off until they turn it on, whatever iOS allows. Nil only in a file from a build
+  /// that had it on by default, until the app settles it against iOS's answer (`HeadsUp.settle`).
+  /// iOS's permission decides separately whether it can arrive.
+  public var headsUp: Bool? = false
   /// The buffer before sleep, D76's gap. A file from before it keeps its night as it was
   /// (`Gap.existing`).
   public var gap = Gap()
@@ -164,6 +167,11 @@ public struct RuntimeState: Codable, Hashable, Sendable {
   public var scheduledWindows: [TimeWindow]?
   /// The wait end of the pause whose schedule was started, so it is started once and stopped once.
   public var scheduledDoor: Date?
+  /// The next heads-up's time and night as the state last written plans them, sent or not (D132).
+  public var nextHeadsUp: HeadsUpMark?
+  /// The latest night whose heads-up time has passed: it gets no second one, though its lock moves
+  /// later (D132).
+  public var headsUpNight: Date?
 
   public init() {}
 }

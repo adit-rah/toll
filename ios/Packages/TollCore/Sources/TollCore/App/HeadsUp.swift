@@ -18,20 +18,31 @@ public struct HeadsUp: Hashable, Sendable {
   public var body: String
 
   /// The nights ahead whose heads-up is still to come, oldest first, as the app should schedule them
-  /// now. None unless setup is done, the switch is on and iOS allows it; then `nights`.
+  /// now. None unless the person chose it and iOS allows it (D132), and none while the night waits
+  /// for home and the phone is away, since nothing would lock: a region event plans again. Then
+  /// `nights`.
   public static func schedule(
     _ state: DuskState, screenTime: Bool, permission: NotificationPermission, now: Date,
     calendar: Calendar, config: TollConfig = .defaults
   ) -> [HeadsUp] {
-    guard state.headsUp, permission == .allowed else { return [] }
+    guard state.headsUp == true, permission == .allowed, atHome(state) else { return [] }
     return nights(state, screenTime: screenTime, now: now, calendar: calendar, config: config)
   }
 
   /// The heads-ups the night's block would get, whatever the switch and the permission say: Tonight's
-  /// card shows the first one's time while it asks (#104).
+  /// card shows the first one's time while it asks (#104). A night whose heads-up time has passed
+  /// gets no second one when its lock moves later (D132).
   public static func nights(
     _ state: DuskState, screenTime: Bool, now: Date, calendar: Calendar,
     config: TollConfig = .defaults
+  ) -> [HeadsUp] {
+    let warned = warned(state, now: now)
+    return planned(state, screenTime: screenTime, now: now, calendar: calendar, config: config)
+      .filter { headsUp in warned.map { nightKey(headsUp.start, calendar) > $0 } ?? true }
+  }
+
+  static func planned(
+    _ state: DuskState, screenTime: Bool, now: Date, calendar: Calendar, config: TollConfig
   ) -> [HeadsUp] {
     guard state.setupFinishedAt != nil, var sleep = state.sleepBlock else { return [] }
     // A held edit (B-3) applies when tonight's night ends, so every night after it runs on its hours.

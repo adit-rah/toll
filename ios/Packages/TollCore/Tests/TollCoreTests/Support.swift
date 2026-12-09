@@ -50,11 +50,13 @@ func studyBlock() -> Block {
     apps: Data([2]), appCount: 3)
 }
 
-/// Set up with the Sleep block at Home, home or not as asked.
+/// Set up with the Sleep block at Home, home or not as asked, and the heads-up turned on: a test
+/// about the offer or the choice says otherwise (D132).
 func setUp(home isHome: Bool? = true, at: Date = date(2026, 11, 17, 20)) -> DuskState {
   var state = DuskState()
   state.places = [homePlace]
   state.blocks = [sleepBlock()]
+  state.headsUp = true
   if let isHome { state.presence[homePlace.id] = Presence(isInside: isHome, at: at) }
   return state
 }

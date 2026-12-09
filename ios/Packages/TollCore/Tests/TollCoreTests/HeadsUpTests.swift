@@ -8,12 +8,16 @@ import Testing
 struct HeadsUpTests {
   let sleepID = BlockID("sleep")
 
-  /// Set up on Monday evening with home set, bought unless a test says otherwise.
-  func state(purchased: Bool = true, finished: Date = date(2026, 11, 16, 21)) -> DuskState {
+  /// Set up on Monday evening with home set, bought unless a test says otherwise, and the heads-up
+  /// turned on unless a test says otherwise (D132).
+  func state(
+    purchased: Bool = true, finished: Date = date(2026, 11, 16, 21), chosen: Bool = true
+  ) -> DuskState {
     var state = setUp()
     state.setupFinishedAt = finished
     state.trial.start = finished
     state.trial.purchased = purchased
+    state.headsUp = chosen
     return state
   }
 
@@ -146,36 +150,28 @@ struct HeadsUpTests {
 
   @Test func theSwitchTurnsItOffAndOn() {
     var s = state()
-    #expect(s.headsUp)
     #expect(apply(.headsUp(false), &s, date(2026, 11, 17, 15)) == nil)
     #expect(schedule(s, date(2026, 11, 17, 15)).isEmpty)
     #expect(apply(.headsUp(true), &s, date(2026, 11, 17, 15)) == nil)
     #expect(schedule(s, date(2026, 11, 17, 15)).count == 7)
   }
 
-  @Test func filesFromBeforeTheSwitchLoadWithItOn() throws {
-    var json = try #require(
-      try JSONSerialization.jsonObject(with: DuskStore.encoder.encode(state())) as? [String: Any])
-    json["headsUp"] = nil
-    let loaded = DuskStore.decode(try JSONSerialization.data(withJSONObject: json))
-    #expect(loaded.headsUp)
-    #expect(loaded.blocks.count == 1)
-  }
-
   // MARK: Tonight's card
 
-  @Test func theCardComesTheMorningAfterTheFirstNightUntilIOSIsAsked() {
-    let s = state()
+  /// Until the person answers it, whatever iOS has said: Dawn's reminder may have asked (D132).
+  @Test func theCardComesTheMorningAfterTheFirstNightUntilItsAnswered() {
+    let s = state(chosen: false)
     #expect(snapshot(s, date(2026, 11, 16, 21, 30), notifications: .notAsked).card == nil)
     let morning = snapshot(s, date(2026, 11, 17, 7, 30), notifications: .notAsked)
     #expect(morning.card == .headsUp)
     #expect(morning.headsUp?.at == date(2026, 11, 17, 22, 10))
-    #expect(snapshot(s, date(2026, 11, 17, 7, 30), notifications: .allowed).card == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 7, 30), notifications: .denied).card == nil)
+    #expect(snapshot(s, date(2026, 11, 17, 7, 30), notifications: .allowed).card == .headsUp)
+    #expect(snapshot(s, date(2026, 11, 17, 7, 30), notifications: .denied).card == .headsUp)
+    #expect(snapshot(state(), date(2026, 11, 17, 7, 30), notifications: .allowed).card == nil)
   }
 
   @Test func homeGoesFirstThenTheHeadsUp() {
-    var s = state()
+    var s = state(chosen: false)
     s.blocks[0].place = nil
     s.places = []
     #expect(snapshot(s, date(2026, 11, 17, 8), notifications: .notAsked).card == .home)
@@ -184,29 +180,32 @@ struct HeadsUpTests {
   }
 
   @Test func notNowPutsItAwayForGood() {
-    var s = state()
+    var s = state(chosen: false)
     #expect(apply(.dismissCard(.headsUp), &s, date(2026, 11, 17, 8)) == nil)
     #expect(snapshot(s, date(2026, 11, 17, 8), notifications: .notAsked).card == nil)
-    #expect(snapshot(s, date(2026, 11, 24, 8), notifications: .notAsked).card == nil)
+    #expect(snapshot(s, date(2026, 11, 24, 8), notifications: .allowed).card == nil)
     #expect(!s.dismissed(.home))
+    // And nothing arrives, though iOS allows it later for Dawn's reminder.
+    #expect(schedule(s, date(2026, 11, 17, 8)).isEmpty)
   }
 
   @Test func theCardIsQuietAtNightAndGivesWayToWarnings() {
-    var s = state()
+    var s = state(chosen: false)
     run(&s, date(2026, 11, 17, 23))
     #expect(snapshot(s, date(2026, 11, 17, 23), notifications: .notAsked).card == nil)
     let off = HomeSnapshot(
-      state: state(), log: [], now: date(2026, 11, 17, 15), calendar: london, screenTime: false,
+      state: state(chosen: false), log: [], now: date(2026, 11, 17, 15), calendar: london,
+      screenTime: false,
       notifications: .notAsked)
     #expect(off.screenTimeOff)
     #expect(off.card == nil)
-    var whileUsing = state()
+    var whileUsing = state(chosen: false)
     whileUsing.location = .scheduleOnly
     #expect(snapshot(whileUsing, date(2026, 11, 17, 15), notifications: .notAsked).card == nil)
   }
 
   @Test func noCardOnceTheFreeNightsIsOver() {
-    var s = state(purchased: false, finished: date(2026, 11, 1, 21))
+    var s = state(purchased: false, finished: date(2026, 11, 1, 21), chosen: false)
     run(&s, date(2026, 11, 17, 15))
     #expect(snapshot(s, date(2026, 11, 17, 15), notifications: .notAsked).card == nil)
   }

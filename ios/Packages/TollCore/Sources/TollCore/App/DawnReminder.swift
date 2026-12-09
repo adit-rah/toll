@@ -21,27 +21,38 @@ public struct DawnReminder: Hashable, Sendable {
     calendar: Calendar, config: TollConfig = .defaults
   ) -> [DawnReminder] {
     guard state.dawn.on, state.dawn.reminder, oled, permission == .allowed,
-      state.setupFinishedAt != nil, var sleep = state.sleepBlock
+      state.setupFinishedAt != nil, let tonight = state.sleepBlock
     else { return [] }
-    // A held edit (B-3) applies when tonight's night ends, so every bed after it uses its hours.
-    let tonightEnds = state.runtime.active[sleep.id]
-    if case .save(let draft) = state.pending[sleep.id] { sleep = draft }
-    guard sleep.isOn else { return [] }
-    let lock = sleep.schedule.locking(before: state.gap.upcoming, after: state.after.upcoming)
+    let tonightEnds = state.runtime.active[tonight.id]
     var result: [DawnReminder] = []
+    // In the gap the night is already on, and its bed still to come on its own hours: a plan made
+    // then keeps tonight's reminder (D132).
+    if let tonightEnds, let bed = tonight.schedule.nextStart(after: now, calendar: calendar),
+      bed < tonightEnds
+    {
+      result.append(reminder(bed, calendar))
+    }
+    // A held edit (B-3) applies when tonight's night ends, so every bed after it uses its hours.
+    var sleep = tonight
+    if case .save(let draft) = state.pending[sleep.id] { sleep = draft }
+    guard sleep.isOn else { return result }
+    let lock = sleep.schedule.locking(before: state.gap.upcoming, after: state.after.upcoming)
     var cursor = max(now, tonightEnds ?? now)
-    for _ in 0..<config.headsUp.nightsAhead {
+    while result.count < config.headsUp.nightsAhead {
       guard let bed = sleep.schedule.nextStart(after: cursor, calendar: calendar) else { break }
       cursor = bed
       guard
         HeadsUp.entitled(
           state.trial, at: bed, schedule: lock, calendar: calendar, config: config)
       else { break }
-      result.append(
-        DawnReminder(
-          at: bed, title: Copy.Dawn.reminderTitle(Copy.time(bed, in: calendar)),
-          body: Copy.Dawn.reminderBody))
+      result.append(reminder(bed, calendar))
     }
     return result
+  }
+
+  static func reminder(_ bed: Date, _ calendar: Calendar) -> DawnReminder {
+    DawnReminder(
+      at: bed, title: Copy.Dawn.reminderTitle(Copy.time(bed, in: calendar)),
+      body: Copy.Dawn.reminderBody)
   }
 }

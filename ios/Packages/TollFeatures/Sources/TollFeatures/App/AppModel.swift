@@ -102,6 +102,9 @@ public final class AppModel {
     readPrice()
     storeNotes = StoreLog().read()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
+    // A region event can launch the app in the background, with no foreground to read iOS's
+    // answer: without it, leaving or reaching home couldn't plan the heads-up again (D132).
+    Task { await readNotifications() }
     countApps()
   }
 
