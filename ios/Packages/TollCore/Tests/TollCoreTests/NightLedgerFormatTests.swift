@@ -30,7 +30,8 @@ struct NightLedgerFormatTests {
   }
 
   @Test func fieldsANewerBuildAddedAreKept() throws {
-    let text = "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 . later 7\n"
+    // After `off` (D141), the tenth field.
+    let text = "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 . 0 later 7\n"
     let held = try #require(NightLedger.decode(text, year: 2026))
     #expect(held.first?.extra == ["later", "7"])
     let same = NightLedger.Night(
@@ -39,7 +40,7 @@ struct NightLedgerFormatTests {
     #expect(NightLedger.update(.text(text), year: 2026, with: [same]) == nil)
     let more = NightLedger.Night(key: "2026-11-17", ran: false)
     let written = try #require(NightLedger.update(.text(text), year: 2026, with: [more]))
-    #expect(written.contains("1116 1 600 1155 485 1 3 700 . later 7\n"))
+    #expect(written.contains("1116 1 600 1155 485 1 3 700 . 0 later 7\n"))
   }
 
   @Test func twoCopiesOfANightKeepTheOneThatLockedLonger() {
