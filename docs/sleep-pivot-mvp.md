@@ -148,6 +148,10 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `band.lastNightHours` | 5: last night's row stays this long after a night that ended after noon, as a 7 am wake keeps it until noon (D140) |
 | `blocks.maxKeptOpen` | 10: apps and sites one block keeps open inside its categories, apart from the 40 (D140) |
 | `helpers.swellIntensity` · `helpers.swellSharpness` | 0.5 · 0.1: breathing without sound's swell at its top, soft and low (D140) |
+| `sky.tonightDayFromHour` | 8: Tonight's sky is a day sky, without stars, from this hour until `sky.eveningFromHour` (D144, a trial) |
+| `sky.tonightStarsFrom` · `sky.tonightStarsUpTo` | 10 · 50: Tonight's background stars, from the first night to about a year of nights lit (D144) |
+| `sky.tonightBrightnessFrom` · `sky.tonightBrightnessUpTo` | 0.2 · 0.55: their opacity over the same nights, each star a share of it (D144) |
+| `sky.tonightGrowthNights` | 45: about two thirds of the growth comes by this many nights lit, nearly all by a year (D144) |
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
