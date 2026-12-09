@@ -104,7 +104,7 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5`, `xxxl` (the
 - The block screen, the picker, region monitoring, and anything else that needs Family Controls or a real location. Those are in `docs/device-protocol.md`.
 
 ## Tonight's sky (D144, a trial)
-`home-sky-<nights>-<light>`, with nights 1, 7, 30 or 100 and light `day` (1 pm), `evening` (7:55 pm) or `night` (11:40 pm, locked): Tonight's quiet sky after that many nights lit. From 7 nights the free nights are bought. Not in `ALL`; dispatch them by name, with `light dark`. Every other Tonight scenario shows the sky of its own hour and nights.
+`home-sky-<nights>-<light>`, with nights 1, 7, 30 or 100 and light `day` (1 pm), `evening` (7:55 pm) or `night` (11:40 pm, locked): Tonight's sky after that many nights lit, with the default tunables (variant B); `home-sky-a-<nights>-<evening|night>` and `home-sky-a-30-day` the same with variant A's (`Sky.tonightQuiet`), to compare. From 7 nights the free nights are bought. Stars are a point or two wide: dispatch with `full_size` to see them. Not in `ALL`; dispatch them by name, with `light dark`. Every other Tonight scenario shows the sky of its own hour and nights.
 
 ## Last night on the strip
 `home-strip-last-night`: Tonight at 8:10 am with last night's card already put away, and the strip's popover open on last night at its start. It is not in `ALL`; dispatch it by name.

@@ -1,10 +1,10 @@
 import SwiftUI
 import TollCore
 
-/// Tonight's quiet sky (D144, a trial; design §2.3). Unlike Your sky it follows the appearance,
-/// because Tonight's words sit on it in the page's own colours: dark is Your sky's night (each
-/// light's two darkest stops) with starlight; light is a pale wash of the same hour, its stars a
-/// printed chart's ink. Every value keeps Tonight's text at design §2.3's ratios (D144 has them),
+/// Tonight's sky (D144, a trial; design §2.3). Unlike Your sky it follows the appearance, because
+/// Tonight's words sit on it in the page's own colours: dark is Your sky's night (each light's two
+/// darkest stops) with starlight; light is a pale wash of the same hour, with stars only where
+/// `sky.tonightStarsInLight` asks, as a printed chart's ink. Every value keeps Tonight's text at design §2.3's ratios (D144 has them),
 /// and the sky ends in the page's `bg`, so cards and the strip sit on the page as before.
 public enum TonightSkyColor {
   public struct Palette: Sendable {

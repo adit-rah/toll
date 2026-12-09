@@ -2,7 +2,7 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Tonight's quiet sky (D144, a trial): behind the bar and the state, under the status bar, giving
+/// Tonight's sky (D144, a trial): behind the bar and the state, under the status bar, giving
 /// way to the page before the strip. Drawn once, still: no timer, twinkle or drift (design §2.5).
 /// Its light is the one Tonight opened with, kept until it appears again or the app comes back, so
 /// the sky never changes while someone looks at it. Hidden from VoiceOver, and gone with Increase

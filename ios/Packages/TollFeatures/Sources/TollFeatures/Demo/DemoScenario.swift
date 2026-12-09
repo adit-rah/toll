@@ -269,7 +269,7 @@
     /// The same, tapped and in the morning, on a stand on its side (#207).
     case dawnTappedSide = "dawn-tapped-side"
     case dawnMorningSide = "dawn-morning-side"
-    /// Tonight's quiet sky (D144, `DemoHomeSky`) after 1, 7, 30 and 100 nights, by day (1 pm),
+    /// Tonight's sky (D144, `DemoHomeSky`) after 1, 7, 30 and 100 nights, by day (1 pm),
     /// in the evening (7:55 pm) and at night, locked (11:40 pm).
     case homeSky1Day = "home-sky-1-day"
     case homeSky1Evening = "home-sky-1-evening"

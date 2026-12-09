@@ -19,7 +19,7 @@
         return calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: today)
           ?? today
       }
-      // Tonight's quiet sky (D144), today at its light's hour.
+      // Tonight's sky (D144), today at its light's hour.
       if let at = scenario.homeSkyTime {
         return calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: today)
           ?? today

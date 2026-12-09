@@ -88,7 +88,7 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var startDawn: DawnNight?
   /// Dawn's offer names the next night's end.
   public var dawnEnd: Date?
-  /// The quiet sky behind it all (D144, a trial): its light and the stars the nights have lit.
+  /// The sky behind it all (D144, a trial): its light and the stars the nights have lit.
   public var sky = TonightSky()
 
   public init(
