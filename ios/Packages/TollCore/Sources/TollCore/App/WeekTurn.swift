@@ -31,7 +31,7 @@ public enum WeekTurn {
   public static func headsUps(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> [HeadsUp]? {
-    guard state.headsUp else { return nil }
+    guard state.headsUp == true else { return nil }
     let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
     guard calendar.isDate(now, inSameDayAs: week),
       Gap.Side.allCases.contains(where: { state[$0].change?.week == week })

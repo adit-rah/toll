@@ -36,10 +36,10 @@ struct HeadsUpRow: View {
     }
   }
 
-  /// On only when it can arrive: switched on here and allowed by iOS.
+  /// On only when it can arrive: chosen, here or on Tonight's offer, and allowed by iOS (D132).
   private var on: Binding<Bool> {
     Binding(
-      get: { model.state.headsUp && model.notifications == .allowed },
+      get: { model.state.headsUp == true && model.notifications == .allowed },
       set: { on in
         if on {
           Task { await model.turnOnHeadsUp() }

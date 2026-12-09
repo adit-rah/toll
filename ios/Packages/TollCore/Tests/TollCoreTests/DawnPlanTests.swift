@@ -125,6 +125,24 @@ struct DawnPlanTests {
     #expect(plan.first?.at == date(2026, 11, 18, 22, 30))
   }
 
+  /// In the 30-minute gap the night is already on, and bed is still to come: a plan made then, as
+  /// any command or the app's refresh makes one, keeps tonight's reminder (D132).
+  @Test func inTheGapTonightsStaysInThePlan() {
+    var s = state(dawn: true, reminder: true)
+    run(&s, date(2026, 11, 17, 22, 15))
+    #expect(s.isBlocking)
+    let plan = reminders(s, date(2026, 11, 17, 22, 15))
+    #expect(plan.first?.at == date(2026, 11, 17, 22, 30))
+    #expect(plan.dropFirst().first?.at == date(2026, 11, 18, 22, 30))
+    #expect(plan.count == 7)
+    // A later bed held for the night's end leaves tonight's where it was, and moves the rest.
+    let later = sleepBlock(TimeWindow(start: time(23), end: time(7)))
+    #expect(apply(.saveBlock(later), &s, date(2026, 11, 17, 22, 16)) == nil)
+    let held = reminders(s, date(2026, 11, 17, 22, 16))
+    #expect(held.first?.at == date(2026, 11, 17, 22, 30))
+    #expect(held.dropFirst().first?.at == date(2026, 11, 18, 23))
+  }
+
   @Test func noneAfterTheFreeNights() {
     var s = state(dawn: true, reminder: true)
     s.trial.purchased = false

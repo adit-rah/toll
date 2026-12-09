@@ -31,7 +31,7 @@ Rules that keep it that way:
 ## The model
 
 ```
-DuskState (schema 6, one coordinated JSON file in the App Group)
+DuskState (schema 7, one coordinated JSON file in the App Group)
 ├── blocks:   [Block]                     ≤ blocks.max, exactly one of kind .sleep
 ├── places:   [Place]                     shared by blocks; one is Home
 ├── presence: [PlaceID: Presence]         last word from region monitoring
@@ -44,7 +44,9 @@ DuskState (schema 6, one coordinated JSON file in the App Group)
 ├── flows:    [id: FlowRecord]            how each one-time flow last went (#140)
 ├── timing:   Timing                      personal timing: chosen or not, the week's start in force (D99)
 ├── dawn:     Dawn                        on or off, its reminder, the latest night's run (D123)
-└── runtime:  per-block active night and last end (B-4), clock anchor, scheduled windows
+├── headsUp:  Bool?                       the person's choice, off until made (D132)
+└── runtime:  per-block active night and last end (B-4), clock anchor, scheduled windows,
+              the next heads-up and the latest night whose heads-up came (D132)
 ```
 
 - **Block:** an id, a name, a kind (sleep, study, work, gym, other: icon and default name), an optional place, a weekly schedule, the apps it blocks (an opaque selection only the Screen Time adapter can read), and whether it is on.
