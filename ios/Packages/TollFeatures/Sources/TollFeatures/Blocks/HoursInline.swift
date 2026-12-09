@@ -92,7 +92,7 @@ private struct DayChips: View {
               on ? TollColor.accent : TollColor.surfaceRaised,
               in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
-            .padding(.horizontal, 3)
+            .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -100,8 +100,9 @@ private struct DayChips: View {
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
-    // The outer chips' edges stay in line with the rows above; their touch reaches 3 pt past.
-    .padding(.horizontal, -3)
+    // The outer chips' edges stay in line with the rows above; their touch reaches 4 pt past, so
+    // each share is 44 pt even in the SE's narrowest card (43 pt at 3).
+    .padding(.horizontal, -4)
     .tollHaptic(.selection, trigger: days)
   }
 }
