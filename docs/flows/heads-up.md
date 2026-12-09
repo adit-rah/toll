@@ -17,13 +17,14 @@ flowchart TD
   firstNight(["A night has ended since setup"]) --> cardCheck{"Tonight's band: no problem, free nights not over, nothing blocking,<br/>more than an hour before the lock, no gap card, flow or home card first,<br/>heads-up off and never answered (whatever iOS says), card not put away?"}
   cardCheck -->|"yes"| card["Tonight: A heads-up before your night? with a bell and the time it would come<br/>render: home-heads-up"]
   cardCheck -->|"no"| noCard(["No card; Settings still has the switch"])
-  card -->|"Not now"| putAway[("state.json: dismissedCards gets headsUp; headsUp stays off")]
+  card -->|"Not now: final"| putAway[("state.json: dismissedCards gets headsUp; headsUp stays off")]
+  putAway --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   card -->|"Turn on"| switchOn[("state.json: headsUp on, dismissedCards gets headsUp")]
   card -.->|"Turn on, once iOS has answered"| answer{"iOS allows it?"}
-  answer -->|"yes"| answerOn["In the card's place, once: Heads-up on, the time it comes, OK<br/>render: home-heads-up-on"]
+  answer -->|"yes"| answerOn["In the card's place, once: Heads-up on, the time it comes; no button<br/>render: home-heads-up-on"]
   answer -->|"no"| answerOff["In the card's place: Notifications are off for Dusk, Open Settings, Turn off<br/>render: home-heads-up-denied"]
   answerOff -->|"Open Settings"| iosSettings
-  answerOn -->|"OK, or the app goes to the background"| gone(["Gone for good: it's held in memory only"])
+  answerOn -->|"after band.fadeSeconds (6 s) it fades; with VoiceOver, once Tonight is left; or the app goes to the background (D137)"| gone(["Gone for good: it's held in memory only"])
   answerOff -->|"Turn off"| switchOff
   revoked(["Later: the heads-up on, notifications turned off in iOS Settings (D133)"]) -.->|"at a calm time on Tonight"| revokedCard["The same card: Open Settings, Turn off<br/>render: home-heads-up-refused"]
   revokedCard -->|"Open Settings"| iosSettings

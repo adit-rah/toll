@@ -24,12 +24,10 @@ flowchart TD
   slot -->|"held by another kind"| none
   slot -->|"its turn"| card["Card: timing glyph · Learn what helps your sleep ·<br/>Some weeks, apps could lock up to 30 min earlier or later. It's slow, and may find nothing. · See how › · Not now<br/>render: home-timing-card"]
   card -.->|"appears"| shown[("flows['personal-timing'] = shown, today: offered again at every calm moment today")]
-  card -->|"Not now"| notNow{"Third Not now? (flows.offers = 3)"}
-  notNow -->|"no"| recNotNow[("flows['personal-timing'] = notNow, notNow + 1")]
-  notNow -->|"yes"| defaulted[("flows['personal-timing'] = defaulted;<br/>defaults: none, timing stays off")]
-  recNotNow --> later(["Back on a later day"])
+  card -->|"Not now: final (flows.offers = 1, D137)"| defaulted[("flows['personal-timing'] = defaulted;<br/>defaults: none, timing stays off")]
+  defaulted --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades after band.fadeSeconds (tonight.md)<br/>render: home-not-now"]
   card -->|"See how"| sheet["Sheet: Learn what helps your sleep; a line on trying a start and comparing Health's sleep, on this phone;<br/>rows: up to 30 min earlier or later, one start Monday to Sunday ·<br/>it's slow, and may find nothing: nothing shows before 28 nights of sleep from Apple Health ·<br/>your wake-up time never moves · never more than 90 min before sleep, never after ·<br/>turn it off any time in Settings › Sleep; Turn on · Keep my own time<br/>render: timing-sheet"]
-  sheet -->|"Cancel, or swiped away"| later
+  sheet -->|"Cancel, or swiped away"| later(["Back on a later day"])
   sheet -->|"Keep my own time"| kept[("flows['personal-timing'] = answered; timing stays off")]
   sheet -->|"Turn on"| on[(".timing(true); flows['personal-timing'] = answered")]
   on -.->|"at once, and at every opening, from the week's turn at Monday noon"| draw(["The week's start is drawn (TimingRules.ask → SleepModel.chooseStart), see before-bed.md"])
@@ -41,7 +39,7 @@ flowchart TD
   kept --> own
 ```
 
-**The defaults** change nothing: after the third "Not now" the offer never shows again and timing stays off. Settings › Sleep keeps the switch either way ([settings.md](settings.md)); turned on there, the offer no longer applies. Turned off after answering, it isn't offered again.
+**The defaults** change nothing: after "Not now", which is final (D137), the offer never shows again and timing stays off. Settings › Sleep keeps the switch either way ([settings.md](settings.md)); turned on there, the offer no longer applies. Turned off after answering, it isn't offered again.
 
 ## Doubts
 - **The settled reason** (#182). A week whose start settled on the insight (`Hold.settled`, on the side it supports) reads "from what Dusk found" while the insight still shows on Your sleep. A week drawn to learn keeps "to learn what helps" even if the insight appears mid-week, and so does a settled week whose insight stops holding, or a settled person's week of exploring the other side. The line names where the insight is rather than its minutes, so it never reads as a promise for tonight.

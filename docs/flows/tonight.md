@@ -2,9 +2,9 @@
 
 **What it's for:** Tonight is the glance: what the night is doing now, what to do about it if anything, and the whole day as a strip. This chart covers what the state shows and in which order the code decides it, Tonight's band (which card, and last night's row, when), what each part opens, and how a day moves through the states.
 
-**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings), D130 (a night due that didn't lock is said, as a problem), D135 (Monday's card with the lock's minutes, time, nights and why; the week's start card; Health named under last night's sleep).
+**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings), D130 (a night due that didn't lock is said, as a problem), D135 (Monday's card with the lock's minutes, time, nights and why; the week's start card; Health named under last night's sleep), D137 (the time never moves with the row under it; the pill every free night, a label while anything is locked; "Not now" final, with a note that fades; confirmations that fade; "locked" for the state).
 
-**Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the pill, the eyebrow), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `MissedNight.swift` (a night that didn't lock), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeHero`, `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
+**Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the eyebrow), `HomeSnapshot+Pill.swift` (the pill), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `MissedNight.swift` (a night that didn't lock), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeLayout` (where the state, its row, the band and the strip go), `HomeHero` (the state's words and its row), `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
 
 ## What the state shows
 
@@ -43,7 +43,8 @@ flowchart TD
 ```
 
 Around the state, independent of it:
-- **The free-night pill** in the bar ("Night 5 of 7 free", "Last free night tonight") shows while the free nights run, nothing is blocking, and the state isn't away or Set your night (`render: home-first-week`, `home-last-night`). It opens the purchase sheet (`render: home-pill-purchase`, [purchase.md](purchase.md)).
+- **The big time never moves** with what's under it (D137). Below accessibility sizes `HomeLayout` places the state by its words alone (glyph, eyebrow, time and its lines), a third of the way down the room they leave, as if nothing hung under them; the state's row (the pauses, Before bed, Start dawn, Set your night, the Off card, another block's line) hangs under the words, and the band and strip keep clear of both. At accessibility sizes the words start 20 pt under the bar. So Before bed going at bed, or Start dawn arriving at the lock, moves nothing above it (`render: home-before-bed`, `home-blocked`).
+- **The free-night pill** in the bar ("Night 5 of 7 free", "Last free night tonight") shows every free night, until bought, unless the state is Set your night (D137; `render: home-first-week`, `home-last-night`). While the price may show (`Selling`: nothing locked and not in the night's hours) it's a button with a chevron that opens the purchase sheet (`render: home-pill-purchase`, [purchase.md](purchase.md)); while anything is locked, Study included, or in the night's hours, away included, it's the same shape as a plain label with no chevron, and nothing opens (D33; `render: home-blocked`, `home-day`, `home-away`).
 - **Start dawn** (D123) is a quiet capsule under the state, last, from the lock until the night ends at wake, while Dawn is on and its screen isn't up, home or away (`render: home-blocked-dawn`, `home-before-bed-dawn`; [dawn.md](dawn.md)). The morning after a Dawn that something else stopped, last night's card says so (`render: home-morning-dawn-stopped`).
 - **Another block on** (Study, Work, Gym, Other) is one quiet line under the state, "Study on until 5:00 pm", with Pause when the state doesn't already offer it (`render: home-day`).
 - **The strip** is the day from wake to wake, every block on it (`render: home-evening`, `home-day`). While the state is "Apps lock at" and last night ended within the day (it ran, was away, or had Screen Time off), last night sits at the strip's start as a faint amber stub with its moon; a tap opens last night's card in the popover (`render: home-strip-last-night`).
@@ -95,7 +96,7 @@ What floats between the state and the strip (`TonightBand`). Every item has a ki
 | 1. Problem | Screen Time off, a build that can't save, a night without its apps, a night that didn't lock (D130), location short of Always | Any time, until fixed; a night that didn't lock, from its end until the next night starts | Takes the card. Last night's row may sit under it |
 | 2. Night | Before bed's card; Monday's gap card; the week's start card (D135) | Before bed's: in the gap only. Monday's: from Monday noon until Tuesday noon, while nothing is locked, the hour before the lock included. The week's start: from its draw until noon after its first night, the same way | Loses only to a problem; Monday's goes before the week's start, and says the start itself. On Tuesday morning, last night's row sits under Monday's card |
 | 3. Flow | A one-time flow's card (D92) | At a calm time: nothing locked, free nights left or bought, not in the hour before the lock, not during the night | Loses to a problem or a night card, and waits a day. Last night's row may sit under it |
-| 4. Setup | Home, then the heads-up, then the gap offer, then Dawn on an OLED iPhone (one at a time, D123); after the heads-up's or Dawn's Turn on, its answer once (#160) | At a calm time, and only after a night has ended since setup. The answer: until OK or the app goes to the background, held in memory | Loses to all of the above and waits for a calm time; the answer goes before a flow or the next offer. Last night's row may sit under it |
+| 4. Setup | Home, then the heads-up, then the gap offer, then Dawn on an OLED iPhone (one at a time, D123); after the heads-up's or Dawn's Turn on, its answer once (#160); after "Not now" on any offer or flow, the note "You can find it in Settings later." (D137) | At a calm time, and only after a night has ended since setup. A confirmation ("Heads-up on", "Dawn is on") and the note have no button: each fades after `band.fadeSeconds` (6 s), or with VoiceOver running stays until Tonight is left, held in memory; the app going to the background clears them | Loses to all of the above and waits for a calm time; the answer goes before a flow or the next offer. The note comes straight after its card, in its place, losing only to a problem. Last night's row may sit under it |
 | 5. Review | Last night's folded row | From the night's end until noon, until OK, never in the hour before the lock | Always the row, never the card: it sits under whichever card shows |
 
 From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night ends, the band belongs to the night. Before the gap, it shows at most one card about the night (Monday's). In the gap, it shows Before bed's card, or nothing. Setup offers and flows wait for tomorrow. A problem still shows: it stays until fixed.
@@ -104,7 +105,10 @@ From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night
 flowchart TD
   band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then a night that didn't lock, then apps that can't be read back on this phone (D133), then location"}
   problem -->|"yes: the first"| problemCard["Its note<br/>render: home-screen-time-off, home-read-only, home-recovered, home-morning-missed, home-apps-lost, home-location"]
-  problem -->|"no"| entitled{"Free nights left, or bought?"}
+  problem -->|"no"| notNowCheck{"Not now just tapped on an offer or a flow? (memory, D137)"}
+  notNowCheck -->|"yes"| notNowNote["gear · You can find it in Settings later., in the card's place;<br/>said to VoiceOver; fades after 6 s (with VoiceOver, stays until Tonight is left)<br/>render: home-not-now"]
+  notNowCheck -->|"no"| entitled{"Free nights left, or bought?"}
+  notNowNote --> review
   entitled -->|"no"| noCard(["No card"])
   entitled -->|"yes"| gap{"In the gap: the night locked, before bed,<br/>helpers on, Before bed's card not answered?"}
   gap -->|"yes"| beforeBed["Something for the next N minutes?<br/>render: home-before-bed-card"]
@@ -115,13 +119,13 @@ flowchart TD
   weekStart -->|"no"| calm{"A calm time: nothing locked, not the night,<br/>more than 60 min before the lock?"}
   calm -->|"no"| noCard
   calm -->|"yes"| answer{"The heads-up's Turn on just answered by iOS?"}
-  answer -->|"allowed"| answerOn["Heads-up on, the bell's tile amber with a tick, its time, OK<br/>render: home-heads-up-on"]
+  answer -->|"allowed"| answerOn["Heads-up on, the bell's tile amber with a tick, its time; no button,<br/>said to VoiceOver, fades after 6 s (D137)<br/>render: home-heads-up-on"]
   answer -->|"refused"| answerOff["Notifications are off for Dusk, Open Settings, Turn off<br/>render: home-heads-up-denied"]
   answer -->|"no"| refusedLater{"Heads-up on, and notifications off in iOS Settings? (D133)"}
   refusedLater -->|"yes"| answerOffLater["The same card<br/>render: home-heads-up-refused"]
   refusedLater -->|"no"| dawnAnswer{"Dawn's Turn on just tapped?"}
   answerOffLater --> review
-  dawnAnswer -->|"yes"| dawnOn["Dawn is on, the sunrise's tile amber with a tick, Tap Start dawn at night, OK<br/>render: home-dawn-on"]
+  dawnAnswer -->|"yes"| dawnOn["Dawn is on, the sunrise's tile amber with a tick, Tap Start dawn at night; no button,<br/>said to VoiceOver, fades after 6 s (D137)<br/>render: home-dawn-on"]
   dawnAnswer -->|"no"| flow{"A one-time flow due today?"}
   answerOn --> review
   answerOff --> review
@@ -145,7 +149,7 @@ flowchart TD
   open -->|"tap its header"| row
 ```
 
-What each opens: Turn on, [permissions.md](permissions.md); Change in Settings, iOS Settings; Before bed, the gap cards and the week's start card, [before-bed.md](before-bed.md); home, [set-home.md](set-home.md); the heads-up, [heads-up.md](heads-up.md). "Not now" puts an offer away for good; Monday's "OK" puts away only this week's; last night's "OK" puts away only that night's row, and the strip still opens it.
+What each opens: Turn on, [permissions.md](permissions.md); Change in Settings, iOS Settings; Before bed, the gap cards and the week's start card, [before-bed.md](before-bed.md); home, [set-home.md](set-home.md); the heads-up, [heads-up.md](heads-up.md). "Not now" puts an offer or a one-time flow away for good, the first time (D137), and the note in its place says Settings keeps it: home in Settings' Only when I'm home, the heads-up in Settings' Heads-up, the gap offer, Before bed's card and both flows in Settings › Sleep (its buffers, helpers and personal timing switch), Dawn in Settings › Dawn. Monday's "OK" puts away only this week's; last night's "OK" puts away only that night's row, and the strip still opens it.
 
 ### Who owns the band through a day
 
@@ -189,7 +193,7 @@ flowchart TD
   wake -.->|"last night was due and didn't run: away, Screen Time off, or no word of where the phone was"| afternoon
   wake -.->|"last night was due at home or anywhere and didn't lock, Screen Time on (D130)"| missed["Apps lock at …, with the note: Last night didn't lock. Dusk has set it up again.<br/>until the next night starts; opening Dusk has checked the schedules<br/>render: home-morning-missed"]
   missed -.->|"the lock: the next night starts"| atHome
-  afternoon -.->|"a day block starts (e.g. Study 9–5 on weekdays)"| dayLine["Apps lock at … with Study on until 5:00 pm, Pause<br/>render: home-day"]
+  afternoon -.->|"a day block starts (e.g. Study 9–5 on weekdays)"| dayLine["Apps lock at … with Study on until 5:00 pm, Pause; the pill a label<br/>render: home-day"]
   dayLine -.->|"the day block ends"| afternoon
   afternoon -.->|"Monday noon: three pauses again, last week's gap judged"| afternoon
   afternoon -.->|"60 min before the lock: the band is the night's; offers wait"| nightHour["Apps lock at …; Monday's card or nothing<br/>render: home-night-hour, home-night-hour-monday"]
@@ -211,7 +215,7 @@ flowchart TD
 - **"Your night" with Set your night** (`home-no-blocks`) is reachable only when the night's block has no rule that starts again; onboarding can't produce that, and the editor refuses an empty schedule, so it may be unreachable outside a damaged state file. With no night block at all, the button isn't drawn (`setNight` is nil): state files always hold one (`DuskState`, D73), and a lost file comes back from the night record (#140), so that state isn't reached (#124).
 - **Screen Time off replaces the state, but not while the free nights are over:** the Off state wins then (`if screenTimeOff, state.trial.entitled`). The note still shows (the note checks only `screenTimeOff`). Intended (#141): the state says the larger fact (nothing blocks until it's bought), and the note is a problem that holds until fixed (the band's rule), since after buying nothing could block with Screen Time still off.
 - **Last night's card beside another block:** the card is a review, not an offer, so it floats while Study is on in the morning, with Study's line under the state (`render: home-day`). Offers still wait while any block is on.
-- **The pill and the band's offers both hide for any block,** not only the night: `state.isBlocking` is true while Study is on, so on a weekday at 11 am there is no pill and no offer. Intended (#141): the band's calm times say "nothing is locked", and D85 keeps every offer away while apps are locked.
+- **The band's offers hide for any block,** not only the night: `state.isBlocking` is true while Study is on, so on a weekday at 11 am there is no offer. Intended (#141): the band's calm times say "nothing is locked", and D85 keeps every offer away while apps are locked. The pill stays then, as a label (D137).
 - **A night with Screen Time off shows last night's card only if Screen Time is back on**; while it's still off, the Screen Time state replaces everything, so that night's facts aren't shown.
 - **The card floats only until noon,** as the morning card did; after that, and after OK, the strip's start is the way back to it until the next lock.
 - **The row is folded each time Tonight appears** (a tab switch, or the app coming back from the background), so an open card never greets the person. OK is only in the open card: the folded row stays until noon.

@@ -66,7 +66,7 @@ flowchart TD
   held --> popped(["Back to where it came from: Blocks, or Tonight's strip"])
   applied --> popped
 
-  editor -->|"Delete block"| deleteSheet["The delete sheet: what stops being blocked; the other blocks stay<br/>render: block-delete"]
+  editor -->|"Delete block"| deleteSheet["The delete sheet: what stops being locked; the other blocks stay<br/>render: block-delete"]
   deleteSheet -->|"Delete block, or Delete at 5:00 pm while on"| deleted[("state.json: removed now, or pending delete; its place, if no other block uses it,<br/>forgotten then or at the end, and no longer watched (D130)")]
   deleteSheet -->|"Cancel"| editor
   deleted --> popped
