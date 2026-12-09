@@ -86,6 +86,10 @@ public struct CardRow<Leading: View, Trailing: View>: View {
     }
     .padding(.vertical, 8)
     .frame(minHeight: size.minHeight)
+    // Its whole height, whatever it's offered: as a button's label in the block editor, at the
+    // largest sizes on an iPhone SE, the row was given its minimum and its words spilled over
+    // the rows above and below (D139).
+    .fixedSize(horizontal: false, vertical: true)
     .contentShape(Rectangle())
   }
 }
