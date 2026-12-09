@@ -24,7 +24,8 @@ public struct Morning: Equatable, Sendable {
   }
 
   public var outcome: Outcome
-  /// The night's key (noon to noon), which putting the card away remembers.
+  /// The night's key (noon to noon; a lock that holds noon keeps its afternoon, D140), which
+  /// putting the card away remembers.
   public var night: Date
   /// When the night was planned to end: where the strip starts, and where last night sits on it.
   public var ended: Date
@@ -82,11 +83,13 @@ public struct Morning: Equatable, Sendable {
     else { return nil }
     let lines = log.sorted { $0.at < $1.at }
     // Only last night matters, so the search starts a day and a half back rather than at setup.
+    let since = max(setup, now.addingTimeInterval(-36 * 3600))
     guard
       let night = NightFacts.ended(
         log: lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
-        since: max(setup, now.addingTimeInterval(-36 * 3600)),
-        now: now, calendar: calendar, regret: TimeInterval(config.door.regretSeconds)
+        since: since,
+        now: now, calendar: calendar, regret: TimeInterval(config.door.regretSeconds),
+        sweep: config.sweep.reach
       ).last,
       now.timeIntervalSince(night.plannedEnd) < 24 * 3600, !night.paused
     else { return nil }
@@ -103,9 +106,11 @@ public struct Morning: Equatable, Sendable {
     ended = night.plannedEnd
     started = night.plannedStart
 
-    let stretches = Self.stretches(
-      lines.filter { nightKey($0.at, calendar) == night.night }, sleep: sleep,
-      until: night.plannedEnd)
+    let mine = NightFacts.lines(
+      of: night.night, in: lines, sleep: sleep, gap: state.gap, after: state.after,
+      timing: state.timing, since: since, now: now, calendar: calendar,
+      sweep: config.sweep.reach)
+    let stretches = Self.stretches(mine, sleep: sleep, until: night.plannedEnd)
     let length = max(1, night.plannedEnd.timeIntervalSince(night.plannedStart))
     func fraction(_ date: Date) -> Double {
       min(1, max(0, date.timeIntervalSince(night.plannedStart) / length))
@@ -197,7 +202,8 @@ extension Transition {
   }
 }
 
-/// A night's key: the day it starts, noon to noon, so 1 am counts with the evening before.
+/// A night's key: the day it starts, noon to noon, so 1 am counts with the evening before. For
+/// the log's lines, `NightKeys` keeps a lock that holds noon whole (D140).
 func nightKey(_ date: Date, _ calendar: Calendar) -> Date {
   calendar.startOfDay(for: date.addingTimeInterval(-12 * 3600))
 }

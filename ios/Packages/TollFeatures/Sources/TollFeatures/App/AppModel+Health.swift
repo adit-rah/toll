@@ -36,7 +36,8 @@ extension AppModel {
     guard let since, !NightLog().missingSleep(since: since, calendar: .current).isEmpty else {
       return
     }
-    let nights = await SleepSource().nights(now: Date(), calendar: .current, config: config)
+    let nights = await SleepSource().nights(
+      now: Date(), calendar: .current, sleep: state.sleepBlock?.schedule, config: config)
     guard !nights.isEmpty else { return }
     _ = await Task.detached(priority: .utility) {
       NightLog().correct(with: nights, calendar: .current)

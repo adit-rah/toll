@@ -59,6 +59,10 @@ extension Copy {
 
     /// Settings › Sleep, each side.
     public static let grows = "Grows with you"
+    /// Beside "Grows with you" in Settings' sheets: it's the default, and where it starts (D140).
+    public static func growsDefault(_ start: Int, to target: Int) -> String {
+      "Default: \(start) min, growing to \(target)"
+    }
     public static let fixed = "Fixed"
     public static func now(_ minutes: Int) -> String { "now \(minutes) min" }
     public static func next(_ minutes: Int) -> String { "next \(minutes)" }

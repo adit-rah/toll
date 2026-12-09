@@ -75,6 +75,8 @@ public enum CommandError: Error, Equatable, Sendable {
   case tooManyBlocks
   case tooManyWindows
   case tooManyApps
+  /// More apps kept open inside a block's categories than `blocks.maxKeptOpen` (D140).
+  case tooManyKeptOpen
   case tooManyPlaces
   case invalidSchedule
   /// Empty, or longer than the block screen's title holds (#62).

@@ -244,11 +244,15 @@ public enum Engine {
     let stores = state.blocks.map { block in
       state.runtime.active[block.id] != nil && !state.isPaused(block.id) ? block.apps : nil
     }
+    // Beside each, what its block keeps open inside its categories (D140).
+    let kept = zip(state.blocks, stores).map { block, store in store == nil ? nil : block.keepsOpen
+    }
     // Off after the free nights, nothing runs: no schedule wakes the monitor and no place is
     // watched, until the purchase brings them back (P-3, D130).
     let entitled = state.trial.entitled
     var effects = Effects(
-      shield: ShieldPlan(stores: stores),
+      shield: ShieldPlan(
+        stores: stores, keptOpen: kept.contains { $0 != nil } ? kept : []),
       places: state.location == .places && entitled ? state.places : [])
     let windows = entitled ? scheduledWindows(state.lockBlocks) : []
     // The app also hands them over at launch and foreground, so schedules iOS dropped (Screen Time

@@ -182,7 +182,7 @@ struct BuffersTests {
 
   @Test func settingsSaysTheHoursAndBothSides() {
     var state = installed()
-    #expect(plain(BeforeBed.sleepRow(state)) == "11 pm – 7 am · 15 min before · 10 min after")
+    #expect(plain(BeforeBed.sleepRow(state)) == "11:00 pm – 7:00 am · 15 min before · 10 min after")
     let after = BeforeBed(state: state, side: .after)
     #expect(after.grows)
     #expect(after.target == 30)
@@ -190,7 +190,7 @@ struct BuffersTests {
     run(&state, date(2026, 11, 16, 23, 30))
     #expect(
       apply(.buffer(.after, .fixed(20), target: nil), &state, date(2026, 11, 16, 23, 30)) == nil)
-    #expect(plain(BeforeBed.sleepRow(state)) == "11 pm – 7 am · 15 min before · 20 min after")
+    #expect(plain(BeforeBed.sleepRow(state)) == "11:00 pm – 7:00 am · 15 min before · 20 min after")
     #expect(BeforeBed(state: state, side: .after).held)
   }
 

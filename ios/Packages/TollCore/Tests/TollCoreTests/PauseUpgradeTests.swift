@@ -17,7 +17,7 @@ struct PauseUpgradeTests {
     let state = try upgraded { object in
       object["unlocks"] = ["spent": 2, "used": 5, "week": "2026-11-16T00:00:00Z"]
     }
-    #expect(state.schema == 9)
+    #expect(state.schema == DuskState.schema)
     #expect(state.nightSupply.spent == 2)
     #expect(state.nightSupply.used == 5)
     #expect(state.supplies[BlockID("study")] == nil)

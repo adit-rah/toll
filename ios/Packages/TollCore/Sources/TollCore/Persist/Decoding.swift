@@ -110,7 +110,7 @@ extension UnlockSupply {
 extension Block {
   enum CodingKeys: String, CodingKey {
     case id, name, kind, place, schedule, apps, appCount, categoryCount, isOn, onlyAtPlace
-    case pauses
+    case pauses, keptOpen, keptOpenCount
   }
 
   public init(from decoder: Decoder) throws {
@@ -124,6 +124,8 @@ extension Block {
       apps: c.lossy(.apps),
       appCount: c.lossy(.appCount, or: 0),
       categoryCount: c.lossy(.categoryCount, or: 0),
+      keptOpen: c.lossy(.keptOpen),
+      keptOpenCount: c.lossy(.keptOpenCount, or: 0),
       isOn: c.lossy(.isOn, or: true),
       onlyAtPlace: c.lossy(.onlyAtPlace, or: false),
       pauses: c.lossy(.pauses, or: Pauses()))
@@ -267,10 +269,12 @@ extension Gap.Change {
 }
 
 extension Helpers {
-  enum CodingKeys: String, CodingKey { case on, breathMinutes }
+  enum CodingKeys: String, CodingKey { case on, breathMinutes, silent }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(on: c.lossy(.on, or: true), breathMinutes: c.lossy(.breathMinutes))
+    self.init(
+      on: c.lossy(.on, or: true), breathMinutes: c.lossy(.breathMinutes),
+      silent: c.lossy(.silent, or: false))
   }
 }

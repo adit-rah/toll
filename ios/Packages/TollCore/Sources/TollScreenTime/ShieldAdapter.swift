@@ -8,6 +8,8 @@
   /// and an app another block holds stays blocked (iOS shields what any store shields). Stores go
   /// by the block's place in the state, `block.0` to `block.7`: every apply writes them all, so a
   /// deleted block leaves nothing behind, and a wake that can't read the state clears them all.
+  /// A block's categories leave out the apps it keeps open (D140), in its own store only, so an
+  /// app another block locks by name or by its category stays locked there.
   public struct ShieldAdapter: ShieldPort {
     public init() {}
 
@@ -23,10 +25,13 @@
         let apps = selection.applicationTokens
         let sites = selection.webDomainTokens
         let categories = selection.categoryTokens
+        let kept = Blocklist.selection(from: plan.keptOpen(index))
         store.shield.applications = apps.isEmpty ? nil : apps
         store.shield.webDomains = sites.isEmpty ? nil : sites
-        store.shield.applicationCategories = categories.isEmpty ? nil : .specific(categories)
-        store.shield.webDomainCategories = categories.isEmpty ? nil : .specific(categories)
+        store.shield.applicationCategories =
+          categories.isEmpty ? nil : .specific(categories, except: kept.applicationTokens)
+        store.shield.webDomainCategories =
+          categories.isEmpty ? nil : .specific(categories, except: kept.webDomainTokens)
       }
       // Every block shared this store before D136. Cleared after the blocks' own are set, so the
       // upgrade leaves no shield in it and nothing is unblocked between the two.
@@ -63,10 +68,12 @@
       var block = block
       block.appCount = items(selection)
       block.categoryCount = selection.categoryTokens.count
+      block.keptOpenCount = items(Self.selection(from: block.keptOpen))
       return block
     }
 
-    /// The blocks whose selection names this app or site, directly or by its category.
+    /// The blocks whose selection names this app or site, directly or by its category. A block
+    /// that keeps it open inside its category (D140) doesn't hold it, unless it names it too.
     public static func blocks(
       _ blocks: [Block], containing app: ApplicationToken?, category: ActivityCategoryToken?,
       site: WebDomainToken? = nil
@@ -75,6 +82,9 @@
         let selection = selection(from: block.apps)
         if let app, selection.applicationTokens.contains(app) { return true }
         if let site, selection.webDomainTokens.contains(site) { return true }
+        let kept = Self.selection(from: block.keepsOpen)
+        if let app, kept.applicationTokens.contains(app) { return false }
+        if let site, kept.webDomainTokens.contains(site) { return false }
         if let category, selection.categoryTokens.contains(category) { return true }
         return false
       }

@@ -19,6 +19,13 @@ public struct Block: Codable, Hashable, Sendable, Identifiable {
   /// by name across every block (D29), and the domain cannot open `apps` to count them.
   public var appCount: Int
   public var categoryCount: Int
+  /// Apps kept open inside the block's categories (D140): a ride or messaging app under Social
+  /// stays usable while the rest of the category is locked. The encoded `FamilyActivitySelection`,
+  /// opaque here like `apps`; only its apps and sites matter, and only while a category is chosen.
+  public var keptOpen: Data?
+  /// The apps and sites in `keptOpen`, counted when chosen. Apart from `appCount`: iOS's limit is
+  /// on what's shielded by name, and these are the category's exceptions.
+  public var keptOpenCount: Int
   public var isOn: Bool
   /// Without Always location the app can't tell when the user is at `place`. True: the block waits
   /// for Always instead of running on its hours anywhere (D37). The user chooses when saving (#63).
@@ -29,8 +36,9 @@ public struct Block: Codable, Hashable, Sendable, Identifiable {
 
   public init(
     id: BlockID = .make(), name: String, kind: Kind, place: PlaceID?, schedule: WeeklySchedule,
-    apps: Data?, appCount: Int = 0, categoryCount: Int = 0, isOn: Bool = true,
-    onlyAtPlace: Bool = false, pauses: Pauses = Pauses()
+    apps: Data?, appCount: Int = 0, categoryCount: Int = 0, keptOpen: Data? = nil,
+    keptOpenCount: Int = 0, isOn: Bool = true, onlyAtPlace: Bool = false,
+    pauses: Pauses = Pauses()
   ) {
     self.id = id
     self.name = name
@@ -40,12 +48,17 @@ public struct Block: Codable, Hashable, Sendable, Identifiable {
     self.apps = apps
     self.appCount = appCount
     self.categoryCount = categoryCount
+    self.keptOpen = keptOpen
+    self.keptOpenCount = keptOpenCount
     self.isOn = isOn
     self.onlyAtPlace = onlyAtPlace
     self.pauses = pauses
   }
 
   public var isSleep: Bool { kind == .sleep }
+
+  /// What the shield keeps open: only inside a category, so nothing without one (D140).
+  public var keepsOpen: Data? { categoryCount > 0 && keptOpenCount > 0 ? keptOpen : nil }
 }
 
 /// A place blocks share by id, so moving Home moves every block at Home.

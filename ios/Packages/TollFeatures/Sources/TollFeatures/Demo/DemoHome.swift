@@ -69,6 +69,7 @@
           RestoreSheet(outcome: .unanswered, restore: { .unanswered })
         case .settingsHowItWorks: HowItWorks(config: app.config)
         case .settingsSleepHelp: HelpSheet.sleepHelp
+        case .settingsStaysOpen: StaysOpenSheet(open: StaysOpen(state: app.state))
         case .timingSheet: TimingOfferSheet(app: app) {}
         case .homeAwake: HelpersSheet(model: app, inBed: true) {}
         case _ where scenario.dawnSheet:
@@ -82,7 +83,8 @@
         case _ where scenario.helperSheet:
           HelpersSheet(
             model: app, page: scenario.helperPage,
-            demoUntil: scenario == .beforeBedBreathe ? now.addingTimeInterval(150) : nil
+            demoUntil: [.beforeBedBreathe, .beforeBedBreatheSilent].contains(scenario)
+              ? now.addingTimeInterval(150) : nil
           ) {}
         default:
           TimelineView(.periodic(from: .now, by: 1)) { tick in DoorSheet(model: app, now: tick.date)

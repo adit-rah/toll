@@ -173,6 +173,11 @@
     case beforeBedList = "before-bed-list"
     case beforeBedBreathe = "before-bed-breathe"
     case beforeBedWords = "before-bed-words"
+    /// D140: the breathing page without sound, the night's apps with Always open, and Settings'
+    /// sheet of what stays open at night.
+    case beforeBedBreatheSilent = "before-bed-breathe-silent"
+    case blockNightApps = "block-night-apps"
+    case settingsStaysOpen = "settings-stays-open"
     case purchase, settings, insights
     case settingsAnywhere = "settings-anywhere"
     /// Settings with notifications denied: the heads-up row leaves for iOS Settings (#104).
@@ -372,7 +377,7 @@
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
-        .settingsRestoreUnanswered:
+        .settingsRestoreUnanswered, .settingsStaysOpen:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -382,7 +387,7 @@
       case .blockNew, .blockNewGym: [.block(nil)]
       case .blockEdit, .blockEditOn, .blockPlace, .blockDelete, .blockEditOff:
         [.block(BlockID("study"))]
-      case .blockNight: [.block(BlockID("sleep"))]
+      case .blockNight, .blockNightApps: [.block(BlockID("sleep"))]
       default: []
       }
     }
@@ -391,7 +396,7 @@
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
         || dawnSheet || self == .settingsRestoreUnanswered || self == .settingsSleepHelp
-        || self == .homeAwake
+        || self == .homeAwake || self == .settingsStaysOpen
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

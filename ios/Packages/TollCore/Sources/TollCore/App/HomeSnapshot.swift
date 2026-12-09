@@ -169,6 +169,7 @@ public struct HomeSnapshot: Equatable, Sendable {
       }
       if let sleep { day.add(lastNight: night, sleep: sleep.id) }
       facts.lastNight = true
+      facts.lastNightEnded = night.ended
       facts.lastNightPutAway = state.lastNightSeen == night.night
       lastNight = night
     }
@@ -226,22 +227,19 @@ public struct HomeSnapshot: Equatable, Sendable {
     {
       return .away(end: night.end)
     }
-    // Home not set (D68): the night runs on its hours wherever the phone is, and says so plainly.
-    if sleep.place == nil {
-      return .tonight(
-        start: start,
-        detail: Copy.Home.anywhereStartsIn(Copy.Home.duration(start.timeIntervalSince(now))))
+    // The line under the start says when the apps open again, in words (D140): the strip has it
+    // too, but only as a mark. The countdown it replaced said less than the big time above it.
+    let opens = Copy.time(
+      sleep.schedule.occurrence(containing: start, calendar: calendar)?.end ?? start,
+      in: calendar)
+    // Home not set (D68), or no location (D37): the night runs on its hours wherever the phone
+    // is, and says so plainly.
+    if sleep.place == nil || state.location == .scheduleOnly {
+      return .tonight(start: start, detail: Copy.Home.opensAt(opens, place: .anywhere))
     }
-    // Without location it runs wherever the phone is (D37): the same words as home not set, since
-    // the start is already the big time.
-    if state.location == .scheduleOnly {
-      return .tonight(
-        start: start,
-        detail: Copy.Home.anywhereStartsIn(Copy.Home.duration(start.timeIntervalSince(now))))
-    }
+    // Home set and the phone away: the night waits for home, so the line says so.
     return .tonight(
-      start: start,
-      detail: Copy.Home.startsIn(Copy.Home.duration(start.timeIntervalSince(now)), atHome: atHome))
+      start: start, detail: Copy.Home.opensAt(opens, place: atHome ? .atHome : .whenHome))
   }
 
   /// Between the lock and bed (D76), while the night is locked and not paused: the minutes left

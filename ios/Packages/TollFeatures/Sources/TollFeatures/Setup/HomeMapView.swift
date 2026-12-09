@@ -37,6 +37,7 @@ struct HomeMapView: View {
         .padding(.top, 16)
       }
       Footnote(Copy.Setup.homeLine, symbol: .privacy).padding(.top, 14)
+      if !blocked { Footnote(Copy.Setup.arrivalLag).padding(.top, 8) }
       // Under the privacy line, so finding a fix, or not, moves nothing above it.
       if model.locating { Footnote(Copy.Setup.finding).padding(.top, 14) }
       if model.noFix { Footnote(Copy.Setup.noFix).padding(.top, 14) }

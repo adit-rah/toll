@@ -125,11 +125,14 @@ enum GapRules {
   }
 
   /// After the blocks are decided: the night's lock ran tonight, and whether Screen Time is off.
+  /// Keyed by the lock's start, so a lock that holds noon (sleep in the day) is one night, not
+  /// two (D140).
   static func tally(_ state: inout DuskState, now: Date, calendar: Calendar) {
     guard state.setupFinishedAt != nil else { return }
+    let started = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar)?.start
     for side in Gap.Side.allCases {
       if let sleep = state.sleepBlock, state.runtime.active[sleep.id] != nil {
-        state[side].tally.nights.insert(nightKey(now, calendar))
+        state[side].tally.nights.insert(nightKey(started ?? now, calendar))
       }
       if state.screenTimeAllowed == false { state[side].tally.screenTimeOff = true }
     }

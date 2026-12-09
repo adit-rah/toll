@@ -33,6 +33,7 @@ struct BlockEditorView: View {
       // Renders can't tap Place or Delete; their scenarios open on them (docs/renders.md).
       _choosingPlace = State(initialValue: DemoScenario.current == .blockPlace)
       _confirmingDelete = State(initialValue: DemoScenario.current == .blockDelete)
+      _showingApps = State(initialValue: DemoScenario.current == .blockNightApps)
     #endif
   }
 

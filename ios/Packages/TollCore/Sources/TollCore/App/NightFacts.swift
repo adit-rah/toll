@@ -5,7 +5,8 @@ import Foundation
 /// nights that couldn't block (away, paused, Screen Time off). The night record (`NightRecordLine`) carries these, beside Health's sleep
 /// (#86), for the improvement measures (#87) and the sleep model (#59).
 public struct NightFacts: Equatable, Sendable {
-  /// The night's key: the day it starts, noon to noon (as This week keys it).
+  /// The night's key: the day it starts, noon to noon (as This week keys it). A lock that holds
+  /// noon keeps its afternoon (`NightKeys`, D140).
   public var night: Date
   /// When the lock was planned to start: the gap before sleep (D76).
   public var plannedStart: Date
@@ -60,13 +61,12 @@ public struct NightFacts: Equatable, Sendable {
   /// Every Sleep night from setup that has ended by `now`, oldest first. `sleep` is the block as
   /// stored, bed to wake; each night's lock starts the gap it had then before bed (D76), moved by
   /// the week's start personal timing held then (D99), and ends the buffer it had then after wake
-  /// (#144).
+  /// (#144). A lock that holds noon (sleep in the day) is one night, not two (D140).
   public static func ended(
     log: [Transition], sleep: Block, gap: Gap = Gap(), after: Gap = Gap(),
     timing: Timing = Timing(), since setup: Date?, now: Date, calendar: Calendar,
-    regret: TimeInterval = 120
+    regret: TimeInterval = 120, sweep: TimeInterval = TollConfig.defaults.sweep.reach
   ) -> [NightFacts] {
-    func key(_ date: Date) -> Date { calendar.startOfDay(for: date.addingTimeInterval(-12 * 3600)) }
     func isSleep(_ line: Transition) -> Bool {
       if line.screenTime == false { return false }
       guard let active = line.active else { return line.blockOn }
@@ -74,32 +74,23 @@ public struct NightFacts: Equatable, Sendable {
     }
     guard let setup else { return [] }
     let lines = log.sorted { $0.at < $1.at }
-    let byNight = Dictionary(grouping: lines, by: { key($0.at) })
+    let plans = NightPlan.all(
+      sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
+      calendar: calendar)
+    let keys = NightKeys(plans, calendar: calendar, sweep: sweep)
+    let byNight = Dictionary(grouping: lines, by: { keys.key($0.at) })
     var nights: [NightFacts] = []
-    var day = key(setup)
-    while day <= key(now) {
-      defer { day = calendar.date(byAdding: .day, value: 1, to: day) ?? now.addingTimeInterval(1) }
-      guard
-        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day),
-        let start = sleep.schedule.nextStart(
-          after: noon.addingTimeInterval(-1), calendar: calendar),
-        start < noon.addingTimeInterval(24 * 3600),
-        let occurrence = sleep.schedule.occurrence(containing: start, calendar: calendar)
-      else { continue }
-      let minutes = gap.minutes(forNight: day)
-      let hold = timing.hold(forNight: day)
-      let lead = max(0, minutes - (hold?.offset ?? 0))
-      let trail = after.minutes(forNight: day)
-      let end = occurrence.end.addingTimeInterval(TimeInterval(trail * 60))
+    for plan in plans {
+      let (day, end) = (plan.day, plan.end)
+      let occurrence = TimeWindow.Night(start: plan.bed, end: plan.wake)
       guard end <= now, end > setup else { continue }
       let group = byNight[day] ?? []
       var facts = NightFacts(
-        night: day, plannedStart: occurrence.start.addingTimeInterval(-TimeInterval(lead * 60)),
-        plannedEnd: end, bed: occurrence.start, wake: occurrence.end, gap: minutes, after: trail,
-        away: false, paused: false, screenTimeOff: false, stops: 0, doorAsks: 0, unlocksUsed: 0,
-        unlocksReturned: 0,
-        weekend: [6, 7].contains(calendar.component(.weekday, from: occurrence.start)))
-      facts.hold = hold
+        night: day, plannedStart: plan.plannedStart, plannedEnd: end, bed: plan.bed,
+        wake: plan.wake, gap: plan.gap, after: plan.after, away: false, paused: false,
+        screenTimeOff: false, stops: 0, doorAsks: 0, unlocksUsed: 0, unlocksReturned: 0,
+        weekend: [6, 7].contains(calendar.component(.weekday, from: plan.bed)))
+      facts.hold = plan.hold
       var lastSleeping: Date?
       var lockedSince: Date?
       var wasOpen = false
@@ -171,5 +162,17 @@ public struct NightFacts: Equatable, Sendable {
       nights.append(facts)
     }
     return nights
+  }
+
+  /// Last night's lines, for its card's bar: those `ended` counted for it (D140).
+  static func lines(
+    of night: Date, in log: [Transition], sleep: Block, gap: Gap, after: Gap, timing: Timing,
+    since setup: Date, now: Date, calendar: Calendar, sweep: TimeInterval
+  ) -> [Transition] {
+    let plans = NightPlan.all(
+      sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
+      calendar: calendar)
+    let keys = NightKeys(plans, calendar: calendar, sweep: sweep)
+    return log.filter { keys.key($0.at) == night }
   }
 }

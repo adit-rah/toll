@@ -5,7 +5,8 @@ import TollUI
 
 /// Before bed (D80): three small things for the minutes between the lock and bed, a sheet over
 /// Tonight from its quiet capsule or its one card. The choices, then the one picked; each ends with
-/// the phone down. Nothing typed, timed or saved, and no visual pacer: the tone does the pacing.
+/// the phone down. Nothing typed, timed or saved, and no visual pacer: the tone does the pacing,
+/// or without sound a slow swell felt in the hand (D140), which the breathing page switches to.
 /// Every page is the same height, so swapping pages never moves the sheet. Opened after bed (D138),
 /// the choices are led by Sleep help's advice for someone lying awake (D134): get up for a while.
 struct HelpersSheet: View {
@@ -15,6 +16,8 @@ struct HelpersSheet: View {
   @State private var page: Helper?
   /// The tone, observed so its page follows it; demo renders stand in a time without a sound.
   private let tone = BreathTone.shared
+  /// Breathing without sound (D140), observed the same way.
+  private let feel = BreathFeel.shared
   private let demoUntil: Date?
   @Environment(\.dynamicTypeSize) private var typeSize
   static let height: CGFloat = 520
@@ -31,7 +34,8 @@ struct HelpersSheet: View {
     self.inBed = inBed
     self.close = close
     self.demoUntil = demoUntil
-    _page = State(initialValue: page ?? (BreathTone.shared.playing ? .breathe : nil))
+    let breathing = BreathTone.shared.playing || BreathFeel.shared.playing
+    _page = State(initialValue: page ?? (breathing ? .breathe : nil))
   }
 
   /// The pages crossfade inside the sheet, which doesn't move, as the pause's states do (design
@@ -43,6 +47,7 @@ struct HelpersSheet: View {
     }
     .animation(Motion.movement, value: page)
     .animation(Motion.stateChange, value: tone.playing)
+    .animation(Motion.stateChange, value: feel.playing)
   }
 
   @ViewBuilder private var content: some View {
@@ -56,22 +61,36 @@ struct HelpersSheet: View {
         finish
       }
     case .breathe:
+      let silent = model.breathSilent
+      let until = demoUntil ?? (silent ? feel.endsAt : tone.endsAt)
       HelperPage(
         helper: .breathe, title: Copy.Helpers.breathe(minutes: model.breathMinutes),
-        lines: [Copy.Helpers.breatheBody], height: height
+        lines: [silent ? Copy.Helpers.breatheSilentBody : Copy.Helpers.breatheBody],
+        note: until.map { until in
+          silent
+            ? (Copy.Helpers.feltUntil(Copy.time(until)), TollSymbol.felt)
+            : (Copy.Helpers.toneUntil(Copy.time(until)), TollSymbol.tone)
+        },
+        height: height
       ) {
-        if let until = demoUntil ?? tone.endsAt {
+        if until != nil {
           PrimaryButton(tone: .neutral, action: { model.stopBreath() }) {
             HStack(spacing: 8) {
-              Image(symbol: .stopTone).unredacted().accessibilityHidden(true)
-              Text(Copy.Helpers.stopTone)
+              Image(symbol: silent ? .stopFelt : .stopTone).unredacted()
+                .accessibilityHidden(true)
+              Text(silent ? Copy.Helpers.stopFelt : Copy.Helpers.stopTone)
             }
           }
-          // The quiet link's height, so Stop sits where Done lands when the tone ends.
-          Footnote(
-            Copy.Helpers.toneUntil(Copy.time(until)), symbol: .tone, alignment: .center
-          )
-          .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
+          // The quiet link's place, so Stop sits where Done lands when the breath ends: the way
+          // to switch between the tone and the swell, where the phone can play both (D140).
+          if BreathFeel.available || demoUntil != nil {
+            QuietButton(silent ? Copy.Helpers.withTone : Copy.Helpers.withoutSound) {
+              model.setBreathSilent(!silent)
+            }
+            .frame(maxWidth: .infinity)
+          } else {
+            LinkRoom()
+          }
         } else {
           finish
         }
@@ -104,7 +123,8 @@ struct HelpersSheet: View {
         Hairline()
         choice(
           .breathe, Copy.Helpers.breathe(minutes: model.breathMinutes),
-          detail: Copy.Helpers.breatheDetail)
+          detail: model.breathSilent
+            ? Copy.Helpers.breatheSilentDetail : Copy.Helpers.breatheDetail)
         Hairline()
         choice(.words, Copy.Helpers.words, detail: Copy.Helpers.wordsDetail)
       }
@@ -148,11 +168,13 @@ struct HelpersSheet: View {
   }
 }
 
-/// One helper's page: its glyph, a title and its words, then its actions.
+/// One helper's page: its glyph, a title and its words, a quiet note under them (when the breath
+/// ends), then its actions.
 private struct HelperPage<Actions: View>: View {
   let helper: Helper
   let title: String
   let lines: [String]
+  var note: (String, TollSymbol)?
   let height: CGFloat
   @ViewBuilder let actions: Actions
 
@@ -161,6 +183,7 @@ private struct HelperPage<Actions: View>: View {
       IconTile(.helper(helper), size: .sheet, accent: false)
       SheetTitle(title).padding(.top, 18)
       ForEach(lines, id: \.self) { SheetBody($0) }
+      if let note { Footnote(note.0, symbol: note.1).padding(.top, 14) }
     } actions: {
       actions
     }
