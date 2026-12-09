@@ -11,7 +11,8 @@
         .sleepMonday, .sleepBest, .homeMorningAskOpen, .homeMorningDawnStopped,
       ]
       .contains(self) || Self.bandMornings.contains(self) || sleepStory != nil
-        || (skyNights != nil && ![.sleepSkyEvening, .sleepSkyNight].contains(self))
+        || (skyNights != nil && homeSky == nil
+          && ![.sleepSkyEvening, .sleepSkyNight].contains(self))
     }
 
     /// What the sky opens with: every name shown, or Betelgeuse's night (Orion's shoulder) open.
@@ -51,7 +52,7 @@
         30
       case .sleepSky100: 100
       case .sleepSky180: 180
-      default: nil
+      default: homeSky?.nights
       }
     }
   }
@@ -154,7 +155,8 @@
         ? now.addingTimeInterval(-3600)
         : calendar.date(byAdding: .day, value: -setupAgo, to: now)
       state.trial.start = state.setupFinishedAt
-      state.trial.purchased = later || morning || scenario.isGap
+      state.trial.purchased =
+        later || morning || scenario.isGap || (scenario.homeSky?.nights ?? 0) >= 7
       // Last night's card was put away; the strip opens it again.
       if scenario == .homeStripLastNight {
         state.lastNightSeen = calendar.startOfDay(for: now.addingTimeInterval(-12 * 3600))

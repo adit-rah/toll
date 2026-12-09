@@ -276,6 +276,17 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var eveningFromHour = 16
     public var nightFromHour = 21
     public var morningFromHour = 5
+    /// Tonight's quiet sky (D144, a trial) is a day sky, pale and starless, from this hour until
+    /// the evening's.
+    public var tonightDayFromHour = 8
+    /// Its background stars, as nights are lit: from the first count to the second, and from the
+    /// first opacity to the second, about two thirds of the way after `tonightGrowthNights` and
+    /// level by a year. Far fainter than Your sky's stars, which are drawn whole.
+    public var tonightStarsFrom = 10
+    public var tonightStarsUpTo = 50
+    public var tonightBrightnessFrom = 0.2
+    public var tonightBrightnessUpTo = 0.55
+    public var tonightGrowthNights = 45.0
   }
 
   /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets

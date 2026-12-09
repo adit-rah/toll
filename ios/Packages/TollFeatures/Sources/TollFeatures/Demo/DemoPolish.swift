@@ -10,6 +10,7 @@
     /// Locked like `home-blocked`, for the states built on it.
     var blockedToo: Bool {
       [.homePauseWaiting, .homeHeldHome, .homeBlockedAnywhere].contains(self)
+        || homeSky?.light == .night
     }
 
     /// The activity log with a purchase the App Store didn't answer, as a tester would find it.

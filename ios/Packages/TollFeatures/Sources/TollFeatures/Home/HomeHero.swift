@@ -38,8 +38,8 @@ struct HomeHero: View {
 
   var body: some View {
     switch part {
-    case .state: words.frame(maxWidth: .infinity)
-    case .row: row.frame(maxWidth: .infinity)
+    case .state: words.keepsSkyClear().frame(maxWidth: .infinity)
+    case .row: row.keepsSkyClear().frame(maxWidth: .infinity)
     }
   }
 
