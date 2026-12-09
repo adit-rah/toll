@@ -33,6 +33,7 @@ extension NightLog {
   /// Returns how many, or nil if one couldn't be written.
   @discardableResult
   public func correct(with sleep: [SleepNight], calendar: Calendar) -> Int? {
+    defer { AppGroup.keepOutOfBackup(url) }
     let byKey = Dictionary(
       sleep.map { (NightRecordLine.key($0.night, calendar: calendar), $0) },
       uniquingKeysWith: { first, _ in first })

@@ -94,6 +94,8 @@ extension NightLog {
   /// written.
   @discardableResult
   public func restore(_ nights: [NightLedger.Night], calendar: Calendar) -> Int? {
+    // On a fresh install this makes the file, which Health's sleep then joins (D131).
+    defer { AppGroup.keepOutOfBackup(url) }
     let known = Set(lines().compactMap { Self.fields($0)?.night })
     var added = 0
     for night in nights.sorted(by: { $0.key < $1.key }) where !known.contains(night.key) {

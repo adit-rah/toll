@@ -5,9 +5,9 @@
 	<key>TollAppGroup</key>
 	<string>$(TOLL_APP_GROUP)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Only checks whether you are home. It never records where you go.</string>
+	<string>Dusk uses your location only to tell whether you're at a place you set, like home. It keeps only those places, on your iPhone, and never records where you go.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Starts your night when you get home and stops it when you leave, even with the app closed. It only checks whether you are home and never records where you go.</string>
+	<string>Dusk uses your location only to tell whether you're at a place you set, like home, so your night or another block can start when you get there and stop when you leave, even when Dusk is closed. It keeps only those places, on your iPhone, and never records where you go.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Dusk reads your sleep from Health to suggest your hours and show how your nights go. It never writes to Health or sends it anywhere.</string>
 	<key>NSHealthUpdateUsageDescription</key>

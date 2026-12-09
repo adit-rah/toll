@@ -110,7 +110,8 @@ public enum NightRecordLine {
 
 /// The night log in the App Group: one record per ended Sleep night, appended and never rewritten,
 /// so the nights outlive the transition log's 2000 lines. A correction is a new line for the same
-/// night with a higher `rev`; every reader takes the highest (#140).
+/// night with a higher `rev`; every reader takes the highest (#140). It holds Health's sleep, so
+/// `record` and `correct` keep it out of backups, a file from an earlier build too (D131).
 public struct NightLog: Sendable {
   public let url: URL
 
@@ -126,6 +127,7 @@ public struct NightLog: Sendable {
     _ nights: [NightFacts], calendar: Calendar, model: ModelStamp,
     by writer: NightRecordLine.Writer = .app, known lines: [Data]? = nil
   ) -> Int? {
+    defer { AppGroup.keepOutOfBackup(url) }
     let known = Set((lines ?? self.lines()).compactMap { Self.fields($0)?.night })
     var added = 0
     for facts in nights where !known.contains(NightRecordLine.key(facts.night, calendar: calendar))
