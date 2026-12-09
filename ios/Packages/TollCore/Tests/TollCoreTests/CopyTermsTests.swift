@@ -5,11 +5,13 @@ import Testing
 
 /// D65, D68, D70: plain words only. Dusk-only terms ("door", "unlock"), the night's old names
 /// ("sleep window", "bedtime"), judgement ("missed", streaks, praise, "!") and population norms
-/// ("most adults") never reach a screen. Scans the text of every string literal in `Copy`.
+/// ("most adults") never reach a screen. D137: the state's one word is "locked"; "Block" stays the
+/// noun for a block, so only "blocked" and "blocking" are out. Scans the text of every string
+/// literal in `Copy`.
 struct CopyTermsTests {
   static let banned = [
     "door", "unlock", "sleep window", "sleep hours", "time window", "bedtime", "streak", "missed",
-    "!", "great", "awesome", "most adults",
+    "!", "great", "awesome", "most adults", "blocked", "blocking",
   ]
 
   /// A literal that may hold a banned term, and why. Empty today; add one only with its reason.

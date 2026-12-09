@@ -30,7 +30,7 @@ extension Copy {
     public static func comeBack(_ day: String) -> String { "Pauses come back \(day)." }
 
     // Choosing
-    public static func question(minutes: Int) -> String { "Pause blocking for \(minutes) minutes?" }
+    public static func question(minutes: Int) -> String { "Pause the lock for \(minutes) minutes?" }
     public static func pauseFor(minutes: Int) -> String { "Pause for \(minutes) min" }
     public static let notNow = "Not now"
     public static func waitFirst(seconds: Int) -> String {
@@ -38,9 +38,9 @@ extension Copy {
     }
 
     // Waiting
-    /// Blocked apps, not "every app": nothing else was closed (the audit).
+    /// Locked apps, not "every app": nothing else was closed (the audit).
     public static func onceWaitEnds(minutes: Int) -> String {
-      "Blocked apps open for \(minutes) minutes when the wait ends."
+      "Locked apps open for \(minutes) minutes when the wait ends."
     }
     public static let leaveFreely = "You can leave this screen. The wait keeps going."
     public static func opensInSpoken(minutes: Int, seconds: Int) -> String {
@@ -54,8 +54,8 @@ extension Copy {
 
     // Open
     public static let isOpen = "Paused"
-    public static func locksAt(_ time: String) -> String { "Blocking again at \(time)" }
-    public static let everyAppOpens = "Blocked apps are open until then."
+    public static func locksAt(_ time: String) -> String { "Locks again at \(time)" }
+    public static let everyAppOpens = "The locked apps are open until then."
     public static let leftWord = "left"
     public static func leftSpoken(minutes: Int, seconds: Int) -> String {
       switch (minutes, seconds) {
@@ -79,7 +79,7 @@ extension Copy {
     {
       "You get \(max) a week. They come back every \(weekday(refill, in: calendar)) at noon."
     }
-    public static let othersWork = "Everything you didn't block still works."
+    public static let othersWork = "Everything you didn't lock still works."
     public static let ok = "OK"
   }
 

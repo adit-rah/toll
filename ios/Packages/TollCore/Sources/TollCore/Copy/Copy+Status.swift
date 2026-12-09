@@ -3,18 +3,18 @@ import Foundation
 extension Copy {
   /// The block screen (spec §7), drawn by the system from these strings.
   public enum Shield {
-    public static func title(until end: String) -> String { "Blocked until \(end)" }
-    public static let title = "Blocked"
-    public static let subtitle = "This app is blocked for the night."
-    public static let siteSubtitle = "This site is blocked for the night."
+    public static func title(until end: String) -> String { "Locked until \(end)" }
+    public static let title = "Locked"
+    public static let subtitle = "This app is locked for the night."
+    public static let siteSubtitle = "This site is locked for the night."
     /// When it can't tell which block is on, or can't read the state at all: no reason it can't
     /// stand behind (#218, D127).
-    public static let blocked = "This app is blocked."
-    public static let siteBlocked = "This site is blocked."
-    /// Every block's title is "Blocked until …"; the subtitle names the block (the audit).
-    public static func blockOn(_ block: String) -> String { "This app is blocked during \(block)." }
+    public static let blocked = "This app is locked."
+    public static let siteBlocked = "This site is locked."
+    /// Every block's title is "Locked until …"; the subtitle names the block (the audit).
+    public static func blockOn(_ block: String) -> String { "This app is locked during \(block)." }
     public static func siteBlockOn(_ block: String) -> String {
-      "This site is blocked during \(block)."
+      "This site is locked during \(block)."
     }
     /// D32, after Opal: the easy way out is the first button.
     public static let neverMind = "Never mind"

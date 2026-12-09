@@ -2,7 +2,8 @@ import SwiftUI
 
 /// What each of Tonight's parts is to `HomeLayout`.
 enum HomeRole: Sendable {
-  case bar, hero, note, strip
+  /// `row`: what hangs under the state's words (the pauses, the capsules, another block's line).
+  case bar, hero, row, note, strip
 }
 
 struct HomeRoleKey: LayoutValueKey {
@@ -18,7 +19,9 @@ struct HomeNoteKeepsToStripKey: LayoutValueKey {
 }
 
 /// Tonight's composition below accessibility sizes (D64, D75): the bar at the top, the state a
-/// little above centre and the strip at the bottom, laid out as if there were no card. A card or
+/// little above centre and the strip at the bottom, laid out as if there were no card. The state is
+/// placed by its words alone, as if its row weren't there, and the row hangs under them, so a
+/// capsule coming or going never moves the big time (D137). A card or
 /// note then floats in the room left over, so its coming and going never moves the state: first
 /// just above the strip, then under the bar, and only when neither has room, after the state, where
 /// the screen scrolls. A layout rather than measured state, so the first frame is already right.
@@ -74,11 +77,13 @@ struct HomeLayout: Layout {
     }
     let bar = tallest(.bar)
     let hero = tallest(.hero)
+    let row = tallest(.row)
     let strip = tallest(.strip)
     // Twice the room below the state as above it, as the spacers gave: a little above centre.
     let free = self.height - bar - hero - strip
     let heroY = bar + max(Gap.aboveHero, min(free / 3, free - Gap.belowHero))
-    let heroBottom = heroY + hero
+    let rowY = heroY + hero
+    let heroBottom = rowY + row
     let baseStripY = max(self.height - strip, heroBottom + Gap.belowHero)
     var stripY = baseStripY
 
@@ -117,6 +122,7 @@ struct HomeLayout: Layout {
         switch (role, result.bands[index]) {
         case (.bar, _): 0
         case (.hero, _): heroY
+        case (.row, _): rowY
         case (.strip, _): stripY
         case (.note, .bottom?): baseStripY - Gap.toStrip - result.heights[index]
         case (.note, .top?): bar + Gap.underBar

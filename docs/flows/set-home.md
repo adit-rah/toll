@@ -11,7 +11,8 @@ flowchart TD
   card["Tonight: Only when I'm home? card<br/>render: home-card"]
   settingsRow["Settings: Only when I'm home row<br/>render: settings-anywhere"]
   nightEditor["Your nights editor: Place row<br/>render: block-night"]
-  card -->|"Not now"| dismissed[("state.json: dismissedCards gets home; the card never returns")]
+  card -->|"Not now: final"| dismissed[("state.json: dismissedCards gets home; the card never returns")]
+  dismissed --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   card -->|"Set home"| sheetOpen
   settingsRow -->|"tap"| sheetOpen
   nightEditor -->|"tap Place"| sheetOpen

@@ -25,12 +25,10 @@ flowchart TD
   slot -->|"a problem or a night card holds it"| none
   slot -->|"its turn"| card["Card: moon · Fit Dusk to your sleep · Start › · Not now<br/>render: home-fit-card, home-morning-flow"]
   card -.->|"appears"| shown[("flows['fit-sleep'] = shown, today: offered again at every foreground today")]
-  card -->|"Not now"| notNow{"Third Not now? (flows.offers = 3)"}
-  notNow -->|"no"| recNotNow[("flows['fit-sleep'] = notNow, notNow + 1")]
-  notNow -->|"yes"| defaulted[("flows['fit-sleep'] = defaulted;<br/>defaults: .buffer(after, fixed 0): offered false, nothing else changes")]
-  recNotNow --> later(["Back on a later day"])
+  card -->|"Not now: final (flows.offers = 1, D137)"| defaulted[("flows['fit-sleep'] = defaulted;<br/>defaults: .buffer(after, fixed 0): offered false, nothing else changes")]
+  defaulted --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades after band.fadeSeconds (tonight.md)<br/>render: home-not-now"]
   card -->|"Start"| sheet1["Sheet 1 of 3 · Fit Dusk to your sleep<br/>render: fit-sheet"]
-  sheet1 -->|"Cancel, or swiped away"| later
+  sheet1 -->|"Cancel, or swiped away"| later(["Back on a later day"])
   sheet1 -->|"Use Apple Health"| hk{{"iOS: Health access sheet (read: Sleep only)"}}
   hk -.->|"7 nights or more"| sleepFound["2 of 3 · Your sleep: found in Health"]
   hk -.->|"fewer, or refused"| sleepAsk
@@ -44,7 +42,7 @@ flowchart TD
   class hk system
 ```
 
-**The defaults** leave the person's night exactly as it was: sleep is the hours they set, the buffer before is their gap (still growing or fixed, with D76's 60 as the target), and there is no buffer after. After the third "Not now" the flow never shows again; Settings › Sleep still offers everything it did.
+**The defaults** leave the person's night exactly as it was: sleep is the hours they set, the buffer before is their gap (still growing or fixed, with D76's 60 as the target), and there is no buffer after. After "Not now", which is final (D137), the flow never shows again; Settings › Sleep still offers everything it did, and the note in the card's place says so.
 
 ## Doubts
 - **One flow a day, offered all day** (fixed in this branch): `Flows.due` keeps a flow shown today offered at every calm foreground that day, until it is answered or put off; `calm` still lets no second flow start that day (`FlowTests.theFlowOfferedTodayStaysAllDay`).

@@ -25,66 +25,84 @@ struct HomeHero: View {
   var openHelpers: (() -> Void)?
   /// In the night's hours with Dawn on: its start sheet (D123).
   var openDawn: (() -> Void)?
+  /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
+  /// row below, so a capsule coming or going never moves the big time (D137).
+  var part = Part.state
   @Environment(\.dynamicTypeSize) private var typeSize
 
+  enum Part {
+    case state, row
+  }
+
   var body: some View {
+    switch part {
+    case .state: words.frame(maxWidth: .infinity)
+    case .row: row.frame(maxWidth: .infinity)
+    }
+  }
+
+  private var words: some View {
     VStack(spacing: 6) {
-      VStack(spacing: 6) {
-        if time != nil {
-          // With a time, the time is the shape a glance meets: the state's glyph stays small,
-          // before the eyebrow, and the time keeps its place (founder, #74; D86, D87).
-          StateLine(eyebrow, symbol: state.symbol, tone: state.tone)
-        } else {
-          // With no time, the glyph stands alone and large (#74). Nothing will block: it stands in
-          // for the time at 64 pt and says so to VoiceOver.
-          StateMark(
-            state.symbol, tone: state.tone, large: offSymbol != nil,
-            spoken: offSymbol == nil ? nil : Copy.Home.notBlocking)
-          Text(eyebrow).tollType(.eyebrow, TollColor.label2)
-        }
-        if let time {
-          HeroTime(time)
-          if let held {
-            // Quieter than the time and its usual line: a reason, not a state (D105).
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-              Image(symbol: .timing).unredacted()
-                .tollGlyph(13, weight: .medium)
-                .foregroundStyle(TollColor.label2)
-                .accessibilityHidden(true)
-              Text(held.text).tollType(.heroLine, TollColor.label2)
-                .accessibilityLabel(held.spoken)
-            }
-          } else if let beforeBed {
-            // The moon says before what, without the words (D76).
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-              Image(symbol: .sleep).unredacted()
-                .tollGlyph(13, weight: .medium)
-                .foregroundStyle(TollColor.accent)
-                .accessibilityHidden(true)
-              Text(beforeBed).tollType(.heroLine, TollColor.label)
-            }
-          }
-        } else if offSymbol == nil {
-          Text(Copy.Home.noBlocks)
-            .tollType(TollType(size: 40, lineHeight: 46, weight: .semibold, style: .largeTitle))
-            .foregroundStyle(TollColor.label)
-        }
-        if !detail.isEmpty {
+      if time != nil {
+        // With a time, the time is the shape a glance meets: the state's glyph stays small,
+        // before the eyebrow, and the time keeps its place (founder, #74; D86, D87).
+        StateLine(eyebrow, symbol: state.symbol, tone: state.tone)
+      } else {
+        // With no time, the glyph stands alone and large (#74). Nothing will block: it stands in
+        // for the time at 64 pt and says so to VoiceOver.
+        StateMark(
+          state.symbol, tone: state.tone, large: offSymbol != nil,
+          spoken: offSymbol == nil ? nil : Copy.Home.notBlocking)
+        Text(eyebrow).tollType(.eyebrow, TollColor.label2)
+      }
+      if let time {
+        HeroTime(time)
+        if let held {
+          // Quieter than the time and its usual line: a reason, not a state (D105).
           HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if let placeSymbol {
-              Image(symbol: placeSymbol).unredacted()
-                .tollGlyph(13, weight: .medium)
-                .foregroundStyle(TollColor.label2)
-                .accessibilityHidden(true)
-            }
-            Text(detail).tollType(.heroLine, TollColor.label2)
-              .fixedSize(horizontal: false, vertical: true)
+            Image(symbol: .timing).unredacted()
+              .tollGlyph(13, weight: .medium)
+              .foregroundStyle(TollColor.label2)
+              .accessibilityHidden(true)
+            Text(held.text).tollType(.heroLine, TollColor.label2)
+              .accessibilityLabel(held.spoken)
           }
+        } else if let beforeBed {
+          // The moon says before what, without the words (D76).
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(symbol: .sleep).unredacted()
+              .tollGlyph(13, weight: .medium)
+              .foregroundStyle(TollColor.accent)
+              .accessibilityHidden(true)
+            Text(beforeBed).tollType(.heroLine, TollColor.label)
+          }
+        }
+      } else if offSymbol == nil {
+        Text(Copy.Home.noBlocks)
+          .tollType(TollType(size: 40, lineHeight: 46, weight: .semibold, style: .largeTitle))
+          .foregroundStyle(TollColor.label)
+      }
+      if !detail.isEmpty {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          if let placeSymbol {
+            Image(symbol: placeSymbol).unredacted()
+              .tollGlyph(13, weight: .medium)
+              .foregroundStyle(TollColor.label2)
+              .accessibilityHidden(true)
+          }
+          Text(detail).tollType(.heroLine, TollColor.label2)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
-      .multilineTextAlignment(.center)
-      .accessibilityElement(children: .combine)
-      .accessibilityAddTraits(.isHeader)
+    }
+    .multilineTextAlignment(.center)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+  }
+
+  /// Under the words, 6 pt below them as one stack had it: the pauses, then the capsules.
+  private var row: some View {
+    VStack(spacing: 6) {
       if showsPauses, let supply {
         pauses(supply)
       }
@@ -102,7 +120,12 @@ struct HomeHero: View {
         PrimaryButton(Copy.Home.setNight, action: setNight).padding(.top, 18)
       }
     }
-    .frame(maxWidth: .infinity)
+    .padding(.top, hasRow ? 6 : 0)
+  }
+
+  private var hasRow: Bool {
+    let setsNight = if case .noBlocks = hero { setNight != nil } else { false }
+    return (showsPauses && supply != nil) || openHelpers != nil || openDawn != nil || setsNight
   }
 
   /// The pause is the escape hatch: findable, not inviting (D61, D67). The week's pauses as dots with

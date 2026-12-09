@@ -26,7 +26,7 @@ extension Copy {
     public static let timeWindows = "Sets of hours"
     public static func used(_ used: Int, of max: Int) -> String { "\(used) of \(max)" }
     /// One sentence for the pause everywhere it's explained (the audit).
-    public static let unlocksShared = "A pause opens blocked apps for 10 minutes."
+    public static let unlocksShared = "A pause opens locked apps for 10 minutes."
     public static func blocksFull(_ max: Int) -> String { "Up to \(max) blocks." }
     public static func windowsFull(_ max: Int) -> String {
       "Up to \(max) sets of hours across all blocks."
@@ -73,7 +73,7 @@ extension Copy {
     public static let place = "Place"
     public static let anywhere = Setup.anywhere
     public static let hours = "Hours"
-    public static let apps = "Apps to block"
+    public static let apps = "Apps to lock"
     public static let chooseApps = Setup.chooseApps
     public static let explainer = "During these hours, at this place, these apps won't open."
     public static let save = "Save block"
@@ -83,7 +83,7 @@ extension Copy {
     public static func deletedAt(_ time: String) -> String { "Deleted at \(time)" }
     public static func changesAt(_ time: String) -> String { "Changes apply at \(time)" }
     public static func deleteHeld(_ block: String, until time: String) -> String {
-      "\(block) is on until \(time). It's deleted then; until then its apps stay blocked."
+      "\(block) is on until \(time). It's deleted then; until then its apps stay locked."
     }
     public static func deleteAt(_ time: String) -> String { "Delete at \(time)" }
     /// A block waiting for Always location (#63).
@@ -118,7 +118,7 @@ extension Copy {
     public static let delete = "Delete block"
     public static func deleteTitle(_ block: String) -> String { "Delete \(block)?" }
     public static func deleteLine(_ items: String, place: String?) -> String {
-      "Its \(items) stop being blocked\(place.map { " at \($0)" } ?? ""). Your other blocks stay."
+      "Its \(items) stop being locked\(place.map { " at \($0)" } ?? ""). Your other blocks stay."
     }
     public static let cancel = "Cancel"
     public static let on = "On"
