@@ -63,13 +63,13 @@ flowchart TD
   stDenied -->|"Try again"| fcPrompt
   stAllowed -->|"Continue"| apps
 
-  apps["6 · What keeps you up?; under the apps: Apple's list, a whole category at once,<br/>'Leave out anything you need at night, like maps, rides or an authenticator.'<br/>render: blocklist"]
+  apps["6 · What keeps you up?; 'A blocked app says when it opens, and offers a pause.' under the title;<br/>under the apps: Apple's list, a whole category at once,<br/>'Leave out anything you need at night, like maps, rides or an authenticator.'<br/>render: blocklist"]
   apps -->|"Choose apps / Choose more"| picker{{"Apple's apps picker"}}
   picker -.->|"picked"| appsCheck{"At least one app, site or category,<br/>and at most 40 apps and sites?"}
   appsCheck -->|"no"| apps
   appsCheck -->|"yes: Continue"| ready
 
-  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · 3 pauses a week, 10 min each;<br/>a footnote: 'A blocked app says when it opens, and offers a pause.', on a fresh start with 'The first few nights may feel harder than later ones.';<br/>the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops locking<br/>render: ready, ready-health"]
+  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · 3 pauses a week, 10 min each;<br/>on a fresh start, a footnote: 'The first few nights may feel harder than later ones.';<br/>the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops locking<br/>render: ready, ready-health"]
   ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (sleep, no place), gap and after growing from their starts to their targets, health, setupFinishedAt;<br/>setup-draft.json removed")]
   begin --> inLock{"Inside tonight's lock already?"}
   inLock -->|"no"| evening["Tonight: Apps lock at, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]

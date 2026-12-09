@@ -162,13 +162,11 @@ extension Copy {
     public static func unlocks(_ n: Int, minutes: Int) -> String {
       "\(n == 1 ? "1 pause" : "\(n) pauses") a week, \(minutes) min each"
     }
-    /// Ready, under tonight's facts (D133): what opening a blocked app looks like, and, on a fresh
-    /// start, that the first nights may be harder. Facts, no promise about later ones.
+    /// What to expect (D133): on the apps step, what opening a blocked app looks like; on Ready,
+    /// on a fresh start, that the first nights may be harder. Facts, no promise about later ones.
     public static let blockedPreview = "A blocked app says when it opens, and offers a pause."
+    public static let blockSubtitle = "\(blockLine) \(blockedPreview)"
     public static let firstNights = "The first few nights may feel harder than later ones."
-    public static func expectations(firstStart: Bool) -> String {
-      firstStart ? "\(blockedPreview) \(firstNights)" : blockedPreview
-    }
     public static func freeNightsEnded(_ day: String, price: String?) -> String {
       let purchase = price.map { "\($0) purchase" } ?? "purchase"
       return "Your free nights ended \(day). Nothing is blocked until the \(purchase)."

@@ -14,7 +14,7 @@ struct BlocklistView: View {
   var body: some View {
     SetupPage(
       title: Copy.Setup.blockTitle,
-      subtitle: Copy.Setup.blockLine
+      subtitle: Copy.Setup.blockSubtitle
     ) {
       Card {
         ForEach(rows.indices, id: \.self) { index in
