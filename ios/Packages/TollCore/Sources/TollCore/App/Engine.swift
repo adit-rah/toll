@@ -144,10 +144,8 @@ public enum Engine {
       {
         _ = apply(next, to: &state, now: now, calendar: calendar, config: config)
       }
-    case .turnOff(let length):
-      return TurnOffRules.turnOff(length, &state, now: now, calendar: calendar, config: config)
-    case .turnOn:
-      TurnOffRules.turnOn(&state, now: now, calendar: calendar)
+    case .turnOff, .turnOn:
+      return TurnOffRules.apply(command, to: &state, now: now, calendar: calendar, config: config)
     }
     return nil
   }
@@ -174,6 +172,7 @@ public enum Engine {
       active = activeOccurrences(state, now: now, calendar: calendar)
     }
     state.runtime.active = active
+    TurnOffRules.noteLocked(&state, now: now, calendar: calendar)
     GapRules.tally(&state, now: now, calendar: calendar)
     DoorRules.advance(&state, now: now, calendar: calendar, config: config)
     var effects = effects(
@@ -185,10 +184,9 @@ public enum Engine {
 
   // MARK: Deciding
 
-  /// B-1, generalised (D29): a block is on when entitled, switched on, inside one of its occurrences,
-  /// at its place (or it has none, or location is off, D37), and that occurrence began after the
-  /// block's last end seen (B-4). The night's occurrences start the gap before bed (D76). Nothing
-  /// while Dusk is turned off (D141).
+  /// B-1 (D29): a block is on when entitled, Dusk not turned off (D141), switched on, inside one of
+  /// its occurrences, at its place (or it has none, or location is off, D37), and that occurrence
+  /// began after its last end seen (B-4). The night's start the gap before bed (D76).
   static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
     -> [BlockID: Date]
   {

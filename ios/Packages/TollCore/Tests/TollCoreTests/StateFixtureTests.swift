@@ -103,7 +103,7 @@ struct StateFixtureTests {
       #expect(state.blocks.map(\.keptOpen) == Self.full().blocks.map(\.keptOpen))
       #expect(state.blocks.map(\.keptOpenCount) == [0, 1])
       #expect(state.helpers.silent)
-      #expect(state.minReader == 10)
+      #expect(state.minReader == (Self.since(name, "v11") ? 11 : 10))
     } else {
       #expect(state.blocks.allSatisfy { $0.keptOpen == nil && $0.keptOpenCount == 0 })
       #expect(!state.helpers.silent)
@@ -115,7 +115,9 @@ struct StateFixtureTests {
       #expect(state.supplies == Self.full().supplies)
       #expect(state.door?.block == BlockID("sleep"))
       #expect(state.doorAskedFor == BlockID("sleep"))
-      #expect(state.minReader == (Self.since(name, "v10") ? 10 : 9))
+      #expect(
+        state.minReader
+          == (Self.since(name, "v11") ? 11 : Self.since(name, "v10") ? 10 : 9))
     } else {
       // From before D136: every block the three a week, 60 s and 10 min it had, the shared pool
       // the night's, and a pause under way still lifting every block until it ends.
@@ -149,8 +151,10 @@ struct StateFixtureTests {
       #expect(state.runtime.nextHeadsUp == nil)
     }
     if Self.since(name, "v11") {
-      // Dusk turned off from Settings and back on (D141): ended, so the reader is the kept apps'.
+      // Dusk turned off from Settings and back on (D141), and the days that locked: the free
+      // nights still count them, so the reader is 11.
       #expect(state.offs == Self.full().offs)
+      #expect(state.trial.locked == Self.full().trial.locked)
     } else {
       #expect(state.offs.isEmpty)
     }
@@ -273,6 +277,7 @@ struct StateFixtureTests {
     state.runtime.headsUpNight = date(2026, 11, 16, 0)
     state.runtime.clockJump = ClockJump(
       from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
+    state.trial.locked = [date(2026, 11, 16, 0)]
     state.offs = [
       DuskOff(
         since: date(2026, 11, 14, 15), until: date(2026, 11, 15, 7, 15),

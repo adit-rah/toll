@@ -6,21 +6,22 @@ public enum Trial {
   /// Nights ended since the start, those Dusk was turned off for left out (D141).
   public static func nightsEnded(
     since start: Date, now: Date, sleep: WeeklySchedule?, calendar: Calendar,
-    off: [DuskOff] = []
+    off: [DuskOff] = [], locked: Set<Date> = []
   ) -> Int {
     guard let sleep else { return 0 }
     return counted(
       sleep.ends(after: start, through: now, calendar: calendar), sleep: sleep, off: off,
-      calendar: calendar
+      locked: locked, calendar: calendar
     ).count
   }
 
   /// The night that is free now or next, counting from 1; nil once the trial is over.
   public static func night(
     since start: Date, now: Date, sleep: WeeklySchedule?, calendar: Calendar, config: TollConfig,
-    off: [DuskOff] = []
+    off: [DuskOff] = [], locked: Set<Date> = []
   ) -> Int? {
-    let ended = nightsEnded(since: start, now: now, sleep: sleep, calendar: calendar, off: off)
+    let ended = nightsEnded(
+      since: start, now: now, sleep: sleep, calendar: calendar, off: off, locked: locked)
     return ended < config.trial.nights ? ended + 1 : nil
   }
 
@@ -28,27 +29,29 @@ public enum Trial {
   /// nights Dusk was off for left out (D141).
   public static func lastEnd(
     since start: Date, sleep: WeeklySchedule, calendar: Calendar, config: TollConfig,
-    off: [DuskOff] = []
+    off: [DuskOff] = [], locked: Set<Date> = []
   ) -> Date? {
     guard let horizon = horizon(from: start, config: config, calendar: calendar, off: off) else {
       return nil
     }
     let ends = counted(
       sleep.ends(after: start, through: horizon, calendar: calendar), sleep: sleep, off: off,
-      calendar: calendar)
+      locked: locked, calendar: calendar)
     return ends.count >= config.trial.nights ? ends[config.trial.nights - 1] : nil
   }
 
-  /// Night ends whose night Dusk wasn't off for at bed: a night that started while off isn't one
-  /// of the free nights (D141).
+  /// Night ends the free nights count: all but a night Dusk was off for at bed whose noon-to-noon
+  /// day locked nothing at all (`locked`, night keys). Turned off for a night with a day block
+  /// locking that day, the night still uses a free one (D141).
   static func counted(
-    _ ends: [Date], sleep: WeeklySchedule, off: [DuskOff], calendar: Calendar
+    _ ends: [Date], sleep: WeeklySchedule, off: [DuskOff], locked: Set<Date> = [],
+    calendar: Calendar
   ) -> [Date] {
     guard !off.isEmpty else { return ends }
     return ends.filter { end in
       guard let bed = sleep.occurrence(containing: end.addingTimeInterval(-1), calendar: calendar)
       else { return true }
-      return !off.covers(bed.start)
+      return !off.covers(bed.start) || locked.contains(nightKey(bed.start, calendar))
     }
   }
 
@@ -83,7 +86,7 @@ public enum Trial {
   /// Dusk turned off and still off counts as turned on now, so the nights to come show.
   static func nightKeys(
     since start: Date, sleep: WeeklySchedule?, calendar: Calendar, config: TollConfig,
-    off: [DuskOff] = [], now: Date? = nil
+    off: [DuskOff] = [], locked: Set<Date> = [], now: Date? = nil
   ) -> [Date] {
     let off = now.map { off.closed(at: $0) } ?? off
     guard let sleep,
@@ -93,7 +96,7 @@ public enum Trial {
     }
     return counted(
       sleep.ends(after: start, through: horizon, calendar: calendar), sleep: sleep, off: off,
-      calendar: calendar
+      locked: locked, calendar: calendar
     )
     .prefix(config.trial.nights)
     .compactMap { sleep.occurrence(containing: $0.addingTimeInterval(-1), calendar: calendar) }
@@ -121,6 +124,6 @@ public enum Trial {
     guard let start = state.trial.start else { return true }
     return night(
       since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: calendar, config: config,
-      off: state.offs) != nil
+      off: state.offs, locked: state.trial.locked) != nil
   }
 }

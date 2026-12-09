@@ -48,7 +48,8 @@ struct TurnOffTests {
   }
 
   /// In the night's hours away from home nothing is locked, so it can be turned off; the night's
-  /// hours alone, not yet reconciled, still count as locked.
+  /// hours alone, not yet reconciled, still count as locked, and so does any block the state
+  /// holds on until a reconcile has let it go.
   @Test func awayInTheNightAndHoursNotYetReconciled() {
     var away = state()
     arrive(&away, homePlace, date(2026, 11, 17, 20), inside: false)
@@ -60,12 +61,14 @@ struct TurnOffTests {
     run(&stale, date(2026, 11, 17, 20))
     #expect(apply(.turnOff(.tonight), &stale, date(2026, 11, 17, 23)) == .cannotTurnOff)
 
-    // A night whose end passed with no wake: the reconcile after the command lifts it.
+    // A lock whose end passed with no wake still refuses (fail closed): the end may be the
+    // wall clock's, set forward. The app's reconcile on opening, by trusted time, lifts it first.
     var missed = state()
     run(&missed, date(2026, 11, 17, 23))
-    #expect(apply(.turnOff(.tonight), &missed, date(2026, 11, 18, 9)) == nil)
-    run(&missed, date(2026, 11, 18, 9), .edit)
+    #expect(apply(.turnOff(.tonight), &missed, date(2026, 11, 18, 9)) == .cannotTurnOff)
+    run(&missed, date(2026, 11, 18, 9), .foreground)
     #expect(!missed.isBlocking)
+    #expect(apply(.turnOff(.tonight), &missed, date(2026, 11, 18, 9)) == nil)
   }
 
   /// With Study on into the night, the time is when the last of them ends.
@@ -209,9 +212,9 @@ struct TurnOffTests {
     #expect(apply(.turnOn, &s, date(2026, 11, 18, 1)) == nil)
     run(&s, date(2026, 11, 18, 1), .edit)
     #expect(s.runtime.active[sleep] == date(2026, 11, 18, 7))
-    // The night counts as on from its start: its dot, its record and the free nights.
-    #expect(s.offs.last?.ended == date(2026, 11, 17, 22, 30))
-    #expect(!s.offs.covers(date(2026, 11, 17, 22, 30)))
+    // The night counts as on from its start: its dot, its record and the free nights. Off from
+    // noon to its start covered no night, so nothing is kept.
+    #expect(s.offs.isEmpty)
   }
 
   /// Until turned on, however long: no end passes it.
@@ -233,7 +236,7 @@ struct TurnOffTests {
     run(&s, noon.addingTimeInterval(60), monotonic: boot(noon))
     // Set to tomorrow night, one real minute later.
     let wall = date(2026, 11, 18, 23)
-    run(&s, wall, .windowStart, monotonic: boot(noon, shift: wall.timeIntervalSince(noon) - 120))
+    run(&s, wall, .windowStart, monotonic: boot(wall, shift: wall.timeIntervalSince(noon) - 120))
     #expect(s.offs.inForce != nil)
     #expect(!s.isBlocking)
   }

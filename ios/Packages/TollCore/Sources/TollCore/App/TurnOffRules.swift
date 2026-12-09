@@ -24,12 +24,12 @@ public enum TurnOffRules {
   }
 
   /// When nothing will be locked any more: the latest end of the blocks on now, then of any block
-  /// on at that end, and so on. Nil when nothing is locked. A block whose end has passed is left
-  /// to the reconcile that follows, which lifts it (D130).
+  /// on at that end, and so on. Nil when nothing is locked. Fails closed: a block the state holds
+  /// on counts whatever the wall clock says, since its end may be passed only by a clock set
+  /// forward or another time zone; only a reconcile, by the anchored time (D12, D130), lets it go.
   public static func lockedUntil(_ state: DuskState, now: Date, calendar: Calendar) -> Date? {
     let on = Engine.activeOccurrences(state, now: now, calendar: calendar).values
-    let held = state.runtime.active.values.filter { $0 > now }
-    guard var until = (Array(held) + on).max() else { return nil }
+    guard var until = (Array(state.runtime.active.values) + on).max() else { return nil }
     for _ in state.blocks {
       guard
         let later = Engine.activeOccurrences(state, now: until, calendar: calendar).values.max(),
@@ -40,41 +40,40 @@ public enum TurnOffRules {
     return until
   }
 
-  /// When a length comes back on: tonight's lock's end, or the end of the night `off.weekNights`
-  /// on. Without a night to go by, noon the next day or a week on.
+  /// When a length comes back on: tonight's lock's end, or the end of the last night to start
+  /// within `off.weekNights` days of tonight's start: seven nights for a night every day, whatever
+  /// time each ends. Without a night to go by, noon the next day or a week on.
   public static func until(
     _ length: DuskOff.Length, _ state: DuskState, now: Date, calendar: Calendar,
     config: TollConfig = .defaults
   ) -> Date? {
-    let tonight = tonightEnd(state, now: now, calendar: calendar)
+    let tonight = tonight(state, now: now, calendar: calendar)
     switch length {
     case .untilOn:
       return nil
     case .tonight:
-      return tonight ?? noon(after: now, days: 1, calendar: calendar)
+      return tonight?.end ?? noon(after: now, days: 1, calendar: calendar)
     case .week:
-      let nights = max(1, config.off.weekNights) - 1
+      let days = max(1, config.off.weekNights)
       guard let tonight, let schedule = state.lockSleep?.schedule,
-        let from = calendar.date(byAdding: .day, value: nights, to: tonight)
-      else { return noon(after: now, days: max(1, config.off.weekNights), calendar: calendar) }
-      // The night ending then, or the first after it, for a night that isn't every day.
-      if let night = schedule.occurrence(
-        containing: from.addingTimeInterval(-1), calendar: calendar)
+        let limit = calendar.date(byAdding: .day, value: days, to: tonight.start)
+      else { return noon(after: now, days: days, calendar: calendar) }
+      var last = tonight
+      while let start = schedule.nextStart(after: last.start, calendar: calendar), start < limit,
+        let night = schedule.occurrence(containing: start, calendar: calendar)
       {
-        return night.end
+        last = night
       }
-      return schedule.nextStart(after: from, calendar: calendar).flatMap {
-        schedule.occurrence(containing: $0, calendar: calendar)?.end
-      } ?? from
+      return last.end
     }
   }
 
-  /// The end of the night's lock under way, or of the next.
-  static func tonightEnd(_ state: DuskState, now: Date, calendar: Calendar) -> Date? {
+  /// The night's lock under way, or the next.
+  static func tonight(_ state: DuskState, now: Date, calendar: Calendar) -> TimeWindow.Night? {
     guard let schedule = state.lockSleep?.schedule else { return nil }
-    if let night = schedule.occurrence(containing: now, calendar: calendar) { return night.end }
+    if let night = schedule.occurrence(containing: now, calendar: calendar) { return night }
     return schedule.nextStart(after: now, calendar: calendar).flatMap {
-      schedule.occurrence(containing: $0, calendar: calendar)?.end
+      schedule.occurrence(containing: $0, calendar: calendar)
     }
   }
 
@@ -86,9 +85,25 @@ public enum TurnOffRules {
 
   // MARK: Commands
 
+  static func apply(
+    _ command: Command, to state: inout DuskState, now: Date, calendar: Calendar,
+    config: TollConfig
+  ) -> CommandError? {
+    switch command {
+    case .turnOff(let length):
+      return turnOff(length, &state, now: now, calendar: calendar, config: config)
+    case .turnOn:
+      turnOn(&state, now: now, calendar: calendar)
+    default:
+      break
+    }
+    return nil
+  }
+
   /// Refused while anything is locked (by the state as last reconciled, or by the hours now),
-  /// before setup and after the free nights. Turned off again while off, the new length replaces
-  /// the old one's end.
+  /// before setup and after the free nights. Turned off again while it still holds, the new
+  /// length replaces the old one's end; one whose end has passed with no wake ends there first,
+  /// and the lock is checked as ever.
   static func turnOff(
     _ length: DuskOff.Length, _ state: inout DuskState, now: Date, calendar: Calendar,
     config: TollConfig
@@ -96,24 +111,43 @@ public enum TurnOffRules {
     guard state.setupFinishedAt != nil, state.trial.entitled else { return .cannotTurnOff }
     let until = until(length, state, now: now, calendar: calendar, config: config)
     if let index = state.offs.lastIndex(where: \.inForce) {
-      state.offs[index].until = until
-      return nil
+      if state.offs[index].holds(at: now) {
+        state.offs[index].until = until
+        return nil
+      }
+      expire(&state, index, at: state.offs[index].until ?? now)
     }
     guard lockedUntil(state, now: now, calendar: calendar) == nil else { return .cannotTurnOff }
     state.offs.append(DuskOff(since: now, until: until))
     return nil
   }
 
-  /// At once. A night under way counts as on from its start, so the free nights count it and its
-  /// dot and record are the night's own; it locks from now through the reconcile that follows.
+  /// At once: what's in its hours locks through the reconcile that follows. A night turned on
+  /// before its wake counts as on from its start, its dot, record and free night the night's own.
+  /// After wake, in the buffer after waking, the night was over: it stays off, and its buffer
+  /// doesn't lock (B-4). A turn off that held through no night's bed isn't kept.
   static func turnOn(_ state: inout DuskState, now: Date, calendar: Calendar) {
     guard let index = state.offs.lastIndex(where: \.inForce) else { return }
     if let until = state.offs[index].until, until <= now {
       expire(&state, index, at: until)
       return
     }
-    let night = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar)?.start
-    state.offs[index].ended = max(state.offs[index].since, min(now, night ?? now))
+    let since = state.offs[index].since
+    var ended = now
+    if let sleep = state.sleepBlock,
+      let night = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar)
+    {
+      let wake = night.end.addingTimeInterval(-TimeInterval(state.after.minutes * 60))
+      if now < wake {
+        ended = min(now, night.start)
+      } else {
+        state.runtime.lastEnd[sleep.id] = max(state.runtime.lastEnd[sleep.id] ?? now, now)
+      }
+    }
+    state.offs[index].ended = max(since, ended)
+    let bed = state.sleepBlock?.schedule.nextStart(
+      after: since.addingTimeInterval(-1), calendar: calendar)
+    if bed.map({ $0 >= max(since, ended) }) ?? true { state.offs.remove(at: index) }
   }
 
   // MARK: Reconcile
@@ -125,14 +159,25 @@ public enum TurnOffRules {
     for index in state.offs.indices where state.offs[index].inForce {
       if let until = state.offs[index].until, until <= now { expire(&state, index, at: until) }
     }
-    // While the free nights count, every off they skip is kept.
-    let counting = !state.trial.purchased && state.trial.entitled && state.trial.start != nil
+    // While the free nights count, every off they skip is kept, and the days that locked.
+    guard !state.trial.counting else { return }
+    state.trial.locked = []
     let horizon = now.addingTimeInterval(-TimeInterval(config.off.keepDays * 86_400))
-    if !counting {
-      state.offs.removeAll { $0.end.map { $0 < horizon } ?? false }
-    }
+    state.offs.removeAll { $0.end.map { $0 < horizon } ?? false }
     let over = state.offs.count - max(1, config.off.kept)
     if over > 0 { state.offs.removeFirst(over) }
+  }
+
+  /// After the blocks are decided, while the free nights count: the noon-to-noon days (the
+  /// night's key, as its record has it) during which any block is on, from now to its end. A night
+  /// Dusk was off for is skipped by the free nights only on a day when nothing locked at all, so
+  /// day blocks can't run free by turning off each night (D141).
+  static func noteLocked(_ state: inout DuskState, now: Date, calendar: Calendar) {
+    guard state.trial.counting else { return }
+    for end in state.runtime.active.values where end > now {
+      state.trial.locked.insert(nightKey(now, calendar))
+      state.trial.locked.insert(nightKey(end.addingTimeInterval(-1), calendar))
+    }
   }
 
   /// Back on by itself: anything whose hours started while it was off waits for its next start,

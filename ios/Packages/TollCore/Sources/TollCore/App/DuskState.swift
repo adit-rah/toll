@@ -29,7 +29,8 @@ public struct DuskState: Codable, Hashable, Sendable {
   public var reader: Int {
     // A build before D141 would lock the nights the person turned Dusk off for, and write over the
     // turn off, so it would stay on after this build came back.
-    if offs.inForce != nil { return 11 }
+    // While the free nights count them, past turn offs keep the nights they skipped.
+    if offs.inForce != nil || (trial.counting && !offs.isEmpty) { return 11 }
     // A build before D136 would give every block the shared three again: a night set to none
     // would offer pauses.
     // A held edit counts too: a "None" waiting for the night's end is the person's.
@@ -101,7 +102,7 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// Dawn (D123): whether it's on, its reminder, and the latest night's run.
   public var dawn = Dawn()
   /// Dusk turned off from Settings (D141), oldest first: the one in force has no `ended`. Ended
-  /// ones stay while the free nights still count them, and `off.keepDays` after, for the nights'
+  /// ones stay while the free nights count them (bought, `off.keepDays` after), for the nights'
   /// dots and records. One that can't be read is dropped: an unreadable file never means off.
   public var offs: [DuskOff] = []
   public var runtime = RuntimeState()
@@ -179,6 +180,13 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// Mirrors the App Store's answer, so extensions can read it.
   public var purchased = false
   public var entitled = true
+  /// While the free nights count: the noon-to-noon days (night keys) during which any block was
+  /// on. A night Dusk was off for uses a free night anyway when its day locked (D141).
+  public var locked: Set<Date> = []
+
+  /// Free nights started and not bought: what they skipped still counts, after they end too,
+  /// since letting it go would end them earlier and could bring them back.
+  public var counting: Bool { !purchased && start != nil }
 
   public init() {}
 }

@@ -117,7 +117,7 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 - Sleep window · Home · Keep open · Restore purchase · Privacy policy · Support address · Transition log (until removed) · Version.
 - One line under the first three: "Changes apply after tonight's block ends."
 - (Amended by D140: each permission row says what it's for, "To lock apps at night" and "So your night starts when you're home", and Apple Health has its row, "Sleep only, read and never written"; "What stays open at night" opens a sheet: "Phone calls, alarms and Emergency SOS work at any hour, whatever is locked." "Apps and sites you didn't choose stay open. Only those on your blocks lock." and each block's apps kept open inside its categories. Keep open is a block's Always open, chosen on its apps screen.)
-- (Amended by D141: "Turn Dusk off", "For tonight, a week, or until you turn it on", opens a sheet: "Nothing locks while it's off, and there's no heads-up or Dawn. Your blocks, pauses and settings stay as they are.", in the free nights "Nights while it's off don't count toward your free nights.", and "Tonight", "A week", "Until I turn it on", each with "Back on tomorrow at 7:15 am" or "Turn it on from Tonight or Settings."; Turn off, Cancel. While something is locked: "You can turn Dusk off after 7:15 am". While off: "Dusk is off", "Back on …" or "Until you turn it on", and "Turn on", on Tonight too.)
+- (Amended by D141: "Turn Dusk off", "For tonight, a week, or until you turn it on", opens a sheet: "Nothing locks while it's off, and there's no heads-up or Dawn. Your blocks, pauses and settings stay as they are.", in the free nights "A night while it's off uses no free night, unless another block locks that day.", and "Tonight", "A week", "Until I turn it on", each with "Back on tomorrow at 7:15 am" or "Turn it on from Tonight or Settings."; Turn off, Cancel. While something is locked: "You can turn Dusk off after 7:15 am". While off: "Dusk is off", "Back on …" or "Until you turn it on", and "Turn on", on Tonight too.)
 
 ## 8. Copy rules
 
@@ -153,7 +153,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `helpers.swellIntensity` · `helpers.swellSharpness` | 0.5 · 0.1: breathing without sound's swell at its top, soft and low (D140) |
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `off.weekNights` | 7: "A week" off is back when the night this many on, tonight's the first, ends (D141) |
-| `off.keepDays` · `off.kept` | 14 · 30: ended turn offs kept for the nights' dots and records, and while the free nights count them (D141) |
+| `off.keepDays` · `off.kept` | 14 · 30: after the purchase, ended turn offs kept this many days for the nights' dots and records, at most this many; while the free nights count (started, not bought), every one is kept (D141) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
 ## 11. Tests

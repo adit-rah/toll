@@ -18,7 +18,8 @@ extension Copy {
     public static let body =
       "Nothing locks while it's off, and there's no heads-up or Dawn. Your blocks, pauses and settings stay as they are."
     /// Only during the free nights.
-    public static let freeNights = "Nights while it's off don't count toward your free nights."
+    public static let freeNights =
+      "A night while it's off uses no free night, unless another block locks that day."
     public static let tonight = "Tonight"
     public static let week = "A week"
     public static let untilOn = "Until I turn it on"

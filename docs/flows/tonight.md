@@ -220,7 +220,7 @@ flowchart TD
   afternoon -->|"Settings › Turn Dusk off, nothing locked (D141)"| turnedOffDay["Dusk is off · Back on … or Until you turn it on · Turn on<br/>render: home-off-week, home-off-indefinite"]
   turnedOffDay -.->|"the monitor's window start: reads off, locks nothing; no heads-up, no Dawn"| turnedOffDay
   turnedOffDay -.->|"its end, by real time: the next wake ends it; hours that began while off wait for their next start"| afternoon
-  turnedOffDay -->|"Turn on: at once"| atHome
+  turnedOffDay -->|"Turn on: at once; in the buffer after waking, the night stays off"| atHome
 ```
 
 ## Doubts
