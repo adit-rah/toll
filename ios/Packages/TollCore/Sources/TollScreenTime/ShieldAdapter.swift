@@ -74,13 +74,13 @@
 
     /// The blocks whose selection names this app or site, directly or by its category. A block
     /// that keeps it open inside its category (D140) doesn't hold it, unless it names it too.
-    /// Known only by its category (ShieldAction's category tap carries no app), the blocks that
-    /// keep nothing open come first (`Block.holdingCategory`).
+    /// Known only by its category (ShieldAction's category tap carries no app), every block naming
+    /// the category; `PauseAsk` tells which surely lock it (D142).
     public static func blocks(
       _ blocks: [Block], containing app: ApplicationToken?, category: ActivityCategoryToken?,
       site: WebDomainToken? = nil
     ) -> [Block] {
-      let naming = blocks.filter { block in
+      blocks.filter { block in
         let selection = selection(from: block.apps)
         if let app, selection.applicationTokens.contains(app) { return true }
         if let site, selection.webDomainTokens.contains(site) { return true }
@@ -90,22 +90,23 @@
         if let category, selection.categoryTokens.contains(category) { return true }
         return false
       }
-      return app == nil && site == nil && category != nil
-        ? Block.holdingCategory(naming) : naming
     }
 
-    /// How many of `selection`'s apps, sites and categories `blocks` also name, and the blocks
-    /// that do (D142). By name only: tokens don't say which category an app is in, so an app named
-    /// here inside a category another block locks isn't counted.
-    public static func shared(_ selection: FamilyActivitySelection, with blocks: [Block])
-      -> (count: Int, blocks: [Block])
-    {
+    /// Of `selection`'s apps and sites, and its categories, how many `blocks` also name, and the
+    /// blocks that do (D142). By name only: tokens don't say which category an app is in, so an
+    /// app named here inside a category another block locks isn't counted. A kept-open app (D140)
+    /// is never one: a block keeps open only apps it doesn't name. `selections`: each block's,
+    /// decoded once by the caller.
+    public static func shared(
+      _ selection: FamilyActivitySelection, with blocks: [Block],
+      selections: [BlockID: FamilyActivitySelection]
+    ) -> BlockOverlap.Shared {
       var apps = Set<ApplicationToken>()
       var sites = Set<WebDomainToken>()
       var categories = Set<ActivityCategoryToken>()
       var holding: [Block] = []
       for block in blocks {
-        let other = Self.selection(from: block.apps)
+        let other = selections[block.id] ?? Self.selection(from: block.apps)
         let named = (
           selection.applicationTokens.intersection(other.applicationTokens),
           selection.webDomainTokens.intersection(other.webDomainTokens),
@@ -117,7 +118,8 @@
         categories.formUnion(named.2)
         holding.append(block)
       }
-      return (apps.count + sites.count + categories.count, holding)
+      return BlockOverlap.Shared(
+        apps: apps.count + sites.count, categories: categories.count, blocks: holding)
     }
   }
 #endif

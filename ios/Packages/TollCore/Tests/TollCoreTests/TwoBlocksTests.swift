@@ -22,9 +22,7 @@ struct TwoBlocksTests {
   }
 
   func text(_ s: DuskState, naming: [BlockID], at now: Date, site: Bool = false) -> ShieldText {
-    ShieldText(
-      state: s, block: s.shownBlock(naming: naming),
-      locking: s.blocksLocking(naming: naming, now: now), now: now, calendar: london, site: site)
+    ShieldText(state: s, naming: naming, now: now, calendar: london, site: site)
   }
 
   @Test func anAppOnBothSaysSoAndOffersNoPause() {
@@ -102,6 +100,113 @@ struct TwoBlocksTests {
     #expect(PauseAsk(state: nil, naming: [], now: now) == .block(nil))
   }
 
+  /// The night and Study (6 pm to 11:30 pm, anywhere) both lock Social, each keeping `kept`
+  /// apps open in it (0: none). At 11 pm.
+  func social(night nightKeeps: Bool, study studyKeeps: Bool) -> DuskState {
+    var s = setUp()
+    var study = studyBlock()
+    study.place = nil
+    study.schedule = .everyDay(TimeWindow(start: time(18), end: time(23, 30)))
+    s.blocks.append(study)
+    for (index, keeps) in [(0, nightKeeps), (1, studyKeeps)] {
+      s.blocks[index].categoryCount = 1
+      s.blocks[index].keptOpen = keeps ? Data([9]) : nil
+      s.blocks[index].keptOpenCount = keeps ? 1 : 0
+    }
+    run(&s, date(2026, 11, 17, 23))
+    return s
+  }
+
+  /// iOS hands the button a category-shielded app's category alone (D140). Only a block keeping
+  /// nothing open surely locks it; a button the screen drew for one block never goes dead.
+  @Test func aCategoryOnlyAskRefusesOnlyWhenTwoSurelyLock() {
+    let now = date(2026, 11, 17, 23)
+    let study = BlockID("study")
+    let both = [sleep, study]
+    // The night keeps Instagram open, Study keeps Messenger: the screen named one of them.
+    let keeping = social(night: true, study: true)
+    #expect(PauseAsk(state: keeping, naming: both, categoryOnly: true, now: now) == .block(nil))
+    // With the app as well, as ShieldConfig has it, two naming it is two locking it.
+    #expect(PauseAsk(state: keeping, naming: both, now: now) == .lockedByMore)
+    let whole = social(night: false, study: false)
+    #expect(PauseAsk(state: whole, naming: both, categoryOnly: true, now: now) == .lockedByMore)
+    let one = social(night: true, study: false)
+    #expect(PauseAsk(state: one, naming: both, categoryOnly: true, now: now) == .block(study))
+    #expect(
+      PauseAsk(state: keeping, naming: [study], categoryOnly: true, now: now) == .block(study))
+  }
+
+  /// The block keeping nothing open is paused: the one still locking is asked for, never a block
+  /// that doesn't name the app.
+  @Test func aCategoryOnlyAskSkipsAPausedBlock() {
+    var s = social(night: true, study: false)
+    let study = BlockID("study")
+    #expect(apply(.startDoor(study), &s, date(2026, 11, 17, 23)) == nil)
+    let now = date(2026, 11, 17, 23, 2)
+    run(&s, now, .doorStart)
+    #expect(
+      PauseAsk(state: s, naming: [sleep, study], categoryOnly: true, now: now) == .block(sleep))
+  }
+
+  /// One block locking, another in the state past its end: the screen and the button name the one
+  /// locking, not the first named.
+  @Test func theOneLockingIsShownNotOnePastItsEnd() {
+    var s = setUp(home: false)
+    s.places.append(libraryPlace)
+    let early = Block(
+      id: BlockID("early"), name: "Early", kind: .other, place: nil,
+      schedule: .everyDay(TimeWindow(start: time(9), end: time(10, 30))), apps: Data([5]))
+    s.blocks.append(early)
+    s.blocks.append(studyBlock())
+    arrive(&s, libraryPlace, date(2026, 11, 17, 9))
+    run(&s, date(2026, 11, 17, 10))
+    let now = date(2026, 11, 17, 10, 45)
+    let naming = [early.id, BlockID("study")]
+    #expect(s.shownBlock(naming: naming)?.id == early.id)
+    #expect(s.shieldBlock(naming: naming, now: now)?.id == BlockID("study"))
+    #expect(PauseAsk(state: s, naming: naming, now: now) == .block(BlockID("study")))
+    let shown = text(s, naming: naming, at: now)
+    #expect(shown.subtitle == "This app is locked during Study. 3 of 3 pauses left this week.")
+  }
+
+  /// A block that has started but whose wake hasn't run: the button decides on the state as a
+  /// reconcile now would leave it.
+  @Test func theButtonSeesABlockItsWakeHasntReached() {
+    var s = setUp()
+    s.blocks.append(
+      Block(
+        id: late, name: "Late", kind: .other, place: nil,
+        schedule: .everyDay(TimeWindow(start: time(22), end: time(23, 30))), apps: Data([3])))
+    run(&s, date(2026, 11, 17, 22, 20))
+    let now = date(2026, 11, 17, 22, 40)
+    #expect(PauseAsk(state: s, naming: [late, sleep], now: now) == .block(late))
+    let fresh = s.reconciled(clock: CoordinatorTests.FixedClock(now: now))
+    #expect(PauseAsk(state: fresh, naming: [late, sleep], now: now) == .lockedByMore)
+    #expect(s.runtime.active[sleep] == nil)
+  }
+
+  /// A refused tap is logged apart and counts neither as a stop nor as a pause asked for.
+  @Test func aRefusedTapIsntAPauseAsked() throws {
+    let on = [sleep]
+    func line(_ at: Date, _ cause: ReconcileCause, _ active: [BlockID]) -> Transition {
+      Transition(
+        at: at, cause: cause, blockOn: !active.isEmpty, changed: false, home: true,
+        inWindow: true, entitled: true, active: active, screenTime: true)
+    }
+    let log = [
+      line(date(2026, 11, 16, 22, 30), .windowStart, on),
+      line(date(2026, 11, 16, 23), .doorRefused, on),
+      line(date(2026, 11, 16, 23, 5), .doorAsked, on),
+      line(date(2026, 11, 17, 7), .windowEnd, []),
+    ]
+    let night = try #require(
+      NightFacts.ended(
+        log: log, sleep: sleepBlock(), since: date(2026, 11, 16, 12),
+        now: date(2026, 11, 17, 9), calendar: london
+      ).first)
+    #expect(night.doorAsks == 1 && night.stops == 0)
+  }
+
   // MARK: The editor's note
 
   func weekly(_ days: Set<Weekday>, _ start: ClockTime, _ end: ClockTime) -> WeeklySchedule {
@@ -162,51 +267,79 @@ struct TwoBlocksTests {
 
   // MARK: The shield inside the file's lock (#244)
 
-  /// A store that says whether its update is running when the shield is applied.
+  /// A store that writes down, in order, its change, its write, the shield and its lock's end.
   final class Locked: StatePort, ShieldPort, @unchecked Sendable {
     // Test-only fake, used from one thread.
     var state = DuskState()
-    var inside = false
-    var appliedInside: [Bool] = []
+    var steps: [String] = []
+    var access = StateAccess.saved
 
     func load() -> DuskState { state }
-    func update<T>(_ body: (inout DuskState, StateAccess) -> T) -> Stored<T>? {
-      inside = true
-      defer { inside = false }
-      let value = body(&state, .saved)
-      return Stored(value: value, access: .saved)
+    func update<T>(
+      _ body: (inout DuskState, StateAccess) -> T, written: (T, StateAccess) -> Void
+    ) -> Stored<T>? {
+      var draft = state
+      let value = body(&draft, access)
+      steps.append("change")
+      if access == .saved {
+        state = draft
+        steps.append("write")
+      }
+      written(value, access)
+      steps.append("unlock")
+      return Stored(value: value, access: access)
     }
-    func apply(_ plan: ShieldPlan) { appliedInside.append(inside) }
+    func apply(_ plan: ShieldPlan) { steps.append("shield") }
   }
 
   /// Stores go by a block's place, so a plan applied after another process's newer one could leave
-  /// a block's apps in no store: the shield is set before the lock is let go.
-  @Test func theShieldIsSetInsideTheUpdate() {
+  /// a block's apps in no store: the shield is set after the write, before the lock is let go, so
+  /// a block screen reading the file as it lies already sees what the shield shows.
+  @Test func theShieldIsSetAfterTheWriteInsideTheLock() {
     let locked = Locked()
     locked.state = overlapping()
     let fakes = CoordinatorTests.Fakes()
     let coordinator = Coordinator(store: locked, shield: locked, schedule: fakes, log: fakes)
     coordinator.run(.foreground, clock: CoordinatorTests.FixedClock(now: date(2026, 11, 17, 23)))
+    #expect(locked.steps == ["change", "write", "shield", "unlock"])
+    // Read only: nothing written, and the shield still follows the state as read.
+    locked.steps = []
+    locked.access = .readOnly
     coordinator.run(.blockScreen, clock: CoordinatorTests.FixedClock(now: date(2026, 11, 18, 8)))
-    #expect(locked.appliedInside == [true, true])
+    #expect(locked.steps == ["change", "shield", "unlock"])
   }
 
   @Test func theNoteNamesTheBlocksTheNightLast() throws {
     let s = overlapping()
     let night = try #require(s.sleepBlock)
     let lateBlock = try #require(s.block(late))
-    #expect(BlockOverlap.note(shared: 0, on: [night]) == nil)
-    #expect(BlockOverlap.note(shared: 2, on: []) == nil)
+    func note(_ apps: Int, _ categories: Int, _ blocks: [Block]) -> String? {
+      BlockOverlap.note(.init(apps: apps, categories: categories, blocks: blocks))
+    }
+    #expect(note(0, 0, [night]) == nil)
+    #expect(note(2, 0, []) == nil)
     #expect(
-      BlockOverlap.note(shared: 2, on: [night])
+      note(2, 0, [night])
         == "2 of the apps you chose are also on your night. A pause can't open them while both are on."
     )
     #expect(
-      BlockOverlap.note(shared: 1, on: [lateBlock])
+      note(1, 0, [lateBlock])
         == "1 of the apps you chose is also on Late. A pause can't open it while both are on.")
     #expect(
-      BlockOverlap.note(shared: 3, on: [night, lateBlock])
+      note(3, 0, [night, lateBlock])
         == "3 of the apps you chose are also on Late and your night. A pause can't open them while more than one is on."
     )
+    // Whole categories are said as categories, not counted as apps.
+    #expect(
+      note(0, 1, [night])
+        == "1 of the categories you chose is also on your night. A pause can't open it while both are on."
+    )
+    #expect(
+      note(2, 1, [night])
+        == "2 apps and 1 category you chose are also on your night. A pause can't open them while both are on."
+    )
+    #expect(
+      note(1, 2, [lateBlock]) == "1 app and 2 categories you chose are also on Late. "
+        + "A pause can't open them while both are on.")
   }
 }

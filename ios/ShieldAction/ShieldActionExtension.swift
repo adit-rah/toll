@@ -47,22 +47,27 @@ final class ShieldActionExtension: ShieldActionDelegate {
       // A screen drawn before a second block started still had the button (D142). Nothing is
       // asked, so no pause is spent on an app another block keeps locked; iOS draws the screen
       // again, now naming both blocks without the button.
-      Coordinator.live().wake(.doorAsked)
+      Coordinator.live().wake(.doorRefused)
       return .defer
     }
   }
 
-  /// The block the screen showed, or none when more than one locks the app (D142); nil when the
-  /// state can't be read, and the sheet picks.
+  /// The block the screen showed, or none when more than one surely locks the app (D142); nil
+  /// when the state can't be read or the block can't be told, and the sheet picks. Decided on the
+  /// state as reconciled now, so a block that has started before its wake ran counts, with one
+  /// wake and one log line after: the ask's, or the refusal's.
   private static func ask(
     app: ApplicationToken?, category: ActivityCategoryToken?, site: WebDomainToken?
   ) -> PauseAsk {
-    let state = DuskStore().loadIfReadable()
+    let clock = SystemClock()
+    let state = DuskStore().loadIfReadable()?.reconciled(clock: clock)
     let naming =
       state.map {
         Blocklist.blocks($0.activeBlocks, containing: app, category: category, site: site)
           .map(\.id)
       } ?? []
-    return PauseAsk(state: state, naming: naming, now: Date())
+    return PauseAsk(
+      state: state, naming: naming, categoryOnly: app == nil && site == nil && category != nil,
+      now: clock.now)
   }
 }

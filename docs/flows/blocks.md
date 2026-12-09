@@ -56,7 +56,7 @@ flowchart TD
   editing -->|"Pauses: a week, Wait first, Opens for (steppers)"| pauses(["0 reads None: the wait and length go, and the note says its block screen offers none; Monday noon brings them back<br/>render: block-edit: gesture scroll-down"])
   pauses --> editing
   editing -.->|"apps, hours or the switch change"| sharedCheck{"On, and some of its apps also on another block that's on in some of the same hours? (BlockOverlap, Blocklist.shared)"}
-  sharedCheck -->|"yes"| sharedNote(["Under the notes, fading in place: 2 of the apps you chose are also on your night. A pause can't open them while both are on.<br/>render: block-edit-shared"])
+  sharedCheck -->|"yes"| sharedNote(["Under the notes, fading in place: 2 of the apps you chose are also on your night. A pause can't open them while both are on. (whole categories said apart: 2 apps and 1 category you chose …)<br/>render: block-edit-shared"])
   sharedCheck -->|"no"| editing
   sharedNote --> editing
   editing -->|"Place"| placePicker["Place: search, current location, or Anywhere; then the map and its size<br/>render: block-place"]
@@ -102,5 +102,5 @@ The tab bar hides on the editor so Save can sit at the bottom. At accessibility 
 - **Off is refused inside the hours even away from the block's place,** when nothing is locking: otherwise leaving the place, switching off and coming back would be a way out.
 - **The folded group forgets a tap** when Blocks leaves memory: it follows whether a block is on again.
 - **No render reaches the apps list or the Without Always question.** The simulator has no app tokens, so the apps list is empty there anyway.
-- **The note on shared apps (D142) compares names only:** an app named in this block and locked by its category in another isn't counted, since Dusk can't see which category an app is in. Hours are compared as each block would be saved, the night's with its minutes before and after sleep; places aren't, so two blocks at different places that can't both be on still get the note.
+- **The note on shared apps (D142) compares names only** (decoded once when the editor opens; a kept-open app is never counted, since a block keeps open only apps it doesn't name): an app named in this block and locked by its category in another isn't counted, since Dusk can't see which category an app is in. Hours are compared as each block would be saved, the night's with its minutes before and after sleep; places aren't, so two blocks at different places that can't both be on still get the note.
 - **The night can't be left without apps:** removing every app in the picker keeps Save off (`canSave`), with no note saying why beyond the Apps row's "Choose apps to save".

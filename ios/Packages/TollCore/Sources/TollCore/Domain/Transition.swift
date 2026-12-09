@@ -12,6 +12,9 @@ public enum ReconcileCause: String, Codable, Sendable, CaseIterable {
   case blockScreen
   /// The block screen's "Unlock in Dusk" (D32); older logs wrote these as `blockScreen` too.
   case doorAsked
+  /// "Use a pause" on an app more than one block locks (D142): nothing was asked, so it counts
+  /// neither as a stop nor as a pause asked for. A build before D142 drops these lines.
+  case doorRefused
   case doorChosen, doorCancelled, doorLocked, doorStart, doorEnd
   /// A helper before bed was opened (D80): the night record's private `helper` reads these.
   case helperList, helperBreathe, helperWords

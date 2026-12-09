@@ -33,14 +33,27 @@ public enum BlockOverlap {
     }
   }
 
-  /// The editor's note: `shared` of the draft's apps are also on `blocks`, the night named last.
-  /// Nil when none are.
-  public static func note(shared: Int, on blocks: [Block]) -> String? {
-    guard shared > 0, !blocks.isEmpty else { return nil }
+  /// What of the draft's choice other blocks also name, counted by the Screen Time adapter
+  /// (`Blocklist.shared`): apps and sites, and whole categories apart.
+  public struct Shared: Equatable, Sendable {
+    public var apps: Int
+    public var categories: Int
+    public var blocks: [Block]
+
+    public init(apps: Int, categories: Int, blocks: [Block]) {
+      self.apps = apps
+      self.categories = categories
+      self.blocks = blocks
+    }
+  }
+
+  /// The editor's note, the night named last. Nil when nothing is shared.
+  public static func note(_ shared: Shared) -> String? {
+    guard shared.apps + shared.categories > 0, !shared.blocks.isEmpty else { return nil }
     let names =
-      blocks.filter { !$0.isSleep }.map(\.name)
-      + (blocks.contains(where: \.isSleep) ? [Copy.Shield.yourNight] : [])
-    return Copy.Blocks.sharedApps(shared, on: names)
+      shared.blocks.filter { !$0.isSleep }.map(\.name)
+      + (shared.blocks.contains(where: \.isSleep) ? [Copy.Shield.yourNight] : [])
+    return Copy.Blocks.shared(apps: shared.apps, categories: shared.categories, on: names)
   }
 
   private static let week = 7 * 1440

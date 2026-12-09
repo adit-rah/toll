@@ -38,16 +38,14 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     let state = DuskStore().loadIfReadable()
     if state == nil { logger.error("state unreadable") }
     let now = Date()
-    // The blocks on that name the app: the one shown is the night first (D136), and with more
-    // than one locking it the screen names them all and offers no pause (D142).
+    // The blocks on that name the app: the one locking it is shown, and with more than one
+    // locking it the screen names them all and offers no pause (D136, D142).
     let naming =
       state.map {
         Blocklist.blocks($0.activeBlocks, containing: app, category: category, site: site)
           .map(\.id)
       } ?? []
-    let text = ShieldText(
-      state: state, block: state?.shownBlock(naming: naming),
-      locking: state?.blocksLocking(naming: naming, now: now) ?? [], now: now, site: isSite)
+    let text = ShieldText(state: state, naming: naming, now: now, site: isSite)
     return ShieldConfiguration(
       backgroundBlurStyle: nil,
       backgroundColor: ShieldIcon.background,

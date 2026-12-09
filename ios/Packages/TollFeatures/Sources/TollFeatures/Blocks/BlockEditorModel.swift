@@ -23,6 +23,9 @@ final class BlockEditorModel {
   /// The title, as saved: it doesn't follow the name field while it's typed.
   let title: String
   private(set) var refusal: String?
+  /// Every other block's apps as they'd be saved, decoded once: they don't change while this one
+  /// is edited, and the shared-apps note reads them at every change (D142).
+  private let otherSelections: [BlockID: FamilyActivitySelection]
 
   init(app: AppModel, editing id: BlockID?) {
     self.app = app
@@ -42,6 +45,10 @@ final class BlockEditorModel {
     // A new block has no apps yet; `block` cannot be read before every property is set.
     selection = Blocklist.selection(from: id.flatMap { app.draft($0) }?.apps)
     keptOpen = Blocklist.selection(from: id.flatMap { app.draft($0) }?.keptOpen)
+    otherSelections = Dictionary(
+      uniqueKeysWithValues: app.state.blocks.filter { $0.id != id }.map { stored in
+        (stored.id, Blocklist.selection(from: app.draft(stored.id)?.apps))
+      })
     #if DEBUG
       // Renders can't tap a kind; a scenario names the one it shows picked (docs/renders.md).
       if isNew, let kind = DemoScenario.current?.newBlockKind { _ = pick(kind) }
@@ -124,11 +131,11 @@ final class BlockEditorModel {
     #if DEBUG
       // Renders have no app tokens; the scenario says how many are shared.
       if let demo = DemoScenario.current?.sharedApps {
-        return BlockOverlap.note(shared: demo, on: others)
+        return BlockOverlap.note(.init(apps: demo, categories: 0, blocks: others))
       }
     #endif
-    let shared = Blocklist.shared(selection, with: others)
-    return BlockOverlap.note(shared: shared.count, on: shared.blocks)
+    return BlockOverlap.note(
+      Blocklist.shared(selection, with: others, selections: otherSelections))
   }
 
   /// Always open shows only while a category is chosen: there's nothing to keep open otherwise.

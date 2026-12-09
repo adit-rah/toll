@@ -39,25 +39,29 @@ public struct Coordinator: Sendable {
     let now = clock.now
     let monotonic = clock.monotonic
     let config = config
-    let stored = store.update { state, access -> Outcome in
-      var error: CommandError?
-      // Nothing it changes would be saved: reconcile what's there, and say so.
-      if access == .readOnly, !commands.isEmpty { error = .readOnly }
-      for command in commands where access == .saved {
-        if let refused = Engine.apply(
-          command, to: &state, now: now, calendar: calendar, config: config), error == nil
-        {
-          error = refused
+    let stored = store.update(
+      { state, access -> Outcome in
+        var error: CommandError?
+        // Nothing it changes would be saved: reconcile what's there, and say so.
+        if access == .readOnly, !commands.isEmpty { error = .readOnly }
+        for command in commands where access == .saved {
+          if let refused = Engine.apply(
+            command, to: &state, now: now, calendar: calendar, config: config), error == nil
+          {
+            error = refused
+          }
         }
-      }
-      let effects = Engine.reconcile(
-        &state, wall: now, monotonic: monotonic, calendar: calendar, cause: cause, config: config)
-      // Inside the file's lock (#244): stores go by a block's place in `blocks`, so a plan from a
-      // state another process has since changed, applied after that process's own, could leave a
-      // block's apps in no store. Read only, the shield still follows the state as read.
-      shield.apply(effects.shield)
-      return Outcome(state: state, effects: effects, error: error)
-    }
+        let effects = Engine.reconcile(
+          &state, wall: now, monotonic: monotonic, calendar: calendar, cause: cause, config: config)
+        return Outcome(state: state, effects: effects, error: error)
+      },
+      written: { outcome, _ in
+        // After the write, before the file's lock goes (#244, D142): stores go by a block's place in
+        // `blocks`, so a plan from a state another process has since changed, applied after that
+        // process's own, could leave a block's apps in no store. A block screen reading the file
+        // as it lies already sees the new state. Read only, it follows the state as read.
+        shield.apply(outcome.effects.shield)
+      })
     // An empty state reconciled would lift the shield and stop every schedule: do nothing instead,
     // and let the next wake that can read the file decide. Except after a window's end, when
     // nothing Dusk registered holds now: then the shield comes down (B-4, D130).

@@ -71,6 +71,18 @@ public struct ShieldText: Equatable, Sendable {
     subtitle = "\(why) \(supply)"
   }
 
+  /// What ShieldConfig shows for the app on screen, from the active blocks naming it
+  /// (`Blocklist.blocks`): the one locking it, or every one when more than one does (D142).
+  public init(
+    state: DuskState?, naming ids: [BlockID], now: Date, calendar: Calendar = .current,
+    config: TollConfig = .defaults, site: Bool = false
+  ) {
+    self.init(
+      state: state, block: state?.shieldBlock(naming: ids, now: now),
+      locking: state?.blocksLocking(naming: ids, now: now) ?? [], now: now, calendar: calendar,
+      config: config, site: site)
+  }
+
   /// More than one block locks the app (D142): their names with the night last, locked until the
   /// last of their ends, no pause and no dots. The shown block's symbol stays.
   private init(
