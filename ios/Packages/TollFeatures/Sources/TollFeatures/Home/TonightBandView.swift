@@ -79,6 +79,9 @@ struct TonightBandView: View {
       NoteCard(Copy.Home.recoveredCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
       }
+    // Last night's moon: the note is about the night, and it's already set up again (D130).
+    case .missedNight:
+      NoteCard(Copy.Home.missedNightCard, symbol: .sleep, severity: .degraded)
     case .location:
       NoteCard(locationFact, severity: .degraded) {
         SettingsLink(Copy.Home.fixInSettings, action: actions.fixLocation)

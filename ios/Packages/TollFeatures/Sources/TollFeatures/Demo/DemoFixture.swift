@@ -7,7 +7,7 @@
     var isMorning: Bool {
       [
         .homeMorning, .homeMorningOpen, .homeMorningGap, .homeMorningAway, .homeMorningCard,
-        .homeStripLastNight,
+        .homeMorningMissed, .homeStripLastNight,
         .sleepMonday, .sleepBest, .homeMorningAskOpen, .homeMorningDawnStopped,
       ]
       .contains(self) || Self.bandMornings.contains(self) || sleepStory != nil
@@ -238,6 +238,8 @@
               at: morningAfter, cause: .windowEnd, blockOn: false, changed: true, home: true,
               inWindow: false, entitled: true))
         }
+        // Last night never started: no wake came, only the morning's end at home.
+        if scenario == .homeMorningMissed && back == 1 { continue }
         // A later week has one night away: named in the chart, and not counted.
         if (later && back == 4) || (scenario == .homeMorningAway && back == 1) {
           log.append(

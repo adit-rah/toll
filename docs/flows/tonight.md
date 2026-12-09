@@ -2,9 +2,9 @@
 
 **What it's for:** Tonight is the glance: what the night is doing now, what to do about it if anything, and the whole day as a strip. This chart covers what the state shows and in which order the code decides it, Tonight's band (which card, and last night's row, when), what each part opens, and how a day moves through the states.
 
-**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings).
+**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings), D130 (a night due that didn't lock is said, as a problem).
 
-**Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the pill, the eyebrow), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeHero`, `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
+**Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the pill, the eyebrow), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `MissedNight.swift` (a night that didn't lock), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeHero`, `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
 
 ## What the state shows
 
@@ -92,7 +92,7 @@ What floats between the state and the strip (`TonightBand`). Every item has a ki
 
 | Kind | Items | When it may show | When it competes |
 |---|---|---|---|
-| 1. Problem | Screen Time off, a build that can't save, a night without its apps, location short of Always | Any time, until fixed | Takes the card. Last night's row may sit under it |
+| 1. Problem | Screen Time off, a build that can't save, a night without its apps, a night that didn't lock (D130), location short of Always | Any time, until fixed; a night that didn't lock, from its end until the next night starts | Takes the card. Last night's row may sit under it |
 | 2. Night | Before bed's card; Monday's gap card | Before bed's: in the gap only. Monday's: from Monday noon until Tuesday noon, while nothing is locked, the hour before the lock included | Loses only to a problem. On Tuesday morning, last night's row sits under Monday's card |
 | 3. Flow | A one-time flow's card (D92) | At a calm time: nothing locked, free nights left or bought, not in the hour before the lock, not during the night | Loses to a problem or a night card, and waits a day. Last night's row may sit under it |
 | 4. Setup | Home, then the heads-up, then the gap offer, then Dawn on an OLED iPhone (one at a time, D123); after the heads-up's or Dawn's Turn on, its answer once (#160) | At a calm time, and only after a night has ended since setup. The answer: until OK or the app goes to the background, held in memory | Loses to all of the above and waits for a calm time; the answer goes before a flow or the next offer. Last night's row may sit under it |
@@ -102,8 +102,8 @@ From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night
 
 ```mermaid
 flowchart TD
-  band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then location"}
-  problem -->|"yes: the first"| problemCard["Its note<br/>render: home-screen-time-off, home-read-only, home-recovered, home-location"]
+  band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then a night that didn't lock, then location"}
+  problem -->|"yes: the first"| problemCard["Its note<br/>render: home-screen-time-off, home-read-only, home-recovered, home-morning-missed, home-location"]
   problem -->|"no"| entitled{"Free nights left, or bought?"}
   entitled -->|"no"| noCard(["No card"])
   entitled -->|"yes"| gap{"In the gap: the night locked, before bed,<br/>helpers on, Before bed's card not answered?"}
@@ -178,9 +178,11 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  wake(["The night ends at wake: the monitor's window end and sweep reconcile"]) --> morning["Apps lock at …, with last night's row in the band until noon or OK<br/>render: home-morning"]
+  wake(["The night ends at wake: the monitor's window end and the sweep's three wakes<br/>(1, 16 and 121 min after) reconcile; the noon wake last (D130)"]) --> morning["Apps lock at …, with last night's row in the band until noon or OK<br/>render: home-morning"]
   morning -.->|"noon, or OK"| afternoon["Apps lock at …; last night at the strip's start<br/>render: home-evening"]
-  wake -.->|"last night was due and didn't run"| afternoon
+  wake -.->|"last night was due and didn't run: away, Screen Time off, or no word of where the phone was"| afternoon
+  wake -.->|"last night was due at home or anywhere and didn't lock, Screen Time on (D130)"| missed["Apps lock at …, with the note: Last night didn't lock. Dusk has set it up again.<br/>until the next night starts; opening Dusk has checked the schedules<br/>render: home-morning-missed"]
+  missed -.->|"the lock: the next night starts"| atHome
   afternoon -.->|"a day block starts (e.g. Study 9–5 on weekdays)"| dayLine["Apps lock at … with Study on until 5:00 pm, Pause<br/>render: home-day"]
   dayLine -.->|"the day block ends"| afternoon
   afternoon -.->|"Monday noon: three pauses again, last week's gap judged"| afternoon

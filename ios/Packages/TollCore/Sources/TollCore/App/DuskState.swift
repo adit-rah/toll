@@ -7,8 +7,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// 1 was step 2's single-block file; 2 the blocks (D29); 3 added `minReader`, `writtenBy` and
   /// `flows` (#140); 4 the buffer after sleep, each buffer's target and `health` (#144); 5 personal
   /// timing, `timing` (D99, #155); 6 Dawn, `dawn` (D123); 7 the heads-up only when chosen, and the
-  /// night whose heads-up has come (D132).
-  public static let schema = 7
+  /// night whose heads-up has come (D132); 8 the clock's time before it was set forward,
+  /// `runtime.clockJump` (D130).
+  public static let schema = 8
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
@@ -162,8 +163,22 @@ public struct RuntimeState: Codable, Hashable, Sendable {
   /// The latest night whose heads-up time has passed: it gets no second one, though its lock moves
   /// later (D132).
   public var headsUpNight: Date?
+  /// The clock was set forward: the anchor it was set from, kept until the clock comes back or
+  /// real time catches up, so no night end it never reached is noted (D130).
+  public var clockJump: ClockJump?
 
   public init() {}
+}
+
+/// The anchor from before a forward jump of the clock, and the time the clock was found at.
+public struct ClockJump: Codable, Hashable, Sendable {
+  public var from: ClockAnchor
+  public var to: Date
+
+  public init(from: ClockAnchor, to: Date) {
+    self.from = from
+    self.to = to
+  }
 }
 
 /// Ties the wall clock to the monotonic clock within one boot.

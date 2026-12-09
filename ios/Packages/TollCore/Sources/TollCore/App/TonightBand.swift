@@ -8,7 +8,8 @@ public struct TonightBand: Equatable, Sendable {
   /// What an item is for, which says when it may show. A card's priority is this order.
   public enum Kind: Int, CaseIterable, Comparable, Sendable {
     /// Something is wrong (Screen Time off, a build that can't save, a night without its apps,
-    /// location short of Always). At any time, until it's fixed.
+    /// a night that didn't lock, location short of Always). At any time, until it's fixed; a night
+    /// that didn't lock, until the next night starts.
     case problem
     /// About the night itself: Before bed's card in the gap, Monday's card before the lock. They
     /// lose their reason once the night has passed, so they come before what can wait.
@@ -25,6 +26,8 @@ public struct TonightBand: Equatable, Sendable {
 
   public enum Item: Hashable, Sendable {
     case screenTimeOff, readOnly, recovered, location
+    /// Last night was due and didn't lock, through no choice of the person's (D130).
+    case missedNight
     case card(TonightCard)
     /// The answer to the heads-up offer's "Turn on" (#160), once: it's on and when it comes, or
     /// iOS's prompt was refused and only iOS Settings can allow it.
@@ -37,7 +40,7 @@ public struct TonightBand: Equatable, Sendable {
 
     public var kind: Kind {
       switch self {
-      case .screenTimeOff, .readOnly, .recovered, .location: .problem
+      case .screenTimeOff, .readOnly, .recovered, .missedNight, .location: .problem
       case .card(let card): card.kind
       case .headsUpOn, .headsUpDenied, .dawnOn: .setup
       case .flow: .flow
@@ -52,6 +55,7 @@ public struct TonightBand: Equatable, Sendable {
     public var screenTimeOff = false
     public var readOnly = false
     public var recovered = false
+    public var missedNight = false
     public var location = false
     /// The next lock, bed minus the gap (D76); nil with no night to come.
     public var nextLock: Date?
@@ -105,6 +109,7 @@ public struct TonightBand: Equatable, Sendable {
     if facts.screenTimeOff { return .screenTimeOff }
     if facts.readOnly { return .readOnly }
     if facts.recovered { return .recovered }
+    if facts.missedNight { return .missedNight }
     if facts.location { return .location }
     guard facts.entitled else { return nil }
     if facts.nightOn, facts.beforeBed { return .card(.beforeBed) }

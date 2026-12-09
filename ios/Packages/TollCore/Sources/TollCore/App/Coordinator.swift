@@ -8,7 +8,8 @@ public struct Coordinator: Sendable {
     public var effects: Effects
     /// The first command that was refused, if any; the others still applied and reconcile still ran.
     public var error: CommandError?
-    /// Nil when the state couldn't be read: nothing ran, and no effect was performed.
+    /// Nil when the state couldn't be read: nothing ran, and no effect was performed but lifting
+    /// the shield after a window's end (`NightEnd.liftsUnread`).
     public var access: StateAccess?
   }
 
@@ -54,8 +55,14 @@ public struct Coordinator: Sendable {
       return Outcome(state: state, effects: effects, error: error)
     }
     // An empty state reconciled would lift the shield and stop every schedule: do nothing instead,
-    // and let the next wake that can read the file decide.
+    // and let the next wake that can read the file decide. Except after a window's end, when
+    // nothing Dusk registered holds now: then the shield comes down (B-4, D130).
     guard let stored else {
+      if NightEnd.liftsUnread(
+        cause, now: now, windows: schedule.registeredWindows(), calendar: calendar)
+      {
+        shield.apply(.off)
+      }
       return Outcome(state: DuskState(), effects: Effects(shield: .off), error: nil, access: nil)
     }
     var outcome = stored.value

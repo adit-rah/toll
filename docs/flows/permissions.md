@@ -35,7 +35,7 @@ flowchart TD
   stOff --> quiet(["No heads-up; no offers in Tonight's band;<br/>night records say screen_time_off; last night's card says so if it's back on by morning"])
   tonight -->|"Turn on"| request{{"iOS: Family Controls prompt"}}
   settingsRow -->|"Turn on"| request
-  request -.->|"allowed"| back[("state.json: screenTimeAllowed; the next wake shields again")]
+  request -.->|"allowed"| back[("state.json: screenTimeAllowed; the next wake shields again;<br/>Dusk's launch and foreground put back any schedule iOS dropped (D130)")]
   request -.->|"not allowed, or iOS won't ask again"| iosSettings{{"iOS Settings"}}
   iosSettings -.->|"allowed there; back in Dusk"| back
   back --> normal["Tonight as before<br/>render: home-evening"]
@@ -76,7 +76,7 @@ flowchart TD
 ```
 
 ## Doubts
-- **What iOS does to the shield and the DeviceActivity schedules when Screen Time is revoked** isn't in the code; the engine keeps its blocks "on" and the snapshot says nothing can block. `docs/device-protocol.md` is where the device answer belongs.
+- **What iOS does to the shield and the DeviceActivity schedules when Screen Time is revoked** isn't known yet; the engine keeps its blocks "on" and the snapshot says nothing can block. Whatever iOS drops, every launch and foreground compares DeviceActivity's schedules with the ones wanted and starts any that are missing or different (D130). `docs/device-protocol.md` is where the device answer belongs (rows 137 and 326).
 - **Screen Time off with the free nights over:** the Off state wins over the Screen Time state, but the red note still shows (see [tonight.md](tonight.md)).
 - **Nothing asks for location at launch.** The place watch and its Always session open only once Dusk has Always (D98); opened earlier, iOS shows the location prompt over Welcome.
 - **Location changed while Dusk isn't running** is only seen at the next foreground; until then the monitor still decides with the stored mode. With Always gone, region events no longer relaunch Dusk, so presence goes stale rather than wrong.
