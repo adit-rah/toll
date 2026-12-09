@@ -35,15 +35,21 @@ flowchart TD
 
   editing(["Editing"]) -->|"kind chip"| kindFollow[("draft: name and hours follow the kind only while still the old kind's defaults")]
   editing -->|"Apps, with none yet"| picker{{"Apple's apps picker"}}
-  editing -->|"Apps, with some"| appsList["The apps, the count against the limit, Choose more, Done<br/>render: none"]
+  editing -->|"Apps, with some"| appsList["The apps, the count against the limit, Choose more, Done<br/>render: block-night-apps"]
   appsList -->|"Choose more"| picker
+  appsList --> hasCategory{"A whole category chosen?"}
+  hasCategory -->|"yes"| keptOpen["Always open (D140): the line to keep one app of a category open, iOS's rows of the kept apps, 2 of 10, Choose apps to keep open<br/>render: block-night-apps"]
+  hasCategory -->|"no"| noKept(["No Always open; any kept apps go on Save"])
+  keptOpen -->|"Choose apps to keep open"| keptPicker{{"Apple's apps picker, a second one"}}
+  keptPicker -.->|"closes"| keptOpen
+  keptOpen -->|"more than 10"| keptOver(["11 of 10 in amber, a note to remove some; Done and Save stay off"])
   editing -->|"From, Until, the day chips"| hours{"A ninth set of hours?"}
   hours -->|"yes"| hoursFull(["Said under the hours; Save stays off"])
   hours -->|"no"| editing
   hours -.->|"either way"| length(["The length under the fields: 8 h, or the night's sleep and the minutes locked around it"])
   editing -->|"the switch (not the night)"| switchCheck{"Inside its hours?"}
   switchCheck -->|"yes, and on"| switchLocked(["The switch dimmed: Can be turned off after 5:00 pm<br/>render: block-edit-on"])
-  switchCheck -->|"yes, and off: turned on"| switchWaits(["Starts at its next hours, Wed 9 am<br/>render: block-edit-off: tap --label On"])
+  switchCheck -->|"yes, and off: turned on"| switchWaits(["Starts at its next hours, Wed 9:00 am<br/>render: block-edit-off: tap --label On"])
   switchCheck -->|"no"| switchFree(["On or off; off says nothing locks on its hours<br/>render: block-edit-off"])
   switchWaits --> editing
   switchFree --> editing
@@ -58,7 +64,7 @@ flowchart TD
   withoutAlways -->|"Only at …: waits for Always"| save
   withoutAlways -->|"Run anyway"| save
   alwaysCheck -->|"no"| save
-  save{"The engine: too many blocks, places, sets of hours or apps?"}
+  save{"The engine: too many blocks, places, sets of hours, apps, or apps kept open?"}
   save -->|"refused"| refusal(["A note says why; nothing saved"])
   save -->|"turned off inside its hours"| refusal
   save -->|"turned on inside its hours"| onNext[("state.json: on, and the hours it's in count as ended (B-4); it first locks at the next start")]
@@ -79,12 +85,15 @@ flowchart TD
   nightEditor -->|"Apps, hours, pauses a week"| editing
 
   classDef system stroke-dasharray: 5 3
-  class firstPicker,picker system
+  class firstPicker,picker,keptPicker system
 ```
 
 The tab bar hides on the editor so Save can sit at the bottom. At accessibility sizes, and at xxxL on a phone under 700 pt tall (the SE), only Save is pinned (#178); Delete block and the note for a block that's on end the scrolling page, the note last, so its coming moves nothing (#162; `render: ax5/block-edit-on`). Saving a place moves it for every block that uses it (`savePlace` keeps its id); a move of a place an active block uses waits like an edit. A place another block lets go of, by Delete or by a new place or Anywhere, is forgotten once no block uses it, stored or held, so it stops being watched and counting toward the 20; Home stays after "Use anywhere" (D130).
 
+**Always open** (D140) keeps apps open inside the block's categories: its store's categories leave them out (`.specific(categories, except:)`), in that store only, so another block that locks the same app or category still locks it. They're counted apart from the 40, at most 10 a block. Times on Blocks read "9:00 am – 5:00 pm", as everywhere but a chart's axis (D140).
+
 ## Doubts
+- **A kept app can't be checked against its category:** the picker lets any app be chosen, and Dusk can't see which category an app is in. One outside the block's categories changes nothing, since it isn't locked anyway.
 - **The switch waits for Save,** like every other change in the editor; a block switched off or on has no other place to say so than its row on Blocks.
 - **Off is refused inside the hours even away from the block's place,** when nothing is locking: otherwise leaving the place, switching off and coming back would be a way out.
 - **The folded group forgets a tap** when Blocks leaves memory: it follows whether a block is on again.

@@ -12,10 +12,10 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   >
   > • Fit Dusk to your sleep. It can read when you usually fall asleep and wake from Apple Health, or you set the times yourself.
   > • Apps lock a while before you fall asleep and stay locked a while after you wake: 30 and 15 minutes to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
-  > • Pick the apps and sites that keep you up. Everything else stays open.
+  > • Pick the apps and sites that keep you up. Everything else stays open. Lock a whole category and keep one app in it open, like a ride or messaging app.
   > • Need a break? A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none. Other blocks have their own.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
-  > • In the minutes before sleep, or lying awake later, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
+  > • In the minutes before sleep, or lying awake later, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone or, without sound, a slow pulse you feel, or a word game for bed.
   > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >
