@@ -98,6 +98,7 @@ struct BandCard: View {
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
           : AnyLayout(HStackLayout(spacing: 20))
         actions {
+          // The 44 pt is inside the label: a frame around a button makes room but not touch.
           if let action {
             Button(action: open) {
               HStack(spacing: 4) {
@@ -106,14 +107,18 @@ struct BandCard: View {
                   .tollGlyph(12, weight: .bold)
                   .accessibilityHidden(true)
               }
+              .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
+              .contentShape(Rectangle())
             }
             .tollType(.action, TollColor.accent)
-            .frame(minHeight: TollSpacing.minTapTarget)
           }
           if let dismiss {
-            Button(dismiss, action: putAway)
-              .tollType(.action, TollColor.label2)
-              .frame(minHeight: TollSpacing.minTapTarget)
+            Button(action: putAway) {
+              Text(dismiss)
+                .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
+                .contentShape(Rectangle())
+            }
+            .tollType(.action, TollColor.label2)
           }
         }
         .padding(.top, 2)
