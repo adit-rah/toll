@@ -42,6 +42,9 @@ public struct TollSymbol: Hashable, Sendable {
   /// The breathing tone playing, and stopping it.
   public static let tone = TollSymbol("speaker.wave.2")
   public static let stopTone = TollSymbol("speaker.slash")
+  /// Breathing without sound (D140): the swell felt in the hand, and stopping it.
+  public static let felt = TollSymbol("iphone.radiowaves.left.and.right")
+  public static let stopFelt = TollSymbol("stop.circle")
   public static func helper(_ helper: Helper) -> TollSymbol {
     switch helper {
     case .list: list

@@ -30,7 +30,8 @@ public struct SleepSample: Hashable, Sendable {
 
 /// One night's sleep from Health: when sleep began and ended, and how long asleep and awake.
 public struct SleepNight: Equatable, Sendable {
-  /// The night's key, noon to noon, as the night log keys it.
+  /// The night's key, noon to noon, as the night log keys it; sleep inside a lock that holds noon
+  /// keeps its afternoon (D140).
   public var night: Date
   public var onset: Date
   public var wake: Date
@@ -45,18 +46,24 @@ public struct SleepNight: Equatable, Sendable {
 
   /// Every night in the samples, oldest first. Overlapping sources are merged by taking one per
   /// night: a watch if one measured it, otherwise the one with the most sleep. Samples that start
-  /// between `nightEndHour` and `nightStartHour` are naps, not a night.
+  /// between `nightEndHour` and `nightStartHour` are naps, not a night, unless they start inside
+  /// the planned sleep (`sleep`, bed to wake): someone who sleeps in the day has their night
+  /// there, and it keys as one night, with its bed, as the night record does (D140).
   public static func from(
-    _ samples: [SleepSample], calendar: Calendar, config: TollConfig = .defaults
+    _ samples: [SleepSample], calendar: Calendar, sleep: WeeklySchedule? = nil,
+    config: TollConfig = .defaults
   ) -> [SleepNight] {
     let health = config.health
+    func locked(_ sample: SleepSample) -> TimeWindow.Night? {
+      sleep?.occurrence(containing: sample.start, calendar: calendar)
+    }
     let night = samples.filter { sample in
       let hour = calendar.component(.hour, from: sample.start)
-      return (hour >= health.nightStartHour || hour < health.nightEndHour)
+      return (hour >= health.nightStartHour || hour < health.nightEndHour || locked(sample) != nil)
         && sample.end > sample.start
     }
-    let byNight = Dictionary(grouping: night) {
-      calendar.startOfDay(for: $0.start.addingTimeInterval(-12 * 3600))
+    let byNight = Dictionary(grouping: night) { sample in
+      nightKey(locked(sample)?.start ?? sample.start, calendar)
     }
     return byNight.compactMap { key, samples in
       let asleep = samples.filter { $0.kind == .asleep }

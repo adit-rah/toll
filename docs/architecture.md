@@ -31,7 +31,7 @@ Rules that keep it that way:
 ## The model
 
 ```
-DuskState (schema 9, one coordinated JSON file in the App Group)
+DuskState (schema 10, one coordinated JSON file in the App Group)
 ├── blocks:   [Block]                     ≤ blocks.max, exactly one of kind .sleep
 ├── places:   [Place]                     shared by blocks; one is Home
 ├── presence: [PlaceID: Presence]         last word from region monitoring
@@ -58,7 +58,8 @@ DuskState (schema 9, one coordinated JSON file in the App Group)
 ## The rules, generalised from the spec
 
 - **Active block (B-1):** entitled, on, inside one of its schedule's occurrences, at its place (or it has none, or location is `.scheduleOnly`), and that occurrence started after the block's last end (B-4).
-- **Shield:** one ManagedSettings store a block, by its place in `blocks` (`block.0` to `block.7`): each active block's apps, sites and categories, nothing in the store of a block whose pause is open (D136). iOS shields what any store shields, so an app another block that's on holds stays blocked. The store every block shared before, `sleep`, is cleared after the blocks' are set, at every apply.
+- **Shield:** one ManagedSettings store a block, by its place in `blocks` (`block.0` to `block.7`): each active block's apps, sites and categories, nothing in the store of a block whose pause is open (D136). iOS shields what any store shields, so an app another block that's on holds stays blocked. The store every block shared before, `sleep`, is cleared after the blocks' are set, at every apply. A block's categories leave out the apps and sites it keeps open (`.specific(categories, except:)`, `ShieldPlan.keptOpen`, D140), in its own store only.
+- **A night's key (D140):** the day its sleep starts, noon to noon. A lock that holds noon (sleep in the day) keeps its log lines through its end and the sweep's wakes with the night it started in (`NightKeys`), so the record, last night's card and the buffers' tally see one night.
 - **The gap before bed (D76):** the night's stored hours are bed to wake; it runs, and is scheduled, from bed minus the gap. Each Monday at noon (the pauses' week) the week before is judged from a tally kept as it happens, at the monitor's daily noon wake if nothing reconciled earlier, so the new lock and heads-up apply that night with Dusk closed (#127): nights the lock ran, pauses started before bed, Screen Time off. A change while the night is on waits until it ends, like an edit.
 - **Personal timing (D66, D99):** for a person who chose it, the app draws a start with the sleep model (−30, 0 or +30 minutes from the plan, inside the buffer before sleep) and the engine holds it Monday to Sunday by the night's date, putting it in force or taking it out only between nights. Every process locks with it; the monitor never links the model.
 - **Edits (B-3):** edits to an active block, or to a place an active block uses, wait until that block ends. Everything else applies at once.

@@ -150,7 +150,8 @@ struct HomeNotSetTests {
     let home = snapshot(fresh(), date(2026, 11, 17, 19, 18))
     #expect(
       home.hero
-        == .tonight(start: date(2026, 11, 17, 22, 30), detail: "Anywhere · starts in 3 h 12 m"))
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · apps open at 7:00\u{202F}am"))
     #expect(home.heroPlace == .anywhere)
     #expect(!home.locationBanner)
   }

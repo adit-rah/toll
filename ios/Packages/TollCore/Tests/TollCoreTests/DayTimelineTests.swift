@@ -94,7 +94,7 @@ struct DayTimelineTests {
     #expect(study.phase == .on)
     #expect(study.start == 2.0 / 24 && study.end == 10.0 / 24)
     #expect(study.title == "Study")
-    #expect(plain(study.hours) == "9 am – 5 pm")
+    #expect(plain(study.hours) == "9:00 am – 5:00 pm")
     #expect(study.apps == "3 apps")
     #expect(study.place == "Library")
     #expect(study.placeKind == .place)

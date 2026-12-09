@@ -195,8 +195,7 @@ public struct DayTimeline: Equatable, Sendable {
       end: fraction(occurrence.end), state: segmentState,
       title: block.isSleep ? Copy.Strip.yourNight : block.name,
       hours: Copy.span(
-        TimeWindow(start: clock(occurrence.start), end: clock(occurrence.end)), in: calendar,
-        short: true),
+        TimeWindow(start: clock(occurrence.start), end: clock(occurrence.end)), in: calendar),
       apps: Copy.Blocks.summary(categories: block.categoryCount, apps: block.appCount),
       place: placeText ?? Copy.Blocks.anywhere, placeKind: placeKind,
       stateText: Self.text(
