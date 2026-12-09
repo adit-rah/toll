@@ -100,7 +100,7 @@ struct BufferSheet: View {
         ) { draft.setStart(side, $0) }
         Hairline()
         MinutesRow(
-          title: Copy.Fit.growsTo, minutes: buffer.target, range: 0...limits.manualMax,
+          title: Copy.Fit.growsTo, minutes: buffer.target, range: 0...limits.growsUpTo,
           step: limits.manualStep, scale: scale
         ) { draft.setTarget(side, $0) }
         Hairline()
@@ -136,13 +136,15 @@ struct MinutesBar: View {
 /// A choice as a row, its tick saying when it's chosen, never colour alone.
 struct TickRow: View {
   let title: String
+  /// Under the title, such as which choice is the default (D140).
+  var detail: String?
   let chosen: Bool
   let pick: () -> Void
 
   var body: some View {
     Button(action: pick) {
       HStack(spacing: TollSpacing.rowGap) {
-        Text(title).tollType(.rowTitle, TollColor.label)
+        RowText(title: title, detail: detail)
         Spacer(minLength: 0)
         Image(symbol: .done).unredacted()
           .font(.system(size: 15, weight: .semibold))

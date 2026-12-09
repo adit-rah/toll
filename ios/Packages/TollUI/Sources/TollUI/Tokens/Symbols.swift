@@ -27,6 +27,10 @@ public struct TollSymbol: Hashable, Sendable {
   public static let open = TollSymbol("lock.open")
   /// Apple Health, where Dusk can read past sleep (#144).
   public static let health = TollSymbol("heart.text.square")
+  /// The nights' dots (D138): a night that was due and didn't lock, and a night that locked with no
+  /// sleep in Apple Health (not recorded, or none). Facts, never faults.
+  public static let notLocked = TollSymbol("lock.slash")
+  public static let noHealthSleep = TollSymbol("heart.slash")
   /// Personal timing (D65, #171): the week's lock may start a little either way. Its offer, its
   /// switch in Settings › Sleep, and Tonight's line when this week's start isn't the person's own.
   public static let timing = TollSymbol("arrow.left.and.right")
@@ -38,6 +42,9 @@ public struct TollSymbol: Hashable, Sendable {
   /// The breathing tone playing, and stopping it.
   public static let tone = TollSymbol("speaker.wave.2")
   public static let stopTone = TollSymbol("speaker.slash")
+  /// Breathing without sound (D140): the swell felt in the hand, and stopping it.
+  public static let felt = TollSymbol("iphone.radiowaves.left.and.right")
+  public static let stopFelt = TollSymbol("stop.circle")
   public static func helper(_ helper: Helper) -> TollSymbol {
     switch helper {
     case .list: list
@@ -51,7 +58,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let dawn = TollSymbol("sunrise")
   public static let dawnReminder = TollSymbol("bell.badge")
   /// The start sheet's facts: on a charger, unplugged with enough, unplugged too low; the phone
-  /// kept awake; other apps' notifications kept off by a Focus.
+  /// kept awake and facing the person; other apps' notifications kept off by a Focus. Its line
+  /// that Dawn makes no sound leads with `wake`'s alarm: the person's own (D134).
   public static let charging = TollSymbol("battery.100percent.bolt")
   public static let unplugged = TollSymbol("battery.75percent")
   public static let lowBattery = TollSymbol("battery.25percent")
@@ -144,6 +152,8 @@ public struct TollSymbol: Hashable, Sendable {
   public static let restore = TollSymbol("arrow.clockwise")
   /// How it works, Dusk's rules in a sheet.
   public static let howItWorks = TollSymbol("questionmark.circle")
+  /// Sleep help (D134): what Dusk isn't, and a doctor for trouble sleeping that keeps coming back.
+  public static let sleepHelp = TollSymbol("stethoscope")
   /// Writing to the founders.
   public static let contact = TollSymbol("envelope")
   /// The activity log, kept while Dusk is tested.

@@ -25,7 +25,9 @@
         notifications: scenario.notifications ?? .allowed, history: fixture.history,
         readOnly: scenario == .homeReadOnly, flow: scenario.flow,
         headsUpTurnedOn: scenario.headsUpAnswered, model: scenario.sleepModel,
-        dawn: DawnContext(oled: app.oled, turnedOn: scenario == .homeDawnOn))
+        dawn: DawnContext(oled: app.oled, turnedOn: scenario == .homeDawnOn),
+        appsLost: scenario == .homeAppsLost ? [BlockID("sleep")] : [],
+        notNowNote: scenario == .homeNotNow)
       DuskTabs(
         tab: .constant(scenario.tab),
         tonightPath: .constant(scenario.tab == .tonight ? scenario.routes : []),
@@ -37,11 +39,12 @@
       ) {
         HomeView(
           home: home, price: app.price,
-          openSettings: {}, openDoor: {},
+          openSettings: {}, openDoor: { _ in },
           openPurchase: { buying = true }, fixLocation: {}, snippet: scenario.snippet,
           lastNightStartsOpen: [
             .homeMorningOpen, .homeMorningLandmarkOpen, .homeMorningCardOpen,
             .homeMorningAsleepOpen, .homeMorningAskOpen, .homeMorningDawnStopped,
+            .homeMorningMarked,
           ]
           .contains(scenario)
         )
@@ -65,7 +68,10 @@
         case .settingsRestoreUnanswered:
           RestoreSheet(outcome: .unanswered, restore: { .unanswered })
         case .settingsHowItWorks: HowItWorks(config: app.config)
+        case .settingsSleepHelp: HelpSheet.sleepHelp
+        case .settingsStaysOpen: StaysOpenSheet(open: StaysOpen(state: app.state))
         case .timingSheet: TimingOfferSheet(app: app) {}
+        case .homeAwake: HelpersSheet(model: app, inBed: true) {}
         case _ where scenario.dawnSheet:
           if let night = home.startDawn {
             DawnStartSheet(model: app, night: night, start: {}, cancel: {}, now: { now })
@@ -77,7 +83,8 @@
         case _ where scenario.helperSheet:
           HelpersSheet(
             model: app, page: scenario.helperPage,
-            demoUntil: scenario == .beforeBedBreathe ? now.addingTimeInterval(150) : nil
+            demoUntil: [.beforeBedBreathe, .beforeBedBreatheSilent].contains(scenario)
+              ? now.addingTimeInterval(150) : nil
           ) {}
         default:
           TimelineView(.periodic(from: .now, by: 1)) { tick in DoorSheet(model: app, now: tick.date)

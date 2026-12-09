@@ -116,10 +116,12 @@ extension Copy {
     }
 
     /// Under the measures, where they come from.
+    /// Under Health's figures (D135): where they come from.
+    public static let fromHealth = Morning.fromHealth
     public static let fromDusk =
       "From Dusk's own nights, not measured sleep. A watch adds real sleep times."
     public static let healthEmpty =
-      "Health has no sleep for these nights. A watch adds real sleep times."
+      "Health has no sleep for these nights. A watch or sleep app adds it; if Dusk's access is off, turn it on in the Health app."
     /// Your sleep's quiet way to Health for people who didn't choose it.
     public static let addHealth = "Add your sleep from Apple Health"
     /// Before any measure has nights enough.

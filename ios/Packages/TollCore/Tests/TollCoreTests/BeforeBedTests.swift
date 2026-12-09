@@ -55,7 +55,7 @@ struct BeforeBedTests {
     #expect(home(none, date(2026, 11, 17, 22, 40)).untilBed == nil)
 
     var paused = inTheGap()
-    #expect(apply(.startDoor, &paused, date(2026, 11, 17, 22, 16)) == nil)
+    #expect(apply(.startDoor(), &paused, date(2026, 11, 17, 22, 16)) == nil)
     run(&paused, date(2026, 11, 17, 22, 18), .doorStart)
     #expect(home(paused, date(2026, 11, 17, 22, 18)).untilBed == nil)
 

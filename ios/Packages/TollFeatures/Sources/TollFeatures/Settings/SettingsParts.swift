@@ -121,7 +121,8 @@ struct AppearanceRow: View {
           Spacer(minLength: 0)
           AppearancePicker(selection: $selection)
         }
-        VStack(alignment: .leading, spacing: 8) {
+        // The picker's touch area reaches 6 pt past its track, so the track still sits 8 under.
+        VStack(alignment: .leading, spacing: 2) {
           title
           AppearancePicker(selection: $selection)
         }
@@ -132,15 +133,15 @@ struct AppearanceRow: View {
     .frame(minHeight: 60)
   }
 
+  /// The default is said under the title (D140); the picker is too tight to mark it.
   private var title: some View {
-    Text(Copy.Settings.appearance)
-      .tollType(.rowTitle, TollColor.label)
-      .fixedSize(horizontal: false, vertical: true)
+    RowText(title: Copy.Settings.appearance, detail: Copy.Settings.appearanceDefault)
   }
 }
 
 /// Dark · Light · Match iPhone as the board draws it: 13 pt segments in a 32 pt track, the chosen
-/// one raised. Apple's segmented control is too wide to sit beside the row's title.
+/// one raised. Apple's segmented control is too wide to sit beside the row's title. Each segment
+/// answers a touch 44 pt tall, past the track's edges (design §4, D139).
 struct AppearancePicker: View {
   @Binding var selection: Appearance
 
@@ -159,18 +160,24 @@ struct AppearancePicker: View {
             .foregroundStyle(chosen ? TollColor.label : TollColor.label2)
             .lineLimit(1)
             .padding(.horizontal, 10)
-            .frame(maxHeight: .infinity)
+            .frame(minWidth: TollSpacing.minTapTarget, minHeight: 28)
             .background(
               chosen ? TollColor.surface : .clear,
-              in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+              in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+            )
+            .frame(height: TollSpacing.minTapTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(chosen ? .isSelected : [])
       }
     }
-    .padding(2)
-    .frame(height: 32)
-    .background(TollColor.surfaceRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    .padding(.horizontal, 2)
+    .background {
+      RoundedRectangle(cornerRadius: 9, style: .continuous)
+        .fill(TollColor.surfaceRaised)
+        .frame(height: 32)
+    }
     .fixedSize(horizontal: true, vertical: false)
     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     .tollHaptic(.selection, trigger: selection)
@@ -180,13 +187,34 @@ struct AppearancePicker: View {
 /// How it works, as a sheet, with a button to close it: a swipe isn't the only way out (the audit).
 struct HowItWorks: View {
   let config: TollConfig
-  @Environment(\.dismiss) private var dismiss
+  /// The night's own count (D136); nil, the config's.
+  var nightPauses: Int?
 
   var body: some View {
     // Five paragraphs since the buffers' line (#127): tall enough that the last isn't under Done.
-    SheetPage(height: 610) {
-      SheetTitle(Copy.Settings.howItWorks)
-      ForEach(Copy.Settings.howItWorksLines(config), id: \.self) { line in
+    HelpSheet(
+      Copy.Settings.howItWorks,
+      lines: Copy.Settings.howItWorksLines(config, nightPauses: nightPauses), height: 610)
+  }
+}
+
+/// Help's sheets: a title, its paragraphs and Done. Sleep help (D134) is three short ones.
+struct HelpSheet: View {
+  let title: String
+  let lines: [String]
+  let height: CGFloat
+  @Environment(\.dismiss) private var dismiss
+
+  init(_ title: String, lines: [String], height: CGFloat) {
+    self.title = title
+    self.lines = lines
+    self.height = height
+  }
+
+  var body: some View {
+    SheetPage(height: height) {
+      SheetTitle(title)
+      ForEach(lines, id: \.self) { line in
         Text(line)
           .tollType(.sheetBody, TollColor.label)
           .fixedSize(horizontal: false, vertical: true)
@@ -195,6 +223,12 @@ struct HowItWorks: View {
     } actions: {
       PrimaryButton(Copy.Setup.done) { dismiss() }
     }
+  }
+}
+
+extension HelpSheet {
+  static var sleepHelp: HelpSheet {
+    HelpSheet(Copy.Settings.sleepHelp, lines: Copy.Settings.sleepHelpLines, height: 440)
   }
 }
 

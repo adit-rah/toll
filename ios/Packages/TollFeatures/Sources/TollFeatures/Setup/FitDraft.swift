@@ -112,7 +112,7 @@ final class FitDraft {
   /// One side's target, at least its start and at most what a person may choose.
   func setTarget(_ side: Gap.Side, _ minutes: Int) {
     var buffer = side == .before ? before : after
-    buffer.target = min(max(minutes, buffer.start), config.limits(side).manualMax)
+    buffer.target = min(max(minutes, buffer.start), config.limits(side).growsUpTo)
     if side == .before { before = buffer } else { after = buffer }
   }
 

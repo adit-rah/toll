@@ -78,13 +78,27 @@ struct SleepSettingsView: View {
         if nightOn {
           Footnote(Copy.Gap.tonightStays).padding(.top, TollSpacing.underCard)
         }
+        // This week's lock, what moved it, and the change still to come (D135), as saved.
+        if let week = WeekLock(
+          settings: model.state, now: Date(), calendar: .current, config: model.config,
+          insight: model.sleepModel?.insight)
+        {
+          Card {
+            CardRow(week.title, detail: week.detail, size: .list) {
+              IconTile(.beforeBed, accent: false)
+            }
+            .accessibilityElement(children: .combine)
+          }
+          .padding(.top, 12)
+        }
         helpersCard.padding(.top, 12)
         // Under the helpers: it's offered once after the first week, so it comes last (D65).
         Card {
-          TimingRow(setting: TimingSetting(model.state, config: model.config), on: $timing) {
+          TimingRow(setting: timingSetting, on: $timing) {
             Task {
               await model.askHealth()
-              timing = true
+              // On only if Health brought enough sleep to learn from (D135).
+              timing = timingSetting.kind != .needsSleep
             }
           }
         }
@@ -116,6 +130,11 @@ struct SleepSettingsView: View {
     }
   }
 
+  private var timingSetting: TimingSetting {
+    TimingSetting(
+      model.state, sleep: model.history, now: Date(), calendar: .current, config: model.config)
+  }
+
   private var helpersCard: some View {
     Card {
       Toggle(isOn: $helpers) {
@@ -136,7 +155,8 @@ struct SleepSettingsView: View {
         .font(.system(size: 15, weight: .medium))
         .foregroundStyle(TollColor.label2)
         .accessibilityHidden(true)
-      Text(Copy.Helpers.breathLength(breath)).tollType(.rowTitle, TollColor.label)
+      Text(Copy.Helpers.breathLength(breath, silent: model.state.helpers.silent))
+        .tollType(.rowTitle, TollColor.label)
     }
     let range = model.config.helpers.breathRange
     Group {
@@ -161,7 +181,8 @@ struct SleepSettingsView: View {
     sleep?.schedule = draft.schedule
     model.saveSleep(
       sleep, before: (before.setting, before.target), after: (after.setting, after.target),
-      helpers: Helpers(on: helpers, breathMinutes: breath))
+      helpers: Helpers(
+        on: helpers, breathMinutes: breath, silent: model.state.helpers.silent))
     if model.state.health { model.setTiming(timing) }
   }
 }
@@ -218,7 +239,10 @@ struct BufferChoiceSheet: View {
       SheetTitle(side == .before ? Copy.Fit.before : Copy.Fit.after)
       SheetBody(side == .before ? Copy.Fit.beforeSheet : Copy.Fit.afterSheet)
       VStack(spacing: 0) {
-        TickRow(title: Copy.Gap.grows, chosen: choice.mode == .grows) {
+        TickRow(
+          title: Copy.Gap.grows, detail: Copy.Gap.growsDefault(limits.start, to: limits.target),
+          chosen: choice.mode == .grows
+        ) {
           choice.mode = .grows
           // Growing from nothing would stay at nothing until a smooth week: start where a new
           // install does.
@@ -237,7 +261,7 @@ struct BufferChoiceSheet: View {
           ) { choice.minutes = $0 }
           Hairline()
           MinutesRow(
-            title: Copy.Fit.growsTo, minutes: choice.target, range: 0...limits.manualMax,
+            title: Copy.Fit.growsTo, minutes: choice.target, range: 0...limits.growsUpTo,
             step: limits.manualStep, scale: scale
           ) { choice.target = max($0, choice.minutes) }
         case .fixed:

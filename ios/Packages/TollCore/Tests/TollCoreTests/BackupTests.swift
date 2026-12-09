@@ -4,18 +4,18 @@ import Testing
 @testable import TollCore
 
 #if canImport(Darwin)
+  /// Read fresh: Foundation caches resource values, which would hide what a write did.
+  private func inBackup(_ url: URL) throws -> Bool {
+    var fresh = url
+    fresh.removeAllCachedResourceValues()
+    return try fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+      != true
+  }
+
   /// D131: the night log holds Health's sleep, so it stays out of the phone's backups from its
   /// first line, and a file from a build before the mark gets it the next time Dusk opens. Darwin
   /// only: Linux has no backup mark, so CI's Mac runs these.
   extension NightKeeperTests {
-    /// Read fresh: Foundation caches resource values, which would hide what a write did.
-    func inBackup(_ url: URL) throws -> Bool {
-      var fresh = url
-      fresh.removeAllCachedResourceValues()
-      return try fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
-        != true
-    }
-
     /// The log as a build before D131 left it: the same night, in a file that was never marked.
     func unmarkedLog() throws -> Files {
       let made = Files()
@@ -67,6 +67,22 @@ import Testing
       CoordinatedFile.update(model) { _ in Data("{\"a\":1}".utf8) }
       AppGroup.keepOutOfBackup(model)
       #expect(try !inBackup(model))
+    }
+  }
+
+  /// Setup's draft (D133) can hold what Health said, so each save, which replaces the file, marks
+  /// it again (D131).
+  extension SetupDraftTests {
+    @Test func theDraftStaysOutOfBackupsAfterEverySave() throws {
+      let file = freshFile()
+      let estimate = SleepEstimate(
+        nights: 21,
+        usual: .init(asleep: ClockTime(hour: 23, minute: 20), wake: ClockTime(hour: 7, minute: 10)),
+        weekends: nil)
+      file.save(draft(.sleep, estimate: estimate))
+      #expect(try !inBackup(file.url))
+      file.save(draft(.around, estimate: estimate))
+      #expect(try !inBackup(file.url))
     }
   }
 #endif

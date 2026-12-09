@@ -7,6 +7,11 @@ extension Copy {
     public static let working = "Is everything working?"
     public static let screenTime = "Screen Time"
     public static let location = "Location"
+    /// Each permission row says what it's for, in setup's words (D140).
+    public static let screenTimeFor = Setup.screenTimeWhy
+    public static let locationFor = Setup.locationWhy
+    public static let health = "Apple Health"
+    public static let healthFor = "Sleep only, read and never written"
     public static let on = "On"
     public static let off = "Off"
     public static let always = "Always"
@@ -44,23 +49,46 @@ extension Copy {
     public static let restored = "Purchase restored."
 
     public static let appearance = "Appearance"
+    /// Under Appearance: which choice is the default (D140).
+    public static let appearanceDefault = "Dark is the default"
     public static let dark = "Dark"
     public static let light = "Light"
     public static let matchPhone = "Match iPhone"
 
     public static let help = "Help"
+    /// What stays open at night (D140): what Screen Time never locks, what wasn't chosen, and
+    /// what a block keeps open inside its categories.
+    public static let staysOpen = "What stays open at night"
+    public static func staysOpenDetail(kept: Int) -> String {
+      kept == 0
+        ? "Calls, alarms and apps you didn't choose"
+        : "Calls, alarms and \(kept == 1 ? "1 app" : "\(kept) apps") you keep open"
+    }
+    public static let staysOpenAlways =
+      "Phone calls, alarms and Emergency SOS work at any hour, whatever is locked."
+    public static let staysOpenUnchosen =
+      "Apps and sites you didn't choose stay open. Only those on your blocks lock."
+    public static let staysOpenHow =
+      "Inside a category you chose, a block can keep an app open: open the block's apps on Blocks and choose under Always open."
+    public static let staysOpenKept = "Kept open inside a category"
     public static let howItWorks = "How it works"
-    /// Built from `TollConfig`, so the numbers can't drift from what the app does (#52).
+    /// Built from `TollConfig`, so the numbers can't drift from what the app does (#52), with the
+    /// night's own count of pauses where it's known (D136).
     public static func howItWorksLines(
-      _ config: TollConfig = .defaults, in calendar: Calendar = .current
+      _ config: TollConfig = .defaults, nightPauses: Int? = nil, in calendar: Calendar = .current
     ) -> [String] {
       let day = weekdayName(config.unlocks.refillWeekday, in: calendar)
+      let weekly = nightPauses ?? config.unlocks.max
+      let pause =
+        weekly == 0
+        ? "Your night allows no pauses. You can choose some on Blocks."
+        : "A pause opens the night's locked apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(weekly) a week, back every \(day) at noon. You can choose how many, or none, on Blocks."
       return [
         "During your night, the apps you chose don't open. Everything else works.",
         "With home set and location on Always, your night starts once you're home. Otherwise it starts and ends at its set times, wherever you are.",
         aroundSleep(config, day: day),
-        "A pause opens blocked apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(config.unlocks.max) a week, back every \(day) at noon.",
-        "Other blocks work the same way, on their own hours.",
+        pause,
+        "Other blocks work the same way, on their own hours, with their own pauses. A pause opens only its block's apps.",
       ]
     }
 
@@ -77,6 +105,12 @@ extension Copy {
       return seconds == 60 ? "a one-minute wait" : "a \(seconds / 60)-minute wait"
     }
 
+    /// "30 seconds", "1 minute", "5 minutes".
+    static func duration(_ seconds: Int) -> String {
+      guard seconds % 60 == 0 else { return "\(seconds) seconds" }
+      return seconds == 60 ? "1 minute" : "\(seconds / 60) minutes"
+    }
+
     /// A weekday's name in the phone's language, by `Calendar` numbering (1 is Sunday): 4 January
     /// 2026 was a Sunday.
     static func weekdayName(_ weekday: Int, in calendar: Calendar) -> String {
@@ -84,6 +118,14 @@ extension Copy {
         from: DateComponents(year: 2026, month: 1, day: 3 + weekday, hour: 12))
       return day.map { Copy.weekday($0, in: calendar) } ?? ""
     }
+    /// Settings › Sleep help (D134): what Dusk isn't, where to go for trouble sleeping that keeps
+    /// coming back, and what to do when awake in bed. Calm, and only here, never in setup.
+    public static let sleepHelp = "Sleep help"
+    public static let sleepHelpLines = [
+      "Dusk isn't a treatment for insomnia or any other sleep disorder.",
+      "If trouble sleeping keeps coming back, talk to a doctor. Ask about CBT-I, cognitive behavioural therapy for insomnia.",
+      "Awake in bed for a while? Get up and do something quiet in dim light. Go back to bed when you feel sleepy.",
+    ]
     public static let privacy = "Privacy"
     public static let privacyLine = "No servers. We never see your data"
     public static let contact = "Contact"

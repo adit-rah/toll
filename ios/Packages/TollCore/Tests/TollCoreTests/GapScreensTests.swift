@@ -75,8 +75,9 @@ struct GapScreensTests {
     #expect(home.card == .gapWeek)
     let card = try #require(home.gapCard)
     #expect(card.title == "This week, apps lock 30 min before sleep")
-    #expect(card.detail == "Up from 15")
-    #expect(card.action == "Keep 15")
+    #expect(
+      plain(card.detail)?.hasSuffix("· 10:00 pm tonight · Up from 15 after a calm week") == true)
+    #expect(card.action == "Keep 15 every night")
     #expect(card.dismiss == "OK")
     // Quiet while the night is on, and gone after Tuesday noon.
     #expect(snapshot(state, date(2026, 11, 24, 11)).card == .gapWeek)
@@ -90,7 +91,9 @@ struct GapScreensTests {
     run(&state, date(2026, 11, 23, 12))
     let card = try #require(snapshot(state, date(2026, 11, 23, 14)).gapCard)
     #expect(card.title == "This week, apps lock 15 min before sleep")
-    #expect(card.detail == nil && card.action == nil)
+    // The time and the nights, but no reason and nothing to keep (D65).
+    #expect(plain(card.detail)?.hasSuffix("· 10:15 pm tonight") == true)
+    #expect(card.action == nil)
   }
 
   @Test func mondaysCardGoesOnceAnswered() {

@@ -78,6 +78,15 @@ public struct DawnLight: Equatable, Sendable {
     return full(elapsed < total ? .morning : .over)
   }
 
+  /// The brightness Dawn leaves the screen at when it hands it back (D134): leaving, Done, the
+  /// morning's end, or Dusk about to leave the front. In the dark part, dim (`leaveBrightness`, or
+  /// the person's own if that's dimmer), since the room is dark; from the rise on, the person's.
+  public static func handBack(
+    _ phase: Phase, personal: Double, config: TollConfig.Dawn = TollConfig.defaults.dawn
+  ) -> Double {
+    phase == .dark ? min(personal, config.leaveBrightness) : personal
+  }
+
   /// The brightness kept at or under `ceiling`: while the phone is seriously hot it stops rising.
   public func held(under ceiling: Double?) -> DawnLight {
     guard let ceiling else { return self }

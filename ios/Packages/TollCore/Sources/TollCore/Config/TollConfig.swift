@@ -15,17 +15,25 @@ public struct TollConfig: Codable, Sendable, Equatable {
 
   public struct Door: Codable, Sendable, Equatable {
     public init() {}
-    /// The wait before a pause (D67); cancelling it costs nothing.
+    /// The wait before a pause (D67); cancelling it costs nothing. The night's, and a new block's.
     public var waitSeconds = 60
-    /// How long every shield lifts for (D67).
+    /// How long a block's shield lifts for (D67). The night's, and a new block's.
     public var minutes = 10
     public var regretSeconds = 120
+    /// What a day block may choose instead (D136); the night keeps the two above.
+    public var waitChoices = [30, 60, 120, 300]
+    public var minuteChoices = [5, 10, 15, 30]
+    /// The pause's DeviceActivity interval runs this much past its minutes, so its end backs up
+    /// the warning that ends it (D31).
+    public var backupMinutes = 5
   }
 
   public struct Unlocks: Codable, Sendable, Equatable {
     public init() {}
-    /// Pauses a week, one pool for every block (D67).
+    /// Pauses a week: each block's own, the night's and a new block's to start with (D136).
     public var max = 3
+    /// What a block may choose, 0 being none (D136).
+    public var weekly = 0...7
     /// The weekday whose night starts a new week of pauses (`Calendar` numbering, 1 = Sunday): 2 is
     /// Monday (D67). Unused pauses don't carry over.
     public var refillWeekday = 2
@@ -37,6 +45,10 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var max = 8
     /// Across every block (D29); iOS refuses a shield of more than 50 by name.
     public var maxApps = 40
+    /// Apps and sites one block keeps open inside its categories (D140), counted apart from
+    /// `maxApps`: they're the category's exceptions, not shielded by name. A few is the need (a
+    /// ride, a messaging or a medical app), and the list stays short enough to read.
+    public var maxKeptOpen = 10
     /// Distinct time windows across every block: each needs a window and a sweep schedule, and
     /// DeviceActivity monitors at most 20 (docs/architecture.md).
     public var maxWindows = 8
@@ -90,8 +102,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// this once.
     public var start = 30
     public var step = 15
-    /// The target everyone grows toward: the weekly rule never grows it past this; a person may
-    /// choose more by hand.
+    /// The target everyone grows toward, and the most the weekly rule grows either buffer, whatever
+    /// target was chosen or fitted (D135): more is a fixed buffer, chosen by hand.
     public var cap = 60
     public var manualMax = 90
     /// Settings' fixed gap moves in these steps, 0 to `manualMax`.
@@ -239,6 +251,16 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// Offered once this many of the night's hours have ended since setup: the first week (D65).
     /// Not on the morning the last of them ends, the free nights' last (`Flows.timing`).
     public var offerAfterNights = 7
+    /// Offered, and a week's start drawn, only with this many nights of sleep in Apple Health in the
+    /// last `sleepLookbackDays` (D135). The model learns only from Health's sleep, and needs 5
+    /// nights to tell how much a person's nights vary (D113); two weeks covers the first week the
+    /// offer waits for, with room for nights the watch was charging. Without them the lock would
+    /// move for nothing: a person who refused Health, or has no watch or sleep app, has none.
+    public var minSleepNights = 5
+    public var sleepLookbackDays = 14
+    /// The model shows nothing before this many usable nights (D113): the offer says it's slow.
+    /// The artifact's `insight.min_nights`; a test checks they agree.
+    public var insightAfterNights = 28
 
     /// The most a week's start moves either way, for the words that promise it.
     public var mostMinutes: Int { offsets.map(abs).max() ?? 0 }
@@ -283,6 +305,11 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// The bottom of a breath's loudness, 0 to 1 of the top: much quieter, so the breath is easy
     /// to follow, but never silent.
     public var loudnessFloor = 0.2
+    /// Breathing without sound (D140): each in-breath's swell at its top, 0 to 1 of the phone's
+    /// haptic strength, and how sharp it feels, 0 a soft hum, 1 a click. Soft and low, so it reads
+    /// as the breath, not as an alert.
+    public var swellIntensity = 0.5
+    public var swellSharpness = 0.1
 
     public var breathRange: ClosedRange<Int> { breathMinMinutes...breathMaxMinutes }
   }
@@ -292,8 +319,34 @@ public struct TollConfig: Codable, Sendable, Equatable {
   /// show it.
   public struct OneTimeFlows: Codable, Sendable, Equatable {
     public init() {}
-    /// Offered at most this many times; "Not now" on the last applies its defaults.
-    public var offers = 3
+    /// Offered at most this many times; "Not now" on the last applies its defaults. One: "Not now"
+    /// on any offer is final, and Settings keeps the choice (D137).
+    public var offers = 1
+  }
+
+  /// The sweep after each window (D14, D130): one DeviceActivity interval that wakes the monitor at
+  /// its start, at its warning and at its end, so no shield outlives its night (B-4) though one or
+  /// two of the wakes are missed or come while the phone is off.
+  public struct Sweep: Codable, Sendable, Equatable {
+    public init() {}
+    /// Its start, after the window's end, so the two never come together.
+    public var delayMinutes = 1
+    /// Its warning, from its start: the second chance, where the sweep used to end.
+    public var warningMinutes = 15
+    /// Its length: the end is a last chance for a phone that was off through the first two.
+    public var minutes = 120
+
+    /// From a window's end to the sweep's last wake: a late end line still counts with its night
+    /// (`NightKeys`, D140).
+    public var reach: TimeInterval { TimeInterval((delayMinutes + minutes) * 60) }
+  }
+
+  /// With nothing on, the wall clock ahead of the monotonic anchor by more than this was set
+  /// forward: night ends are noted only up to the anchored time, so setting the clock forward and
+  /// back can't skip a night (D13, D130).
+  public struct Clock: Codable, Sendable, Equatable {
+    public init() {}
+    public var jumpMinutes = 5
   }
 
   /// Tonight's band (`TonightBand`): from this many minutes before the lock, it belongs to the
@@ -302,6 +355,12 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public struct Band: Codable, Sendable, Equatable {
     public init() {}
     public var nightMinutes = 60
+    /// Last night's row stays until noon (D93); a night that ended after noon, sleep in the day,
+    /// keeps it this long after its end, as a 7 am wake keeps it until noon (D140).
+    public var lastNightHours = 5
+    /// A confirmation ("Heads-up on", "Dawn is on") or the note after "Not now" stays this long,
+    /// then fades on its own (D137). Problems stay until fixed.
+    public var fadeSeconds = 6
   }
 
   /// Dawn (D123): the screen dark until the rise, then full light past the night's end.
@@ -317,6 +376,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var holdSeconds = 3
     public var tapSeconds = 10
     public var previewSeconds = 15
+    /// Handed back in the dark part, the screen is at most this bright, so leaving at 3 am isn't a
+    /// flash of the daytime brightness saved hours before (D134). From the rise on, the person's.
+    public var leaveBrightness = 0.1
     /// See it's dark part and full light, as shares of its seconds; the rise takes the rest.
     public var previewDark = 0.15
     public var previewFull = 0.2
@@ -352,6 +414,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var helpers = Helpers()
   public var flows = OneTimeFlows()
   public var band = Band()
+  public var sweep = Sweep()
+  public var clock = Clock()
   public var dawn = Dawn()
 
   public init() {}
@@ -364,11 +428,12 @@ public struct TollConfig: Codable, Sendable, Equatable {
     case .before:
       .init(
         start: gap.start, step: gap.step, target: gap.cap, manualMax: gap.manualMax,
-        manualStep: gap.manualStep)
+        manualStep: gap.manualStep, growsUpTo: min(gap.cap, gap.manualMax))
     case .after:
       .init(
         start: after.start, step: after.step, target: after.target,
-        manualMax: after.manualMax, manualStep: after.manualStep)
+        manualMax: after.manualMax, manualStep: after.manualStep,
+        growsUpTo: min(gap.cap, after.manualMax))
     }
   }
 }

@@ -2,15 +2,17 @@
 
 **What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Seven screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. No map, no location and no notification prompt; those are offered after the first night ([set-home.md](set-home.md), [heads-up.md](heads-up.md)).
 
-**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
+**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D133 (Buy it now's pages, kept progress, the category line, Ready's footnote), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
 
-**Code:** `TollFeatures/Setup/SetupFlow.swift` (Welcome), `SetupModel.swift`, `FitDraft.swift`, `FitView.swift`, `SleepTimesView.swift`, `AroundView.swift`, `ScreenTimeView.swift`, `BlocklistView.swift`, `ReadyView.swift`, `NightPictureView.swift`; `AppModel+Health.swift` and TollData's `SleepSource` (Health); TollCore's `SleepNight`, `SleepEstimate`, `BufferSuggestion` and `Fit`; `AppModel.finishSetup`; `Engine.apply(.finishSetup)`; `RootView` decides between setup and the tabs.
+**Code:** `TollFeatures/Setup/SetupFlow.swift` (Welcome), `WelcomeBuySheet.swift`, `SetupModel.swift`, TollCore's `SetupDraft` and `SetupDraftFile` (kept progress), `PurchasePage`, `FitDraft.swift`, `FitView.swift`, `SleepTimesView.swift`, `AroundView.swift`, `ScreenTimeView.swift`, `BlocklistView.swift`, `ReadyView.swift`, `NightPictureView.swift`; `AppModel+Health.swift` and TollData's `SleepSource` (Health); TollCore's `SleepNight`, `SleepEstimate`, `BufferSuggestion` and `Fit`; `AppModel.finishSetup`; `Engine.apply(.finishSetup)`; `RootView` decides between setup and the tabs.
 
 ```mermaid
 flowchart TD
   launch(["Dusk opens"]) --> setupDone{"state.json has setupFinishedAt?"}
   setupDone -->|"yes"| tabs(["Tonight, see tonight.md"])
-  setupDone -->|"no: a new install, or a state file that could not be read (data.md)"| keychain{"Free nights already started on this phone or Apple ID?<br/>(Keychain, both copies, earliest wins)"}
+  setupDone -->|"no: a new install, or a state file that could not be read (data.md)"| kept{"setup-draft.json in the app's own folder?<br/>(SetupDraft, D133)"}
+  kept -->|"yes"| resume(["The step it was left on, every choice back;<br/>short of hours that can't lock (Your sleep), Screen Time off (its step),<br/>apps that can't be read back (the apps)"])
+  kept -->|"no, or unreadable (removed)"| keychain{"Free nights already started on this phone or Apple ID?<br/>(Keychain, both copies, earliest wins)"}
   keychain -->|"no"| welcomeFresh["1 · Welcome: 7 nights free, one row of seven empty segments; Then $9.99 once<br/>(Then one purchase until StoreKit answers);<br/>Start my 7 free nights · Buy it now · $9.99 (Buy it now) · Restore<br/>render: welcome, welcome-no-price"]
   keychain -->|"yes, still running"| welcomeRunning["Welcome: 7 nights free, without the segments<br/>render: welcome-running"]
   keychain -->|"yes, used up"| welcomeUsed["Welcome: Free nights used, then the price<br/>render: welcome-used"]
@@ -20,7 +22,9 @@ flowchart TD
   welcomeRunning -->|"Buy it now"| buy
   welcomeUsed -->|"Buy it now"| buy
   buy -.->|"bought: state.json trial.purchased"| fit
-  buy -.->|"cancelled, pending or failed"| fit
+  buy -.->|"closed"| fit
+  buy -.->|"Ask to Buy, refused, no answer, or unconfirmed"| buyPage["The purchase sheet's page over Welcome, 374 pt: Waiting for approval (OK),<br/>didn't go through or didn't answer (Try again, Not now), couldn't be confirmed (Restore purchase, Not now)<br/>render: welcome-buy-pending, welcome-buy-unanswered"]
+  buyPage -->|"closed, OK, Not now; or bought or found on Try again or Restore"| fit
   welcomeFresh -->|"Already bought it? Restore"| restore{{"App Store sync<br/>(may ask for the Apple Account)"}}
   restore -.->|"found"| welcomeBought
   restore -.->|"none found"| restoreNone["No purchase found<br/>render: none"]
@@ -59,14 +63,14 @@ flowchart TD
   stDenied -->|"Try again"| fcPrompt
   stAllowed -->|"Continue"| apps
 
-  apps["6 · What keeps you up?<br/>render: blocklist"]
+  apps["6 · What keeps you up?; 'A locked app says when it opens, and offers a pause.' under the title;<br/>under the apps: Apple's list, a whole category at once,<br/>'Leave out anything you need at night, like maps, rides or an authenticator.'<br/>render: blocklist"]
   apps -->|"Choose apps / Choose more"| picker{{"Apple's apps picker"}}
   picker -.->|"picked"| appsCheck{"At least one app, site or category,<br/>and at most 40 apps and sites?"}
   appsCheck -->|"no"| apps
   appsCheck -->|"yes: Continue"| ready
 
-  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · 3 pauses a week, 10 min each; the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops locking<br/>render: ready, ready-health"]
-  ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (sleep, no place), gap and after growing from their starts to their targets, health, setupFinishedAt")]
+  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · 3 pauses a week, 10 min each;<br/>on a fresh start, a footnote: 'The first few nights may feel harder than later ones.';<br/>the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops locking<br/>render: ready, ready-health"]
+  ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (sleep, no place), gap and after growing from their starts to their targets, health, setupFinishedAt;<br/>setup-draft.json removed")]
   begin --> inLock{"Inside tonight's lock already?"}
   inLock -->|"no"| evening["Tonight: Apps lock at, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
   inLock -->|"yes"| locked["Tonight: Apps locked until<br/>render: home-blocked-anywhere"]
@@ -78,10 +82,12 @@ flowchart TD
   class buy,restore,hk,fcPrompt,picker system
 ```
 
-Going Back from any step keeps what was chosen; leaving the app before Ready's Done saves nothing, so the next launch starts at Welcome again. Health's answer, the times and both buffers live in `FitDraft` until Done.
+Going Back from any step keeps what was chosen. Nothing reaches the state file before Ready's Done, so nothing arms; the step and the choices so far are kept in `setup-draft.json` in the app's own folder (never the App Group) on each step and after the apps are picked, so a closed app opens where it was (D133). Health's answer, the times and both buffers live in `FitDraft` while on screen.
 
 ## Doubts
-- **Welcome's restore and "Buy it now" outcomes have no render.** Its other offers are `welcome-running`, `welcome-used` and `welcome-bought` (#141). A restore found here moves nothing: "Buy it now" and the restore link keep their rooms once bought (#135).
+- **Welcome's restore has no render of its own;** it opens the same `RestoreSheet` as `settings-restore-unanswered`. "Buy it now"'s pages are `welcome-buy-pending` and `welcome-buy-unanswered` (D133). Its other offers are `welcome-running`, `welcome-used` and `welcome-bought` (#141). A restore found here moves nothing: "Buy it now" and the restore link keep their rooms once bought (#135).
+- **Fit Dusk to your sleep has two buttons** on the screen before Health's prompt, "Use Apple Health" and "Set my hours myself". Whether that counts as a skip beside a pre-permission screen is the founders' to say (D133).
+- **Finishing setup inside tonight's lock** locks at once ("From now until …"); choosing tomorrow instead waits for the founders (D133).
 - **Health refused looks like Health with no nights.** iOS doesn't say which; both lead to the asking screen, which is what #144 asks for. A person who refused can't be told how to allow it without guessing.
 - **"Use Apple Health" waits on iOS's sheet and the read, with the button disabled and nothing moving** (design §2.5 has no spinner). On a phone with years of sleep the read is a few hundred samples, so the wait should be short; it isn't measured.
 - **The buffers are a baseline, not fitted.** Everyone is offered 30 before sleep growing to 60, and 15 after waking growing to 30 (`BufferSuggestion`, TollConfig `suggestion`). Health fits the hours only: it can't say how long a person takes to fall asleep, and how much nights vary needs weeks more data. A new person has no weeks, so onboarding always offers the baseline; #145's fitted targets reach people through the one-time flow ([once-fit-sleep.md](once-fit-sleep.md)).

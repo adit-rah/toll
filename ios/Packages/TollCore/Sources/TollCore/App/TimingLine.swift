@@ -27,10 +27,11 @@ public struct HeldStart: Equatable, Sendable {
 }
 
 /// Settings › Sleep's switch for personal timing (#171). The model learns only from Health's
-/// sleep (D65), so without Health the row says so and offers it instead of a switch.
+/// sleep (D65), so without Health the row says so and offers it instead of a switch; with Health
+/// but too few recent nights of sleep in it, it says what's missing (D135).
 public struct TimingSetting: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
-    case needsHealth, off, on
+    case needsHealth, needsSleep, off, on
   }
 
   public var kind: Kind
@@ -39,11 +40,20 @@ public struct TimingSetting: Equatable, Sendable {
   /// What it does, for a switch turned on or off and not saved yet.
   public var about: String
 
-  public init(_ state: DuskState, config: TollConfig = .defaults) {
+  public init(
+    _ state: DuskState, sleep history: [PastNight], now: Date, calendar: Calendar,
+    config: TollConfig = .defaults
+  ) {
     about = Copy.Timing.rowDetail(config.timing.mostMinutes)
     if !state.health {
       kind = .needsHealth
       detail = Copy.Timing.rowNeedsHealth
+    } else if !state.timing.on,
+      !TimingRules.hasSleep(history, now: now, calendar: calendar, config: config)
+    {
+      kind = .needsSleep
+      detail = Copy.Timing.rowNeedsSleep(
+        config.timing.minSleepNights, days: config.timing.sleepLookbackDays)
     } else if state.timing.on {
       kind = .on
       detail = Copy.Timing.thisWeek(state.timing.inForce?.offset ?? 0)

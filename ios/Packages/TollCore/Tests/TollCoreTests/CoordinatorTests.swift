@@ -13,8 +13,11 @@ struct CoordinatorTests {
     var turns: [TimeWindow?] = []
     var lines: [Transition] = []
     var failWindows = false
+    /// What DeviceActivity monitors, for a wake that can't read the state; nil when unknown.
+    var registered: [TimeWindow]? = []
 
     func apply(_ plan: ShieldPlan) { shields.append(plan) }
+    func registeredWindows() -> [TimeWindow]? { registered }
     func monitor(windows: [TimeWindow]) throws {
       if failWindows { throw CancellationError() }
       self.windows.append(windows)
@@ -66,7 +69,7 @@ struct CoordinatorTests {
   @Test func refusedCommandsStillReconcile() {
     let (coordinator, fakes, _) = make()
     let outcome = coordinator.run(
-      .doorChosen, [.startDoor], clock: FixedClock(now: date(2026, 11, 17, 15)))
+      .doorChosen, [.startDoor()], clock: FixedClock(now: date(2026, 11, 17, 15)))
     #expect(outcome.error == .door(.notBlocked))
     #expect(fakes.shields.count == 1)
   }
@@ -93,7 +96,7 @@ struct CoordinatorTests {
         .presence(homePlace.id, Presence(isInside: true, at: date(2026, 11, 17, 23))),
       ], clock: FixedClock(now: date(2026, 11, 17, 23)))
     coordinator.run(
-      .doorChosen, [.startDoor], clock: FixedClock(now: date(2026, 11, 17, 23)))
+      .doorChosen, [.startDoor()], clock: FixedClock(now: date(2026, 11, 17, 23)))
     coordinator.run(
       .doorCancelled, [.cancelDoor], clock: FixedClock(now: date(2026, 11, 17, 23, 0, 30)))
     #expect(fakes.doors == ["start", "stop"])

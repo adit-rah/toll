@@ -4,7 +4,8 @@ import TollUI
 
 /// The Dawn screen (D123), full screen with the status bar and home indicator hidden. Dark: black,
 /// nothing drawn, nothing moving. A tap shows the time, when dawn starts and how long apps stay
-/// locked, dimly, for 10 seconds, with Hold to leave. The rise is drawn from the clock every
+/// locked, dimly, for 10 seconds, with Hold to leave; while VoiceOver runs they stay until it's off
+/// (D139), since a timed line can go before it's been read. The rise is drawn from the clock every
 /// `stepSeconds`; the morning is full warm light with the time and Done. VoiceOver reads it all as
 /// one element, with Leave dawn as an action that asks first.
 struct DawnView: View {
@@ -13,6 +14,7 @@ struct DawnView: View {
   var lockedUntil: Date?
   @State private var confirming = false
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
   var body: some View {
     ZStack {
@@ -46,8 +48,8 @@ struct DawnView: View {
     } message: {
       Text(Copy.Dawn.leaveDetail)
     }
-    .task(id: session.shownUntil) {
-      guard let until = session.shownUntil else { return }
+    .task(id: WordsTimer(until: session.shownUntil, voiceOver: voiceOver)) {
+      guard let until = session.shownUntil, !voiceOver else { return }
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSince(session.clock()))))
       guard !Task.isCancelled, session.shownUntil == until else { return }
       withAnimation(Motion.firstAppearance) { session.hide() }
@@ -55,8 +57,9 @@ struct DawnView: View {
     .onChange(of: scenePhase) { _, phase in
       switch phase {
       case .active: session.active()
+      case .inactive: session.inactive()
       case .background: session.background()
-      default: break
+      @unknown default: break
       }
     }
   }
@@ -90,6 +93,12 @@ struct DawnView: View {
     ]
     return lines.compactMap { $0 }.joined(separator: ". ")
   }
+}
+
+/// What the tapped words' timer waits on: a new tap, or VoiceOver going off, starts it again.
+private struct WordsTimer: Equatable {
+  let until: Date?
+  let voiceOver: Bool
 }
 
 /// The morning: full warm light, the time and Done.

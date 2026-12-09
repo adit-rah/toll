@@ -11,7 +11,8 @@ flowchart TD
   card["Tonight: Only when I'm home? card<br/>render: home-card"]
   settingsRow["Settings: Only when I'm home row<br/>render: settings-anywhere"]
   nightEditor["Your nights editor: Place row<br/>render: block-night"]
-  card -->|"Not now"| dismissed[("state.json: dismissedCards gets home; the card never returns")]
+  card -->|"Not now: final"| dismissed[("state.json: dismissedCards gets home; the card never returns")]
+  dismissed --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   card -->|"Set home"| sheetOpen
   settingsRow -->|"tap"| sheetOpen
   nightEditor -->|"tap Place"| sheetOpen
@@ -19,7 +20,8 @@ flowchart TD
   homeSet -->|"yes: the map opens on it"| mapSet["Where do you sleep? with Use anywhere<br/>render: set-home-set"]
   homeSet -->|"no"| locNow{"Location permission now?"}
 
-  locNow -->|"not asked"| whileUsingPrompt{{"iOS: While Using prompt, over the map"}}
+  locNow -->|"not asked"| askFirst["The map without a circle, the privacy line, Find my location (D133)<br/>render: set-home-ask"]
+  askFirst -->|"Find my location"| whileUsingPrompt{{"iOS: While Using prompt, over the map"}}
   whileUsingPrompt -.->|"answered"| locNow
   locNow -->|"While Using or Always"| finding["Where do you sleep? Finding where you are…<br/>render: set-home"]
   locNow -->|"off or approximate"| mapOff["Map without a circle: Open Settings, Not now<br/>render: set-home-off"]
@@ -53,12 +55,12 @@ flowchart TD
   saveHome[("Command.setHome: Home place and the night's place<br/>state.json; held until the night ends if it is on (B-3)")]
   saveHome --> mode{"Always and Precise?"}
   mode -->|"yes"| watch[("CLMonitor 'places' watches Home<br/>opened only once Dusk has Always, never before (D98)")]
-  watch --> homeNight["Tonight: At home · starts in …, or Night ends at … while away<br/>render: home-evening, home-away"]
+  watch --> homeNight["Tonight: At home · apps open at …, Once you're home · apps open at … before the night,<br/>or Night ends at … while away in it (D140)<br/>render: home-evening, home-away"]
   mode -->|"no"| locNote["Tonight: the location note, Change in Settings<br/>render: home-location"]
 
   mapSet -->|"Use anywhere"| anywhere[("Command.useAnywhere: the night's place cleared; Home kept<br/>held until the night ends if it is on")]
   mapOff -->|"Use anywhere, when home is set"| anywhere
-  anywhere --> anywhereNight["Tonight: Anywhere · starts in …<br/>render: home-anywhere"]
+  anywhere --> anywhereNight["Tonight: Anywhere · apps open at …<br/>render: home-anywhere"]
 
   classDef system stroke-dasharray: 5 3
   class whileUsingPrompt,whileUsingPrompt2,alwaysPrompt,iosSettings,iosSettings2 system
@@ -68,6 +70,8 @@ The night's editor reads the saved place back when the sheet closes (`BlockEdito
 
 ## When the card shows
 The home card is one of Tonight's offers ([tonight.md](tonight.md), Tonight's band): no problem showing, the free nights not over, nothing blocking, not in the hour before the lock, a night ended since setup, no gap card or flow due, home not set and the card not put away. Last night's row may sit under it in the morning.
+
+Under the map's privacy line, once location is on: "Arriving home can take a few minutes to register." iOS notices an arrival within 3 to 5 minutes on average (decisions §5), so the night can start a little after the person is in (D140).
 
 ## Doubts
 - **"Open Settings" on Choose Always saves home at once** and closes the sheet while the person is still in iOS Settings (`AlwaysView` calls `openSystemSettings()` then `finish()`). Intended (#141): home is saved short of Always anyway (D37), so nothing waits on the Settings visit, and Dusk never asks again about it; coming back, Tonight's location note says whether Always was given, or is gone because it was.

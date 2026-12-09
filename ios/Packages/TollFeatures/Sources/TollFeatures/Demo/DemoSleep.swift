@@ -14,7 +14,9 @@
       switch self {
       case .sleepHealthImproving, .homeMorningAsleep, .homeMorningAsleepOpen, .sleepInsightSooner:
         .improving
-      case .sleepHealthFlat, .sleepInsightLater, .sleepLearning: .flat
+      case .sleepHealthFlat, .sleepInsightLater, .sleepLearning, .sleepNightsMarked,
+        .homeMorningMarked:
+        .flat
       case .sleepHealthNoisy: .noisy
       case .sleepDusk: .dusk
       case .sleepFew: .few

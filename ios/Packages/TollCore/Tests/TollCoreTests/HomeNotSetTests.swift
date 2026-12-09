@@ -150,7 +150,8 @@ struct HomeNotSetTests {
     let home = snapshot(fresh(), date(2026, 11, 17, 19, 18))
     #expect(
       home.hero
-        == .tonight(start: date(2026, 11, 17, 22, 30), detail: "Anywhere · starts in 3 h 12 m"))
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · apps open at 7:00\u{202F}am"))
     #expect(home.heroPlace == .anywhere)
     #expect(!home.locationBanner)
   }
@@ -250,7 +251,7 @@ struct HomeNotSetTests {
     let picture = NightPicture(.everyDay(usual), now: date(2026, 11, 17, 15), calendar: london)
     #expect(plain(picture?.start) == "10:30 pm")
     #expect(plain(picture?.end) == "7:00 am")
-    #expect(picture?.length == "8 h 30 m")
+    #expect(picture?.length == "8\u{00A0}h 30\u{00A0}m")
     #expect(picture?.timeline.start == 4.5 / 16)
     #expect(picture?.timeline.end == 13.0 / 16)
     #expect(

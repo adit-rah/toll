@@ -38,12 +38,25 @@ extension Copy {
     public static func otherBlockOn(_ block: String, until time: String) -> String {
       "\(block) on until \(time)"
     }
+    /// A day block's own pause is open (D136): its line says so, with Lock again.
+    public static func otherBlockPaused(_ block: String, until time: String) -> String {
+      "\(block) paused until \(time)"
+    }
     public static func otherBlocksOn(_ count: Int, until time: String) -> String {
       "\(count) blocks on until \(time)"
     }
 
-    public static func startsIn(_ duration: String, atHome: Bool) -> String {
-      atHome ? "At home · starts in \(duration)" : "Starts in \(duration)"
+    /// Where tonight's lock waits, before it starts (D140).
+    public enum Where: Sendable { case atHome, whenHome, anywhere }
+    /// Under "Apps lock at 10:15 pm": where, and when the apps open again (D140).
+    public static func opensAt(_ time: String, place: Where) -> String {
+      let lead =
+        switch place {
+        case .atHome: "At home"
+        case .whenHome: "Once you're home"
+        case .anywhere: "Anywhere"
+        }
+      return "\(lead) · apps open at \(time)"
     }
     /// Under "Apps locked until" at home. The pauses are said beside their dots, with their week.
     public static let youreHome = "You're home"
@@ -52,17 +65,15 @@ extension Copy {
       on ? "Only at home from the next night" : "Anywhere from the next night"
     }
     public static let noUnlocksLeft = "No pauses left"
-    /// Home not set (D68): the place line says where tonight runs, plainly.
-    public static func anywhereStartsIn(_ duration: String) -> String {
-      "Anywhere · starts in \(duration)"
-    }
     /// The Tonight card that offers home, from the morning after the first night (D68, #102).
     public static let homeCard = "Only when I'm home?"
     public static let homeCardDetail = "Your night starts when you get home, not before."
     public static let setHome = "Set home"
     public static let notNow = Setup.notNow
+    /// In the card's place after its "Not now", which is final (D137): every offer has a home there.
+    public static let findInSettings = "You can find it in Settings later."
     public static let onNow = "On now"
-    public static let notBlocking = "Not blocking"
+    public static let notBlocking = "Nothing locked"
     public static let trialEnded = "Your free nights ended."
     public static let trialEndedToday = "Your free nights ended this morning."
     /// "Every night after" read as a charge each night.
@@ -70,11 +81,14 @@ extension Copy {
       "\(capitalized(priceOnce(price))), for good"
     }
     public static let noBlockSpoken = "no block"
-    public static let missedSpoken = "not blocked"
-    public static let awaySpoken = "away, nothing blocked"
+    /// A night that was due and didn't lock, and one that locked without Health's sleep (D138):
+    /// what happened, never whose doing.
+    public static let missedSpoken = "didn't lock"
+    public static let noSleepSpoken = "locked, no sleep in Apple Health"
+    public static let awaySpoken = "away, nothing locked"
     public static let offNight = "off"
-    public static let noScreenTimeSpoken = "Screen Time off, nothing blocked"
-    public static let blockedSpoken = "blocked"
+    public static let noScreenTimeSpoken = "Screen Time off, nothing locked"
+    public static let blockedSpoken = "locked"
     public static let aheadSpoken = "still to come"
     public static let now = "Now"
     public static func unlocksLeft(_ n: Int) -> String {
@@ -83,7 +97,7 @@ extension Copy {
     /// The quiet capsule beside the dots (D61, D67).
     public static let pause = "Pause"
     /// The capsule's VoiceOver label: "Pause" alone has no object.
-    public static let pauseSpoken = "Pause blocking"
+    public static let pauseSpoken = "Pause the lock"
     /// While a pause is open, on the hero: locks now, as the pause sheet's button does.
     public static let lockAgain = Door.lockAgain
     public static let turnBackOn = "Turn \(name) back on"
@@ -93,16 +107,22 @@ extension Copy {
     public static let fixInSettings = Copy.Setup.changeInSettings
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
-    public static let screenTimeOffDetail = "Nothing blocks tonight"
-    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be blocked."
+    public static let screenTimeOffDetail = "Nothing locks tonight"
+    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be locked."
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
       "Dusk couldn't read its settings and kept your night. Choose your apps again."
+    /// The night's apps can't be read back on this phone, as after a restore to a new one (D133).
+    public static let appsLostCard =
+      "\(name) can't read your night's apps on this phone. Choose them again."
     public static let chooseApps = Setup.chooseApps
     /// A TestFlight build older than the one that last wrote the state file (#140).
     public static let readOnlyCard =
       "This version of Dusk can't save changes. Update it in TestFlight."
+    /// Last night was due and didn't lock, and nothing the person did says why: Dusk's failure,
+    /// and opening it set the schedules up again (D130). No blame, no "missed".
+    public static let missedNightCard = "Last night didn't lock. Dusk has set it up again."
 
     public static let thisWeek = "This week"
     public static let seeAll = "See all"
@@ -121,7 +141,7 @@ extension Copy {
     public static let weekdays = "Weekdays"
     public static let weekends = "Weekends"
     public static let everyDay = "Every day"
-    /// After the free nights, and a block that's switched off: nothing blocks (D70). Never "Paused",
+    /// After the free nights, and a block that's switched off: nothing locks (D70). Never "Paused",
     /// which is the pause's word (D57, D67).
     public static let off = "Off"
     public static let weekendsDiffer = "Weekends differ"
@@ -129,14 +149,16 @@ extension Copy {
       ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][day.rawValue - 1]
     }
 
-    /// "3 h 12 m", "45 m"; past a day, "2 d 7 h" rather than "55 h 12 m" (D75).
+    /// "3 h 12 m", "45 m"; past a day, "2 d 7 h" rather than "55 h 12 m" (D75). Each number
+    /// keeps its unit on its line (`unit`).
     public static func duration(_ seconds: TimeInterval) -> String {
       let minutes = max(0, Int(seconds / 60))
       if minutes >= 1440 {
         let hours = (minutes % 1440) / 60
-        return hours == 0 ? "\(minutes / 1440) d" : "\(minutes / 1440) d \(hours) h"
+        let days = unit(minutes / 1440, "d")
+        return hours == 0 ? days : "\(days) \(unit(hours, "h"))"
       }
-      return minutes >= 60 ? length(minutes: minutes) : "\(minutes) m"
+      return minutes >= 60 ? length(minutes: minutes) : unit(minutes, "m")
     }
   }
 }

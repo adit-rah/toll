@@ -8,6 +8,9 @@ public enum Engine {
   /// Launch and foreground run often and change nothing most times; only a change is worth a line.
   /// Every other cause is a wake the device protocol needs to see, changed or not.
   static let quietCauses: Set<ReconcileCause> = [.launch, .foreground]
+  /// The app's own wakes check DeviceActivity's schedules; a monitor wake never does, since
+  /// starting a schedule inside its interval wakes the monitor again.
+  static let checkCauses: Set<ReconcileCause> = [.launch, .foreground]
   /// CLMonitor watches at most 20 conditions.
   static let maxPlaces = 20
 
@@ -33,19 +36,22 @@ public enum Engine {
         state.health = fit?.health ?? false
       }
       state.setupFinishedAt = now
-    case .saveBlock(let block):
+    case .saveBlock(var block):
+      block.pauses = block.pauses.fitted(night: block.isSleep, config: config)
       if let error = validate(block, in: state, config: config) { return error }
       if let error = BlockSwitch.save(
         block, over: state.block(block.id), in: &state, now: now, calendar: calendar)
       {
         return error
       }
+      let held = places(of: block.id, in: state)
       if state.runtime.active[block.id] != nil {
         state.pending[block.id] = .save(block)
       } else {
         upsert(block, in: &state.blocks)
         state.pending[block.id] = nil
       }
+      forget(held, in: &state)
     case .deleteBlock(let id):
       guard state.block(id)?.isSleep != true else { return .sleepBlockCannotBeDeleted }
       if state.runtime.active[id] != nil {
@@ -113,20 +119,26 @@ public enum Engine {
       state.trial.start = state.trial.start.map { min($0, start) } ?? start
     case .purchased(let purchased):
       state.trial.purchased = purchased
-    case .startDoor:
-      if let refusal = DoorRules.start(&state, now: now, calendar: calendar, config: config) {
+    case .startDoor(let block):
+      if let refusal = DoorRules.start(
+        &state, block: block, now: now, calendar: calendar, config: config)
+      {
         return .door(refusal)
       }
       // The ask is answered: once this pause ends, nothing reopens the sheet (#47).
       state.doorAskedAt = nil
+      state.doorAskedFor = nil
     case .cancelDoor:
       DoorRules.cancel(&state)
       state.doorAskedAt = nil
+      state.doorAskedFor = nil
     case .lockDoor:
       DoorRules.lockAgain(&state, now: now, calendar: calendar, config: config)
       state.doorAskedAt = nil
-    case .askDoor(let at):
+      state.doorAskedFor = nil
+    case .askDoor(let at, let block):
       state.doorAskedAt = at
+      state.doorAskedFor = at == nil ? nil : block
     case .flow(let id, let version, let outcome):
       for next in Flows.record(id, version: version, outcome, in: &state, now: now, config: config)
       {
@@ -142,17 +154,18 @@ public enum Engine {
     cause: ReconcileCause, config: TollConfig = .defaults
   ) -> Effects {
     let before = state
-    let now = trustedNow(&state, wall: wall, monotonic: monotonic)
+    let clock = trustedNow(&state, wall: wall, monotonic: monotonic, config: config)
+    let now = clock.now
     HeadsUp.note(&state, now: now)
     state.trial.entitled = Trial.isEntitled(state, now: now, calendar: calendar, config: config)
-    noteEnds(&state, now: now, calendar: calendar)
+    noteEnds(&state, now: clock.endsBy, calendar: calendar)
     GapRules.advance(&state, now: now, calendar: calendar, config: config)
     var active = activeOccurrences(state, now: now, calendar: calendar)
     let edited = applyPending(&state, active: active)
     let gapChanged = GapRules.applyHeld(&state, active: active, now: now, calendar: calendar)
     let timed = TimingRules.advance(&state, now: now, calendar: calendar, config: config)
     if edited || gapChanged || timed {
-      noteEnds(&state, now: now, calendar: calendar)
+      noteEnds(&state, now: clock.endsBy, calendar: calendar)
       active = activeOccurrences(state, now: now, calendar: calendar)
     }
     state.runtime.active = active
@@ -197,34 +210,15 @@ public enum Engine {
     block.place != nil && !block.isSleep && block.onlyAtPlace && state.location != .places
   }
 
-  /// During a block, the anchored time: setting the clock forward cannot end it, and setting it back
-  /// cannot hold it past its real end (D12). With nothing on, the wall clock is taken and the anchor
-  /// renewed. After a restart there is no anchor and the wall clock decides.
-  static func trustedNow(_ state: inout DuskState, wall: Date, monotonic: MonotonicInstant?) -> Date
-  {
-    if !state.runtime.active.isEmpty, let anchored = state.runtime.clockAnchor?.now(monotonic) {
-      return anchored
-    }
-    state.runtime.clockAnchor = monotonic.map { ClockAnchor(wall: wall, monotonic: $0) }
-    return wall
-  }
-
-  /// Only ever moves forward: a clock set back must not make an ended occurrence look unfinished.
-  static func noteEnds(_ state: inout DuskState, now: Date, calendar: Calendar) {
-    var ends: [BlockID: Date] = [:]
-    for block in state.lockBlocks {
-      let latest = block.schedule.lastEnd(atOrBefore: now, calendar: calendar)
-      ends[block.id] = [state.runtime.lastEnd[block.id], latest].compactMap { $0 }.max()
-    }
-    state.runtime.lastEnd = ends
-  }
-
   /// B-3: held edits of blocks that are no longer on, and held moves of places no active block uses.
   static func applyPending(_ state: inout DuskState, active: [BlockID: Date]) -> Bool {
     var changed = false
     for (id, edit) in state.pending where active[id] == nil {
       switch edit {
-      case .save(let block): upsert(block, in: &state.blocks)
+      case .save(let block):
+        let held = places(of: id, in: state)
+        upsert(block, in: &state.blocks)
+        forget(held, in: &state)
       case .delete: remove(id, from: &state)
       }
       state.pending[id] = nil
@@ -245,14 +239,25 @@ public enum Engine {
     before: DuskState, after state: inout DuskState, wall: Date, now: Date, calendar: Calendar,
     cause: ReconcileCause
   ) -> Effects {
-    let active = state.activeBlocks
-    // A pause lifts every block's shield at once (D67); reconcile puts it back when the pause ends.
-    let paused = state.door?.phase == .open
+    // Each block's shield in its own store (D136): a pause lifts only its block's, so an app that
+    // another block that's on holds stays blocked. Reconcile puts it back when the pause ends.
+    let stores = state.blocks.map { block in
+      state.runtime.active[block.id] != nil && !state.isPaused(block.id) ? block.apps : nil
+    }
+    // Beside each, what its block keeps open inside its categories (D140).
+    let kept = zip(state.blocks, stores).map { block, store in store == nil ? nil : block.keepsOpen
+    }
+    // Off after the free nights, nothing runs: no schedule wakes the monitor and no place is
+    // watched, until the purchase brings them back (P-3, D130).
+    let entitled = state.trial.entitled
     var effects = Effects(
-      shield: active.isEmpty || paused ? .off : ShieldPlan(selections: active.compactMap(\.apps)),
-      places: state.location == .places ? state.places : [])
-    let windows = scheduledWindows(state.lockBlocks)
-    if state.runtime.scheduledWindows != windows {
+      shield: ShieldPlan(
+        stores: stores, keptOpen: kept.contains { $0 != nil } ? kept : []),
+      places: state.location == .places && entitled ? state.places : [])
+    let windows = entitled ? scheduledWindows(state.lockBlocks) : []
+    // The app also hands them over at launch and foreground, so schedules iOS dropped (Screen Time
+    // access removed and given back, a restore) are put back with the hours unchanged (D130).
+    if state.runtime.scheduledWindows != windows || checkCauses.contains(cause) {
       state.runtime.scheduledWindows = windows
       effects.windows = windows
     }
@@ -275,7 +280,8 @@ public enum Engine {
         home: sleepPlace.flatMap { state.presence[$0]?.isInside },
         inWindow: state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil,
         entitled: state.trial.entitled, door: state.door?.phase,
-        active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed)
+        active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed,
+        doorBlock: state.door?.block)
     }
     return effects
   }
@@ -286,55 +292,5 @@ public enum Engine {
       .sorted {
         ($0.start.minuteOfDay, $0.end.minuteOfDay) < ($1.start.minuteOfDay, $1.end.minuteOfDay)
       }
-  }
-
-  // MARK: Edits
-
-  static func validate(_ block: Block, in state: DuskState, config: TollConfig) -> CommandError? {
-    guard block.schedule.isValid else { return .invalidSchedule }
-    if !block.isSleep, !BlockDraft.isValidName(block.name, config: config) { return .invalidName }
-    let others = state.blocks.filter { $0.id != block.id }
-    if block.isSleep, others.contains(where: \.isSleep) { return .noSleepBlock }
-    if others.count + 1 > config.blocks.max { return .tooManyBlocks }
-    if others.map(\.appCount).reduce(block.appCount, +) > config.blocks.maxApps {
-      return .tooManyApps
-    }
-    if scheduledWindows((others + [block]).map(state.locking)).count > config.blocks.maxWindows {
-      return .tooManyWindows
-    }
-    if let place = block.place, state.place(place) == nil, state.pendingPlaces[place] == nil {
-      return .unknownPlace
-    }
-    return nil
-  }
-
-  static func upsert(_ block: Block, in blocks: inout [Block]) {
-    if let index = blocks.firstIndex(where: { $0.id == block.id }) {
-      blocks[index] = block
-    } else {
-      blocks.append(block)
-    }
-  }
-
-  static func upsert(_ place: Place, in places: inout [Place]) {
-    if let index = places.firstIndex(where: { $0.id == place.id }) {
-      places[index] = place
-    } else {
-      places.append(place)
-    }
-  }
-
-  /// A moved region forgets its presence: the monitor reports afresh for the new circle.
-  static func movePlace(_ place: Place, in state: inout DuskState) {
-    if let old = state.place(place.id), !old.sameRegion(as: place) {
-      state.presence[place.id] = nil
-    }
-    upsert(place, in: &state.places)
-  }
-
-  static func remove(_ id: BlockID, from state: inout DuskState) {
-    state.blocks.removeAll { $0.id == id }
-    state.runtime.lastEnd[id] = nil
-    state.pending[id] = nil
   }
 }

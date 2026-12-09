@@ -33,6 +33,7 @@ struct BlockEditorView: View {
       // Renders can't tap Place or Delete; their scenarios open on them (docs/renders.md).
       _choosingPlace = State(initialValue: DemoScenario.current == .blockPlace)
       _confirmingDelete = State(initialValue: DemoScenario.current == .blockDelete)
+      _showingApps = State(initialValue: DemoScenario.current == .blockNightApps)
     #endif
   }
 
@@ -120,6 +121,8 @@ struct BlockEditorView: View {
       .buttonStyle(.plain)
     }
     .padding(.top, model.isSleep ? TollSpacing.titleToContent : 12)
+    // Its own pauses (D136), under its details; nothing about them in onboarding.
+    PausesCard(model: model).padding(.top, 14)
     // Last and apart: a quiet card under the block's details, never above them (D105).
     if model.savedSwitch != nil {
       Card {

@@ -12,7 +12,7 @@ struct BlocksView: View {
   var body: some View {
     let snapshot = BlocksSnapshot(
       state: model.state, now: model.now, calendar: .current, config: model.config,
-      screenTime: model.screenTime == .approved)
+      screenTime: model.screenTime == .approved, appsLost: model.appsLost)
     GeometryReader { proxy in
       ScrollView {
         page(snapshot)
@@ -41,7 +41,7 @@ struct BlocksView: View {
       .padding(.top, 12)
       Spacer(minLength: 24)
       LimitsCard(limits: snapshot.limits)
-      Footnote(Copy.Blocks.unlocksShared, symbol: .unlock, alignment: .center)
+      Footnote(Copy.Blocks.pausesOwn, symbol: .unlock, alignment: .center)
         .padding(.top, TollSpacing.underCard)
     }
     .tollGutter()

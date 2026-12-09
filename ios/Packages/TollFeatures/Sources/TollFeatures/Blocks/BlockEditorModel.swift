@@ -16,6 +16,8 @@ final class BlockEditorModel {
   var block: Block
   var place: Place?
   var selection: FamilyActivitySelection
+  /// Apps kept open inside the chosen categories (D140), from a second picker.
+  var keptOpen: FamilyActivitySelection
   /// False on a new block until a kind is picked: the screen shows only the kinds.
   private(set) var kindPicked: Bool
   /// The title, as saved: it doesn't follow the name field while it's typed.
@@ -39,6 +41,7 @@ final class BlockEditorModel {
     }
     // A new block has no apps yet; `block` cannot be read before every property is set.
     selection = Blocklist.selection(from: id.flatMap { app.draft($0) }?.apps)
+    keptOpen = Blocklist.selection(from: id.flatMap { app.draft($0) }?.keptOpen)
     #if DEBUG
       // Renders can't tap a kind; a scenario names the one it shows picked (docs/renders.md).
       if isNew, let kind = DemoScenario.current?.newBlockKind { _ = pick(kind) }
@@ -79,7 +82,7 @@ final class BlockEditorModel {
       return nil
     }
     return Copy.Blocks.startsAt(
-      "\(Copy.shortWeekday(start)) \(Copy.time(start, short: true))")
+      "\(Copy.shortWeekday(start)) \(Copy.time(start))")
   }
 
   /// With a place but no Always, the block runs on its hours wherever the user is (D37); the editor
@@ -105,11 +108,25 @@ final class BlockEditorModel {
     )
   }
 
-  /// "2 categories · 2 apps", counted, since iOS never gives the app the names (D41).
+  /// "2 categories · 2 apps", counted, since iOS never gives the app the names (D41), and "· 1
+  /// open" when apps are kept open inside them (D140).
   var appsSummary: String {
     guard hasApps else { return Copy.Blocks.chooseAppsToSave }
-    return Copy.Blocks.summary(categories: counts.categories, apps: counts.apps)
+    return Copy.Blocks.summary(
+      categories: counts.categories, apps: counts.apps, keptOpen: keptOpenCount)
   }
+
+  /// Always open shows only while a category is chosen: there's nothing to keep open otherwise.
+  var hasCategories: Bool { counts.categories > 0 }
+
+  var keptOpenCount: Int {
+    #if DEBUG
+      if DemoScenario.current != nil { return block.keptOpenCount }
+    #endif
+    return Blocklist.items(keptOpen)
+  }
+
+  var keptOpenOver: Bool { keptOpenCount > app.config.blocks.maxKeptOpen }
 
   var hasApps: Bool { counts.apps + counts.categories > 0 }
 
@@ -174,6 +191,14 @@ final class BlockEditorModel {
     block = BlockDraft.finished(block)
     block.place = place?.id
     block.apps = Blocklist.encode(selection)
+    // Kept open only inside a category (D140): with none chosen, the list goes with them. An
+    // app the block also locks by name isn't kept open: one app is never both in one block.
+    var kept = keptOpen
+    kept.applicationTokens.subtract(selection.applicationTokens)
+    kept.webDomainTokens.subtract(selection.webDomainTokens)
+    keptOpen = kept
+    let keeps = !selection.categoryTokens.isEmpty && !Blocklist.isEmpty(kept)
+    block.keptOpen = keeps ? Blocklist.encode(kept) : nil
     if let refused = app.save(block) { return refuse(refused) }
     return true
   }
@@ -185,13 +210,14 @@ final class BlockEditorModel {
 
   var canSave: Bool {
     kindPicked && hasApps && block.schedule.isValid && limits().appsOver == 0 && !windowsOver
+      && !keptOpenOver
       && (isSleep || BlockDraft.isValidName(block.name, config: app.config))
   }
 
   private func refuse(_ error: CommandError) -> Bool {
     refusal = Copy.Blocks.refused(
       error, maxApps: app.config.blocks.maxApps, maxBlocks: app.config.blocks.max,
-      maxName: app.config.blocks.maxNameLength)
+      maxName: app.config.blocks.maxNameLength, maxKeptOpen: app.config.blocks.maxKeptOpen)
     return false
   }
 }

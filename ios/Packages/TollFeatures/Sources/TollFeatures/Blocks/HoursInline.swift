@@ -72,13 +72,14 @@ struct HoursInline: View {
 }
 
 /// Seven chips, Monday first, the chosen days amber. Wordless, the chips still show which of the
-/// week's seven places are on.
+/// week's seven places are on. Each answers a touch over its share of the row, gaps included, so
+/// even on a 375 pt phone it's 44 pt or more each way (design §4, D139).
 private struct DayChips: View {
   let days: Set<Weekday>
   let set: (Set<Weekday>) -> Void
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: 0) {
       ForEach(Weekday.allCases, id: \.self) { day in
         let on = days.contains(day)
         Button {
@@ -86,16 +87,22 @@ private struct DayChips: View {
         } label: {
           Text(Copy.Blocks.dayLetter(day))
             .tollType(.action, on ? TollColor.onAccent : TollColor.label2)
-            .frame(maxWidth: .infinity, minHeight: 42)
+            .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
             .background(
               on ? TollColor.accent : TollColor.surfaceRaised,
-              in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+              in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Copy.Home.shortDay(day))
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
+    // The outer chips' edges stay in line with the rows above; their touch reaches 4 pt past, so
+    // each share is 44 pt even in the SE's narrowest card (43 pt at 3).
+    .padding(.horizontal, -4)
     .tollHaptic(.selection, trigger: days)
   }
 }

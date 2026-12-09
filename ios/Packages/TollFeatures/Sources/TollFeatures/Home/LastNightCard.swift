@@ -58,6 +58,10 @@ struct LastNightDetails: View {
       if night.healthEmpty {
         Footnote(Copy.Morning.healthEmpty, symbol: .health).padding(.top, 10)
       }
+      // Health's figures say where they come from (D135).
+      if night.asleep != nil {
+        Footnote(Copy.Morning.fromHealth, symbol: .health).padding(.top, 10)
+      }
       // Why there was no dawn (D123): the night's facts first, then this, quietly.
       if let stopped = night.dawnStopped {
         Footnote(stopped, symbol: .dawn).padding(.top, 10)
@@ -85,7 +89,7 @@ struct LastNightDetails: View {
         .accessibilityAddTraits(.isHeader)
         .padding(.top, 16)
         .padding(.bottom, 8)
-      NightDots(bars: night.week)
+      NightDots(bars: night.week, key: true)
       AfterBedRow().padding(.top, 16)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

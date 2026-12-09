@@ -36,8 +36,8 @@ struct AfterBedTests {
   }
 
   @Test func theNumberIsShownAndSpoken() {
-    #expect(AfterBed.shown(360) == ("6 m", "6 minutes"))
-    #expect(AfterBed.shown(4_320) == ("1 h 12 m", "1 hour 12 minutes"))
+    #expect(AfterBed.shown(360) == ("6\u{00A0}m", "6 minutes"))
+    #expect(AfterBed.shown(4_320) == ("1\u{00A0}h 12\u{00A0}m", "1 hour 12 minutes"))
     #expect(AfterBed.shown(0).spoken == "0 minutes")
   }
 }

@@ -34,6 +34,8 @@
     case homeTimingCard = "home-timing-card"
     case timingSheet = "timing-sheet"
     case homeTimingHeld = "home-timing-held"
+    /// The week's start just drawn, said on Tonight with its time, its nights and why (D135).
+    case homeTimingWeek = "home-timing-week"
     case settingsSleepTimingOff = "settings-sleep-timing-off"
     case settingsSleepTimingOn = "settings-sleep-timing-on"
     /// The sleep model's insight (#189, `DemoInsight`): Tonight's week settled on it, and Your
@@ -42,6 +44,12 @@
     case sleepInsightSooner = "sleep-insight-sooner"
     case sleepInsightLater = "sleep-insight-later"
     case sleepLearning = "sleep-learning"
+    /// Nights told apart (D138, `DemoNights`): one that didn't lock and one with no sleep in
+    /// Health, on Your sleep's week and in last night's open card; and the helpers' sheet opened
+    /// lying awake at 11:40 pm.
+    case sleepNightsMarked = "sleep-nights-marked"
+    case homeMorningMarked = "home-morning-marked"
+    case homeAwake = "home-awake"
     /// Each side's small sheet: before sleep from onboarding, after waking from Settings › Sleep.
     case aroundBefore = "setup-around-before"
     case settingsSleepAfter = "settings-sleep-after"
@@ -56,6 +64,8 @@
     case setHomeLocationOff = "set-home-location-off"
     /// The map with home already set: "Use anywhere" under it (the audit).
     case setHomeSet = "set-home-set"
+    /// iOS not asked yet: "Find my location" asks, not the map opening (D133).
+    case setHomeAsk = "set-home-ask"
     case homeEvening = "home-evening"
     case homeBlocked = "home-blocked"
     case homeAway = "home-away"
@@ -63,10 +73,14 @@
     case homeLastNight = "home-last-night"
     case homeWeek = "home-week"
     case homePaused = "home-paused"
+    /// Off inside the night's hours: the card without its price (D133).
+    case homePausedNight = "home-paused-night"
     case homeLocation = "home-location"
     case homeScreenTimeOff = "home-screen-time-off"
     /// The night came back from its record without its apps (#140).
     case homeRecovered = "home-recovered"
+    /// The night's apps can't be read back on this phone (D133).
+    case homeAppsLost = "home-apps-lost"
     /// A newer TestFlight build wrote the state file: this one only reads it (#140).
     case homeReadOnly = "home-read-only"
     case homeNoBlocks = "home-no-blocks"
@@ -76,6 +90,8 @@
     case homeMorningLandmarkOpen = "home-morning-landmark-open"
     case homeMorningGap = "home-morning-gap"
     case homeMorningAway = "home-morning-away"
+    /// Last night was due at home and never started, as when iOS dropped the schedules (D130).
+    case homeMorningMissed = "home-morning-missed"
     /// The morning after the first night with home not set: the morning card and Tonight's card
     /// together, so a card's place beside the morning card can be seen.
     case homeMorningCard = "home-morning-card"
@@ -138,9 +154,15 @@
     /// Its answer after "Turn on" (#160): on, and refused in iOS's prompt.
     case homeHeadsUpOn = "home-heads-up-on"
     case homeHeadsUpDenied = "home-heads-up-denied"
+    /// "Not now" on the heads-up's offer a moment ago (D137): the note in the card's place.
+    case homeNotNow = "home-not-now"
+    /// Notifications turned off in iOS Settings later, the heads-up still on (D133).
+    case homeHeadsUpRefused = "home-heads-up-refused"
     /// The gap before bed (D76): Monday evening after it grew from 15 to 30, and the one offer to an
     /// install from before it.
     case homeGapWeek = "home-gap-week"
+    /// Monday's card when the week's start is held too: the lock's minutes, then why (D135).
+    case homeGapWeekTiming = "home-gap-week-timing"
     case homeGapOffer = "home-gap-offer"
     /// Before bed's helpers (D80), at 10:15 pm in a 30-minute gap: Tonight's capsule, its one card,
     /// the sheet's choices and each page (the tone shown playing, silently), and Settings › Before
@@ -151,6 +173,11 @@
     case beforeBedList = "before-bed-list"
     case beforeBedBreathe = "before-bed-breathe"
     case beforeBedWords = "before-bed-words"
+    /// D140: the breathing page without sound, the night's apps with Always open, and Settings'
+    /// sheet of what stays open at night.
+    case beforeBedBreatheSilent = "before-bed-breathe-silent"
+    case blockNightApps = "block-night-apps"
+    case settingsStaysOpen = "settings-stays-open"
     case purchase, settings, insights
     case settingsAnywhere = "settings-anywhere"
     /// Settings with notifications denied: the heads-up row leaves for iOS Settings (#104).
@@ -159,6 +186,8 @@
     case settingsWhileUsing = "settings-while-using"
     /// Settings' How it works sheet, its lines built from the config (#52, #127).
     case settingsHowItWorks = "settings-how-it-works"
+    /// Settings' Sleep help sheet (D134).
+    case settingsSleepHelp = "settings-sleep-help"
     case purchasePending = "purchase-pending"
     case purchaseFailed = "purchase-failed"
     /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect.
@@ -195,6 +224,13 @@
     case doorWaiting = "door-waiting"
     case doorOpen = "door-open"
     case doorNone = "door-none"
+    /// Each block's own pauses (D136, `DemoPauses`): Study's pause open at 11 am, its line saying
+    /// so; the sheet asked for Study at 11 am; at night with Late on too, the chips; and the night
+    /// set to none, under its sheet.
+    case homeDayPaused = "home-day-paused"
+    case doorStudy = "door-study"
+    case doorChoose = "door-choose"
+    case doorNoPauses = "door-no-pauses"
     /// States no scenario showed (#129, #141); `DemoPolish.swift` builds them.
     case doorOpenUsed = "door-open-used"
     case homePauseWaiting = "home-pause-waiting"
@@ -206,6 +242,9 @@
     case welcomeRunning = "welcome-running"
     case welcomeUsed = "welcome-used"
     case welcomeBought = "welcome-bought"
+    /// "Buy it now" that didn't go through, said over Welcome (D133).
+    case welcomeBuyPending = "welcome-buy-pending"
+    case welcomeBuyUnanswered = "welcome-buy-unanswered"
     /// Dawn (D123, `DemoDawn`): its offer and answer, Start dawn locked and in the gap, last
     /// night's stopped line, Settings › Dawn and on an LCD phone, See it, the start sheet charging,
     /// unplugged and too low, and the Dawn screen dark, tapped, 10 and 20 minutes into the rise,
@@ -239,7 +278,9 @@
     var setupPath: [SetupModel.Step]? {
       let around: [SetupModel.Step] = [.fit, .sleep, .around]
       switch self {
-      case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought: return []
+      case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought, .welcomeBuyPending,
+        .welcomeBuyUnanswered:
+        return []
       case .fit: return [.fit]
       case .sleepFound, .sleepFoundWeekends, .sleepAsk, .sleepNone: return [.fit, .sleep]
       case .around, .aroundOff, .aroundBefore: return around
@@ -253,7 +294,7 @@
     /// The set-home sheet's screens under the map.
     var setHomePath: [SetHomeModel.Step]? {
       switch self {
-      case .setHome, .setHomeOff, .setHomeSet: []
+      case .setHome, .setHomeOff, .setHomeSet, .setHomeAsk: []
       case .setHomeLocation: [.location]
       case .setHomeAlways: [.location, .always]
       case .setHomeLocationOff: [.location, .locationOff]
@@ -290,7 +331,7 @@
       case .setHomeOff: .denied
       case .setHomeLocationOff: .approximate
       case .homeAnywhere, .homeCard, .homeMorningCard, .homeMorningCardOpen, .settingsAnywhere,
-        .homeBlockedAnywhere:
+        .homeBlockedAnywhere, .setHomeAsk:
         .notDetermined
       default: isHome ? .always : nil
       }
@@ -299,7 +340,7 @@
     var notifications: NotificationPermission? {
       switch self {
       case .homeHeadsUp, .homeNightHour, .homeNightHourMonday: .notAsked
-      case .settingsHeadsUpDenied, .homeHeadsUpDenied: .denied
+      case .settingsHeadsUpDenied, .homeHeadsUpDenied, .homeHeadsUpRefused: .denied
       default: isHome ? .allowed : nil
       }
     }
@@ -317,8 +358,10 @@
     var newBlockKind: Block.Kind? { self == .blockNewGym ? .gym : nil }
     /// Weekday scenarios at 11 am, with Study on.
     var isDay: Bool {
-      [.homeDay, .homeStripDay, .blocksDay, .blocksManyDay, .blockEditOn, .blockEditOff].contains(
-        self)
+      [
+        .homeDay, .homeStripDay, .blocksDay, .blocksManyDay, .blockEditOn, .blockEditOff,
+        .homeDayPaused, .doorStudy,
+      ].contains(self)
     }
     /// The segment whose snippet the strip opens on (D75): a block, or last night.
     var snippet: String? {
@@ -333,7 +376,8 @@
     var routes: [HomeRoute] {
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
-        .settingsScreenTimeOff, .settingsHowItWorks, .settingsRestoreUnanswered:
+        .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
+        .settingsRestoreUnanswered, .settingsStaysOpen:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -343,7 +387,7 @@
       case .blockNew, .blockNewGym: [.block(nil)]
       case .blockEdit, .blockEditOn, .blockPlace, .blockDelete, .blockEditOff:
         [.block(BlockID("study"))]
-      case .blockNight: [.block(BlockID("sleep"))]
+      case .blockNight, .blockNightApps: [.block(BlockID("sleep"))]
       default: []
       }
     }
@@ -351,7 +395,8 @@
     var presentsSheet: Bool {
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
-        || dawnSheet || self == .settingsRestoreUnanswered
+        || dawnSheet || self == .settingsRestoreUnanswered || self == .settingsSleepHelp
+        || self == .homeAwake || self == .settingsStaysOpen
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

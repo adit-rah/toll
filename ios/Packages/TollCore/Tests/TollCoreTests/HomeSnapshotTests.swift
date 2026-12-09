@@ -22,7 +22,8 @@ struct HomeSnapshotTests {
     let home = snapshot(s, date(2026, 11, 17, 19, 18))
     #expect(
       home.hero
-        == .tonight(start: date(2026, 11, 17, 22, 30), detail: "At home · starts in 3 h 12 m"))
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "At home · apps open at 7:00\u{202F}am"))
     #expect(home.eyebrow == "Apps lock at")
     #expect(home.unlocksLeft == nil)
     #expect(home.timeline?.segments.map(\.state) == [.later])
@@ -80,14 +81,21 @@ struct HomeSnapshotTests {
         == Copy.Home.off)
   }
 
-  @Test func thePillIsQuietAndGoneAtNight() {
+  /// Every free night says which it is; while apps are locked it's a label, not a way to buy
+  /// (D33, D137).
+  @Test func thePillShowsEveryFreeNightAndIsALabelWhileLocked() {
     var s = setUp()
     s.trial.start = date(2026, 11, 13, 15)
     #expect(
       snapshot(s, date(2026, 11, 17, 15)).pill
         == .init(text: "Night 5 of 7 free", kind: .trial, night: 5, nights: 7))
     run(&s, date(2026, 11, 17, 23))
-    #expect(snapshot(s, date(2026, 11, 17, 23)).pill == nil)
+    #expect(
+      snapshot(s, date(2026, 11, 17, 23)).pill
+        == .init(text: "Night 5 of 7 free", kind: .trial, night: 5, nights: 7, opens: false))
+    var bought = s
+    bought.trial.purchased = true
+    #expect(snapshot(bought, date(2026, 11, 17, 23)).pill == nil)
     var last = setUp()
     last.trial.start = date(2026, 11, 11, 15)
     #expect(snapshot(last, date(2026, 11, 17, 15)).pill?.kind == .lastNight)
@@ -134,7 +142,7 @@ struct HomeSnapshotTests {
     #expect(home.bars.last?.isLatest == true)
   }
 
-  /// Nothing can block with Screen Time off, so Home doesn't say "Blocked until" (#45).
+  /// Nothing can block with Screen Time off, so Home doesn't say "Locked until" (#45).
   @Test func screenTimeOffSaysNothingIsBlocked() {
     var s = setUp()
     s.setupFinishedAt = date(2026, 11, 13, 20)
@@ -161,7 +169,8 @@ struct HomeSnapshotTests {
     // The start is the big time, so the line doesn't repeat it (D75).
     #expect(
       home.hero
-        == .tonight(start: date(2026, 11, 17, 22, 30), detail: "Anywhere · starts in 3 h 12 m"))
+        == .tonight(
+          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · apps open at 7:00\u{202F}am"))
   }
 
   @Test func theBannerOnlyWithoutLocation() {

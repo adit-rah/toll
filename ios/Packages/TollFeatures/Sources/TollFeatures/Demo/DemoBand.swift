@@ -17,14 +17,14 @@
     /// The gap grew from 15 to 30 this week (D76): Monday's evening, its hour before the lock, and
     /// Tuesday's morning, when the card still shows with last night's row.
     var mondaysCard: Bool {
-      [.homeGapWeek, .homeNightHourMonday, .homeMorningGapWeek].contains(self)
+      [.homeGapWeek, .homeGapWeekTiming, .homeNightHourMonday, .homeMorningGapWeek].contains(self)
     }
 
     /// The day of the week the scenario falls on, the latest such day: 1 is Sunday, 2 Monday.
     var weekday: Int? {
       switch self {
-      case .sleepBest: 1
-      case .sleepMonday, .homeGapWeek, .homeNightHourMonday: 2
+      case .sleepBest, .sleepNightsMarked: 1
+      case .sleepMonday, .homeGapWeek, .homeGapWeekTiming, .homeNightHourMonday: 2
       case .homeMorningGapWeek: 3
       default: nil
       }

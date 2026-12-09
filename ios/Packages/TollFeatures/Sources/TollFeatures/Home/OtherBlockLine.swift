@@ -3,48 +3,83 @@ import TollCore
 import TollUI
 
 /// Tonight's one line about another block, only while one is on (D68, #89): a lock and the block's
-/// kind before "Study on until 5:00 pm", in grey under the night's state. While the night isn't on,
-/// the quiet "Pause" capsule rides at its end, since a pause lifts every block (D67).
+/// kind before "Study on until 5:00 pm", in grey under the night's state, then that block's own
+/// pauses as dots and its own quiet "Pause" capsule (D136). While its pause is open the pause glyph
+/// leads, "Study paused until 11:10 am", and "Lock again" takes Pause's place. At 0 left the
+/// capsule is absent, not dimmed.
 struct OtherBlockLine: View {
   let line: HomeSnapshot.OtherBlock
   let openDoor: () -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
+  let lockAgain: () -> Void
 
   var body: some View {
-    let layout =
-      typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
-    layout {
-      HStack(spacing: 6) {
-        Image(symbol: .blocked).unredacted()
-          .foregroundStyle(TollColor.accent)
-          .accessibilityHidden(true)
-        Image(symbol: .block(line.kind)).unredacted()
-          .accessibilityHidden(true)
-        Text(line.text).tollType(.heroLine, TollColor.label2)
+    // One line where it fits; the words, then the dots and the capsule, where it doesn't.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 12) {
+        words
+        if hasTrailing { trailing }
       }
-      .tollGlyph(13, weight: .semibold)
-      .foregroundStyle(TollColor.label2)
-      .accessibilityElement(children: .combine)
-      if line.offersPause {
-        Button(action: openDoor) {
-          HStack(spacing: 6) {
-            Image(symbol: .unlock).unredacted()
-              .tollGlyph(13, weight: .semibold)
-              .accessibilityHidden(true)
-            Text(Copy.Home.pause)
-          }
-          .tollType(.smallQuiet, TollColor.label2)
-          .padding(.horizontal, 12)
-          .frame(minHeight: 32)
-          .background(TollColor.surfaceRaised, in: Capsule())
-          .frame(minHeight: TollSpacing.minTapTarget)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.tollPressable)
-        .accessibilityLabel(Copy.Home.pauseSpoken)
+      .fixedSize(horizontal: true, vertical: false)
+      VStack(spacing: 10) {
+        words
+        if hasTrailing { trailing }
       }
     }
     .frame(maxWidth: .infinity)
+  }
+
+  private var words: some View {
+    HStack(spacing: 6) {
+      Image(symbol: line.paused ? .unlock : .blocked).unredacted()
+        .foregroundStyle(line.paused ? TollColor.label2 : TollColor.accent)
+        .accessibilityHidden(true)
+      Image(symbol: .block(line.kind)).unredacted()
+        .accessibilityHidden(true)
+      Text(line.text).tollType(.heroLine, TollColor.label2)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .tollGlyph(13, weight: .semibold)
+    .foregroundStyle(TollColor.label2)
+    .multilineTextAlignment(.center)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var hasTrailing: Bool { line.supply != nil || line.action != nil }
+
+  private var trailing: some View {
+    HStack(spacing: 10) {
+      if let supply = line.supply {
+        Pips(filled: supply.left, total: supply.max, spoken: line.spoken ?? "")
+      }
+      switch line.action {
+      case .pause:
+        capsule(Copy.Home.pause, symbol: .unlock, action: openDoor)
+          .accessibilityLabel(Copy.Home.pauseSpoken)
+      case .lockAgain:
+        capsule(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
+      case nil:
+        EmptyView()
+      }
+    }
+  }
+
+  private func capsule(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
+    -> some View
+  {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Image(symbol: symbol).unredacted()
+          .tollGlyph(13, weight: .semibold)
+          .accessibilityHidden(true)
+        Text(title)
+      }
+      .tollType(.smallQuiet, TollColor.label2)
+      .padding(.horizontal, 12)
+      .frame(minHeight: 32)
+      .background(TollColor.surfaceRaised, in: Capsule())
+      .frame(minHeight: TollSpacing.minTapTarget)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.tollPressable)
   }
 }

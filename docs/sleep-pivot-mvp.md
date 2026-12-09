@@ -42,9 +42,9 @@ When the user is at home inside their sleep window, everything on the phone is b
 - D-2. When the wait ends the chosen app is unblocked for 5 minutes of use *(config)*, then blocked again. If the timing callback is missed, re-block on the next reconcile after the stored expiry.
 - D-3. Opening the door spends one unlock at the moment the app is unblocked, not when the wait starts. Cancelling during the wait costs nothing.
 - D-4. Regret: if the user taps "Lock again" within 2 minutes *(config)* of the app being unblocked, the unlock is returned. The app says this on the door-open screen. It is not mentioned anywhere else.
-- D-5. Supply: 3 unlocks *(config)*, shown wherever the door is offered. At 0 the door is not offered and the screen says when one returns.
-- D-6. Refill: one unlock returns after 7 consecutive nights *(config)* in which none was spent, up to the maximum. There is no other way to get one.
-- D-7. One door at a time. There is no way to end the block for the night.
+- D-5. Supply: 3 unlocks *(config)*, shown wherever the door is offered. At 0 the door is not offered and the screen says when one returns. (Amended by D67 and D136: each block has its own pauses. The night has 3 a week unless the person changes it in its block editor, 0 to 7 *(config)*; another block also sets its own wait and minutes from the config's choices, starting at the night's. A block set to 0 offers no pause anywhere, and its block screen says "No pauses for this block.")
+- D-6. Refill: one unlock returns after 7 consecutive nights *(config)* in which none was spent, up to the maximum. There is no other way to get one. (Amended by D67 and D136: each block's pauses come back to its own count at noon on Monday, none carried over. A day block's pause never counts toward the night's buffer week.)
+- D-7. One door at a time. There is no way to end the block for the night. (Amended by D136: one pause at a time across every block; a pause lifts only its own block's shield, so another block that's on stays locked.)
 
 **Trial and purchase**
 - P-1. The first screen and the store listing state the terms: 7 nights free, then one purchase, no subscription. The price on screen is the App Store's (`displayPrice`), never one written in the app; until StoreKit answers, the words say "one purchase" (amended by D78 and D34, and back to 7 nights on 2026-11-30; the words are in `Copy`).
@@ -91,16 +91,16 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 6. **Ready.** "Tonight at 10:30 pm, if you're home." Button: "OK".
 
 **Status (the only main screen)**
-- Top: state in one line. "Blocked until 7:00 am" / "Starts at 10:30 pm, if you're home" / "You're away. Nothing is blocked."
+- Top: state in one line. "Locked until 7:00 am" / "Starts at 10:30 pm, if you're home" / "You're away. Nothing is locked." ("locked" is the state's one word, D137.) Before the night, under the time: "At home · apps open at 7:15 am", "Once you're home · …" or "Anywhere · …" (D140).
 - Beneath: "Unlocks left: 2 of 3". If below the maximum: "One returns after 4 more nights without using any."
-- During the trial: "Night 5 of 7 free."
+- During the trial: "Night 5 of 7 free.", every free night; while anything is locked it's a label, not a way to buy (D137).
 - A gear for Settings. Nothing else.
 
 **Block screen (system-rendered)**
-- Title: "Blocked until 7:00 am". Subtitle: why, then the pauses: "This app is blocked for the night. 3 of 3 pauses left this week." Another block: "This app is blocked during Study." A website: "This site is blocked …". None left: "No pauses left. They come back Monday."
-- When it can't tell which block is on: "Blocked" and "This app is blocked." When it can't read the state at all, the pauses are left out too.
+- Title: "Locked until 7:00 am". Subtitle: why, then the pauses: "This app is locked for the night. 3 of 3 pauses left this week." Another block: "This app is locked during Study." A website: "This site is locked …". None left: "No pauses left. They come back Monday."
+- When it can't tell which block is on: "Locked" and "This app is locked." When it can't read the state at all, the pauses are left out too.
 - Buttons: "Never mind" · "Use a pause", which opens `[Name]` at the pause; none left, no second button.
-- (Amended by D32, D67, D84 and D127.)
+- (Amended by D32, D67, D84, D127 and D137.)
 
 **Door (sheet over Status, opened from the block screen)**
 - Choosing: "Open one app for 5 minutes?" "Unlocks left: 2 of 3." Button: "Choose app" → system picker limited to one. Quiet: "Not now".
@@ -110,11 +110,12 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 
 **Trial ended (replaces Status until purchase)**
 - "Seven nights." Then facts from the log: nights blocked at home, times the block screen came up, unlocks used.
-- Button: "Keep it — $24.99 once". Quiet: "Restore purchase". One line: "Without it, nothing is blocked."
+- Button: "Keep it — $24.99 once". Quiet: "Restore purchase". One line: "Without it, nothing is locked." (D137)
 
 **Settings**
 - Sleep window · Home · Keep open · Restore purchase · Privacy policy · Support address · Transition log (until removed) · Version.
 - One line under the first three: "Changes apply after tonight's block ends."
+- (Amended by D140: each permission row says what it's for, "To lock apps at night" and "So your night starts when you're home", and Apple Health has its row, "Sleep only, read and never written"; "What stays open at night" opens a sheet: "Phone calls, alarms and Emergency SOS work at any hour, whatever is locked." "Apps and sites you didn't choose stay open. Only those on your blocks lock." and each block's apps kept open inside its categories. Keep open is a block's Always open, chosen on its apps screen.)
 
 ## 8. Copy rules
 
@@ -135,10 +136,19 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `door.regretSeconds` | 120 |
 | `unlocks.max` | 3 |
 | `unlocks.refillNights` | 7 |
+| `unlocks.weekly` | 0–7: what a block's weekly pauses may be, 0 being none; every block starts at `unlocks.max` (D136) |
+| `door.waitChoices` · `door.minuteChoices` | 30, 60, 120, 300 s · 5, 10, 15, 30 min: a day block's wait and length; the night keeps `door.waitSeconds` and `door.minutes` (D136) |
+| `door.backupMinutes` | 5: the pause's DeviceActivity interval runs this far past its minutes, at least 15 (D136) |
 | `trial.nights` | 7 |
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |
+| `dawn.leaveBrightness` | 10%: the most Dawn hands back in the dark part (D134) |
+| `band.fadeSeconds` | 6: a confirmation, or the note after "Not now", stays this long on Tonight, then fades (D137) |
+| `band.lastNightHours` | 5: last night's row stays this long after a night that ended after noon, as a 7 am wake keeps it until noon (D140) |
+| `blocks.maxKeptOpen` | 10: apps and sites one block keeps open inside its categories, apart from the 40 (D140) |
+| `helpers.swellIntensity` · `helpers.swellSharpness` | 0.5 · 0.1: breathing without sound's swell at its top, soft and low (D140) |
+| `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
 ## 11. Tests

@@ -30,7 +30,7 @@ extension Copy {
     /// Health had too few recent nights, or reading was refused: iOS doesn't say which, and an
     /// iPhone alone writes no sleep. Said as a fact, then the same calm ask.
     public static let askAfterHealth =
-      "Apple Health has fewer than 7 recent nights of sleep, which needs a watch or a sleep app. Your best guess is fine. You can change it later in Settings."
+      "Apple Health has fewer than 7 recent nights of sleep. That happens without a watch or sleep app, or with Dusk's access to Health off. Your best guess is fine. You can change it later in Settings."
     public static let fallAsleep = "Fall asleep"
     public static let wakeUp = "Wake up"
     public static let weekendsFound = "Fri and Sat nights are later, so they're set apart."

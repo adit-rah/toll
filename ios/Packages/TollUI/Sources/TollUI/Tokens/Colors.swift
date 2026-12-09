@@ -22,17 +22,20 @@ public enum TollColor {
   /// Body text: 13:1 or more on every surface.
   public static let label = dynamic(
     light: 0x1A1C20, dark: 0xEEECE6, lightContrast: 0x0E0F11, darkContrast: 0xF7F5F0)
-  /// Secondary text: 5.4:1 or more on every surface.
+  /// Secondary text, often small: 7:1 or more on the page, cards and tiles in light, 6.4:1 in
+  /// dark (D139).
   public static let label2 = dynamic(
-    light: 0x4F5258, dark: 0xAAA69E, lightContrast: 0x3F4247, darkContrast: 0xC2BEB6)
+    light: 0x3E4146, dark: 0xAAA69E, lightContrast: 0x2E3034, darkContrast: 0xC2BEB6)
   /// Marks, not text: chevrons, empty pips, outlines, dashed slots. At least 3:1, so never used
   /// for words someone needs to read.
   public static let label3 = dynamic(
     light: 0x72757B, dark: 0x77736B, lightContrast: 0x5B5E64, darkContrast: 0x8E8A83)
-  /// A number going the right way (fewer stops).
-  public static let ok = dynamic(light: 0x256B4D, dark: 0x86C9A9)
+  /// A number going the right way (fewer stops): 5.4:1 or more in light, tiles included (D139).
+  public static let ok = dynamic(
+    light: 0x1F5C42, dark: 0x86C9A9, lightContrast: 0x174A35, darkContrast: 0xA3D9BF)
   /// Over a limit, and deleting.
-  public static let warn = dynamic(light: 0x8C3F1F, dark: 0xEE9E74)
+  public static let warn = dynamic(
+    light: 0x8C3F1F, dark: 0xEE9E74, lightContrast: 0x7E381B, darkContrast: 0xF4B693)
 
   /// Amber. Light mode darkens it so text on its soft tint stays above 4.5:1; increased contrast
   /// goes further.

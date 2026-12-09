@@ -2,7 +2,7 @@
 
 **What it's for:** one quiet local notification 20 minutes before the apps lock, so the lock never comes as a surprise. It is Dusk's only notification besides Dawn's reminder at bed (D123), and like the reminder it comes only when the person turned it on (D132): iOS allowing Dusk's notifications, for the reminder say, is not enough. It's offered after the first night, from Tonight's card or Settings, never in onboarding.
 
-**Implements:** D68 and D72 (one heads-up, asked after the first night, Settings can switch it off), D83 (it comes 20 minutes before the lock, not before bed), #127 (Monday's change moves it with Dusk closed), D65 (banners only: no sound, no badge), D132 (only when chosen, at most one a night, none while away from home).
+**Implements:** D135 (a night whose lock moved says by how much), D68 and D72 (one heads-up, asked after the first night, Settings can switch it off), D83 (it comes 20 minutes before the lock, not before bed), #127 (Monday's change moves it with Dusk closed), D65 (banners only: no sound, no badge), D132 (only when chosen, at most one a night, none while away from home).
 
 **Code:** `TollCore/App/HeadsUp.swift` (who gets one and when), `HeadsUp+Once.swift` (the choice, settling a file from before D132, once a night, away), `TonightCard.headsUp`, `TollFeatures/App/AppModel+HeadsUp.swift`, `Settings/HeadsUpRow.swift`, `TollData/Notifications/NotificationAdapter.swift` (asks iOS), `TollScreenTime/HeadsUpNotifications.swift` (hands iOS the plan, from the app and the monitor), `TollCore/App/WeekTurn.swift`.
 
@@ -17,14 +17,18 @@ flowchart TD
   firstNight(["A night has ended since setup"]) --> cardCheck{"Tonight's band: no problem, free nights not over, nothing blocking,<br/>more than an hour before the lock, no gap card, flow or home card first,<br/>heads-up off and never answered (whatever iOS says), card not put away?"}
   cardCheck -->|"yes"| card["Tonight: A heads-up before your night? with a bell and the time it would come<br/>render: home-heads-up"]
   cardCheck -->|"no"| noCard(["No card; Settings still has the switch"])
-  card -->|"Not now"| putAway[("state.json: dismissedCards gets headsUp; headsUp stays off")]
+  card -->|"Not now: final"| putAway[("state.json: dismissedCards gets headsUp; headsUp stays off")]
+  putAway --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   card -->|"Turn on"| switchOn[("state.json: headsUp on, dismissedCards gets headsUp")]
   card -.->|"Turn on, once iOS has answered"| answer{"iOS allows it?"}
-  answer -->|"yes"| answerOn["In the card's place, once: Heads-up on, the time it comes, OK<br/>render: home-heads-up-on"]
-  answer -->|"no"| answerOff["In the card's place, once: Notifications are off for Dusk, Open Settings, OK<br/>render: home-heads-up-denied"]
+  answer -->|"yes"| answerOn["In the card's place, once: Heads-up on, the time it comes; no button<br/>render: home-heads-up-on"]
+  answer -->|"no"| answerOff["In the card's place: Notifications are off for Dusk, Open Settings, Turn off<br/>render: home-heads-up-denied"]
   answerOff -->|"Open Settings"| iosSettings
-  answerOn -->|"OK, or the app goes to the background"| gone(["Gone for good: it's held in memory only"])
-  answerOff -->|"OK, or the app goes to the background"| gone
+  answerOn -->|"after band.fadeSeconds (6 s) it fades; with VoiceOver, once Tonight is left; or the app goes to the background (D137)"| gone(["Gone for good: it's held in memory only"])
+  answerOff -->|"Turn off"| switchOff
+  revoked(["Later: the heads-up on, notifications turned off in iOS Settings (D133)"]) -.->|"at a calm time on Tonight"| revokedCard["The same card: Open Settings, Turn off<br/>render: home-heads-up-refused"]
+  revokedCard -->|"Open Settings"| iosSettings
+  revokedCard -->|"Turn off"| switchOff
 
   settingsRow["Settings: Heads-up switch<br/>render: settings"]
   settingsRow -->|"switch on"| switchOn
@@ -46,7 +50,7 @@ flowchart TD
   turn(["Monday's turn: the monitor's wake at 12:01 changed a buffer (#127)"]) -.-> turnPlan{"Chosen, and iOS allows notifications?"}
   turnPlan -->|"yes: the same plan, from the monitor, Dawn's reminders with it"| pending
   turnPlan -->|"no"| turnNothing(["Nothing handed to iOS"])
-  pending -.->|"20 min before the lock"| banner{{"Banner: Apps lock in 20 min, with the night's hours"}}
+  pending -.->|"20 min before the lock"| banner{{"Banner: Apps lock in 20 min, with the night's hours;<br/>on a night whose lock moved from the night before: … · 45 min before sleep, was 30 (D135)"}}
   banner -->|"tap"| tonight["Tonight: Apps lock at …<br/>render: home-evening"]
 
   classDef system stroke-dasharray: 5 3

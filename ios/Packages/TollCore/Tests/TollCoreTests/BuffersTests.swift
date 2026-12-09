@@ -94,13 +94,13 @@ struct BuffersTests {
     var state = installed()
     // After waking: 7:02 am, inside the 10 minutes after 7.
     run(&state, date(2026, 11, 17, 7, 2))
-    #expect(apply(.startDoor, &state, date(2026, 11, 17, 7, 2)) == nil)
+    #expect(apply(.startDoor(), &state, date(2026, 11, 17, 7, 2)) == nil)
     run(&state, date(2026, 11, 17, 7, 3, 1))
     #expect(state.after.tally.pausesInGap == 1)
     #expect(state.gap.tally.pausesInGap == 0)
     // Asleep: counts against nobody.
     run(&state, date(2026, 11, 17, 23, 30))
-    #expect(apply(.startDoor, &state, date(2026, 11, 17, 23, 30)) == nil)
+    #expect(apply(.startDoor(), &state, date(2026, 11, 17, 23, 30)) == nil)
     run(&state, date(2026, 11, 17, 23, 31, 1))
     #expect(state.after.tally.pausesInGap == 1)
     #expect(state.gap.tally.pausesInGap == 0)
@@ -113,7 +113,7 @@ struct BuffersTests {
       run(&state, date(2026, 11, day, 22, 50), .windowStart)
       if [17, 18].contains(day) {
         run(&state, date(2026, 11, day + 1, 7, 5))
-        #expect(apply(.startDoor, &state, date(2026, 11, day + 1, 7, 5)) == nil)
+        #expect(apply(.startDoor(), &state, date(2026, 11, day + 1, 7, 5)) == nil)
         run(&state, date(2026, 11, day + 1, 7, 6, 1))
       }
       run(&state, date(2026, 11, day + 1, 7, 40), .windowEnd)
@@ -138,7 +138,7 @@ struct BuffersTests {
     #expect(
       card.title
         == "This week, apps lock 30 min before sleep and stay locked 25 min after you wake")
-    #expect(card.detail == "Up from 15 and 10")
+    #expect(card.detail?.hasSuffix("tonight · Up from 15 and 10 after a calm week") == true)
     #expect(card.action == "Keep last week's")
     #expect(apply(.keepGap, &state, date(2026, 11, 23, 14)) == nil)
     #expect(state.gap.minutes == 15)
@@ -170,7 +170,8 @@ struct BuffersTests {
     #expect(apply(.fit(later), &state, date(2026, 11, 16, 23, 30)) == nil)
     #expect(state.after.minutes == 10)
     #expect(state.after.pending == .grows(20))
-    #expect(state.gap.target == 75)
+    // Growing stops at 60 whatever the target chosen (D135).
+    #expect(state.gap.target == 60)
     #expect(state.pending[BlockID("sleep")] != nil)
     run(&state, date(2026, 11, 17, 7, 11))
     #expect(state.sleepBlock?.schedule == later.sleep)
@@ -181,7 +182,7 @@ struct BuffersTests {
 
   @Test func settingsSaysTheHoursAndBothSides() {
     var state = installed()
-    #expect(plain(BeforeBed.sleepRow(state)) == "11 pm – 7 am · 15 min before · 10 min after")
+    #expect(plain(BeforeBed.sleepRow(state)) == "11:00 pm – 7:00 am · 15 min before · 10 min after")
     let after = BeforeBed(state: state, side: .after)
     #expect(after.grows)
     #expect(after.target == 30)
@@ -189,7 +190,7 @@ struct BuffersTests {
     run(&state, date(2026, 11, 16, 23, 30))
     #expect(
       apply(.buffer(.after, .fixed(20), target: nil), &state, date(2026, 11, 16, 23, 30)) == nil)
-    #expect(plain(BeforeBed.sleepRow(state)) == "11 pm – 7 am · 15 min before · 20 min after")
+    #expect(plain(BeforeBed.sleepRow(state)) == "11:00 pm – 7:00 am · 15 min before · 20 min after")
     #expect(BeforeBed(state: state, side: .after).held)
   }
 

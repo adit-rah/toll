@@ -195,8 +195,7 @@ public struct DayTimeline: Equatable, Sendable {
       end: fraction(occurrence.end), state: segmentState,
       title: block.isSleep ? Copy.Strip.yourNight : block.name,
       hours: Copy.span(
-        TimeWindow(start: clock(occurrence.start), end: clock(occurrence.end)), in: calendar,
-        short: true),
+        TimeWindow(start: clock(occurrence.start), end: clock(occurrence.end)), in: calendar),
       apps: Copy.Blocks.summary(categories: block.categoryCount, apps: block.appCount),
       place: placeText ?? Copy.Blocks.anywhere, placeKind: placeKind,
       stateText: Self.text(
@@ -211,7 +210,7 @@ public struct DayTimeline: Equatable, Sendable {
     if occurrence.end <= now { return .ended }
     if occurrence.start > now { return .later }
     if state.runtime.active[block.id] != nil {
-      return state.door?.phase == .open ? .paused : .on
+      return state.isPaused(block.id) ? .paused : .on
     }
     if Engine.waitsForAlways(block, state) { return .waiting }
     return block.place != nil && state.location == .places ? .away : .later

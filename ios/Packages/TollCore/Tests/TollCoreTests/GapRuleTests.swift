@@ -172,7 +172,7 @@ struct GapRuleTests {
     for day in 16...20 {
       run(&state, date(2026, 11, day, 22, 10), .windowStart)
       if [17, 18].contains(day) {
-        #expect(apply(.startDoor, &state, date(2026, 11, day, 22, 10)) == nil)
+        #expect(apply(.startDoor(), &state, date(2026, 11, day, 22, 10)) == nil)
         run(&state, date(2026, 11, day, 22, 11, 1))
         run(&state, date(2026, 11, day, 22, 22))
       }
@@ -187,7 +187,7 @@ struct GapRuleTests {
   @Test func aPauseAfterBedDoesNotCount() {
     var state = installed()
     run(&state, date(2026, 11, 16, 23))
-    #expect(apply(.startDoor, &state, date(2026, 11, 16, 23)) == nil)
+    #expect(apply(.startDoor(), &state, date(2026, 11, 16, 23)) == nil)
     run(&state, date(2026, 11, 16, 23, 1, 1))
     #expect(state.door?.phase == .open)
     #expect(state.gap.tally.pausesInGap == 0)
@@ -259,13 +259,22 @@ struct GapRuleTests {
     #expect(state.gap.minutes == 0)
   }
 
-  @Test func keepGoesBackToLastWeeksGap() {
+  /// Keep stops growing until the person turns it back on (D135): a calm week after it changes
+  /// nothing, and "Grows with you" grows again.
+  @Test func keepGoesBackToLastWeeksGapAndStopsGrowing() {
     var state = installed()
     nights(&state, from: 16, count: 5)
     run(&state, date(2026, 11, 23, 12))
     #expect(apply(.keepGap, &state, date(2026, 11, 23, 14)) == nil)
     #expect(state.gap.minutes == 15)
-    #expect(state.gap.mode == .grows)
+    #expect(state.gap.mode == .fixed)
     #expect(state.gap.change?.seen == true)
+    nights(&state, from: 23, count: 5)
+    run(&state, date(2026, 11, 30, 12))
+    #expect(state.gap.minutes == 15)
+    #expect(apply(.gap(.grows(15)), &state, date(2026, 11, 30, 14)) == nil)
+    nights(&state, from: 30, count: 5)
+    run(&state, date(2026, 12, 7, 12))
+    #expect(state.gap.minutes == 30)
   }
 }

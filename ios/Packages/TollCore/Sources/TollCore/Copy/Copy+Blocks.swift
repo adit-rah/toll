@@ -4,9 +4,12 @@ extension Copy {
   /// Blocks and the block editor (the design canvas; decisions D29).
   public enum Blocks {
     public static let title = "Blocks"
-    public static func summary(categories: Int, apps: Int, sites: Int = 0) -> String {
+    public static func summary(
+      categories: Int, apps: Int, sites: Int = 0, keptOpen: Int = 0
+    ) -> String {
       let count = Setup.blockedCount(categories: categories, apps: apps, sites: sites)
-      return count.isEmpty ? "No apps" : count
+      guard !count.isEmpty else { return "No apps" }
+      return categories > 0 && keptOpen > 0 ? count + middleDot + "\(keptOpen) open" : count
     }
     public static let new = "New block"
     /// The other blocks folded into one row (#110).
@@ -16,13 +19,48 @@ extension Copy {
     /// A row's hours and days under one clock: "6 pm – 7 pm, Weekdays", which wraps after the comma.
     public static func hoursOn(_ hours: String, days: String) -> String { "\(hours), \(days)" }
     public static let wholeCategory = "Whole category"
+    /// A block whose apps can't be read back on this phone (D133): its row says what to do.
+    public static let appsLost = "Choose apps again"
+    /// Under the night's apps, as in setup: a whole category can catch an app needed at night.
+    public static let nightAppsNote = Setup.categoryNote
+    /// Always open (D140): apps inside a chosen category that stay open while it's locked.
+    public static let keptOpenTitle = "Always open"
+    public static let keptOpenNote =
+      "Apps inside a category you chose that stay open, like a ride or messaging app."
+    public static let chooseKeptOpen = "Choose apps to keep open"
+    /// Beside D133's note, wherever a category is chosen: the way to keep one app of it open.
+    public static let keptOpenHint = "Need one app from a category? Keep it open under Always open."
+    public static func keptOpenUsed(_ used: Int, of max: Int) -> String { "\(used) of \(max)" }
+    public static func keptOpenOver(_ max: Int) -> String {
+      "Up to \(max) apps kept open in one block. Remove some to save."
+    }
     public static let website = "Website"
     public static let appsAndSites = "Apps and sites"
     /// The schedules iOS lets the app keep (D40), in plain words: blocks with the same hours share one.
     public static let timeWindows = "Sets of hours"
     public static func used(_ used: Int, of max: Int) -> String { "\(used) of \(max)" }
-    /// One sentence for the pause everywhere it's explained (the audit).
-    public static let unlocksShared = "A pause opens blocked apps for 10 minutes."
+    /// Under Blocks' list (the audit): each block's pauses are its own (D136).
+    public static let pausesOwn = "Each block has its own pauses. A pause opens only its apps."
+
+    // Pauses (D136): the editor's section.
+    public static let pauses = "Pauses"
+    public static let pausesAWeek = "Pauses a week"
+    public static let pauseWait = "Wait first"
+    public static let pauseLength = "Opens for"
+    public static let pausesNone = "None"
+    public static func pausesCount(_ n: Int) -> String { n == 0 ? pausesNone : "\(n)" }
+    public static func seconds(_ n: Int) -> String { Settings.duration(n) }
+    public static func minutes(_ n: Int) -> String { "\(n) min" }
+    public static func minutesSpoken(_ n: Int) -> String { n == 1 ? "1 minute" : "\(n) minutes" }
+    /// Under the section: when they come back, or what none means.
+    public static func pausesNote(
+      _ weekly: Int, config: TollConfig = .defaults, in calendar: Calendar = .current
+    ) -> String {
+      let day = Settings.weekdayName(config.unlocks.refillWeekday, in: calendar)
+      return weekly == 0
+        ? "No pauses: its block screen offers none. Calls and apps you didn't lock still work."
+        : "They come back every \(day) at noon. A pause opens only this block's apps."
+    }
     public static func blocksFull(_ max: Int) -> String { "Up to \(max) blocks." }
     public static func windowsFull(_ max: Int) -> String {
       "Up to \(max) sets of hours across all blocks."
@@ -69,7 +107,7 @@ extension Copy {
     public static let place = "Place"
     public static let anywhere = Setup.anywhere
     public static let hours = "Hours"
-    public static let apps = "Apps to block"
+    public static let apps = "Apps to lock"
     public static let chooseApps = Setup.chooseApps
     public static let explainer = "During these hours, at this place, these apps won't open."
     public static let save = "Save block"
@@ -79,7 +117,7 @@ extension Copy {
     public static func deletedAt(_ time: String) -> String { "Deleted at \(time)" }
     public static func changesAt(_ time: String) -> String { "Changes apply at \(time)" }
     public static func deleteHeld(_ block: String, until time: String) -> String {
-      "\(block) is on until \(time). It's deleted then; until then its apps stay blocked."
+      "\(block) is on until \(time). It's deleted then; until then its apps stay locked."
     }
     public static func deleteAt(_ time: String) -> String { "Delete at \(time)" }
     /// A block waiting for Always location (#63).
@@ -114,7 +152,7 @@ extension Copy {
     public static let delete = "Delete block"
     public static func deleteTitle(_ block: String) -> String { "Delete \(block)?" }
     public static func deleteLine(_ items: String, place: String?) -> String {
-      "Its \(items) stop being blocked\(place.map { " at \($0)" } ?? ""). Your other blocks stay."
+      "Its \(items) stop being locked\(place.map { " at \($0)" } ?? ""). Your other blocks stay."
     }
     public static let cancel = "Cancel"
     public static let on = "On"
@@ -183,10 +221,12 @@ extension Copy {
     }
 
     public static func refused(
-      _ error: CommandError, maxApps: Int, maxBlocks: Int, maxName: Int
+      _ error: CommandError, maxApps: Int, maxBlocks: Int, maxName: Int,
+      maxKeptOpen: Int = TollConfig.defaults.blocks.maxKeptOpen
     ) -> String {
       switch error {
       case .tooManyApps: "Up to \(maxApps) apps and sites across all blocks."
+      case .tooManyKeptOpen: keptOpenOver(maxKeptOpen)
       case .tooManyBlocks: "Up to \(maxBlocks) blocks."
       case .tooManyWindows:
         "Too many sets of hours across blocks. Use the same hours as another block."

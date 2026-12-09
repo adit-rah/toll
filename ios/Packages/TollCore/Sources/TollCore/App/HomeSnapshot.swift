@@ -18,31 +18,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     case noBlocks
   }
 
-  /// The quiet pill under the bar (the canvas): the free night, or the last one in amber (D33). It
-  /// opens the purchase sheet (D75). Away from home is the hero's to say, so there's no label for it.
-  public struct Pill: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable {
-      case trial, lastNight
-    }
-
-    public var text: String
-    public var kind: Kind
-    /// The free night it is (from 1), drawn as segments beside the words (#77).
-    public var night: Int
-    public var nights = 7
-  }
-
-  /// A block other than the night that's on now (D68, #89): Tonight's one quiet line about other
-  /// blocks, under the state. Nothing else on Tonight mentions them.
-  public struct OtherBlock: Equatable, Sendable {
-    /// The block that ends last, for the line's glyph.
-    public var kind: Block.Kind
-    /// "Study on until 5:00 pm", or "2 blocks on until 5:00 pm".
-    public var text: String
-    /// The pause lifts every block (D67); the line offers it when the hero doesn't already.
-    public var offersPause: Bool
-  }
-
   /// Where tonight's block runs, for the glyph before the hero's line: at Home, or anywhere on its
   /// hours (D37). Nil when neither applies.
   public enum HeroPlace: Equatable, Sendable {
@@ -51,9 +26,15 @@ public struct HomeSnapshot: Equatable, Sendable {
 
   public var hero: Hero
   public var pill: Pill?
-  /// Set while a block is on: the hero's dots and its "Pause" capsule.
+  /// Set while the night is on: the hero's dots and its "Pause" capsule, from the night's own
+  /// pauses (D136).
   public var unlocksLeft: Int?
+  /// The night's pauses (D136).
   public var supply: Supply
+  /// The night's block, for the hero's Pause.
+  public var night: BlockID?
+  /// The hero's Pause: the night on with pauses left, and no other block's pause under way (D-7).
+  public var nightOffersPause = false
   public var locationBanner: Bool
   public var heroPlace: HeroPlace?
   /// The one way Dusk fails completely: Screen Time switched off after setup (#45). Takes the
@@ -61,6 +42,10 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var screenTimeOff: Bool
   /// The night came back without its apps (#140): after Screen Time off, before location.
   public var recovered: Bool
+  /// The night's apps can't be read back on this phone (D133), as after a restore to a new one.
+  public var appsLost = false
+  /// The price may show (`Selling`, D133): not while anything blocks, nor in the night's hours.
+  public var sells = true
   /// A build older than the state file's `minReader` (#140): it can't save changes.
   public var readOnly: Bool
   /// What floats between the state and the strip, top to bottom: at most one card, then last
@@ -97,6 +82,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   /// In the gap before bed, with the helpers on: whole minutes until bed. Tonight's quiet "Before
   /// bed" capsule and its one card (D80); nil at any other time.
   public var untilBed: Int?
+  /// After bed until wake, the same helpers for someone lying awake (D138).
+  public var helpersInBed = false
   /// Start dawn under the state (D123): the night it would light, during its lock hours.
   public var startDawn: DawnNight?
   /// Dawn's offer names the next night's end.
@@ -107,45 +94,57 @@ public struct HomeSnapshot: Equatable, Sendable {
     config: TollConfig = .defaults, screenTime: Bool = true,
     notifications: NotificationPermission = .allowed, history: [PastNight] = [],
     readOnly: Bool = false, flow: String? = nil, headsUpTurnedOn: Bool = false,
-    model: ModelReading? = nil, dawn: DawnContext? = nil
+    model: ModelReading? = nil, dawn: DawnContext? = nil, appsLost: Set<BlockID> = [],
+    notNowNote: Bool = false
   ) {
     let sleep = state.sleepBlock
     screenTimeOff = state.setupFinishedAt != nil && !screenTime
     recovered = state.nightNeedsApps
+    self.appsLost = !recovered && sleep.map { appsLost.contains($0.id) } == true
+    sells = Selling.allowed(state, now: now, calendar: calendar)
     self.readOnly = readOnly
     // The hero's times are the lock's, which starts the gap before bed (D76).
     hero = Self.hero(state, sleep: state.lockSleep, now: now, calendar: calendar, config: config)
     if screenTimeOff, state.trial.entitled { hero = .screenTimeOff }
     pill = Self.pill(state, now: now, calendar: calendar, config: config)
-    supply = Supply(state: state, now: now, calendar: calendar, config: config)
-    unlocksLeft = state.isBlocking && !screenTimeOff ? supply.left : nil
-    // No selling at night (D33), away included; with no night there's nothing to sell yet.
-    switch hero {
-    case .away, .noBlocks: pill = nil
-    default: break
-    }
+    supply = Supply(state: state, block: sleep, now: now, calendar: calendar, config: config)
+    let nightOn = sleep.map { state.runtime.active[$0.id] != nil } ?? false
+    unlocksLeft = nightOn && !screenTimeOff ? supply.left : nil
+    night = sleep?.id
+    nightOffersPause =
+      (unlocksLeft ?? 0) > 0 && (state.door.map { state.charged($0) == sleep?.id } ?? true)
+    // Every free night says which it is (D137); with no night there's none to name. Nothing is sold
+    // while anything is locked or in the night's hours, away included (D33), so it's a label then.
+    if hero == .noBlocks { pill = nil }
+    pill?.opens = sells
     if hero == .noBlocks { setNight = sleep?.id }
     // Only a night at home loses anything without Always; with home not set, nothing does (D68).
     // Another block at a place says so on Blocks, since Tonight doesn't mention other blocks.
     locationBanner =
       state.setupFinishedAt != nil && state.location == .scheduleOnly && sleep?.place != nil
     untilBed = Self.untilBed(state, hero: hero, now: now, calendar: calendar)
+    helpersInBed = Self.helpersInBed(state, hero: hero, now: now, calendar: calendar)
     var facts = Self.bandFacts(
       state, now: now, calendar: calendar, notifications: notifications, untilBed: untilBed,
       headsUpTurnedOn: headsUpTurnedOn, dawn: dawn)
     facts.screenTimeOff = screenTimeOff
     facts.readOnly = readOnly
     facts.recovered = recovered
+    facts.appsLost = self.appsLost
     facts.location = locationBanner
+    facts.missedNight = MissedNight.check(
+      state, log: log, now: now, calendar: calendar, config: config)
     facts.nightOn = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil
     facts.flow = flow
+    facts.notNowNote = notNowNote
     heroPlace =
       sleep == nil
       ? nil : state.location == .scheduleOnly ? .anywhere : sleep?.place != nil ? .home : .anywhere
     var day = DayTimeline(state: state, now: now, calendar: calendar, blocking: !screenTimeOff)
     eyebrow = Self.eyebrow(hero, now: now, calendar: calendar)
     let week = Week(
-      log: log, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep)
+      log: log, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
+      gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach)
     bars = week.bars
     // Until the next night starts: once it does, the hero is about it.
     if case .tonight = hero,
@@ -154,8 +153,12 @@ public struct HomeSnapshot: Equatable, Sendable {
     {
       // The seven nights up to last night, all day: the card is about last night.
       let upTo = Week(
-        log: log, now: night.ended, calendar: calendar, since: state.setupFinishedAt, sleep: sleep)
-      night.week = upTo.bars
+        log: log, now: night.ended, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
+        gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach)
+      night.week = upTo.bars.markingSleep(
+        state.health
+          ? PastNight.merged(history: history, state: state, log: log, now: now, calendar: calendar)
+          : [], health: state.health)
       night.weekTitle = upTo.firstWeek ? Copy.Morning.firstSeven : Copy.Morning.lastSeven
       if night.outcome == .ran {
         // Only a night that ran can be a landmark; the count reads the night log too (D79).
@@ -168,6 +171,7 @@ public struct HomeSnapshot: Equatable, Sendable {
       }
       if let sleep { day.add(lastNight: night, sleep: sleep.id) }
       facts.lastNight = true
+      facts.lastNightEnded = night.ended
       facts.lastNightPutAway = state.lastNightSeen == night.night
       lastNight = night
     }
@@ -179,7 +183,8 @@ public struct HomeSnapshot: Equatable, Sendable {
           state, screenTime: screenTime, now: now, calendar: calendar, config: config
         ).first
     }
-    gapCard = Self.gapCard(card, state: state, now: now, calendar: calendar, config: config)
+    gapCard = Self.gapCard(
+      card, state: state, now: now, calendar: calendar, config: config, insight: model?.insight)
     timeline = day.segments.isEmpty ? nil : day
     if case .tonight = hero {
       heldStart = HeldStart(state, insight: model?.insight)
@@ -188,7 +193,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     freeNights = FreeNights(state: state, log: log, now: now, calendar: calendar, config: config)
     if case .off = hero { supply.refillDay = nil }
     if !screenTimeOff {
-      otherBlock = Self.otherBlock(state, hero: hero, unlocksLeft: unlocksLeft, calendar: calendar)
+      otherBlock = Self.otherBlock(state, now: now, calendar: calendar, config: config)
     }
     addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
   }
@@ -204,7 +209,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     }
     // Only the night takes the hero; another block that's on is one quiet line under it (D68).
     if let sleep, let end = state.runtime.active[sleep.id] {
-      if let door = state.door, door.phase == .open, let until = door.expiresAt {
+      // Only the night's own pause, or one from before D136; a day block's leaves it locked.
+      if let door = state.door, state.isPaused(sleep.id), let until = door.expiresAt {
         return .paused(until: min(until, end), nightEnd: end)
       }
       let home = sleep.place != nil && state.location == .places ? Copy.Home.youreHome : nil
@@ -223,22 +229,19 @@ public struct HomeSnapshot: Equatable, Sendable {
     {
       return .away(end: night.end)
     }
-    // Home not set (D68): the night runs on its hours wherever the phone is, and says so plainly.
-    if sleep.place == nil {
-      return .tonight(
-        start: start,
-        detail: Copy.Home.anywhereStartsIn(Copy.Home.duration(start.timeIntervalSince(now))))
+    // The line under the start says when the apps open again, in words (D140): the strip has it
+    // too, but only as a mark. The countdown it replaced said less than the big time above it.
+    let opens = Copy.time(
+      sleep.schedule.occurrence(containing: start, calendar: calendar)?.end ?? start,
+      in: calendar)
+    // Home not set (D68), or no location (D37): the night runs on its hours wherever the phone
+    // is, and says so plainly.
+    if sleep.place == nil || state.location == .scheduleOnly {
+      return .tonight(start: start, detail: Copy.Home.opensAt(opens, place: .anywhere))
     }
-    // Without location it runs wherever the phone is (D37): the same words as home not set, since
-    // the start is already the big time.
-    if state.location == .scheduleOnly {
-      return .tonight(
-        start: start,
-        detail: Copy.Home.anywhereStartsIn(Copy.Home.duration(start.timeIntervalSince(now))))
-    }
+    // Home set and the phone away: the night waits for home, so the line says so.
     return .tonight(
-      start: start,
-      detail: Copy.Home.startsIn(Copy.Home.duration(start.timeIntervalSince(now)), atHome: atHome))
+      start: start, detail: Copy.Home.opensAt(opens, place: atHome ? .atHome : .whenHome))
   }
 
   /// Between the lock and bed (D76), while the night is locked and not paused: the minutes left
@@ -249,26 +252,6 @@ public struct HomeSnapshot: Equatable, Sendable {
       let bed = sleep.schedule.nextStart(after: now, calendar: calendar), bed < end
     else { return nil }
     return max(1, Int((bed.timeIntervalSince(now) / 60).rounded(.up)))
-  }
-
-  /// The other blocks on now, as one line: the one that ends last names the time.
-  static func otherBlock(
-    _ state: DuskState, hero: Hero, unlocksLeft: Int?, calendar: Calendar
-  ) -> OtherBlock? {
-    guard state.trial.entitled else { return nil }
-    let on = state.blocks.filter { !$0.isSleep }.compactMap { block in
-      state.runtime.active[block.id].map { (block, $0) }
-    }
-    guard let (last, end) = on.max(by: { $0.1 < $1.1 }) else { return nil }
-    let time = Copy.time(end, in: calendar)
-    let heroOffersPause = if case .blocked = hero { true } else { false }
-    return OtherBlock(
-      kind: last.kind,
-      text: on.count == 1
-        ? Copy.Home.otherBlockOn(last.name, until: time)
-        : Copy.Home.otherBlocksOn(on.count, until: time),
-      // Not while a pause is already asked for or open: one at a time (D-7).
-      offersPause: !heroOffersPause && state.door == nil && (unlocksLeft ?? 0) > 0)
   }
 
   /// The free nights' last night ended this morning (the canvas's "ended this morning").
@@ -282,22 +265,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     let ends = schedule.ends(after: start, through: now, calendar: calendar)
     guard ends.count >= nights else { return false }
     return calendar.isDate(ends[nights - 1], inSameDayAs: now)
-  }
-
-  /// No selling at night: hidden while anything is blocked (D33).
-  static func pill(_ state: DuskState, now: Date, calendar: Calendar, config: TollConfig) -> Pill? {
-    guard !state.trial.purchased, !state.isBlocking, let start = state.trial.start,
-      let night = Trial.night(
-        since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: calendar,
-        config: config)
-    else { return nil }
-    if night == config.trial.nights {
-      return Pill(
-        text: Copy.Home.lastNightPill, kind: .lastNight, night: night, nights: config.trial.nights)
-    }
-    return Pill(
-      text: Copy.Home.nightPill(night, of: config.trial.nights), kind: .trial, night: night,
-      nights: config.trial.nights)
   }
 
   /// Over the big time (D75). Tonight's start is "Apps lock at"; a start that isn't tonight names its

@@ -19,10 +19,11 @@ public struct RootView: View {
       .preferredColorScheme(scheme)
       .onChange(of: scenePhase, initial: true) { _, phase in
         if phase == .active { model.foreground() }
-        // The heads-up's answer shows once (#160).
+        // Confirmations and the note after "Not now" show once (#160, D137).
         if phase == .background {
           model.headsUpTurnedOn = false
           model.dawnTurnedOn = false
+          model.notNowNote = false
         }
       }
   }
@@ -71,6 +72,8 @@ struct LiveHome: View {
   @State private var settingHome = false
   /// Before bed's helpers, from the capsule or its card (D80).
   @State private var helpersUp = false
+  /// Opened after bed (D138): kept while the sheet is up, so bed coming doesn't change its words.
+  @State private var helpersInBed = false
   /// One-time flow #1, "Fit Dusk to your sleep", from its card (#144).
   @State private var fitting = false
   /// One-time flow #2, personal timing, from its card (#171).
@@ -92,8 +95,8 @@ struct LiveHome: View {
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.
-          openDoor: {
-            model.askDoor()
+          openDoor: { block in
+            model.askDoor(block)
             doorUp = true
           },
           lockAgain: { model.lockDoor() },
@@ -107,9 +110,12 @@ struct LiveHome: View {
             case .home: settingHome = true
             case .headsUp: Task { await model.turnOnHeadsUp(fromOffer: true) }
             case .gapWeek, .gapOffer: model.openGapCard(card)
+            // Only says the week's start: OK is its one answer.
+            case .timingWeek: break
             // Shown once: opening it answers it.
             case .beforeBed:
-              model.dismiss(.beforeBed)
+              model.dismiss(.beforeBed, notNow: false)
+              helpersInBed = false
               helpersUp = true
             case .dawn: model.turnOnDawn(fromOffer: true)
             }
@@ -117,7 +123,8 @@ struct LiveHome: View {
           dismissCard: { model.dismiss($0) },
           // Opening them answers their card too.
           openHelpers: {
-            if !model.state.dismissed(.beforeBed) { model.dismiss(.beforeBed) }
+            helpersInBed = snapshot(Date()).helpersInBed
+            if !model.state.dismissed(.beforeBed) { model.dismiss(.beforeBed, notNow: false) }
             helpersUp = true
           },
           openDawn: { dawnSheet = snapshot(Date()).startDawn },
@@ -129,16 +136,18 @@ struct LiveHome: View {
           },
           notNowFlow: { if let id = dueFlow(Date()) { model.flow(id, .notNow) } },
           flowShown: { if let id = dueFlow(Date()) { model.flow(id, .shown) } },
-          headsUpSeen: { model.headsUpTurnedOn = false },
+          headsUpSeen: { model.headsUpAnswerSeen() },
           openNotificationSettings: openSystemSettings,
-          dawnSeen: { model.dawnTurnedOn = false }
+          faded: { model.faded($0) }
         )
         .sheet(isPresented: $settingHome) { SetHomeFlow(app: model) { settingHome = false } }
         .sheet(isPresented: $fitting) { FitFlowSheet(app: model) { fitting = false } }
         .sheet(isPresented: $offeringTiming) {
           TimingOfferSheet(app: model) { offeringTiming = false }
         }
-        .sheet(isPresented: $helpersUp) { HelpersSheet(model: model) { helpersUp = false } }
+        .sheet(isPresented: $helpersUp) {
+          HelpersSheet(model: model, inBed: helpersInBed) { helpersUp = false }
+        }
       }
     }
     .sheet(isPresented: $buying) { PurchaseSheet(model: model, home: snapshot(Date())) }
@@ -150,6 +159,13 @@ struct LiveHome: View {
     }
     .onChange(of: model.doorPending) { _, pending in
       if !pending { doorUp = false }
+    }
+    // Here rather than on the sheet, so it's said with the sheet swiped away too (D139).
+    .onChange(of: model.state.door?.phase) { before, _ in
+      if let words = PauseAnnouncement.text(from: before, state: model.state, config: model.config)
+      {
+        AccessibilityNotification.Announcement(words).post()
+      }
     }
     .sheet(isPresented: doorShown) {
       TimelineView(.periodic(from: .now, by: 1)) { tick in
@@ -171,13 +187,15 @@ struct LiveHome: View {
       // Not read yet: no offer, rather than one that vanishes a moment later.
       notifications: model.notifications ?? .allowed, history: model.history,
       readOnly: model.readOnly, flow: dueFlow(now), headsUpTurnedOn: model.headsUpTurnedOn,
-      model: model.sleepModel, dawn: model.dawnContext)
+      model: model.sleepModel, dawn: model.dawnContext, appsLost: model.appsLost,
+      notNowNote: model.notNowNote)
   }
 
   /// The one-time flow due now (`Flows.due`), read with the clock so the band follows the day:
   /// none in the hour before the lock or during the night.
   private func dueFlow(_ now: Date) -> String? {
-    Flows.due(model.state, now: now, calendar: .current, config: model.config)?.id
+    Flows.due(
+      model.state, now: now, calendar: .current, config: model.config, history: model.history)?.id
   }
 
   private var doorShown: Binding<Bool> {

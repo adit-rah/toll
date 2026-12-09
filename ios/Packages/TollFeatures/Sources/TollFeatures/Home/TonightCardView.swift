@@ -8,7 +8,7 @@ struct TonightCardView: View {
   let card: TonightCard
   /// The heads-up the card offers, for its time (#104).
   var headsUp: HeadsUp?
-  /// A gap card's words (D76): Monday's, or the offer.
+  /// A gap card's words (D76): Monday's, the week's start (D135), or the offer.
   var gap: GapCard?
   /// Minutes until bed, for Before bed's card (D80).
   var untilBed: Int?
@@ -41,10 +41,10 @@ struct TonightCardView: View {
           minutes: TollConfig.defaults.headsUp.leadMinutes),
         Copy.HeadsUp.turnOn, Copy.Home.notNow
       )
-    // The gap's own glyph, before the moon (D76).
-    case .gapWeek, .gapOffer:
+    // The gap's own glyph, before the moon (D76); the week's start has personal timing's (D135).
+    case .gapWeek, .gapOffer, .timingWeek:
       (
-        .beforeBed, gap?.title ?? "", gap?.detail, gap?.action,
+        card == .timingWeek ? .timing : .beforeBed, gap?.title ?? "", gap?.detail, gap?.action,
         gap?.dismiss ?? Copy.Home.notNow
       )
     // The capsule's glyph, so the card reads as the capsule's (D80).
@@ -75,7 +75,9 @@ struct BandCard: View {
   let title: String
   let detail: String?
   let action: String?
-  let dismiss: String
+  /// Nil for a confirmation, which fades on its own (D137): with no action either, it has no
+  /// buttons at all.
+  let dismiss: String?
   /// The tile in amber, and a tick before the title: what the card names is on (#160).
   var done = false
   /// The action leaves for iOS Settings, so it carries that glyph instead of the chevron.
@@ -96,6 +98,7 @@ struct BandCard: View {
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
           : AnyLayout(HStackLayout(spacing: 20))
         actions {
+          // The 44 pt is inside the label: a frame around a button makes room but not touch.
           if let action {
             Button(action: open) {
               HStack(spacing: 4) {
@@ -104,19 +107,26 @@ struct BandCard: View {
                   .tollGlyph(12, weight: .bold)
                   .accessibilityHidden(true)
               }
+              .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
+              .contentShape(Rectangle())
             }
             .tollType(.action, TollColor.accent)
-            .frame(minHeight: TollSpacing.minTapTarget)
           }
-          Button(dismiss, action: putAway)
+          if let dismiss {
+            Button(action: putAway) {
+              Text(dismiss)
+                .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
+                .contentShape(Rectangle())
+            }
             .tollType(.action, TollColor.label2)
-            .frame(minHeight: TollSpacing.minTapTarget)
+          }
         }
         .padding(.top, 2)
       }
     }
     .padding(.top, TollSpacing.noteCardVertical)
-    .padding(.bottom, 2)
+    // The buttons' own height makes the room under them; without any, the card's padding does.
+    .padding(.bottom, action == nil && dismiss == nil ? TollSpacing.noteCardVertical : 2)
     .padding(.horizontal, TollSpacing.cardPadding)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tollSurface()

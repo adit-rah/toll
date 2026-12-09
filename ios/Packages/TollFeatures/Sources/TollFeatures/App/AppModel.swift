@@ -30,6 +30,9 @@ public final class AppModel {
   var dawnRunning = false
   var dawnTurnedOn = false
   var dawnAsked = false
+  /// "Not now" was just tapped on one of Tonight's offers (D137): in memory only, so its note shows
+  /// once, until it fades or the person leaves Tonight.
+  var notNowNote = false
   public let config = TollConfig.defaults
   /// The App Store's localized price once it answers (D34); nil until then, and screens say "one
   /// purchase" rather than a number of their own.
@@ -80,6 +83,7 @@ public final class AppModel {
           let fixture = DemoFixture(scenario: demo, now: DemoClock.now(for: demo))
           state = fixture.state
           log = fixture.log.reversed()
+          history = fixture.history
         }
         state.trial.purchased = state.trial.purchased || demo == .welcomeBought
         price = DemoScenario.storePrice
@@ -122,7 +126,9 @@ public final class AppModel {
     recordNights()
     // Offline at launch, the price is asked for again until the App Store answers.
     if price == nil { readPrice() }
-    dueFlow = Flows.due(state, now: Date(), calendar: .current, config: config)?.id
+    dueFlow =
+      Flows.due(
+        state, now: Date(), calendar: .current, config: config, history: history)?.id
     Task {
       setPurchased(await Purchase.isPurchased())
       guard watchingPlaces else { return }

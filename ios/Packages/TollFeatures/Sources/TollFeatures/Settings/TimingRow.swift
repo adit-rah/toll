@@ -4,14 +4,21 @@ import TollUI
 
 /// Settings › Sleep's switch for personal timing (#171, D65), applied with the screen's Save.
 /// The model learns only from Health's sleep, so without Health the row offers Health instead
-/// of a switch that couldn't do anything.
+/// of a switch that couldn't do anything, and with too little of it says so (D135).
 struct TimingRow: View {
   let setting: TimingSetting
   @Binding var on: Bool
   let useHealth: () -> Void
 
   var body: some View {
-    if setting.kind == .needsHealth {
+    if setting.kind == .needsSleep {
+      // Health is chosen but holds too little sleep: nothing to switch on yet, and nothing here
+      // can add it (D135).
+      CardRow(Copy.Timing.row, detail: setting.detail, size: .list) {
+        IconTile(.timing, accent: false)
+      }
+      .accessibilityElement(children: .combine)
+    } else if setting.kind == .needsHealth {
       // The link under the words, as a card's action, so neither the title nor the link is
       // squeezed into a column beside the other.
       HStack(alignment: .top, spacing: TollSpacing.rowGap) {
@@ -29,6 +36,7 @@ struct TimingRow: View {
             }
             .tollType(.link, TollColor.accent)
             .frame(minHeight: TollSpacing.minTapTarget)
+            .contentShape(Rectangle())
           }
           .buttonStyle(.tollPressable)
         }

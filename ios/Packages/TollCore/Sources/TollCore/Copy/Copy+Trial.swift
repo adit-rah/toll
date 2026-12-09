@@ -15,7 +15,7 @@ extension Copy {
     public static let keep = "Keep it"
     public static let restore = "Restore purchase"
     public static let notNow = "Not now"
-    public static let footnote = "Without it, nothing is blocked. Everything you set up stays."
+    public static let footnote = "Without it, nothing is locked. Everything you set up stays."
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
     public static let doneTitle = "Every night is yours"
@@ -25,6 +25,9 @@ extension Copy {
     /// During the trial nothing is off yet (#48).
     public static let pendingTrialBody =
       "Someone in your family group needs to approve this. Your free nights continue until then."
+    /// Over Welcome, before the free nights have started (D133).
+    public static let pendingSetupBody =
+      "Someone in your family group needs to approve this. You can use your free nights until then."
     public static let pendingBody =
       "Someone in your family group needs to approve this. \(name) turns back on as soon as they do."
     /// The App Store refused the purchase.

@@ -80,14 +80,15 @@ enum GapRules {
     }
   }
 
-  /// Monday's card's "Keep 15": last week's buffer, still growing. The card names the side that
-  /// changed, the buffer before sleep first; answering it answers both.
+  /// Monday's card's "Keep 15": last week's buffer, fixed, so the weekly rule doesn't grow it
+  /// back next week (D135); "Grows with you" in Settings › Sleep turns growing back on. The card
+  /// names the side that changed, the buffer before sleep first; answering it answers both.
   static func keep(_ state: inout DuskState, now: Date, calendar: Calendar, config: TollConfig) {
     let sides = changes(state)
     seen(&state)
     for side in sides {
       guard let change = state[side].change, change.grew else { continue }
-      set(side, .grows(change.from), &state, now: now, calendar: calendar, config: config)
+      set(side, .fixed(change.from), &state, now: now, calendar: calendar, config: config)
     }
   }
 
@@ -102,8 +103,11 @@ enum GapRules {
     return unseen.filter { state[$0].change?.week == week }
   }
 
+  /// Monday's card answered, kept or put away. It said the week's start too, so that card is
+  /// answered with it (D135).
   static func seen(_ state: inout DuskState) {
     for side in Gap.Side.allCases { state[side].change?.seen = true }
+    state.dismissedCards.insert(TonightCard.timingWeek.rawValue)
   }
 
   /// B-3: a change held through the night applies once the night's block is off.
@@ -121,18 +125,21 @@ enum GapRules {
   }
 
   /// After the blocks are decided: the night's lock ran tonight, and whether Screen Time is off.
+  /// Keyed by the night's bed, as the night record is, so a lock that holds noon (sleep in the
+  /// day) is one night, not two (D140).
   static func tally(_ state: inout DuskState, now: Date, calendar: Calendar) {
     guard state.setupFinishedAt != nil else { return }
+    let bed = bed(state, at: now, calendar: calendar)
     for side in Gap.Side.allCases {
       if let sleep = state.sleepBlock, state.runtime.active[sleep.id] != nil {
-        state[side].tally.nights.insert(nightKey(now, calendar))
+        state[side].tally.nights.insert(nightKey(bed ?? now, calendar))
       }
       if state.screenTimeAllowed == false { state[side].tally.screenTimeOff = true }
     }
   }
 
-  /// A pause opened (D67): it counts against the buffer it was asked for in (D76, #144). A pause
-  /// while asleep never counts against anyone.
+  /// A pause of the night opened (D67): it counts against the buffer it was asked for in (D76,
+  /// #144). A pause while asleep never counts against anyone, nor does a day block's (D136).
   static func pauseOpened(_ state: inout DuskState, askedAt: Date, calendar: Calendar) {
     guard let night = sleep(state, at: askedAt, calendar: calendar) else { return }
     if askedAt < night.start {

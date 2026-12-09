@@ -10,6 +10,8 @@ struct SettingsView: View {
   let model: AppModel
   var openPurchase: () -> Void = {}
   @State private var explaining = false
+  /// Sleep help's sheet (D134).
+  @State private var helping = false
   /// A restore that found nothing, or got no answer (#201): its sheet is up.
   @State private var restoreAnswer: RestoreOutcome?
   @State private var restoring = false
@@ -17,6 +19,8 @@ struct SettingsView: View {
   @State private var restored = false
   /// "Only when I'm home" (D68): the same flow as Tonight's card, here for good.
   @State private var settingHome = false
+  /// What stays open at night (D140).
+  @State private var showingOpen = false
   @AppStorage(Appearance.key) private var appearance = Appearance.standard
 
   var body: some View {
@@ -25,8 +29,11 @@ struct SettingsView: View {
         ScreenTitle(Copy.Settings.title, kind: .pushed)
         SettingsSection(Copy.Settings.working, top: 16) {
           Card {
+            // Each permission row says what it's for (D140).
             if model.screenTime == .approved {
-              SettingsRow(Copy.Settings.screenTime, symbol: .screenTime) {
+              SettingsRow(
+                Copy.Settings.screenTime, detail: Copy.Settings.screenTimeFor, symbol: .screenTime
+              ) {
                 PermissionState(text: screenTime.0, tone: screenTime.1)
               }
             } else {
@@ -34,7 +41,10 @@ struct SettingsView: View {
               Button {
                 Task { await model.turnOnScreenTime() }
               } label: {
-                SettingsRow(Copy.Settings.screenTime, symbol: .screenTime) {
+                SettingsRow(
+                  Copy.Settings.screenTime, detail: Copy.Settings.screenTimeFor,
+                  symbol: .screenTime
+                ) {
                   HStack(spacing: 8) {
                     PermissionState(text: screenTime.0, tone: screenTime.1)
                     // As Tonight's note says it: an action that may leave for iOS Settings.
@@ -51,6 +61,16 @@ struct SettingsView: View {
               .buttonStyle(.plain)
             }
             locationRow
+            // Only reported: iOS never says whether reading was allowed (D133), and Health's own
+            // app is where it's changed.
+            SettingsRow(Copy.Settings.health, detail: Copy.Settings.healthFor, symbol: .health) {
+              // Off is a choice, not something working with less: plain words, no warning glyph.
+              if model.state.health {
+                PermissionState(text: Copy.Settings.on, tone: .good)
+              } else {
+                Text(Copy.Settings.off).tollType(.action, TollColor.label2)
+              }
+            }
             Button {
               settingHome = true
             } label: {
@@ -87,9 +107,24 @@ struct SettingsView: View {
         SettingsSection(Copy.Settings.help) {
           Card {
             Button {
+              showingOpen = true
+            } label: {
+              SettingsRow(
+                Copy.Settings.staysOpen, detail: StaysOpen(state: model.state).detail, glyph: true,
+                symbol: .open
+              ) { Chevron() }
+            }
+            .buttonStyle(.plain)
+            Button {
               explaining = true
             } label: {
               SettingsRow(Copy.Settings.howItWorks, glyph: true, symbol: .howItWorks) { Chevron() }
+            }
+            .buttonStyle(.plain)
+            Button {
+              helping = true
+            } label: {
+              SettingsRow(Copy.Settings.sleepHelp, glyph: true, symbol: .sleepHelp) { Chevron() }
             }
             .buttonStyle(.plain)
             // Rows that leave the app say so with the glyph; a row with nowhere to go isn't shown.
@@ -132,7 +167,13 @@ struct SettingsView: View {
     }
     .background(TollColor.bg)
     .tollPushed(Copy.Settings.title)
-    .sheet(isPresented: $explaining) { HowItWorks(config: model.config) }
+    .sheet(isPresented: $explaining) {
+      HowItWorks(
+        config: model.config,
+        nightPauses: model.state.sleepBlock?.pauseRule(model.config).weekly)
+    }
+    .sheet(isPresented: $helping) { HelpSheet.sleepHelp }
+    .sheet(isPresented: $showingOpen) { StaysOpenSheet(open: StaysOpen(state: model.state)) }
     .sheet(
       isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })
     ) {
@@ -158,9 +199,15 @@ struct SettingsView: View {
         used: night.map { $0 - 1 } ?? (model.state.trial.entitled ? 0 : nights), total: nights,
         tonight: night.map { $0 - 1 }
       ) {
-        Button(Copy.Settings.once(model.price), action: openPurchase)
+        // The price waits out the night and anything blocked; the count stays (D133).
+        if Selling.allowed(model.state, now: Date(), calendar: .current) {
+          Button(action: openPurchase) {
+            Text(Copy.Settings.once(model.price))
+              .frame(minHeight: TollSpacing.minTapTarget)
+              .contentShape(Rectangle())
+          }
           .tollType(.link, TollColor.accent)
-          .frame(minHeight: TollSpacing.minTapTarget)
+        }
       }
     }
   }
@@ -170,7 +217,9 @@ struct SettingsView: View {
   @ViewBuilder private var locationRow: some View {
     if model.state.homeIsSet, model.location != .always {
       Button(action: openSystemSettings) {
-        SettingsRow(Copy.Settings.location, symbol: .location) {
+        SettingsRow(
+          Copy.Settings.location, detail: Copy.Settings.locationFor, symbol: .location
+        ) {
           HStack(spacing: 8) {
             PermissionState(text: location.0, tone: location.1)
             LeavesApp()
@@ -179,7 +228,7 @@ struct SettingsView: View {
       }
       .buttonStyle(.plain)
     } else {
-      SettingsRow(Copy.Settings.location, symbol: .location) {
+      SettingsRow(Copy.Settings.location, detail: Copy.Settings.locationFor, symbol: .location) {
         PermissionState(text: location.0, tone: location.1)
       }
     }

@@ -41,6 +41,8 @@ extension AppModel {
     guard let flow = Flows.registry.first(where: { $0.id == id }) else { return }
     send(.edit, commands + [.flow(id: id, version: flow.version, outcome)])
     if outcome != .shown { dueFlow = nil }
+    // "Not now" is final (D137): the note says Settings keeps it.
+    if outcome == .notNow { notNowNote = true }
   }
 
   /// "Only when I'm home" (D68): Home saved and the night waiting for it, held while a night is on.
@@ -53,9 +55,21 @@ extension AppModel {
     send(.edit, [.useAnywhere])
   }
 
-  /// A Tonight card put away for good (#102).
-  func dismiss(_ card: TonightCard) {
+  /// A Tonight card put away for good (#102). An offer's "Not now" leaves a note in its place that
+  /// says Settings keeps it (D137).
+  func dismiss(_ card: TonightCard, notNow: Bool = true) {
     send(.edit, [.dismissCard(card)])
+    if notNow, card.isOffer { notNowNote = true }
+  }
+
+  /// A confirmation or the note after "Not now" has faded, or Tonight was left (D137): it's done.
+  func faded(_ item: TonightBand.Item) {
+    switch item {
+    case .headsUpOn: headsUpTurnedOn = false
+    case .dawnOn: dawnTurnedOn = false
+    case .notNowNote: notNowNote = false
+    default: break
+    }
   }
 
   /// Last night's card put away for this morning; the strip still opens it.
@@ -109,15 +123,16 @@ extension AppModel {
     state.isBlocking && (state.door != nil || state.doorAskedAt != nil)
   }
 
-  /// "Pause": the wait starts. Every block's shield lifts when it ends (D67).
-  func startDoor() { send(.doorChosen, [.startDoor]) }
+  /// "Pause": the wait starts for this block; its shield alone lifts when it ends (D67, D136).
+  func startDoor(_ block: BlockID?) { send(.doorChosen, [.startDoor(block)]) }
 
   func cancelDoor() { send(.doorCancelled, [.cancelDoor]) }
   func lockDoor() { send(.doorLocked, [.lockDoor]) }
   func dismissDoor() { send(.foreground, [.askDoor(nil)]) }
 
-  /// Tonight's "Pause": the same sheet the block screen opens.
-  func askDoor() { send(.foreground, [.askDoor(Date())]) }
+  /// Tonight's "Pause": the same sheet the block screen opens, for the block whose Pause it was;
+  /// nil lets the sheet pick (D136).
+  func askDoor(_ block: BlockID? = nil) { send(.foreground, [.askDoor(Date(), block: block)]) }
 
   // MARK: Permissions
 

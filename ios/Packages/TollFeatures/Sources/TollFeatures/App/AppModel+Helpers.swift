@@ -15,15 +15,40 @@ extension AppModel {
     if helper == .breathe { startBreath() }
   }
 
+  /// The tone, or without sound the swell felt in the hand (D140), as the person last chose. A
+  /// phone that can't play haptics keeps the tone.
+  var breathSilent: Bool {
+    #if DEBUG
+      // The simulator plays no haptics; a demo shows the page as a phone would.
+      if DemoScenario.current != nil { return state.helpers.silent }
+    #endif
+    return state.helpers.silent && BreathFeel.available
+  }
+
   func startBreath() {
     #if DEBUG
       if DemoScenario.current != nil { return }
     #endif
-    BreathTone.shared.start(Breath(minutes: breathMinutes, config: config), config: config.helpers)
+    let breath = Breath(minutes: breathMinutes, config: config)
+    if breathSilent {
+      BreathFeel.shared.start(breath, config: config.helpers)
+    } else {
+      BreathTone.shared.start(breath, config: config.helpers)
+    }
   }
 
   func stopBreath() {
     BreathTone.shared.stop()
+    BreathFeel.shared.stop()
+  }
+
+  /// The breathing page's link (D140): kept for next time, and the breath starts over the new way.
+  func setBreathSilent(_ silent: Bool) {
+    var helpers = state.helpers
+    helpers.silent = silent
+    send(.edit, [.helpers(helpers)])
+    stopBreath()
+    startBreath()
   }
 
   /// Settings › Sleep's "Save" (#144), in one change: the night's hours if they moved and both

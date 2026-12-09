@@ -89,6 +89,27 @@ let d76 = Fit(
   sleep: nil, before: .init(start: 15, target: 60), after: .init(start: 0, target: 30),
   health: false)
 
+/// Nights with Health's sleep, one a night from `first` for `count` nights: what personal timing
+/// needs to be offered and drawn (D135).
+func healthNights(from first: Date = date(2026, 11, 16, 0), count: Int = 21) -> [PastNight] {
+  (0..<count).compactMap { day in
+    london.date(byAdding: .day, value: day, to: first).map { night in
+      let onset = night.addingTimeInterval(23 * 3600)
+      return PastNight(
+        night: night, ran: true,
+        slept: .init(onset: onset, wake: onset.addingTimeInterval(8 * 3600), minutes: 480))
+    }
+  }
+}
+
+extension DuskState {
+  /// The night's own pauses (D136), where the pool every block shared used to be.
+  var nightSupply: UnlockSupply {
+    get { supply(BlockID("sleep")) }
+    set { supplies[BlockID("sleep")] = newValue }
+  }
+}
+
 /// This week's counts as `Week` makes them, read back from the bars Home keeps (#44).
 extension HomeSnapshot {
   var nightsBlocked: Int {

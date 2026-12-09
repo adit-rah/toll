@@ -95,11 +95,12 @@ struct FlowTests {
     #expect(
       Flows.due(answered, now: date(2026, 11, 18, 15), calendar: london, registry: both)?.id
         == "other")
-    // "Not now" puts it away for the rest of the day.
+    // "Not now" is final (D137): not later today, nor another day.
     var notNow = shown
     _ = Flows.record("example", version: 1, .notNow, in: &notNow, now: date(2026, 11, 17, 10))
     #expect(due(notNow, date(2026, 11, 17, 15)) == nil)
-    #expect(due(notNow, date(2026, 11, 18, 15)) == "example")
+    #expect(due(notNow, date(2026, 11, 18, 15)) == nil)
+    #expect(notNow.flows["example"]?.outcome == .defaulted)
   }
 
   @Test func theLastNotNowAppliesItsDefaults() {

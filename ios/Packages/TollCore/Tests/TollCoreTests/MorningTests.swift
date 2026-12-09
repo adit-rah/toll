@@ -208,17 +208,18 @@ struct MorningTests {
     #expect(saturday.eyebrow == "Apps lock Monday at")
     #expect(
       saturday.hero
-        == .tonight(start: date(2026, 11, 23, 22, 30), detail: "At home · starts in 2 d 7 h"))
+        == .tonight(
+          start: date(2026, 11, 23, 22, 30), detail: "At home · apps open at 7:00\u{202F}am"))
     #expect(home(date(2026, 11, 22, 15), [], state: s).eyebrow == "Apps lock tomorrow at")
   }
 
-  /// Filled when it ran; hollow when it didn't, with a mark for why; never a dash (D65).
+  /// Filled when it ran; hollow when it didn't, with a mark for why; never a dash (D65, D138).
   @Test func nightsReadAsDots() {
     typealias Bar = HomeSnapshot.Bar
     func dot(_ night: Bar.Night) -> Bar.Dot { Bar(day: "Mon", night: night, isLatest: false).dot }
     #expect(dot(.stopped(3)) == .ran)
     #expect(dot(.stopped(0)) == .ran)
-    #expect(dot(.missed) == .hollow(nil))
+    #expect(dot(.missed) == .hollow(.notLocked))
     #expect(dot(.away) == .hollow(.away))
     #expect(dot(.off) == .hollow(.off))
     #expect(dot(.noScreenTime) == .hollow(.noScreenTime))

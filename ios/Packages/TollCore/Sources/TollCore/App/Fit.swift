@@ -56,10 +56,13 @@ extension Fit {
     config: TollConfig = .defaults
   ) -> Fit {
     let targets = suggestion ?? BufferSuggestion(config: config)
+    // Growing stops at the cap (D135), so a fitted target past it is offered at the cap.
+    let before = Gap.clamped(target: targets.before, limits: config.limits(.before))
+    let after = Gap.clamped(target: targets.after, limits: config.limits(.after))
     return Fit(
       sleep: sleep,
-      before: Buffer(start: min(config.gap.start, targets.before), target: targets.before),
-      after: Buffer(start: min(config.after.start, targets.after), target: targets.after),
+      before: Buffer(start: min(config.gap.start, before), target: before),
+      after: Buffer(start: min(config.after.start, after), target: after),
       health: health)
   }
 
@@ -97,9 +100,13 @@ extension Fit {
       }
     }
     for side in Gap.Side.allCases {
+      // A buffer already past what growing reaches, chosen by hand, stays as it is, fixed (D135).
+      let buffer = fit[side]
+      let setting =
+        buffer.start > config.limits(side).growsUpTo ? .fixed(buffer.start) : buffer.setting
       GapRules.set(
-        side, fit[side].setting, target: fit[side].target, &state, now: now,
-        calendar: calendar, config: config)
+        side, setting, target: buffer.target, &state, now: now, calendar: calendar,
+        config: config)
     }
     state.health = fit.health
     return nil

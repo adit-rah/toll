@@ -53,6 +53,23 @@ struct TonightBandView: View {
         .accessibilityHidden(hidden)
         .transition(.opacity.animation(Motion.stateChange))
         .id(card)
+        .modifier(FadesOnItsOwn(item: card, spoken: spoken(card), faded: actions.faded))
+    }
+  }
+
+  /// What VoiceOver says as a fading item arrives: its words, as the card shows them.
+  private func spoken(_ item: TonightBand.Item) -> String {
+    switch item {
+    case .headsUpOn:
+      [
+        Copy.HeadsUp.isOn,
+        Copy.HeadsUp.cardDetail(
+          time: home.headsUp.map { Copy.time($0.at) },
+          minutes: TollConfig.defaults.headsUp.leadMinutes),
+      ].joined(separator: ". ")
+    case .dawnOn: [Copy.Dawn.isOn, Copy.Dawn.isOnDetail].joined(separator: ". ")
+    case .notNowNote: Copy.Home.findInSettings
+    default: ""
     }
   }
 
@@ -79,6 +96,14 @@ struct TonightBandView: View {
       NoteCard(Copy.Home.recoveredCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
       }
+    // Last night's moon: the note is about the night, and it's already set up again (D130).
+    case .missedNight:
+      NoteCard(Copy.Home.missedNightCard, symbol: .sleep, severity: .degraded)
+    // Apps that can't be read back on this phone (D133): the same glyph and way forward as above.
+    case .appsLost:
+      NoteCard(Copy.Home.appsLostCard, symbol: .apps, severity: .degraded) {
+        SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
+      }
     case .location:
       NoteCard(locationFact, severity: .degraded) {
         SettingsLink(Copy.Home.fixInSettings, action: actions.fixLocation)
@@ -89,24 +114,37 @@ struct TonightBandView: View {
         dawnEnd: home.dawnEnd,
         open: { actions.openCard(card) }, dismiss: { actions.dismissCard(card) })
     // The offer's answer (#160): the bell on, with its time; or refused, the way to iOS Settings.
+    // A confirmation has no button: it fades on its own (D137).
     case .headsUpOn:
       BandCard(
         symbol: .headsUp, title: Copy.HeadsUp.isOn,
         detail: Copy.HeadsUp.cardDetail(
           time: home.headsUp.map { Copy.time($0.at) },
           minutes: TollConfig.defaults.headsUp.leadMinutes),
-        action: nil, dismiss: Copy.HeadsUp.ok, done: true, open: {},
-        putAway: actions.headsUpSeen)
+        action: nil, dismiss: nil, done: true, open: {}, putAway: {})
     case .headsUpDenied:
       BandCard(
         symbol: .headsUp, title: Copy.HeadsUp.refused, detail: Copy.HeadsUp.refusedDetail,
-        action: Copy.HeadsUp.openSettings, dismiss: Copy.HeadsUp.ok, leaves: true,
+        action: Copy.HeadsUp.openSettings, dismiss: Copy.HeadsUp.turnOff, leaves: true,
         open: actions.openNotificationSettings, putAway: actions.headsUpSeen)
     // Dawn's answer (D123): on, and where to start it.
     case .dawnOn:
       BandCard(
         symbol: .dawn, title: Copy.Dawn.isOn, detail: Copy.Dawn.isOnDetail, action: nil,
-        dismiss: Copy.HeadsUp.ok, done: true, open: {}, putAway: actions.dawnSeen)
+        dismiss: nil, done: true, open: {}, putAway: {})
+    // After "Not now", which is final (D137): where the offer lives now, quieter than a card.
+    case .notNowNote:
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Image(symbol: .settings).unredacted()
+          .tollGlyph(13, weight: .medium)
+          .accessibilityHidden(true)
+        Text(Copy.Home.findInSettings)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .tollType(.detail, TollColor.label2)
+      .padding(.horizontal, TollSpacing.cardPadding)
+      .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget, alignment: .leading)
+      .accessibilityElement(children: .combine)
     case .flow(let id):
       // Each one-time flow in its own words, on the offers' quiet card: #1 Fit Dusk to your sleep
       // (#144), #2 personal timing (#171).
@@ -142,9 +180,35 @@ struct TonightBandActions {
   var openFlow: () -> Void = {}
   var notNowFlow: () -> Void = {}
   var flowShown: () -> Void = {}
-  /// The heads-up's answer (#160): "OK" puts it away; refused, iOS Settings allows it.
+  /// The heads-up refused by iOS (#160, D133): "Turn off" puts it away; iOS Settings allows it.
   var headsUpSeen: () -> Void = {}
   var openNotificationSettings: () -> Void = {}
-  /// Dawn's answer (D123): "OK" puts it away.
-  var dawnSeen: () -> Void = {}
+  /// A confirmation or the note after "Not now" has faded, or Tonight was left while VoiceOver
+  /// kept it (D137): it's done.
+  var faded: (TonightBand.Item) -> Void = { _ in }
+}
+
+/// A confirmation, or the note after "Not now" (`TonightBand.Item.fades`, D137): it fades in with
+/// the band's 200 ms, is said to VoiceOver as it arrives, and after `band.fadeSeconds` fades out
+/// the same way. While VoiceOver runs it stays until the person leaves Tonight, since a timed
+/// card can go before it's been heard.
+struct FadesOnItsOwn: ViewModifier {
+  let item: TonightBand.Item
+  let spoken: String
+  let faded: (TonightBand.Item) -> Void
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+  func body(content: Content) -> some View {
+    if item.fades {
+      content
+        .onAppear { AccessibilityNotification.Announcement(spoken).post() }
+        .task(id: voiceOver) {
+          guard !voiceOver else { return }
+          try? await Task.sleep(for: .seconds(TollConfig.defaults.band.fadeSeconds))
+          if !Task.isCancelled { faded(item) }
+        }
+    } else {
+      content
+    }
+  }
 }

@@ -17,8 +17,8 @@ struct TimingOfferTests {
     return state
   }
 
-  func due(_ state: DuskState, _ now: Date) -> String? {
-    Flows.due(state, now: now, calendar: london)?.id
+  func due(_ state: DuskState, _ now: Date, sleep: [PastNight] = healthNights()) -> String? {
+    Flows.due(state, now: now, calendar: london, history: sleep)?.id
   }
 
   /// From the day after the seventh night ended: that morning is the free nights' last.
@@ -135,18 +135,24 @@ struct TimingOfferTests {
 
   // MARK: Settings › Sleep
 
+  func setting(_ state: DuskState, sleep: [PastNight] = healthNights()) -> TimingSetting {
+    TimingSetting(state, sleep: sleep, now: date(2026, 11, 24, 15), calendar: london)
+  }
+
   @Test func theSwitchNeedsHealth() {
     var state = Self.withHealth
     state.health = false
-    #expect(TimingSetting(state).kind == .needsHealth)
-    #expect(TimingSetting(Self.withHealth).kind == .off)
-    #expect(TimingSetting(Self.withHealth).detail == "Some weeks, up to 30 min earlier or later")
+    #expect(setting(state).kind == .needsHealth)
+    #expect(setting(Self.withHealth).kind == .off)
+    #expect(
+      setting(Self.withHealth).detail
+        == "Some weeks, up to 30 min earlier or later. It's slow, and may find nothing.")
   }
 
   @Test func onItSaysThisWeeksStart() {
-    #expect(TimingSetting(TimingTests.timed()).detail == "This week: your own time")
-    #expect(TimingSetting(TimingTests.held()).kind == .on)
-    #expect(TimingSetting(TimingTests.held()).detail == "This week: 30 min earlier")
+    #expect(setting(TimingTests.timed()).detail == "This week: your own time")
+    #expect(setting(TimingTests.held()).kind == .on)
+    #expect(setting(TimingTests.held()).detail == "This week: 30 min earlier")
   }
 }
 

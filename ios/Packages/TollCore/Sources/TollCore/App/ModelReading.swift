@@ -3,8 +3,8 @@ import Foundation
 /// What the person's sleep model says, as the app reads it (TollData's `ModelStore`) and hands it
 /// over: plain numbers, so the rules and the words that use them never link the model (#189).
 public struct ModelReading: Equatable, Sendable {
-  /// The one thing the model may tell someone (D66): what starting the lock earlier did to when
-  /// they fell asleep. Only the start was randomized, so only this may be said with "because".
+  /// The one thing the model may tell someone (D66): how falling asleep compared in weeks the lock
+  /// started earlier. Said as "in weeks when", never "because" (D138).
   public struct Insight: Equatable, Sendable {
     /// Minutes sooner asleep with the lock `earlier` minutes before the person's own start;
     /// negative is later.
@@ -44,15 +44,16 @@ public struct ModelReading: Equatable, Sendable {
 }
 
 extension YourSleep {
-  /// The insight on Your sleep (#189): how much sooner or later, the sentence that says why, and
-  /// the range and nights it rests on. A fact, never a grade (D104).
+  /// The insight on Your sleep (#189, D138): the way, then the sentence with the weeks compared and
+  /// the model's range, then where the sleep came from. A finding, never a grade (D104) or a cause:
+  /// the start is drawn a week at a time, and a few weeks can each hold an exam or a trip.
   public struct Finding: Equatable, Sendable {
     public var sooner: Bool
-    /// "Asleep 12 min sooner".
+    /// "Asleep sooner": the way, with no number, so no one figure stands in for the range.
     public var value: String
-    /// "You fell asleep sooner because apps locked 30 min earlier."
+    /// "In weeks when apps locked 30 min earlier, you fell asleep 5 to 19 min sooner."
     public var line: String
-    /// "Likely 5 to 19 min, from 34 nights".
+    /// "From 34 nights of sleep in Apple Health".
     public var detail: String
     public var spoken: String
 
@@ -60,13 +61,13 @@ extension YourSleep {
       sooner = insight.sooner
       // In the insight's own sense, so the range reads smaller end first either way.
       let sign = insight.sooner ? 1.0 : -1.0
-      let minutes = Self.whole(insight.minutes * sign)
       let ends = [insight.low * sign, insight.high * sign].map(Self.whole).sorted()
-      value = Copy.Timing.foundValue(minutes, sooner: sooner)
-      line = Copy.Timing.foundLine(sooner: sooner, earlier: insight.earlier)
-      detail = Copy.Timing.foundDetail(ends[0], ends[1], nights: insight.nights)
+      value = Copy.Timing.foundValue(sooner: sooner)
+      line = Copy.Timing.foundLine(
+        sooner: sooner, earlier: insight.earlier, low: ends[0], high: ends[1])
+      detail = Copy.Timing.foundDetail(nights: insight.nights)
       spoken = Copy.Timing.foundSpoken(
-        minutes, sooner: sooner, earlier: insight.earlier, low: ends[0], high: ends[1],
+        sooner: sooner, earlier: insight.earlier, low: ends[0], high: ends[1],
         nights: insight.nights)
     }
 
@@ -75,9 +76,10 @@ extension YourSleep {
   }
 
   /// The insight when the model shows one; otherwise, with personal timing on, the line that says
-  /// Dusk is still learning. Nothing for someone who never chose timing.
-  static func finding(_ model: ModelReading?, timingOn: Bool) -> (Finding?, String?) {
+  /// Dusk is still learning, or past `enough` nights that nothing clear showed. Nothing for someone
+  /// who never chose timing.
+  static func finding(_ model: ModelReading?, timingOn: Bool, enough: Int) -> (Finding?, String?) {
     if let insight = model?.insight { return (Finding(insight), nil) }
-    return (nil, timingOn ? Copy.Timing.learning(nights: model?.nights) : nil)
+    return (nil, timingOn ? Copy.Timing.learning(nights: model?.nights, enough: enough) : nil)
   }
 }

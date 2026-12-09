@@ -31,14 +31,14 @@ Rules that keep it that way:
 ## The model
 
 ```
-DuskState (schema 7, one coordinated JSON file in the App Group)
+DuskState (schema 10, one coordinated JSON file in the App Group)
 ├── blocks:   [Block]                     ≤ blocks.max, exactly one of kind .sleep
 ├── places:   [Place]                     shared by blocks; one is Home
 ├── presence: [PlaceID: Presence]         last word from region monitoring
 ├── location: .places | .scheduleOnly     decisions D8: without Always + Precise, places are ignored
 ├── pending:  [BlockID: BlockEdit]        an edit to an active block waits until it ends (B-3)
-├── door:     Door?                       one at a time, across all blocks (D-7)
-├── unlocks:  UnlockSupply                the week's pauses, shared by all blocks (D67)
+├── door:     Door?                       one at a time, across all blocks (D-7); its block, wait, minutes (D136)
+├── supplies: [BlockID: UnlockSupply]     each block's pauses this week (D136)
 ├── trial:    Trial (start, purchased)
 ├── gap:      Gap                         minutes the night locks before bed, growing or fixed (D76)
 ├── flows:    [id: FlowRecord]            how each one-time flow last went (#140)
@@ -46,30 +46,35 @@ DuskState (schema 7, one coordinated JSON file in the App Group)
 ├── dawn:     Dawn                        on or off, its reminder, the latest night's run (D123)
 ├── headsUp:  Bool?                       the person's choice, off until made (D132)
 └── runtime:  per-block active night and last end (B-4), clock anchor, scheduled windows,
-              the next heads-up and the latest night whose heads-up came (D132)
+              the next heads-up and the latest night whose heads-up came (D132),
+              the clock's anchor from before it was set forward (D130)
 ```
 
-- **Block:** an id, a name, a kind (sleep, study, work, gym, other: icon and default name), an optional place, a weekly schedule, the apps it blocks (an opaque selection only the Screen Time adapter can read), and whether it is on.
+- **Block:** an id, a name, a kind (sleep, study, work, gym, other: icon and default name), an optional place, a weekly schedule, the apps it blocks (an opaque selection only the Screen Time adapter can read), whether it is on, and its own pauses: a weekly count (0 is none), a wait and minutes; the night's wait and minutes are the config's (D136).
 - **Weekly schedule:** rules, each a set of days and one time window. A rule's window *starts* on its days and may cross midnight. The Sleep block's "different on weekends" is simply two rules.
 - **Place:** a name, a centre and a radius. Blocks refer to places by id, so moving Home moves every block at Home.
-- **Night:** one occurrence of the Sleep block. The trial counts nights (P-2); the pauses' week starts with Monday's night (D67). Other blocks have occurrences but no nights.
+- **Night:** one occurrence of the Sleep block. The trial counts nights (P-2); every block's pauses' week starts with Monday's night (D67). Other blocks have occurrences but no nights.
 
 ## The rules, generalised from the spec
 
 - **Active block (B-1):** entitled, on, inside one of its schedule's occurrences, at its place (or it has none, or location is `.scheduleOnly`), and that occurrence started after the block's last end (B-4).
-- **Shield:** the union of active blocks' apps, sites and categories, or nothing while a pause is open (D67). One ManagedSettings store, so a pause lifts every block at once.
+- **Shield:** one ManagedSettings store a block, by its place in `blocks` (`block.0` to `block.7`): each active block's apps, sites and categories, nothing in the store of a block whose pause is open (D136). iOS shields what any store shields, so an app another block that's on holds stays blocked. The store every block shared before, `sleep`, is cleared after the blocks' are set, at every apply. A block's categories leave out the apps and sites it keeps open (`.specific(categories, except:)`, `ShieldPlan.keptOpen`, D140), in its own store only.
+- **A night's key (D140):** the day its sleep starts, noon to noon. A lock that holds noon (sleep in the day) keeps its log lines through its end and the sweep's wakes with the night it started in (`NightKeys`), so the record, last night's card and the buffers' tally see one night.
 - **The gap before bed (D76):** the night's stored hours are bed to wake; it runs, and is scheduled, from bed minus the gap. Each Monday at noon (the pauses' week) the week before is judged from a tally kept as it happens, at the monitor's daily noon wake if nothing reconciled earlier, so the new lock and heads-up apply that night with Dusk closed (#127): nights the lock ran, pauses started before bed, Screen Time off. A change while the night is on waits until it ends, like an edit.
 - **Personal timing (D66, D99):** for a person who chose it, the app draws a start with the sleep model (−30, 0 or +30 minutes from the plan, inside the buffer before sleep) and the engine holds it Monday to Sunday by the night's date, putting it in force or taking it out only between nights. Every process locks with it; the monitor never links the model.
 - **Edits (B-3):** edits to an active block, or to a place an active block uses, wait until that block ends. Everything else applies at once.
-- **Door, shown as "Pause" (D67):** every block's shield. 60 s wait, then 10 minutes on the clock (D31). It ends when its time is up, on "Lock again", or when no block is active. 3 a week, shared by all blocks, back to 3 when Monday's night starts (noon), none carried over.
+- **Door, shown as "Pause" (D67, D136):** one block's shield. Its block's wait, then its minutes on the clock (D31): the night's 60 s and 10 minutes, a day block's its own. It ends when its time is up, on "Lock again", or when its block ends. Each block's own weekly count (the night's 3 unless changed; 0 is none), back when Monday's night starts (noon), none carried over. One at a time across every block (D-7). Only the night's pauses count in the buffers' week (D76).
 - **Limits:** iOS shields at most 50 apps and sites by name, so at most `blocks.maxApps` (40) across all blocks, as designed. At most 20 places (CLMonitor's limit). At most `schedule.maxWindows` distinct time windows, so window, sweep, door and turn schedules stay under DeviceActivity's 20 activities (8 × 2 + 2).
 
 ## Scheduling
 
 DeviceActivity only wakes the monitor; reconcile decides.
-- **Window schedules:** one repeating daily schedule per distinct time window across all blocks, plus a sweep after each. On days a rule does not cover, its wakes change nothing.
-- **Turn schedule (#127):** one repeating daily interval from 12:01, while either buffer grows, so Monday's judgement runs at noon even with Dusk closed; the monitor then hands iOS the heads-ups at the new lock. Other days' wakes change nothing.
-- **Door schedule:** one 15-minute interval from the end of the wait, with its warning set so it fires at the door's minutes. That is the closest thing iOS offers to a timer that runs while the app is closed.
+- **Window schedules:** one repeating daily schedule per distinct time window across all blocks, plus a sweep after each. On days a rule does not cover, its wakes change nothing. The sweep wakes the monitor three times: its start a minute after the window's end, its warning 15 minutes later, and its end two hours after its start, for a phone that was off through the first two (`NightEnd.sweep`, D130).
+- **Turn schedule (#127):** one repeating daily interval from 12:01, every day once set up, so Monday's judgement runs at noon even with Dusk closed; the monitor then hands iOS the heads-ups at the new lock. Other days' wakes change nothing, unless a missed morning left a shield up (D130).
+- **Door schedule:** one interval from the end of the wait, its minutes plus 5 and at least 15 (`door.backupMinutes`), with its warning set so it fires at the door's minutes. One for every block: one pause at a time (D136). That is the closest thing iOS offers to a timer that runs while the app is closed.
+- **Checked by the app (D130):** the monitor's wakes hand the adapter the windows only when they change, since starting a schedule inside its interval wakes the monitor again. The app's launch and foreground hand them over every time, and the adapter starts what DeviceActivity lacks or has with other times, so schedules iOS dropped come back with the hours unchanged.
+- **Off runs nothing (D130):** after the free nights, without the purchase, no schedule is kept and no place is watched; the purchase brings them back.
+- **A wake that can't read the state (D130):** before the first unlock after a restart the state file can't be opened, and nothing runs. A wake after a window's end (the window's end, the sweep, the noon wake) still lifts the shield when no window Dusk registered holds now: from DeviceActivity's names, which carry their times, or, when it lists none, from `windows.json`, written without data protection beside the state. Uncertain after the end is lifted (B-4); with the windows unknown it stays, since which store is which block's can't be told without the state, and another night may be on.
 
 ## Migration
 

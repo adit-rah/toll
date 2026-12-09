@@ -76,8 +76,8 @@ struct SleepTimesCard: View {
   private var weeknights: String? { draft.weekendsDiffer ? Copy.Setup.weeknights : nil }
 }
 
-/// A time on a row: the system's compact picker, which opens its wheel, read out with the row's
-/// title.
+/// A time on a row: a button with the time that opens Apple's wheel beside it, read out with the
+/// row's title.
 struct TimeRow: View {
   let title: String
   var detail: String?
@@ -89,10 +89,42 @@ struct TimeRow: View {
     CardRow(title, detail: detail, size: .list) {
       IconTile(symbol)
     } trailing: {
+      TimeButton(
+        title: [title, detail].compactMap { $0 }.joined(separator: ", "), time: time, set: set)
+    }
+  }
+}
+
+/// The time in a 44 pt capsule; a tap opens Apple's time wheel in a popover. Apple's compact
+/// picker it replaces was 36 pt tall and read to VoiceOver as "Time Picker", with its title said
+/// twice on the group around it (D139); this reads as the title and the time.
+private struct TimeButton: View {
+  let title: String
+  let time: ClockTime
+  let set: (ClockTime) -> Void
+  @State private var editing = false
+
+  var body: some View {
+    Button {
+      editing = true
+    } label: {
+      Text(Copy.time(time))
+        .tollType(.bar, TollColor.label)
+        .monospacedDigit()
+        .padding(.horizontal, 12)
+        .frame(minHeight: TollSpacing.minTapTarget)
+        .background(
+          TollColor.surfaceRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
+    .accessibilityValue(Copy.time(time))
+    .popover(isPresented: $editing) {
       DatePicker(title, selection: clockBinding(time, set), displayedComponents: .hourAndMinute)
+        .datePickerStyle(.wheel)
         .labelsHidden()
-        .tint(TollColor.accent)
-        .accessibilityLabel([title, detail].compactMap { $0 }.joined(separator: ", "))
+        .padding(12)
+        .presentationCompactAdaptation(.popover)
     }
   }
 }

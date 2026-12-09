@@ -5,7 +5,8 @@ import Foundation
 public struct Effects: Hashable, Sendable {
   /// Always present: reconcile decides the whole shield every time (B-5).
   public var shield: ShieldPlan
-  /// Set only when the windows to monitor changed.
+  /// The windows to monitor, set when they changed and at the app's launch and foreground; the
+  /// adapter changes only what DeviceActivity has differently.
   public var windows: [TimeWindow]?
   public var door: DoorSchedulePlan?
   /// The monitor's daily wake at the week's turn (#127), or nil to have none. Decided every time,
@@ -28,15 +29,28 @@ public struct Effects: Hashable, Sendable {
   }
 }
 
-/// The shield as a whole: every active block's selection, or nothing while a pause is open (D67).
+/// The shield as a whole, one store a block (D136): each block's selection at its place in
+/// `DuskState.blocks`, nil where that block isn't on or its pause is open. The adapter clears every
+/// store past the end.
 public struct ShieldPlan: Hashable, Sendable {
-  public var selections: [Data]
+  public var stores: [Data?]
+  /// Beside each store, the apps its block keeps open inside its categories (D140); empty when
+  /// no block shielding now keeps any.
+  public var keptOpen: [Data?]
 
-  public init(selections: [Data]) {
-    self.selections = selections
+  public init(stores: [Data?], keptOpen: [Data?] = []) {
+    self.stores = stores
+    self.keptOpen = keptOpen
   }
 
-  public static let off = ShieldPlan(selections: [])
+  /// The apps kept open beside store `index`, if any.
+  public func keptOpen(_ index: Int) -> Data? {
+    keptOpen.indices.contains(index) ? keptOpen[index] : nil
+  }
+
+  public static let off = ShieldPlan(stores: [])
+  /// What shields now, in store order.
+  public var selections: [Data] { stores.compactMap { $0 } }
   public var isOff: Bool { selections.isEmpty }
 }
 
