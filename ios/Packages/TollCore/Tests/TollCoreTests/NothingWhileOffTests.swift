@@ -31,6 +31,9 @@ struct NothingWhileOffTests {
     #expect(effects.windows == [])
     #expect(effects.places == [])
     #expect(effects.turn == nil)
+    // Home's last word is kept: CLMonitor reports afresh when the place is watched again after
+    // the purchase (device row 330), and until then the heads-up and the night go by it.
+    #expect(s.presence[homePlace.id] != nil)
     // Stopped once; later wakes don't ask again.
     #expect(run(&s, date(2026, 11, 24, 7, 1), .sweepStart).windows == nil)
   }

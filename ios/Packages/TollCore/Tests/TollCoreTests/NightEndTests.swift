@@ -15,7 +15,7 @@ struct NightEndTests {
     func update<T>(_ body: (inout DuskState, StateAccess) -> T) -> Stored<T>? { nil }
   }
 
-  func make(registered: [TimeWindow]) -> (Coordinator, Fakes) {
+  func make(registered: [TimeWindow]?) -> (Coordinator, Fakes) {
     let fakes = Fakes()
     fakes.registered = registered
     return (Coordinator(store: Unreadable(), shield: fakes, schedule: fakes, log: fakes), fakes)
@@ -45,11 +45,62 @@ struct NightEndTests {
     #expect(fakes.shields.isEmpty)
   }
 
-  /// Uncertain after the end is lifted (B-4): with no names read, nothing holds now.
-  @Test func withNoWindowsReadTheSweepStillLifts() {
+  /// Known to be none (the file says so): nothing holds now, so it lifts.
+  @Test func noWindowsAtAllLifts() {
     let (coordinator, fakes) = make(registered: [])
     coordinator.run(.sweepStart, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
     #expect(fakes.shields == [.off])
+  }
+
+  /// Neither the names nor the file read: the shield is one store for every block, so it stays.
+  @Test func windowsUnknownNeverLift() {
+    for cause in [ReconcileCause.windowEnd, .sweepStart, .sweepEnd, .weekTurn] {
+      let (coordinator, fakes) = make(registered: nil)
+      coordinator.run(cause, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
+      #expect(fakes.shields.isEmpty)
+    }
+  }
+
+  /// The review's case: Sleep 10 pm to 7 am at home and an Evening block 7 pm to 12:30 am, whose
+  /// sweep ends at 2:31; an update restarts the phone at 2:00. Evening's last wake, before the
+  /// first unlock, keeps the night's shield whether the windows are read or unknown.
+  @Test func anEveningBlockEndingInsideTheNightKeepsItsShield() {
+    let sleep = TimeWindow(start: time(22), end: time(7))
+    let evening = TimeWindow(start: time(19), end: time(0, 30))
+    #expect(NightEnd.sweep(after: evening).end == time(2, 31))
+    for registered in [[sleep, evening], nil] {
+      let (coordinator, fakes) = make(registered: registered)
+      coordinator.run(.sweepEnd, clock: FixedClock(now: date(2026, 11, 18, 2, 31)))
+      #expect(fakes.shields.isEmpty)
+    }
+  }
+
+  /// iOS may hand a 105-minute warning back as 1 hour 45: the same, so nothing is started again.
+  @Test func scheduleTimesCompareAsMinutes() {
+    #expect(
+      NightEnd.minutes(DateComponents(minute: 105))
+        == NightEnd.minutes(DateComponents(hour: 1, minute: 45)))
+    #expect(
+      NightEnd.minutes(DateComponents(hour: 7, minute: 1))
+        == NightEnd.minutes(DateComponents(calendar: london, hour: 7, minute: 1, second: 0)))
+    #expect(NightEnd.minutes(DateComponents(minute: 105)) != NightEnd.minutes(nil))
+    #expect(NightEnd.minutes(DateComponents()) == nil)
+  }
+
+  /// Written beside the state without data protection, read whole or not at all.
+  @Test func theWindowsFileRoundTrips() throws {
+    let url = FileManager.default.temporaryDirectory.appending(
+      path: "windows-\(UUID().uuidString).json")
+    let file = WindowsFile(url: url)
+    #expect(file.read() == nil)
+    file.write([usual, TimeWindow(start: time(9), end: time(17))])
+    #expect(file.read() == [usual, TimeWindow(start: time(9), end: time(17))])
+    file.write([])
+    #expect(file.read() == [])
+    try Data(#"{"windows":[{"start":{"hour":22,"minute":0}}]}"#.utf8).write(to: url)
+    #expect(file.read() == nil)
+    try Data("not json".utf8).write(to: url)
+    #expect(file.read() == nil)
   }
 
   /// Only wakes that come after an end: a start, a pause or the app don't lift what they can't read.

@@ -24,17 +24,20 @@ enum MissedNight {
       night.plannedStart >= setup, now.timeIntervalSince(night.plannedEnd) < 24 * 3600,
       !night.ran, !night.away, !night.screenTimeOff, !night.paused
     else { return false }
-    return wasAtPlace(sleep, state, lines: lines, at: night.plannedStart)
+    return couldLock(sleep, state, lines: lines, at: night.plannedStart)
   }
 
-  /// The log must reach back to before the night: setup's own line is there from the start. Only at
-  /// home does a night at home lock: the last line before the night that knew says where the phone
-  /// was. Without one, it can't say, so it says nothing.
-  static func wasAtPlace(_ sleep: Block, _ state: DuskState, lines: [Transition], at start: Date)
+  /// Whether the night could lock as it began, by the last line before it. The log must reach back
+  /// that far: setup's own line is there from the start. Only at home does a night at home lock:
+  /// the last line before the night that knew says where the phone was. Without one, it can't say,
+  /// so it says nothing.
+  static func couldLock(_ sleep: Block, _ state: DuskState, lines: [Transition], at start: Date)
     -> Bool
   {
     let before = lines.filter { $0.at <= start }
-    guard !before.isEmpty else { return false }
+    // What held going into the night holds through it: Dusk Off, or Screen Time off, logs no line
+    // of its own then, so the night has none to say why (D130).
+    guard let last = before.last, last.entitled, last.screenTime != false else { return false }
     guard sleep.place != nil, state.location == .places else { return true }
     return before.last { $0.home != nil }?.home == true
   }

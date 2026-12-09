@@ -31,7 +31,7 @@ Rules that keep it that way:
 ## The model
 
 ```
-DuskState (schema 7, one coordinated JSON file in the App Group)
+DuskState (schema 8, one coordinated JSON file in the App Group)
 ├── blocks:   [Block]                     ≤ blocks.max, exactly one of kind .sleep
 ├── places:   [Place]                     shared by blocks; one is Home
 ├── presence: [PlaceID: Presence]         last word from region monitoring
@@ -46,7 +46,8 @@ DuskState (schema 7, one coordinated JSON file in the App Group)
 ├── dawn:     Dawn                        on or off, its reminder, the latest night's run (D123)
 ├── headsUp:  Bool?                       the person's choice, off until made (D132)
 └── runtime:  per-block active night and last end (B-4), clock anchor, scheduled windows,
-              the next heads-up and the latest night whose heads-up came (D132)
+              the next heads-up and the latest night whose heads-up came (D132),
+              the clock's anchor from before it was set forward (D130)
 ```
 
 - **Block:** an id, a name, a kind (sleep, study, work, gym, other: icon and default name), an optional place, a weekly schedule, the apps it blocks (an opaque selection only the Screen Time adapter can read), and whether it is on.
@@ -72,7 +73,7 @@ DeviceActivity only wakes the monitor; reconcile decides.
 - **Door schedule:** one 15-minute interval from the end of the wait, with its warning set so it fires at the door's minutes. That is the closest thing iOS offers to a timer that runs while the app is closed.
 - **Checked by the app (D130):** the monitor's wakes hand the adapter the windows only when they change, since starting a schedule inside its interval wakes the monitor again. The app's launch and foreground hand them over every time, and the adapter starts what DeviceActivity lacks or has with other times, so schedules iOS dropped come back with the hours unchanged.
 - **Off runs nothing (D130):** after the free nights, without the purchase, no schedule is kept and no place is watched; the purchase brings them back.
-- **A wake that can't read the state (D130):** before the first unlock after a restart the state file can't be opened, and nothing runs. A wake after a window's end (the window's end, the sweep, the noon wake) still lifts the shield when no window Dusk registered holds now: their names carry their times. Uncertain after the end is lifted (B-4).
+- **A wake that can't read the state (D130):** before the first unlock after a restart the state file can't be opened, and nothing runs. A wake after a window's end (the window's end, the sweep, the noon wake) still lifts the shield when no window Dusk registered holds now: from DeviceActivity's names, which carry their times, or, when it lists none, from `windows.json`, written without data protection beside the state. Uncertain after the end is lifted (B-4); with the windows unknown it stays, since the one shield store holds every block and another night may be on.
 
 ## Migration
 

@@ -43,24 +43,28 @@
         logger.info("starting \(name.rawValue, privacy: .public)")
         try center.startMonitoring(name, during: schedule)
       }
+      WindowsFile().write(windows)
     }
 
-    public func registeredWindows() -> [TimeWindow] {
-      DeviceActivityCenter().activities.compactMap { name -> TimeWindow? in
+    /// From the names when DeviceActivity lists any: Dusk's own activity woke the monitor, so an
+    /// empty list is a read that failed, and the file written beside the state answers instead.
+    public func registeredWindows() -> [TimeWindow]? {
+      let names = DeviceActivityCenter().activities
+      guard !names.isEmpty else { return WindowsFile().read() }
+      return names.compactMap { name -> TimeWindow? in
         guard case .window(let window) = Activity(name) else { return nil }
         return window
       }
     }
 
-    /// By the parts Dusk sets: iOS may hand a schedule back with more of its date filled in.
+    /// By the minutes Dusk sets, whatever parts iOS hands them back in: a 105-minute warning may
+    /// come back as 1 hour 45, and a false difference would start the schedule again every time.
     static func same(_ have: DeviceActivitySchedule?, _ want: DeviceActivitySchedule) -> Bool {
       guard let have else { return false }
-      func parts(_ components: DateComponents?) -> [Int?] {
-        [components?.hour, components?.minute]
-      }
-      return parts(have.intervalStart) == parts(want.intervalStart)
-        && parts(have.intervalEnd) == parts(want.intervalEnd) && have.repeats == want.repeats
-        && parts(have.warningTime) == parts(want.warningTime)
+      return NightEnd.minutes(have.intervalStart) == NightEnd.minutes(want.intervalStart)
+        && NightEnd.minutes(have.intervalEnd) == NightEnd.minutes(want.intervalEnd)
+        && have.repeats == want.repeats
+        && NightEnd.minutes(have.warningTime) == NightEnd.minutes(want.warningTime)
     }
 
     /// From the end of the wait, the platform's minimum interval (15 minutes), warning at the pause's

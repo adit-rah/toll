@@ -21,17 +21,28 @@ public enum NightEnd {
       warningMinutes: config.sweep.minutes - config.sweep.warningMinutes)
   }
 
+  /// A schedule's time or warning as whole minutes, however its parts are split; nil with none.
+  /// The schedule adapter compares by this, so iOS normalising 105 minutes to 1 hour 45 is no
+  /// change.
+  public static func minutes(_ parts: DateComponents?) -> Int? {
+    guard let parts, parts.day != nil || parts.hour != nil || parts.minute != nil else {
+      return nil
+    }
+    return (parts.day ?? 0) * 1440 + (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+  }
+
   /// The wakes that come after a window has ended, and the noon wake, which lifts only when no
   /// window holds noon.
   static let afterAnEnd: Set<ReconcileCause> = [.windowEnd, .sweepStart, .sweepEnd, .weekTurn]
 
   /// A wake after a window's end that couldn't read the state lifts the shield, unless a window Dusk
-  /// registered holds now (the names carry their times). Uncertain after the end means lifted
-  /// (B-4); a block that should still be on comes back at the next wake that can read. With no
-  /// windows read at all, nothing holds now, so it lifts too.
+  /// registered holds now. Uncertain after the end means lifted (B-4). The shield is one store for
+  /// every block, so with the windows unknown (`nil`) it stays: another block's night may still be
+  /// on, and the next wake that can read decides.
   public static func liftsUnread(
-    _ cause: ReconcileCause, now: Date, windows: [TimeWindow], calendar: Calendar
+    _ cause: ReconcileCause, now: Date, windows: [TimeWindow]?, calendar: Calendar
   ) -> Bool {
-    afterAnEnd.contains(cause) && !windows.contains { $0.contains(now, calendar: calendar) }
+    guard afterAnEnd.contains(cause), let windows else { return false }
+    return !windows.contains { $0.contains(now, calendar: calendar) }
   }
 }

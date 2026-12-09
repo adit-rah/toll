@@ -104,6 +104,32 @@ struct MissedNightTests {
     #expect(home(date(2026, 11, 17, 9), reach, state: s).band.card != .missedNight)
   }
 
+  /// The review's case: the free nights end on the morning of the 16th, the night of the 16th is
+  /// Off and logs nothing, and the purchase comes at 8 am on the 17th. That night was Off, not
+  /// missed (D130).
+  @Test func aNightOffBeforeThePurchaseNothing() {
+    let log = [
+      line(date(2026, 11, 16, 7), .windowEnd, inWindow: false),
+      Transition(
+        at: date(2026, 11, 16, 9), cause: .launch, blockOn: false, changed: true, home: true,
+        inWindow: false, entitled: false, active: [], screenTime: true),
+      Transition(
+        at: date(2026, 11, 17, 8), cause: .entitlement, blockOn: false, changed: true, home: true,
+        inWindow: false, entitled: true, active: [], screenTime: true),
+    ]
+    #expect(home(date(2026, 11, 17, 9), log, state: state()).band.card != .missedNight)
+  }
+
+  /// Screen Time access removed before the night, given back before Dusk was opened: the app's
+  /// line from before the night says it was off.
+  @Test func screenTimeOffGoingInNothing() {
+    let log = [
+      line(evening, .arrived, inWindow: false),
+      line(date(2026, 11, 16, 20), .permission, inWindow: false, screenTime: false),
+    ]
+    #expect(home(date(2026, 11, 17, 9), log, state: state()).band.card != .missedNight)
+  }
+
   @Test func aSleepBlockSwitchedOffNothing() {
     var s = state(anywhere: true)
     s.blocks[0].isOn = false

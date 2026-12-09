@@ -162,11 +162,6 @@ public enum Engine {
       active = activeOccurrences(state, now: now, calendar: calendar)
     }
     state.runtime.active = active
-    // A block starting now takes its anchor from the wall clock, as every block does (D12), so an
-    // anchor kept from before a clock change never holds it past its end.
-    if clock.endsBy < now, !active.isEmpty {
-      state.runtime.clockAnchor = monotonic.map { ClockAnchor(wall: wall, monotonic: $0) }
-    }
     GapRules.tally(&state, now: now, calendar: calendar)
     DoorRules.advance(&state, now: now, calendar: calendar, config: config)
     var effects = effects(
