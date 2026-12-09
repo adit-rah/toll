@@ -166,8 +166,11 @@ public struct HomeSnapshot: Equatable, Sendable {
           state: state, log: log, history: history, now: now, calendar: calendar)
         night.landmark =
           NightsRan.sky(ran, state: state, now: now, calendar: calendar, config: config).landmark
+        // This phone's first night: nights brought back from the ledger aren't its own (D143).
+        let restored = Set(history.filter(\.restored).map(\.night))
         night.read(
-          history: history, health: state.health, first: ran.count == 1, calendar: calendar)
+          history: history, health: state.health, first: ran.subtracting(restored).count == 1,
+          calendar: calendar)
       }
       if let sleep { day.add(lastNight: night, sleep: sleep.id) }
       facts.lastNight = true

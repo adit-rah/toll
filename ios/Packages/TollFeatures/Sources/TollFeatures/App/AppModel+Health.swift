@@ -28,19 +28,26 @@ extension AppModel {
   }
 
   /// The day after a night, its record gets Health's sleep as a correction (D92's `rev`). Only for
-  /// people who chose Health, and only for the last `health.correctDays`.
+  /// people who chose Health, and only for the last `health.correctDays`, except once after nights
+  /// come back from the ledger (D143): then back to the earliest of them, so Your sleep has their
+  /// sleep again.
   func correctNightsFromHealth() async {
     guard state.health else { return }
-    let since = Calendar.current.date(
+    let recent = Calendar.current.date(
       byAdding: .day, value: -config.health.correctDays, to: Date())
-    guard let since, !NightLog().missingSleep(since: since, calendar: .current).isEmpty else {
-      return
-    }
+    let (restored, done) = await Task.detached(priority: .utility) {
+      (NightLog().restored(calendar: .current), LedgerReadBack().done)
+    }.value
+    guard let since = recent.map({ restored.readBack(recent: $0, done: done) }),
+      !NightLog().missingSleep(since: since, calendar: .current).isEmpty
+    else { return }
     let nights = await SleepSource().nights(
-      now: Date(), calendar: .current, sleep: state.sleepBlock?.schedule, config: config)
+      now: Date(), calendar: .current, sleep: state.sleepBlock?.schedule, since: since,
+      config: config)
     guard !nights.isEmpty else { return }
     _ = await Task.detached(priority: .utility) {
       NightLog().correct(with: nights, calendar: .current)
+      LedgerReadBack().set(restored.count)
     }.value
     history = NightLog().past(calendar: .current)
   }

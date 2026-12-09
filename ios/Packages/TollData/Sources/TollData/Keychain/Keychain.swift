@@ -54,11 +54,16 @@ public struct Keychain: Sendable {
   }
 
   public func lookup(_ key: Key, in scope: Scope = .thisPhone) -> Lookup {
+    lookup(account: key.rawValue, in: scope)
+  }
+
+  /// By account name, for items named at run time: the night ledger's, one a year (D143).
+  public func lookup(account: String, in scope: Scope) -> Lookup {
     if let memory {
-      return memory.values.withLock { $0[Memory.Slot(key: key, scope: scope)] }.map(Lookup.found)
-        ?? .missing
+      return memory.values.withLock { $0[Memory.Slot(account: account, scope: scope)] }
+        .map(Lookup.found) ?? .missing
     }
-    var query = base(key, scope)
+    var query = base(account, scope)
     query[kSecReturnData as String] = true
     query[kSecReturnAttributes as String] = true
     query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -78,15 +83,29 @@ public struct Keychain: Sendable {
   }
 
   public func set(_ value: String?, for key: Key, in scope: Scope = .thisPhone) {
+    set(value, account: key.rawValue, in: scope)
+  }
+
+  public func set(_ value: String?, account: String, in scope: Scope) {
     if let memory {
       memory.values.withLock {
-        $0[Memory.Slot(key: key, scope: scope)] = value.map { Item(text: $0, writtenAt: Date()) }
+        $0[Memory.Slot(account: account, scope: scope)] = value.map {
+          Item(text: $0, writtenAt: Date())
+        }
       }
       return
     }
-    SecItemDelete(base(key, scope) as CFDictionary)
-    guard let value else { return }
-    var query = base(key, scope)
+    guard let value else {
+      SecItemDelete(base(account, scope) as CFDictionary)
+      return
+    }
+    // An item that's there is changed in place: deleting it first would sync the deletion to every
+    // phone even when the add after it failed (D143).
+    let changed = SecItemUpdate(
+      base(account, scope) as CFDictionary,
+      [kSecValueData as String: Data(value.utf8)] as CFDictionary)
+    guard changed == errSecItemNotFound else { return }
+    var query = base(account, scope)
     query[kSecValueData as String] = Data(value.utf8)
     // A synced item can't be tied to this device.
     query[kSecAttrAccessible as String] =
@@ -111,11 +130,11 @@ public struct Keychain: Sendable {
 
   /// Without `kSecAttrSynchronizable` a query matches only this phone's items, so the two scopes
   /// never read or delete each other's.
-  private func base(_ key: Key, _ scope: Scope) -> [String: Any] {
+  private func base(_ account: String, _ scope: Scope) -> [String: Any] {
     var query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
-      kSecAttrAccount as String: key.rawValue,
+      kSecAttrAccount as String: account,
     ]
     if scope == .appleID { query[kSecAttrSynchronizable as String] = true }
     return query
@@ -124,7 +143,7 @@ public struct Keychain: Sendable {
 
 private final class Memory: Sendable {
   struct Slot: Hashable {
-    let key: Keychain.Key
+    let account: String
     let scope: Keychain.Scope
   }
   let values = Mutex<[Slot: Keychain.Item]>([:])

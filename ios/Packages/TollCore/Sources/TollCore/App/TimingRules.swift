@@ -74,7 +74,9 @@ public enum TimingRules {
     guard
       let since = calendar.date(byAdding: .day, value: -config.timing.sleepLookbackDays, to: now)
     else { return false }
-    let nights = Set(history.filter { $0.slept != nil && $0.night >= since }.map(\.night))
+    // Not nights brought back from the ledger: the model can't learn from them (D143).
+    let nights = Set(
+      history.filter { $0.slept != nil && !$0.restored && $0.night >= since }.map(\.night))
     return nights.count >= config.timing.minSleepNights
   }
 
