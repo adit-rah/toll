@@ -2,7 +2,7 @@
 
 **What it's for:** one quiet local notification 20 minutes before the apps lock, so the lock never comes as a surprise. It is Dusk's only notification besides Dawn's reminder at bed (D123), which the person switches on themselves. Permission is asked after the first night, from Tonight's card or Settings, never in onboarding.
 
-**Implements:** D68 and D72 (one heads-up, asked after the first night, Settings can switch it off), D83 (it comes 20 minutes before the lock, not before bed), #127 (Monday's change moves it with Dusk closed), D65 (banners only: no sound, no badge).
+**Implements:** D135 (a night whose lock moved says by how much), D68 and D72 (one heads-up, asked after the first night, Settings can switch it off), D83 (it comes 20 minutes before the lock, not before bed), #127 (Monday's change moves it with Dusk closed), D65 (banners only: no sound, no badge).
 
 **Code:** `TollCore/App/HeadsUp.swift` (who gets one and when), `TonightCard.headsUp`, `TollFeatures/App/AppModel+HeadsUp.swift`, `Settings/HeadsUpRow.swift`, `TollData/Notifications/NotificationAdapter.swift` (asks iOS), `TollScreenTime/HeadsUpNotifications.swift` (hands iOS the plan, from the app and the monitor), `TollCore/App/WeekTurn.swift`.
 
@@ -39,7 +39,7 @@ flowchart TD
   turn(["Monday's turn: the monitor's wake at 12:01 changed a buffer (#127)"]) -.-> turnPlan{"Switch on, and iOS allows notifications?"}
   turnPlan -->|"yes: the same plan, from the monitor, Dawn's reminders with it"| pending
   turnPlan -->|"no"| turnNothing(["Nothing handed to iOS"])
-  pending -.->|"20 min before the lock"| banner{{"Banner: Apps lock in 20 min, with the night's hours"}}
+  pending -.->|"20 min before the lock"| banner{{"Banner: Apps lock in 20 min, with the night's hours;<br/>on a night whose lock moved from the night before: … · 45 min before sleep, was 30 (D135)"}}
   banner -->|"tap"| tonight["Tonight: Apps lock at …<br/>render: home-evening"]
 
   classDef system stroke-dasharray: 5 3

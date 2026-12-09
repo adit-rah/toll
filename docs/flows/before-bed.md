@@ -2,9 +2,9 @@
 
 **What it's for:** the apps lock a little before sleep and, since #144, stay locked a little after waking. Each buffer grows with the person toward its own target, week by week, unless they fix it. During the buffer before sleep Tonight offers three small helpers for the minutes until sleep. This chart covers how the buffers are set (onboarding, the one offer to an install from before D76, Monday's card, Settings › Sleep) and the helpers. People set up before #144 are offered the buffer after by [once-fit-sleep.md](once-fit-sleep.md).
 
-**Implements:** D66 and D99 (personal timing: the week's start, moved inside the buffer before sleep, #155), D76, D77 and D83 (the gap, its weekly rule, Monday's card, the offer to older installs), #127 (Monday's judgement runs with Dusk closed), #144 (the buffer after waking, each side's target, the same rule on both sides, a pause counting against the side it was asked in), D80 and D85 (the helpers, their card and capsule, Settings' switch), B-3 (a buffer changed during the night waits until it ends; targets and the helpers' switch apply at once).
+**Implements:** D135 (the week's changes said before their night: Monday's card with the lock's minutes, tonight's time, the week's nights and why; a held start's own card; the heads-up's "was"; Settings › Sleep's row for the week; Keep fixes; growing stops at 60; personal timing drawn from the turn and only with Health's sleep), D66 and D99 (personal timing: the week's start, moved inside the buffer before sleep, #155), D76, D77 and D83 (the gap, its weekly rule, Monday's card, the offer to older installs), #127 (Monday's judgement runs with Dusk closed), #144 (the buffer after waking, each side's target, the same rule on both sides, a pause counting against the side it was asked in), D80 and D85 (the helpers, their card and capsule, Settings' switch), B-3 (a buffer changed during the night waits until it ends; targets and the helpers' switch apply at once).
 
-**Code:** `TollCore/App/GapRules.swift`, `TimingRules.swift`, `Domain/Timing.swift`, `WeekTurn.swift`, `GapSnapshot.swift`, `Domain/Gap.swift`, `TonightCard` (`gapWeek`, `gapOffer`, `beforeBed`), `HomeSnapshot.untilBed`; `TollFeatures/App/AppModel+Gap.swift`, `AppModel+Helpers.swift`, `Settings/BeforeBedRow.swift`, `BeforeBed/HelpersSheet.swift`, `TollData/Audio/BreathTone.swift`.
+**Code:** `TollCore/App/GapRules.swift`, `WeekLock.swift`, `TimingRules.swift`, `Domain/Timing.swift`, `WeekTurn.swift`, `GapSnapshot.swift`, `Domain/Gap.swift`, `TonightCard` (`gapWeek`, `gapOffer`, `beforeBed`), `HomeSnapshot.untilBed`; `TollFeatures/App/AppModel+Gap.swift`, `AppModel+Helpers.swift`, `Settings/BeforeBedRow.swift`, `BeforeBed/HelpersSheet.swift`, `TollData/Audio/BreathTone.swift`.
 
 ## The gap
 
@@ -18,17 +18,19 @@ flowchart TD
   offerCard -->|"Not now"| offerGone[("state.json: offered off; the card never returns")]
 
   monday(["The first wake on or after Monday noon: the monitor's daily wake at 12:01 (#127),<br/>or before it the app, another monitor wake or the block screen"]) --> judge{"Each side: grows, and last week's tally for that side says?"}
-  judge -->|"smooth week: a step of 15, up to its target"| changed[("state.json: gap.change or after.change for this week")]
+  judge -->|"smooth week: a step of 15, up to its target, never past 60 (D135)"| changed[("state.json: gap.change or after.change for this week")]
   judge -->|"hard week (2 pauses asked inside that buffer), or Screen Time switched off: a step down"| changed
   judge -->|"anything else, or a fixed gap"| hold(["No change; no card"])
   changed -.->|"the same wake, Dusk open or not"| moved{{"DeviceActivity: the lock's schedule moves to tonight's new start;<br/>from the monitor, the heads-ups go to iOS again at their new times (heads-up.md)"}}
   changed --> weekCard{"Still Monday's night (until Tuesday noon),<br/>nothing blocking, no warning, free nights not over?"}
-  weekCard -->|"yes"| gapWeek["Tonight: This week, apps lock 30 min before sleep · Up from 15<br/>(when both sides changed, one line names both: … before sleep and stay locked 30 min after you wake · Up from 30 and 15 · Keep last week's)<br/>render: home-gap-week"]
-  gapWeek -->|"Keep 15 (only after a rise)"| setGap
-  gapWeek -->|"OK"| seen[("state.json: both sides' changes seen")]
+  weekCard -->|"yes"| gapWeek["Tonight: This week, apps lock 30 min before sleep (the lock's minutes, a held start included);<br/>Mon 14 Dec – Sun 20 Dec · 10:00 pm tonight · Up from 15 after a calm week (an ease: no reason);<br/>with a start held: … · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 …<br/>(when both sides changed, one line names both · Keep last week's)<br/>render: home-gap-week, home-gap-week-timing"]
+  gapWeek -->|"Keep 15 every night (only after a rise)"| keepFixed[("state.json: that side fixed at last week's number; the rule won't grow it until Grows with you (D135)")]
+  keepFixed --> setGap
+  gapWeek -->|"OK"| seen[("state.json: both sides' changes seen; dismissedCards gets timingWeek")]
+  changed -.->|"the heads-up, if on (heads-up.md)"| headsUpMoved["Apps lock in 20 min · 9:45 pm – 7:00 am · 45 min before sleep, was 30"]
 
   settings["Settings: Sleep row<br/>render: settings"]
-  settings -->|"tap"| sheet["Settings › Sleep: the hours; each side Grows with you (tonight, grows to) or Fixed 0–90 / 0–60 min;<br/>the helpers' switch and the breath's length<br/>render: settings-sleep"]
+  settings -->|"tap"| sheet["Settings › Sleep: the hours; each side Grows with you (tonight, grows to at most 60) or Fixed 0–90 / 0–60 min;<br/>the week's row when there's something to say: This week, apps lock … · the week's nights · why · Can grow to 45 min from Mon 21 Dec, if this week is calm;<br/>the helpers' switch and the breath's length<br/>render: settings-sleep, settings-sleep-timing-on"]
   sheet -->|"Back"| unchanged(["Nothing changes"])
   sheet -->|"Save"| setGap
   sheet -->|"Save"| helpersNow[("state.json: targets, helpers on or off, breath minutes; at once")]
@@ -49,17 +51,20 @@ The monitor's turn is a daily DeviceActivity interval from 12:01 to 12:16, `t.12
 
 ## Personal timing's start
 
-For a person who chose personal timing and Apple Health (D65), the sleep model moves the lock's start 30 minutes either way, or not at all, and holds it for a week, Monday to Sunday by the night's date (D66, D99). Bed and wake never move. It's chosen from the one-time offer after the first week ([once-personal-timing.md](once-personal-timing.md)) or Settings › Sleep's switch ([settings.md](settings.md)), both needing Health; turning it on draws this week's start at once. While a held start isn't the person's own, Tonight's line under the time gives the reason in place of "N min before sleep" (`render: home-timing-held`).
+For a person who chose personal timing and Apple Health (D65), the sleep model moves the lock's start 30 minutes either way, or not at all, and holds it for a week, Monday to Sunday by the night's date (D66, D99). Bed and wake never move. It's chosen from the one-time offer after the first week ([once-personal-timing.md](once-personal-timing.md)) or Settings › Sleep's switch ([settings.md](settings.md)), both needing Health's sleep on 5 of the last 14 nights (D135); turning it on draws this week's start at once, once the week has turned. A week's start is drawn from Monday noon, after the buffers are judged, so Monday's card says the week's lock once (D135). While a held start isn't the person's own, Tonight's line under the time gives the reason in place of "N min before sleep" (`render: home-timing-held`).
 
 ```mermaid
 flowchart TD
-  open(["Dusk opens: the nights are recorded, Health corrects them, model.json moves on"]) --> askCheck{"Personal timing and Health on, the night's lock not on<br/>and 90 min or more away, and no start held for that night's week?"}
+  open(["Dusk opens: the nights are recorded, Health corrects them, model.json moves on"]) --> askCheck{"Personal timing and Health on, Health's sleep on 5 of the last 14 nights,<br/>the night's week turned (Monday noon, D135), the night's lock not on<br/>and 90 min or more away, and no start held for that night's week?"}
   askCheck -->|"no"| asIs(["The lock stays as it is"])
   askCheck -->|"yes"| allowed["The starts the buffer before sleep allows:<br/>never after bed, never past 90, never earlier past 60 (D101)"]
   allowed --> draw{"SleepModel.chooseStart: the latest hold, from state.json or the night log,<br/>still in this week and allowed?"}
   draw -->|"yes: kept, nothing drawn"| inForce
   draw -->|"no: drawn with the kept generator"| inForce[("state.json: timing.history gets the start from that night;<br/>timing.generator")]
-  inForce --> lockMoves2["Tonight: Apps lock at … · N min before sleep, the start included;<br/>the strip, the heads-ups to the week's end<br/>render: home-evening"]
+  inForce --> lockMoves2["Tonight: Apps lock at …, the start included, and the reason in the minutes' line;<br/>the strip, the heads-ups to the week's end (the first says … before sleep, was …)<br/>render: home-timing-held"]
+  inForce --> weekStart{"Away from the person's own, and its card not answered since this start was drawn?"}
+  weekStart -->|"yes, until noon after its first night, nothing locked"| timingCard["Tonight: timing glyph · This week, apps lock 60 min before sleep;<br/>Wed 16 Dec – Sun 20 Dec · 9:30 pm tonight · 30 min earlier than your own time, to learn what helps; OK<br/>(Monday's card says it instead when a buffer changed too)<br/>render: home-timing-week"]
+  timingCard -->|"OK"| timingSeen[("state.json: dismissedCards gets timingWeek; a new start away from their own clears it")]
   inForce -.->|"the same reconcile"| moved2{{"DeviceActivity: the lock's schedule moves"}}
 
   reconcile(["Any wake between nights: the app, the monitor's sweep or noon wake, the block screen"]) --> keep{"The next night still in the start's week, the buffer still allowing it,<br/>personal timing still on?"}
@@ -111,6 +116,8 @@ flowchart TD
 ```
 
 ## Doubts
+- **Keep fixes** (D135): "Keep 15 every night" puts last week's number back as a fixed buffer, so the next calm week doesn't grow it back. Growing comes back only from Settings › Sleep.
+- **Notice without opening Dusk** is the heads-up's "was" clause only; with the heads-up off, a change is said in the app, from the turn (D135).
 - **Monday's card can be missed.** It shows only between Monday noon and Tuesday noon, and only while nothing blocks, so a person who opens Dusk only inside a long Study block that day never sees it; the change still applies. That matches D76's "this week's gap" but isn't stated anywhere.
 - **The offer to older installs** has no "seen" flag beyond `offered`; "Turn on" and "Not now" both clear it (`GapRules.set` clears it too), so changing the gap in Settings also removes the offer. Matches the code; D83 doesn't say.
 - **Settings' Save sends each buffer even when unchanged** (`saveSleep` always sends `.buffer`). Fixed (#141): during the night, a buffer equal to the one in force holds nothing (`GapRules.set`), so Settings never says a change is waiting when nothing changed; choosing the one in force again takes back a held change.

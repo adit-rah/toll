@@ -33,7 +33,8 @@ public struct WeekLock: Equatable, Sendable {
   static func mondayCard(
     _ state: DuskState, now: Date, calendar: Calendar, insight: ModelReading.Insight?
   ) -> (lock: WeekLock, changes: [Gap.Change])? {
-    let changes = GapRules.changes(state).compactMap { side in state[side].change.map { (side, $0) }
+    let changes = GapRules.changes(state).compactMap { side in
+      state[side].change.map { (side, $0) }
     }
     guard let week = changes.first?.1.week else { return nil }
     let hold = held(state)

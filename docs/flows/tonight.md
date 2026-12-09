@@ -2,7 +2,7 @@
 
 **What it's for:** Tonight is the glance: what the night is doing now, what to do about it if anything, and the whole day as a strip. This chart covers what the state shows and in which order the code decides it, Tonight's band (which card, and last night's row, when), what each part opens, and how a day moves through the states.
 
-**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings).
+**Implements:** D63 and D64 (Tonight is a tab and a composition), D69 (last night's card, a review since the founder's call of 25 Nov), D73 (one quiet line for another block), D75 (eyebrows say what the time means; the strip is the whole day; only what's tappable looks tappable), D76 and D83 (the lock before bed), D80 and D85 (Before bed), D86 (the card floats and never moves the state), the band system (one rule for the band, amending D86, D91 and D93), D33 (no selling at night), D48 (Screen Time off is said), D67 and D70 (the pause), D79 and D81 (landmark mornings), D135 (Monday's card with the lock's minutes, time, nights and why; the week's start card; Health named under last night's sleep).
 
 **Code:** `TollCore/App/HomeSnapshot.swift` (the hero, the pill, the eyebrow), `HomeSnapshot+Dawn.swift` (Start dawn, D123), `TonightBand.swift` (the band's rule), `TonightCard.swift` (each card's own facts), `Morning.swift` (last night, and its folded row's status), `DayTimeline*.swift`, `GapSnapshot.swift`; `TollFeatures/Home/` (`HomeView`, `HomeHero`, `TonightBandView` (the band), `LastNightBand` (last night's row), `LastNightCard`, `TonightCardView`, `DayStrip`, `StripSnippet`, `OtherBlockLine`, `PillView`, `HomeParts`); `App/RootView.swift` (`LiveHome`: what each tap opens; a 20-second refresh and a per-minute clock).
 
@@ -67,7 +67,7 @@ flowchart TD
   row -->|"tap the row"| card["The card, grown up from its row: Last night, OK, chevron down;<br/>Apps locked from … to …; the bar, a pause's break marked with the pause glyph; Apps open from … to …;<br/>You chose sleep over a locked app N times; Last 7 nights<br/>render: home-morning-open"]
   card -->|"tap its header"| row
   card --> sleepCheck{"Health's sleep for the night?"}
-  sleepCheck -->|"yes"| asleepCard["Led by Asleep 11:20 pm – 6:55 am · 7 h 35 m, drawn as a line under the lock;<br/>Apps locked from … to … under the bar<br/>render: home-morning-asleep-open"]
+  sleepCheck -->|"yes"| asleepCard["Led by Asleep 11:20 pm – 6:55 am · 7 h 35 m, drawn as a line under the lock;<br/>Apps locked from … to … under the bar; a footnote: From Apple Health, on this phone (D135)<br/>render: home-morning-asleep-open"]
   card --> firstCheck{"The first night the lock ran, and Health not chosen?"}
   firstCheck -->|"yes"| askHealth["See how you slept, once: only this night's card<br/>render: home-morning-ask-open"]
   askHealth -->|"See how you slept"| healthSheet{{"iOS: Health's read access, sleep only"}}
@@ -93,7 +93,7 @@ What floats between the state and the strip (`TonightBand`). Every item has a ki
 | Kind | Items | When it may show | When it competes |
 |---|---|---|---|
 | 1. Problem | Screen Time off, a build that can't save, a night without its apps, location short of Always | Any time, until fixed | Takes the card. Last night's row may sit under it |
-| 2. Night | Before bed's card; Monday's gap card | Before bed's: in the gap only. Monday's: from Monday noon until Tuesday noon, while nothing is locked, the hour before the lock included | Loses only to a problem. On Tuesday morning, last night's row sits under Monday's card |
+| 2. Night | Before bed's card; Monday's gap card; the week's start card (D135) | Before bed's: in the gap only. Monday's: from Monday noon until Tuesday noon, while nothing is locked, the hour before the lock included. The week's start: from its draw until noon after its first night, the same way | Loses only to a problem; Monday's goes before the week's start, and says the start itself. On Tuesday morning, last night's row sits under Monday's card |
 | 3. Flow | A one-time flow's card (D92) | At a calm time: nothing locked, free nights left or bought, not in the hour before the lock, not during the night | Loses to a problem or a night card, and waits a day. Last night's row may sit under it |
 | 4. Setup | Home, then the heads-up, then the gap offer, then Dawn on an OLED iPhone (one at a time, D123); after the heads-up's or Dawn's Turn on, its answer once (#160) | At a calm time, and only after a night has ended since setup. The answer: until OK or the app goes to the background, held in memory | Loses to all of the above and waits for a calm time; the answer goes before a flow or the next offer. Last night's row may sit under it |
 | 5. Review | Last night's folded row | From the night's end until noon, until OK, never in the hour before the lock | Always the row, never the card: it sits under whichever card shows |
@@ -109,8 +109,10 @@ flowchart TD
   entitled -->|"yes"| gap{"In the gap: the night locked, before bed,<br/>helpers on, Before bed's card not answered?"}
   gap -->|"yes"| beforeBed["Something for the next N minutes?<br/>render: home-before-bed-card"]
   gap -->|"no"| monday{"Monday's card: the gap changed this week, unseen,<br/>still Monday's night, nothing locked?"}
-  monday -->|"yes"| mondayCard["This week, apps lock 30 min before bed<br/>render: home-gap-week, home-night-hour-monday"]
-  monday -->|"no"| calm{"A calm time: nothing locked, not the night,<br/>more than 60 min before the lock?"}
+  monday -->|"yes"| mondayCard["This week, apps lock 30 min before sleep;<br/>the week's nights · tonight's time · why<br/>render: home-gap-week, home-gap-week-timing, home-night-hour-monday"]
+  monday -->|"no"| weekStart{"The week's start: away from the person's own, drawn since its card was answered,<br/>its first night tonight or not yet past noon, nothing locked?"}
+  weekStart -->|"yes"| weekStartCard["timing glyph · This week, apps lock 60 min before sleep;<br/>the nights to Sunday · tonight's time · why · OK<br/>render: home-timing-week"]
+  weekStart -->|"no"| calm{"A calm time: nothing locked, not the night,<br/>more than 60 min before the lock?"}
   calm -->|"no"| noCard
   calm -->|"yes"| answer{"The heads-up's Turn on just answered by iOS?"}
   answer -->|"allowed"| answerOn["Heads-up on, the bell's tile amber with a tick, its time, OK<br/>render: home-heads-up-on"]
@@ -129,6 +131,7 @@ flowchart TD
   problemCard --> review
   beforeBed --> review
   mondayCard --> review
+  weekStartCard --> review
   flowCard --> review
   setupCard --> review
   noCard --> review
@@ -139,7 +142,7 @@ flowchart TD
   open -->|"tap its header"| row
 ```
 
-What each opens: Turn on, [permissions.md](permissions.md); Change in Settings, iOS Settings; Before bed and the gap cards, [before-bed.md](before-bed.md); home, [set-home.md](set-home.md); the heads-up, [heads-up.md](heads-up.md). "Not now" puts an offer away for good; Monday's "OK" puts away only this week's; last night's "OK" puts away only that night's row, and the strip still opens it.
+What each opens: Turn on, [permissions.md](permissions.md); Change in Settings, iOS Settings; Before bed, the gap cards and the week's start card, [before-bed.md](before-bed.md); home, [set-home.md](set-home.md); the heads-up, [heads-up.md](heads-up.md). "Not now" puts an offer away for good; Monday's "OK" puts away only this week's; last night's "OK" puts away only that night's row, and the strip still opens it.
 
 ### Who owns the band through a day
 
