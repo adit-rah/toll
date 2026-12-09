@@ -51,14 +51,18 @@ public final class SleepSource {
     return found.compactMap(Self.sample)
   }
 
-  /// The nights of the last `health.lookbackDays`, one source each (`SleepNight.from`); `sleep`
-  /// keeps a night slept in the day whole (D140).
+  /// The nights of the last `health.lookbackDays`, or since `since` when that's earlier (nights
+  /// brought back from the ledger, D143), one source each (`SleepNight.from`); `sleep` keeps a
+  /// night slept in the day whole (D140).
   public func nights(
-    now: Date, calendar: Calendar, sleep: WeeklySchedule? = nil, config: TollConfig = .defaults
+    now: Date, calendar: Calendar, sleep: WeeklySchedule? = nil, since: Date? = nil,
+    config: TollConfig = .defaults
   ) async -> [SleepNight] {
     let days = max(config.health.lookbackDays, config.health.correctDays) + 1
-    guard let start = calendar.date(byAdding: .day, value: -days, to: calendar.startOfDay(for: now))
+    guard
+      let recent = calendar.date(byAdding: .day, value: -days, to: calendar.startOfDay(for: now))
     else { return [] }
+    let start = min(recent, since.map { calendar.startOfDay(for: $0) } ?? recent)
     let samples = await samples(from: start, to: now)
     return SleepNight.from(samples, calendar: calendar, sleep: sleep, config: config)
   }

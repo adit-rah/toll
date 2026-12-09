@@ -25,6 +25,14 @@ def test_the_highest_revision_wins_and_the_first_of_equals():
     assert [r["n"] for r in latest(lines)] == ["c", "a"]
 
 
+def test_nights_brought_back_after_a_reinstall_are_not_model_records():
+    # D143: no planned hours, so Swift's reader can't decode them either; a correction keeps the mark.
+    restored = {"night": "2026-11-09", "rev": 1, "dusk": {"restored": True, "ran": True}}
+    corrected = {**restored, "rev": 2, "sleep_onset": "2026-11-09T23:10:00+00:00"}
+    lines = [restored, corrected, {"night": "2026-11-10", "dusk": {"ran": True}}]
+    assert [r["night"] for r in latest(lines)] == ["2026-11-10"]
+
+
 def test_the_fixture_holds_every_shape_and_every_case():
     lines = fixture.lines()
     assert any("bed" not in r for r in lines)

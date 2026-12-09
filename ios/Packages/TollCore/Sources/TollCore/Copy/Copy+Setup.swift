@@ -95,6 +95,9 @@ extension Copy {
       "Apple asks next. It's how \(name) keeps apps closed at night. You can change it in Settings."
     public static let screenTime = "Screen Time"
     public static let screenTimeWhy = "To lock apps at night"
+    /// Where the most sensitive grant is made, what it doesn't give Dusk (D131).
+    public static let screenTimePrivacy =
+      "\(name) can't see which apps you use, for how long, or even the names of the ones you choose."
     public static let locationTitle = "Allow location"
     public static let locationLine =
       "Apple asks next. With Always, your night starts when you get home."

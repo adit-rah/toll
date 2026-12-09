@@ -67,9 +67,15 @@ def latest(records: list[dict]) -> list[dict]:
     The night log is append-only: a correction, such as Health's sleep arriving later, is a new line
     for the same night with a higher `rev`. Every reader takes this view of it (the app's `NightLog`
     and the Swift package's `ModelCache` too), so all three agree on which nights the model saw.
+
+    A night brought back from the app's Keychain ledger after a reinstall (decisions D143,
+    `dusk.restored`) has no planned hours, so it isn't a model record: Swift's `ModelCache` can't
+    decode it and skips it, and so does this, its corrections too.
     """
     best: dict[str, dict] = {}
     for record in records:
+        if (record.get("dusk") or {}).get("restored"):
+            continue
         held = best.get(record["night"])
         if held is None or revision(record) > revision(held):
             best[record["night"]] = record

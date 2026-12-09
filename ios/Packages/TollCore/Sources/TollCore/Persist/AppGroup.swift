@@ -25,6 +25,22 @@ public enum AppGroup {
   public static func file(_ name: String) -> URL {
     containerURL.appending(path: name, directoryHint: .notDirectory)
   }
+
+  /// Keeps a file out of the phone's backups, in iCloud or on a computer, so the files that hold
+  /// Health's sleep, or what's worked out from it, never leave the phone (D131). A file replaced by
+  /// a move loses the mark, so its writer sets it again after every write. A missing file is left
+  /// alone. Linux has no such mark.
+  public static func keepOutOfBackup(_ url: URL) {
+    #if canImport(Darwin)
+      guard FileManager.default.fileExists(atPath: url.path) else { return }
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      var marked = url
+      // A cached "already excluded" would skip the write, though the file may have lost the mark.
+      marked.removeAllCachedResourceValues()
+      try? marked.setResourceValues(values)
+    #endif
+  }
 }
 
 /// What a file holds, told apart from a file that's there but can't be opened: before the first

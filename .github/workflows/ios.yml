@@ -46,3 +46,19 @@ jobs:
           grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Report|Packages)/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
+      # Each target's folder is synchronized, so its PrivacyInfo.xcprivacy is copied by file type,
+      # with no line in project.pbxproj; a manifest that stopped being copied would otherwise show
+      # only as a warning after an upload (D131).
+      - name: A privacy manifest in the app and each extension
+        run: |
+          app="$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -type d -path '*/Debug-iphonesimulator/Toll.app' | head -1)"
+          test -n "$app" || { echo "::error::Toll.app not found"; exit 1; }
+          count=0; status=0
+          for bundle in "$app" "$app"/PlugIns/*.appex "$app"/Extensions/*.appex; do
+            [ -d "$bundle" ] || continue
+            count=$((count + 1))
+            if plutil -lint -s "$bundle/PrivacyInfo.xcprivacy"; then echo "ok: ${bundle##*/}"
+            else echo "::error::no privacy manifest in ${bundle##*/}"; status=1; fi
+          done
+          [ "$count" -eq 5 ] || { echo "::error::expected the app and 4 extensions, found $count"; status=1; }
+          exit $status
