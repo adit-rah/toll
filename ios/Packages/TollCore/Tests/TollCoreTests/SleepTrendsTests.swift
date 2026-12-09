@@ -114,7 +114,7 @@ struct SleepTrendsTests {
   @Test func moreTimeAsleep() throws {
     let nights = twoWeeks(first: 30, last: 30, asleep: (400, 440))
     let asleep = try #require(measure(trends(nights), .timeAsleep))
-    #expect(asleep.value == "7 h 20 m")
+    #expect(asleep.value == "7\u{00A0}h 20\u{00A0}m")
     #expect(asleep.change?.way == .toward)
     #expect(asleep.change?.line == "40 min more than your first 7 nights")
     #expect(asleep.chart.style == .bars)

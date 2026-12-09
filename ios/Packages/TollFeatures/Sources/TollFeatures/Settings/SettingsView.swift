@@ -201,9 +201,12 @@ struct SettingsView: View {
       ) {
         // The price waits out the night and anything blocked; the count stays (D133).
         if Selling.allowed(model.state, now: Date(), calendar: .current) {
-          Button(Copy.Settings.once(model.price), action: openPurchase)
-            .tollType(.link, TollColor.accent)
-            .frame(minHeight: TollSpacing.minTapTarget)
+          Button(action: openPurchase) {
+            Text(Copy.Settings.once(model.price))
+              .frame(minHeight: TollSpacing.minTapTarget)
+              .contentShape(Rectangle())
+          }
+          .tollType(.link, TollColor.accent)
         }
       }
     }

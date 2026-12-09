@@ -63,8 +63,8 @@ The canvas's tokens (sticky note s4), dark first (decisions D36). Light mode is 
 
 - **No large bright area in either appearance.** Nothing in the app's own palette is pure white: light mode is warm paper, page and cards near 80% relative luminance, sheets and buttons included. Dark is a warm near-black.
 - **Cards are no brighter than the page.** In light, `surface` sits a step darker than `bg` (1.07:1) and cards are edged with a one-pixel `separator` hairline (`tollSurface`), so tone and a line, not glare, set them apart. Setup's cards still draw `surface` alone, by tone only, until they move to `tollSurface`. Sheets and popovers are `surface` without a line; the system draws their edge. In dark, cards are a step lighter, with the same hairline. Tiles and tracks are one step further (`surfaceRaised`).
-- **Text stays strong.** Body text (`label`) is 13:1 or more on every surface, and never under 7:1; secondary text (`label2`) 5.4:1 or more. Increase Contrast takes text and the accent further (the second value in a cell).
-- **`label3` is for marks, never words** someone needs to read: chevrons, empty pips, outlines, dashed slots, a glyph beside a word. It is 3:1 or more on `bg` and `surface`. Disabled titles, footnotes and headers use `label2`. Your sky's faint names (D89) are the one exception.
+- **Text stays strong.** Body text (`label`) is 11:1 or more on every surface and tint; secondary text (`label2`), often small, 7:1 or more on the page, cards and tiles in light and 6.5:1 in dark, and 5.3:1 or more on a tint (D139). Increase Contrast takes text and the accent further (the second value in a cell). The measured ratios are in the contrast table below.
+- **`label3` is for marks, never words** someone needs to read: chevrons, empty pips, outlines, dashed slots, a glyph beside a word. It is 3:1 or more on `bg` and `surface`. Disabled titles, footnotes and headers use `label2`. No word is drawn in it, Your sky's names included (D139).
 - **Apple's chrome keeps Apple's colours:** the glass tab bar and back button, switches, alerts. The one exception is the segmented control's chosen segment, white by default, which takes `chosen`.
 - **The block screen** (`ios/ShieldConfig/ShieldIcon.swift`) is drawn by iOS from colours we pass, and iOS 26 keeps only some (D127). Ours: the title in `label`, the subtitle in `label2`, the picture's tile in `accentSoft`. iOS's: the page (#222222, whatever we pass) and the second button's grey capsule. "Never mind" is a capsule in `#8A5D1E`, a deeper amber, because iOS draws its label white whatever colour is passed: white on it is 5.7:1, and the `#F6F4EF` we pass 5.2:1 (white on `accent` was 1.8:1). "Use a pause" is `label2`'s increased-contrast `#C2BEB6`, 5.6:1 on iOS's capsule.
 - **The launch screen is the dark page** (`LaunchBackground`), since the app opens dark by default, and the app asks iOS for the reading white point (`UIWhitePointAdaptivityStyleReading`), so True Tone adapts it as it does a reading app.
@@ -78,13 +78,26 @@ The canvas's tokens (sticky note s4), dark first (decisions D36). Light mode is 
 | `bar` | `#35332E` | `#C6C1B6` | Chart bars, dashed empty slots |
 | `chosen` | `#45423D` | `#EDEAE4` | The chosen segment of Apple's segmented control (`TollChrome`), never white |
 | `label` | `#EEECE6` · `#F7F5F0` | `#1A1C20` · `#0E0F11` | Text: 14.7:1 (dark) and 13.3:1 (light) on `surface` |
-| `label2` | `#AAA69E` · `#C2BEB6` | `#4F5258` · `#3F4247` | Secondary text: 7.2:1 and 6.1:1 on `surface` |
+| `label2` | `#AAA69E` · `#C2BEB6` | `#3E4146` · `#2E3034` | Secondary text: 7.2:1 and 8.0:1 on `surface` (light was `#4F5258`, 6.1:1, until D139) |
 | `label3` | `#77736B` · `#8E8A83` | `#72757B` · `#5B5E64` | Marks: 3.7:1 and 3.6:1 on `surface` |
 | `accent` | `#E9B96E` · `#F2CD91` | `#744C0B` · `#5E3D09` | The one accent: main buttons, links, what is on. 5.9:1 on the light `surface`, 4.8:1 on its `accentSoft` |
 | `accentSoft` | accent @ 14% | accent @ 14% | Leading tiles, "on" backgrounds |
 | `onAccent` | `#1C1408` | `#F6F4EF` | Text on the accent: 10.1:1 and 6.9:1 |
-| `ok` | `#86C9A9` | `#256B4D` | A number going the right way |
-| `warn` · `warnSoft` | `#EE9E74` · @ 12% | `#8C3F1F` · @ 12% | Over a limit; deleting. 4.8:1 on the light `warnSoft` |
+| `ok` | `#86C9A9` · `#A3D9BF` | `#1F5C42` · `#174A35` | A number going the right way: 9.0:1 and 6.1:1 on `surface` (light was `#256B4D`, 4.4:1 on a tile, until D139) |
+| `warn` · `warnSoft` | `#EE9E74` · `#F4B693`, @ 12% | `#8C3F1F` · `#7E381B`, @ 12% | Over a limit; deleting. 4.8:1 on the light `warnSoft` |
+
+**Contrast** (WCAG 2 ratios, dark · light, computed from the values above; tints over `surface`). Every word is 4.5:1 or more; `label3` is for marks, at 3:1 on the page and cards. Re-run the numbers when a token changes, and look at every screen that uses it.
+
+| Text | `bg` | `surface` | `surfaceRaised` | `accentSoft` | `warnSoft` |
+|---|---|---|---|---|---|
+| `label` | 15.8 · 14.2 | 14.7 · 13.3 | 13.3 · 11.8 | 11.0 · 10.9 | 11.8 · 11.2 |
+| `label2` | 7.7 · 8.5 | 7.2 · 8.0 | 6.5 · 7.1 | 5.3 · 6.6 | 5.7 · 6.7 |
+| `accent` | 10.4 · 6.3 | 9.6 · 5.9 | 8.7 · 5.2 | 7.2 · 4.8 | 7.7 · 4.9 |
+| `ok` | 9.8 · 6.6 | 9.0 · 6.1 | 8.2 · 5.4 | 6.7 · 5.0 | 7.3 · 5.2 |
+| `warn` | 8.7 · 6.1 | 8.1 · 5.8 | 7.3 · 5.1 | 6.0 · 4.7 | 6.5 · 4.8 |
+| `label3` (marks) | 4.0 · 3.8 | 3.7 · 3.6 | 3.3 · 3.2 | 2.7 · 3.0 | 3.0 · 3.0 |
+
+With Increase Contrast: `label` 14.4 · 13.2 or more, `label2` 7.0 · 8.5 or more, `accent` 8.6 · 6.3, `ok` 8.2 · 6.5, `warn` 7.4 · 5.4 (the lowest of the five backgrounds). `onAccent` on `accent`: 10.1 · 6.9. The sky's names are measured on the sky, below.
 
 Your sky (D79) is the same night in both appearances; only the land under it follows light or dark. Your sleep opens onto it: full bleed under the status bar, about the top 45% of the screen at every text size, "Your sleep" set on it in the sky's `text`, and "N nights locked" with its moon on the land just under it. Its colours are `SkyColor` (`TollUI/Tokens/SkyColors.swift`):
 
@@ -93,14 +106,15 @@ Your sky (D79) is the same night in both appearances; only the land under it fol
 | `palette(.evening)` | `#05070F` → `#0C1030` → `#1F1D47` → `#3A2B4E`, glow `#E9B96E` @ 42% | Opened from 4 pm: dusk, the app's name |
 | `palette(.night)` | `#04060D` → `#0A0E26` → `#141A3B`, glow `#2A3366` @ 35% | Opened from 9 pm: almost no glow |
 | `palette(.morning)` | `#070A18` → `#131B3D` → `#2C3A5E` → `#4A5A7A`, glow `#B4C2D6` @ 45% | Opened from 5 am: cool, pale blue-grey |
-| `star` · `line` · `newest` · `text` | `#EEECE6` · `#646B76` · `#E9B96E` · `#EEECE6` | Lit stars before their B–V tint · figure lines and names · the newest star · words on the sky |
+| `star` · `line` · `newest` · `text` | `#EEECE6` · `#646B76` · `#E9B96E` · `#EEECE6` | Lit stars before their B–V tint · figure lines · the newest star · words on the sky |
+| `palette(_).name` | evening `#D0D3D9` · night `#A2A8B2` · morning `#EEECE6` | Constellation names before a tap: each light's faintest grey that keeps placed names 4.5:1 or more (D139). Measured behind every name in wordless renders at 5 to 180 nights, the poster included (the brightest tenth of the sky around each): evening 5.0:1 and night 6.0:1 at the worst. The morning's glow is the brightest, so its names are the sky's `text`, 5.2:1 or more, except 4.4:1 at the brightest point measured, low over the horizon around Orion |
 | `lineBright` · `nameBright` | `#A2A8B2` · `#EEECE6` | Lines and names a tap brought forward |
 | `dust` · `moon` | `#DDE3F0` at 7–35% · `#F1EEE4` | The fixed dust and the Milky Way · the moon, its earthshine at 10% |
 
 - **Light:** three fixed palettes by the hour the screen opens (`TollConfig.sky`), with nothing moving between them. A vertical gradient, near-black blue at the top through deep indigo, and a low elliptical glow from the horizon's middle.
 - **Land:** a low, gentle hill line in the page's own `bg`, with a fainter ridge (`bg` at 32%) behind it. Abstract: no houses, trees or home.
 - **Atmosphere:** a fixed, seeded dust of tiny faint points (`SkyDust`), about half of them gathered along a soft diagonal Milky Way, which is two blurred strokes. None of it is a catalogue star; unlit stars are never drawn.
-- **Stars:** lit stars only, sized by magnitude with a soft radial halo and tinted subtly by their real B–V (`StarColour`, 38% over `star`, so warm stars stay apart from the newest star's amber). Lines are thin `line`, stopping 3 pt short of each disc. A completed figure's name sits beside it in small spaced capitals in `line`, under or over the figure, wherever it covers no other name or star; where neither side is clear it is left off, as a chart declutters (VoiceOver names every one). Incomplete figures have none. Names and lines stay faint so the sky reads as a sky; a curious tap brings them forward (`SkyFocus`). A tap on the open sky (not within 22 pt of a lit star) brightens every name to `nameBright` and every line to `lineBright`, and another fades them; the empty sky has nothing to brighten. A tap within 22 pt of a lit star opens its night in a system popover and, while it is open, brings that star's own figure forward the same way (only its lines, if it is incomplete). Nothing is kept: Your sleep is faint again each time it appears. VoiceOver's sky element says every name, and its double-tap does what a tap on the open sky does, with the hint "Double-tap to show the names." Names never sit on the land.
+- **Stars:** lit stars only, sized by magnitude with a soft radial halo and tinted subtly by their real B–V (`StarColour`, 38% over `star`, so warm stars stay apart from the newest star's amber). Lines are thin `line`, stopping 3 pt short of each disc. A completed figure's name sits beside it in small spaced capitals in its light's `name`, under or over the figure, wherever it covers no other name or star; where neither side is clear it is left off, as a chart declutters (VoiceOver names every one). Incomplete figures have none. Lines stay faint so the sky reads as a sky, and names are as faint as their light allows while still legible (D139); a curious tap brings them forward (`SkyFocus`). A tap on the open sky (not within 22 pt of a lit star) brightens every name to `nameBright` and every line to `lineBright`, and another fades them; the empty sky has nothing to brighten. A tap within 22 pt of a lit star opens its night in a system popover and, while it is open, brings that star's own figure forward the same way (only its lines, if it is incomplete). Nothing is kept: Your sleep is faint again each time it appears. VoiceOver's sky element says every name, and its double-tap does what a tap on the open sky does, with the hint "Double-tap to show the names." Names never sit on the land.
 - **Moon:** last night's real phase in the upper right, lit on the correct side for the night's place, the rest in a faint earthshine, with a halo that grows with the lit fraction.
 - **The newest star** is `newest` with a stronger halo until the next night starts.
 - **One renderer** (`SkyScene`) draws Your sleep, the landmark tile and the shared 1080 × 1920 poster (the evening light over dark land, the moon, named figures, "30 nights locked", the date small and a small wordmark).
@@ -116,7 +130,7 @@ Dawn (D123) is a sunrise on a screen that is the room's only light, the same in 
 
 - **The glow** rises from the bottom edge, solid to half its height and fading to nothing at its edge, while the whole screen takes the colour late (the rise's share to the fourth power), so its top stays dark while the glow climbs and the end is `daylight` edge to edge. The colour stays deep red for the first minutes and is amber two thirds of the way in (`dawn.warmthCurve`). Reduce Motion draws the colour evenly over the whole screen instead.
 
-All text ≥ 4.5:1 in both; Increase Contrast takes text and the accent further. The sky keeps its own values, so its names stay 4.5:1 on every light (D89). Appearance: Dark (default) · Light · Match iPhone, in Settings.
+All text ≥ 4.5:1 in both; Increase Contrast takes text and the accent further. The sky keeps its own values, so its names stay 4.5:1 on every light, before a tap as after (D89, D139). Appearance: Dark (default) · Light · Match iPhone, in Settings.
 
 ### 2.4 Shape and depth
 
@@ -206,10 +220,12 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 
 ## 4. Accessibility
 
-- Dynamic Type to AX5. Lines wrap, never truncate; the countdown caps at AX2.
-- VoiceOver: every control has a label; the countdown is spoken in 30 s steps and announced every 30 s, never every second; Status's lines read as one sentence each.
+- Dynamic Type to AX5. Lines wrap, never truncate; the countdown caps at AX2. Checked on the iPhone SE at AX5 as well as the newest iPhone: the smallest screen with the largest text is where cuts show first.
+- VoiceOver: every control has a label; the countdown is spoken in 30 s steps and announced every 30 s, never every second; Status's lines read as one sentence each. A pause is announced when its wait starts ("Wait started. Opens in 1 minute.") and when the apps open ("Paused. Locked apps are open until 11:51 pm.", or "Study paused. Apps locked during Study are open until …"), with or without its sheet on screen (D139). A time row reads as its title and time ("Fall asleep, 10:30 pm"), never "Time Picker".
+- Nothing that someone needs to read leaves on a timer while VoiceOver runs: Tonight's fading confirmations (D137) and Dawn's tapped words (D139) stay until the person moves on.
 - Colour never carries meaning alone.
-- Contrast and Increase Contrast variants for every token. Touch targets ≥ 44 pt.
+- Contrast and Increase Contrast variants for every text token (§2.3 has the ratios). Touch targets ≥ 44 pt, our own small controls included: Appearance's segments keep their 32 pt track but answer a 44 pt touch, and the block editor's day chips answer over their share of the row, 44 pt or more on a 375 pt phone (D139).
+- Bold Text and Reduce Transparency: type comes from `tollType`'s system fonts, which iOS makes bolder; no content uses a material, and the tab bar's glass is Apple's. Both are checked on a device (`docs/device-protocol.md`).
 
 ## 5. The wordless test
 

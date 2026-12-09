@@ -121,7 +121,8 @@ struct AppearanceRow: View {
           Spacer(minLength: 0)
           AppearancePicker(selection: $selection)
         }
-        VStack(alignment: .leading, spacing: 8) {
+        // The picker's touch area reaches 6 pt past its track, so the track still sits 8 under.
+        VStack(alignment: .leading, spacing: 2) {
           title
           AppearancePicker(selection: $selection)
         }
@@ -139,7 +140,8 @@ struct AppearanceRow: View {
 }
 
 /// Dark · Light · Match iPhone as the board draws it: 13 pt segments in a 32 pt track, the chosen
-/// one raised. Apple's segmented control is too wide to sit beside the row's title.
+/// one raised. Apple's segmented control is too wide to sit beside the row's title. Each segment
+/// answers a touch 44 pt tall, past the track's edges (design §4, D139).
 struct AppearancePicker: View {
   @Binding var selection: Appearance
 
@@ -158,18 +160,24 @@ struct AppearancePicker: View {
             .foregroundStyle(chosen ? TollColor.label : TollColor.label2)
             .lineLimit(1)
             .padding(.horizontal, 10)
-            .frame(maxHeight: .infinity)
+            .frame(minWidth: TollSpacing.minTapTarget, minHeight: 28)
             .background(
               chosen ? TollColor.surface : .clear,
-              in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+              in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+            )
+            .frame(height: TollSpacing.minTapTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(chosen ? .isSelected : [])
       }
     }
-    .padding(2)
-    .frame(height: 32)
-    .background(TollColor.surfaceRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    .padding(.horizontal, 2)
+    .background {
+      RoundedRectangle(cornerRadius: 9, style: .continuous)
+        .fill(TollColor.surfaceRaised)
+        .frame(height: 32)
+    }
     .fixedSize(horizontal: true, vertical: false)
     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     .tollHaptic(.selection, trigger: selection)

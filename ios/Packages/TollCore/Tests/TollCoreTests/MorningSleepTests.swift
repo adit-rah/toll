@@ -52,8 +52,8 @@ struct MorningSleepTests {
   @Test func healthsSleepLeadsTheCard() throws {
     let night = try morning(state(health: true), history: [slept])
     let asleep = try #require(night.asleep)
-    #expect(plain(asleep.line) == "Asleep 11:20 pm – 6:55 am · 7 h 35 m")
-    #expect(night.status == "Asleep 7 h 35 m")
+    #expect(plain(asleep.line) == "Asleep 11:20 pm – 6:55 am · 7\u{00A0}h 35\u{00A0}m")
+    #expect(night.status == "Asleep 7\u{00A0}h 35\u{00A0}m")
     #expect(night.statusSpoken == "Last night, asleep 7 hours 35 minutes")
     #expect(plain(asleep.spoken) == "Asleep from 11:20 pm to 6:55 am, 7 hours 35 minutes")
     // Within the lock's planned 10:30 pm – 7:00 am (no buffers here).

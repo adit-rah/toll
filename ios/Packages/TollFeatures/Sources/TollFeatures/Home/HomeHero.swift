@@ -67,6 +67,7 @@ struct HomeHero: View {
               .foregroundStyle(TollColor.label2)
               .accessibilityHidden(true)
             Text(held.text).tollType(.heroLine, TollColor.label2)
+              .fixedSize(horizontal: false, vertical: true)
               .accessibilityLabel(held.spoken)
           }
         } else if let beforeBed {
@@ -76,7 +77,9 @@ struct HomeHero: View {
               .tollGlyph(13, weight: .medium)
               .foregroundStyle(TollColor.accent)
               .accessibilityHidden(true)
+            // Wraps rather than cuts when the room is short (D139).
             Text(beforeBed).tollType(.heroLine, TollColor.label)
+              .fixedSize(horizontal: false, vertical: true)
           }
         }
       } else if offSymbol == nil {
@@ -151,6 +154,7 @@ struct HomeHero: View {
         // The dots already say it to VoiceOver.
         Text(Copy.Door.pausesOf(supply.left, supply.max))
           .tollType(.detail, TollColor.label2)
+          .fixedSize(horizontal: false, vertical: true)
           .accessibilityHidden(true)
       }
       if case .blocked = hero, let openDoor {

@@ -13,10 +13,14 @@ extension Copy {
 
   /// Hours and minutes of a window: "8 h 30 m".
   public static func length(minutes: Int) -> String {
-    let hours = minutes / 60
+    let hours = unit(minutes / 60, "h")
     let rest = minutes % 60
-    return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) m"
+    return rest == 0 ? hours : "\(hours) \(unit(rest, "m"))"
   }
+
+  /// A number and its short unit joined by a no-break space, so a line that wraps at large text
+  /// never leaves "m" alone under "2 h 5" (D139).
+  static func unit(_ number: Int, _ unit: String) -> String { "\(number)\u{00A0}\(unit)" }
 
   /// "10:30 pm – 7:00 am", and "9:00 am – 5:00 pm" with whole hours: a time is written one way
   /// wherever it's a sentence or a row (D140). Only a chart's axis drops ":00" (`time(short:)`).

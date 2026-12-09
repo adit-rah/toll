@@ -149,14 +149,16 @@ extension Copy {
       ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][day.rawValue - 1]
     }
 
-    /// "3 h 12 m", "45 m"; past a day, "2 d 7 h" rather than "55 h 12 m" (D75).
+    /// "3 h 12 m", "45 m"; past a day, "2 d 7 h" rather than "55 h 12 m" (D75). Each number
+    /// keeps its unit on its line (`unit`).
     public static func duration(_ seconds: TimeInterval) -> String {
       let minutes = max(0, Int(seconds / 60))
       if minutes >= 1440 {
         let hours = (minutes % 1440) / 60
-        return hours == 0 ? "\(minutes / 1440) d" : "\(minutes / 1440) d \(hours) h"
+        let days = unit(minutes / 1440, "d")
+        return hours == 0 ? days : "\(days) \(unit(hours, "h"))"
       }
-      return minutes >= 60 ? length(minutes: minutes) : "\(minutes) m"
+      return minutes >= 60 ? length(minutes: minutes) : unit(minutes, "m")
     }
   }
 }

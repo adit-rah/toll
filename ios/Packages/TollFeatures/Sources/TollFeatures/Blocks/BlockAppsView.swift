@@ -31,14 +31,18 @@ struct BlockAppsView: View {
           ) { picking = true }
         }
         .padding(.top, 20)
-        HStack {
-          Text(Copy.Blocks.thisBlock(Blocklist.items(model.selection)))
-            .tollType(.detail, TollColor.label2)
-          Spacer(minLength: 8)
-          Text(Copy.Blocks.allBlocks(limits.appsUsed, of: limits.appsMax))
-            .tollType(
-              limits.appsOver > 0 ? .trailing : .detail,
-              limits.appsOver > 0 ? TollColor.warn : TollColor.label2)
+        // One under the other at accessibility sizes, so neither breaks a word per line (D139).
+        ViewThatFits(in: .horizontal) {
+          HStack {
+            thisBlock.fixedSize()
+            Spacer(minLength: 8)
+            allBlocks(limits).fixedSize()
+          }
+          VStack(alignment: .leading, spacing: 4) {
+            thisBlock.fixedSize(horizontal: false, vertical: true)
+            allBlocks(limits).fixedSize(horizontal: false, vertical: true)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 4)
         .padding(.top, TollSpacing.underCard)
@@ -76,6 +80,18 @@ struct BlockAppsView: View {
     .tollPushed(Copy.Blocks.apps)
     .toolbar(.hidden, for: .tabBar)
     .familyActivityPicker(isPresented: $picking, selection: $model.selection)
+  }
+
+  private var thisBlock: some View {
+    Text(Copy.Blocks.thisBlock(Blocklist.items(model.selection)))
+      .tollType(.detail, TollColor.label2)
+  }
+
+  private func allBlocks(_ limits: BlockLimits) -> some View {
+    Text(Copy.Blocks.allBlocks(limits.appsUsed, of: limits.appsMax))
+      .tollType(
+        limits.appsOver > 0 ? .trailing : .detail,
+        limits.appsOver > 0 ? TollColor.warn : TollColor.label2)
   }
 }
 

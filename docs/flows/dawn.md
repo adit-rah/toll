@@ -53,7 +53,7 @@ flowchart TD
   power -->|"yes: Start"| run[("state.json: dawn.run = this night, started")]
   run --> dark["Dawn screen, once the sheet has gone: black, the lowest brightness, Auto-Lock off,<br/>status bar and home indicator hidden; checks the clock, battery and heat once a minute<br/>render: dawn-dark"]
   dark -->|"tap"| shown["The time, Dawn at 6:30 am, Apps locked until 7:15 am, Hold to leave; dim, 10 seconds<br/>(during the rise: Full light by 7:00 am, on a patch of black);<br/>upright for how the phone stands, read only while words show<br/>render: dawn-tapped, dawn-tapped-side, dawn-rise-20-tapped"]
-  shown -.->|"10 seconds"| dark
+  shown -.->|"10 seconds; with VoiceOver on, not until it's off (D139)"| dark
   shown -->|"hold 3 seconds: Leaving in 3, 2, 1; or VoiceOver's Leave dawn and Leave dawn?"| leave[("dawn.run: stopped, left")]
   leave --> leaveWhen{"Before the rise?"}
   leaveWhen -->|"yes: the dark part"| backDim["Tonight dim: 10%, or the person's own if dimmer (D134); Auto-Lock back;<br/>iOS puts the person's own back at the next lock<br/>render: home-blocked-dawn"]

@@ -114,10 +114,12 @@ struct LastNightBand: View {
   }
 
   private var ok: some View {
-    Button(Copy.Morning.ok, action: putAway)
-      .tollType(.action, TollColor.label2)
-      .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
-      .contentShape(Rectangle())
+    Button(action: putAway) {
+      Text(Copy.Morning.ok)
+        .frame(minWidth: TollSpacing.minTapTarget, minHeight: TollSpacing.minTapTarget)
+        .contentShape(Rectangle())
+    }
+    .tollType(.action, TollColor.label2)
   }
 
   private static let chevronWidth: CGFloat = 14

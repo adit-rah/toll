@@ -11,6 +11,7 @@ struct PillView: View {
   /// Off only where the bar is too narrow for both: the words still say which night.
   var segments = true
   let open: () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     Group {
@@ -29,7 +30,12 @@ struct PillView: View {
 
   private func shape(chevron: Bool) -> some View {
     let last = pill.kind == .lastNight
-    return HStack(spacing: 6) {
+    // At accessibility sizes the segments go over the words, so the words have the whole width
+    // and don't break mid-phrase beside them (D139).
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
+    return layout {
       // The free nights as segments, the ones already ended filled and tonight's ringed (#77,
       // the audit): night 2 and night 9 look different without the words.
       if segments {
@@ -38,10 +44,12 @@ struct PillView: View {
         )
         .accessibilityHidden(true)
       }
-      Text(pill.text)
-      if chevron {
-        Image(symbol: .forward).unredacted().tollGlyph(10, weight: .bold)
-          .accessibilityHidden(true)
+      HStack(spacing: 6) {
+        Text(pill.text).fixedSize(horizontal: false, vertical: true)
+        if chevron {
+          Image(symbol: .forward).unredacted().tollGlyph(10, weight: .bold)
+            .accessibilityHidden(true)
+        }
       }
     }
     .tollType(
@@ -50,6 +58,7 @@ struct PillView: View {
     )
     .padding(.leading, 14)
     .padding(.trailing, chevron ? 12 : 14)
+    .padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
     .frame(minHeight: 30)
     .tollSurface(Capsule(), fill: last ? TollColor.accentSoft : TollColor.surface)
     .frame(minHeight: TollSpacing.minTapTarget)

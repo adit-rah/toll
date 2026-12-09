@@ -36,6 +36,7 @@ struct TimingRow: View {
             }
             .tollType(.link, TollColor.accent)
             .frame(minHeight: TollSpacing.minTapTarget)
+            .contentShape(Rectangle())
           }
           .buttonStyle(.tollPressable)
         }

@@ -35,7 +35,7 @@ struct MorningStatusTests {
   @Test func aNightThatRanSaysHowLong() throws {
     let ran = try morning(night())
     #expect(ran.lockedMinutes == 510)
-    #expect(ran.status == "Locked 8 h 30 m")
+    #expect(ran.status == "Locked 8\u{00A0}h 30\u{00A0}m")
     #expect(ran.statusSpoken == "Last night, apps locked 8 hours 30 minutes")
   }
 
@@ -47,7 +47,7 @@ struct MorningStatusTests {
         line(date(2026, 11, 17, 0, 50), .doorEnd, active: [sleep]),
       ]))
     #expect(paused.lockedMinutes == 500)
-    #expect(paused.status == "Locked 8 h 20 m")
+    #expect(paused.status == "Locked 8\u{00A0}h 20\u{00A0}m")
   }
 
   @Test func awayAndScreenTimeOffAreNamed() throws {
@@ -79,7 +79,7 @@ struct MorningStatusTests {
     #expect(Copy.Morning.spokenLocked(minutes: 60) == "apps locked 1 hour")
     #expect(Copy.Morning.spokenLocked(minutes: 61) == "apps locked 1 hour 1 minute")
     #expect(Copy.Morning.spokenLocked(minutes: 0) == "apps locked 0 minutes")
-    #expect(Copy.Morning.statusLocked(Copy.Home.duration(45 * 60)) == "Locked 45 m")
+    #expect(Copy.Morning.statusLocked(Copy.Home.duration(45 * 60)) == "Locked 45\u{00A0}m")
   }
 
   /// Facts, never grades (D65): the row's words pass the same test as the card's.
