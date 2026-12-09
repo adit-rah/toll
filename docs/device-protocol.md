@@ -341,6 +341,16 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 333 | On another phone where Dusk has never asked: Blocks › a new block › Place › Your current location | The same While Using words as 332, before any other location prompt | | |
 | 334 | With Apple Health chosen and at least one night recorded: back the phone up to a Mac in Finder (unencrypted), and open the backup with a backup browser at Dusk's App Group (`AppDomainGroup-group.com.advan.toll`) | `state.json` and `transitions.jsonl` are in the backup; `nights.jsonl` and `model.json` are not. If either is there, the mark isn't holding: note which, and whether Dusk was opened after the update | | |
 | 335 | Setup's Allow Screen Time at the default text size, then the largest Larger Text size, then with VoiceOver; on an iPhone SE too | Under the Screen Time row, the hand and "Dusk can't see which apps you use, for how long, or even the names of the ones you choose." Allow stays pinned and the line scrolls with the page. VoiceOver reads the line once, without the hand | | |
+| 336 | Fresh install, the morning after the first night: "Not now" on the heads-up card. Then Settings › Dawn › Remind me at bed on → Allow. Wait for the evening (#226, D132) | Dawn's reminder comes at bed; no heads-up arrives, that night or any after. Settings › Heads-up is off; the heads-up card doesn't come back | | |
+| 337 | Another fresh install: don't answer the heads-up card; turn on Dawn's reminder and Allow; open Tonight the next calm morning | The heads-up card shows though iOS already allows notifications; Turn on goes straight to "Heads-up on" with no iOS prompt, and that evening's heads-up comes | | |
+| 338 | TestFlight phone with a build from before this one, heads-up on and arriving: install this build, open Dusk | The heads-up stays on in Settings and still comes that evening; no heads-up card | | |
+| 339 | TestFlight phone from before this build that never answered the heads-up card and turned on Dawn's reminder: install this build, open Dusk | Settings › Heads-up is off; no heads-up that evening; Tonight offers it again on a calm morning; Dawn's reminder still comes | | |
+| 340 | Heads-up on, Dusk closed: let tonight's heads-up arrive, then before the lock make the lock later (Monday's "Keep 15", or move the night's start 30 min later) | No second heads-up that night; the next night's comes 20 min before its new lock | | |
+| 341 | Heads-up on: change the night's start 30 min later an hour before the heads-up, then close Dusk | One heads-up, 20 min before the new lock | | |
+| 342 | Dawn and its reminder on: in the gap before bed open Dusk, start a helper, and leave Dusk open 2 minutes; then close it | Dawn's reminder still comes at bed that night | | |
+| 343 | Home set with Always, heads-up on, Dusk closed: leave home before the heads-up's time and stay away past the lock | No heads-up that night, and nothing locks | | |
+| 344 | As row 343, then come home before the next evening with Dusk still closed | The next evening's heads-up comes on time | | |
+| 345 | Home set with While Using location only, heads-up on: be away at the heads-up's time | The heads-up comes, and the night locks on its hours (D37) | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

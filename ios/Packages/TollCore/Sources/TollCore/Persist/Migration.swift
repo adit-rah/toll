@@ -93,7 +93,7 @@ extension Migration {
 
   static let steps: [Step] = [
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
-    Step(from: 5, run: v5to6),
+    Step(from: 5, run: v5to6), Step(from: 6, run: v6to7),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -149,6 +149,17 @@ extension Migration {
     var new = old
     if new["dawn"] == nil { new["dawn"] = ["on": false, "reminder": false] }
     new["schema"] = 6
+    return new
+  }
+
+  /// 6 to 7 (D132): the heads-up waits to be chosen. Before, it was on unless switched off, so a
+  /// file's `true` may be a choice or only the default, which the file can't tell apart. It's
+  /// left unsettled, and the app settles it once against iOS's answer (`HeadsUp.settle`). Off
+  /// stays off: that was the person's.
+  @Sendable static func v6to7(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    if new["headsUp"] as? Bool != false { new["headsUp"] = nil }
+    new["schema"] = 7
     return new
   }
 }

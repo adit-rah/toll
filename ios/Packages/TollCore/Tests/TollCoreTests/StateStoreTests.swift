@@ -177,7 +177,7 @@ struct StateStoreTests {
         .permission, [.screenTime(false), .headsUp(false)],
         clock: CoordinatorTests.FixedClock(now: date(2026, 11, 17, 23, 5)))
     #expect(refused.error == .readOnly)
-    #expect(refused.state.headsUp)
+    #expect(refused.state.headsUp == true)
     #expect(refused.state.blocks == outcome.state.blocks)
     #expect(refused.state.screenTimeAllowed == true)
     #expect(fakes.shields.last?.selections == [Data([1])])

@@ -225,7 +225,7 @@ struct DawnTests {
     let old = #"{"schema":5,"minReader":4,"blocks":[]}"#
     let reading = DuskStore.reading(Data(old.utf8))
     #expect(reading.state.dawn == Dawn())
-    #expect(reading.state.schema == 6)
+    #expect(reading.state.schema == DuskState.schema)
     let unknown =
       #"{"schema":6,"minReader":6,"dawn":{"on":true,"run":{"night":"2026-11-17T00:00:00Z","started":"2026-11-17T23:00:00Z","stop":"melted"}}}"#
     let read = DuskStore.decode(Data(unknown.utf8))

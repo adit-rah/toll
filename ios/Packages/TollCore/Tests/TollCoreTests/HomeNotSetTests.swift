@@ -191,14 +191,15 @@ struct HomeNotSetTests {
     var s = fresh()
     #expect(apply(.dismissCard(.home), &s, date(2026, 11, 17, 8)) == nil)
     #expect(s.dismissed(.home))
-    #expect(snapshot(s, date(2026, 11, 17, 8)).card == nil)
-    #expect(snapshot(s, date(2026, 11, 24, 8)).card == nil)
+    // The next offer, the heads-up, takes its place (D132).
+    #expect(snapshot(s, date(2026, 11, 17, 8)).card == .headsUp)
+    #expect(snapshot(s, date(2026, 11, 24, 8)).card == .headsUp)
   }
 
   @Test func theCardGoesOnceHomeIsSetEvenWhileTheEditWaits() {
     var s = fresh()
     #expect(apply(.setHome(homePlace), &s, date(2026, 11, 17, 8)) == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 8)).card == nil)
+    #expect(snapshot(s, date(2026, 11, 17, 8)).card == .headsUp)
     // An existing user with home set never sees it.
     var existing = setUp()
     existing.setupFinishedAt = date(2026, 11, 10, 20)
