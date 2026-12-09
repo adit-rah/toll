@@ -215,10 +215,17 @@ public struct SettingsLink: View {
           .tollGlyph(13, weight: .semibold)
           .accessibilityHidden(true)
       }
+      // A 44 pt touch inside the label (a frame around a button adds no touch) that reaches 8 pt
+      // past the words, laid out in the room the words take, at least 28 pt as before (D139).
+      .padding(.vertical, Self.reach)
+      .frame(minHeight: TollSpacing.minTapTarget)
+      .contentShape(Rectangle())
     }
     .tollType(.link, TollColor.accent)
-    .frame(minHeight: 28)
+    .padding(.vertical, -Self.reach)
   }
+
+  private static let reach = (TollSpacing.minTapTarget - 28) / 2
 }
 
 /// A tappable shape drawn by its own view (the free-week pill, the strip's segments): it dims while
