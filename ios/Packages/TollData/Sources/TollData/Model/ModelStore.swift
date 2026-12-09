@@ -20,9 +20,11 @@ public struct ModelStore: Sendable {
   public static let stamp = ModelStamp.fixed(ModelArtifact.bundled().version)
 
   /// Folds in the nights recorded since, or rebuilds; written, atomically, only when it changed.
-  /// A file that can't be read is a cache like any other: it's rebuilt.
+  /// A file that can't be read is a cache like any other: it's rebuilt. Worked out from Health's
+  /// sleep, so it stays out of backups; a write replaces the file and its mark, hence every time.
   @discardableResult
   public func refresh() -> ModelCache? {
+    defer { AppGroup.keepOutOfBackup(url) }
     let artifact = ModelArtifact.bundled()
     let records = ModelCache.current(nights.lines())
     var result: ModelCache?

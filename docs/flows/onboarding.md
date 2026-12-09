@@ -56,7 +56,7 @@ flowchart TD
   around -->|"Continue"| screenTime
   aroundOff -->|"Continue"| screenTime
 
-  screenTime["5 · Allow Screen Time<br/>render: screen-time"]
+  screenTime["5 · Allow Screen Time, and what Dusk can't see<br/>render: screen-time"]
   screenTime -->|"Allow"| fcPrompt{{"iOS: Family Controls prompt"}}
   fcPrompt -.->|"allowed"| stAllowed["Screen Time: tick badge<br/>render: screen-time-allowed"]
   fcPrompt -.->|"not allowed"| stDenied["Screen Time: warning badge and a note; no skip<br/>render: screen-time-denied"]
