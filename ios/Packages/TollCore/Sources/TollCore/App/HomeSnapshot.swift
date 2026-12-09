@@ -143,7 +143,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     var day = DayTimeline(state: state, now: now, calendar: calendar, blocking: !screenTimeOff)
     eyebrow = Self.eyebrow(hero, now: now, calendar: calendar)
     let week = Week(
-      log: log, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep)
+      log: log, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
+      gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach)
     bars = week.bars
     // Until the next night starts: once it does, the hero is about it.
     if case .tonight = hero,
@@ -152,7 +153,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     {
       // The seven nights up to last night, all day: the card is about last night.
       let upTo = Week(
-        log: log, now: night.ended, calendar: calendar, since: state.setupFinishedAt, sleep: sleep)
+        log: log, now: night.ended, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
+        gap: state.gap, after: state.after, timing: state.timing, sweep: config.sweep.reach)
       night.week = upTo.bars.markingSleep(
         state.health
           ? PastNight.merged(history: history, state: state, log: log, now: now, calendar: calendar)

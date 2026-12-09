@@ -74,11 +74,13 @@
 
     /// The blocks whose selection names this app or site, directly or by its category. A block
     /// that keeps it open inside its category (D140) doesn't hold it, unless it names it too.
+    /// Known only by its category (ShieldAction's category tap carries no app), the blocks that
+    /// keep nothing open come first (`Block.holdingCategory`).
     public static func blocks(
       _ blocks: [Block], containing app: ApplicationToken?, category: ActivityCategoryToken?,
       site: WebDomainToken? = nil
     ) -> [Block] {
-      blocks.filter { block in
+      let naming = blocks.filter { block in
         let selection = selection(from: block.apps)
         if let app, selection.applicationTokens.contains(app) { return true }
         if let site, selection.webDomainTokens.contains(site) { return true }
@@ -88,6 +90,8 @@
         if let category, selection.categoryTokens.contains(category) { return true }
         return false
       }
+      return app == nil && site == nil && category != nil
+        ? Block.holdingCategory(naming) : naming
     }
   }
 #endif

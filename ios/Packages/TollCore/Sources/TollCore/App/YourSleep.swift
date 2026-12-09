@@ -69,7 +69,8 @@ public struct YourSleep: Equatable, Sendable {
     let slots = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
     let week = Week(
       log: lines, now: now, calendar: calendar, since: state.setupFinishedAt, sleep: sleep,
-      slots: slots, regret: TimeInterval(config.door.regretSeconds))
+      gap: state.gap, after: state.after, timing: state.timing, slots: slots,
+      regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach)
     dots = week.bars.markingSleep(past, health: state.health)
     weekTitle = Copy.Home.thisWeek
     lastWeek = nil

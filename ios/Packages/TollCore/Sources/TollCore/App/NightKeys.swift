@@ -1,11 +1,12 @@
 import Foundation
 
-/// Which night a moment of the log belongs to (D140). A night's key is the day it starts, noon to
-/// noon, so 1 am counts with the evening before. Someone who sleeps in the day (08:00 to 16:00)
-/// has a lock that holds noon, and noon would cut it in two: its afternoon would count as the next
-/// night. So a lock that holds noon keeps every moment from its start to its end, and the sweep's
-/// wakes after it, with the night it started in; the rest of the day keys as before. A night that
-/// doesn't hold noon keys exactly as it always did.
+/// Which night a moment of the log belongs to (D140). A night's key is the day its sleep starts,
+/// noon to noon, so 1 am counts with the evening before. Someone who sleeps in the day (08:00 to
+/// 16:00) has a lock that holds noon, and noon would cut it in two: its afternoon would count as
+/// the next night. A lock that starts before the noon its bed comes after (bed 12:30 with an hour
+/// before it) would be cut the other way. So a lock that holds noon keeps every moment from its
+/// start to its end, and the sweep's wakes after it, with its night; the rest of the day keys as
+/// before. A night that doesn't hold noon keys exactly as it always did.
 struct NightKeys: Sendable {
   struct Held: Sendable {
     var night: Date
@@ -20,13 +21,26 @@ struct NightKeys: Sendable {
   init(_ plans: [NightPlan], calendar: Calendar, sweep: TimeInterval) {
     self.calendar = calendar
     held = plans.filter { plan in
-      nightKey(plan.end, calendar) != plan.day
+      nightKey(plan.plannedStart, calendar) != plan.day || nightKey(plan.end, calendar) != plan.day
     }
     .map { Held(night: $0.day, start: $0.plannedStart, reach: $0.end.addingTimeInterval(sweep)) }
   }
 
   func key(_ date: Date) -> Date {
     held.first { $0.start <= date && date <= $0.reach }?.night ?? nightKey(date, calendar)
+  }
+
+  /// The keys for lines from `since` on. Plans start a night earlier: the night before reaches
+  /// past its noon into `since`'s day when it holds noon, and its lines must stay its own.
+  static func from(
+    sleep: Block, gap: Gap, after: Gap, timing: Timing, since: Date, now: Date,
+    calendar: Calendar, sweep: TimeInterval
+  ) -> NightKeys {
+    let earlier = calendar.date(byAdding: .day, value: -1, to: since) ?? since
+    let plans = NightPlan.all(
+      sleep: sleep, gap: gap, after: after, timing: timing, since: earlier, now: now,
+      calendar: calendar)
+    return NightKeys(plans, calendar: calendar, sweep: sweep)
   }
 }
 

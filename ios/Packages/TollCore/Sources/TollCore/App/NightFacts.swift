@@ -77,7 +77,9 @@ public struct NightFacts: Equatable, Sendable {
     let plans = NightPlan.all(
       sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
       calendar: calendar)
-    let keys = NightKeys(plans, calendar: calendar, sweep: sweep)
+    let keys = NightKeys.from(
+      sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
+      calendar: calendar, sweep: sweep)
     let byNight = Dictionary(grouping: lines, by: { keys.key($0.at) })
     var nights: [NightFacts] = []
     for plan in plans {
@@ -169,10 +171,9 @@ public struct NightFacts: Equatable, Sendable {
     of night: Date, in log: [Transition], sleep: Block, gap: Gap, after: Gap, timing: Timing,
     since setup: Date, now: Date, calendar: Calendar, sweep: TimeInterval
   ) -> [Transition] {
-    let plans = NightPlan.all(
+    let keys = NightKeys.from(
       sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
-      calendar: calendar)
-    let keys = NightKeys(plans, calendar: calendar, sweep: sweep)
+      calendar: calendar, sweep: sweep)
     return log.filter { keys.key($0.at) == night }
   }
 }

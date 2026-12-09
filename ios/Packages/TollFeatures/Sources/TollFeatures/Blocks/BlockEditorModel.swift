@@ -191,9 +191,14 @@ final class BlockEditorModel {
     block = BlockDraft.finished(block)
     block.place = place?.id
     block.apps = Blocklist.encode(selection)
-    // Kept open only inside a category (D140): with none chosen, the list goes with them.
-    let keeps = !selection.categoryTokens.isEmpty && !Blocklist.isEmpty(keptOpen)
-    block.keptOpen = keeps ? Blocklist.encode(keptOpen) : nil
+    // Kept open only inside a category (D140): with none chosen, the list goes with them. An
+    // app the block also locks by name isn't kept open: one app is never both in one block.
+    var kept = keptOpen
+    kept.applicationTokens.subtract(selection.applicationTokens)
+    kept.webDomainTokens.subtract(selection.webDomainTokens)
+    keptOpen = kept
+    let keeps = !selection.categoryTokens.isEmpty && !Blocklist.isEmpty(kept)
+    block.keptOpen = keeps ? Blocklist.encode(kept) : nil
     if let refused = app.save(block) { return refuse(refused) }
     return true
   }

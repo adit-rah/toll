@@ -92,14 +92,16 @@ extension HomeSnapshot.Supply {
     let slots = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: week) }
     return Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt,
-      sleep: state.sleepBlock, slots: slots, regret: TimeInterval(config.door.regretSeconds)
+      sleep: state.sleepBlock, gap: state.gap, after: state.after, timing: state.timing,
+      slots: slots, regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach
     ).bars
   }
 }
 
 /// This week on Home, from the log (sticky note s2). In the first week, the nights since setup with
 /// the rest still to come; from night 8, the last seven. A night is keyed by the day twelve hours
-/// before, so 1 am counts with the evening.
+/// before, so 1 am counts with the evening, and a lock that holds noon stays one night
+/// (`NightKeys`, D140).
 ///
 /// Only Sleep counts: a line belongs to it when Sleep is among the blocks on after it (lines from
 /// before blocks, D29, have no list and count when anything was on). A stop is a "Never mind" tap
@@ -119,7 +121,9 @@ struct Week {
   /// `slots` replaces the rolling week with given nights, such as the free nights'.
   init(
     log: [Transition], now: Date, calendar: Calendar, since setup: Date?, sleep: Block?,
-    slots given: [Date]? = nil, regret: TimeInterval = 120
+    gap: Gap = Gap(), after: Gap = Gap(), timing: Timing = Timing(),
+    slots given: [Date]? = nil, regret: TimeInterval = 120,
+    sweep: TimeInterval = TollConfig.defaults.sweep.reach
   ) {
     func key(_ date: Date) -> Date { calendar.startOfDay(for: date.addingTimeInterval(-12 * 3600)) }
     func day(_ offset: Int, from base: Date) -> Date? {
@@ -141,6 +145,15 @@ struct Week {
       ?? (firstWeek
         ? (0..<7).compactMap { offset in first.flatMap { day(offset, from: $0) } }
         : (0..<7).reversed().compactMap { day(-$0, from: tonight) })
+    // The log's lines by the night they belong to, from the earliest slot on (D140).
+    let keys = sleep.flatMap { sleep in
+      (slots.min() ?? setup).map { earliest in
+        NightKeys.from(
+          sleep: sleep, gap: gap, after: after, timing: timing,
+          since: max(earliest, setup ?? earliest), now: now, calendar: calendar, sweep: sweep)
+      }
+    }
+    func lineKey(_ date: Date) -> Date { keys?.key(date) ?? key(date) }
 
     var stops: [Date: Int] = [:]
     var ran = Set<Date>()
@@ -153,8 +166,8 @@ struct Week {
     for line in log.sorted(by: { $0.at < $1.at }) {
       let isOpen = line.pauses(sleep?.id)
       if isOpen, !wasOpen, isSleep(line) {
-        opened = (line.at, key(line.at))
-        kept[key(line.at), default: 0] += 1
+        opened = (line.at, lineKey(line.at))
+        kept[lineKey(line.at), default: 0] += 1
       }
       if line.cause == .doorLocked, let door = opened, line.at.timeIntervalSince(door.at) <= regret
       {
@@ -164,7 +177,7 @@ struct Week {
       wasOpen = isOpen
     }
     for line in log {
-      let night = key(line.at)
+      let night = lineKey(line.at)
       let sleeping = isSleep(line)
       if sleeping { ran.insert(night) }
       if sleeping, line.cause == .blockScreen { stops[night, default: 0] += 1 }
@@ -230,7 +243,8 @@ public struct FreeNights: Equatable, Sendable {
     guard !slots.isEmpty else { return nil }
     let week = Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt,
-      sleep: state.sleepBlock, slots: slots, regret: TimeInterval(config.door.regretSeconds))
+      sleep: state.sleepBlock, gap: state.gap, after: state.after, timing: state.timing,
+      slots: slots, regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach)
     bars = week.bars
     nightsBlocked = week.blocked
     nightsCounted = week.counted
