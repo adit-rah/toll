@@ -75,6 +75,9 @@ extension Copy {
     public static let homeLine = "Location only tells \(name) whether you're home. We never see it."
     public static let thisIsHome = "This is home"
     public static let finding = "Finding where you are…"
+    /// The map's one button before iOS has been asked (D133): the prompt follows a tap, never the
+    /// screen opening.
+    public static let findLocation = "Find my location"
     public static let noFix = "No exact location yet. Try again by a window or outside."
     public static let homeWithoutLocation =
       "Location is off, so your night starts and ends at its set times, wherever you are. Turn it on in Settings to set home."
@@ -127,8 +130,12 @@ extension Copy {
     public static let blockLine = "These apps won't open at night. Everything else works as normal."
     public static let chooseApps = "Choose apps"
     public static let chooseMore = "Choose more"
+    /// A whole category can catch an app someone needs at night (D133); said wherever the night's
+    /// apps are picked.
+    public static let categoryNote =
+      "Leave out anything you need at night, like maps, rides or an authenticator."
     public static let pickerNote =
-      "You pick from Apple's list. You can add a whole category, like Social, at once."
+      "You pick from Apple's list. You can add a whole category, like Social, at once. \(categoryNote)"
     public static func tooMany(_ max: Int) -> String {
       "Up to \(max) apps and sites. Choose fewer, or a whole category."
     }
@@ -154,6 +161,13 @@ extension Copy {
     /// Ready's first word on pauses, so it says how long one lasts (#129).
     public static func unlocks(_ n: Int, minutes: Int) -> String {
       "\(n == 1 ? "1 pause" : "\(n) pauses") a week, \(minutes) min each"
+    }
+    /// Ready, under tonight's facts (D133): what opening a blocked app looks like, and, on a fresh
+    /// start, that the first nights may be harder. Facts, no promise about later ones.
+    public static let blockedPreview = "A blocked app says when it opens, and offers a pause."
+    public static let firstNights = "The first few nights may feel harder than later ones."
+    public static func expectations(firstStart: Bool) -> String {
+      firstStart ? "\(blockedPreview) \(firstNights)" : blockedPreview
     }
     public static func freeNightsEnded(_ day: String, price: String?) -> String {
       let purchase = price.map { "\($0) purchase" } ?? "purchase"

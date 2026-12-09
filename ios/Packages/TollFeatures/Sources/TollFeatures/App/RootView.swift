@@ -129,7 +129,7 @@ struct LiveHome: View {
           },
           notNowFlow: { if let id = dueFlow(Date()) { model.flow(id, .notNow) } },
           flowShown: { if let id = dueFlow(Date()) { model.flow(id, .shown) } },
-          headsUpSeen: { model.headsUpTurnedOn = false },
+          headsUpSeen: { model.headsUpAnswerSeen() },
           openNotificationSettings: openSystemSettings,
           dawnSeen: { model.dawnTurnedOn = false }
         )
@@ -171,7 +171,7 @@ struct LiveHome: View {
       // Not read yet: no offer, rather than one that vanishes a moment later.
       notifications: model.notifications ?? .allowed, history: model.history,
       readOnly: model.readOnly, flow: dueFlow(now), headsUpTurnedOn: model.headsUpTurnedOn,
-      model: model.sleepModel, dawn: model.dawnContext)
+      model: model.sleepModel, dawn: model.dawnContext, appsLost: model.appsLost)
   }
 
   /// The one-time flow due now (`Flows.due`), read with the clock so the band follows the day:

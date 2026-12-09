@@ -8,27 +8,12 @@ import TollScreenTime
 /// Onboarding's draft (D68, #144): the shortest path to a first locked night, fitted to the
 /// person's sleep. Fit Dusk to your sleep (Health or not), your sleep, the time around it, Screen
 /// Time, the apps, then Ready; home comes later, from Tonight or Settings (`SetHomeModel`). Nothing
-/// reaches the shared state until Ready is done, so leaving halfway arms nothing.
+/// reaches the shared state until Ready is done, so leaving halfway arms nothing; the choices so far
+/// are kept in the app's own small file, so a closed app opens where it was (`SetupDraft`, D133).
 @MainActor
 @Observable
 final class SetupModel {
-  enum Step: Hashable, CaseIterable {
-    case fit, sleep, around, screenTime, blocklist, ready
-
-    /// The progress bar counts the five questions; Ready is not one.
-    var number: Int? {
-      switch self {
-      case .fit: 1
-      case .sleep: 2
-      case .around: 3
-      case .screenTime: 4
-      case .blocklist: 5
-      case .ready: nil
-      }
-    }
-
-    static let questions = 5
-  }
+  typealias Step = SetupDraft.Step
 
   let app: AppModel
   var path: [Step]
@@ -36,11 +21,19 @@ final class SetupModel {
   var selection = FamilyActivitySelection()
   /// Welcome's "Buy it now": waiting for the App Store sheet.
   var buying = false
+  /// "Buy it now" that didn't go through, said over Welcome before setup goes on (D133).
+  var buyPage: PurchasePage?
+  /// Where the progress is kept; nil in demos, which keep nothing.
+  @ObservationIgnored private let file: SetupDraftFile?
 
-  init(app: AppModel, path: [Step] = [], draft: FitDraft? = nil) {
+  init(
+    app: AppModel, path: [Step] = [], draft: FitDraft? = nil, file: SetupDraftFile? = nil
+  ) {
     self.app = app
     self.path = path
     self.draft = draft ?? .fresh(app.config)
+    self.file = file
+    if let saved = file?.load() { resume(saved) }
   }
 
   /// The lock's hours, which Ready names: sleep with tonight's buffers around it.
@@ -62,12 +55,18 @@ final class SetupModel {
 
   // MARK: Welcome
 
-  /// "Buy it now": the App Store's sheet; bought or not, setup goes on (#144).
+  /// "Buy it now": the App Store's sheet. Bought or closed, setup goes on (#144); any other answer
+  /// is said over Welcome first, and setup goes on when its page is closed (D133).
   func buyNow() async {
     buying = true
-    _ = await app.buy()
-    buying = false
-    go(.fit)
+    defer { buying = false }
+    buyPage = PurchasePage.welcome(await app.buy())
+    if buyPage == nil { go(.fit) }
+  }
+
+  /// The page over Welcome was closed: on to setup, once.
+  func boughtOrNot() {
+    if path.isEmpty { go(.fit) }
   }
 
   // MARK: Fit Dusk to your sleep
@@ -114,5 +113,55 @@ final class SetupModel {
       apps: Blocklist.encode(selection))
   }
 
-  func finish() { app.finishSetup(sleep: sleepBlock, home: nil, fit: draft.fit) }
+  func finish() {
+    app.finishSetup(sleep: sleepBlock, home: nil, fit: draft.fit)
+    file?.clear()
+  }
+
+  // MARK: Kept progress (D133)
+
+  /// Written on each step and after the apps are picked; back on Welcome there's nothing to keep.
+  func keep() {
+    guard let file else { return }
+    guard let step = path.last else { return file.clear() }
+    file.save(
+      SetupDraft(
+        step: step, asleep: draft.asleep, wake: draft.wake, weekendsDiffer: draft.weekendsDiffer,
+        weekendAsleep: draft.weekendAsleep, weekendWake: draft.weekendWake, before: draft.before,
+        after: draft.after, health: draft.health, estimate: draft.estimate,
+        apps: Blocklist.encode(selection)))
+  }
+
+  /// The choices back as they were, and the screens up to the one left on, short of any whose way
+  /// in no longer holds (`SetupDraft.path`).
+  private func resume(_ saved: SetupDraft) {
+    draft.found(saved.estimate)
+    draft.asleep = saved.asleep
+    draft.wake = saved.wake
+    draft.weekendsDiffer = saved.weekendsDiffer
+    draft.weekendAsleep = saved.weekendAsleep
+    draft.weekendWake = saved.weekendWake
+    draft.before = saved.before
+    draft.after = saved.after
+    draft.health = saved.health
+    selection = Blocklist.selection(from: saved.apps)
+    path = saved.path(
+      hoursValid: draft.isValid, screenTime: screenTimeReady, appsChosen: blocklistReady)
+  }
+}
+
+extension SetupDraft.Step {
+  /// The progress bar counts the five questions; Ready is not one.
+  var number: Int? {
+    switch self {
+    case .fit: 1
+    case .sleep: 2
+    case .around: 3
+    case .screenTime: 4
+    case .blocklist: 5
+    case .ready: nil
+    }
+  }
+
+  static let questions = 5
 }

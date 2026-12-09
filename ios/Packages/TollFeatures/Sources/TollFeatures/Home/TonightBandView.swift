@@ -79,6 +79,11 @@ struct TonightBandView: View {
       NoteCard(Copy.Home.recoveredCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
       }
+    // Apps that can't be read back on this phone (D133): the same glyph and way forward as above.
+    case .appsLost:
+      NoteCard(Copy.Home.appsLostCard, symbol: .apps, severity: .degraded) {
+        SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
+      }
     case .location:
       NoteCard(locationFact, severity: .degraded) {
         SettingsLink(Copy.Home.fixInSettings, action: actions.fixLocation)
@@ -100,7 +105,7 @@ struct TonightBandView: View {
     case .headsUpDenied:
       BandCard(
         symbol: .headsUp, title: Copy.HeadsUp.refused, detail: Copy.HeadsUp.refusedDetail,
-        action: Copy.HeadsUp.openSettings, dismiss: Copy.HeadsUp.ok, leaves: true,
+        action: Copy.HeadsUp.openSettings, dismiss: Copy.HeadsUp.turnOff, leaves: true,
         open: actions.openNotificationSettings, putAway: actions.headsUpSeen)
     // Dawn's answer (D123): on, and where to start it.
     case .dawnOn:

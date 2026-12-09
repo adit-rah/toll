@@ -18,6 +18,15 @@
       return [StoreNote(at: now.addingTimeInterval(-60), problem: StoreProblem(stage: .lookup))]
     }
 
+    /// "Buy it now" that didn't go through, over Welcome (D133).
+    var welcomeBuyPage: PurchasePage? {
+      switch self {
+      case .welcomeBuyPending: .pending
+      case .welcomeBuyUnanswered: .unanswered
+      default: nil
+      }
+    }
+
     /// Welcome's offer from a trial start kept in the Keychain (P-4): days before now.
     var trialStartedDaysAgo: Int? {
       switch self {

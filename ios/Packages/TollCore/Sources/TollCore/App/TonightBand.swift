@@ -25,6 +25,8 @@ public struct TonightBand: Equatable, Sendable {
 
   public enum Item: Hashable, Sendable {
     case screenTimeOff, readOnly, recovered, location
+    /// The night's apps can't be read back on this phone (D133).
+    case appsLost
     case card(TonightCard)
     /// The answer to the heads-up offer's "Turn on" (#160), once: it's on and when it comes, or
     /// iOS's prompt was refused and only iOS Settings can allow it.
@@ -37,7 +39,7 @@ public struct TonightBand: Equatable, Sendable {
 
     public var kind: Kind {
       switch self {
-      case .screenTimeOff, .readOnly, .recovered, .location: .problem
+      case .screenTimeOff, .readOnly, .recovered, .appsLost, .location: .problem
       case .card(let card): card.kind
       case .headsUpOn, .headsUpDenied, .dawnOn: .setup
       case .flow: .flow
@@ -52,6 +54,7 @@ public struct TonightBand: Equatable, Sendable {
     public var screenTimeOff = false
     public var readOnly = false
     public var recovered = false
+    public var appsLost = false
     public var location = false
     /// The next lock, bed minus the gap (D76); nil with no night to come.
     public var nextLock: Date?
@@ -71,6 +74,10 @@ public struct TonightBand: Equatable, Sendable {
     /// iOS's answer just after the offer's "Turn on" (#160), held in memory until "OK" or the app
     /// goes to the background, so it shows once; nil at any other time.
     public var headsUpAnswer: NotificationPermission?
+    /// The heads-up is on but iOS refuses Dusk's notifications, turned off in iOS Settings after
+    /// it was allowed (D133). Said with the refused answer's card, at a calm time, until its OK
+    /// turns the heads-up off or iOS allows them again.
+    public var headsUpRefused = false
     /// Dawn's offer was just answered with "Turn on" (D123), held in memory the same way.
     public var dawnAnswer = false
     /// The one-time flow due today, if any (`Flows.due`).
@@ -105,6 +112,7 @@ public struct TonightBand: Equatable, Sendable {
     if facts.screenTimeOff { return .screenTimeOff }
     if facts.readOnly { return .readOnly }
     if facts.recovered { return .recovered }
+    if facts.appsLost { return .appsLost }
     if facts.location { return .location }
     guard facts.entitled else { return nil }
     if facts.nightOn, facts.beforeBed { return .card(.beforeBed) }
@@ -116,6 +124,7 @@ public struct TonightBand: Equatable, Sendable {
     case .denied?: return .headsUpDenied
     case .notAsked?, nil: break
     }
+    if facts.headsUpRefused { return .headsUpDenied }
     if facts.dawnAnswer { return .dawnOn }
     if let flow = facts.flow { return .flow(flow) }
     if facts.nightEnded, let setup = facts.setup { return .card(setup) }

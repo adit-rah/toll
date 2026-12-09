@@ -52,6 +52,10 @@ struct BlockAppsView: View {
           )
           .padding(.top, 12)
         }
+        // The night's apps, as in setup: a whole category can catch one needed at night (D133).
+        if model.isSleep {
+          Footnote(Copy.Blocks.nightAppsNote).padding(.top, TollSpacing.underCard)
+        }
       }
       .tollGutter()
       .padding(.bottom, 24)

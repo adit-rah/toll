@@ -88,4 +88,30 @@ struct StoreAnswerTests {
     let notes = StoreLog(url: url).read()
     #expect(notes.map(\.problem) == [StoreProblem(stage: .purchase, detail: "x")])
   }
+
+  /// Each answer has its page, on the purchase sheet and over Welcome alike (D122, D133).
+  @Test func eachAnswerHasItsPage() {
+    #expect(PurchasePage(PurchaseOutcome.purchased) == .purchased)
+    #expect(PurchasePage(PurchaseOutcome.cancelled) == nil)
+    #expect(PurchasePage(PurchaseOutcome.pending) == .pending)
+    #expect(PurchasePage(.problem(StoreProblem(stage: .lookup))) == .unanswered)
+    #expect(PurchasePage(.problem(StoreProblem(stage: .network))) == .unanswered)
+    #expect(PurchasePage(.problem(StoreProblem(stage: .purchase))) == .failed)
+    #expect(PurchasePage(.problem(StoreProblem(stage: .verification))) == .unconfirmed)
+    #expect(PurchasePage(RestoreOutcome.restored) == .purchased)
+    #expect(PurchasePage(RestoreOutcome.nothingFound) == .nothingToRestore)
+    #expect(PurchasePage(RestoreOutcome.unanswered) == .restoreUnanswered)
+    #expect(PurchasePage(RestoreOutcome.cancelled) == nil)
+  }
+
+  /// D133: Welcome's "Buy it now" goes on to setup only when bought or closed; a purchase that
+  /// waits, failed, got no answer or couldn't be confirmed is said first.
+  @Test func welcomeSaysEveryPurchaseThatDidntGoThrough() {
+    #expect(PurchasePage.welcome(.purchased) == nil)
+    #expect(PurchasePage.welcome(.cancelled) == nil)
+    #expect(PurchasePage.welcome(.pending) == .pending)
+    for stage in [StoreProblem.Stage.lookup, .network, .purchase, .verification] {
+      #expect(PurchasePage.welcome(.problem(StoreProblem(stage: stage))) != nil)
+    }
+  }
 }

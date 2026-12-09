@@ -25,6 +25,9 @@ extension Copy {
     /// During the trial nothing is off yet (#48).
     public static let pendingTrialBody =
       "Someone in your family group needs to approve this. Your free nights continue until then."
+    /// Over Welcome, before the free nights have started (D133).
+    public static let pendingSetupBody =
+      "Someone in your family group needs to approve this. You can use your free nights until then."
     public static let pendingBody =
       "Someone in your family group needs to approve this. \(name) turns back on as soon as they do."
     /// The App Store refused the purchase.

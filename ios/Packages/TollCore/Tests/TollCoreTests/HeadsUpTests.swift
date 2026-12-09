@@ -237,6 +237,19 @@ struct HeadsUpTests {
     #expect(snapshot(s, at, notifications: .allowed).band.isEmpty)
   }
 
+  /// D133: notifications turned off in iOS Settings after the heads-up was on. Tonight says so at
+  /// a calm time, with the refused answer's card, until the heads-up is off or iOS allows them.
+  @Test func aRefusalLaterIsSaidAtACalmTime() {
+    var s = state()
+    #expect(s.headsUp)
+    #expect(
+      snapshot(s, date(2026, 11, 17, 15), notifications: .denied).band.items == [.headsUpDenied])
+    #expect(snapshot(s, date(2026, 11, 17, 21, 30), notifications: .denied).band.isEmpty)
+    #expect(snapshot(s, date(2026, 11, 17, 15), notifications: .allowed).band.isEmpty)
+    s.headsUp = false
+    #expect(snapshot(s, date(2026, 11, 17, 15), notifications: .denied).band.isEmpty)
+  }
+
   /// Switched off again in Settings before "OK", it no longer says it's on.
   @Test func theAnswerFollowsTheSwitch() {
     var s = state()

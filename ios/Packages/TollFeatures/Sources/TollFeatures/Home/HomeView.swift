@@ -130,7 +130,7 @@ struct HomeView: View {
         openDawn: home.startDawn == nil ? nil : openDawn
       )
       if case .off = home.hero {
-        OffCard(price: price, open: openPurchase).padding(.top, 18)
+        OffCard(price: price, sells: home.sells, open: openPurchase).padding(.top, 18)
       }
       if let other = home.otherBlock {
         OtherBlockLine(line: other, openDoor: openDoor).padding(.top, 14)

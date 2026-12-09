@@ -5,7 +5,8 @@ import TollUI
 
 /// "Only when I'm home", first step (the canvas's map, offered after the first night, D68): the map
 /// centred on where the user is, home drawn around it; Move lets the map be dragged under the circle.
-/// The privacy line is on screen before the location prompt appears.
+/// The privacy line is on screen before the location prompt, which comes from "Find my location",
+/// never from the screen opening (D133).
 struct HomeMapView: View {
   let model: SetHomeModel
   @State private var camera = MapCameraPosition.userLocation(fallback: .automatic)
@@ -54,7 +55,9 @@ struct HomeMapView: View {
           QuietButton(Copy.Setup.notNow, type: .smallQuiet) { model.cancel() }
         }
       } else {
-        if model.noFix {
+        if model.asksFirst {
+          PrimaryButton(Copy.Setup.findLocation) { model.askLocation() }
+        } else if model.noFix {
           PrimaryButton(Copy.Setup.tryAgain) { Task { await model.retryLocate() } }
         } else {
           PrimaryButton(Copy.Setup.thisIsHome) { model.homeChosen() }
@@ -68,11 +71,8 @@ struct HomeMapView: View {
         }
       }
     }
-    // A moment on screen first, so the line is read before the prompt covers it.
-    .task {
-      try? await Task.sleep(for: .seconds(1))
-      await model.locate()
-    }
+    // Already allowed: find where the user is as the map opens. Not yet asked: the button asks.
+    .task { await model.locate() }
     .onChange(of: model.app.location) { Task { await model.locate() } }
     .onChange(of: model.home?.id) { center(on: model.home) }
     // A home already set opens on its circle, not on wherever the phone is.

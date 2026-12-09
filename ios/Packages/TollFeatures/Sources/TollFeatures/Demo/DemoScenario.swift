@@ -56,6 +56,8 @@
     case setHomeLocationOff = "set-home-location-off"
     /// The map with home already set: "Use anywhere" under it (the audit).
     case setHomeSet = "set-home-set"
+    /// iOS not asked yet: "Find my location" asks, not the map opening (D133).
+    case setHomeAsk = "set-home-ask"
     case homeEvening = "home-evening"
     case homeBlocked = "home-blocked"
     case homeAway = "home-away"
@@ -63,10 +65,14 @@
     case homeLastNight = "home-last-night"
     case homeWeek = "home-week"
     case homePaused = "home-paused"
+    /// Off inside the night's hours: the card without its price (D133).
+    case homePausedNight = "home-paused-night"
     case homeLocation = "home-location"
     case homeScreenTimeOff = "home-screen-time-off"
     /// The night came back from its record without its apps (#140).
     case homeRecovered = "home-recovered"
+    /// The night's apps can't be read back on this phone (D133).
+    case homeAppsLost = "home-apps-lost"
     /// A newer TestFlight build wrote the state file: this one only reads it (#140).
     case homeReadOnly = "home-read-only"
     case homeNoBlocks = "home-no-blocks"
@@ -138,6 +144,8 @@
     /// Its answer after "Turn on" (#160): on, and refused in iOS's prompt.
     case homeHeadsUpOn = "home-heads-up-on"
     case homeHeadsUpDenied = "home-heads-up-denied"
+    /// Notifications turned off in iOS Settings later, the heads-up still on (D133).
+    case homeHeadsUpRefused = "home-heads-up-refused"
     /// The gap before bed (D76): Monday evening after it grew from 15 to 30, and the one offer to an
     /// install from before it.
     case homeGapWeek = "home-gap-week"
@@ -206,6 +214,9 @@
     case welcomeRunning = "welcome-running"
     case welcomeUsed = "welcome-used"
     case welcomeBought = "welcome-bought"
+    /// "Buy it now" that didn't go through, said over Welcome (D133).
+    case welcomeBuyPending = "welcome-buy-pending"
+    case welcomeBuyUnanswered = "welcome-buy-unanswered"
     /// Dawn (D123, `DemoDawn`): its offer and answer, Start dawn locked and in the gap, last
     /// night's stopped line, Settings › Dawn and on an LCD phone, See it, the start sheet charging,
     /// unplugged and too low, and the Dawn screen dark, tapped, 10 and 20 minutes into the rise,
@@ -239,7 +250,9 @@
     var setupPath: [SetupModel.Step]? {
       let around: [SetupModel.Step] = [.fit, .sleep, .around]
       switch self {
-      case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought: return []
+      case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought, .welcomeBuyPending,
+        .welcomeBuyUnanswered:
+        return []
       case .fit: return [.fit]
       case .sleepFound, .sleepFoundWeekends, .sleepAsk, .sleepNone: return [.fit, .sleep]
       case .around, .aroundOff, .aroundBefore: return around
@@ -253,7 +266,7 @@
     /// The set-home sheet's screens under the map.
     var setHomePath: [SetHomeModel.Step]? {
       switch self {
-      case .setHome, .setHomeOff, .setHomeSet: []
+      case .setHome, .setHomeOff, .setHomeSet, .setHomeAsk: []
       case .setHomeLocation: [.location]
       case .setHomeAlways: [.location, .always]
       case .setHomeLocationOff: [.location, .locationOff]
@@ -290,7 +303,7 @@
       case .setHomeOff: .denied
       case .setHomeLocationOff: .approximate
       case .homeAnywhere, .homeCard, .homeMorningCard, .homeMorningCardOpen, .settingsAnywhere,
-        .homeBlockedAnywhere:
+        .homeBlockedAnywhere, .setHomeAsk:
         .notDetermined
       default: isHome ? .always : nil
       }
@@ -299,7 +312,7 @@
     var notifications: NotificationPermission? {
       switch self {
       case .homeHeadsUp, .homeNightHour, .homeNightHourMonday: .notAsked
-      case .settingsHeadsUpDenied, .homeHeadsUpDenied: .denied
+      case .settingsHeadsUpDenied, .homeHeadsUpDenied, .homeHeadsUpRefused: .denied
       default: isHome ? .allowed : nil
       }
     }
