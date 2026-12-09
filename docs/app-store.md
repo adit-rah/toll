@@ -1,6 +1,6 @@
 # App Store listing and review notes
 
-Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), and after the block screen's "Use a pause" (D127). When a screen's words change, change the steps below in the same pull request.
+Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), and after Sleep help and Dawn's no-sound line (D134). When a screen's words change, change the steps below in the same pull request.
 
 ## Listing
 
@@ -16,12 +16,14 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Need a break? A pause opens blocked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
   > • In the minutes before sleep, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone, or a word game for bed.
-  > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. Not on iPhone 11 or SE, whose screens can't go fully dark.
+  > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >
   > 7 nights free. Then one purchase, or it switches off. No subscription. No account.
   >
   > No servers. Nothing you do in Dusk leaves your phone.
+  >
+  > Dusk isn't a treatment for insomnia or any other sleep disorder. If trouble sleeping keeps coming back, talk to a doctor.
 
 - **Keywords (100):** sleep,bedtime,night,screen time,app blocker,focus,limit,block apps,wind down,routine,sunrise,dawn *(#211: "phone" made way for Dawn; the subtitle has it)*
 - **Category:** Health & Fitness (secondary: Productivity)

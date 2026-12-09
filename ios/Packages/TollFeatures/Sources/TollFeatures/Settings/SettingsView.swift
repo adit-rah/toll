@@ -10,6 +10,8 @@ struct SettingsView: View {
   let model: AppModel
   var openPurchase: () -> Void = {}
   @State private var explaining = false
+  /// Sleep help's sheet (D134).
+  @State private var helping = false
   /// A restore that found nothing, or got no answer (#201): its sheet is up.
   @State private var restoreAnswer: RestoreOutcome?
   @State private var restoring = false
@@ -92,6 +94,12 @@ struct SettingsView: View {
               SettingsRow(Copy.Settings.howItWorks, glyph: true, symbol: .howItWorks) { Chevron() }
             }
             .buttonStyle(.plain)
+            Button {
+              helping = true
+            } label: {
+              SettingsRow(Copy.Settings.sleepHelp, glyph: true, symbol: .sleepHelp) { Chevron() }
+            }
+            .buttonStyle(.plain)
             // Rows that leave the app say so with the glyph; a row with nowhere to go isn't shown.
             if let privacy = AppLinks.privacy {
               Link(destination: privacy) {
@@ -133,6 +141,7 @@ struct SettingsView: View {
     .background(TollColor.bg)
     .tollPushed(Copy.Settings.title)
     .sheet(isPresented: $explaining) { HowItWorks(config: model.config) }
+    .sheet(isPresented: $helping) { HelpSheet.sleepHelp }
     .sheet(
       isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })
     ) {

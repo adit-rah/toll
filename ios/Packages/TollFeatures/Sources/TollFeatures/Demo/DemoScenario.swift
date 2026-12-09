@@ -167,6 +167,8 @@
     case settingsWhileUsing = "settings-while-using"
     /// Settings' How it works sheet, its lines built from the config (#52, #127).
     case settingsHowItWorks = "settings-how-it-works"
+    /// Settings' Sleep help sheet (D134).
+    case settingsSleepHelp = "settings-sleep-help"
     case purchasePending = "purchase-pending"
     case purchaseFailed = "purchase-failed"
     /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect.
@@ -346,7 +348,8 @@
     var routes: [HomeRoute] {
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
-        .settingsScreenTimeOff, .settingsHowItWorks, .settingsRestoreUnanswered:
+        .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
+        .settingsRestoreUnanswered:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -364,7 +367,7 @@
     var presentsSheet: Bool {
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
-        || dawnSheet || self == .settingsRestoreUnanswered
+        || dawnSheet || self == .settingsRestoreUnanswered || self == .settingsSleepHelp
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

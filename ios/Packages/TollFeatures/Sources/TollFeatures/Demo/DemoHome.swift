@@ -66,6 +66,7 @@
         case .settingsRestoreUnanswered:
           RestoreSheet(outcome: .unanswered, restore: { .unanswered })
         case .settingsHowItWorks: HowItWorks(config: app.config)
+        case .settingsSleepHelp: HelpSheet.sleepHelp
         case .timingSheet: TimingOfferSheet(app: app) {}
         case _ where scenario.dawnSheet:
           if let night = home.startDawn {
