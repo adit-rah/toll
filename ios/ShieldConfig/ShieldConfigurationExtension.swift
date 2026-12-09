@@ -22,23 +22,25 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
   }
 
   override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {
-    make(app: nil, category: nil, site: true)
+    make(app: nil, category: nil, site: webDomain.token, isSite: true)
   }
 
   override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory)
     -> ShieldConfiguration
   {
-    make(app: nil, category: category.token, site: true)
+    make(app: nil, category: category.token, site: webDomain.token, isSite: true)
   }
 
   private func make(
-    app: ApplicationToken?, category: ActivityCategoryToken?, site: Bool = false
+    app: ApplicationToken?, category: ActivityCategoryToken?, site: WebDomainToken? = nil,
+    isSite: Bool = false
   ) -> ShieldConfiguration {
     let state = DuskStore().loadIfReadable()
     if state == nil { logger.error("state unreadable") }
     let text = ShieldText(
-      state: state, block: state.flatMap { block(in: $0, app: app, category: category) },
-      now: Date(), site: site)
+      state: state,
+      block: state.flatMap { block(in: $0, app: app, category: category, site: site) },
+      now: Date(), site: isSite)
     return ShieldConfiguration(
       backgroundBlurStyle: nil,
       backgroundColor: ShieldIcon.background,
@@ -53,10 +55,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
   /// The active block that names this app and isn't paused, its shield being the one up (D136):
   /// the Sleep block when several do, and when none can be told apart.
-  private func block(in state: DuskState, app: ApplicationToken?, category: ActivityCategoryToken?)
-    -> Block?
-  {
-    let naming = Blocklist.blocks(state.activeBlocks, containing: app, category: category)
+  private func block(
+    in state: DuskState, app: ApplicationToken?, category: ActivityCategoryToken?,
+    site: WebDomainToken?
+  ) -> Block? {
+    let naming = Blocklist.blocks(
+      state.activeBlocks, containing: app, category: category, site: site)
     return state.shownBlock(naming: naming.map(\.id))
   }
 }

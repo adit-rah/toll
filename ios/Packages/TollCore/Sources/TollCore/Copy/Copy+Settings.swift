@@ -50,16 +50,22 @@ extension Copy {
 
     public static let help = "Help"
     public static let howItWorks = "How it works"
-    /// Built from `TollConfig`, so the numbers can't drift from what the app does (#52).
+    /// Built from `TollConfig`, so the numbers can't drift from what the app does (#52), with the
+    /// night's own count of pauses where it's known (D136).
     public static func howItWorksLines(
-      _ config: TollConfig = .defaults, in calendar: Calendar = .current
+      _ config: TollConfig = .defaults, nightPauses: Int? = nil, in calendar: Calendar = .current
     ) -> [String] {
       let day = weekdayName(config.unlocks.refillWeekday, in: calendar)
+      let weekly = nightPauses ?? config.unlocks.max
+      let pause =
+        weekly == 0
+        ? "Your night allows no pauses. You can choose some on Blocks."
+        : "A pause opens the night's locked apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(weekly) a week, back every \(day) at noon. You can choose how many, or none, on Blocks."
       return [
         "During your night, the apps you chose don't open. Everything else works.",
         "With home set and location on Always, your night starts once you're home. Otherwise it starts and ends at its set times, wherever you are.",
         aroundSleep(config, day: day),
-        "A pause opens the night's locked apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(config.unlocks.max) a week, back every \(day) at noon. You can choose how many, or none, on Blocks.",
+        pause,
         "Other blocks work the same way, on their own hours, with their own pauses. A pause opens only its block's apps.",
       ]
     }

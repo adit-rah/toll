@@ -180,10 +180,14 @@ struct AppearancePicker: View {
 /// How it works, as a sheet, with a button to close it: a swipe isn't the only way out (the audit).
 struct HowItWorks: View {
   let config: TollConfig
+  /// The night's own count (D136); nil, the config's.
+  var nightPauses: Int?
 
   var body: some View {
     // Five paragraphs since the buffers' line (#127): tall enough that the last isn't under Done.
-    HelpSheet(Copy.Settings.howItWorks, lines: Copy.Settings.howItWorksLines(config), height: 610)
+    HelpSheet(
+      Copy.Settings.howItWorks,
+      lines: Copy.Settings.howItWorksLines(config, nightPauses: nightPauses), height: 610)
   }
 }
 

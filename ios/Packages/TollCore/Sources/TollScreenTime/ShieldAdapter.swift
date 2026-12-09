@@ -66,13 +66,15 @@
       return block
     }
 
-    /// The blocks whose selection names this app, directly or by its category.
+    /// The blocks whose selection names this app or site, directly or by its category.
     public static func blocks(
-      _ blocks: [Block], containing app: ApplicationToken?, category: ActivityCategoryToken?
+      _ blocks: [Block], containing app: ApplicationToken?, category: ActivityCategoryToken?,
+      site: WebDomainToken? = nil
     ) -> [Block] {
       blocks.filter { block in
         let selection = selection(from: block.apps)
         if let app, selection.applicationTokens.contains(app) { return true }
+        if let site, selection.webDomainTokens.contains(site) { return true }
         if let category, selection.categoryTokens.contains(category) { return true }
         return false
       }

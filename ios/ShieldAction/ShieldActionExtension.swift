@@ -13,29 +13,30 @@ final class ShieldActionExtension: ShieldActionDelegate {
     action: ShieldAction, for application: ApplicationToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) {
-    completionHandler(Self.respond(to: action, app: application, category: nil))
+    completionHandler(Self.respond(to: action, app: application, category: nil, site: nil))
   }
 
   override func handle(
     action: ShieldAction, for webDomain: WebDomainToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) {
-    completionHandler(Self.respond(to: action, app: nil, category: nil))
+    completionHandler(Self.respond(to: action, app: nil, category: nil, site: webDomain))
   }
 
   override func handle(
     action: ShieldAction, for category: ActivityCategoryToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) {
-    completionHandler(Self.respond(to: action, app: nil, category: category))
+    completionHandler(Self.respond(to: action, app: nil, category: category, site: nil))
   }
 
   private static func respond(
-    to action: ShieldAction, app: ApplicationToken?, category: ActivityCategoryToken?
+    to action: ShieldAction, app: ApplicationToken?, category: ActivityCategoryToken?,
+    site: WebDomainToken?
   ) -> ShieldActionResponse {
     let unlocks = action == .secondaryButtonPressed
     if unlocks {
-      let block = shown(app: app, category: category)
+      let block = shown(app: app, category: category, site: site)
       Coordinator.live().wake(.doorAsked, [.askDoor(Date(), block: block)])
     } else {
       Coordinator.live().wake(.blockScreen)
@@ -44,9 +45,12 @@ final class ShieldActionExtension: ShieldActionDelegate {
   }
 
   /// The block the screen showed; nil when the state can't be read, and the sheet picks.
-  private static func shown(app: ApplicationToken?, category: ActivityCategoryToken?) -> BlockID? {
+  private static func shown(
+    app: ApplicationToken?, category: ActivityCategoryToken?, site: WebDomainToken?
+  ) -> BlockID? {
     guard let state = DuskStore().loadIfReadable() else { return nil }
-    let naming = Blocklist.blocks(state.activeBlocks, containing: app, category: category)
+    let naming = Blocklist.blocks(
+      state.activeBlocks, containing: app, category: category, site: site)
     return state.shownBlock(naming: naming.map(\.id))?.id
   }
 }

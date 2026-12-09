@@ -176,7 +176,8 @@ extension Migration {
   /// night's, spent count and week included, so the night has what it had left; every other block
   /// starts its week with nothing spent. Every block keeps the three a week, 60 s and 10 minutes
   /// it had. A pause under way keeps no block, so it lifts every block until it ends, as it was
-  /// started to. The reader stays: nothing is lost to an older build until a count is changed.
+  /// started to. The reader stays until a count is changed: an older build then only refills
+  /// every block's pauses to the shared three.
   @Sendable static func v8to9(_ old: [String: Any]) -> [String: Any] {
     var new = old
     let defaults = TollConfig.defaults

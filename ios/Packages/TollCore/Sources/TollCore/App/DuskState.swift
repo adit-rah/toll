@@ -27,7 +27,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   public var reader: Int {
     // A build before D136 would give every block the shared three again: a night set to none
     // would offer pauses.
-    if blocks.contains(where: { $0.pauses != Block.Pauses() }) { return 9 }
+    // A held edit counts too: a "None" waiting for the night's end is the person's.
+    let held = pending.values.compactMap(\.block)
+    if (blocks + held).contains(where: { $0.pauses != Block.Pauses() }) { return 9 }
     if dawn.on || dawn.reminder { return 6 }
     return timing.on || !timing.history.isEmpty ? 5 : DuskState.minReader
   }

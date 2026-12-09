@@ -156,8 +156,7 @@ private struct DoorOpen: View {
           .padding(.top, 4)
         // Only this block's apps; another block that's on stays (D136).
         Text(
-          Copy.Door.opensUntilThen(
-            choice.chosen?.spokenName, othersOn: model.state.activeBlocks.count > 1)
+          Copy.Door.opensUntilThen(choice.chosen?.spokenName, othersOn: choice.othersStay)
         )
         .tollType(.body, TollColor.label2)
         .fixedSize(horizontal: false, vertical: true)

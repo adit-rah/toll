@@ -140,7 +140,11 @@ struct SettingsView: View {
     }
     .background(TollColor.bg)
     .tollPushed(Copy.Settings.title)
-    .sheet(isPresented: $explaining) { HowItWorks(config: model.config) }
+    .sheet(isPresented: $explaining) {
+      HowItWorks(
+        config: model.config,
+        nightPauses: model.state.sleepBlock?.pauseRule(model.config).weekly)
+    }
     .sheet(isPresented: $helping) { HelpSheet.sleepHelp }
     .sheet(
       isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })

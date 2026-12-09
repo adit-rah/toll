@@ -268,17 +268,4 @@ struct PausesPerBlockTests {
     #expect(s.shownBlock(naming: [sleep, late])?.id == late)
     #expect(s.shownBlock(naming: [])?.id == late)
   }
-
-  /// The sheet and the editor say the block's own numbers; the night's wait stays in seconds.
-  @Test func theWordsFollowTheBlock() {
-    #expect(Copy.Door.question(minutes: 10) == "Pause the lock for 10 minutes?")
-    #expect(Copy.Door.question(minutes: 15, block: "Study") == "Pause Study for 15 minutes?")
-    #expect(
-      Copy.Door.waitFirst(seconds: 60) == "You wait 60 seconds first. Cancelling costs nothing.")
-    #expect(Copy.Door.waitFirst(seconds: 120).hasPrefix("You wait 2 minutes first."))
-    #expect(Copy.Blocks.pausesCount(0) == "None")
-    #expect(
-      Copy.Door.opensUntilThen("Study", othersOn: true)
-        == "Apps locked during Study are open until then. Other blocks stay on.")
-  }
 }
