@@ -173,7 +173,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | A "Never mind" tap ("You chose sleep") · a personal best | `iphone.slash` · `arrow.up.to.line` |
 | The heads-up before the night (the one notification, D68) | `bell` |
 | Dawn (D123): its offer, Start dawn, Settings › Dawn, last night's line · its reminder at bed · See it | `sunrise` · `bell.badge` · `play` |
-| Dawn's start sheet: charging · unplugged with enough · too low to start · the phone kept awake · other apps' notifications kept off | `battery.100percent.bolt` · `battery.75percent` · `battery.25percent` · `iphone` · `bell.slash` |
+| Dawn's start sheet: charging · unplugged with enough · too low to start · the phone kept awake, facing the person · no sound, the person's own alarm (wake's glyph, D134) · other apps' notifications kept off | `battery.100percent.bolt` · `battery.75percent` · `battery.25percent` · `iphone` · `alarm` · `bell.slash` |
 | Before bed's helpers (D80): the capsule and its card (the gap's own glyph) · tomorrow's list on paper · the breathing tone · the word game, eyes closed · the tone playing · stopping it | `moon.haze` · `pencil` · `wind` · `eye.half.closed` · `speaker.wave.2` · `speaker.slash` |
 | Another block | its kind: `book`, `briefcase`, `bolt`, `ellipsis` |
 | The block screen's picture (D58, D127): the block that's on, over the week's pauses as dots · nothing on, or the state unread | its kind's symbol · `moon`, with no dots when the state is unread |
@@ -189,7 +189,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | Insights · Settings · add · delete · forward | `chart.bar` · `gearshape` · `plus` · `trash` · `chevron.right` |
 | Last night's folded row opens (upward) · the open card folds back (down to its row). A chevron points the way what it opens goes: Blocks' folded group points down, and turns up once open (#110) | `chevron.up` · `chevron.down` |
 | Share Your sky's picture (landmark mornings only, D79); the testing log's night records | `square.and.arrow.up` |
-| Settings' App and Help rows (#168): appearance · the free nights (beside their segments) · restore · how it works · contact · the activity log | `circle.lefthalf.filled` · `gift` · `arrow.clockwise` · `questionmark.circle` · `envelope` · `list.bullet.rectangle` |
+| Settings' App and Help rows (#168): appearance · the free nights (beside their segments) · restore · how it works · sleep help (D134) · contact · the activity log | `circle.lefthalf.filled` · `gift` · `arrow.clockwise` · `questionmark.circle` · `stethoscope` · `envelope` · `list.bullet.rectangle` |
 | Your sleep's measures (#88): asleep (Health's sleep, falling asleep) · time asleep · how steady · reaching for a locked app. Dusk's stand-ins keep `iphone.slash` (phone down by) and `lock` (nights locked) | `zzz` · `bed.double` · `metronome` · `hand.tap` |
 | A change against the person's own first nights: the way the measure improves (with `ok`) · the other way · about the same | `arrow.up.right` · `arrow.down.right` · `equal` |
 

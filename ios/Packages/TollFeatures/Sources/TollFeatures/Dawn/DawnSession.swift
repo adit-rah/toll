@@ -64,13 +64,24 @@ final class DawnSession: Identifiable {
     }
   }
 
-  /// Back in front after a call, an alarm or Control Center: iOS may have moved the brightness.
+  /// Back in front after a call, an alarm or Control Center: iOS may have moved the brightness, and
+  /// `inactive` handed it back.
   func active() {
+    guard !finished else { return }
     guard stopped == nil else {
       device?.light(0)
       return
     }
     step()
+  }
+
+  /// Something covers Dusk or it's on its way out (the home gesture, the app switcher, Control
+  /// Center, a call): while its scene is still in the foreground the brightness can be set, so the
+  /// person's goes back now (D134), dim in the dark part. Once in the background it can't be, and
+  /// other apps would run at Dawn's brightness until the phone locks.
+  func inactive() {
+    guard !finished, let level = handBack else { return }
+    device?.handBack(level)
   }
 
   /// Dusk left the front: the run is over, and iOS takes the screen back.
@@ -141,13 +152,20 @@ final class DawnSession: Identifiable {
     }
   }
 
+  /// What the screen goes back to now: dim in the dark part, the person's from the rise on.
+  private var handBack: Double? {
+    guard let personal = device?.personal else { return nil }
+    let phase = DawnLight.at(clock(), end: night.end, config: config).phase
+    return DawnLight.handBack(phase, personal: personal, config: config)
+  }
+
   private func finish(_ stop: DawnRun.Stop, restore: Bool) {
     guard !finished else { return }
     finished = true
     loop?.cancel()
     device?.stopWatchingStand()
     if stopped == nil { end(stop) }
-    if restore { device?.restore() } else { device?.keepAwake(false) }
+    if restore { device?.restore(handBack) } else { device?.keepAwake(false) }
     onFinish()
   }
 }

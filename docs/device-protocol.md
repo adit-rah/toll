@@ -322,7 +322,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 304 | The same unplugged from 100% | Note the battery % at the night's end: the cost of a night of Dawn. If it reaches 20%, Dawn stops and last night's card says so | | |
 | 305 | Auto-Brightness on, a lamp switched on and off in the room during the dark part and during the rise | Dusk's brightness holds; if iOS moves it, write down when | | |
 | 306 | Low Power Mode on, then Start dawn | The screen stays awake all night as in 302 | | |
-| 307 | During the dark part: tap; then hold Hold to leave for 1 s and let go; then hold 3 s | The time shows 10 s and fades; letting go early keeps Dawn; 3 s returns to Tonight with the person's own brightness and Auto-Lock | | |
+| 307 | During the dark part: tap; then hold Hold to leave for 1 s and let go; then hold 3 s | The time shows 10 s and fades; letting go early keeps Dawn; 3 s returns to Tonight dim (at most 10%, D134), not the person's daytime brightness, with Auto-Lock back | | |
 | 308 | During the dark part: swipe home; open Dusk in the morning | Dawn stopped; last night's card says Dawn stopped at the time, Dusk was closed | | |
 | 309 | A call comes in during the dark part, and later the Clock alarm rings during the rise | Each shows over Dusk; after each, Dusk is in front again and Dawn goes on where the clock says | | |
 | 310 | Remind me at bed on: wait for bed; tap the banner | The banner comes at the lock plus the gap; the tap opens the start sheet | | |
@@ -336,6 +336,11 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 318 | Screenshot the block screen in 314 and 316 (iOS 26) | "Never mind" is a deeper amber capsule (about #8A5D1E) with a white or near-white label that reads easily; sample the capsule and the label: the label is at least 4.5:1 on the capsule. "Use a pause" is light grey on iOS's grey capsule, at least 4.5:1. Note the colours iOS drew for the page, both capsules and both labels | | |
 | 319 | "Use a pause" at the default text size, then at the largest Larger Text size (Settings › Accessibility › Display & Text Size) | One line at the default size. At the largest, note whether either button wraps or is cut; if "Use a pause" wraps at the default, D127's next is "Pause" | | |
 | 320 | Breathe for 3 min, with headphones and then on the speaker (#221, D129) | A soft held chord whose pitch never moves: louder with each in-breath, softer with each out-breath, quiet but not silent between; no click when it starts, at Stop or at its end | | |
+| 356 | Own brightness at about 80%, Auto-Brightness off, a dark room: Start dawn; during the dark part tap and hold Hold to leave 3 s; read Tonight; then lock and unlock (D134) | Tonight comes back dim, readable in the dark with no flash; Auto-Lock is back. After the lock and unlock, the brightness is the person's 80% again. Note whether 10% is too dim or too bright | | |
+| 357 | During the rise, about 15 minutes in: swipe home, open another app (D134) | The home screen and the app are at the person's own brightness, not Dawn's. Note whether it changes before the home screen shows, as it goes, or only once the phone locks; if only at the lock, iOS ignores brightness set as the scene goes inactive: write it in D134 | | |
+| 358 | In the morning's full light: swipe home (D134) | As 357: the person's own brightness, not full | | |
+| 359 | During the dark part: swipe home; then, another night, swipe up into the app switcher and back to Dusk (D134) | Home: the home screen dim (at most 10%), not the daytime brightness and not black. Switcher and back: Dawn goes on, black at the lowest, and the phone doesn't lock by itself after the Auto-Lock time | | |
+| 360 | During the rise: pull down Control Center and let it go; then wait past the Auto-Lock time (D134) | While Control Center is up the brightness is the person's own; back on Dawn it's Dawn's again within a few seconds, the rise goes on, and the phone doesn't lock by itself | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |
