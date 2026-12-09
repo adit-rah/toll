@@ -62,6 +62,7 @@ extension TrialState {
 extension RuntimeState {
   enum CodingKeys: String, CodingKey {
     case active, lastEnd, clockAnchor, scheduledWindows, scheduledDoor, nextHeadsUp, headsUpNight
+    case clockJump
   }
 
   public init(from decoder: Decoder) throws {
@@ -75,6 +76,18 @@ extension RuntimeState {
     scheduledDoor = c.lossy(.scheduledDoor)
     nextHeadsUp = c.lossy(.nextHeadsUp)
     headsUpNight = c.lossy(.headsUpNight)
+    clockJump = c.lossy(.clockJump)
+  }
+}
+
+extension ClockJump {
+  enum CodingKeys: String, CodingKey { case from, to }
+
+  /// Both or nothing: a jump without its anchor or its time guards nothing.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      from: try c.decode(ClockAnchor.self, forKey: .from), to: try c.decode(Date.self, forKey: .to))
   }
 }
 

@@ -13,8 +13,11 @@ struct CoordinatorTests {
     var turns: [TimeWindow?] = []
     var lines: [Transition] = []
     var failWindows = false
+    /// What DeviceActivity monitors, for a wake that can't read the state; nil when unknown.
+    var registered: [TimeWindow]? = []
 
     func apply(_ plan: ShieldPlan) { shields.append(plan) }
+    func registeredWindows() -> [TimeWindow]? { registered }
     func monitor(windows: [TimeWindow]) throws {
       if failWindows { throw CancellationError() }
       self.windows.append(windows)

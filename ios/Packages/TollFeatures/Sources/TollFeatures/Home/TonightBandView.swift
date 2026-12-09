@@ -79,6 +79,9 @@ struct TonightBandView: View {
       NoteCard(Copy.Home.recoveredCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
       }
+    // Last night's moon: the note is about the night, and it's already set up again (D130).
+    case .missedNight:
+      NoteCard(Copy.Home.missedNightCard, symbol: .sleep, severity: .degraded)
     // Apps that can't be read back on this phone (D133): the same glyph and way forward as above.
     case .appsLost:
       NoteCard(Copy.Home.appsLostCard, symbol: .apps, severity: .degraded) {

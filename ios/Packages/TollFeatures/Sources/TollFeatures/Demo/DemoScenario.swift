@@ -82,6 +82,8 @@
     case homeMorningLandmarkOpen = "home-morning-landmark-open"
     case homeMorningGap = "home-morning-gap"
     case homeMorningAway = "home-morning-away"
+    /// Last night was due at home and never started, as when iOS dropped the schedules (D130).
+    case homeMorningMissed = "home-morning-missed"
     /// The morning after the first night with home not set: the morning card and Tonight's card
     /// together, so a card's place beside the morning card can be seen.
     case homeMorningCard = "home-morning-card"

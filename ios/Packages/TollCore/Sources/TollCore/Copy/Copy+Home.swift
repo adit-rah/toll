@@ -106,6 +106,9 @@ extension Copy {
     /// A TestFlight build older than the one that last wrote the state file (#140).
     public static let readOnlyCard =
       "This version of Dusk can't save changes. Update it in TestFlight."
+    /// Last night was due and didn't lock, and nothing the person did says why: Dusk's failure,
+    /// and opening it set the schedules up again (D130). No blame, no "missed".
+    public static let missedNightCard = "Last night didn't lock. Dusk has set it up again."
 
     public static let thisWeek = "This week"
     public static let seeAll = "See all"

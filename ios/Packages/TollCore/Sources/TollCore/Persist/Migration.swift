@@ -93,7 +93,7 @@ extension Migration {
 
   static let steps: [Step] = [
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
-    Step(from: 5, run: v5to6), Step(from: 6, run: v6to7),
+    Step(from: 5, run: v5to6), Step(from: 6, run: v6to7), Step(from: 7, run: v7to8),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -160,6 +160,14 @@ extension Migration {
     var new = old
     if new["headsUp"] as? Bool != false { new["headsUp"] = nil }
     new["schema"] = 7
+    return new
+  }
+
+  /// 7 to 8 (D130): no clock had jumped, so there's nothing to add. An older build drops a jump it
+  /// can't read and loses only the guard, so the reader stays.
+  @Sendable static func v7to8(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    new["schema"] = 8
     return new
   }
 }

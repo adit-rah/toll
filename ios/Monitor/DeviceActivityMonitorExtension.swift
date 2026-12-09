@@ -6,7 +6,9 @@ import TollScreenTime
 /// Wakes on every block window's edges, the sweep after each, the week's turn (#127) and the door. Keeps under ~6 MB:
 /// TollCore only (spec §5). Every wake reconciles, so a late or missing callback is corrected by the
 /// next; names that are not ours are stopped (decisions D28). A sweep's start also records the night
-/// that just ended, reading only the end of each log (#140).
+/// that just ended, reading only the end of each log (#140). A wake after a night's end that can't
+/// read the state, before the first unlock after a restart, still lifts the shield when no window
+/// holds now (B-4, D130).
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
@@ -31,9 +33,14 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     }
   }
 
-  /// The door's warning is its timer: it fires at the door's minutes (D31).
+  /// The door's warning is its timer: it fires at the door's minutes (D31). The sweep's is its
+  /// second chance, 15 minutes in, before its end two hours on (D130).
   override func intervalWillEndWarning(for activity: DeviceActivityName) {
     super.intervalWillEndWarning(for: activity)
-    if Activity(activity) == .door { Coordinator.live().wake(.doorEnd) }
+    switch Activity(activity) {
+    case .door: Coordinator.live().wake(.doorEnd)
+    case .sweep: Coordinator.live().wake(.sweepEnd)
+    case .window, .turn, .unknown: break
+    }
   }
 }

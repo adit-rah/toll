@@ -144,6 +144,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     facts.recovered = recovered
     facts.appsLost = self.appsLost
     facts.location = locationBanner
+    facts.missedNight = MissedNight.check(
+      state, log: log, now: now, calendar: calendar, config: config)
     facts.nightOn = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil
     facts.flow = flow
     heroPlace =
