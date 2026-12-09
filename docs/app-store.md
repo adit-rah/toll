@@ -1,6 +1,6 @@
 # App Store listing and review notes
 
-Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), after Sleep help and Dawn's no-sound line (D134), and after each block's own pauses (D136). When a screen's words change, change the steps below in the same pull request.
+Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), after Apple Maps was named and the night log left out of backups (D131), after Sleep help and Dawn's no-sound line (D134), and after each block's own pauses (D136). When a screen's words change, change the steps below in the same pull request.
 
 ## Listing
 
@@ -21,22 +21,22 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   >
   > 7 nights free. Then one purchase, or it switches off. No subscription. No account.
   >
-  > No servers. Nothing you do in Dusk leaves your phone.
+  > No servers. We never see your data. When you set a place, the map and your search come from Apple Maps.
   >
   > Dusk isn't a treatment for insomnia or any other sleep disorder. If trouble sleeping keeps coming back, talk to a doctor.
 
 - **Keywords (100):** sleep,bedtime,night,screen time,app blocker,focus,limit,block apps,wind down,routine,sunrise,dawn *(#211: "phone" made way for Dawn; the subtitle has it)*
 - **Category:** Health & Fitness (secondary: Productivity)
 - **Age rating:** 4+
-- **Privacy label:** Data Not Collected. The trial start date in iCloud Keychain (decisions D78) doesn't change it: Apple holds it end-to-end encrypted on the person's behalf, and the developer never receives it. Sleep read from Apple Health (#144) doesn't change it either: it stays on the device. Nor does Dawn (D123): the battery level, charging state, thermal state and model identifier are read on the phone and never sent. Your sky's image goes only where the person sends it with the share sheet.
+- **Privacy label:** Data Not Collected. The trial start date in iCloud Keychain (decisions D78) doesn't change it: Apple holds it end-to-end encrypted on the person's behalf, and the developer never receives it. Sleep read from Apple Health (#144) doesn't change it either: it stays on the device. Nor does Dawn (D123): the battery level, charging state, thermal state and model identifier are read on the phone and never sent. Your sky's image goes only where the person sends it with the share sheet. Apple Maps doesn't change it (D131): the map's tiles and the words typed to search for a place go to Apple's own service to answer that request, and neither the developer nor any partner of the developer receives them, so in App Store Connect's sense nothing is collected. The privacy manifests (`PrivacyInfo.xcprivacy` in each target's folder) say the same: no tracking, no collected data.
 - **The price** is named only in App Store Connect, never in the listing's words or the app's: the App Store shows the purchase's price beside the listing, and the app shows StoreKit's (`displayPrice`). A new price there needs no update here or in the app.
 - **In-app purchase:** `com.advan.toll.full`, non-consumable, $9.99 for now. Display name "Keep it". Description: "Keeps apps locking every night after the free nights."
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,580 characters as pasted after D136 and D137, newlines included, of the field's 4,000. Keep it under 3,600 so a change has room; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,597 characters as pasted after D131, D136 and D137, newlines included, of the field's 4,000. Keep it under 3,600 so a change has room; what the reviewer can see in the app stays out.)*
 
-> Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night, and at other hours they set, with Screen Time's individual authorization. No parental or remote control, no account, no server, nothing collected. Beyond StoreKit, it makes no network requests.
+> Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night, and at other hours they set, with Screen Time's individual authorization. No parental or remote control, no account, no server, nothing collected. Beyond StoreKit, its only requests are MapKit's map tiles and place search.
 >
 > **To see a block (about 3 minutes):**
 > 1. On a fresh install: "Start my 7 free nights".
@@ -60,7 +60,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 >
 > **Dawn (brightness, Auto-Lock).** Optional, started by the person each night: on in Settings › Dawn, then "Start dawn" on Tonight, then "Start". While it's in front, Dusk keeps the screen awake (isIdleTimerDisabled) and sets its brightness: black at the lowest, then rising over the 30 minutes before wake. A 3-second hold leaves; when Dusk leaves the front, iOS takes both back. It reads battery level, charging and thermal state (stops at 20% unplugged or critically hot) and the model identifier (not offered on iPhone 11 or SE), on the device only. To see it: Settings › Dawn › "See it".
 >
-> **Notifications.** Local only, never asked at launch, each turned on by the person: "Apps lock in 20 min" before each night (Settings › Heads-up), and with Dawn on, a reminder at bed (Settings › Dawn › "Remind me at bed"). No push.
+> **Notifications.** Local only, never asked at launch, each turned on by the person: "Apps lock in 20 min" before each night (Settings › Heads-up), and with Dawn on, a reminder at bed (Settings › Dawn › "Remind me at bed").
 >
 > **Encryption.** None beyond the system's (ITSAppUsesNonExemptEncryption is false).
 
@@ -81,3 +81,4 @@ Every entitlement and Info.plist key in `ios/Config/` has a sentence above, in t
 | Local notifications | none needed | Notifications |
 | Screen brightness and Auto-Lock (Dawn) | none needed (`UIScreen.brightness`, `isIdleTimerDisabled`) | Dawn |
 | Four extensions | `NSExtension` in `Monitor-`, `ShieldAction-`, `ShieldConfig-`, `Report-Info.plist` | Family Controls |
+| Privacy manifests: UserDefaults (CA92.1, the app's own), boot time (35F9.1: a block's time is measured from the last boot, so a clock change can't move it, D12), no tracking, no data collected | `PrivacyInfo.xcprivacy` in `App/`, `Monitor/`, `ShieldAction/`, `ShieldConfig/`, `Report/`; CI checks each bundle has one | None: App Store Connect reads them at upload (D131) |

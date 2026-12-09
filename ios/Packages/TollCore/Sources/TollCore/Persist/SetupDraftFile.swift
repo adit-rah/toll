@@ -26,11 +26,15 @@ public struct SetupDraftFile: Sendable {
     return draft
   }
 
+  /// The draft can hold what Health said about the person's sleep (`estimate`), so it stays out of
+  /// backups like the night log (D131); the atomic write replaces the file and its mark, hence
+  /// every time.
   public func save(_ draft: SetupDraft) {
     guard let data = try? JSONEncoder().encode(draft) else { return }
     try? FileManager.default.createDirectory(
       at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try? data.write(to: url, options: .atomic)
+    AppGroup.keepOutOfBackup(url)
   }
 
   public func clear() {

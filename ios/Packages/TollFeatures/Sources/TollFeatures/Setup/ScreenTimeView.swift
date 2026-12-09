@@ -22,6 +22,7 @@ struct ScreenTimeView: View {
           state: state)
       }
       .padding(.top, 36)
+      Footnote(Copy.Setup.screenTimePrivacy, symbol: .privacy).padding(.top, 14)
       if model.app.screenTime == .denied {
         NoteCard(Copy.Setup.screenTimeDenied, severity: .broken)
           .padding(.top, 14)
