@@ -185,6 +185,8 @@
     case settingsTurnOffLocked = "settings-turn-off-locked"
     case homeOffWeek = "home-off-week"
     case homeOffIndefinite = "home-off-indefinite"
+    /// D142: editing an Evening block whose hours run into the night's, two of its apps on both.
+    case blockEditShared = "block-edit-shared"
     case purchase, settings, insights
     case settingsAnywhere = "settings-anywhere"
     /// Settings with notifications denied: the heads-up row leaves for iOS Settings (#104).
@@ -395,6 +397,7 @@
       case .blockEdit, .blockEditOn, .blockPlace, .blockDelete, .blockEditOff:
         [.block(BlockID("study"))]
       case .blockNight, .blockNightApps: [.block(BlockID("sleep"))]
+      case .blockEditShared: [.block(DemoFixture.evening)]
       default: []
       }
     }

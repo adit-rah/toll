@@ -289,6 +289,7 @@
       pauses(scenario, now: now)
       turnedOff(scenario, now: now)
       gaps(scenario)
+      shared(scenario)
       dawn(scenario, now: now)
       timing(scenario, now: now)
       insight(scenario, now: now)

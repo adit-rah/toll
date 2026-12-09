@@ -156,6 +156,14 @@ struct BlockEditorView: View {
     if let refusal = model.refusal {
       NoteCard(refusal, severity: .broken).padding(.top, 12)
     }
+    // Under the other notes, so an hour changed above brings it in place (design §2.5).
+    let shared = model.sharedNote
+    Group {
+      if let shared {
+        Footnote(shared).padding(.top, 12).transition(.opacity)
+      }
+    }
+    .animation(Motion.stateChange, value: shared)
     if onlySavePinned {
       // At accessibility sizes, and at xxxL on the smallest phone, the bar keeps only Save, so it
       // doesn't cover the page (#162, #178): Delete and the note end the page instead, the note

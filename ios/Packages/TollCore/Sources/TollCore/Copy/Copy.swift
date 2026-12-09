@@ -38,6 +38,12 @@ public enum Copy {
       ?? String(format: "%02d:%02d", clock.hour, clock.minute)
   }
 
+  /// Names in a sentence: "Study and your night", "Study, Gym and your night".
+  public static func list(_ names: [String]) -> String {
+    guard let last = names.last, names.count > 1 else { return names.first ?? "" }
+    return names.dropLast().joined(separator: ", ") + " and " + last
+  }
+
   public static func window(_ window: TimeWindow, in calendar: Calendar = .current) -> String {
     "\(time(window.start, in: calendar)) to \(time(window.end, in: calendar))"
   }
