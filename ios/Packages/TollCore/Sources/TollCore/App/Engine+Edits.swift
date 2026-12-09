@@ -48,6 +48,7 @@ extension Engine {
     state.blocks.removeAll { $0.id == id }
     state.runtime.lastEnd[id] = nil
     state.pending[id] = nil
+    state.supplies[id] = nil
     forget(held, in: &state)
   }
 

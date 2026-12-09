@@ -38,6 +38,10 @@ extension Copy {
     public static func otherBlockOn(_ block: String, until time: String) -> String {
       "\(block) on until \(time)"
     }
+    /// A day block's own pause is open (D136): its line says so, with Lock again.
+    public static func otherBlockPaused(_ block: String, until time: String) -> String {
+      "\(block) paused until \(time)"
+    }
     public static func otherBlocksOn(_ count: Int, until time: String) -> String {
       "\(count) blocks on until \(time)"
     }

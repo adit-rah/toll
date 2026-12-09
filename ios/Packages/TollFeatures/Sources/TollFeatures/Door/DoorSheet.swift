@@ -3,32 +3,38 @@ import TollCore
 import TollUI
 
 /// The pause (D67; the spec's door, D-3, D-4, D31), a sheet over Tonight opened by the block
-/// screen's "Use a pause" or Tonight's "Pause". Four states, each read without words: the pause
-/// symbol and the dots, the wait's countdown, the pause's countdown, and the empty dots. They
-/// crossfade (design §2.5).
+/// screen's "Use a pause" or a Pause on Tonight. It pauses one block, the one it was asked for,
+/// with that block's own pauses, wait and minutes (D136); with more than one on, chips change
+/// which. Four states, each read without words: the pause symbol and the dots, the wait's
+/// countdown, the pause's countdown, and the empty dots. They crossfade (design §2.5).
 struct DoorSheet: View {
   let model: AppModel
   let now: Date
+
   /// Choosing, waiting and open follow each other in one sheet, so they share the tallest one's
   /// height: the sheet never moves between them (design §2.5). None left only ever opens alone.
-  static let height: CGFloat = 470
+  /// The chips' row makes it taller whenever more than one block could be paused.
+  static func height(_ choice: PauseChoice) -> CGFloat { choice.options.count > 1 ? 530 : 470 }
 
   var body: some View {
-    let supply = HomeSnapshot.Supply(
-      state: model.state, now: now, calendar: .current, config: model.config)
+    let choice = PauseChoice(state: model.state, now: now, calendar: .current, config: model.config)
     // The stack stays while its states come and go, so it carries the crossfade and the haptic; on
     // the states themselves, which are each new, neither would ever see a change.
     ZStack {
       Group {
         if let door = model.state.door {
           switch door.phase {
-          case .waiting: DoorWaiting(model: model, door: door, now: now)
-          case .open: DoorOpen(model: model, door: door, now: now)
+          case .waiting: DoorWaiting(model: model, door: door, choice: choice, now: now)
+          case .open: DoorOpen(model: model, door: door, choice: choice, now: now)
           }
-        } else if supply.left == 0 {
-          DoorNoneLeft(model: model, supply: supply, now: now)
+        } else if let chosen = choice.chosen {
+          if chosen.supply.left == 0 {
+            DoorNoneLeft(model: model, choice: choice, chosen: chosen, now: now)
+          } else {
+            DoorChoose(model: model, choice: choice, chosen: chosen)
+          }
         } else {
-          DoorChoose(model: model, supply: supply)
+          DoorNoPauses(model: model)
         }
       }
       .transition(Motion.pageSwap)
@@ -38,25 +44,32 @@ struct DoorSheet: View {
   }
 }
 
-/// Pause · choosing: the pause symbol, the question, the dots with the one it would spend dashed,
-/// the wait, and one button. No picker: a pause opens every app (D67).
+/// Pause · choosing: the pause symbol, the question naming the block, the chips with more than
+/// one on, the block's dots with the one it would spend dashed, its wait, and one button. No app
+/// picker: a pause opens the block's apps (D67, D136).
 private struct DoorChoose: View {
   let model: AppModel
-  let supply: HomeSnapshot.Supply
+  let choice: PauseChoice
+  let chosen: PauseChoice.Option
 
   var body: some View {
-    SheetPage(height: DoorSheet.height, overhang: 16) {
+    SheetPage(height: DoorSheet.height(choice), overhang: 16) {
       IconTile(.unlock, size: .sheet)
-      SheetTitle(Copy.Door.question(minutes: model.config.door.minutes)).padding(.top, 18)
-      UnlockPips(left: supply.left, max: supply.max, spending: true).padding(.top, 14)
-      WaitNote(seconds: model.config.door.waitSeconds).padding(.top, 20)
+      SheetTitle(Copy.Door.question(minutes: chosen.minutes, block: chosen.spokenName))
+        .padding(.top, 18)
+      if choice.offersChoice(model.state) {
+        BlockChoice(model: model, choice: choice, chosen: chosen).padding(.top, 14)
+      }
+      UnlockPips(left: chosen.supply.left, max: chosen.supply.max, spending: true)
+        .padding(.top, 14)
+      WaitNote(seconds: chosen.waitSeconds).padding(.top, 20)
     } actions: {
       PrimaryButton {
-        model.startDoor()
+        model.startDoor(chosen.id)
       } label: {
         HStack(spacing: 8) {
           Image(symbol: .unlock).unredacted().accessibilityHidden(true)
-          Text(Copy.Door.pauseFor(minutes: model.config.door.minutes))
+          Text(Copy.Door.pauseFor(minutes: chosen.minutes))
         }
       }
       QuietButton(Copy.Door.notNow) { model.dismissDoor() }.frame(maxWidth: .infinity)
@@ -69,10 +82,11 @@ private struct DoorChoose: View {
 private struct DoorWaiting: View {
   let model: AppModel
   let door: Door
+  let choice: PauseChoice
   let now: Date
 
   var body: some View {
-    SheetPage(height: DoorSheet.height, overhang: 16) {
+    SheetPage(height: DoorSheet.height(choice), overhang: 16) {
       Image(symbol: .wait).unredacted()
         .font(.system(size: 22, weight: .medium))
         .foregroundStyle(TollColor.label2)
@@ -91,15 +105,18 @@ private struct DoorWaiting: View {
           try? await Task.sleep(for: .seconds(max(0, door.waitEndsAt.timeIntervalSinceNow)))
           model.send(.doorStart)
         }
-      let wait = TimeInterval(model.config.door.waitSeconds)
+      let wait = TimeInterval(door.wait(model.config))
       DoorBar(fraction: 1 - max(0, min(wait, door.waitEndsAt.timeIntervalSince(now))) / wait)
         .padding(.top, 12)
-      Text(Copy.Door.onceWaitEnds(minutes: model.config.door.minutes))
-        .tollType(.sheetBody, TollColor.label)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 20)
+      Text(
+        Copy.Door.onceWaitEnds(
+          minutes: door.length(model.config), block: choice.chosen?.spokenName)
+      )
+      .tollType(.sheetBody, TollColor.label)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity)
+      .padding(.top, 20)
       Text(Copy.Door.leaveFreely)
         .tollType(TollType(size: 14, lineHeight: 20, weight: .regular, style: .subheadline))
         .foregroundStyle(TollColor.label2)
@@ -121,10 +138,11 @@ private struct DoorWaiting: View {
 private struct DoorOpen: View {
   let model: AppModel
   let door: Door
+  let choice: PauseChoice
   let now: Date
 
   var body: some View {
-    SheetPage(height: DoorSheet.height, overhang: 16) {
+    SheetPage(height: DoorSheet.height(choice), overhang: 16) {
       HStack(spacing: 8) {
         Image(symbol: .unlock).unredacted()
           .font(.system(size: 20, weight: .semibold))
@@ -136,7 +154,13 @@ private struct DoorOpen: View {
         Text(Copy.Door.locksAt(Copy.time(expiresAt)))
           .tollType(.body, TollColor.label2)
           .padding(.top, 4)
-        Text(Copy.Door.everyAppOpens).tollType(.body, TollColor.label2)
+        // Only this block's apps; another block that's on stays (D136).
+        Text(
+          Copy.Door.opensUntilThen(
+            choice.chosen?.spokenName, othersOn: model.state.activeBlocks.count > 1)
+        )
+        .tollType(.body, TollColor.label2)
+        .fixedSize(horizontal: false, vertical: true)
         // On the clock (D31): the monitor ends it at this moment even with the app closed.
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Countdown(endsAt: expiresAt, text: { $0 }, spoken: Copy.Door.leftSpoken)
@@ -154,7 +178,7 @@ private struct DoorOpen: View {
           try? await Task.sleep(for: .seconds(max(0, expiresAt.timeIntervalSinceNow)))
           model.send(.doorEnd)
         }
-        let total = TimeInterval(model.config.door.minutes * 60)
+        let total = TimeInterval(door.length(model.config) * 60)
         let left = max(0, min(total, expiresAt.timeIntervalSince(now)))
         // The regret window's end as a tick: lock before the bar drains past it and the pause comes
         // back (D-4, #75).

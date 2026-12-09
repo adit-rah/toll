@@ -1,7 +1,7 @@
 import Foundation
 
-/// One block (D29): these apps, at this place, in these hours. Exactly one is the Sleep block, whose
-/// occurrences are the nights the trial and the unlock refill count.
+/// One block (D29): these apps, at this place, in these hours, with its own pauses (D136). Exactly
+/// one is the Sleep block, whose occurrences are the nights the trial counts.
 public struct Block: Codable, Hashable, Sendable, Identifiable {
   public enum Kind: String, Codable, CaseIterable, Sendable {
     case sleep, study, work, gym, other
@@ -24,11 +24,13 @@ public struct Block: Codable, Hashable, Sendable, Identifiable {
   /// for Always instead of running on its hours anywhere (D37). The user chooses when saving (#63).
   /// Sleep ignores it: Sleep always runs on its hours (D37).
   public var onlyAtPlace: Bool
+  /// Its own pauses (D136), the night's included.
+  public var pauses: Pauses
 
   public init(
     id: BlockID = .make(), name: String, kind: Kind, place: PlaceID?, schedule: WeeklySchedule,
     apps: Data?, appCount: Int = 0, categoryCount: Int = 0, isOn: Bool = true,
-    onlyAtPlace: Bool = false
+    onlyAtPlace: Bool = false, pauses: Pauses = Pauses()
   ) {
     self.id = id
     self.name = name
@@ -40,6 +42,7 @@ public struct Block: Codable, Hashable, Sendable, Identifiable {
     self.categoryCount = categoryCount
     self.isOn = isOn
     self.onlyAtPlace = onlyAtPlace
+    self.pauses = pauses
   }
 
   public var isSleep: Bool { kind == .sleep }

@@ -55,12 +55,13 @@ public enum Command: Sendable {
   case purchased(Bool)
   /// Screen Time access as the app read it (#60).
   case screenTime(Bool)
-  /// "Pause": the wait starts (D67).
-  case startDoor
+  /// "Pause": the wait starts (D67), for this block, or with nil the one it was asked for (D136).
+  case startDoor(BlockID? = nil)
   case cancelDoor
   case lockDoor
-  /// When the pause was asked for, from the block screen or Tonight; nil clears it.
-  case askDoor(Date?)
+  /// When the pause was asked for, from the block screen or Tonight, and for which block (D136);
+  /// nil clears both.
+  case askDoor(Date?, block: BlockID? = nil)
   /// How a one-time flow went (`Flows`); its defaults apply when it's put off for good.
   case flow(id: String, version: Int, FlowRecord.Outcome)
 }

@@ -135,8 +135,8 @@ enum GapRules {
     }
   }
 
-  /// A pause opened (D67): it counts against the buffer it was asked for in (D76, #144). A pause
-  /// while asleep never counts against anyone.
+  /// A pause of the night opened (D67): it counts against the buffer it was asked for in (D76,
+  /// #144). A pause while asleep never counts against anyone, nor does a day block's (D136).
   static func pauseOpened(_ state: inout DuskState, askedAt: Date, calendar: Calendar) {
     guard let night = sleep(state, at: askedAt, calendar: calendar) else { return }
     if askedAt < night.start {

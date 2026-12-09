@@ -92,8 +92,8 @@ struct LiveHome: View {
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.
-          openDoor: {
-            model.askDoor()
+          openDoor: { block in
+            model.askDoor(block)
             doorUp = true
           },
           lockAgain: { model.lockDoor() },

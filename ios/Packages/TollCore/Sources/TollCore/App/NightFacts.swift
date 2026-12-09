@@ -105,6 +105,8 @@ public struct NightFacts: Equatable, Sendable {
       var wasOpen = false
       var opened: Date?
       var asked: Date?
+      // A day block's pause, even one asked for during the night, is that block's (D136).
+      var nightAsk = false
       for line in group {
         let sleeping = isSleep(line)
         if sleeping {
@@ -129,7 +131,7 @@ public struct NightFacts: Equatable, Sendable {
         if !line.entitled { facts.paused = true }
         if line.screenTime == false { facts.screenTimeOff = true }
         if !sleeping, line.inWindow, line.home == false { facts.away = true }
-        let isOpen = line.door == .open
+        let isOpen = line.pauses(sleep.id)
         let locking = sleeping && !isOpen
         if locking, lockedSince == nil { lockedSince = line.at }
         if !locking, let since = lockedSince {
@@ -137,10 +139,13 @@ public struct NightFacts: Equatable, Sendable {
           lockedSince = nil
         }
         if sleeping, line.cause == .doorChosen {
-          facts.waits += 1
-          asked = line.at
+          nightAsk = line.doorIs(sleep.id)
+          if nightAsk {
+            facts.waits += 1
+            asked = line.at
+          }
         }
-        if sleeping, line.cause == .doorCancelled { facts.waitsCancelled += 1 }
+        if sleeping, nightAsk, line.cause == .doorCancelled { facts.waitsCancelled += 1 }
         if isOpen, !wasOpen, sleeping {
           facts.unlocksUsed += 1
           opened = line.at

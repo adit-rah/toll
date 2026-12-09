@@ -75,7 +75,8 @@
       let pauseOpen = [.doorOpen, .homePauseOpen, .doorOpenUsed].contains(scenario)
       let waiting = scenario == .doorWaiting || scenario == .homePauseWaiting
       let blocked =
-        scenario == .homeBlocked || scenario == .homeScreenTimeOff || scenario.isDoor || pauseOpen
+        scenario == .homeBlocked || scenario == .homeScreenTimeOff
+        || (scenario.isDoor && !scenario.isDay) || pauseOpen
         || scenario.inGap || scenario.blockedToo || scenario.dawnNightScene
       let night = TimeWindow(start: ClockTime(hour: 22, minute: 30), end: ClockTime(hour: 7))
       state.places = scenario.homeNotSet ? [library] : [home, library]
@@ -112,8 +113,9 @@
       if scenario.isDay, let end = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: now) {
         state.presence[library.id] = Presence(isInside: true, at: now)
         state.runtime.active[BlockID("study")] = end
-        state.unlocks.week = UnlockSupply.week(
-          containing: now, calendar: calendar, config: .defaults)
+        var study = UnlockSupply()
+        study.week = UnlockSupply.week(containing: now, calendar: calendar, config: .defaults)
+        state.supplies[BlockID("study")] = study
       }
       state.presence[home.id] = Presence(isInside: scenario != .homeAway, at: now)
       let firstWeek = scenario == .homeFirstWeek || scenario == .homePillPurchase
@@ -189,15 +191,18 @@
           night.night(startingOn: calendar.startOfDay(for: now), calendar: calendar)?.end
           .addingTimeInterval(TimeInterval(state.after.minutes * 60))
         state.doorAskedAt = scenario.isDoor ? now : nil
-        state.unlocks.spent = scenario == .doorNone ? 3 : 1
-        state.unlocks.week = UnlockSupply.week(
-          containing: now, calendar: calendar, config: .defaults)
+        var supply = UnlockSupply()
+        supply.spent = scenario == .doorNone ? 3 : 1
+        supply.week = UnlockSupply.week(containing: now, calendar: calendar, config: .defaults)
+        state.supplies[BlockID("sleep")] = supply
         if waiting || pauseOpen {
           // The pause's countdowns run on the real clock, so its times do too; Tonight's hero has
           // no countdown, so it keeps the demo's. A used pause opened past the regret time (D-4).
           let real = scenario == .homePauseOpen ? now : Date()
           let opened: TimeInterval = scenario == .doorOpenUsed ? -200 : -48
-          var door = Door(waitEndsAt: real.addingTimeInterval(waiting ? 54 : opened))
+          var door = Door(
+            block: BlockID("sleep"), rule: Block.Pauses(),
+            at: real.addingTimeInterval((waiting ? 54 : opened) - 60))
           if pauseOpen {
             door.openedAt = real.addingTimeInterval(opened)
             door.expiresAt = door.waitEndsAt.addingTimeInterval(
@@ -277,6 +282,7 @@
         }
       }
       polish(scenario)
+      pauses(scenario, now: now)
       dawn(scenario, now: now)
       timing(scenario, now: now)
       insight(scenario, now: now)

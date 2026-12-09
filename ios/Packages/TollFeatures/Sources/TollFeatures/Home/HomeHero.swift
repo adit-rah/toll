@@ -85,7 +85,8 @@ struct HomeHero: View {
       .multilineTextAlignment(.center)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
-      if showsPauses, let supply {
+      // A night that allows none shows no dots and no Pause (D136).
+      if showsPauses, let supply, supply.max > 0 {
         pauses(supply)
       }
       // Under the pauses, the same quiet shape: findable, not inviting (D61, D80).

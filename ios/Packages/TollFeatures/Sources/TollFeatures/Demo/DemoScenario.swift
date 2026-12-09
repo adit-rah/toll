@@ -211,6 +211,13 @@
     case doorWaiting = "door-waiting"
     case doorOpen = "door-open"
     case doorNone = "door-none"
+    /// Each block's own pauses (D136, `DemoPauses`): Study's pause open at 11 am, its line saying
+    /// so; the sheet asked for Study at 11 am; at night with Late on too, the chips; and the night
+    /// set to none, under its sheet.
+    case homeDayPaused = "home-day-paused"
+    case doorStudy = "door-study"
+    case doorChoose = "door-choose"
+    case doorNoPauses = "door-no-pauses"
     /// States no scenario showed (#129, #141); `DemoPolish.swift` builds them.
     case doorOpenUsed = "door-open-used"
     case homePauseWaiting = "home-pause-waiting"
@@ -338,8 +345,10 @@
     var newBlockKind: Block.Kind? { self == .blockNewGym ? .gym : nil }
     /// Weekday scenarios at 11 am, with Study on.
     var isDay: Bool {
-      [.homeDay, .homeStripDay, .blocksDay, .blocksManyDay, .blockEditOn, .blockEditOff].contains(
-        self)
+      [
+        .homeDay, .homeStripDay, .blocksDay, .blocksManyDay, .blockEditOn, .blockEditOff,
+        .homeDayPaused, .doorStudy,
+      ].contains(self)
     }
     /// The segment whose snippet the strip opens on (D75): a block, or last night.
     var snippet: String? {

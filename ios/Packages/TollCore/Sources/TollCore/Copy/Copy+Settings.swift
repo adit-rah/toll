@@ -59,8 +59,8 @@ extension Copy {
         "During your night, the apps you chose don't open. Everything else works.",
         "With home set and location on Always, your night starts once you're home. Otherwise it starts and ends at its set times, wherever you are.",
         aroundSleep(config, day: day),
-        "A pause opens blocked apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(config.unlocks.max) a week, back every \(day) at noon.",
-        "Other blocks work the same way, on their own hours.",
+        "A pause opens the night's apps for \(config.door.minutes) minutes, after \(wait(config.door.waitSeconds)). You get \(config.unlocks.max) a week, back every \(day) at noon. You can choose how many, or none, on Blocks.",
+        "Other blocks work the same way, on their own hours, with their own pauses. A pause opens only its block's apps.",
       ]
     }
 
@@ -75,6 +75,12 @@ extension Copy {
     static func wait(_ seconds: Int) -> String {
       guard seconds % 60 == 0 else { return "a \(seconds)-second wait" }
       return seconds == 60 ? "a one-minute wait" : "a \(seconds / 60)-minute wait"
+    }
+
+    /// "30 seconds", "1 minute", "5 minutes".
+    static func duration(_ seconds: Int) -> String {
+      guard seconds % 60 == 0 else { return "\(seconds) seconds" }
+      return seconds == 60 ? "1 minute" : "\(seconds / 60) minutes"
     }
 
     /// A weekday's name in the phone's language, by `Calendar` numbering (1 is Sunday): 4 January

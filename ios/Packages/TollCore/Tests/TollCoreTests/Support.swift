@@ -102,6 +102,14 @@ func healthNights(from first: Date = date(2026, 11, 16, 0), count: Int = 21) -> 
   }
 }
 
+extension DuskState {
+  /// The night's own pauses (D136), where the pool every block shared used to be.
+  var nightSupply: UnlockSupply {
+    get { supply(BlockID("sleep")) }
+    set { supplies[BlockID("sleep")] = newValue }
+  }
+}
+
 /// This week's counts as `Week` makes them, read back from the bars Home keeps (#44).
 extension HomeSnapshot {
   var nightsBlocked: Int {

@@ -15,17 +15,25 @@ public struct TollConfig: Codable, Sendable, Equatable {
 
   public struct Door: Codable, Sendable, Equatable {
     public init() {}
-    /// The wait before a pause (D67); cancelling it costs nothing.
+    /// The wait before a pause (D67); cancelling it costs nothing. The night's, and a new block's.
     public var waitSeconds = 60
-    /// How long every shield lifts for (D67).
+    /// How long a block's shield lifts for (D67). The night's, and a new block's.
     public var minutes = 10
     public var regretSeconds = 120
+    /// What a day block may choose instead (D136); the night keeps the two above.
+    public var waitChoices = [30, 60, 120, 300]
+    public var minuteChoices = [5, 10, 15, 30]
+    /// The pause's DeviceActivity interval runs this much past its minutes, so its end backs up
+    /// the warning that ends it (D31).
+    public var backupMinutes = 5
   }
 
   public struct Unlocks: Codable, Sendable, Equatable {
     public init() {}
-    /// Pauses a week, one pool for every block (D67).
+    /// Pauses a week: each block's own, the night's and a new block's to start with (D136).
     public var max = 3
+    /// What a block may choose, 0 being none (D136).
+    public var weekly = 0...7
     /// The weekday whose night starts a new week of pauses (`Calendar` numbering, 1 = Sunday): 2 is
     /// Monday (D67). Unused pauses don't carry over.
     public var refillWeekday = 2

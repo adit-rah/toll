@@ -74,7 +74,7 @@ struct ShieldTextTests {
   @Test func atNoneLeftNoPauseIsOfferedAndItSaysWhenTheyComeBack() {
     var s = setUp()
     run(&s, date(2026, 11, 17, 23))
-    s.unlocks.spent = 3
+    s.nightSupply.spent = 3
     let text = ShieldText(
       state: s, block: s.sleepBlock, now: date(2026, 11, 17, 23), calendar: london)
     #expect(!text.offersDoor)

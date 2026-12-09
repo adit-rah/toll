@@ -51,13 +51,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         ? .init(text: Copy.Shield.unlock, color: ShieldIcon.buttonSecondaryLabel) : nil)
   }
 
-  /// The active block that names this app; the Sleep block when several do or none can be told apart.
+  /// The active block that names this app and isn't paused, its shield being the one up (D136):
+  /// the Sleep block when several do, and when none can be told apart.
   private func block(in state: DuskState, app: ApplicationToken?, category: ActivityCategoryToken?)
     -> Block?
   {
-    let active = state.activeBlocks
-    let naming = Blocklist.blocks(active, containing: app, category: category)
-    return naming.first(where: \.isSleep) ?? naming.first ?? active.first(where: \.isSleep)
-      ?? active.first
+    let naming = Blocklist.blocks(state.activeBlocks, containing: app, category: category)
+    return state.shownBlock(naming: naming.map(\.id))
   }
 }

@@ -165,8 +165,8 @@ public struct Morning: Equatable, Sendable {
     return Copy.Morning.spokenStatus(night, landmark: landmark?.line)
   }
 
-  /// The stretches the night's block shielded: on, and not paused. A door that's open lifts the
-  /// shield (D67), so it is a gap like a time away; `paused` says a pause ended the stretch. A
+  /// The stretches the night's block shielded: on, and not paused. A pause of the night lifts its
+  /// shield (D67; another block's doesn't, D136), so it is a gap like a time away; `paused` says a pause ended the stretch. A
   /// stretch still open when the log stops runs to the planned end.
   static func stretches(_ lines: [Transition], sleep: Block, until end: Date) -> [(
     start: Date, end: Date, paused: Bool
@@ -174,10 +174,10 @@ public struct Morning: Equatable, Sendable {
     var stretches: [(start: Date, end: Date, paused: Bool)] = []
     var since: Date?
     for line in lines {
-      let on = line.runs(sleep) && line.door != .open
+      let on = line.runs(sleep) && !line.pauses(sleep.id)
       if on, since == nil { since = line.at }
       if !on, let start = since {
-        stretches.append((start, line.at, line.door == .open))
+        stretches.append((start, line.at, line.pauses(sleep.id)))
         since = nil
       }
     }

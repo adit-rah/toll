@@ -29,6 +29,8 @@ public struct Transition: Codable, Hashable, Sendable {
   public var entitled: Bool
   /// The door after this reconcile, nil when there is none.
   public var door: Door.Phase?
+  /// The block that door is for (D136); nil in lines from before, when a pause lifted every block.
+  public var doorBlock: BlockID?
   /// The blocks on after this reconcile; nil in lines written before blocks (D29).
   public var active: [BlockID]?
   /// Screen Time access as the app last read it; false means nothing could block, whatever `active`
@@ -37,7 +39,8 @@ public struct Transition: Codable, Hashable, Sendable {
 
   public init(
     at: Date, cause: ReconcileCause, blockOn: Bool, changed: Bool, home: Bool?, inWindow: Bool,
-    entitled: Bool, door: Door.Phase? = nil, active: [BlockID]? = nil, screenTime: Bool? = nil
+    entitled: Bool, door: Door.Phase? = nil, active: [BlockID]? = nil, screenTime: Bool? = nil,
+    doorBlock: BlockID? = nil
   ) {
     self.at = at
     self.cause = cause
@@ -49,5 +52,15 @@ public struct Transition: Codable, Hashable, Sendable {
     self.door = door
     self.active = active
     self.screenTime = screenTime
+    self.doorBlock = doorBlock
   }
+
+  /// A pause is open after this line that lifts this block: its own, or one from before D136,
+  /// which lifted every block.
+  public func pauses(_ block: BlockID?) -> Bool {
+    door == .open && (doorBlock == nil || doorBlock == block)
+  }
+
+  /// The door on this line is this block's, or from before D136.
+  public func doorIs(_ block: BlockID?) -> Bool { doorBlock == nil || doorBlock == block }
 }

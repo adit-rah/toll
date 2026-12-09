@@ -4,31 +4,33 @@
   @preconcurrency import ManagedSettings
   import TollCore
 
-  /// ShieldPort on ManagedSettings: the union of every active block's apps, sites and categories
-  /// (D29), in one store, so clearing it lifts every block's shield at once: nothing on, or a pause
-  /// open (D67).
+  /// ShieldPort on ManagedSettings: one store a block (D136), so a pause clears only its block's
+  /// and an app another block holds stays blocked (iOS shields what any store shields). Stores go
+  /// by the block's place in the state, `block.0` to `block.7`: every apply writes them all, so a
+  /// deleted block leaves nothing behind, and a wake that can't read the state clears them all.
   public struct ShieldAdapter: ShieldPort {
     public init() {}
 
     public func apply(_ plan: ShieldPlan) {
-      let store = ManagedSettingsStore(named: .sleep)
-      guard !plan.isOff else {
-        store.clearAllSettings()
-        return
-      }
-      var apps = Set<ApplicationToken>()
-      var sites = Set<WebDomainToken>()
-      var categories = Set<ActivityCategoryToken>()
-      for data in plan.selections {
+      let count = max(TollConfig.defaults.blocks.max, plan.stores.count)
+      for index in 0..<count {
+        let store = ManagedSettingsStore(named: .block(index))
+        guard index < plan.stores.count, let data = plan.stores[index] else {
+          store.clearAllSettings()
+          continue
+        }
         let selection = Blocklist.selection(from: data)
-        apps.formUnion(selection.applicationTokens)
-        sites.formUnion(selection.webDomainTokens)
-        categories.formUnion(selection.categoryTokens)
+        let apps = selection.applicationTokens
+        let sites = selection.webDomainTokens
+        let categories = selection.categoryTokens
+        store.shield.applications = apps.isEmpty ? nil : apps
+        store.shield.webDomains = sites.isEmpty ? nil : sites
+        store.shield.applicationCategories = categories.isEmpty ? nil : .specific(categories)
+        store.shield.webDomainCategories = categories.isEmpty ? nil : .specific(categories)
       }
-      store.shield.applications = apps.isEmpty ? nil : apps
-      store.shield.webDomains = sites.isEmpty ? nil : sites
-      store.shield.applicationCategories = categories.isEmpty ? nil : .specific(categories)
-      store.shield.webDomainCategories = categories.isEmpty ? nil : .specific(categories)
+      // Every block shared this store before D136. Cleared after the blocks' own are set, so the
+      // upgrade leaves no shield in it and nothing is unblocked between the two.
+      ManagedSettingsStore(named: .shared).clearAllSettings()
     }
   }
 

@@ -2,25 +2,31 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Pause · none left (D67): the empty dots, the pauses' week as its nights (Your sleep's dots, the
-/// nights still to come dashed: how long until they come back, without words; #129), when they come
-/// back, and that nothing else is blocked. Segments are kept for the free nights.
+/// Pause · none left (D67): the block's empty dots (D136), the pauses' week as its nights (Your
+/// sleep's dots, the nights still to come dashed: how long until they come back, without words;
+/// #129), when they come back, and that nothing else is blocked. With more than one block on, the
+/// chips change to another. Segments are kept for the free nights.
 struct DoorNoneLeft: View {
   let model: AppModel
-  let supply: HomeSnapshot.Supply
+  let choice: PauseChoice
+  let chosen: PauseChoice.Option
   let now: Date
 
   var body: some View {
-    SheetPage(height: 430) {
+    let supply = chosen.supply
+    SheetPage(height: choice.offersChoice(model.state) ? 490 : 430) {
       IconTile(.unlock, size: .sheet, accent: false)
       SheetTitle(Copy.Door.noneTitle).padding(.top, 18)
+      if choice.offersChoice(model.state) {
+        BlockChoice(model: model, choice: choice, chosen: chosen).padding(.top, 14)
+      }
       UnlockPips(left: 0, max: supply.max, back: supply.refillDay).padding(.top, 14)
       NightDots(
         bars: HomeSnapshot.Supply.nights(
           state: model.state, log: model.log, now: now, calendar: .current, config: model.config)
       )
       .padding(.top, 18)
-      Text(Copy.Door.weekly(supply.max, refill: supply.refill))
+      Text(Copy.Door.weekly(supply.max, refill: supply.refill, block: chosen.spokenName))
         .tollType(.sheetBody, TollColor.label)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 18)

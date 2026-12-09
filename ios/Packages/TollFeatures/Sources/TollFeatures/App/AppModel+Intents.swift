@@ -109,15 +109,16 @@ extension AppModel {
     state.isBlocking && (state.door != nil || state.doorAskedAt != nil)
   }
 
-  /// "Pause": the wait starts. Every block's shield lifts when it ends (D67).
-  func startDoor() { send(.doorChosen, [.startDoor]) }
+  /// "Pause": the wait starts for this block; its shield alone lifts when it ends (D67, D136).
+  func startDoor(_ block: BlockID?) { send(.doorChosen, [.startDoor(block)]) }
 
   func cancelDoor() { send(.doorCancelled, [.cancelDoor]) }
   func lockDoor() { send(.doorLocked, [.lockDoor]) }
   func dismissDoor() { send(.foreground, [.askDoor(nil)]) }
 
-  /// Tonight's "Pause": the same sheet the block screen opens.
-  func askDoor() { send(.foreground, [.askDoor(Date())]) }
+  /// Tonight's "Pause": the same sheet the block screen opens, for the block whose Pause it was;
+  /// nil lets the sheet pick (D136).
+  func askDoor(_ block: BlockID? = nil) { send(.foreground, [.askDoor(Date(), block: block)]) }
 
   // MARK: Permissions
 

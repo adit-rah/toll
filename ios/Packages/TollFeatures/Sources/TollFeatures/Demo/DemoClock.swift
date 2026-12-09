@@ -11,7 +11,8 @@
       let calendar = Calendar.current
       let night =
         scenario == .homeBlocked || scenario == .homeScreenTimeOff || scenario == .homeAway
-        || scenario.isDoor || scenario == .homePauseOpen || scenario == .sleepSkyNight
+        || (scenario.isDoor && !scenario.isDay) || scenario == .homePauseOpen
+        || scenario == .sleepSkyNight
         || scenario.dawnNightScene || scenario == .homePausedNight
       // Dawn's rise and its morning (D123), today.
       if let at = scenario.dawnTime {

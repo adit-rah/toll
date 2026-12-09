@@ -115,7 +115,11 @@ struct TonightOtherBlocksTests {
     #expect(start == date(2026, 11, 17, 22, 30))
     #expect(home.otherBlock?.text.hasPrefix("Study on until 5") == true)
     #expect(home.otherBlock?.kind == .study)
-    #expect(home.otherBlock?.offersPause == true)
+    // Its own Pause and its own count, on its line (D136).
+    #expect(home.otherBlock?.action == .pause)
+    #expect(home.otherBlock?.block == BlockID("study"))
+    #expect(home.otherBlock?.supply?.left == 3)
+    #expect(home.otherBlock?.spoken == "3 of 3 pauses left for Study")
     // The strip has both: Study on now, the night later and drawn as the night (D75).
     #expect(home.timeline?.segments.map(\.kind) == [.study, .sleep])
     #expect(home.timeline?.segments.map(\.state) == [.on, .later])
@@ -129,7 +133,8 @@ struct TonightOtherBlocksTests {
         == nil)
   }
 
-  @Test func underTheNightItLeavesThePauseToTheHero() {
+  /// Each pauses its own (D136): the night's Pause on the hero, Late's on its line.
+  @Test func underTheNightEachKeepsItsOwnPause() {
     var s = withStudy()
     var late = studyBlock()
     late.id = BlockID("late")
@@ -144,7 +149,9 @@ struct TonightOtherBlocksTests {
       return
     }
     #expect(home.otherBlock?.text.hasPrefix("Late on until 11:30") == true)
-    #expect(home.otherBlock?.offersPause == false)
+    #expect(home.otherBlock?.action == .pause)
+    #expect(home.otherBlock?.block == BlockID("late"))
+    #expect(home.unlocksLeft == 3)
   }
 
   @Test func severalOnAreCounted() {

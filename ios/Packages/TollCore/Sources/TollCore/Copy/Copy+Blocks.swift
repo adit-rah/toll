@@ -25,8 +25,28 @@ extension Copy {
     /// The schedules iOS lets the app keep (D40), in plain words: blocks with the same hours share one.
     public static let timeWindows = "Sets of hours"
     public static func used(_ used: Int, of max: Int) -> String { "\(used) of \(max)" }
-    /// One sentence for the pause everywhere it's explained (the audit).
-    public static let unlocksShared = "A pause opens blocked apps for 10 minutes."
+    /// Under Blocks' list (the audit): each block's pauses are its own (D136).
+    public static let unlocksShared = "Each block has its own pauses. A pause opens only its apps."
+
+    // Pauses (D136): the editor's section.
+    public static let pauses = "Pauses"
+    public static let pausesAWeek = "Pauses a week"
+    public static let pauseWait = "Wait first"
+    public static let pauseLength = "Opens for"
+    public static let pausesNone = "None"
+    public static func pausesCount(_ n: Int) -> String { n == 0 ? pausesNone : "\(n)" }
+    public static func seconds(_ n: Int) -> String { Settings.duration(n) }
+    public static func minutes(_ n: Int) -> String { "\(n) min" }
+    public static func minutesSpoken(_ n: Int) -> String { n == 1 ? "1 minute" : "\(n) minutes" }
+    /// Under the section: when they come back, or what none means.
+    public static func pausesNote(
+      _ weekly: Int, config: TollConfig = .defaults, in calendar: Calendar = .current
+    ) -> String {
+      let day = Settings.weekdayName(config.unlocks.refillWeekday, in: calendar)
+      return weekly == 0
+        ? "No pauses: its block screen offers none. Calls and apps you didn't block still work."
+        : "They come back every \(day) at noon. A pause opens only this block's apps."
+    }
     public static func blocksFull(_ max: Int) -> String { "Up to \(max) blocks." }
     public static func windowsFull(_ max: Int) -> String {
       "Up to \(max) sets of hours across all blocks."

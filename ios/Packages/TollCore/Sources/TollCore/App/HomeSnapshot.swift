@@ -32,17 +32,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     public var nights = 7
   }
 
-  /// A block other than the night that's on now (D68, #89): Tonight's one quiet line about other
-  /// blocks, under the state. Nothing else on Tonight mentions them.
-  public struct OtherBlock: Equatable, Sendable {
-    /// The block that ends last, for the line's glyph.
-    public var kind: Block.Kind
-    /// "Study on until 5:00 pm", or "2 blocks on until 5:00 pm".
-    public var text: String
-    /// The pause lifts every block (D67); the line offers it when the hero doesn't already.
-    public var offersPause: Bool
-  }
-
   /// Where tonight's block runs, for the glyph before the hero's line: at Home, or anywhere on its
   /// hours (D37). Nil when neither applies.
   public enum HeroPlace: Equatable, Sendable {
@@ -51,9 +40,15 @@ public struct HomeSnapshot: Equatable, Sendable {
 
   public var hero: Hero
   public var pill: Pill?
-  /// Set while a block is on: the hero's dots and its "Pause" capsule.
+  /// Set while the night is on: the hero's dots and its "Pause" capsule, from the night's own
+  /// pauses (D136).
   public var unlocksLeft: Int?
+  /// The night's pauses (D136).
   public var supply: Supply
+  /// The night's block, for the hero's Pause.
+  public var night: BlockID?
+  /// The hero's Pause: the night on with pauses left, and no other block's pause under way (D-7).
+  public var nightOffersPause = false
   public var locationBanner: Bool
   public var heroPlace: HeroPlace?
   /// The one way Dusk fails completely: Screen Time switched off after setup (#45). Takes the
@@ -123,8 +118,12 @@ public struct HomeSnapshot: Equatable, Sendable {
     hero = Self.hero(state, sleep: state.lockSleep, now: now, calendar: calendar, config: config)
     if screenTimeOff, state.trial.entitled { hero = .screenTimeOff }
     pill = Self.pill(state, now: now, calendar: calendar, config: config)
-    supply = Supply(state: state, now: now, calendar: calendar, config: config)
-    unlocksLeft = state.isBlocking && !screenTimeOff ? supply.left : nil
+    supply = Supply(state: state, block: sleep, now: now, calendar: calendar, config: config)
+    let nightOn = sleep.map { state.runtime.active[$0.id] != nil } ?? false
+    unlocksLeft = nightOn && !screenTimeOff ? supply.left : nil
+    night = sleep?.id
+    nightOffersPause =
+      (unlocksLeft ?? 0) > 0 && (state.door.map { state.charged($0) == sleep?.id } ?? true)
     // No selling at night (D33), away included; with no night there's nothing to sell yet.
     switch hero {
     case .away, .noBlocks: pill = nil
@@ -198,7 +197,7 @@ public struct HomeSnapshot: Equatable, Sendable {
     freeNights = FreeNights(state: state, log: log, now: now, calendar: calendar, config: config)
     if case .off = hero { supply.refillDay = nil }
     if !screenTimeOff {
-      otherBlock = Self.otherBlock(state, hero: hero, unlocksLeft: unlocksLeft, calendar: calendar)
+      otherBlock = Self.otherBlock(state, now: now, calendar: calendar, config: config)
     }
     addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
   }
@@ -214,7 +213,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     }
     // Only the night takes the hero; another block that's on is one quiet line under it (D68).
     if let sleep, let end = state.runtime.active[sleep.id] {
-      if let door = state.door, door.phase == .open, let until = door.expiresAt {
+      // Only the night's own pause, or one from before D136; a day block's leaves it locked.
+      if let door = state.door, state.isPaused(sleep.id), let until = door.expiresAt {
         return .paused(until: min(until, end), nightEnd: end)
       }
       let home = sleep.place != nil && state.location == .places ? Copy.Home.youreHome : nil
@@ -259,26 +259,6 @@ public struct HomeSnapshot: Equatable, Sendable {
       let bed = sleep.schedule.nextStart(after: now, calendar: calendar), bed < end
     else { return nil }
     return max(1, Int((bed.timeIntervalSince(now) / 60).rounded(.up)))
-  }
-
-  /// The other blocks on now, as one line: the one that ends last names the time.
-  static func otherBlock(
-    _ state: DuskState, hero: Hero, unlocksLeft: Int?, calendar: Calendar
-  ) -> OtherBlock? {
-    guard state.trial.entitled else { return nil }
-    let on = state.blocks.filter { !$0.isSleep }.compactMap { block in
-      state.runtime.active[block.id].map { (block, $0) }
-    }
-    guard let (last, end) = on.max(by: { $0.1 < $1.1 }) else { return nil }
-    let time = Copy.time(end, in: calendar)
-    let heroOffersPause = if case .blocked = hero { true } else { false }
-    return OtherBlock(
-      kind: last.kind,
-      text: on.count == 1
-        ? Copy.Home.otherBlockOn(last.name, until: time)
-        : Copy.Home.otherBlocksOn(on.count, until: time),
-      // Not while a pause is already asked for or open: one at a time (D-7).
-      offersPause: !heroOffersPause && state.door == nil && (unlocksLeft ?? 0) > 0)
   }
 
   /// The free nights' last night ended this morning (the canvas's "ended this morning").
