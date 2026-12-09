@@ -34,11 +34,11 @@ struct HomeView: View {
   var openFlow: () -> Void = {}
   var notNowFlow: () -> Void = {}
   var flowShown: () -> Void = {}
-  /// The heads-up's answer in the band (#160): "OK", and iOS Settings when it was refused.
+  /// The heads-up refused by iOS in the band (#160, D133): "Turn off", and iOS Settings.
   var headsUpSeen: () -> Void = {}
   var openNotificationSettings: () -> Void = {}
-  /// Dawn's answer in the band (D123): "OK".
-  var dawnSeen: () -> Void = {}
+  /// A confirmation or the note after "Not now" is done: faded, or Tonight left (D137).
+  var faded: (TonightBand.Item) -> Void = { _ in }
   /// Demo renders open the strip on this segment's snippet: a block, or "lastNight" (docs/renders.md).
   var snippet: String?
   /// Demo renders open last night's card in the band.
@@ -73,7 +73,11 @@ struct HomeView: View {
     }
     .background(TollColor.bg)
     .onAppear { lastNightOpen = lastNightStartsOpen }
-    .onDisappear { lastNightOpen = false }
+    .onDisappear {
+      lastNightOpen = false
+      // Left while VoiceOver kept a confirmation or the note: the person has moved on (D137).
+      if let card = home.band.card, card.fades { faded(card) }
+    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .background { lastNightOpen = false }
     }
@@ -86,9 +90,12 @@ struct HomeView: View {
         .accessibilityElement(children: .contain)
         .layoutValue(key: HomeRoleKey.self, value: .bar)
         .accessibilitySortPriority(3)
-      heroBlock
+      heroWords
         .layoutValue(key: HomeRoleKey.self, value: .hero)
         .accessibilitySortPriority(2)
+      heroRow
+        .layoutValue(key: HomeRoleKey.self, value: .row)
+        .accessibilitySortPriority(1.5)
       if !home.band.isEmpty {
         band
           .layoutValue(key: HomeRoleKey.self, value: .note)
@@ -101,34 +108,48 @@ struct HomeView: View {
     .accessibilityElement(children: .contain)
   }
 
-  /// Accessibility sizes: the state, then the pill and any card, then the strip.
+  /// Accessibility sizes: the state, then the pill and any card, then the strip. The state starts a
+  /// fixed 20 pt under the bar, so what comes and goes under it never moves the time (D137).
   private var stacked: some View {
     VStack(alignment: .leading, spacing: 0) {
       topBar(withPill: false)
-      Spacer(minLength: 20)
       VStack(spacing: 0) {
-        heroBlock
+        heroWords
+        heroRow
         status.padding(.top, 20)
       }
-      // Twice the room below as above: the state sits a little above centre.
+      .padding(.top, 20)
       Spacer(minLength: 28)
-      Spacer(minLength: 0)
       strip
     }
   }
 
-  /// The state, and what belongs with it: the purchase card once Off, the line about another block.
-  private var heroBlock: some View {
+  /// The state's words: glyph, eyebrow, the big time and its lines. Tonight's state all day; last
+  /// night is a card to review, never the hero (founder, 25 Nov).
+  private var heroWords: some View {
+    hero(.state)
+      .accessibilityElement(children: .contain)
+      // Design §2.5: the state line crossfades. Scoped to the state, so a change in the band never
+      // animates it (D86).
+      .animation(Motion.stateChange, value: home.hero)
+  }
+
+  private func hero(_ part: HomeHero.Part) -> HomeHero {
+    HomeHero(
+      hero: home.hero, eyebrow: home.eyebrow, beforeBed: home.beforeBed, held: home.heldStart,
+      place: home.heroPlace, supply: home.supply,
+      openDoor: (home.unlocksLeft ?? 0) > 0 ? openDoor : nil, lockAgain: lockAgain,
+      setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
+      openHelpers: home.untilBed == nil ? nil : openHelpers,
+      openDawn: home.startDawn == nil ? nil : openDawn, part: part)
+  }
+
+  /// What hangs under the state and comes and goes with the time of night: the pauses and the
+  /// capsules, the purchase card once Off, the line about another block. Placed after the words,
+  /// so none of it moves the time (D137).
+  private var heroRow: some View {
     VStack(spacing: 0) {
-      // Tonight's state all day; last night is a card to review, never the hero (founder, 25 Nov).
-      HomeHero(
-        hero: home.hero, eyebrow: home.eyebrow, beforeBed: home.beforeBed, held: home.heldStart,
-        place: home.heroPlace, supply: home.supply,
-        openDoor: (home.unlocksLeft ?? 0) > 0 ? openDoor : nil, lockAgain: lockAgain,
-        setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
-        openHelpers: home.untilBed == nil ? nil : openHelpers,
-        openDawn: home.startDawn == nil ? nil : openDawn
-      )
+      hero(.row)
       if case .off = home.hero {
         OffCard(price: price, sells: home.sells, open: openPurchase).padding(.top, 18)
       }
@@ -138,8 +159,6 @@ struct HomeView: View {
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
-    // Design §2.5: the state line crossfades. Scoped to the state, so a change in the band never
-    // animates it (D86).
     .animation(Motion.stateChange, value: home.hero)
   }
 
@@ -173,7 +192,7 @@ struct HomeView: View {
         chooseNightApps: chooseNightApps, openCard: openCard, dismissCard: dismissCard,
         putAwayLastNight: putAwayLastNight, openFlow: openFlow, notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
-        openNotificationSettings: openNotificationSettings, dawnSeen: dawnSeen)
+        openNotificationSettings: openNotificationSettings, faded: faded)
     )
     // Design §2.5: a card fades in place; nothing else moves.
     .animation(Motion.stateChange, value: home.band)

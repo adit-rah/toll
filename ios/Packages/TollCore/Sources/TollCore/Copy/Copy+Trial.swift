@@ -15,7 +15,7 @@ extension Copy {
     public static let keep = "Keep it"
     public static let restore = "Restore purchase"
     public static let notNow = "Not now"
-    public static let footnote = "Without it, nothing is blocked. Everything you set up stays."
+    public static let footnote = "Without it, nothing is locked. Everything you set up stays."
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
     public static let doneTitle = "Every night is yours"

@@ -148,6 +148,8 @@
     /// Its answer after "Turn on" (#160): on, and refused in iOS's prompt.
     case homeHeadsUpOn = "home-heads-up-on"
     case homeHeadsUpDenied = "home-heads-up-denied"
+    /// "Not now" on the heads-up's offer a moment ago (D137): the note in the card's place.
+    case homeNotNow = "home-not-now"
     /// Notifications turned off in iOS Settings later, the heads-up still on (D133).
     case homeHeadsUpRefused = "home-heads-up-refused"
     /// The gap before bed (D76): Monday evening after it grew from 15 to 30, and the one offer to an

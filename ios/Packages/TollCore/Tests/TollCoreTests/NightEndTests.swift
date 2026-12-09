@@ -141,19 +141,19 @@ struct NightEndTests {
   }
 
   /// The block screen never claims a time gone by: a shield the morning's wakes missed reads
-  /// "Blocked" and "This app is blocked.", with the pauses (D127, D130).
+  /// "Locked" and "This app is locked.", with the pauses (D127, D130).
   @Test func theBlockScreenAfterTheEndIsNeutral() {
     var s = setUp()
     run(&s, date(2026, 11, 17, 23))
     // No wake since: the state still says the night is on, but its end has passed.
     let text = ShieldText(
       state: s, block: s.sleepBlock, now: date(2026, 11, 18, 9), calendar: london)
-    #expect(text.title == "Blocked")
-    #expect(text.subtitle == "This app is blocked. 3 of 3 pauses left this week.")
+    #expect(text.title == "Locked")
+    #expect(text.subtitle == "This app is locked. 3 of 3 pauses left this week.")
     #expect(text.unlocksMax == 3)
     let site = ShieldText(
       state: s, block: s.sleepBlock, now: date(2026, 11, 18, 9), calendar: london, site: true)
-    #expect(site.subtitle == "This site is blocked. 3 of 3 pauses left this week.")
+    #expect(site.subtitle == "This site is locked. 3 of 3 pauses left this week.")
   }
 
   /// A restart at 6:55 with wake at 7:00 and the first unlock at 7:30: the wakes before the unlock

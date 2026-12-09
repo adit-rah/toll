@@ -35,8 +35,8 @@ struct ShieldReadTests {
     let text = ShieldText(
       state: state, block: state.activeBlocks.first, now: date(2026, 12, 7, 16, 27),
       calendar: london)
-    #expect(text.title == "Blocked until \(Copy.time(date(2026, 12, 7, 17), in: london))")
-    #expect(text.subtitle == "This app is blocked during Study. 3 of 3 pauses left this week.")
+    #expect(text.title == "Locked until \(Copy.time(date(2026, 12, 7, 17), in: london))")
+    #expect(text.subtitle == "This app is locked during Study. 3 of 3 pauses left this week.")
     #expect(text.kind == .study)
   }
 

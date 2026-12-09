@@ -61,8 +61,10 @@ extension Copy {
     public static let homeCardDetail = "Your night starts when you get home, not before."
     public static let setHome = "Set home"
     public static let notNow = Setup.notNow
+    /// In the card's place after its "Not now", which is final (D137): every offer has a home there.
+    public static let findInSettings = "You can find it in Settings later."
     public static let onNow = "On now"
-    public static let notBlocking = "Not blocking"
+    public static let notBlocking = "Nothing locked"
     public static let trialEnded = "Your free nights ended."
     public static let trialEndedToday = "Your free nights ended this morning."
     /// "Every night after" read as a charge each night.
@@ -70,11 +72,11 @@ extension Copy {
       "\(capitalized(priceOnce(price))), for good"
     }
     public static let noBlockSpoken = "no block"
-    public static let missedSpoken = "not blocked"
-    public static let awaySpoken = "away, nothing blocked"
+    public static let missedSpoken = "not locked"
+    public static let awaySpoken = "away, nothing locked"
     public static let offNight = "off"
-    public static let noScreenTimeSpoken = "Screen Time off, nothing blocked"
-    public static let blockedSpoken = "blocked"
+    public static let noScreenTimeSpoken = "Screen Time off, nothing locked"
+    public static let blockedSpoken = "locked"
     public static let aheadSpoken = "still to come"
     public static let now = "Now"
     public static func unlocksLeft(_ n: Int) -> String {
@@ -83,7 +85,7 @@ extension Copy {
     /// The quiet capsule beside the dots (D61, D67).
     public static let pause = "Pause"
     /// The capsule's VoiceOver label: "Pause" alone has no object.
-    public static let pauseSpoken = "Pause blocking"
+    public static let pauseSpoken = "Pause the lock"
     /// While a pause is open, on the hero: locks now, as the pause sheet's button does.
     public static let lockAgain = Door.lockAgain
     public static let turnBackOn = "Turn \(name) back on"
@@ -93,8 +95,8 @@ extension Copy {
     public static let fixInSettings = Copy.Setup.changeInSettings
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
-    public static let screenTimeOffDetail = "Nothing blocks tonight"
-    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be blocked."
+    public static let screenTimeOffDetail = "Nothing locks tonight"
+    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be locked."
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
@@ -127,7 +129,7 @@ extension Copy {
     public static let weekdays = "Weekdays"
     public static let weekends = "Weekends"
     public static let everyDay = "Every day"
-    /// After the free nights, and a block that's switched off: nothing blocks (D70). Never "Paused",
+    /// After the free nights, and a block that's switched off: nothing locks (D70). Never "Paused",
     /// which is the pause's word (D57, D67).
     public static let off = "Off"
     public static let weekendsDiffer = "Weekends differ"
