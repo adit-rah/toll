@@ -23,8 +23,10 @@ public enum Command: Sendable {
   case dismissCard(TonightCard)
   /// Last night's card put away for this morning, by the night's key; the strip still opens it.
   case putAwayLastNight(Date)
-  /// Settings' heads-up switch (D68).
+  /// The person's heads-up answer, from Tonight's offer or Settings' switch (D68, D132).
   case headsUp(Bool)
+  /// iOS's answer, read by the app: settles a heads-up a build with it on by default left (D132).
+  case settleHeadsUp(NotificationPermission)
   /// Dawn (D123): on or off, its reminder, and the night's run starting or stopping.
   case dawn(DawnChange)
   /// Settings › Before bed, or the card that offers the gap (D76); held while the night is on (B-3).

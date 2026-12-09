@@ -174,6 +174,8 @@
         }
       }
       if paused { state.trial.entitled = false }
+      // The person turned the heads-up on, except where its offer is still to answer (D132).
+      state.headsUp = (scenario.notifications ?? .allowed) != .notAsked
       if scenario == .homeLocation || scenario == .homeMorningLocation {
         state.location = .scheduleOnly
       }

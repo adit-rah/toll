@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5",
+    "v2-10-last-night", "v3", "v4", "v5", "v6",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v6"
+  static let newest = "v7"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -88,13 +88,26 @@ struct StateFixtureTests {
     } else {
       #expect(state.timing == Timing())
     }
-    if name == Self.newest {
+    if name >= "v6" {
       // Dawn (D123): on, its reminder on, and a night it stopped.
       #expect(state.dawn == Self.full().dawn)
       #expect(state.minReader == 6)
     } else {
       #expect(state.dawn == Dawn())
       #expect(state.minReader == (name == "v5" ? 5 : DuskState.minReader))
+    }
+    if name == Self.newest {
+      // Chosen, and the night whose heads-up came (D132).
+      #expect(state.headsUp == true)
+      #expect(state.runtime.headsUpNight == date(2026, 11, 16, 0))
+      #expect(state.runtime.nextHeadsUp == Self.full().runtime.nextHeadsUp)
+    } else if name == "v1" {
+      // From before any heads-up: never chosen.
+      #expect(state.headsUp == false)
+    } else {
+      // On by default then: settled against iOS's answer when the app next reads it.
+      #expect(state.headsUp == nil)
+      #expect(state.runtime.nextHeadsUp == nil)
     }
     let again = try DuskStore.encoder.encode(state)
     #expect(DuskStore.decode(again) == state)
@@ -138,7 +151,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v6.json` holds it.
+  /// A state with every field set, as `v7.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -194,6 +207,7 @@ struct StateFixtureTests {
       run: DawnRun(
         night: date(2026, 11, 16, 0), started: date(2026, 11, 16, 23), stop: .closed,
         stoppedAt: date(2026, 11, 17, 2, 14)))
+    state.runtime.headsUpNight = date(2026, 11, 16, 0)
     state.writtenBy = "0.9.0 (42)"
     return state
   }
