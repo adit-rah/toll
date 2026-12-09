@@ -91,7 +91,7 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 6. **Ready.** "Tonight at 10:30 pm, if you're home." Button: "OK".
 
 **Status (the only main screen)**
-- Top: state in one line. "Locked until 7:00 am" / "Starts at 10:30 pm, if you're home" / "You're away. Nothing is locked." ("locked" is the state's one word, D137.)
+- Top: state in one line. "Locked until 7:00 am" / "Starts at 10:30 pm, if you're home" / "You're away. Nothing is locked." ("locked" is the state's one word, D137.) Before the night, under the time: "At home · apps open at 7:15 am", "Once you're home · …" or "Anywhere · …" (D140).
 - Beneath: "Unlocks left: 2 of 3". If below the maximum: "One returns after 4 more nights without using any."
 - During the trial: "Night 5 of 7 free.", every free night; while anything is locked it's a label, not a way to buy (D137).
 - A gear for Settings. Nothing else.
@@ -115,6 +115,7 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 **Settings**
 - Sleep window · Home · Keep open · Restore purchase · Privacy policy · Support address · Transition log (until removed) · Version.
 - One line under the first three: "Changes apply after tonight's block ends."
+- (Amended by D140: each permission row says what it's for, "To lock apps at night" and "So your night starts when you're home", and Apple Health has its row, "Sleep only, read and never written"; "What stays open at night" opens a sheet: "Phone calls, alarms and Emergency SOS work at any hour, whatever is locked." "Apps and sites you didn't choose stay open. Only those on your blocks lock." and each block's apps kept open inside its categories. Keep open is a block's Always open, chosen on its apps screen.)
 
 ## 8. Copy rules
 
@@ -144,6 +145,9 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |
 | `dawn.leaveBrightness` | 10%: the most Dawn hands back in the dark part (D134) |
 | `band.fadeSeconds` | 6: a confirmation, or the note after "Not now", stays this long on Tonight, then fades (D137) |
+| `band.lastNightHours` | 5: last night's row stays this long after a night that ended after noon, as a 7 am wake keeps it until noon (D140) |
+| `blocks.maxKeptOpen` | 10: apps and sites one block keeps open inside its categories, apart from the 40 (D140) |
+| `helpers.swellIntensity` · `helpers.swellSharpness` | 0.5 · 0.1: breathing without sound's swell at its top, soft and low (D140) |
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 

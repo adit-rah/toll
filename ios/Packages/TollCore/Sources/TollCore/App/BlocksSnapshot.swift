@@ -80,7 +80,10 @@ public struct BlocksSnapshot: Equatable, Sendable {
   ) -> Night {
     let row = Self.row(block, state: state, now: now, calendar: calendar, blocking: blocking)
     var facts = [
-      Fact(.apps, Copy.Blocks.summary(categories: block.categoryCount, apps: block.appCount)),
+      Fact(
+        .apps,
+        Copy.Blocks.summary(
+          categories: block.categoryCount, apps: block.appCount, keptOpen: block.keptOpenCount)),
       placeFact(block, state: state) ?? Fact(.anywhere, Copy.Blocks.anywhere),
     ]
     if block.schedule.rules.count > 1 {

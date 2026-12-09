@@ -45,6 +45,10 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var max = 8
     /// Across every block (D29); iOS refuses a shield of more than 50 by name.
     public var maxApps = 40
+    /// Apps and sites one block keeps open inside its categories (D140), counted apart from
+    /// `maxApps`: they're the category's exceptions, not shielded by name. A few is the need (a
+    /// ride, a messaging or a medical app), and the list stays short enough to read.
+    public var maxKeptOpen = 10
     /// Distinct time windows across every block: each needs a window and a sweep schedule, and
     /// DeviceActivity monitors at most 20 (docs/architecture.md).
     public var maxWindows = 8
@@ -301,6 +305,11 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// The bottom of a breath's loudness, 0 to 1 of the top: much quieter, so the breath is easy
     /// to follow, but never silent.
     public var loudnessFloor = 0.2
+    /// Breathing without sound (D140): each in-breath's swell at its top, 0 to 1 of the phone's
+    /// haptic strength, and how sharp it feels, 0 a soft hum, 1 a click. Soft and low, so it reads
+    /// as the breath, not as an alert.
+    public var swellIntensity = 0.5
+    public var swellSharpness = 0.1
 
     public var breathRange: ClosedRange<Int> { breathMinMinutes...breathMaxMinutes }
   }
@@ -326,6 +335,10 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var warningMinutes = 15
     /// Its length: the end is a last chance for a phone that was off through the first two.
     public var minutes = 120
+
+    /// From a window's end to the sweep's last wake: a late end line still counts with its night
+    /// (`NightKeys`, D140).
+    public var reach: TimeInterval { TimeInterval((delayMinutes + minutes) * 60) }
   }
 
   /// With nothing on, the wall clock ahead of the monotonic anchor by more than this was set
@@ -342,6 +355,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public struct Band: Codable, Sendable, Equatable {
     public init() {}
     public var nightMinutes = 60
+    /// Last night's row stays until noon (D93); a night that ended after noon, sleep in the day,
+    /// keeps it this long after its end, as a 7 am wake keeps it until noon (D140).
+    public var lastNightHours = 5
     /// A confirmation ("Heads-up on", "Dawn is on") or the note after "Not now" stays this long,
     /// then fades on its own (D137). Problems stay until fixed.
     public var fadeSeconds = 6

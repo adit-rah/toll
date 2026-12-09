@@ -11,15 +11,24 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v9"
+  static let newest = "v10"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
     "relabelled-v2-07": "v2-07-heads-up", "relabelled-v2-10": "v2-10-last-night",
   ]
+
+  /// Whether fixture `name` was made at or after `other`, by number: "v10" after "v9", "v2-08-gap"
+  /// after "v2-07-heads-up". Names compared as strings put "v10" before "v2".
+  static func since(_ name: String, _ other: String) -> Bool {
+    func rank(_ name: String) -> [Int] {
+      name.dropFirst().split(separator: "-").map { Int($0) ?? 0 }
+    }
+    return !rank(name).lexicographicallyPrecedes(rank(other))
+  }
 
   static func fixture(_ name: String) throws -> Data {
     let url = try #require(
@@ -57,7 +66,7 @@ struct StateFixtureTests {
       #expect(state.pending.count == 2)
       #expect(state.location == .places)
     }
-    if name < "v2-08" {
+    if !Self.since(name, "v2-08") {
       // From before D76: the night as it was, and the gap offered once.
       #expect(state.gap.minutes == 0)
       #expect(state.gap.offered)
@@ -66,7 +75,7 @@ struct StateFixtureTests {
       #expect(state.gap.mode == .grows)
       #expect(!state.gap.offered)
     }
-    if name >= "v4" {
+    if Self.since(name, "v4") {
       // Fitted to sleep (#144): the buffer after, both targets, and Health.
       #expect(state.gap.target == 75)
       #expect(state.after == Self.full().after)
@@ -80,22 +89,33 @@ struct StateFixtureTests {
       #expect(!state.health)
       #expect(state.lockSleep?.schedule.windows.first?.end == time(7))
     }
-    if name >= "v2-09" { #expect(state.helpers.breathMinutes == 5) }
-    if name >= "v2-10" { #expect(state.lastNightSeen == date(2026, 11, 16, 0)) }
-    if name >= "v5" {
+    if Self.since(name, "v2-09") { #expect(state.helpers.breathMinutes == 5) }
+    if Self.since(name, "v2-10") { #expect(state.lastNightSeen == date(2026, 11, 16, 0)) }
+    if Self.since(name, "v5") {
       // Personal timing (#155): chosen, the week's start in force, the generator kept.
       #expect(state.timing == Self.full().timing)
     } else {
       #expect(state.timing == Timing())
     }
-    if name >= "v9" {
+    if Self.since(name, "v10") {
+      // Apps kept open inside a category, and breathing without sound (D140), with a reader that
+      // keeps a build before it from locking the kept-open app with its category.
+      #expect(state.blocks.map(\.keptOpen) == Self.full().blocks.map(\.keptOpen))
+      #expect(state.blocks.map(\.keptOpenCount) == [0, 1])
+      #expect(state.helpers.silent)
+      #expect(state.minReader == 10)
+    } else {
+      #expect(state.blocks.allSatisfy { $0.keptOpen == nil && $0.keptOpenCount == 0 })
+      #expect(!state.helpers.silent)
+    }
+    if Self.since(name, "v9") {
       // Each block's own pauses (D136): their settings, their supplies, the pause's block, and
       // a reader that keeps a build before it from giving the night three again.
       #expect(state.blocks.map(\.pauses) == Self.full().blocks.map(\.pauses))
       #expect(state.supplies == Self.full().supplies)
       #expect(state.door?.block == BlockID("sleep"))
       #expect(state.doorAskedFor == BlockID("sleep"))
-      #expect(state.minReader == 9)
+      #expect(state.minReader == (Self.since(name, "v10") ? 10 : 9))
     } else {
       // From before D136: every block the three a week, 60 s and 10 min it had, the shared pool
       // the night's, and a pause under way still lifting every block until it ends.
@@ -105,9 +125,9 @@ struct StateFixtureTests {
       #expect(state.door?.block == nil)
       #expect(state.doorAskedFor == nil)
     }
-    if name >= "v9" {
+    if Self.since(name, "v9") {
       #expect(state.dawn == Self.full().dawn)
-    } else if name >= "v6" {
+    } else if Self.since(name, "v6") {
       // Dawn (D123): on, its reminder on, and a night it stopped.
       #expect(state.dawn == Self.full().dawn)
       #expect(state.minReader == 6)
@@ -115,7 +135,7 @@ struct StateFixtureTests {
       #expect(state.dawn == Dawn())
       #expect(state.minReader == (name == "v5" ? 5 : DuskState.minReader))
     }
-    if name >= "v7" {
+    if Self.since(name, "v7") {
       // Chosen, and the night whose heads-up came (D132).
       #expect(state.headsUp == true)
       #expect(state.runtime.headsUpNight == date(2026, 11, 16, 0))
@@ -129,7 +149,8 @@ struct StateFixtureTests {
       #expect(state.runtime.nextHeadsUp == nil)
     }
     // The clock's time from before it was set forward (D130).
-    #expect(state.runtime.clockJump == (name >= "v8" ? Self.full().runtime.clockJump : nil))
+    #expect(
+      state.runtime.clockJump == (Self.since(name, "v8") ? Self.full().runtime.clockJump : nil))
     let again = try DuskStore.encoder.encode(state)
     #expect(DuskStore.decode(again) == state)
   }
@@ -172,7 +193,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v9.json` holds it.
+  /// A state with every field set, as `v10.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -197,6 +218,10 @@ struct StateFixtureTests {
     state.doorAskedFor = BlockID("sleep")
     state.blocks[0].pauses.weekly = 4
     state.blocks[1].pauses = Block.Pauses(weekly: 2, waitSeconds: 120, minutes: 15)
+    state.blocks[1].categoryCount = 1
+    state.blocks[1].keptOpen = Data([5])
+    state.blocks[1].keptOpenCount = 1
+    state.helpers.silent = true
     var night = UnlockSupply()
     night.spent = 1
     night.used = 3

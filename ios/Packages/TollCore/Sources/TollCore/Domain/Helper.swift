@@ -37,10 +37,14 @@ public struct Helpers: Codable, Hashable, Sendable {
   public var on = true
   /// Nil until the person moves it: the config's length.
   public var breathMinutes: Int?
+  /// Breathing without sound (D140): a slow swell felt in the hand each in-breath, with Dusk
+  /// open, in place of the tone. Kept once chosen on the breathing page.
+  public var silent = false
 
-  public init(on: Bool = true, breathMinutes: Int? = nil) {
+  public init(on: Bool = true, breathMinutes: Int? = nil, silent: Bool = false) {
     self.on = on
     self.breathMinutes = breathMinutes
+    self.silent = silent
   }
 
   public func breath(_ config: TollConfig) -> Int {
@@ -86,10 +90,50 @@ public struct Breath: Equatable, Sendable {
   /// 0 to 1 of the tone's loudness: 0 before it starts and once it has ended.
   public func gain(at seconds: Double) -> Double {
     guard seconds >= 0, seconds < length else { return 0 }
+    let breathing = loudnessFloor + (1 - loudnessFloor) * fill(at: seconds)
+    return breathing * envelope(at: seconds)
+  }
+
+  /// The coming in and the fading away, 0 to 1, that the tone and the swells share.
+  func envelope(at seconds: Double) -> Double {
+    guard seconds >= 0, seconds < length else { return 0 }
     let coming = fadeIn > 0 ? min(1, seconds / fadeIn) : 1
     let going = fadeOut > 0 ? min(1, (length - seconds) / fadeOut) : 1
-    let breathing = loudnessFloor + (1 - loudnessFloor) * fill(at: seconds)
-    return breathing * coming * going
+    return coming * going
+  }
+
+  /// Breathing without sound (D140): one slow swell felt in the hand through each in-breath,
+  /// rising with the breath to its top, then nothing through the out-breath. The same breath and
+  /// minutes as the tone; each swell's top follows the tone's coming in and fading away, so the
+  /// first and the last are gentler. None starts past the end, and none runs over it.
+  public struct Swell: Equatable, Sendable {
+    /// Seconds from the start.
+    public var start: Double
+    public var length: Double
+    /// 0 to 1 of the haptic's strength at the swell's top.
+    public var peak: Double
+  }
+
+  public func swells(peak: Double) -> [Swell] {
+    guard cycle > 0, inhale > 0 else { return [] }
+    var result: [Swell] = []
+    var start = 0.0
+    while start + inhale <= length {
+      let top = peak * envelope(at: start + inhale - 0.001)
+      if top > 0 { result.append(Swell(start: start, length: inhale, peak: top)) }
+      start += cycle
+    }
+    return result
+  }
+
+  /// A swell's rise as points from 0 to 1 of its length and of its top, the in-breath's own
+  /// easing (`fill`), for the haptic's intensity curve.
+  public func swellCurve(points: Int) -> [(time: Double, value: Double)] {
+    guard points > 1 else { return [(0, 0), (1, 1)] }
+    return (0..<points).map { index in
+      let time = Double(index) / Double(points - 1)
+      return (time, fill(at: time * inhale * 0.999_999))
+    }
   }
 }
 

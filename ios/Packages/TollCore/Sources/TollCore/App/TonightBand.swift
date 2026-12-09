@@ -19,7 +19,8 @@ public struct TonightBand: Equatable, Sendable {
     case flow
     /// An offer to set something up (home, the heads-up, the gap): at a calm time, and it waits.
     case setup
-    /// Last night, folded to one row: from the night's end until noon (D93).
+    /// Last night, folded to one row: from the night's end until noon (D93), or for a night that
+    /// ended after noon, as long after its end (D140).
     case review
 
     public static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -107,6 +108,9 @@ public struct TonightBand: Equatable, Sendable {
     /// Last night can be reviewed (it ran, was away, or had Screen Time off) and the next night
     /// hasn't started; `lastNightPutAway` is its "OK" (D91).
     public var lastNight = false
+    /// When last night's lock ended: a night that ended after noon (sleep in the day) keeps its
+    /// row `band.lastNightHours` after that, as a 7 am wake keeps it until noon (D140).
+    public var lastNightEnded: Date?
     public var lastNightPutAway = false
 
     public init() {}
@@ -122,10 +126,24 @@ public struct TonightBand: Equatable, Sendable {
   public init(_ facts: Facts, now: Date, calendar: Calendar, config: TollConfig = .defaults) {
     let night = Self.nightOwns(facts, now: now, config: config)
     let card = Self.card(facts, calm: !night && !facts.blocking && facts.entitled)
-    let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now)
     let review =
-      facts.lastNight && !facts.lastNightPutAway && !night && noon.map { now < $0 } == true
+      facts.lastNight && !facts.lastNightPutAway && !night
+      && Self.reviewUntil(facts, now: now, calendar: calendar, config: config).map { now < $0 }
+        == true
     items = [card, review ? .lastNight : nil].compactMap { $0 }
+  }
+
+  /// When last night's row goes: noon, or for a night that ended at or after noon (sleep in the
+  /// day), `band.lastNightHours` after its end (D140).
+  static func reviewUntil(_ facts: Facts, now: Date, calendar: Calendar, config: TollConfig)
+    -> Date?
+  {
+    let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now)
+    guard let ended = facts.lastNightEnded,
+      let endNoon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: ended),
+      ended >= endNoon
+    else { return noon }
+    return ended.addingTimeInterval(TimeInterval(config.band.lastNightHours * 3600))
   }
 
   /// The one card, by kind. A calm time has no night, nothing locked, and isn't the hour before

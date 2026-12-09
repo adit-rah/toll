@@ -46,8 +46,17 @@ extension Copy {
       "\(count) blocks on until \(time)"
     }
 
-    public static func startsIn(_ duration: String, atHome: Bool) -> String {
-      atHome ? "At home · starts in \(duration)" : "Starts in \(duration)"
+    /// Where tonight's lock waits, before it starts (D140).
+    public enum Where: Sendable { case atHome, whenHome, anywhere }
+    /// Under "Apps lock at 10:15 pm": where, and when the apps open again (D140).
+    public static func opensAt(_ time: String, place: Where) -> String {
+      let lead =
+        switch place {
+        case .atHome: "At home"
+        case .whenHome: "Once you're home"
+        case .anywhere: "Anywhere"
+        }
+      return "\(lead) · apps open at \(time)"
     }
     /// Under "Apps locked until" at home. The pauses are said beside their dots, with their week.
     public static let youreHome = "You're home"
@@ -56,10 +65,6 @@ extension Copy {
       on ? "Only at home from the next night" : "Anywhere from the next night"
     }
     public static let noUnlocksLeft = "No pauses left"
-    /// Home not set (D68): the place line says where tonight runs, plainly.
-    public static func anywhereStartsIn(_ duration: String) -> String {
-      "Anywhere · starts in \(duration)"
-    }
     /// The Tonight card that offers home, from the morning after the first night (D68, #102).
     public static let homeCard = "Only when I'm home?"
     public static let homeCardDetail = "Your night starts when you get home, not before."

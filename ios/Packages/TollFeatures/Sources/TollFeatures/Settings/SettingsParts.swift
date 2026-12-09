@@ -133,10 +133,9 @@ struct AppearanceRow: View {
     .frame(minHeight: 60)
   }
 
+  /// The default is said under the title (D140); the picker is too tight to mark it.
   private var title: some View {
-    Text(Copy.Settings.appearance)
-      .tollType(.rowTitle, TollColor.label)
-      .fixedSize(horizontal: false, vertical: true)
+    RowText(title: Copy.Settings.appearance, detail: Copy.Settings.appearanceDefault)
   }
 }
 

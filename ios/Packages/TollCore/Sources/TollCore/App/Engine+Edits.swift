@@ -10,6 +10,7 @@ extension Engine {
     if others.map(\.appCount).reduce(block.appCount, +) > config.blocks.maxApps {
       return .tooManyApps
     }
+    if block.keptOpenCount > config.blocks.maxKeptOpen { return .tooManyKeptOpen }
     if scheduledWindows((others + [block]).map(state.locking)).count > config.blocks.maxWindows {
       return .tooManyWindows
     }

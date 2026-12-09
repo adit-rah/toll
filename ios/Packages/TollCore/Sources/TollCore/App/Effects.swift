@@ -34,9 +34,18 @@ public struct Effects: Hashable, Sendable {
 /// store past the end.
 public struct ShieldPlan: Hashable, Sendable {
   public var stores: [Data?]
+  /// Beside each store, the apps its block keeps open inside its categories (D140); empty when
+  /// no block shielding now keeps any.
+  public var keptOpen: [Data?]
 
-  public init(stores: [Data?]) {
+  public init(stores: [Data?], keptOpen: [Data?] = []) {
     self.stores = stores
+    self.keptOpen = keptOpen
+  }
+
+  /// The apps kept open beside store `index`, if any.
+  public func keptOpen(_ index: Int) -> Data? {
+    keptOpen.indices.contains(index) ? keptOpen[index] : nil
   }
 
   public static let off = ShieldPlan(stores: [])

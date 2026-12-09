@@ -22,14 +22,10 @@ extension Copy {
   /// never leaves "m" alone under "2 h 5" (D139).
   static func unit(_ number: Int, _ unit: String) -> String { "\(number)\u{00A0}\(unit)" }
 
-  /// "10:30 pm – 7:00 am". `short` reads "9 am – 5 pm" when both ends are whole hours, as Home's rows
-  /// do; one half-hour keeps both ends long so they read alike.
-  public static func span(
-    _ window: TimeWindow, in calendar: Calendar = .current, short: Bool = false
-  ) -> String {
-    let whole = short && window.start.minute == 0 && window.end.minute == 0
-    return
-      "\(time(window.start, in: calendar, short: whole)) – \(time(window.end, in: calendar, short: whole))"
+  /// "10:30 pm – 7:00 am", and "9:00 am – 5:00 pm" with whole hours: a time is written one way
+  /// wherever it's a sentence or a row (D140). Only a chart's axis drops ":00" (`time(short:)`).
+  public static func span(_ window: TimeWindow, in calendar: Calendar = .current) -> String {
+    "\(time(window.start, in: calendar)) – \(time(window.end, in: calendar))"
   }
 
   /// The canvas's onboarding, as amended by docs/design-brief.md.
@@ -77,6 +73,9 @@ extension Copy {
     public static let movingDetail = "Drag the map to put home in the circle"
     public static let move = "Move"
     public static let homeLine = "Location only tells \(name) whether you're home. We never see it."
+    /// iOS can take a few minutes to notice an arrival (decisions §5), so the night can start
+    /// a little after the person is in. Said once, where home is set (D140).
+    public static let arrivalLag = "Arriving home can take a few minutes to register."
     public static let thisIsHome = "This is home"
     public static let finding = "Finding where you are…"
     /// The map's one button before iOS has been asked (D133): the prompt follows a tap, never the
@@ -139,7 +138,7 @@ extension Copy {
     public static let categoryNote =
       "Leave out anything you need at night, like maps, rides or an authenticator."
     public static let pickerNote =
-      "You pick from Apple's list. You can add a whole category, like Social, at once. \(categoryNote)"
+      "You pick from Apple's list. You can add a whole category, like Social, at once. \(categoryNote) Later, on Blocks, you can keep one app of a category open."
     public static func tooMany(_ max: Int) -> String {
       "Up to \(max) apps and sites. Choose fewer, or a whole category."
     }

@@ -33,7 +33,7 @@
     var helperPage: Helper? {
       switch self {
       case .beforeBedList: .list
-      case .beforeBedBreathe: .breathe
+      case .beforeBedBreathe, .beforeBedBreatheSilent: .breathe
       case .beforeBedWords: .words
       default: nil
       }
@@ -287,6 +287,7 @@
       }
       polish(scenario)
       pauses(scenario, now: now)
+      gaps(scenario)
       dawn(scenario, now: now)
       timing(scenario, now: now)
       insight(scenario, now: now)

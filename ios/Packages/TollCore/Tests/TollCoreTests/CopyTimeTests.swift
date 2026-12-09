@@ -14,14 +14,15 @@ import Testing
   /// iOS and ICU put a narrow no-break space before am/pm; the canvas draws a plain one.
   func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
 
-  @Test func twelveHourPhonesReadLowercaseAndShortWholeHours() {
+  /// A chart's axis alone drops ":00"; a span, on Blocks as anywhere, reads "5:00 pm" (D140).
+  @Test func twelveHourPhonesReadLowercaseAndOneWay() {
     let us = calendar("en_US")
     #expect(plain(Copy.time(ClockTime(hour: 22, minute: 30), in: us)) == "10:30 pm")
     #expect(plain(Copy.time(ClockTime(hour: 9), in: us, short: true)) == "9 am")
     let study = TimeWindow(start: ClockTime(hour: 9), end: ClockTime(hour: 17))
-    #expect(plain(Copy.span(study, in: us, short: true)) == "9 am – 5 pm")
+    #expect(plain(Copy.span(study, in: us)) == "9:00 am – 5:00 pm")
     let sleep = TimeWindow(start: ClockTime(hour: 22, minute: 30), end: ClockTime(hour: 7))
-    #expect(plain(Copy.span(sleep, in: us, short: true)) == "10:30 pm – 7:00 am")
+    #expect(plain(Copy.span(sleep, in: us)) == "10:30 pm – 7:00 am")
   }
 
   @Test func twentyFourHourPhonesKeepMinutes() {

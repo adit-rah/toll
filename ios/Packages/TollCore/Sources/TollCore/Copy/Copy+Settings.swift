@@ -7,6 +7,11 @@ extension Copy {
     public static let working = "Is everything working?"
     public static let screenTime = "Screen Time"
     public static let location = "Location"
+    /// Each permission row says what it's for, in setup's words (D140).
+    public static let screenTimeFor = Setup.screenTimeWhy
+    public static let locationFor = Setup.locationWhy
+    public static let health = "Apple Health"
+    public static let healthFor = "Sleep only, read and never written"
     public static let on = "On"
     public static let off = "Off"
     public static let always = "Always"
@@ -44,11 +49,28 @@ extension Copy {
     public static let restored = "Purchase restored."
 
     public static let appearance = "Appearance"
+    /// Under Appearance: which choice is the default (D140).
+    public static let appearanceDefault = "Dark is the default"
     public static let dark = "Dark"
     public static let light = "Light"
     public static let matchPhone = "Match iPhone"
 
     public static let help = "Help"
+    /// What stays open at night (D140): what Screen Time never locks, what wasn't chosen, and
+    /// what a block keeps open inside its categories.
+    public static let staysOpen = "What stays open at night"
+    public static func staysOpenDetail(kept: Int) -> String {
+      kept == 0
+        ? "Calls, alarms and apps you didn't choose"
+        : "Calls, alarms and \(kept == 1 ? "1 app" : "\(kept) apps") you keep open"
+    }
+    public static let staysOpenAlways =
+      "Phone calls, alarms and Emergency SOS work at any hour, whatever is locked."
+    public static let staysOpenUnchosen =
+      "Apps and sites you didn't choose stay open. Only those on your blocks lock."
+    public static let staysOpenHow =
+      "Inside a category you chose, a block can keep an app open: open the block's apps on Blocks and choose under Always open."
+    public static let staysOpenKept = "Kept open inside a category"
     public static let howItWorks = "How it works"
     /// Built from `TollConfig`, so the numbers can't drift from what the app does (#52), with the
     /// night's own count of pauses where it's known (D136).

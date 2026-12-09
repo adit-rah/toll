@@ -52,7 +52,7 @@ public struct BeforeBed: Equatable, Sendable {
   public static func sleepRow(_ state: DuskState) -> String {
     var sleep = state.sleepBlock
     if let id = sleep?.id, case .save(let held) = state.pending[id] { sleep = held }
-    let hours = sleep?.schedule.windows.first.map { Copy.span($0, short: true) } ?? ""
+    let hours = sleep?.schedule.windows.first.map { Copy.span($0) } ?? ""
     return Copy.Fit.rowDetail(
       sleep: hours, before: state.gap.upcoming, after: state.after.upcoming)
   }

@@ -17,7 +17,7 @@ extension BlocksSnapshot {
     var facts: [Fact] = []
     if let place = placeFact(block, state: state) { facts.append(place) }
     if let window = block.schedule.windows.first {
-      facts.append(Fact(.hours, Copy.span(window, in: calendar, short: true)))
+      facts.append(Fact(.hours, Copy.span(window, in: calendar)))
     }
     if let days = Self.days(block.schedule) {
       facts.append(Fact(days == Copy.Home.weekendsDiffer ? .weekendsDiffer : .days, days))
@@ -44,7 +44,7 @@ extension BlocksSnapshot {
         : Copy.shortWeekday(next, in: calendar)
       // Another block says when it starts too: "Wed" alone didn't say when (the audit). The night
       // keeps "Tonight"; its picture has the time.
-      stateText = block.isSleep ? day : "\(day) \(Copy.time(next, in: calendar, short: true))"
+      stateText = block.isSleep ? day : "\(day) \(Copy.time(next, in: calendar))"
       rowState = .later
     } else {
       (stateText, rowState) = ("", .unscheduled)

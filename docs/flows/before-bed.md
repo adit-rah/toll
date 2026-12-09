@@ -105,6 +105,11 @@ flowchart TD
   breathePage --> logged
   wordsPage --> logged
   breathePage -.->|"the tone: AVAudioEngine, keeps playing when locked, fades at the end;<br/>a call, an alarm or headphones out stop it"| tone{{"iOS audio session"}}
+  breathePage -->|"Without sound (D140)"| feltPage["Breathe, without sound: keep Dusk open and rest the phone face down on you;<br/>a slow swell each in-breath, It ends at …, Stop, Use the tone<br/>render: before-bed-breathe-silent"]
+  feltPage -->|"Use the tone"| breathePage
+  feltPage --> kept[("state.json: helpers.silent, so the next breath starts the same way")]
+  feltPage -.->|"Core Haptics while Dusk is in front; the screen kept awake;<br/>leaving Dusk ends it"| haptics{{"iOS haptic engine"}}
+  feltPage -->|"Stop, then Done or Something else"| closed
   listPage -->|"Something else"| choices
   breathePage -->|"Something else"| choices
   wordsPage -->|"Something else"| choices
@@ -121,8 +126,10 @@ flowchart TD
   awakeLogged -.->|"a log line only: the shield, the pauses and the night stay as they are"| inBed
 
   classDef system stroke-dasharray: 5 3
-  class tone system
+  class tone,haptics system
 ```
+
+Breathing without sound (D140) is the same breath and minutes as the tone, felt as a slow swell through each in-breath and nothing through each out-breath. iOS plays haptics only while the app is in front, so it asks for Dusk open and keeps the screen awake while it runs. A phone without haptics has no "Without sound" link and keeps the tone.
 
 ## Doubts
 - **Helpers after bed** (D138): the entry is Tonight's quiet capsule, in the before-bed capsule's place, rather than the pause sheet a blocked app leads to, which is about the pause. Someone has to open Dusk to find it. Opening one writes the helper's log line, as before bed; the night record's private `helper` takes only one opened before bed, so its meaning for the sleep model doesn't change.

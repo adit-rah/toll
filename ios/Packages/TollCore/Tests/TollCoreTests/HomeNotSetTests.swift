@@ -151,7 +151,7 @@ struct HomeNotSetTests {
     #expect(
       home.hero
         == .tonight(
-          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · starts in 3\u{00A0}h 12\u{00A0}m"))
+          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · apps open at 7:00\u{202F}am"))
     #expect(home.heroPlace == .anywhere)
     #expect(!home.locationBanner)
   }
