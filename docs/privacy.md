@@ -12,7 +12,7 @@ This policy is published on Dusk's website, at /privacy/.
 - **Places.** For each block with a place (home, or another place such as a library), Dusk stores the point you confirm and a circle around it. iOS tells the app only whether you are inside a circle, and the app keeps that as a yes or no. It never records where you go, and it stores no coordinates other than those points.
 - **Screen Time.** Apple's Screen Time framework does the locking. The app never learns which apps you use, how long you use them, or the names of the apps you choose: it sees only opaque tokens that iOS gives it, and they never leave your iPhone.
 - **Screen time after bed.** Last night's card and Your sleep can show how much you used your iPhone after bed last night. iOS works out that number and draws it inside Dusk. Dusk cannot read it, and it is never stored, compared or sent anywhere.
-- **A night log.** For each night: when apps locked and opened again, when you got home (if you set home), the times you reached for a locked app (never which app), the pauses you used, the helper you chose before sleep, and your sleep from Apple Health if you chose it. Tonight, Your sleep and your sky are drawn from it. It is kept on your iPhone and deleted with the app.
+- **A night log.** For each night: when apps locked and opened again, when you got home (if you set home), the times you reached for a locked app (never which app), the pauses you used, the helper you chose before sleep, and your sleep from Apple Health if you chose it. Tonight, Your sleep and your sky are drawn from it. It is kept on your iPhone and deleted with the app, apart from the part described under "In your iCloud Keychain", which is kept so your nights come back.
 - **An activity log** of when the lock turned on and off, and why, kept on your iPhone so you can see it in Settings.
 - **Dawn.** Dusk reads your iPhone's model identifier, to know whether its screen can go fully dark. When you start Dawn, it also reads the battery level, whether the phone is charging and how hot iOS says it is, to know whether to start and when to stop. It reads these on your iPhone and sends them nowhere. It keeps one record of last night's Dawn, when it started and when and why it ended, so the morning can say if it stopped early. It is replaced each night and deleted with the app.
 
@@ -31,7 +31,14 @@ This is off unless you turn it on, and it needs your sleep from Apple Health. Wh
 
 ## In your iCloud Keychain
 
-The date your free nights started is saved in your iCloud Keychain, if you use it, so a new phone continues it. It is only that date. Apple keeps it end-to-end encrypted for your Apple Account, and we never receive it. If iCloud Keychain is off, it stays on your iPhone.
+Two things are saved in your iPhone's Keychain, and in your iCloud Keychain if you use it, so that deleting and reinstalling Dusk doesn't lose them and a new iPhone on your Apple Account has them:
+
+- **The date your free nights started**, so a reinstall or a new phone continues them.
+- **A record of each night Dusk saw:** its date, whether apps locked, when the lock started and ended, the minutes locked, how many times you reached for a locked app and the times of the last few (never which app), and the pauses you used. It is about 13 KB for a year of nights.
+
+Nothing in either comes from Apple Health, and neither holds a place or an app. After a reinstall, or on a new iPhone, Dusk puts those nights back into its night log, so Your sleep and your sky come back. If you choose Apple Health again, Dusk reads your sleep for those nights from Health on your iPhone, as it does for every night.
+
+Apple keeps your iCloud Keychain end-to-end encrypted for your Apple Account, and we never receive it. If iCloud Keychain is off, both stay on your iPhone, and are still there after you delete and reinstall Dusk.
 
 ## Purchases
 

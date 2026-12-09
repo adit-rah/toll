@@ -140,6 +140,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `door.waitChoices` · `door.minuteChoices` | 30, 60, 120, 300 s · 5, 10, 15, 30 min: a day block's wait and length; the night keeps `door.waitSeconds` and `door.minutes` (D136) |
 | `door.backupMinutes` | 5: the pause's DeviceActivity interval runs this far past its minutes, at least 15 (D136) |
 | `trial.nights` | 7 |
+| `ledger.firstYear` · `ledger.tapsPerNight` | 2026 · 8: the night ledger's first year item, and the latest reach times it keeps a night (D143) |
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |
