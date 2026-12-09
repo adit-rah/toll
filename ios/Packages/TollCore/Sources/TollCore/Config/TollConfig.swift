@@ -338,6 +338,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var holdSeconds = 3
     public var tapSeconds = 10
     public var previewSeconds = 15
+    /// Handed back in the dark part, the screen is at most this bright, so leaving at 3 am isn't a
+    /// flash of the daytime brightness saved hours before (D134). From the rise on, the person's.
+    public var leaveBrightness = 0.1
     /// See it's dark part and full light, as shares of its seconds; the rise takes the rest.
     public var previewDark = 0.15
     public var previewFull = 0.2

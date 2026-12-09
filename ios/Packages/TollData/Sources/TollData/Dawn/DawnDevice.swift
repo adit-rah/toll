@@ -6,8 +6,9 @@
   /// Dawn's one adapter (D123): the screen's brightness and Auto-Lock, the battery and the heat.
   /// While Dusk is in front it may keep the screen awake and set its brightness; once it leaves,
   /// iOS takes both back, and brightness can't be set from the background (Apple's QA1751). So
-  /// the person's brightness is saved before the first change and put back on leaving, and Dawn's
-  /// is set again each time Dusk is in front again, after a call or an alarm.
+  /// the person's brightness is saved before the first change and handed back as Dusk is about to
+  /// leave the front and on leaving (D134), and Dawn's is set again each time Dusk is in front
+  /// again, after a call or an alarm.
   @MainActor
   public final class DawnDevice {
     public static let shared = DawnDevice()
@@ -77,11 +78,22 @@
       UIApplication.shared.isIdleTimerDisabled = on
     }
 
-    /// Puts the person's brightness back and gives the screen back to Auto-Lock. Only while Dusk is
-    /// in front: from the background iOS restores the brightness itself when the phone locks.
-    public func restore() {
+    /// The person's brightness from before Dawn changed it; nil when Dawn hasn't.
+    public var personal: Double? { saved.map { Double($0) } }
+
+    /// Sets the brightness Dawn hands the screen back at (`DawnLight.handBack`), keeping the
+    /// person's saved for when Dawn is in front again. Nothing when Dawn hasn't changed it. Only
+    /// while Dusk's scene is still in the foreground: from the background iOS restores the
+    /// brightness itself when the phone locks.
+    public func handBack(_ brightness: Double) {
+      guard saved != nil, let screen else { return }
+      screen.brightness = CGFloat(min(1, max(0, brightness)))
+    }
+
+    /// Hands the screen back for good: Auto-Lock, and `brightness`, or the person's own.
+    public func restore(_ brightness: Double? = nil) {
       keepAwake(false)
-      if let saved, let screen { screen.brightness = saved }
+      if let level = brightness ?? personal { handBack(level) }
       saved = nil
     }
 

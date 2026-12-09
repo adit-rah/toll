@@ -2,12 +2,13 @@ import Foundation
 
 extension Copy {
   /// Dawn (D123): plain facts about the screen, the battery and the night. It's a light, not a
-  /// promise about sleep; nothing about waking well.
+  /// promise about sleep; nothing about waking well. It isn't an alarm either, so the offer, the
+  /// start sheet and Settings › Dawn say it makes no sound (D134).
   public enum Dawn {
     /// Tonight's band offer, once a night has ended, and its answer once.
     public static let card = "Wake to light?"
     public static func cardDetail(minutes: Int, end: String) -> String {
-      "Leave Dusk open on the charger. The screen stays dark, then brightens over the \(minutes) minutes before \(end)."
+      "Leave Dusk open on the charger. The screen stays dark, then brightens over the \(minutes) minutes before \(end). It makes no sound, so keep your alarm set."
     }
     public static let isOn = "Dawn is on"
     public static let isOnDetail = "Tap Start dawn at night."
@@ -30,8 +31,12 @@ extension Copy {
     public static func plugIn(_ percent: Int?) -> String {
       percent.map { "Plug in to start\(middleDot)\($0)%" } ?? "Plug in to start"
     }
-    public static let staysOpen = "The phone won't lock by itself while Dawn is on screen."
-    public static let focus = "Sleep Focus keeps other apps' notifications off the screen."
+    public static let staysOpen =
+      "Leave the phone facing you. It won't lock by itself while Dawn is on screen."
+    public static let noSound = "Dawn makes no sound. Keep your own alarm set."
+    /// Only if they use it: Dusk can't tell whether a Focus is on (D134).
+    public static let focus =
+      "If you use Sleep Focus, other apps' notifications stay off the screen."
     public static let go = "Start"
     public static let notNow = Home.notNow
 
@@ -69,7 +74,7 @@ extension Copy {
     public static let seeIt = "See it"
     public static func seeItDetail(seconds: Int) -> String { "The rise in \(seconds) seconds" }
     public static let plugInNote =
-      "Dusk stays open all night, so plug in your phone. It won't lock by itself while Dawn is on screen."
+      "Dusk stays open all night, so plug in your phone and leave it facing you. It won't lock by itself while Dawn is on screen. Dawn makes no sound, so keep your own alarm set."
     public static let lcd = "This iPhone's screen can't go fully dark, so Dawn is off."
 
     /// The reminder at bed.
