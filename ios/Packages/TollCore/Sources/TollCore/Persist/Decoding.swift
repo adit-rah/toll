@@ -34,7 +34,8 @@ extension DuskState {
     screenTimeAllowed = c.lossy(.screenTimeAllowed)
     dismissedCards = c.lossySet(.dismissedCards)
     lastNightSeen = c.lossy(.lastNightSeen)
-    headsUp = c.lossy(.headsUp, or: true)
+    // Missing only where a build that had it on by default left it unsettled (`Migration.v6to7`).
+    headsUp = c.lossy(.headsUp)
     gap = c.lossy(.gap, or: Gap())
     after = c.lossy(.after, or: Gap.none(target: TollConfig.defaults.after.target))
     health = c.lossy(.health, or: false)
@@ -60,7 +61,7 @@ extension TrialState {
 
 extension RuntimeState {
   enum CodingKeys: String, CodingKey {
-    case active, lastEnd, clockAnchor, scheduledWindows, scheduledDoor
+    case active, lastEnd, clockAnchor, scheduledWindows, scheduledDoor, nextHeadsUp, headsUpNight
   }
 
   public init(from decoder: Decoder) throws {
@@ -72,6 +73,8 @@ extension RuntimeState {
     // All or nothing: a partial list would leave a schedule unregistered; nil registers them again.
     scheduledWindows = c.lossy(.scheduledWindows)
     scheduledDoor = c.lossy(.scheduledDoor)
+    nextHeadsUp = c.lossy(.nextHeadsUp)
+    headsUpNight = c.lossy(.headsUpNight)
   }
 }
 

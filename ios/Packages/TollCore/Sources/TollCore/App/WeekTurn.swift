@@ -5,8 +5,9 @@ import Foundation
 /// would wait for that night's lock, which DeviceActivity still starts at last week's time. So the
 /// monitor also wakes just after noon every day: on Monday that wake judges the week, moves the
 /// DeviceActivity schedule to the new lock and hands iOS the heads-ups at their new times. On the
-/// other days it changes nothing, unless a missed morning left a shield up (D130). Daily, like every other schedule Dusk sets, rather than weekly:
-/// a repeating schedule by hour and minute is the form already checked on device.
+/// other days it changes nothing, unless a missed morning left a shield up (D130). Daily, like
+/// every other schedule Dusk sets, rather than weekly: a repeating schedule by hour and minute is
+/// the form already checked on device.
 public enum WeekTurn {
   /// The daily interval that wakes the monitor: from just after noon, for the platform's minimum.
   public static func window(_ config: TollConfig = .defaults) -> TimeWindow {
@@ -30,7 +31,7 @@ public enum WeekTurn {
   public static func headsUps(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> [HeadsUp]? {
-    guard state.headsUp else { return nil }
+    guard state.headsUp == true else { return nil }
     let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
     guard calendar.isDate(now, inSameDayAs: week),
       Gap.Side.allCases.contains(where: { state[$0].change?.week == week })

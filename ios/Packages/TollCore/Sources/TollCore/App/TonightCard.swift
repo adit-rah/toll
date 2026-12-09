@@ -6,8 +6,8 @@ import Foundation
 public enum TonightCard: String, Codable, Hashable, Sendable, CaseIterable {
   /// "Only when I'm home?": from the morning after the first night, while home isn't set (D68).
   case home
-  /// "A heads-up before your night?": from the morning after the first night, until iOS has been
-  /// asked (D68, #104). Home goes first: one offer at a time.
+  /// "A heads-up before your night?": from the morning after the first night, until the person
+  /// answers it here or in Settings (D68, #104, D132). Home goes first: one offer at a time.
   case headsUp
   /// Monday's card (D76): this week's gap, and last week's to keep. From the judgement at noon until
   /// Tuesday's noon, unless answered. It goes before the offers: it's about tonight.
@@ -56,7 +56,7 @@ extension HomeSnapshot {
     var facts = TonightBand.Facts()
     facts.dawnAnswer = dawn?.turnedOn == true && state.dawn.on
     // Only once iOS has answered: while its prompt is up, the offer stays as it was.
-    if headsUpTurnedOn, state.headsUp, notifications != .notAsked {
+    if headsUpTurnedOn, state.headsUp == true, notifications != .notAsked {
       facts.headsUpAnswer = notifications
     }
     facts.entitled = state.trial.entitled
@@ -71,16 +71,18 @@ extension HomeSnapshot {
     if let side = GapRules.changed(state), state[side].change?.week == nightKey(now, calendar) {
       facts.gapWeek = true
     }
-    facts.setup = setupOffer(state, notifications: notifications, oled: dawn?.oled == true)
+    // The offer stays while iOS's prompt is up, though Turn on already put it away.
+    facts.setup =
+      headsUpTurnedOn && notifications == .notAsked
+      ? .headsUp : setupOffer(state, oled: dawn?.oled == true)
     return facts
   }
 
-  /// Home, then the heads-up, then the gap offer, then Dawn: one offer at a time (D72, D123).
-  static func setupOffer(
-    _ state: DuskState, notifications: NotificationPermission, oled: Bool = false
-  ) -> TonightCard? {
+  /// Home, then the heads-up, then the gap offer, then Dawn: one offer at a time (D72, D123). The
+  /// heads-up's waits for the person's answer, whatever iOS has said (D132).
+  static func setupOffer(_ state: DuskState, oled: Bool = false) -> TonightCard? {
     if !state.homeIsSet, !state.dismissed(.home) { return .home }
-    if notifications == .notAsked, !state.dismissed(.headsUp) { return .headsUp }
+    if state.headsUp == false, !state.dismissed(.headsUp) { return .headsUp }
     if state.gap.offered, state.gap.minutes == 0 { return .gapOffer }
     if oled, !state.dawn.on, !state.dismissed(.dawn) { return .dawn }
     return nil

@@ -20,7 +20,8 @@ flowchart TD
   loc -->|"While Using, Approximate or Off"| scheduleOnly[("state.json: location scheduleOnly")]
   loc -->|"not asked yet"| unchanged(["No change"])
   read --> notif{"Notifications now?"}
-  notif --> plan[("iOS pending heads-ups replaced by the new plan;<br/>none unless allowed (kept in memory, not stored)")]
+  notif --> settle[("A heads-up left unsettled by an older build: settled once against the answer (heads-up.md, D132)")]
+  settle --> plan[("iOS pending heads-ups replaced by the new plan;<br/>none unless chosen and allowed (iOS's answer kept in memory, not stored)")]
 ```
 
 The extensions can't read Screen Time's authorization or StoreKit; they log what the app last stored. Until the app runs again, a night with Screen Time off is still recorded by them as on, and the app's next `screenTime(false)` line marks it.
@@ -67,8 +68,8 @@ flowchart TD
   notifOff(["Notifications for Dusk off in iOS Settings"]) -.->|"next foreground"| cleared{{"iOS pending heads-ups: all removed"}}
   notifOff --> row["Settings: Heads-up · Off in iOS Settings, Open Settings<br/>render: settings-heads-up-denied"]
   row -->|"Open Settings"| iosN{{"iOS Settings: Dusk › Notifications"}}
-  iosN -.->|"allowed; back in Dusk"| rescheduled{{"iOS pending heads-ups: the next 7 nights"}}
-  notifOff --> noCard(["Tonight's heads-up card never shows after iOS has answered"])
+  iosN -.->|"allowed; back in Dusk"| rescheduled{{"iOS pending heads-ups: the next 7 nights, if the person turned it on (D132)"}}
+  notifOff --> noCard(["Tonight's heads-up card shows until the person answers it, whatever iOS says (D132)"])
 
   classDef system stroke-dasharray: 5 3
   class cleared,iosN,rescheduled system

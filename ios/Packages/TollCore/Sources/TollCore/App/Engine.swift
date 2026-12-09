@@ -94,7 +94,9 @@ public enum Engine {
       state.helpers = helpers
       state.helpers.breathMinutes = helpers.breath(config)
     case .headsUp(let on):
-      state.headsUp = on
+      HeadsUp.choose(on, in: &state)
+    case .settleHeadsUp(let permission):
+      HeadsUp.settle(permission, in: &state)
     case .dawn(let change):
       DawnRules.apply(change, to: &state, now: now, calendar: calendar, config: config)
     case .timing(let on):
@@ -147,6 +149,7 @@ public enum Engine {
     let before = state
     let clock = trustedNow(&state, wall: wall, monotonic: monotonic, config: config)
     let now = clock.now
+    HeadsUp.note(&state, now: now)
     state.trial.entitled = Trial.isEntitled(state, now: now, calendar: calendar, config: config)
     noteEnds(&state, now: clock.endsBy, calendar: calendar)
     GapRules.advance(&state, now: now, calendar: calendar, config: config)
@@ -169,6 +172,7 @@ public enum Engine {
     var effects = effects(
       before: before, after: &state, wall: wall, now: now, calendar: calendar, cause: cause)
     effects.turn = WeekTurn.schedule(state, config: config)
+    HeadsUp.mark(&state, now: now, calendar: calendar, config: config)
     return effects
   }
 
