@@ -34,7 +34,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,580 characters as pasted after D136 and D137, newlines included, of the field's 4,000. Keep it under 3,600 so a change has room; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,647 characters as pasted after D141, newlines included, of the field's 4,000. Keep it under 3,700 so a change has room; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night, and at other hours they set, with Screen Time's individual authorization. No parental or remote control, no account, no server, nothing collected. Beyond StoreKit, it makes no network requests.
 >
@@ -46,7 +46,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 5. "Allow Screen Time": Allow, Continue on Apple's sheet, Continue.
 > 6. "Choose apps", pick any app, Done, Continue.
 > 7. Ready says "From now until …". Done.
-> 8. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: locked apps open for 10 minutes after a 60-second wait, 3 times a week by default. Nothing else ends a night early.
+> 8. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: locked apps open for 10 minutes after a 60-second wait, 3 times a week by default. Nothing else ends a night early; Settings' "Turn Dusk off" is offered only while nothing is locked.
 >
 > **Purchase (3.1.1, 4.10).** 7 nights free, then one non-consumable purchase (com.advan.toll.full), or nothing is locked. No subscription, nothing charged automatically. It pays for Dusk's own schedule, pause and Dawn, not for Screen Time. To test: "Buy it now" on Welcome, or the price in Settings › Free nights, then "Keep it". Restore: on Welcome, or Settings › "Restore purchase". The free nights' start date is kept in the Keychain and iCloud Keychain, so reinstalling continues them.
 >
