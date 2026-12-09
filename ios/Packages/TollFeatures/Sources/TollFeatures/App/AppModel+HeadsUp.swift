@@ -5,9 +5,12 @@ import TollData
 /// The heads-up before each night (D68, #104): the rule is `HeadsUp` in TollCore; this hands its
 /// plan to iOS and asks iOS once.
 extension AppModel {
+  /// At launch, a background one for a region event included, and every foreground. A file from a
+  /// build that had the heads-up on by default is settled against the answer first (D132).
   func readNotifications() async {
     let permission = await NotificationAdapter.permission()
     if permission != notifications { notifications = permission }
+    if state.headsUp == nil, !readOnly { send(.permission, [.settleHeadsUp(permission)]) }
     syncHeadsUp()
   }
 

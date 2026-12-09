@@ -2,7 +2,7 @@
 
 **What it's for:** Dusk left open on the charger keeps the screen dark through the night, then brightens it over the 30 minutes before the night ends. The person starts it on purpose, every night. Getting past it takes a 3-second hold, and past that the night's lock is still on.
 
-**Implements:** D123 (Dawn), D134 (it makes no sound, the screen faces the person, Sleep Focus only if used; the brightness handed back dim in the dark part, and as Dusk leaves the front), on top of D67 (the pause), D68 (the heads-up, amended: Dawn's reminder is a second notification) and the band's Setup kind (Tonight's band).
+**Implements:** D123 (Dawn), D132 (tonight's reminder survives a plan made in the gap; it never turns the heads-up on), D134 (it makes no sound, the screen faces the person, Sleep Focus only if used; the brightness handed back dim in the dark part, and as Dusk leaves the front), on top of D67 (the pause), D68 (the heads-up, amended: Dawn's reminder is a second notification) and the band's Setup kind (Tonight's band).
 
 **Code:** `TollCore/Domain/Dawn.swift` (`Dawn`, `DawnRun`, `DawnChange`, `DawnPower`, `DawnHeat`), `Domain/DawnLight.swift` (the light at any instant, See it's, and `handBack`: the brightness handed back, D134), `Domain/DawnUpright.swift` (the words' turn for how the phone stands), `App/DawnRules.swift` (`DawnNight`: when Start dawn shows, when Start is allowed, the stop rules, the record, last night's line), `App/DawnSheet.swift` (the start sheet's words), `App/DawnReminder.swift` (the reminder's plan), `App/HomeSnapshot+Dawn.swift` (`DawnContext`), `TonightCard.dawn`, `TonightBand.Item.dawnOn`, `Copy+Dawn.swift`, `TollConfig.dawn`; `TollData/Dawn/DawnDevice.swift` (the one adapter: brightness, Auto-Lock, battery, heat, the phone's model), `TollData/Notifications/NotificationTaps.swift` (the reminder's tap); `TollFeatures/Dawn/` (`DawnPresenter`: sheet then screen; `DawnStartSheet`; `DawnSession`: the screen's clock, checks and record; `DawnView`, `DawnInfo`, `DawnGlow`; `DawnSettings`: the row and Settings › Dawn; `DawnPreview`: See it), `App/AppModel+Dawn.swift`; `TollUI/Tokens/DawnColors.swift`.
 
@@ -28,7 +28,7 @@ flowchart TD
   remindOn --> asked{"iOS asked before?"}
   asked -->|"no"| prompt{{"iOS: notifications prompt (alerts only)"}}
   asked -->|"yes"| plan
-  prompt -.->|"Allow or Don't Allow"| plan{"For each of the next 7 nights: Dawn on, reminder on, an OLED iPhone,<br/>the night's block on that night, free or bought, iOS allows?"}
+  prompt -.->|"Allow or Don't Allow"| plan{"Dawn on, reminder on, an OLED iPhone, iOS allows?<br/>In the gap before bed, tonight's bed on tonight's hours;<br/>then each night to 7: the night's block on that night, free or bought"}
   plan -->|"those nights"| pending{{"iOS pending notifications: dawn-epoch at bed<br/>(the lock plus the gap), replaced with the heads-up's plan"}}
   settings -.->|"iOS said no to notifications"| remindDenied["Remind me at bed · Notifications are off for Dusk in iOS Settings, leaves for iOS Settings<br/>render: none"]
   settings -->|"See it"| preview["Pushed, full screen: the light in 15 seconds, brightness and all:<br/>dark, the rise, full light, then back; a tap goes back sooner<br/>render: dawn-preview"]
@@ -94,6 +94,8 @@ flowchart TD
 ## When Start dawn shows
 
 Dawn on, free nights left or bought, an OLED iPhone, the night's block on, now inside its lock hours (from the lock) and before the night ends at wake, whether or not the person is home, and the Dawn screen not already up (`DawnRules.offer`). The gap counts: it's inside the lock. The buffer after waking doesn't: the night has ended, and the rise with it.
+
+**The reminder in the gap (D132).** Any plan handed to iOS replaces everything pending, and one is made in the gap before bed whenever Dusk opens or sends a command, which is when people use the helpers. The night is already on then, so the plan used to start after tonight's end and dropped tonight's reminder; it now keeps tonight's bed while it's still ahead, on tonight's hours (a held edit waits for the night's end), and the nights after follow. iOS allowing notifications for the reminder doesn't turn on the heads-up: it waits for its own Turn on ([heads-up.md](heads-up.md)).
 
 ## Doubts
 - **Auto-Brightness** may move the brightness Dusk set when the room's light changes; device rows check it.
