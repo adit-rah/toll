@@ -102,8 +102,8 @@ From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night
 
 ```mermaid
 flowchart TD
-  band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then location"}
-  problem -->|"yes: the first"| problemCard["Its note<br/>render: home-screen-time-off, home-read-only, home-recovered, home-location"]
+  band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then apps that can't be read back on this phone (D133), then location"}
+  problem -->|"yes: the first"| problemCard["Its note<br/>render: home-screen-time-off, home-read-only, home-recovered, home-apps-lost, home-location"]
   problem -->|"no"| entitled{"Free nights left, or bought?"}
   entitled -->|"no"| noCard(["No card"])
   entitled -->|"yes"| gap{"In the gap: the night locked, before bed,<br/>helpers on, Before bed's card not answered?"}
@@ -114,8 +114,11 @@ flowchart TD
   calm -->|"no"| noCard
   calm -->|"yes"| answer{"The heads-up's Turn on just answered by iOS?"}
   answer -->|"allowed"| answerOn["Heads-up on, the bell's tile amber with a tick, its time, OK<br/>render: home-heads-up-on"]
-  answer -->|"refused"| answerOff["Notifications are off for Dusk, Open Settings, OK<br/>render: home-heads-up-denied"]
-  answer -->|"no"| dawnAnswer{"Dawn's Turn on just tapped?"}
+  answer -->|"refused"| answerOff["Notifications are off for Dusk, Open Settings, Turn off<br/>render: home-heads-up-denied"]
+  answer -->|"no"| refusedLater{"Heads-up on, and notifications off in iOS Settings? (D133)"}
+  refusedLater -->|"yes"| answerOffLater["The same card<br/>render: home-heads-up-refused"]
+  refusedLater -->|"no"| dawnAnswer{"Dawn's Turn on just tapped?"}
+  answerOffLater --> review
   dawnAnswer -->|"yes"| dawnOn["Dawn is on, the sunrise's tile amber with a tick, Tap Start dawn at night, OK<br/>render: home-dawn-on"]
   dawnAnswer -->|"no"| flow{"A one-time flow due today?"}
   answerOn --> review

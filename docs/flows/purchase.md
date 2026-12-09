@@ -2,9 +2,9 @@
 
 **What it's for:** 7 nights free, then one purchase at the App Store's price. The app states only the price StoreKit gives (`displayPrice`), so a price set in App Store Connect needs no update; until StoreKit answers, the lines say "one purchase" and the sheet "One purchase", with no number. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked. When the free nights end, Dusk is Off until bought; buying, restoring or an Ask to Buy approval turns it back on.
 
-**Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height).
+**Implements:** P-1 to P-4, D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height), D133 (Not now on the offer; the price waits out the night; Welcome's pages).
 
-**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `FreeNights`; `TollCore/App/StoreAnswer.swift` (which failure is which), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`; `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
+**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `sells`, `FreeNights`; `TollCore/App/Selling.swift` (no price at night); `TollCore/App/StoreAnswer.swift` (which failure is which, and `PurchasePage`, which page it lands on), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`, `PurchasePages.swift` (every outcome page); `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
 
 ## The free nights and their end
 
@@ -19,13 +19,15 @@ flowchart TD
   lastNight -->|"the pill"| sheet
   lastNight -.->|"its end: the first wake after it (monitor, app or block screen)"| notEntitled[("reconcile: entitled false; every shield off; nothing scheduled to block")]
   notEntitled --> offState["Tonight: Dusk is off this morning; Turn Dusk back on · $9.99 once, for good<br/>(One purchase, for good until StoreKit answers); no other card, no last night's row<br/>render: home-paused"]
+  offState -.->|"inside the night's lock hours"| offNight["The same card without its price<br/>render: home-paused-night"]
+  offNight -->|"Turn Dusk back on"| sheet
   offState -->|"Turn Dusk back on"| sheet
   notEntitled --> sleepFrozen["Your sleep: Your free nights, one row of seven dots<br/>render: sleep-after-trial"]
-  settingsRow["Settings: Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers)<br/>render: settings"]
+  settingsRow["Settings: Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers);<br/>no price while anything blocks or in the night's lock hours (Selling)<br/>render: settings"]
   settingsRow -->|"$9.99 once"| sheet
 ```
 
-No pill shows while any block is on, while away, or with no night (D33, D75). Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
+No pill shows while any block is on, while away, in the night's lock hours, or with no night (D33, D75, D133); Settings' price and the Off card's follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
 
 **The morning the free nights end** is also the first week's: one thing at a time (`TrialEndOrderTests`).
 1. Unbought: Off and "Turn Dusk back on" only. No card, no last night's row, no one-time flow; Your sleep keeps the 7 nights' sky and dots.
@@ -36,7 +38,8 @@ No pill shows while any block is on, while away, or with no night (D33, D75). Of
 
 ```mermaid
 flowchart TD
-  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it, Restore purchase<br/>render: purchase, purchase-no-price"]
+  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0,<br/>what buying keeps, its terms; $9.99 once (One purchase until StoreKit answers), Keep it,<br/>Restore purchase · Not now side by side (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-no-price"]
+  sheet -->|"Not now, or a swipe"| closed
   sheet -->|"Keep it"| lookup{{"App Store: the product (its price first, if the sheet has none)"}}
   lookup -.->|"given"| payment{{"App Store payment sheet"}}
   lookup -.->|"nothing, or an error: offline, or not set up in App Store Connect"| unanswered["The App Store didn't answer: Try again, Not now<br/>render: purchase-unanswered"]
@@ -86,7 +89,7 @@ flowchart TD
   class lookup,payment,sync,sync2 system
 ```
 
-Welcome's "Already bought it? Restore" is the same restore, with Settings' small sheets; see [onboarding.md](onboarding.md).
+Welcome's "Already bought it? Restore" is the same restore, with Settings' small sheets; Welcome's "Buy it now" shows these same pages at 374 pt over Welcome when it isn't bought or closed, then setup goes on (`WelcomeBuySheet`, D133); see [onboarding.md](onboarding.md).
 
 **Which restore page** is `RestoreOutcome` (`StoreAnswerTests`): a purchase the phone holds is restored even if the sync failed; otherwise "No purchase found" only when the App Store answered, and "The App Store didn't answer" when the sync failed. Closing the App Store's sign-in changes nothing, as closing Apple's payment sheet doesn't (#201).
 

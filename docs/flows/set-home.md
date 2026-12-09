@@ -19,7 +19,8 @@ flowchart TD
   homeSet -->|"yes: the map opens on it"| mapSet["Where do you sleep? with Use anywhere<br/>render: set-home-set"]
   homeSet -->|"no"| locNow{"Location permission now?"}
 
-  locNow -->|"not asked"| whileUsingPrompt{{"iOS: While Using prompt, over the map"}}
+  locNow -->|"not asked"| askFirst["The map without a circle, the privacy line, Find my location (D133)<br/>render: set-home-ask"]
+  askFirst -->|"Find my location"| whileUsingPrompt{{"iOS: While Using prompt, over the map"}}
   whileUsingPrompt -.->|"answered"| locNow
   locNow -->|"While Using or Always"| finding["Where do you sleep? Finding where you are…<br/>render: set-home"]
   locNow -->|"off or approximate"| mapOff["Map without a circle: Open Settings, Not now<br/>render: set-home-off"]
