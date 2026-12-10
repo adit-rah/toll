@@ -50,9 +50,14 @@ extension AppModel {
     let dawn = DawnReminder.schedule(
       state, oled: oled, permission: notifications, now: Date(), calendar: .current,
       config: config)
-    guard plan != scheduledHeadsUps || dawn != scheduledDawn else { return }
+    // And the one notice that nights off now use free nights (D146).
+    let notices = SkipRules.notices(
+      state, permission: notifications, now: Date(), calendar: .current, config: config)
+    guard plan != scheduledHeadsUps || dawn != scheduledDawn || notices != scheduledNotices
+    else { return }
     scheduledHeadsUps = plan
     scheduledDawn = dawn
-    NotificationAdapter.schedule(plan, dawn: dawn)
+    scheduledNotices = notices
+    NotificationAdapter.schedule(plan, dawn: dawn, notices: notices)
   }
 }

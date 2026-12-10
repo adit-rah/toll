@@ -9,6 +9,8 @@ public enum Trial {
   struct Use: Equatable {
     var key: Date
     var at: Date
+    /// The night's Gregorian day, `yyyy-MM-dd`, as `TrialState.skipped` keeps it.
+    var day = ""
   }
 
   /// Free nights used since the start, by `now`.
@@ -66,9 +68,9 @@ public enum Trial {
   static func nights(
     after start: Date, through limit: Date, sleep: WeeklySchedule, off: [DuskOff],
     skipped: Set<String>, calendar: Calendar, config: TollConfig
-  ) -> (used: [Use], skipped: [String]) {
+  ) -> (used: [Use], skipped: [Use]) {
     var used: [Use] = []
-    var skips: [String] = []
+    var skips: [Use] = []
     for end in sleep.ends(after: start, through: limit, calendar: calendar) {
       let bed = sleep.occurrence(containing: end.addingTimeInterval(-1), calendar: calendar)?.start
       let key = nightKey(bed ?? end.addingTimeInterval(-1), calendar)
@@ -78,9 +80,9 @@ public enum Trial {
       if skips.count < config.off.trialSkips,
         skipped.contains(day) || bed.map(off.covers) == true
       {
-        skips.append(day)
+        skips.append(Use(key: key, at: end, day: day))
       } else {
-        used.append(Use(key: key, at: end))
+        used.append(Use(key: key, at: end, day: day))
       }
     }
     return (used, skips)
@@ -163,7 +165,7 @@ public enum Trial {
         nights(
           after: start, through: now, sleep: sleep, off: state.offs, skipped: state.trial.skipped,
           calendar: calendar, config: config
-        ).skipped)
+        ).skipped.map(\.day))
     }
     // An end later than trusted now was stored by a clock set forward that no anchor could see
     // (after a restart, D12): it's let go, and found again if it holds. Setting the clock back can

@@ -50,7 +50,14 @@ struct TurnOffRow: View {
 struct TurnOffSheet: View {
   let model: AppModel
   let close: () -> Void
-  @State private var length = DuskOff.Length.tonight
+  @State private var length: DuskOff.Length
+
+  /// `length` is ticked to start: Tonight, unless a demo shows another (docs/renders.md).
+  init(model: AppModel, length: DuskOff.Length = .tonight, close: @escaping () -> Void) {
+    self.model = model
+    self.close = close
+    _length = State(initialValue: length)
+  }
   /// Something locked since the sheet opened: said here, and nothing changes.
   @State private var refused = false
 
@@ -59,8 +66,11 @@ struct TurnOffSheet: View {
     SheetPage(height: 520, overhang: 16) {
       SheetTitle(Copy.TurnOff.title)
       SheetBody(Copy.TurnOff.body)
-      if counting {
-        Footnote(Copy.TurnOff.freeNights(model.config.off.trialSkips)).padding(.top, 10)
+      // How many nights off the free nights still skip, for the length chosen (D146).
+      if let line = SkipRules.sheetLine(
+        length, model.state, now: now, calendar: .current, config: model.config)
+      {
+        Footnote(line).padding(.top, 10)
       }
       VStack(spacing: 0) {
         ForEach(DuskOff.Length.allCases, id: \.self) { option in
@@ -83,11 +93,6 @@ struct TurnOffSheet: View {
         .padding(.top, 8)
     }
     .tollHaptic(.selection, trigger: length)
-  }
-
-  /// In the free nights, the nights while off aren't among them.
-  private var counting: Bool {
-    !model.state.trial.purchased && model.state.trial.entitled
   }
 
   private func title(_ option: DuskOff.Length) -> String {

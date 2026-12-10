@@ -139,7 +139,8 @@
       HeadsUpNotifications.replaceIfAllowed(
         plan,
         dawn: WeekTurn.dawnReminders(
-          outcome.state, now: Date(), calendar: .current, config: config))
+          outcome.state, now: Date(), calendar: .current, config: config),
+        notices: WeekTurn.notices(outcome.state, now: Date(), calendar: .current, config: config))
     }
   }
 

@@ -15,7 +15,7 @@ flowchart TD
   open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, or bought?"}
   entitled -->|"no"| off["power at 64 pt: Dusk is off, this morning or since; Turn Dusk back on card<br/>render: home-paused"]
   entitled -->|"yes"| turnedOff{"Turned off in Settings, and its end not passed (D141)?"}
-  turnedOff -->|"yes"| turnedOffState["power at 64 pt: Dusk is off; Back on tomorrow at 7:15 am, Back on Wednesday, Dec 16 at 7:15 am,<br/>or Until you turn it on; Turn on (grey, the state's row); last night's card still floats in the morning<br/>render: home-off-week, home-off-indefinite"]
+  turnedOff -->|"yes"| turnedOffState["power at 64 pt: Dusk is off; Back on tomorrow at 7:15 am, Back on Wednesday, Dec 16 at 7:15 am,<br/>or Until you turn it on; once the free nights' skips are used up, "Nights off now use your free nights. N left." (D146);<br/>Turn on (grey, the state's row); last night's card still floats in the morning<br/>render: home-off-week, home-off-indefinite, home-off-skips-used"]
   turnedOffState -->|"Turn on"| turnOnCmd[(".turnOn: at once; a night in its hours locks from now (D141)")]
   turnedOff -->|"no"| nightOn{"The night's block on now?"}
   nightOn -->|"yes"| pauseOpen{"The night's own pause open?"}

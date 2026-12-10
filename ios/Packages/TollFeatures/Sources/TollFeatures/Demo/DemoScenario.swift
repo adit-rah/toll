@@ -183,6 +183,10 @@
     /// on.
     case settingsTurnOff = "settings-turn-off"
     case settingsTurnOffLocked = "settings-turn-off-locked"
+    /// The free nights' skips (D146): the sheet with A week chosen and three skips left, and
+    /// Tonight off once they're used up.
+    case settingsTurnOffSkips = "settings-turn-off-skips"
+    case homeOffSkipsUsed = "home-off-skips-used"
     /// D147: Settings with "Keep a copy of your nights" turned off (`settings` shows it on).
     case settingsKeepNightsOff = "settings-keep-nights-off"
     case homeOffWeek = "home-off-week"
@@ -403,7 +407,7 @@
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
         .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked,
-        .settingsKeepNightsOff:
+        .settingsTurnOffSkips, .settingsKeepNightsOff:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -424,6 +428,7 @@
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
         || dawnSheet || self == .settingsRestoreUnanswered || self == .settingsSleepHelp
         || self == .homeAwake || self == .settingsStaysOpen || self == .settingsTurnOff
+        || self == .settingsTurnOffSkips
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

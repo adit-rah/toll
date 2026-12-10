@@ -29,6 +29,8 @@ struct HomeHero: View {
   var openDawn: (() -> Void)?
   /// Turned off from Settings (D141): on again at once.
   var turnOn: (() -> Void)?
+  /// Turned off, once the free nights' skips are used up (D146): a quiet line under the state.
+  var offNote: String?
   /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
   /// row below, so a capsule coming or going never moves the big time (D137).
   var part = Part.state
@@ -100,6 +102,12 @@ struct HomeHero: View {
           Text(detail).tollType(.heroLine, TollColor.label2)
             .fixedSize(horizontal: false, vertical: true)
         }
+      }
+      // Quieter than the state's line: a fact about the free nights, not an alarm (D146).
+      if let offNote {
+        Text(offNote).tollType(.detail, TollColor.label2)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.top, 4)
       }
     }
     .multilineTextAlignment(.center)
