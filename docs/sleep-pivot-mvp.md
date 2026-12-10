@@ -159,6 +159,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `sky.tonightBrightnessFrom` · `sky.tonightBrightnessUpTo` | 0.45 · 0.85: their opacity over the same nights, each star a share of it |
 | `sky.tonightGrowthNights` | 33: about 95% of the growth by three times this many nights lit |
 | `sky.tonightRadiusFrom` · `sky.tonightRadiusUpTo` · `sky.tonightGlowShare` | 0.8 · 1.6 pt · 0.1: the stars' radii, and the share a quarter larger with a soft glow |
+| `sky.tonightNebulaDrift` · `sky.tonightNebulaPeriod` · `sky.tonightNebulaFrameRate` | 8 pt · 80 s · 10: Tonight's nebula drifts at most this far, once round in this long, moved this many times a second (D145) |
 | `sky.tonightDayStars` · `sky.tonightDayBrightness` | 6 · 0.25: by day in Dark, the first few stars, faint |
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `off.weekNights` | 7: "A week" off is back when the night this many on, tonight's the first, ends (D141) |

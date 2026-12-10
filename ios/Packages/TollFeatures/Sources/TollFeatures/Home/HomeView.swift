@@ -47,6 +47,8 @@ struct HomeView: View {
   var snippet: String?
   /// Demo renders open last night's card in the band.
   var lastNightStartsOpen = false
+  /// Low Power Mode: the sky's nebula holds still (D145).
+  var lowPower = false
   /// Last night's card in the band, open or folded to its row. Never kept: folded each time Tonight
   /// appears.
   @State private var lastNightOpen = false
@@ -77,7 +79,7 @@ struct HomeView: View {
           TonightSkyLayer(
             sky: home.sky,
             screen: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom,
-            statusBar: proxy.safeAreaInsets.top))
+            statusBar: proxy.safeAreaInsets.top, lowPower: lowPower))
       }
     }
     .background(TollColor.bg)

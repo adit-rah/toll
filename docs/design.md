@@ -119,20 +119,20 @@ Your sky (D79) is the same night in both appearances; only the land under it fol
 - **The newest star** is `newest` with a stronger halo until the next night starts.
 - **One renderer** (`SkyScene`) draws Your sleep, the landmark tile and the shared 1080 × 1920 poster (the evening light over dark land, the moon, named figures, "30 nights locked", the date small and a small wordmark).
 
-Tonight's sky (D144) is plainer than Your sky and, unlike it, follows the appearance, since Tonight's words sit on it in the page's own colours. It runs under the status bar behind the bar and the state, reaches its middle colour at 55% of its height and is the page's `bg` by 70% of the screen, so cards and the strip sit on the page as before. Its colours are `TonightSkyColor` (`TollUI/Tokens/TonightSkyColors.swift`):
+Tonight's sky (D144, D145) is the top of Your sky carried down into Tonight, so switching tabs reads as one sky. Unlike Your sky it follows the appearance, since Tonight's words sit on it in the page's own colours. It runs under the status bar behind the bar and the state, holds its last colour to 45% of the screen (where Your sleep's sky meets its land) and is the page's `bg` by 70%, so cards and the strip sit on the page as before. Its colours are `TonightSkyColor` (`TollUI/Tokens/TonightSkyColors.swift`); heights are shares of the screen:
 
-| Light (by the hour Tonight opens) | Dark: top → middle | Light: top → middle |
-|---|---|---|
-| Day, 8 am to 4 pm | `#172030` → `#131A25`, a faint few stars | `#CBD7E2` → `#DDE2E5` |
-| Evening, from 4 pm | `#05070F` → `#0C1030` (Your sky's evening) | `#D9D4DE` → `#E3DEE0` |
-| Night, from 9 pm | `#04060D` → `#0A0E26` (Your sky's night) | `#D3D6DE` → `#DFDFE1` |
-| Morning, from 5 am | `#070A18` → `#131B3D` (Your sky's morning) | `#D2DAE3` → `#E2E3E3` |
-| Stars | `star` `#EEECE6` | none |
+| Light (by the hour Tonight opens) | Dark: Your sky's stops at Your sleep's heights | Dark: nebula | Light: a still wash |
+|---|---|---|---|
+| Day, 8 am to 4 pm | `#172030` 0 → `#131A25` 38.5%, a faint few stars | `#2C3A5E`, `#22304A` at 22% | `#CBD7E2` → `#DDE2E5` |
+| Evening, from 4 pm | `#05070F` 0 → `#0C1030` 18.9% → `#1A1840` 33.3% (Your sky's `#1F1D47`, a touch darker) | `#3A2B4E` 55%, `#2A2350` 40%, glow `#E9B96E` 9% low | `#D9D4DE` → `#E3DEE0`, glow `#E9B96E` 14% low |
+| Night, from 9 pm | `#04060D` 0 → `#0A0E26` 22.5% → `#141A3B` 45% (Your sky's own) | `#2A3366` 45%, `#1E2A5A` 40%, `#3A3F78` 18% | `#D3D6DE` → `#DFDFE1` |
+| Morning, from 5 am | `#070A18` 0 → `#131B3D` 20.3% → `#161E41` 36% (Your sky's `#2C3A5E` would take `label2` under 6.5:1) | `#4A5A7A` 30%, `#2C3A5E` 35%, glow `#B4C2D6` 6% low | `#D2DAE3` → `#E2E3E3`, glow `#B4C2D6` 30% low |
+| Stars and dust | `star` `#EEECE6`; Your sky's dust where it lies on Your sleep | | none |
 
-- **Stars** (`TonightSky`): round points 0.8 to 1.6 pt in radius at 45% to 85% opacity in all, about one in ten a quarter larger with a very soft glow (3.5 radii, 22% at its centre). By day in Dark, the first six at a quarter of their light; none in Light. None under the status bar, none within 10 pt of a word or control Tonight marks (`keepsSkyClear`), and they fade with the sky into the page. Your sky's stars, drawn whole with a halo and joined by lines, stay clearly the brightest (in the renders at 100 nights, Tonight's brightest pixel is 174 of 255, Your sky's 239).
-- **Text on it** (WCAG 2, the colour behind the words at its least contrasting, stars kept clear): `label` 13.8:1 dark and 11.7:1 light or more, `label2` 6.7:1 and 7.0:1, `accent` 9.0:1 and 5.2:1, `label3` marks 3.5:1 and 3.2:1. So every word keeps §2.3's floors; in light, the accent drops from the page's 6.3:1 toward a tile's 5.2:1.
-- **Still:** drawn once, no timer, twinkle or drift; its light is the one Tonight opened with, so it never changes while looked at (§2.5 has no row for it, so it has no motion).
-- **Gone** with Increase Contrast or Reduce Transparency, and hidden from VoiceOver.
+- **Stars** (`TonightSky`): round points 0.8 to 1.6 pt in radius at 45% to 85% opacity in all, about one in ten a quarter larger with a very soft glow (3.5 radii, 22% at its centre). By day in Dark, the first six at a quarter of their light; none in Light. Your sky's dust (`SkyDust`) lies where it does on Your sleep, in Dark. None under the status bar, none within 10 pt of a word or control Tonight marks (`keepsSkyClear`), and they fade with the sky into the page. Your sky's stars, drawn whole with a halo and joined by lines, stay clearly the brightest (in the renders at 100 nights, Tonight's brightest pixel is 174 of 255, Your sky's 239).
+- **Nebula** (D145): soft radial clouds of the hour's colours, high on each side and the glow low, as Your sky's rises from its horizon; behind the stars, over the gradient. It thins to nothing around each word and control (a soft hole 22 pt beyond each, blurred), so its colour never sits behind text, and fades with the sky. It drifts (§2.5) in Dark; Light's sky is a still wash.
+- **Text on it** (WCAG 2, the least favourable sky pixel 2 to 8 pt around each line of the state, at 1 to 100 nights, whatever the nebula's place): `label` 14.1:1 dark and 12.4:1 light or more, `label2` 6.8:1 and 7.4:1, `accent` 9.2:1 and 5.5:1, `label3` marks 3.5:1 and 3.4:1. So every word keeps §2.3's floors; dark `label2` is closest, at the evening's held violet; in light, the accent drops from the page's 6.3:1 toward a tile's.
+- **Gone** with Increase Contrast or Reduce Transparency, and hidden from VoiceOver. While Dusk is off there is no nebula; the gradient, dust and stars stay.
 
 Dawn (D123) is a sunrise on a screen that is the room's only light, the same in both appearances. Its colours are `DawnColor` (`TollUI/Tokens/DawnColors.swift`):
 
@@ -177,6 +177,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Your sky's newest star (D79), the first time Your sleep shows it | The star brightens from nothing over 450 ms (`firstAppearance`); then each line it adds draws from the star it joins over 450 ms, a trimmed path. Once. Reduce Motion: the star and its lines crossfade in 200 ms. Nothing twinkles, pulses or loops; a landmark line arrives with last night's card. |
 | Your sky: a star's night opens or closes | System popover (a system sheet at accessibility sizes), as Tonight's strip. |
 | Your sky's names brighten or fade (a tap on the open sky) | Crossfade 200 ms. A star's figure, while its night is open, the same. Nothing dims them on its own. |
+| Tonight's nebula (D145, the founder's request) | In Dark, a few soft clouds of the hour's colours behind Tonight's stars drift round a slow loop, at most 8 pt across and 5 pt down over 80 s, under a point a second (`TonightNebula`, `sky.tonightNebula*`). Moved, not redrawn, 10 times a second. It never twinkles, pulses or fades, and the stars, dust and gradient don't move with it. It holds still where it is with Reduce Motion, in Low Power Mode, while Dusk is off (where there is none), whenever Tonight isn't on screen, and in Light, whose sky is a still wash |
 | Your sleep: the range changes | Its numbers use `numericText` and its chart crossfades, 200 ms; the sky and the week above don't move. |
 | Your sleep's bar as the sky scrolls under it | None: it takes the page's colour at once. |
 | Blocks' folded group opens or folds (#110) | Its rows fade in after the first 100 ms as the card grows to them over 300 ms, and fade out at once as it shrinks; "New block" and the card's edge ride the same curve. The chevron turns half a turn on it. Nothing above moves; the limits stay pinned. With Reduce Motion, a 200 ms crossfade, the chevron included. |
