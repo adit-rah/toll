@@ -32,6 +32,14 @@ public struct TonightSky: Equatable, Sendable {
     public var radius: Double
     public var brightness: Double
     public var glow = false
+
+    public init(x: Double, y: Double, radius: Double, brightness: Double, glow: Bool = false) {
+      self.x = x
+      self.y = y
+      self.radius = radius
+      self.brightness = brightness
+      self.glow = glow
+    }
   }
 
   /// A rectangle in points that stars keep out of: a line of text or a control.
