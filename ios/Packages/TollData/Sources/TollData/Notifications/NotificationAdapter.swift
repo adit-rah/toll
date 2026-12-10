@@ -37,11 +37,12 @@ public enum NotificationAdapter {
   /// Replaces everything pending with these and Dawn's reminders (`HeadsUpNotifications`, shared
   /// with the monitor).
   public static func schedule(
-    _ headsUps: [HeadsUp], dawn: [DawnReminder] = [], calendar: Calendar = .current
+    _ headsUps: [HeadsUp], dawn: [DawnReminder] = [], notices: [LocalNotice] = [],
+    calendar: Calendar = .current
   ) {
     #if DEBUG
       if simulated != nil { return }
     #endif
-    HeadsUpNotifications.replace(headsUps, dawn: dawn, calendar: calendar)
+    HeadsUpNotifications.replace(headsUps, dawn: dawn, notices: notices, calendar: calendar)
   }
 }

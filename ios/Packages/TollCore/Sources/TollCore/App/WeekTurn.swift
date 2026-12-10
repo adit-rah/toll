@@ -41,6 +41,14 @@ public enum WeekTurn {
       calendar: calendar, config: config)
   }
 
+  /// The notice that nights off now use free nights (D146), handed to iOS with them for the same
+  /// reason.
+  public static func notices(
+    _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults
+  ) -> [LocalNotice] {
+    SkipRules.notices(state, permission: .allowed, now: now, calendar: calendar, config: config)
+  }
+
   /// Dawn's reminders, handed to iOS with the heads-ups above: replacing the plan replaces every
   /// pending notification, and bed doesn't move with the buffers, so they go back as they were.
   /// Settings offers the reminder only on a phone whose black is dark, so it's on only there.

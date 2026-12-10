@@ -31,7 +31,7 @@ Rules that keep it that way:
 ## The model
 
 ```
-DuskState (schema 11, one coordinated JSON file in the App Group)
+DuskState (schema 12, one coordinated JSON file in the App Group)
 ├── blocks:   [Block]                     ≤ blocks.max, exactly one of kind .sleep
 ├── places:   [Place]                     shared by blocks; one is Home
 ├── presence: [PlaceID: Presence]         last word from region monitoring
@@ -39,7 +39,7 @@ DuskState (schema 11, one coordinated JSON file in the App Group)
 ├── pending:  [BlockID: BlockEdit]        an edit to an active block waits until it ends (B-3)
 ├── door:     Door?                       one at a time, across all blocks (D-7); its block, wait, minutes (D136)
 ├── supplies: [BlockID: UnlockSupply]     each block's pauses this week (D136)
-├── trial:    Trial (start, purchased)
+├── trial:    Trial (start, purchased; the nights off skipped, their end, the skips' notice: D141, D146)
 ├── gap:      Gap                         minutes the night locks before bed, growing or fixed (D76)
 ├── flows:    [id: FlowRecord]            how each one-time flow last went (#140)
 ├── timing:   Timing                      personal timing: chosen or not, the week's start in force (D99)

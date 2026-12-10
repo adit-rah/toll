@@ -34,25 +34,25 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,588 characters as pasted after D131, D136, D137 and D141, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,597 characters as pasted after D131, D136, D137, D141 and D146, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
 
-> Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, no account, no server, nothing collected. Beyond StoreKit, its only requests are MapKit's map tiles and place search.
+> Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, account, server or data collected. Beyond StoreKit, its only requests are MapKit's map tiles and place search.
 >
 > **To see a block (about 3 minutes):**
 > 1. On a fresh install: "Start my 7 free nights".
 > 2. "Set my hours myself".
-> 3. Fall asleep: about 20 minutes from now. Wake up: a few hours later. Continue.
+> 3. Fall asleep: in about 20 minutes. Wake up: a few hours later. Continue.
 > 4. Leave the recommended 30 minutes before sleep, so apps lock at once. Continue.
 > 5. "Allow Screen Time": Allow, Continue on Apple's sheet, Continue.
 > 6. "Choose apps", pick any app, Done, Continue.
 > 7. Ready says "From now until …". Done.
 > 8. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: locked apps open for 10 minutes after a 60-second wait, 3 times a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
-> **Purchase (3.1.1, 4.10).** 7 nights free, then one non-consumable purchase (com.advan.toll.full), or nothing is locked. No subscription, nothing charged automatically. It pays for Dusk's own schedule, pause and Dawn, not for Screen Time. To test: "Buy it now" on Welcome, or the price in Settings › Free nights, then "Keep it". Restore: Welcome, or Settings › "Restore purchase". The free nights' start is kept in the Keychain and iCloud Keychain, so a reinstall continues them.
+> **Purchase (3.1.1, 4.10).** 7 nights free, then one non-consumable purchase (com.advan.toll.full), or nothing is locked. No subscription or automatic charge. It pays for Dusk's own schedule, pause and Dawn, not for Screen Time. To test: "Buy it now" on Welcome, or the price in Settings › Free nights, then "Keep it". Restore: Welcome, or Settings › "Restore purchase". The free nights' start is kept in the Keychain and iCloud Keychain, so a reinstall continues them.
 >
 > **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
 >
-> **Location (5.1.1, 5.1.5, 2.5.4).** Optional, never asked at launch or in setup. Settings › "Only when I'm home" shows a map; "This is home" asks for While Using, then Always. It answers only home or away, so the night starts on arriving home and stops on leaving, with the app closed. It stores only the home point, never a history. Without it, nights keep their set times.
+> **Location (5.1.1, 5.1.5, 2.5.4).** Optional, never asked at launch or in setup. Settings › "Only when I'm home" shows a map; "This is home" asks for While Using, then Always. It answers home or away, so the night starts on arriving home and stops on leaving, with the app closed. It stores only the home point. Without it, nights keep their set times.
 >
 > **HealthKit (2.5.1, 5.1.1, 5.1.3).** Optional, read-only: Sleep Analysis, after "Use Apple Health" on "Fit Dusk to your sleep", to suggest usual hours and show past nights. Nothing is written to Health or leaves the phone.
 >
@@ -60,7 +60,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 >
 > **Dawn (brightness, Auto-Lock).** Optional, started by the person nightly: on in Settings › Dawn, then "Start dawn" on Tonight, then "Start". In front, Dusk keeps the screen awake (isIdleTimerDisabled) and sets its brightness: black at the lowest, then rising over the 30 minutes before wake. A 3-second hold leaves; when Dusk leaves the front, iOS takes both back. It reads battery level, charging and thermal state (stops at 20% unplugged or critically hot) and the model identifier (not offered on iPhone 11 or SE), on the device only. To see it: Settings › Dawn › "See it".
 >
-> **Notifications.** Local only, never asked at launch, each turned on by the person: "Apps lock in 20 min" before each night (Settings › Heads-up), and with Dawn on, a reminder at bed (Settings › Dawn › "Remind me at bed").
+> **Notifications.** Local only, never asked at launch, each turned on by the person: "Apps lock in 20 min" before each night (Settings › Heads-up), with Dawn on, a reminder at bed (Settings › Dawn › "Remind me at bed"), and once, when nights Dusk is off start using free nights.
 >
 > **Encryption.** None beyond the system's (ITSAppUsesNonExemptEncryption is false).
 

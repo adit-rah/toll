@@ -95,7 +95,7 @@ extension Migration {
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
     Step(from: 5, run: v5to6), Step(from: 6, run: v6to7), Step(from: 7, run: v7to8),
     Step(from: 8, run: v8to9), Step(from: 9, run: v9to10),
-    Step(from: 10, run: v10to11),
+    Step(from: 10, run: v10to11), Step(from: 11, run: v11to12),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -215,6 +215,15 @@ extension Migration {
   @Sendable static func v10to11(_ old: [String: Any]) -> [String: Any] {
     var new = old
     new["schema"] = 11
+    return new
+  }
+
+  /// 11 to 12 (D146): no notice that the free nights' skips had run out was sent before it, so
+  /// there's nothing to add. A build before it loses only that one was sent, and could send it
+  /// again, so the reader stays.
+  @Sendable static func v11to12(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    new["schema"] = 12
     return new
   }
 }

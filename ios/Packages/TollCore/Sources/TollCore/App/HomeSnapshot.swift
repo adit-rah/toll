@@ -90,6 +90,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var startDawn: DawnNight?
   /// Dawn's offer names the next night's end.
   public var dawnEnd: Date?
+  /// Turned off, once the free nights' skips are used up: nights off now use them (D146).
+  public var offNote: String?
 
   public init(
     state: DuskState, log: [Transition], now: Date, calendar: Calendar,
@@ -205,6 +207,7 @@ public struct HomeSnapshot: Equatable, Sendable {
       otherBlock = Self.otherBlock(state, now: now, calendar: calendar, config: config)
     }
     addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
+    addOffNote(state, now: now, calendar: calendar, config: config)
   }
 
   // MARK: Parts

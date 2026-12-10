@@ -49,6 +49,7 @@ public final class AppModel {
   /// What was last handed to iOS, so only a change reschedules; nil reschedules on the next sync.
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
   @ObservationIgnored var scheduledDawn: [DawnReminder]?
+  @ObservationIgnored var scheduledNotices: [LocalNotice]?
   /// The night log's last write, so the next waits for it.
   @ObservationIgnored private var recording: Task<Void, Never>?
   /// The one-time flow due at the last foreground (`Flows`): "Fit Dusk to your sleep" (#144).
@@ -119,6 +120,7 @@ public final class AppModel {
     // Opening the app always hands iOS a fresh plan (#104).
     scheduledHeadsUps = nil
     scheduledDawn = nil
+    scheduledNotices = nil
     readPermissions()
     // iCloud Keychain may have brought an earlier start from another phone since (D78).
     send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])

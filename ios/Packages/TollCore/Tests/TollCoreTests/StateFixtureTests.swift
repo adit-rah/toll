@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v11"
+  static let newest = "v12"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -154,6 +154,8 @@ struct StateFixtureTests {
       #expect(state.offs == Self.full().offs)
       #expect(state.trial.skipped == Self.full().trial.skipped)
       #expect(state.trial.ended == Self.full().trial.ended)
+      // When the notice that nights off now use free nights was due (D146).
+      #expect(state.trial.warned == (Self.since(name, "v12") ? Self.full().trial.warned : nil))
     } else {
       #expect(state.offs.isEmpty)
     }
@@ -202,7 +204,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v11.json` holds it.
+  /// A state with every field set, as `v12.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -278,6 +280,7 @@ struct StateFixtureTests {
       from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
     state.trial.skipped = ["2026-11-16"]
     state.trial.ended = date(2026, 11, 24, 7)
+    state.trial.warned = date(2026, 11, 23, 12)
     state.offs = [
       DuskOff(
         since: date(2026, 11, 14, 15), until: date(2026, 11, 15, 7, 15),
