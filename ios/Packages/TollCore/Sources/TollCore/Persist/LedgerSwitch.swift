@@ -30,10 +30,18 @@ public struct LedgerSwitch: Equatable, Sendable {
 
   public var thisPhone: Reading
   public var appleID: Reading
+  /// When each copy was last written, as the Keychain stamps it; nil when not known.
+  public var thisPhoneWritten: Date?
+  public var appleIDWritten: Date?
 
-  public init(thisPhone: Reading, appleID: Reading) {
+  public init(
+    thisPhone: Reading, appleID: Reading, thisPhoneWritten: Date? = nil,
+    appleIDWritten: Date? = nil
+  ) {
     self.thisPhone = thisPhone
     self.appleID = appleID
+    self.thisPhoneWritten = thisPhoneWritten
+    self.appleIDWritten = appleIDWritten
   }
 
   /// This phone's choice while iCloud doesn't have it yet; else iCloud's, as the Apple ID's latest
@@ -41,7 +49,7 @@ public struct LedgerSwitch: Equatable, Sendable {
   /// has one.
   public var choice: Choice {
     if thisPhone == .unknown || appleID == .unknown { return .unknown }
-    if case .text(let text) = thisPhone, Self.pending(text) { return Self.choice(text) }
+    if case .text(let text) = thisPhone, leads { return Self.choice(text) }
     if case .text(let text) = appleID { return Self.choice(text) }
     if case .text(let text) = thisPhone { return Self.choice(text) }
     return .keep
@@ -55,9 +63,9 @@ public struct LedgerSwitch: Equatable, Sendable {
     guard choice != .unknown else { return (nil, nil, false) }
     let value = choice == .keep ? Self.keep : Self.stop
     switch (thisPhone, appleID) {
-    case (.text(let here), .text(let cloud)) where Self.pending(here):
+    case (.text, .text(let cloud)) where leads:
       return (value, cloud == value ? nil : value, true)
-    case (.text(let here), .none) where Self.pending(here):
+    case (.text, .none) where leads:
       return (value, value, true)
     case (.text(let here), .text):
       return (here == value ? nil : value, nil, false)
@@ -68,6 +76,33 @@ public struct LedgerSwitch: Equatable, Sendable {
     default:
       return (nil, nil, false)
     }
+  }
+
+  /// What a recording does with the ledger: write it only on a plain keep, erase it only on a
+  /// plain stop, and leave everything as it is when a copy didn't answer (D147's re-review: an
+  /// unanswered read never erases).
+  public enum Action: Equatable, Sendable {
+    case write, erase, wait
+  }
+
+  public var action: Action {
+    switch choice {
+    case .keep: .write
+    case .stop: .erase
+    case .unknown: .wait
+    }
+  }
+
+  /// Whether this phone's marked choice leads: while iCloud has none, or iCloud's was written no
+  /// later than the mark. A newer iCloud choice, another phone's, wins and the mark is cleared.
+  /// When the times aren't known, only a marked "off" leads, so "on" never beats a later "off".
+  var leads: Bool {
+    guard case .text(let here) = thisPhone, Self.pending(here) else { return false }
+    guard case .text = appleID else { return true }
+    guard let mark = thisPhoneWritten, let cloud = appleIDWritten else {
+      return Self.choice(here) == .stop
+    }
+    return cloud <= mark
   }
 
   /// This phone's copy when the person chooses here: marked until iCloud has it.

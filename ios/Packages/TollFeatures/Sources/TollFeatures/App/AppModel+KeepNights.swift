@@ -16,19 +16,25 @@ extension AppModel {
     keepsNights = NightLedgerStore().keeping
   }
 
-  /// Off erases the copy from this phone's Keychain and from iCloud Keychain at once; on starts a
-  /// fresh copy from this phone's night log at the recording that runs now.
+  /// Off erases the copy from this phone's Keychain and from iCloud Keychain; on starts a fresh
+  /// copy from this phone's night log at the recording that follows. Off the main actor: a
+  /// recording may hold the store's lock for a whole pass, and the switch waits for it.
   func keepNights(_ keep: Bool) {
     keepsNights = keep
     #if DEBUG
       if DemoScenario.current != nil { return }
     #endif
-    // Here, before the recording reads the switch: a few small Keychain items, as the free nights'
-    // start is read and written at every opening.
-    NightLedgerStore().keep(keep, now: Date(), calendar: .current, config: config)
-    keepsNights = NightLedgerStore().keeping
-    // Kept: the fresh copy. Not: a recording already under way may have written after the erase,
-    // and this one, queued behind it, erases again.
-    recordNights()
+    let config = config
+    Task { [weak self] in
+      let keeping = await Task.detached(priority: .userInitiated) {
+        NightLedgerStore().keep(keep, now: Date(), calendar: .current, config: config)
+        return NightLedgerStore().keeping
+      }.value
+      guard let self else { return }
+      keepsNights = keeping
+      // Kept: the fresh copy. Not: a recording that was under way may have written before the
+      // erase took the lock; this one, after it, erases again.
+      recordNights()
+    }
   }
 }

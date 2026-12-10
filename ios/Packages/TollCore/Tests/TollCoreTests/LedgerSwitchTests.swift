@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import TollCore
@@ -53,10 +54,49 @@ struct LedgerSwitchTests {
     #expect(writes(gone) == ["0", "0", "confirms"])
     // iCloud already took it: only the mark goes.
     #expect(writes(S(thisPhone: .text("0+"), appleID: .text("0"))) == ["0", nil, "confirms"])
-    // Turned on here while iCloud still says off: on here, and never a "0" back to iCloud.
-    let on = S(thisPhone: .text(S.chosen(true)), appleID: .text("0"))
+    // Turned on here after iCloud's "off": on here, and never a "0" back to iCloud.
+    let on = S(
+      thisPhone: .text(S.chosen(true)), appleID: .text("0"), thisPhoneWritten: later,
+      appleIDWritten: earlier)
     #expect(on.choice == .keep)
     #expect(writes(on) == ["1", "1", "confirms"])
+  }
+
+  let earlier = Date(timeIntervalSinceReferenceDate: 800_000_000)
+  let later = Date(timeIntervalSinceReferenceDate: 800_000_600)
+
+  /// D147's re-review: a mark left over from an "on" here never beats another phone's later "off":
+  /// iCloud's newer choice leads and the mark is cleared.
+  @Test func onNeverBeatsALaterOff() {
+    let stale = S(
+      thisPhone: .text(S.chosen(true)), appleID: .text("0"), thisPhoneWritten: earlier,
+      appleIDWritten: later)
+    #expect(stale.choice == .stop)
+    #expect(stale.action == .erase)
+    #expect(writes(stale) == ["0", nil, nil])
+    // Times not known: only a marked "off" leads.
+    #expect(S(thisPhone: .text(S.chosen(true)), appleID: .text("0")).choice == .stop)
+    #expect(S(thisPhone: .text(S.chosen(false)), appleID: .text("1")).choice == .stop)
+    // A later "on" from another phone wins over an older "off" marked here, as the latest choice.
+    let newerOn = S(
+      thisPhone: .text(S.chosen(false)), appleID: .text("1"), thisPhoneWritten: earlier,
+      appleIDWritten: later)
+    #expect(newerOn.choice == .keep)
+    #expect(writes(newerOn) == ["1", nil, nil])
+    // Written the same moment: the mark, this phone's own choice, leads.
+    let same = S(
+      thisPhone: .text(S.chosen(false)), appleID: .text("1"), thisPhoneWritten: earlier,
+      appleIDWritten: earlier)
+    #expect(same.choice == .stop)
+  }
+
+  /// D147's re-review: a copy that didn't answer stops the pass, and erases nothing.
+  @Test func anUnansweredReadNeverErases() {
+    #expect(S(thisPhone: .unknown, appleID: .text("0")).action == .wait)
+    #expect(S(thisPhone: .text("0"), appleID: .unknown).action == .wait)
+    #expect(S(thisPhone: .unknown, appleID: .unknown).action == .wait)
+    #expect(S(thisPhone: .text("0"), appleID: .text("0")).action == .erase)
+    #expect(S(thisPhone: .none, appleID: .none).action == .write)
   }
 
   @Test func anythingButAPlainYesIsOffAndAnUnknownCopyIsNothing() {

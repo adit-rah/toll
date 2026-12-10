@@ -34,11 +34,11 @@ public struct NightLedgerStore: Sendable {
   private func syncing(log: NightLog, now: Date, calendar: Calendar, config: TollConfig) -> Int? {
     let years = years(now: now, calendar: calendar, config: config)
     switch settle() {
-    case .unknown: return nil
-    case .stop:
+    case .wait: return nil
+    case .erase:
       erase(years)
       return 0
-    case .keep: break
+    case .write: break
     }
     let scopes: [Keychain.Scope] = [.thisPhone, .appleID]
     var readings: [Int: [Keychain.Scope: NightLedger.Reading]] = [:]
@@ -60,10 +60,14 @@ public struct NightLedgerStore: Sendable {
           let text = NightLedger.update(
             reading, year: year, with: nights, create: scope == .thisPhone || share)
         else { continue }
-        // Again before each write: another phone may have turned it off since (D147).
-        guard switchReading.choice == .keep else {
+        // Again before each write: another phone may have turned it off since (D147). An
+        // unanswered read stops the pass and erases nothing.
+        switch switchReading.action {
+        case .write: break
+        case .erase:
           erase(years)
           return back
+        case .wait: return back
         }
         keychain.set(text, account: Self.account(year), in: scope)
       }
@@ -104,7 +108,7 @@ public struct NightLedgerStore: Sendable {
   }
 
   /// The choice as both copies have it, after making them agree (`LedgerSwitch.settled`).
-  private func settle() -> LedgerSwitch.Choice {
+  private func settle() -> LedgerSwitch.Action {
     let reading = switchReading
     let settled = reading.settled
     var reached = true
@@ -114,18 +118,21 @@ public struct NightLedgerStore: Sendable {
     if let value = settled.thisPhone, reached || !settled.confirms {
       keychain.set(value, account: Self.switchAccount, in: .thisPhone)
     }
-    return reading.choice
+    return reading.action
   }
 
   private var switchReading: LedgerSwitch {
-    func read(_ scope: Keychain.Scope) -> LedgerSwitch.Reading {
+    func read(_ scope: Keychain.Scope) -> (LedgerSwitch.Reading, Date?) {
       switch keychain.lookup(account: Self.switchAccount, in: scope) {
-      case .missing: .none
-      case .unknown: .unknown
-      case .found(let item): .text(item.text)
+      case .missing: (LedgerSwitch.Reading.none, nil)
+      case .unknown: (LedgerSwitch.Reading.unknown, nil)
+      case .found(let item): (LedgerSwitch.Reading.text(item.text), item.writtenAt)
       }
     }
-    return LedgerSwitch(thisPhone: read(.thisPhone), appleID: read(.appleID))
+    let (here, hereWritten) = read(.thisPhone)
+    let (cloud, cloudWritten) = read(.appleID)
+    return LedgerSwitch(
+      thisPhone: here, appleID: cloud, thisPhoneWritten: hereWritten, appleIDWritten: cloudWritten)
   }
 
   /// Every year's items that are there, in both copies. An item the Keychain didn't answer for is
