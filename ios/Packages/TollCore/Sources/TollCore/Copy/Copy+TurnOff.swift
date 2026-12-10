@@ -32,14 +32,15 @@ extension Copy {
         "\(left) more nights off don't count. After that, nights off use your free nights."
       }
     }
-    /// Tonight while off, once the skips are used up (D146).
+    /// Tonight while off, once the skips are used up (D146). The number keeps its word on its
+    /// line at the largest sizes.
     public static func skipsUsed(_ free: Int) -> String {
-      "Nights off now use your free nights. \(free) left."
+      "Nights off now use your free nights. \(free)\u{00A0}left."
     }
     /// The one notification, on the day the skips run out (D146): plain, not urgent.
     public static let noticeTitle = "\(name) is still off"
     public static func noticeBody(_ free: Int) -> String {
-      "From tonight, nights off use your free nights. \(free) left."
+      "From tonight, nights off use your free nights. \(free)\u{00A0}left."
     }
     public static let tonight = "Tonight"
     public static let week = "A week"
