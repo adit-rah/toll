@@ -90,6 +90,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var startDawn: DawnNight?
   /// Dawn's offer names the next night's end.
   public var dawnEnd: Date?
+  /// The sky behind it all (D144): its light and the stars the nights have lit.
+  public var sky = TonightSky()
 
   public init(
     state: DuskState, log: [Transition], now: Date, calendar: Calendar,
@@ -205,6 +207,8 @@ public struct HomeSnapshot: Equatable, Sendable {
       otherBlock = Self.otherBlock(state, now: now, calendar: calendar, config: config)
     }
     addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
+    sky = TonightSky(
+      state: state, log: log, history: history, now: now, calendar: calendar, config: config)
   }
 
   // MARK: Parts

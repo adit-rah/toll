@@ -20,6 +20,11 @@
         return calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: today)
           ?? today
       }
+      // Tonight's sky (D144), today at its light's hour.
+      if let at = scenario.homeSkyTime {
+        return calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: today)
+          ?? today
+      }
       // In the gap before bed: the lock came on at 10 pm, half an hour before bed (D80).
       if scenario.inGap {
         return calendar.date(bySettingHour: 22, minute: 15, second: 0, of: today) ?? today

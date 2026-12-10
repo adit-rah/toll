@@ -119,6 +119,21 @@ Your sky (D79) is the same night in both appearances; only the land under it fol
 - **The newest star** is `newest` with a stronger halo until the next night starts.
 - **One renderer** (`SkyScene`) draws Your sleep, the landmark tile and the shared 1080 × 1920 poster (the evening light over dark land, the moon, named figures, "30 nights locked", the date small and a small wordmark).
 
+Tonight's sky (D144) is plainer than Your sky and, unlike it, follows the appearance, since Tonight's words sit on it in the page's own colours. It runs under the status bar behind the bar and the state, reaches its middle colour at 55% of its height and is the page's `bg` by 70% of the screen, so cards and the strip sit on the page as before. Its colours are `TonightSkyColor` (`TollUI/Tokens/TonightSkyColors.swift`):
+
+| Light (by the hour Tonight opens) | Dark: top → middle | Light: top → middle |
+|---|---|---|
+| Day, 8 am to 4 pm | `#172030` → `#131A25`, a faint few stars | `#CBD7E2` → `#DDE2E5` |
+| Evening, from 4 pm | `#05070F` → `#0C1030` (Your sky's evening) | `#D9D4DE` → `#E3DEE0` |
+| Night, from 9 pm | `#04060D` → `#0A0E26` (Your sky's night) | `#D3D6DE` → `#DFDFE1` |
+| Morning, from 5 am | `#070A18` → `#131B3D` (Your sky's morning) | `#D2DAE3` → `#E2E3E3` |
+| Stars | `star` `#EEECE6` | none |
+
+- **Stars** (`TonightSky`): round points 0.8 to 1.6 pt in radius at 45% to 85% opacity in all, about one in ten a quarter larger with a very soft glow (3.5 radii, 22% at its centre). By day in Dark, the first six at a quarter of their light; none in Light. None under the status bar, none within 10 pt of a word or control Tonight marks (`keepsSkyClear`), and they fade with the sky into the page. Your sky's stars, drawn whole with a halo and joined by lines, stay clearly the brightest (in the renders at 100 nights, Tonight's brightest pixel is 174 of 255, Your sky's 239).
+- **Text on it** (WCAG 2, the colour behind the words at its least contrasting, stars kept clear): `label` 13.8:1 dark and 11.7:1 light or more, `label2` 6.7:1 and 7.0:1, `accent` 9.0:1 and 5.2:1, `label3` marks 3.5:1 and 3.2:1. So every word keeps §2.3's floors; in light, the accent drops from the page's 6.3:1 toward a tile's 5.2:1.
+- **Still:** drawn once, no timer, twinkle or drift; its light is the one Tonight opened with, so it never changes while looked at (§2.5 has no row for it, so it has no motion).
+- **Gone** with Increase Contrast or Reduce Transparency, and hidden from VoiceOver.
+
 Dawn (D123) is a sunrise on a screen that is the room's only light, the same in both appearances. Its colours are `DawnColor` (`TollUI/Tokens/DawnColors.swift`):
 
 | Token | Value | Use |

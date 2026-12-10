@@ -152,6 +152,12 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `band.lastNightHours` | 5: last night's row stays this long after a night that ended after noon, as a 7 am wake keeps it until noon (D140) |
 | `blocks.maxKeptOpen` | 10: apps and sites one block keeps open inside its categories, apart from the 40 (D140) |
 | `helpers.swellIntensity` · `helpers.swellSharpness` | 0.5 · 0.1: breathing without sound's swell at its top, soft and low (D140) |
+| `sky.tonightDayFromHour` | 8: Tonight's sky is a day sky from this hour until `sky.eveningFromHour` (D144); Light's is a wash with no stars at any hour |
+| `sky.tonightStarsFrom` · `sky.tonightStarsUpTo` | 25 · 60: Tonight's background stars, from the first night to about 100 nights lit (D144) |
+| `sky.tonightBrightnessFrom` · `sky.tonightBrightnessUpTo` | 0.45 · 0.85: their opacity over the same nights, each star a share of it |
+| `sky.tonightGrowthNights` | 33: about 95% of the growth by three times this many nights lit |
+| `sky.tonightRadiusFrom` · `sky.tonightRadiusUpTo` · `sky.tonightGlowShare` | 0.8 · 1.6 pt · 0.1: the stars' radii, and the share a quarter larger with a soft glow |
+| `sky.tonightDayStars` · `sky.tonightDayBrightness` | 6 · 0.25: by day in Dark, the first few stars, faint |
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `off.weekNights` | 7: "A week" off is back when the night this many on, tonight's the first, ends (D141) |
 | `off.keepDays` · `off.kept` | 14 · 30: ended turn offs kept this many days for the nights' dots and records, at most this many (D141) |
