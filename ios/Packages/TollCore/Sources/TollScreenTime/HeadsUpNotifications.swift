@@ -4,7 +4,8 @@
   import TollCore
   @preconcurrency import UserNotifications
 
-  /// Hands iOS the heads-up plan (D68, #104) and Dawn's reminders beside it (D123). Here rather
+  /// Hands iOS the heads-up plan (D68, #104), Dawn's reminders beside it (D123) and the notice
+  /// that nights off now use free nights (D146). Here rather
   /// than in TollData because the monitor replans at the week's turn (#127) and may import nothing
   /// larger; UserNotifications is a system framework, so the monitor stays small.
   public enum HeadsUpNotifications {
@@ -15,8 +16,8 @@
     /// was pending is an older plan. With `wait`, returns once iOS has every request, or after
     /// `patience`.
     public static func replace(
-      _ headsUps: [HeadsUp], dawn: [DawnReminder] = [], calendar: Calendar = .current,
-      wait: Bool = false
+      _ headsUps: [HeadsUp], dawn: [DawnReminder] = [], notices: [LocalNotice] = [],
+      calendar: Calendar = .current, wait: Bool = false
     ) {
       let center = UNUserNotificationCenter.current()
       center.removeAllPendingNotificationRequests()
@@ -28,6 +29,9 @@
             at: $0.at, calendar: calendar)
         }
         + dawn.map {
+          request($0.identifier, title: $0.title, body: $0.body, at: $0.at, calendar: calendar)
+        }
+        + notices.map {
           request($0.identifier, title: $0.title, body: $0.body, at: $0.at, calendar: calendar)
         }
       for request in requests {
@@ -53,7 +57,9 @@
 
     /// From the monitor, which can't ask the person: only while iOS allows Dusk's notifications,
     /// so a plan never reaches iOS after the person turned them off there.
-    public static func replaceIfAllowed(_ headsUps: [HeadsUp], dawn: [DawnReminder] = []) {
+    public static func replaceIfAllowed(
+      _ headsUps: [HeadsUp], dawn: [DawnReminder] = [], notices: [LocalNotice] = []
+    ) {
       let allowed = OSAllocatedUnfairLock(initialState: false)
       let answered = DispatchSemaphore(value: 0)
       UNUserNotificationCenter.current().getNotificationSettings { settings in
@@ -63,7 +69,7 @@
       }
       guard answered.wait(timeout: .now() + patience) == .success, allowed.withLock({ $0 })
       else { return }
-      replace(headsUps, dawn: dawn, wait: true)
+      replace(headsUps, dawn: dawn, notices: notices, wait: true)
     }
   }
 #endif

@@ -40,3 +40,13 @@ extension HomeSnapshot {
     return calendar.isDate(used[nights - 1].at, inSameDayAs: now)
   }
 }
+
+extension HomeSnapshot {
+  /// Turned off, once the free nights' skips are used up (D146).
+  mutating func addOffNote(
+    _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
+  ) {
+    guard hero.offersTurnOn else { return }
+    offNote = SkipRules.tonightLine(state, now: now, calendar: calendar, config: config)
+  }
+}

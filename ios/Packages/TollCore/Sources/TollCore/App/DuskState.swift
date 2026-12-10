@@ -11,8 +11,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// `runtime.clockJump` (D130); 9 each block's own pauses, `supplies`, `Block.pauses` and the
   /// pause's block (D136); 10 the apps a block keeps open inside its categories,
   /// `Block.keptOpen`, and breathing without sound, `Helpers.silent` (D140); 11 Dusk turned off
-  /// from Settings, `offs` (D141).
-  public static let schema = 11
+  /// from Settings, `offs` (D141); 12 when the free nights' skips ran out was said,
+  /// `trial.warned` (D146).
+  public static let schema = 12
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
@@ -192,6 +193,9 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// When the free nights were found over, unbought (D141): kept, so nothing brings them back.
   /// Nil while they run, before setup, or bought.
   public var ended: Date?
+
+  /// When the notice that the skips had run out was due (D146): it's said once, ever.
+  public var warned: Date?
 
   /// Free nights started, not bought and not over.
   public var counting: Bool { !purchased && start != nil && ended == nil }

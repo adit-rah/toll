@@ -296,7 +296,7 @@ struct TurnOffTests {
   @Test func migratesFromTen() throws {
     let json = #"{"schema":10,"minReader":10,"blocks":[]}"#
     let reading = DuskStore.reading(Data(json.utf8))
-    #expect(reading.state.schema == 11)
+    #expect(reading.state.schema == DuskState.schema)
     #expect(reading.state.offs.isEmpty)
     #expect(reading.state.reader == DuskState.minReader)
   }
