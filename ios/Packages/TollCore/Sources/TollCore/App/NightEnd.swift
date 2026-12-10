@@ -36,14 +36,14 @@ public enum NightEnd {
   static let afterAnEnd: Set<ReconcileCause> = [.windowEnd, .sweepStart, .sweepEnd, .weekTurn]
 
   /// A wake after a window's end that couldn't read the state lifts the shield, unless a window Dusk
-  /// registered holds now. Uncertain after the end means lifted (B-4). Which store is which block's
-  /// can't be told without the state (D136), so it lifts all or none: with the windows unknown
-  /// (`nil`) it stays, since another block's night may still be on, and the next wake that can
-  /// read decides.
+  /// registered holds now, begun on one of its days (D149). Uncertain after the end means lifted
+  /// (B-4). Which store is which block's can't be told without the state (D136), so it lifts all
+  /// or none: with the hours unknown (`nil`) it stays, since another block's night may still be
+  /// on, and the next wake that can read decides.
   public static func liftsUnread(
-    _ cause: ReconcileCause, now: Date, windows: [TimeWindow]?, calendar: Calendar
+    _ cause: ReconcileCause, now: Date, hours: WeeklySchedule?, calendar: Calendar
   ) -> Bool {
-    guard afterAnEnd.contains(cause), let windows else { return false }
-    return !windows.contains { $0.contains(now, calendar: calendar) }
+    guard afterAnEnd.contains(cause), let hours else { return false }
+    return hours.occurrence(containing: now, calendar: calendar) == nil
   }
 }

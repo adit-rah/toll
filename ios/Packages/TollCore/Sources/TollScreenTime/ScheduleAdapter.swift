@@ -19,7 +19,19 @@
     /// times, and stops the stale. iOS can drop schedules (Screen Time access removed and given
     /// back, a restore), and the app's launch puts them back (D130). One already right is never
     /// started again: starting a schedule inside its interval wakes the monitor at once.
-    public func monitor(windows: [TimeWindow]) throws {
+    /// `windows.json` holds the old hours and the new while they change (D149).
+    public func monitor(hours: WeeklySchedule) throws {
+      try WindowsFile().change(
+        to: hours,
+        failed: { error in
+          logger.error("windows.json: \(error.localizedDescription, privacy: .public)")
+        }
+      ) {
+        try register(hours.windows)
+      }
+    }
+
+    private func register(_ windows: [TimeWindow]) throws {
       let center = DeviceActivityCenter()
       var wanted: [DeviceActivityName: DeviceActivitySchedule] = [:]
       for window in windows where window.isValid {
@@ -43,18 +55,28 @@
         logger.info("starting \(name.rawValue, privacy: .public)")
         try center.startMonitoring(name, during: schedule)
       }
-      WindowsFile().write(windows)
     }
 
     /// From the names when DeviceActivity lists any: Dusk's own activity woke the monitor, so an
     /// empty list is a read that failed, and the file written beside the state answers instead.
-    public func registeredWindows() -> [TimeWindow]? {
+    /// The days come from the file either way. Which answered is logged, to learn on a phone
+    /// whether the file is ever needed (device rows 322, 323 and 486).
+    public func registeredHours() -> WeeklySchedule? {
       let names = DeviceActivityCenter().activities
-      guard !names.isEmpty else { return WindowsFile().read() }
-      return names.compactMap { name -> TimeWindow? in
+      let file = WindowsFile().read()
+      let read = file.map { "\($0.rules.count) windows" } ?? "unreadable"
+      guard !names.isEmpty else {
+        logger.notice("registered hours from windows.json: \(read, privacy: .public)")
+        return file
+      }
+      let windows = names.compactMap { name -> TimeWindow? in
         guard case .window(let window) = Activity(name) else { return nil }
         return window
       }
+      logger.notice(
+        "registered hours from activity names: \(windows.count) windows; days from windows.json: \(read, privacy: .public)"
+      )
+      return .registered(windows: windows, days: file)
     }
 
     /// By the minutes Dusk sets, whatever parts iOS hands them back in: a 105-minute warning may

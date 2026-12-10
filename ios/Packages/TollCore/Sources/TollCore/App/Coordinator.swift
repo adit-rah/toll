@@ -41,6 +41,7 @@ public struct Coordinator: Sendable {
     let config = config
     let stored = store.update(
       { state, access -> Outcome in
+        let before = state
         var error: CommandError?
         // Nothing it changes would be saved: reconcile what's there, and say so.
         if access == .readOnly, !commands.isEmpty { error = .readOnly }
@@ -51,8 +52,9 @@ public struct Coordinator: Sendable {
             error = refused
           }
         }
-        let effects = Engine.reconcile(
+        var effects = Engine.reconcile(
           &state, wall: now, monotonic: monotonic, calendar: calendar, cause: cause, config: config)
+        Engine.handOverDays(&effects, before: before, after: state)
         return Outcome(state: state, effects: effects, error: error)
       },
       written: { outcome, _ in
@@ -67,7 +69,7 @@ public struct Coordinator: Sendable {
     // nothing Dusk registered holds now: then the shield comes down (B-4, D130).
     guard let stored else {
       if NightEnd.liftsUnread(
-        cause, now: now, windows: schedule.registeredWindows(), calendar: calendar)
+        cause, now: now, hours: schedule.registeredHours(), calendar: calendar)
       {
         shield.apply(.off)
       }
@@ -85,9 +87,9 @@ public struct Coordinator: Sendable {
   private func perform(_ effects: Effects, saved: Bool) {
     guard saved else { return }
     if let line = effects.log { log.append(line) }
-    if let windows = effects.windows {
+    if let hours = effects.hours {
       do {
-        try schedule.monitor(windows: windows)
+        try schedule.monitor(hours: hours)
       } catch {
         // Forgotten, so the next wake tries again.
         _ = store.update { $0.runtime.scheduledWindows = nil }

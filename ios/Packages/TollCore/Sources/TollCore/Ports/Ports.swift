@@ -45,11 +45,13 @@ public protocol ShieldPort: Sendable {
 
 public protocol SchedulePort: Sendable {
   /// Makes DeviceActivity monitor exactly these windows and a sweep after each: starts what it
-  /// lacks or has differently, stops the rest, and leaves the others alone.
-  func monitor(windows: [TimeWindow]) throws
-  /// The windows DeviceActivity monitors now, for a wake that can't read the state (B-4, D130):
-  /// from their names, else from `WindowsFile`. Nil when neither can be read.
-  func registeredWindows() -> [TimeWindow]?
+  /// lacks or has differently, stops the rest, and leaves the others alone. `WindowsFile` keeps
+  /// the hours with their days: both lists while it works, these alone once it has (D149).
+  func monitor(hours: WeeklySchedule) throws
+  /// The hours DeviceActivity monitors now, for a wake that can't read the state (B-4, D130):
+  /// the windows from their names, else from `WindowsFile`, with the file's days (D149). Nil when
+  /// neither can be read.
+  func registeredHours() -> WeeklySchedule?
   func startDoor(_ door: Door, config: TollConfig) throws
   func stopDoor()
   /// The daily wake at the week's turn (#127): starts it, or stops it when nil. Called on every

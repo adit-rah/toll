@@ -9,18 +9,25 @@ struct CoordinatorTests {
     // Test-only fake, used from one thread.
     var shields: [ShieldPlan] = []
     var windows: [[TimeWindow]] = []
+    /// Each hand-over whole, with the days (D149).
+    var hours: [WeeklySchedule] = []
     var doors: [String] = []
     var turns: [TimeWindow?] = []
     var lines: [Transition] = []
     var failWindows = false
     /// What DeviceActivity monitors, for a wake that can't read the state; nil when unknown.
     var registered: [TimeWindow]? = []
+    /// With their days, when a test gives them; otherwise `registered`, every day, as with no file.
+    var registeredDays: WeeklySchedule?
 
     func apply(_ plan: ShieldPlan) { shields.append(plan) }
-    func registeredWindows() -> [TimeWindow]? { registered }
-    func monitor(windows: [TimeWindow]) throws {
+    func registeredHours() -> WeeklySchedule? {
+      registeredDays ?? registered.map { .registered(windows: $0, days: nil) }
+    }
+    func monitor(hours: WeeklySchedule) throws {
       if failWindows { throw CancellationError() }
-      self.windows.append(windows)
+      self.windows.append(hours.windows)
+      self.hours.append(hours)
     }
     func startDoor(_ door: Door, config: TollConfig) throws { doors.append("start") }
     func stopDoor() { doors.append("stop") }

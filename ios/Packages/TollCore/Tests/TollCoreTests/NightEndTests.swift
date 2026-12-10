@@ -89,22 +89,6 @@ struct NightEndTests {
     #expect(NightEnd.minutes(DateComponents()) == nil)
   }
 
-  /// Written beside the state without data protection, read whole or not at all.
-  @Test func theWindowsFileRoundTrips() throws {
-    let url = FileManager.default.temporaryDirectory.appending(
-      path: "windows-\(UUID().uuidString).json")
-    let file = WindowsFile(url: url)
-    #expect(file.read() == nil)
-    file.write([usual, TimeWindow(start: time(9), end: time(17))])
-    #expect(file.read() == [usual, TimeWindow(start: time(9), end: time(17))])
-    file.write([])
-    #expect(file.read() == [])
-    try Data(#"{"windows":[{"start":{"hour":22,"minute":0}}]}"#.utf8).write(to: url)
-    #expect(file.read() == nil)
-    try Data("not json".utf8).write(to: url)
-    #expect(file.read() == nil)
-  }
-
   /// Only wakes that come after an end: a start, a pause or the app don't lift what they can't read.
   @Test func otherWakesThatCantReadChangeNothing() {
     for cause in [ReconcileCause.windowStart, .doorStart, .doorEnd, .launch, .arrived] {

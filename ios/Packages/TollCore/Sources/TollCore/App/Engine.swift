@@ -258,12 +258,13 @@ public enum Engine {
       shield: ShieldPlan(
         stores: stores, keptOpen: kept.contains { $0 != nil } ? kept : []),
       places: state.location == .places && entitled ? state.places : [])
-    let windows = entitled ? scheduledWindows(state.lockBlocks) : []
+    let hours = scheduledHours(state)
+    let windows = hours.windows
     // The app also hands them over at launch and foreground, so schedules iOS dropped (Screen Time
     // access removed and given back, a restore) are put back with the hours unchanged (D130).
     if state.runtime.scheduledWindows != windows || checkCauses.contains(cause) {
       state.runtime.scheduledWindows = windows
-      effects.windows = windows
+      effects.hours = hours
     }
     // Compared with what was scheduled, not with the state before: the command that opened the door
     // ran just before this reconcile.
@@ -292,9 +293,6 @@ public enum Engine {
 
   /// One schedule per distinct window across the blocks that are on, in a fixed order.
   static func scheduledWindows(_ blocks: [Block]) -> [TimeWindow] {
-    Array(Set(blocks.filter(\.isOn).flatMap(\.schedule.windows)))
-      .sorted {
-        ($0.start.minuteOfDay, $0.end.minuteOfDay) < ($1.start.minuteOfDay, $1.end.minuteOfDay)
-      }
+    WeeklySchedule.scheduled(blocks).windows
   }
 }
