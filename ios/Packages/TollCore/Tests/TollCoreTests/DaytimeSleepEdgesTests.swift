@@ -91,15 +91,24 @@ struct DaytimeSleepEdgesTests {
     #expect(bars[date(2026, 11, 17, 0)] == .stopped(2))
   }
 
-  /// A tap on an app known only by its category goes to a block that keeps nothing open.
+  /// A tap on an app known only by its category goes to a block that keeps nothing open (D140);
+  /// `TwoBlocksTests` has the rest of the category-only asks (D142).
   @Test func aCategoryTapPrefersABlockKeepingNothingOpen() {
-    var night = sleepBlock()
-    night.categoryCount = 1
-    night.keptOpen = Data([7])
-    night.keptOpenCount = 1
+    var s = setUp()
+    s.blocks[0].categoryCount = 1
+    s.blocks[0].keptOpen = Data([7])
+    s.blocks[0].keptOpenCount = 1
     var study = studyBlock()
     study.categoryCount = 1
-    #expect(Block.holdingCategory([night, study]).map(\.id) == [study.id])
-    #expect(Block.holdingCategory([night]).map(\.id) == [night.id])
+    study.schedule = .everyDay(TimeWindow(start: time(18), end: time(23, 30)))
+    study.place = nil
+    s.blocks.append(study)
+    let now = date(2026, 11, 17, 23)
+    run(&s, now)
+    let naming = [s.blocks[0].id, study.id]
+    #expect(PauseAsk(state: s, naming: naming, categoryOnly: true, now: now) == .block(study.id))
+    #expect(
+      PauseAsk(state: s, naming: [s.blocks[0].id], categoryOnly: true, now: now)
+        == .block(s.blocks[0].id))
   }
 }

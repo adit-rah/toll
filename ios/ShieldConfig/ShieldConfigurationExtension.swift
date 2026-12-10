@@ -37,10 +37,16 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
   ) -> ShieldConfiguration {
     let state = DuskStore().loadIfReadable()
     if state == nil { logger.error("state unreadable") }
-    let text = ShieldText(
-      state: state,
-      block: state.flatMap { block(in: $0, app: app, category: category, site: site) },
-      now: Date(), site: isSite)
+    // The time the blocks run by: a clock set forward doesn't end one here (D12, D142).
+    let now = state?.lockTime(clock: SystemClock()) ?? Date()
+    // The blocks on that name the app: the one locking it is shown, and with more than one
+    // locking it the screen names them all and offers no pause (D136, D142).
+    let naming =
+      state.map {
+        Blocklist.blocks($0.activeBlocks, containing: app, category: category, site: site)
+          .map(\.id)
+      } ?? []
+    let text = ShieldText(state: state, naming: naming, now: now, site: isSite)
     return ShieldConfiguration(
       backgroundBlurStyle: nil,
       backgroundColor: ShieldIcon.background,
@@ -51,16 +57,5 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
       primaryButtonBackgroundColor: ShieldIcon.button,
       secondaryButtonLabel: text.offersDoor
         ? .init(text: Copy.Shield.unlock, color: ShieldIcon.buttonSecondaryLabel) : nil)
-  }
-
-  /// The active block that names this app and isn't paused, its shield being the one up (D136):
-  /// the Sleep block when several do, and when none can be told apart.
-  private func block(
-    in state: DuskState, app: ApplicationToken?, category: ActivityCategoryToken?,
-    site: WebDomainToken?
-  ) -> Block? {
-    let naming = Blocklist.blocks(
-      state.activeBlocks, containing: app, category: category, site: site)
-    return state.shownBlock(naming: naming.map(\.id))
   }
 }

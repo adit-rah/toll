@@ -40,6 +40,12 @@ public struct DuskStore: StatePort {
   }
 
   public func update<T>(_ body: (inout DuskState, StateAccess) -> T) -> Stored<T>? {
+    update(body, written: { _, _ in })
+  }
+
+  public func update<T>(
+    _ body: (inout DuskState, StateAccess) -> T, written: (T, StateAccess) -> Void
+  ) -> Stored<T>? {
     var stored: Stored<T>?
     CoordinatedFile.change(url) { contents, writer in
       let now = Date()
@@ -73,6 +79,7 @@ public struct DuskStore: StatePort {
           access = .readOnly
         }
       }
+      written(value, access)
       stored = Stored(value: value, access: access)
     }
     return stored

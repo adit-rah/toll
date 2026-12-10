@@ -6,13 +6,21 @@ public protocol StatePort: Sendable {
   func load() -> DuskState
   /// Read, change and write as one step, so two processes never interleave. `body` is told first
   /// whether its change will be saved. Nil when the state couldn't be read at all, such as before
-  /// the first unlock after a restart: `body` didn't run.
-  func update<T>(_ body: (inout DuskState, StateAccess) -> T) -> Stored<T>?
+  /// the first unlock after a restart: `body` didn't run. `written` runs after the write (or, read
+  /// only, after none), still holding the file's lock, with what `body` returned and what was
+  /// done: what must follow the file in the same order as other processes' writes (D142).
+  func update<T>(
+    _ body: (inout DuskState, StateAccess) -> T, written: (T, StateAccess) -> Void
+  ) -> Stored<T>?
 }
 
 extension StatePort {
+  func update<T>(_ body: (inout DuskState, StateAccess) -> T) -> Stored<T>? {
+    update(body, written: { _, _ in })
+  }
+
   func update<T>(_ body: (inout DuskState) -> T) -> Stored<T>? {
-    update { state, _ in body(&state) }
+    update({ state, _ in body(&state) }, written: { _, _ in })
   }
 }
 

@@ -34,6 +34,24 @@ extension Copy {
     public static func keptOpenOver(_ max: Int) -> String {
       "Up to \(max) apps kept open in one block. Remove some to save."
     }
+    /// At the end of the editor (D142): some of this block's apps are on another block whose hours
+    /// overlap, where a pause of either can't open them. Apps (sites among them) and whole
+    /// categories are counted apart.
+    public static func shared(apps: Int, categories: Int, on names: [String]) -> String {
+      let total = apps + categories
+      let what =
+        switch (apps, categories) {
+        case (_, 0): "\(apps) of the apps you chose"
+        case (0, _): "\(categories) of the categories you chose"
+        default:
+          "\(apps) \(apps == 1 ? "app" : "apps") and \(categories) "
+            + "\(categories == 1 ? "category" : "categories") you chose"
+        }
+      let verb = total == 1 ? "is" : "are"
+      let them = total == 1 ? "it" : "them"
+      let both = names.count == 1 ? "both are" : "more than one is"
+      return "\(what) \(verb) also on \(list(names)). A pause can't open \(them) while \(both) on."
+    }
     public static let website = "Website"
     public static let appsAndSites = "Apps and sites"
     /// The schedules iOS lets the app keep (D40), in plain words: blocks with the same hours share one.
