@@ -14,7 +14,7 @@ public enum Trial {
   /// Free nights used since the start, by `now`.
   public static func nightsEnded(
     since start: Date, now: Date, sleep: WeeklySchedule?, calendar: Calendar,
-    off: [DuskOff] = [], skipped: Set<Date> = [], config: TollConfig = .defaults
+    off: [DuskOff] = [], skipped: Set<String> = [], config: TollConfig = .defaults
   ) -> Int {
     guard let sleep else { return 0 }
     return uses(
@@ -26,7 +26,7 @@ public enum Trial {
   /// The night that is free now or next, counting from 1; nil once the trial is over.
   public static func night(
     since start: Date, now: Date, sleep: WeeklySchedule?, calendar: Calendar, config: TollConfig,
-    off: [DuskOff] = [], skipped: Set<Date> = []
+    off: [DuskOff] = [], skipped: Set<String> = []
   ) -> Int? {
     let ended = nightsEnded(
       since: start, now: now, sleep: sleep, calendar: calendar, off: off, skipped: skipped,
@@ -38,7 +38,7 @@ public enum Trial {
   /// skipped nights left out (D141). Always found: the skips are capped.
   public static func lastEnd(
     since start: Date, sleep: WeeklySchedule, calendar: Calendar, config: TollConfig,
-    off: [DuskOff] = [], skipped: Set<Date> = []
+    off: [DuskOff] = [], skipped: Set<String> = []
   ) -> Date? {
     guard let horizon = horizon(from: start, config: config, calendar: calendar) else {
       return nil
@@ -54,7 +54,7 @@ public enum Trial {
   /// Dusk was off for at bed. Every other night is used at its end.
   static func uses(
     after start: Date, through limit: Date, sleep: WeeklySchedule, off: [DuskOff],
-    skipped: Set<Date>, calendar: Calendar, config: TollConfig
+    skipped: Set<String>, calendar: Calendar, config: TollConfig
   ) -> [Use] {
     nights(
       after: start, through: limit, sleep: sleep, off: off, skipped: skipped,
@@ -65,17 +65,20 @@ public enum Trial {
   /// The nights through `limit`, as used or skipped, by the rule above.
   static func nights(
     after start: Date, through limit: Date, sleep: WeeklySchedule, off: [DuskOff],
-    skipped: Set<Date>, calendar: Calendar, config: TollConfig
-  ) -> (used: [Use], skipped: [Date]) {
+    skipped: Set<String>, calendar: Calendar, config: TollConfig
+  ) -> (used: [Use], skipped: [String]) {
     var used: [Use] = []
-    var skips: [Date] = []
+    var skips: [String] = []
     for end in sleep.ends(after: start, through: limit, calendar: calendar) {
       let bed = sleep.occurrence(containing: end.addingTimeInterval(-1), calendar: calendar)?.start
       let key = nightKey(bed ?? end.addingTimeInterval(-1), calendar)
+      // Kept by its Gregorian day, as the night ledger keys nights (D143): a date at local
+      // midnight would name another moment after a change of time zone.
+      let day = NightLedger.key(key, calendar: calendar)
       if skips.count < config.off.trialSkips,
-        skipped.contains(key) || bed.map(off.covers) == true
+        skipped.contains(day) || bed.map(off.covers) == true
       {
-        skips.append(key)
+        skips.append(day)
       } else {
         used.append(Use(key: key, at: end))
       }
@@ -114,7 +117,7 @@ public enum Trial {
   /// off counts as turned on now, so the nights to come show.
   static func nightKeys(
     since start: Date, sleep: WeeklySchedule?, calendar: Calendar, config: TollConfig,
-    off: [DuskOff] = [], skipped: Set<Date> = [], now: Date? = nil
+    off: [DuskOff] = [], skipped: Set<String> = [], now: Date? = nil
   ) -> [Date] {
     let off = now.map { off.closed(at: $0) } ?? off
     guard let sleep, let horizon = horizon(from: start, config: config, calendar: calendar) else {
@@ -162,6 +165,10 @@ public enum Trial {
           calendar: calendar, config: config
         ).skipped)
     }
+    // An end later than trusted now was stored by a clock set forward that no anchor could see
+    // (after a restart, D12): it's let go, and found again if it holds. Setting the clock back can
+    // regain at most the last night this way.
+    if let ended = state.trial.ended, ended > now { state.trial.ended = nil }
     state.trial.entitled = isEntitled(state, now: now, calendar: calendar, config: config)
     guard !state.trial.entitled, state.trial.ended == nil, state.runtime.clockJump == nil,
       let start = state.trial.start, let sleep = state.sleepBlock?.schedule

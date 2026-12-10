@@ -52,6 +52,20 @@ extension DuskState {
 }
 
 extension TrialState {
+  /// A skipped night's day, `yyyy-MM-dd`. An early build of D141 wrote the night's key as a date
+  /// at local midnight: its noon, read in UTC, is that day for any zone within 12 hours of it.
+  static func day(_ text: String) -> String? {
+    if text.count == 10, text.split(separator: "-").count == 3 { return text }
+    let iso = ISO8601DateFormatter()
+    guard let date = iso.date(from: text) else { return nil }
+    let day = DateFormatter()
+    day.calendar = Calendar(identifier: .gregorian)
+    day.timeZone = TimeZone(identifier: "UTC")
+    day.locale = Locale(identifier: "en_US_POSIX")
+    day.dateFormat = "yyyy-MM-dd"
+    return day.string(from: date.addingTimeInterval(12 * 3600))
+  }
+
   enum CodingKeys: String, CodingKey { case start, purchased, entitled, skipped, ended }
 
   public init(from decoder: Decoder) throws {
@@ -60,7 +74,7 @@ extension TrialState {
     start = c.lossy(.start)
     purchased = c.lossy(.purchased, or: false)
     entitled = c.lossy(.entitled, or: true)
-    skipped = c.lossySet(.skipped)
+    skipped = Set(c.lossyArray(.skipped).compactMap(Self.day))
     // Fails toward what was stored (D141): an end that can't be read is an end, never the free
     // nights starting again.
     if c.contains(.ended), (try? c.decodeNil(forKey: .ended)) != true {

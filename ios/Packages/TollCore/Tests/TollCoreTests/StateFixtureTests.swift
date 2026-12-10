@@ -276,7 +276,7 @@ struct StateFixtureTests {
     state.runtime.headsUpNight = date(2026, 11, 16, 0)
     state.runtime.clockJump = ClockJump(
       from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
-    state.trial.skipped = [date(2026, 11, 16, 0)]
+    state.trial.skipped = ["2026-11-16"]
     state.trial.ended = date(2026, 11, 24, 7)
     state.offs = [
       DuskOff(

@@ -290,7 +290,7 @@ struct TurnOffTests {
     trial.offs = [DuskOff(since: date(2026, 11, 2, 20), until: nil, ended: date(2026, 11, 3, 8))]
     run(&trial, date(2026, 11, 17, 12))
     #expect(trial.offs.isEmpty)
-    #expect(trial.trial.skipped == [date(2026, 11, 2, 0)])
+    #expect(trial.trial.skipped == ["2026-11-02"])
   }
 
   @Test func migratesFromTen() throws {

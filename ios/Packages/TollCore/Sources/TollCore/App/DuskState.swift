@@ -183,9 +183,11 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// Mirrors the App Store's answer, so extensions can read it.
   public var purchased = false
   public var entitled = true
-  /// The nights the free nights skipped because Dusk was off (D141), by key: at most
+  /// The nights the free nights skipped because Dusk was off (D141), by Gregorian day,
+  /// `yyyy-MM-dd` as the night ledger keys them (`NightLedger.key`), so a change of time zone
+  /// keeps them: at most
   /// `off.trialSkips`, kept once each has ended, so the turn offs themselves can go.
-  public var skipped: Set<Date> = []
+  public var skipped: Set<String> = []
 
   /// When the free nights were found over, unbought (D141): kept, so nothing brings them back.
   /// Nil while they run, before setup, or bought.

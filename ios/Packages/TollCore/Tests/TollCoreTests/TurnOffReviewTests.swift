@@ -156,7 +156,7 @@ struct TurnOffReviewTests {
 
   @Test func theReaderHoldsWhileTheFreeNightsKeepASkippedNight() {
     var s = state(purchased: false)
-    s.trial.skipped = [date(2026, 11, 17, 0)]
+    s.trial.skipped = ["2026-11-17"]
     #expect(s.reader == 11)
     s.trial.purchased = true
     #expect(s.reader < 11)
