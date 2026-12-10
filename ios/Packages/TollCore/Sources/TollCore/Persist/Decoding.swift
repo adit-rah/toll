@@ -66,7 +66,7 @@ extension TrialState {
     return day.string(from: date.addingTimeInterval(12 * 3600))
   }
 
-  enum CodingKeys: String, CodingKey { case start, purchased, entitled, skipped, ended }
+  enum CodingKeys: String, CodingKey { case start, purchased, entitled, skipped, ended, warned }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -75,6 +75,7 @@ extension TrialState {
     purchased = c.lossy(.purchased, or: false)
     entitled = c.lossy(.entitled, or: true)
     skipped = Set(c.lossyArray(.skipped).compactMap(Self.day))
+    warned = c.lossy(.warned)
     // Fails toward what was stored (D141): an end that can't be read is an end, never the free
     // nights starting again.
     if c.contains(.ended), (try? c.decodeNil(forKey: .ended)) != true {

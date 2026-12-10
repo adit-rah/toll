@@ -467,6 +467,11 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 453 | Increase Contrast on, then off; Reduce Transparency on, then off | With either on, Tonight is its plain page with no sky; with both off, the sky is back | | |
 | 454 | VoiceOver on Tonight, evening and locked; then the largest accessibility size, scrolled | VoiceOver reads the bar, the state, the card and the strip as before, nothing for the sky. Scrolled at AX5 the sky moves with the words and no star comes behind one | | |
 | 455 | Over a week of locked nights, Tonight each evening; then Your sleep | Each evening at least as many stars as the one before, none fainter; Your sleep's constellations stay far brighter than any star on Tonight | | |
+| 461 | In the free nights with three skips left (four nights off already): Settings › Turn Dusk off; tick each length (D146) | Tonight: "Up to 3 nights while it's off don't count toward your free nights."; A week and Until I turn it on: "3 more nights off don't count. After that, nights off use your free nights." | | |
+| 462 | Off until turned on with the skips used up; open Tonight; VoiceOver on, then the largest accessibility size on an iPhone SE | Under "Dusk is off" and "Until you turn it on", a quieter line: "Nights off now use your free nights. N left.", read after the state, before Turn on; nothing truncated | | |
+| 463 | Notifications allowed (heads-up on). In the free nights, turn off until turned on on the first evening; leave Dusk closed for eight days (D146) | At noon on the day the seventh night off ends, one banner: "Dusk is still off" / "From tonight, nights off use your free nights. N left." No sound. Never again, though Dusk stays off | | |
+| 464 | As 463 with notifications off in iOS Settings; and again turning on the day before | No banner either time; Tonight's line says it once the skips are used up | | |
+| 465 | As 463 across a Monday (the monitor's noon replan), with a buffer that changed that week | The banner still comes on its day: the Monday plan carries it | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

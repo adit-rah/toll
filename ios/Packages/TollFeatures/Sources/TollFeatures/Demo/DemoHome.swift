@@ -71,6 +71,7 @@
         case .settingsSleepHelp: HelpSheet.sleepHelp
         case .settingsStaysOpen: StaysOpenSheet(open: StaysOpen(state: app.state))
         case .settingsTurnOff: TurnOffSheet(model: app) {}
+        case .settingsTurnOffSkips: TurnOffSheet(model: app, length: .week) {}
         case .timingSheet: TimingOfferSheet(app: app) {}
         case .homeAwake: HelpersSheet(model: app, inBed: true) {}
         case _ where scenario.dawnSheet:

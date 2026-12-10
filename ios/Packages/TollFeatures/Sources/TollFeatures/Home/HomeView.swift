@@ -152,7 +152,7 @@ struct HomeView: View {
       setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
       openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
       inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn,
-      turnOn: turnOn, part: part)
+      turnOn: turnOn, offNote: home.offNote, part: part)
   }
 
   /// What hangs under the state and comes and goes with the time of night: the pauses and the

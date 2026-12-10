@@ -407,6 +407,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// Nights Dusk was off for that the free nights skip, over all of them; after that, a night
     /// off counts as any other. Bounds what turning off each night can add to them.
     public var trialSkips = 7
+    /// The one notice that they've run out comes at this hour of the day the last skipped night
+    /// ends (D146), or at its end if that's later.
+    public var warningHour = 12
   }
 
   /// Dawn (D123): the screen dark until the rise, then full light past the night's end.
