@@ -10,24 +10,16 @@ extension WeeklySchedule {
     merged(blocks.filter(\.isOn).flatMap(\.schedule.rules))
   }
 
-  /// Both at once: every window either has, on every day either starts it. What `windows.json`
-  /// holds while the schedules change, so a change that fails part way never leaves it short of a
-  /// window or a day that may be on.
-  public static func union(_ a: WeeklySchedule, _ b: WeeklySchedule) -> WeeklySchedule {
-    merged(a.rules + b.rules)
-  }
-
-  /// DeviceActivity's windows, with the days `windows.json` gives each. A window the file doesn't
-  /// have, or a file that can't be read, holds every day: uncertain is held (D130).
-  public static func registered(windows: [TimeWindow], days file: WeeklySchedule?)
-    -> WeeklySchedule
-  {
-    merged(
-      windows.map { window in
-        let days = file?.rules.filter { $0.window == window }.map(\.days)
-        guard let days, !days.isEmpty else { return Rule(days: Weekday.all, window: window) }
-        return Rule(days: days.reduce(into: []) { $0.formUnion($1) }, window: window)
-      })
+  /// What may be on, for a wake that can't read the state: every window DeviceActivity names and
+  /// every window `windows.json` holds. A window takes the file's days; one only DeviceActivity
+  /// names holds every day, since its name has none. `names` is nil when DeviceActivity listed no
+  /// activity at all: Dusk's own woke the monitor, so that's a read that failed, and the file
+  /// answers alone. Nil when neither can be read: uncertain is held (D130).
+  public static func registered(names: [TimeWindow]?, file: WeeklySchedule?) -> WeeklySchedule? {
+    guard let names else { return file }
+    let known = Set(file?.windows ?? [])
+    let named = names.filter { !known.contains($0) }.map { Rule(days: Weekday.all, window: $0) }
+    return merged((file?.rules ?? []) + named)
   }
 
   static func merged(_ rules: [Rule]) -> WeeklySchedule {
@@ -43,19 +35,9 @@ extension WeeklySchedule {
 }
 
 extension Engine {
-  /// DeviceActivity's schedules repeat every day, so days that change on hours that don't change no
-  /// schedule, and reconcile, which compares windows, hands nothing over. `windows.json` still has
-  /// to follow, or a day added to a block would read as off to a wake that can't read the state.
-  /// `before` is the state before this run's commands; the hours go over when they differ.
-  public static func handOverDays(_ effects: inout Effects, before: DuskState, after: DuskState) {
-    guard effects.hours == nil else { return }
-    let hours = scheduledHours(after)
-    if hours != scheduledHours(before) { effects.hours = hours }
-  }
-
-  /// What reconcile registers: nothing after the free nights unbought, unless a block begun in them
-  /// is still on (D130, D141).
-  static func scheduledHours(_ state: DuskState) -> WeeklySchedule {
+  /// What reconcile registers, with the days: nothing after the free nights unbought, unless a
+  /// block begun in them is still on (D130, D141). Its windows are `Effects.windows`'.
+  public static func scheduledHours(_ state: DuskState) -> WeeklySchedule {
     let entitled = state.trial.entitled || !state.runtime.active.isEmpty
     return entitled ? .scheduled(state.lockBlocks) : WeeklySchedule(rules: [])
   }

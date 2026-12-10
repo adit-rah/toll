@@ -5,10 +5,9 @@ import Foundation
 public struct Effects: Hashable, Sendable {
   /// Always present: reconcile decides the whole shield every time (B-5).
   public var shield: ShieldPlan
-  /// The hours to monitor, one rule per window with the days it starts on, set when they changed
-  /// and at the app's launch and foreground; the adapter changes only what DeviceActivity has
-  /// differently, and keeps the days in `windows.json` (D149).
-  public var hours: WeeklySchedule?
+  /// The windows to monitor, set when they changed and at the app's launch and foreground; the
+  /// adapter changes only what DeviceActivity has differently.
+  public var windows: [TimeWindow]?
   public var door: DoorSchedulePlan?
   /// The monitor's daily wake at the week's turn (#127), or nil to have none. Decided every time,
   /// like the shield: the adapter compares it with what DeviceActivity has.
@@ -18,19 +17,16 @@ public struct Effects: Hashable, Sendable {
   public var log: Transition?
 
   public init(
-    shield: ShieldPlan, hours: WeeklySchedule? = nil, door: DoorSchedulePlan? = nil,
+    shield: ShieldPlan, windows: [TimeWindow]? = nil, door: DoorSchedulePlan? = nil,
     turn: TimeWindow? = nil, places: [Place] = [], log: Transition? = nil
   ) {
     self.shield = shield
-    self.hours = hours
+    self.windows = windows
     self.door = door
     self.turn = turn
     self.places = places
     self.log = log
   }
-
-  /// The hours' windows, one DeviceActivity schedule each.
-  public var windows: [TimeWindow]? { hours?.windows }
 }
 
 /// The shield as a whole, one store a block (D136): each block's selection at its place in

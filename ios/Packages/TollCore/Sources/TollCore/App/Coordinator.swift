@@ -41,7 +41,6 @@ public struct Coordinator: Sendable {
     let config = config
     let stored = store.update(
       { state, access -> Outcome in
-        let before = state
         var error: CommandError?
         // Nothing it changes would be saved: reconcile what's there, and say so.
         if access == .readOnly, !commands.isEmpty { error = .readOnly }
@@ -52,17 +51,20 @@ public struct Coordinator: Sendable {
             error = refused
           }
         }
-        var effects = Engine.reconcile(
+        let effects = Engine.reconcile(
           &state, wall: now, monotonic: monotonic, calendar: calendar, cause: cause, config: config)
-        Engine.handOverDays(&effects, before: before, after: state)
         return Outcome(state: state, effects: effects, error: error)
       },
-      written: { outcome, _ in
+      written: { outcome, access in
         // After the write, before the file's lock goes (#244, D142): stores go by a block's place in
         // `blocks`, so a plan from a state another process has since changed, applied after that
         // process's own, could leave a block's apps in no store. A block screen reading the file
         // as it lies already sees the new state. Read only, it follows the state as read.
         shield.apply(outcome.effects.shield)
+        // The hours for a wake that can't read, from the state just saved, under its lock (D149):
+        // before any schedule starts or stops, so a start that fails can't leave them short, and
+        // no other process can write older ones after.
+        if access == .saved { schedule.keep(hours: Engine.scheduledHours(outcome.state)) }
       })
     // An empty state reconciled would lift the shield and stop every schedule: do nothing instead,
     // and let the next wake that can read the file decide. Except after a window's end, when
@@ -87,9 +89,9 @@ public struct Coordinator: Sendable {
   private func perform(_ effects: Effects, saved: Bool) {
     guard saved else { return }
     if let line = effects.log { log.append(line) }
-    if let hours = effects.hours {
+    if let windows = effects.windows {
       do {
-        try schedule.monitor(hours: hours)
+        try schedule.monitor(windows: windows)
       } catch {
         // Forgotten, so the next wake tries again.
         _ = store.update { $0.runtime.scheduledWindows = nil }

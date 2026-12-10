@@ -3,8 +3,8 @@ import Testing
 
 @testable import TollCore
 
-/// `windows.json` keeps the days each window starts on, and changes so that a failure part way
-/// never leaves it short (D149, following D130).
+/// `windows.json` follows the saved state, inside its lock, with the days each window starts on,
+/// and a wake that can't read takes it with DeviceActivity's names (D149, following D130).
 struct ScheduledHoursTests {
   typealias Fakes = CoordinatorTests.Fakes
   typealias FixedClock = CoordinatorTests.FixedClock
@@ -25,10 +25,12 @@ struct ScheduledHoursTests {
         path: "windows-\(UUID().uuidString).json"))
   }
 
-  func unreadable(_ hours: WeeklySchedule?) -> (Coordinator, Fakes) {
+  /// A wake before the first unlock: DeviceActivity's window names (nil: it listed no activity)
+  /// and the file.
+  func unreadable(names: [TimeWindow]?, file: WeeklySchedule?) -> (Coordinator, Fakes) {
     let fakes = Fakes()
-    fakes.registeredDays = hours
-    if hours == nil { fakes.registered = nil }
+    fakes.registered = names
+    fakes.file = file
     return (
       Coordinator(store: NightEndTests.Unreadable(), shield: fakes, schedule: fakes, log: fakes),
       fakes
@@ -45,57 +47,34 @@ struct ScheduledHoursTests {
     #expect(file.read() == WeeklySchedule(rules: []))
   }
 
-  /// The ticket's case: a block added, the night moved, and a start that fails. The file keeps
-  /// the old hours and gains the new, so a wake that can't read the state lifts neither.
-  @Test func aStartThatFailsLeavesTheOldAndTheNew() throws {
+  /// Kept when they change, and left alone when they don't, as after most saves.
+  @Test func keepWritesOnlyAChange() throws {
     let file = file()
-    try file.write(twoNights)
-    let earlier = TimeWindow(start: time(22), end: time(7))
-    let new = WeeklySchedule.merged([
-      .init(days: Weekday.schoolNights, window: earlier),
-      .init(days: Weekday.weekendNights, window: weekend),
-      .init(days: Weekday.weekdays, window: nineToFive),
-    ])
-    var seen: WeeklySchedule?
-    #expect(throws: CancellationError.self) {
-      try file.change(to: new) {
-        seen = file.read()
-        throw CancellationError()
-      }
-    }
-    // Wide before anything starts, and still wide after.
-    #expect(seen?.windows == [nineToFive, earlier, usual, weekend])
-    #expect(file.read() == .union(twoNights, new))
-    // Once every start goes through, only the new hours.
-    try file.change(to: new) {}
-    #expect(file.read() == new)
+    file.keep(twoNights)
+    #expect(file.read() == twoNights)
+    var json = try #require(
+      try JSONSerialization.jsonObject(with: Data(contentsOf: file.url)) as? [String: Any])
+    json["mark"] = 1
+    try JSONSerialization.data(withJSONObject: json).write(to: file.url)
+    file.keep(twoNights)
+    let after = try JSONSerialization.jsonObject(with: Data(contentsOf: file.url))
+    #expect((after as? [String: Any])?["mark"] != nil)
+    file.keep(.everyDay(usual))
+    #expect(file.read() == .everyDay(usual))
   }
 
-  /// A day taken away goes only once the schedules have changed.
-  @Test func aDayTakenAwayGoesAfter() throws {
-    let file = file()
-    try file.write(twoNights)
-    let fewer = WeeklySchedule(rules: [
-      .init(days: [.monday], window: usual), .init(days: Weekday.weekendNights, window: weekend),
-    ])
-    try file.change(to: fewer) { #expect(file.read() == twoNights) }
-    #expect(file.read() == fewer)
-  }
-
-  /// A widening that can't be written leaves no file: unknown, which never lifts, rather than an
-  /// old list without the new block. A failed start then leaves it so.
-  @Test func aWideningThatFailsLeavesNoFile() throws {
+  /// Hours that can't be written leave no file: unknown, which never lifts, rather than an old
+  /// list without a block that's on.
+  @Test func keepThatCantWriteLeavesNoFile() throws {
     let file = file()
     try FileManager.default.createDirectory(
       at: file.url.appending(path: "in-the-way"), withIntermediateDirectories: true)
-    var failures = 0
-    try? file.change(to: twoNights, failed: { _ in failures += 1 }) {
-      #expect(!FileManager.default.fileExists(atPath: file.url.path))
-      throw CancellationError()
-    }
-    #expect(failures == 1)
+    var failures: [String] = []
+    file.keep(twoNights) { failures.append($0) }
+    #expect(failures.count == 1)
+    #expect(!FileManager.default.fileExists(atPath: file.url.path))
     #expect(file.read() == nil)
-    try file.change(to: twoNights) {}
+    file.keep(twoNights)
     #expect(file.read() == twoNights)
   }
 
@@ -108,7 +87,7 @@ struct ScheduledHoursTests {
     #expect((json["windows"] as? [Any])?.count == 2)
     json["rules"] = nil
     try JSONSerialization.data(withJSONObject: json).write(to: file.url)
-    #expect(file.read() == .registered(windows: [usual, weekend], days: nil))
+    #expect(file.read() == .registered(names: [usual, weekend], file: nil))
   }
 
   /// A day dropped would lift a block that's on: anything not whole is unknown.
@@ -129,19 +108,6 @@ struct ScheduledHoursTests {
       try Data(broken.utf8).write(to: file.url)
       #expect(file.read() == nil, "\(broken)")
     }
-  }
-
-  /// While the schedules change, the file holds both: every window either has, every day either
-  /// starts it.
-  @Test func theUnionKeepsEveryWindowAndDay() {
-    let saturdays = WeeklySchedule(rules: [.init(days: [.saturday], window: nineToFive)])
-    let union = WeeklySchedule.union(twoNights, saturdays)
-    #expect(union.windows == [nineToFive, usual, weekend])
-    let weekdays = WeeklySchedule(rules: [.init(days: Weekday.weekdays, window: nineToFive)])
-    #expect(
-      WeeklySchedule.union(saturdays, weekdays).rules
-        == [.init(days: Weekday.weekdays.union([.saturday]), window: nineToFive)])
-    #expect(WeeklySchedule.union(WeeklySchedule(rules: []), twoNights) == twoNights)
   }
 
   /// Blocks sharing hours share a schedule, on every day any of them starts it; a block switched
@@ -167,50 +133,69 @@ struct ScheduledHoursTests {
     #expect(Engine.scheduledWindows(blocks) == hours.windows)
   }
 
-  /// DeviceActivity's names have no days: each takes the file's, and holds every day when the
-  /// file lacks it or can't be read.
-  @Test func theNamesTakeTheFilesDays() {
-    let names = [usual, weekend, nineToFive]
+  /// Every window either names, the file's with its days and a name it lacks every day. With no
+  /// activity listed the file answers alone; with neither, unknown.
+  @Test func theNamesAndTheFileTogether() {
     #expect(
-      WeeklySchedule.registered(windows: names, days: twoNights).rules == [
+      WeeklySchedule.registered(names: [usual, nineToFive], file: twoNights)?.rules == [
         .init(days: Weekday.all, window: nineToFive),
         .init(days: Weekday.schoolNights, window: usual),
         .init(days: Weekday.weekendNights, window: weekend),
       ])
-    #expect(
-      WeeklySchedule.registered(windows: names, days: nil)
-        == WeeklySchedule.merged(names.map { .init(days: Weekday.all, window: $0) }))
+    #expect(WeeklySchedule.registered(names: nil, file: twoNights) == twoNights)
+    #expect(WeeklySchedule.registered(names: [usual], file: nil) == .everyDay(usual))
+    #expect(WeeklySchedule.registered(names: [], file: nil) == WeeklySchedule(rules: []))
+    #expect(WeeklySchedule.registered(names: nil, file: nil) == nil)
+  }
+
+  /// The review's case: a start failed after the night's old schedule was stopped, then a
+  /// restart. DeviceActivity lists the noon wake but no night; the file has the night, so a
+  /// Saturday wake inside it keeps the shield.
+  @Test func aNightTheNamesLackHoldsByTheFile() {
+    let (coordinator, fakes) = unreadable(names: [], file: twoNights)
+    coordinator.run(.sweepEnd, clock: FixedClock(now: date(2026, 11, 21, 8)))
+    #expect(fakes.shields.isEmpty)
+    let (namesAlone, lifted) = unreadable(names: [], file: nil)
+    namesAlone.run(.sweepEnd, clock: FixedClock(now: date(2026, 11, 21, 8)))
+    #expect(lifted.shields == [.off])
   }
 
   /// The ticket's case: a weekday morning before the first unlock. The weekend night's hours hold
   /// 7:01 by the clock, but it didn't start last night, so the shield comes down at the night's
-  /// end, not at 9.
+  /// end, not at 9. By the names and the file, or the file alone.
   @Test func aWeekendNightDoesntHoldOnAWeekdayMorning() {
-    let (coordinator, fakes) = unreadable(twoNights)
-    coordinator.run(.windowEnd, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
-    #expect(fakes.shields == [.off])
-    // Without the days, as from a file before D149, it stays until the weekend window's end.
-    let (everyDay, held) = unreadable(.registered(windows: twoNights.windows, days: nil))
+    for names in [[usual, weekend], nil] {
+      let (coordinator, fakes) = unreadable(names: names, file: twoNights)
+      coordinator.run(.windowEnd, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
+      #expect(fakes.shields == [.off])
+    }
+    // Without the days, as with no file, it stays until the weekend window's end.
+    let (everyDay, held) = unreadable(names: [usual, weekend], file: nil)
     everyDay.run(.windowEnd, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
     #expect(held.shields.isEmpty)
   }
 
   /// Begun last night, whichever day it is now: Saturday and Sunday mornings hold until 9, and
-  /// Monday's, after a school night, lifts at 7.
+  /// Monday's and Friday's, after a school night, lift at 7.
   @Test func aNightHoldsByTheDayItStarted() {
     for (day, holds) in [(21, true), (22, true), (23, false), (20, false)] {
-      let (coordinator, fakes) = unreadable(twoNights)
+      let (coordinator, fakes) = unreadable(names: [usual, weekend], file: twoNights)
       coordinator.run(.sweepStart, clock: FixedClock(now: date(2026, 11, day, 7, 1)))
       #expect(fakes.shields.isEmpty == holds, "day \(day)")
     }
-    let (late, fakes) = unreadable(twoNights)
-    late.run(.sweepEnd, clock: FixedClock(now: date(2026, 11, 21, 8, 59)))
+  }
+
+  /// Unknown hours still never lift (D130).
+  @Test func unknownHoursNeverLift() {
+    let (coordinator, fakes) = unreadable(names: nil, file: nil)
+    coordinator.run(.windowEnd, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
     #expect(fakes.shields.isEmpty)
   }
 
   /// Set up with Study, 9 to 5 on weekdays at the library, on a Tuesday afternoon.
-  func withStudy() -> (Coordinator, Fakes) {
+  func withStudy(failing: Bool = false) -> (Coordinator, Fakes) {
     let (coordinator, fakes, _) = CoordinatorTests().make()
+    fakes.failWindows = failing
     coordinator.run(
       .edit,
       [
@@ -220,26 +205,30 @@ struct ScheduledHoursTests {
     return (coordinator, fakes)
   }
 
+  /// The ticket's first case: a block added and its start failing. The file has it all the same,
+  /// since it follows the state, not DeviceActivity.
+  @Test func aStartThatFailsStillKeepsTheNewHours() {
+    let (_, fakes) = withStudy(failing: true)
+    #expect(fakes.windows.isEmpty)
+    #expect(fakes.file?.windows == [nineToFive, TimeWindow(start: time(22), end: time(7))])
+  }
+
   /// Saturday added to Study's hours changes no schedule, since they repeat every day, but the
-  /// file's days must follow: handed over though the windows are the same.
-  @Test func daysAloneChangedAreHandedOver() {
+  /// file's days follow.
+  @Test func daysAloneChangedAreKept() {
     let (coordinator, fakes) = withStudy()
     var study = studyBlock()
     study.schedule = WeeklySchedule(rules: [
       .init(days: Weekday.weekdays.union([.saturday]), window: nineToFive)
     ])
     coordinator.run(.edit, [.saveBlock(study)], clock: FixedClock(now: date(2026, 11, 17, 18)))
-    #expect(fakes.windows.count == 2 && fakes.windows[0] == fakes.windows[1])
+    #expect(fakes.windows.count == 1)
     #expect(
-      fakes.hours.last?.rules.first == .init(days: study.schedule.rules[0].days, window: nineToFive)
-    )
-    // Nothing changed: a monitor wake hands nothing over.
-    coordinator.run(.sweepStart, clock: FixedClock(now: date(2026, 11, 17, 18, 1)))
-    #expect(fakes.hours.count == 2)
+      fakes.file?.rules.first == .init(days: study.schedule.rules[0].days, window: nineToFive))
   }
 
-  /// An edit held while Study is on goes over when it applies, at Study's end.
-  @Test func aHeldEditsDaysGoOverWhenItApplies() {
+  /// An edit held while Study is on reaches the file when it applies, at Study's end.
+  @Test func aHeldEditsDaysAreKeptWhenItApplies() {
     let (coordinator, fakes) = withStudy()
     coordinator.run(
       .arrived, [.presence(libraryPlace.id, Presence(isInside: true, at: date(2026, 11, 18, 10)))],
@@ -247,16 +236,28 @@ struct ScheduledHoursTests {
     var study = studyBlock()
     study.schedule = WeeklySchedule(rules: [.init(days: Weekday.all, window: nineToFive)])
     coordinator.run(.edit, [.saveBlock(study)], clock: FixedClock(now: date(2026, 11, 18, 11)))
-    #expect(fakes.hours.count == 1)
+    #expect(fakes.file?.rules.first?.days == Weekday.weekdays)
     coordinator.run(.windowEnd, clock: FixedClock(now: date(2026, 11, 18, 17)))
-    #expect(fakes.hours.count == 2)
-    #expect(fakes.hours.last?.rules.first == .init(days: Weekday.all, window: nineToFive))
+    #expect(fakes.file?.rules.first == .init(days: Weekday.all, window: nineToFive))
   }
 
-  /// Unknown hours still never lift (D130).
-  @Test func unknownHoursNeverLift() {
-    let (coordinator, fakes) = unreadable(nil)
-    coordinator.run(.windowEnd, clock: FixedClock(now: date(2026, 11, 18, 7, 1)))
-    #expect(fakes.shields.isEmpty)
+  /// A state only read (a newer build's file) keeps nothing: what it would say wasn't saved.
+  @Test func aStateOnlyReadKeepsNothing() {
+    struct ReadOnly: StatePort {
+      func load() -> DuskState { DuskState() }
+      func update<T>(
+        _ body: (inout DuskState, StateAccess) -> T, written: (T, StateAccess) -> Void
+      ) -> Stored<T>? {
+        var state = setUp()
+        let value = body(&state, .readOnly)
+        written(value, .readOnly)
+        return Stored(value: value, access: .readOnly)
+      }
+    }
+    let fakes = Fakes()
+    let coordinator = Coordinator(store: ReadOnly(), shield: fakes, schedule: fakes, log: fakes)
+    coordinator.run(.launch, clock: FixedClock(now: date(2026, 11, 17, 15)))
+    #expect(fakes.kept.isEmpty)
+    #expect(fakes.shields.count == 1)
   }
 }

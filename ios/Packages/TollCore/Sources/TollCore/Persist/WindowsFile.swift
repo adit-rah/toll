@@ -1,12 +1,11 @@
 import Foundation
 
-/// The hours DeviceActivity was last asked to monitor, as clock times and the days each starts on,
-/// beside the state file but readable before the first unlock after a restart (D130, D149). A wake
-/// after a night's end that can't open the state still knows whether a night may be on: the
-/// windows when DeviceActivity can't list its names, and the days always, since its schedules
-/// repeat every day. Written by whoever registers the schedules (the app, the monitor, the block
-/// screen's buttons), never by ShieldConfig. It holds no place and nothing about the person but
-/// their hours.
+/// The hours the state schedules, as clock times and the days each starts on, beside the state
+/// file but readable before the first unlock after a restart (D130, D149). A wake after a night's
+/// end that can't open the state still knows whether a night may be on: the windows beside
+/// DeviceActivity's names, and the days, since its schedules repeat every day. Written by whoever
+/// saves the state (the app, the monitor, the block screen's buttons), never by ShieldConfig. It
+/// holds no place and nothing about the person but their hours.
 public struct WindowsFile: Sendable {
   public let url: URL
 
@@ -26,33 +25,24 @@ public struct WindowsFile: Sendable {
     #endif
   }
 
-  /// Around a change of the schedules (D149): the old hours and the new together until `register`
-  /// has gone through, so a start that fails leaves every window and day that may be on, a new
-  /// block's included; then the new hours alone. A write that fails leaves the file wider or gone,
-  /// never short: a widening that fails removes it, since no file is unknown and unknown never
-  /// lifts, where the old one could lack what's about to be on. Hours already there, as at most
-  /// launches, are written neither time.
-  public func change(
-    to hours: WeeklySchedule, failed: (Error) -> Void = { _ in }, _ register: () throws -> Void
-  ) rethrows {
-    var kept = read()
-    let union = WeeklySchedule.union(kept ?? WeeklySchedule(rules: []), hours)
-    if union != kept {
-      do {
-        try write(union)
-        kept = union
-      } catch {
-        failed(error)
-        try? FileManager.default.removeItem(at: url)
-        kept = nil
-      }
-    }
-    try register()
-    guard kept != hours else { return }
+  /// The hours the state just saved schedules, kept inside the state's lock after every saved
+  /// write (D149). So the file follows the latest state whatever DeviceActivity did with them: a
+  /// start that fails can't leave it short, and no process writes older hours after newer ones.
+  /// Unchanged hours, the usual case, aren't written. Hours that can't be written remove the file,
+  /// since no file is unknown and unknown never lifts, where the old one could lack a block that's
+  /// on.
+  public func keep(_ hours: WeeklySchedule, failed: (String) -> Void = { _ in }) {
+    guard read() != hours else { return }
     do {
       try write(hours)
     } catch {
-      failed(error)
+      failed("not written: \(error.localizedDescription)")
+      guard FileManager.default.fileExists(atPath: url.path) else { return }
+      do {
+        try FileManager.default.removeItem(at: url)
+      } catch {
+        failed("not removed either, so it may be out of date: \(error.localizedDescription)")
+      }
     }
   }
 

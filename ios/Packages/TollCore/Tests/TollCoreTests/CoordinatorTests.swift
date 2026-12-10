@@ -9,25 +9,27 @@ struct CoordinatorTests {
     // Test-only fake, used from one thread.
     var shields: [ShieldPlan] = []
     var windows: [[TimeWindow]] = []
-    /// Each hand-over whole, with the days (D149).
-    var hours: [WeeklySchedule] = []
     var doors: [String] = []
     var turns: [TimeWindow?] = []
     var lines: [Transition] = []
     var failWindows = false
-    /// What DeviceActivity monitors, for a wake that can't read the state; nil when unknown.
+    /// The windows DeviceActivity names, for a wake that can't read the state; nil when it lists
+    /// no activity.
     var registered: [TimeWindow]? = []
-    /// With their days, when a test gives them; otherwise `registered`, every day, as with no file.
-    var registeredDays: WeeklySchedule?
+    /// What `windows.json` holds: each `keep`, or what a test puts there; nil when unreadable.
+    var file: WeeklySchedule?
+    var kept: [WeeklySchedule] = []
 
     func apply(_ plan: ShieldPlan) { shields.append(plan) }
-    func registeredHours() -> WeeklySchedule? {
-      registeredDays ?? registered.map { .registered(windows: $0, days: nil) }
+    func keep(hours: WeeklySchedule) {
+      kept.append(hours)
+      file = hours
     }
-    func monitor(hours: WeeklySchedule) throws {
+    /// As the adapter decides, from the names and the file (D149).
+    func registeredHours() -> WeeklySchedule? { .registered(names: registered, file: file) }
+    func monitor(windows: [TimeWindow]) throws {
       if failWindows { throw CancellationError() }
-      self.windows.append(hours.windows)
-      self.hours.append(hours)
+      self.windows.append(windows)
     }
     func startDoor(_ door: Door, config: TollConfig) throws { doors.append("start") }
     func stopDoor() { doors.append("stop") }
