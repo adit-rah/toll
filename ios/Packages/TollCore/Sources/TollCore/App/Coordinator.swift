@@ -55,19 +55,23 @@ public struct Coordinator: Sendable {
           &state, wall: now, monotonic: monotonic, calendar: calendar, cause: cause, config: config)
         return Outcome(state: state, effects: effects, error: error)
       },
-      written: { outcome, _ in
+      written: { outcome, access in
         // After the write, before the file's lock goes (#244, D142): stores go by a block's place in
         // `blocks`, so a plan from a state another process has since changed, applied after that
         // process's own, could leave a block's apps in no store. A block screen reading the file
         // as it lies already sees the new state. Read only, it follows the state as read.
         shield.apply(outcome.effects.shield)
+        // The hours for a wake that can't read, from the state just saved, under its lock (D149):
+        // before any schedule starts or stops, so a start that fails can't leave them short, and
+        // no other process can write older ones after.
+        if access == .saved { schedule.keep(hours: Engine.scheduledHours(outcome.state)) }
       })
     // An empty state reconciled would lift the shield and stop every schedule: do nothing instead,
     // and let the next wake that can read the file decide. Except after a window's end, when
     // nothing Dusk registered holds now: then the shield comes down (B-4, D130).
     guard let stored else {
       if NightEnd.liftsUnread(
-        cause, now: now, windows: schedule.registeredWindows(), calendar: calendar)
+        cause, now: now, hours: schedule.registeredHours(), calendar: calendar)
       {
         shield.apply(.off)
       }

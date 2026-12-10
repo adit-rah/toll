@@ -43,18 +43,34 @@
         logger.info("starting \(name.rawValue, privacy: .public)")
         try center.startMonitoring(name, during: schedule)
       }
-      WindowsFile().write(windows)
     }
 
-    /// From the names when DeviceActivity lists any: Dusk's own activity woke the monitor, so an
-    /// empty list is a read that failed, and the file written beside the state answers instead.
-    public func registeredWindows() -> [TimeWindow]? {
-      let names = DeviceActivityCenter().activities
-      guard !names.isEmpty else { return WindowsFile().read() }
-      return names.compactMap { name -> TimeWindow? in
-        guard case .window(let window) = Activity(name) else { return nil }
-        return window
+    public func keep(hours: WeeklySchedule) {
+      WindowsFile().keep(hours) { message in
+        logger.error("windows.json \(message, privacy: .public)")
       }
+    }
+
+    /// The window names and the file written beside the state together (D149). An empty list of
+    /// activities is a read that failed, since Dusk's own activity woke the monitor: the file
+    /// answers alone. Which answered is logged, to learn on a phone whether the file is ever
+    /// needed (device rows 322, 323 and 486).
+    public func registeredHours() -> WeeklySchedule? {
+      let activities = DeviceActivityCenter().activities
+      let file = WindowsFile().read()
+      let names: [TimeWindow]? =
+        activities.isEmpty
+        ? nil
+        : activities.compactMap { name -> TimeWindow? in
+          guard case .window(let window) = Activity(name) else { return nil }
+          return window
+        }
+      let named = names.map { "\($0.count) windows" } ?? "none listed"
+      let kept = file.map { "\($0.rules.count) windows" } ?? "unreadable"
+      logger.notice(
+        "registered hours: activity names \(named, privacy: .public), windows.json \(kept, privacy: .public)"
+      )
+      return .registered(names: names, file: file)
     }
 
     /// By the minutes Dusk sets, whatever parts iOS hands them back in: a 105-minute warning may
