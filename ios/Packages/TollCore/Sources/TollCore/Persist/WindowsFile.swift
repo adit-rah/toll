@@ -15,9 +15,12 @@ public struct WindowsFile: Sendable {
 
   /// Replaced whole, without data protection, so it opens before the first unlock. `windows` stays
   /// beside the days for a build from before D149, which reads it alone and holds it every day.
-  public func write(_ hours: WeeklySchedule) throws {
+  /// `hold` is the instant of the wake at the end of a lock from another time zone (D148): an
+  /// absolute time, so a later change of zone doesn't move it; a build before it ignores it.
+  public func write(_ hours: WeeklySchedule, hold: Date? = nil) throws {
     let rules = hours.rules.map { Contents.Rule(days: $0.days.sorted(), window: $0.window) }
-    let data = try JSONEncoder().encode(Contents(windows: hours.windows, rules: rules))
+    let data = try JSONEncoder().encode(
+      Contents(windows: hours.windows, rules: rules, hold: hold))
     #if canImport(Darwin)
       try data.write(to: url, options: [.atomic, .noFileProtection])
     #else
@@ -31,10 +34,10 @@ public struct WindowsFile: Sendable {
   /// Unchanged hours, the usual case, aren't written. Hours that can't be written remove the file,
   /// since no file is unknown and unknown never lifts, where the old one could lack a block that's
   /// on.
-  public func keep(_ hours: WeeklySchedule, failed: (String) -> Void = { _ in }) {
-    guard read() != hours else { return }
+  public func keep(_ hours: WeeklySchedule, hold: Date?, failed: (String) -> Void = { _ in }) {
+    guard read() != hours || readHold() != hold else { return }
     do {
-      try write(hours)
+      try write(hours, hold: hold)
     } catch {
       failed("not written: \(error.localizedDescription)")
       guard FileManager.default.fileExists(atPath: url.path) else { return }
@@ -64,6 +67,12 @@ public struct WindowsFile: Sendable {
     return .merged(rules.map { .init(days: Set($0.days), window: $0.window) })
   }
 
+  /// The wake at a lock's end, kept with the hours (D148); nil with none or no file.
+  public func readHold() -> Date? {
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    return (try? JSONDecoder().decode(Contents.self, from: data))?.hold
+  }
+
   struct Contents: Codable {
     /// Strict, unlike the state's lossy rule: a day dropped here would lift a block that's on.
     struct Rule: Codable {
@@ -73,18 +82,21 @@ public struct WindowsFile: Sendable {
 
     var windows: [TimeWindow]
     var rules: [Rule]?
+    var hold: Date?
 
-    enum CodingKeys: String, CodingKey { case windows, rules }
+    enum CodingKeys: String, CodingKey { case windows, rules, hold }
 
-    init(windows: [TimeWindow], rules: [Rule]?) {
+    init(windows: [TimeWindow], rules: [Rule]?, hold: Date? = nil) {
       self.windows = windows
       self.rules = rules
+      self.hold = hold
     }
 
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
       windows = try c.decode([TimeWindow].self, forKey: .windows)
       rules = try c.decodeIfPresent([Rule].self, forKey: .rules)
+      hold = try? c.decodeIfPresent(Date.self, forKey: .hold)
     }
   }
 }

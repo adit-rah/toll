@@ -80,14 +80,17 @@ public struct NightFacts: Equatable, Sendable {
       sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
       calendar: calendar)
     let keys = NightKeys.from(
-      sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
+      log: lines, sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
       calendar: calendar, sweep: sweep)
     let byNight = Dictionary(grouping: lines, by: { keys.key($0.at) })
     var nights: [NightFacts] = []
     for plan in plans {
-      let (day, end) = (plan.day, plan.end)
+      // A lock held past its planned end after a change of time zone ends where its lines do,
+      // and its night isn't over while it's on (D148).
+      let lock = keys.lock(of: plan.day)
+      let (day, end) = (plan.day, max(plan.end, lock.end ?? plan.end))
       let occurrence = TimeWindow.Night(start: plan.bed, end: plan.wake)
-      guard end <= now, end > setup else { continue }
+      guard !lock.open, end <= now, plan.end > setup else { continue }
       let group = byNight[day] ?? []
       var facts = NightFacts(
         night: day, plannedStart: plan.plannedStart, plannedEnd: end, bed: plan.bed,
@@ -175,7 +178,7 @@ public struct NightFacts: Equatable, Sendable {
     since setup: Date, now: Date, calendar: Calendar, sweep: TimeInterval
   ) -> [Transition] {
     let keys = NightKeys.from(
-      sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
+      log: log, sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
       calendar: calendar, sweep: sweep)
     return log.filter { keys.key($0.at) == night }
   }

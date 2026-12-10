@@ -129,10 +129,12 @@ enum GapRules {
   /// day) is one night, not two (D140).
   static func tally(_ state: inout DuskState, now: Date, calendar: Calendar) {
     guard state.setupFinishedAt != nil else { return }
+    // Only inside the night's hours here: a night held after a change of time zone (D148) was
+    // counted, by its own bed, when it began, and now would key it to the next night here.
     let bed = bed(state, at: now, calendar: calendar)
     for side in Gap.Side.allCases {
-      if let sleep = state.sleepBlock, state.runtime.active[sleep.id] != nil {
-        state[side].tally.nights.insert(nightKey(bed ?? now, calendar))
+      if let sleep = state.sleepBlock, state.runtime.active[sleep.id] != nil, let bed {
+        state[side].tally.nights.insert(nightKey(bed, calendar))
       }
       if state.screenTimeAllowed == false { state[side].tally.screenTimeOff = true }
     }

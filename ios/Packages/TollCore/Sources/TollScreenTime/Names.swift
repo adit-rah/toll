@@ -21,6 +21,8 @@
     /// The daily wake at the week's turn (#127), "t.1201-1216".
     case turn(TimeWindow)
     case door
+    /// The one-off wake at the end of a lock that began in another time zone (D148), "hold".
+    case hold
     /// Step 2's names and Toll's: stopped when they fire (decisions D28).
     case unknown
 
@@ -28,6 +30,10 @@
       let raw = name.rawValue
       if raw == "door" {
         self = .door
+        return
+      }
+      if raw == "hold" {
+        self = .hold
         return
       }
       let parts = raw.split(separator: ".", maxSplits: 1)
@@ -49,6 +55,7 @@
       case .sweep(let window): DeviceActivityName("s.\(Self.code(window))")
       case .turn(let window): DeviceActivityName("t.\(Self.code(window))")
       case .door: DeviceActivityName("door")
+      case .hold: DeviceActivityName("hold")
       case .unknown: DeviceActivityName("unknown")
       }
     }

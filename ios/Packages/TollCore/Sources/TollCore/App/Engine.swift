@@ -179,39 +179,18 @@ public enum Engine {
     var effects = effects(
       before: before, after: &state, wall: wall, now: now, calendar: calendar, cause: cause)
     effects.turn = WeekTurn.schedule(state, config: config)
+    // By the clock DeviceActivity runs by: the end in real time, plus how far the wall clock is
+    // ahead of it (D130), so a clock set forward doesn't wake the monitor before the end. In whole
+    // minutes: the clocks drift apart by milliseconds, which mustn't re-date it every reconcile.
+    let ahead = (wall.timeIntervalSince(now) / 60).rounded() * 60
+    effects.hold = holdWake(state, now: now, calendar: calendar).map {
+      $0.addingTimeInterval(ahead)
+    }
     HeadsUp.mark(&state, now: now, calendar: calendar, config: config)
     return effects
   }
 
   // MARK: Deciding
-
-  /// B-1 (D29): a block is on when entitled (or begun before the free nights ended, D141), Dusk not
-  /// turned off, switched on, inside one of its occurrences, at its place (or it has none, or
-  /// location is off, D37), and that occurrence began after its last end seen (B-4). The night's
-  /// start the gap before bed (D76).
-  static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
-    -> [BlockID: Date]
-  {
-    let freeUntil = state.trial.entitled ? nil : state.trial.ended ?? .distantPast
-    guard state.offs.inForce == nil else { return [:] }
-    var active: [BlockID: Date] = [:]
-    for block in state.lockBlocks where block.isOn && isAtPlace(block, state) {
-      guard let occurrence = block.schedule.occurrence(containing: now, calendar: calendar) else {
-        continue
-      }
-      if let last = state.runtime.lastEnd[block.id], occurrence.start < last { continue }
-      if let freeUntil, occurrence.start >= freeUntil { continue }
-      active[block.id] = occurrence.end
-    }
-    return active
-  }
-
-  static func isAtPlace(_ block: Block, _ state: DuskState) -> Bool {
-    guard let place = block.place else { return true }
-    // Without Always: on its hours anywhere (D37), unless the user chose to wait for Always (#63).
-    guard state.location == .places else { return block.isSleep || !block.onlyAtPlace }
-    return state.presence[place]?.isInside == true
-  }
 
   /// B-3: held edits of blocks that are no longer on, and held moves of places no active block uses.
   static func applyPending(_ state: inout DuskState, active: [BlockID: Date]) -> Bool {
@@ -279,13 +258,14 @@ public enum Engine {
       || before.door?.phase != state.door?.phase
     if changed || !quietCauses.contains(cause) {
       let sleepPlace = state.sleepBlock?.place
+      let elsewhere = heldElsewhere(before: before, after: state, calendar: calendar)
       effects.log = Transition(
         at: wall, cause: cause, blockOn: state.isBlocking, changed: changed,
         home: sleepPlace.flatMap { state.presence[$0]?.isInside },
         inWindow: state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil,
         entitled: state.trial.entitled, door: state.door?.phase,
         active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed,
-        doorBlock: state.door?.block)
+        doorBlock: state.door?.block, heldElsewhere: elsewhere.isEmpty ? nil : elsewhere)
     }
     return effects
   }

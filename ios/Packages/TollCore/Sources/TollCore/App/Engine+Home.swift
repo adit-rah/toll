@@ -6,6 +6,13 @@ extension Engine {
     block.place != nil && !block.isSleep && block.onlyAtPlace && state.location != .places
   }
 
+  static func isAtPlace(_ block: Block, _ state: DuskState) -> Bool {
+    guard let place = block.place else { return true }
+    // Without Always: on its hours anywhere (D37), unless the user chose to wait for Always (#63).
+    guard state.location == .places else { return block.isSleep || !block.onlyAtPlace }
+    return state.presence[place]?.isInside == true
+  }
+
   /// Onboarding doesn't ask where home is (D68): until it's set, the Sleep block has no place and runs
   /// on its hours wherever the phone is, the same path as without Always (D37). Setting it later saves
   /// Home and points the Sleep block at it, both as ordinary edits, so a night that's on keeps going as

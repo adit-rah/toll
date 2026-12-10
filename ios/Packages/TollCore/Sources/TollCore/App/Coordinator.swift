@@ -63,15 +63,19 @@ public struct Coordinator: Sendable {
         shield.apply(outcome.effects.shield)
         // The hours for a wake that can't read, from the state just saved, under its lock (D149):
         // before any schedule starts or stops, so a start that fails can't leave them short, and
-        // no other process can write older ones after.
-        if access == .saved { schedule.keep(hours: Engine.scheduledHours(outcome.state)) }
+        // no other process can write older ones after. With them, the wake at the end of a lock
+        // from another time zone, as the instant it is (D148).
+        if access == .saved {
+          schedule.keep(hours: Engine.scheduledHours(outcome.state), hold: outcome.effects.hold)
+        }
       })
     // An empty state reconciled would lift the shield and stop every schedule: do nothing instead,
     // and let the next wake that can read the file decide. Except after a window's end, when
     // nothing Dusk registered holds now: then the shield comes down (B-4, D130).
     guard let stored else {
       if NightEnd.liftsUnread(
-        cause, now: now, hours: schedule.registeredHours(), calendar: calendar)
+        cause, now: now, hours: schedule.registeredHours(), hold: schedule.registeredHold(),
+        calendar: calendar)
       {
         shield.apply(.off)
       }
@@ -107,5 +111,6 @@ public struct Coordinator: Sendable {
       break
     }
     schedule.monitor(turn: effects.turn)
+    schedule.monitor(hold: effects.hold)
   }
 }

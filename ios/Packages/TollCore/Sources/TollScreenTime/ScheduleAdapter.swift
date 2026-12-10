@@ -34,7 +34,7 @@
       let stale = center.activities.filter { name in
         switch Activity(name) {
         case .window, .sweep: wanted[name] == nil
-        case .turn, .door: false
+        case .turn, .door, .hold: false
         case .unknown: true
         }
       }
@@ -45,8 +45,8 @@
       }
     }
 
-    public func keep(hours: WeeklySchedule) {
-      WindowsFile().keep(hours) { message in
+    public func keep(hours: WeeklySchedule, hold: Date?) {
+      WindowsFile().keep(hours, hold: hold) { message in
         logger.error("windows.json \(message, privacy: .public)")
       }
     }
@@ -127,6 +127,52 @@
       } catch {
         logger.error("turn schedule failed: \(error.localizedDescription, privacy: .public)")
       }
+    }
+  }
+
+  extension ScheduleAdapter {
+    /// From the lock's end as the wall clock reads it, the sweep's length (two hours) with its
+    /// warning 15 minutes in: three wakes, as a window's end has its sweep's (D130, D148). Asked on
+    /// every saved reconcile with the end in the clock's time, so it's dated again after a clock or
+    /// zone change, and started only when it differs and is still to come: starting it inside its
+    /// interval would wake the monitor at once, and DeviceActivity may forget one that's passed.
+    public func monitor(hold: Date?) {
+      let center = DeviceActivityCenter()
+      let name = Activity.hold.name
+      guard let hold else {
+        if center.activities.contains(name) { center.stopMonitoring([name]) }
+        return
+      }
+      guard scheduledHold() != hold, hold > Date() else { return }
+      let calendar = Calendar.current
+      let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+      let end = hold.addingTimeInterval(TimeInterval(config.sweep.minutes * 60))
+      do {
+        try center.startMonitoring(
+          name,
+          during: DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents(parts, from: hold),
+            intervalEnd: calendar.dateComponents(parts, from: end), repeats: false,
+            warningTime: DateComponents(
+              minute: config.sweep.minutes - config.sweep.warningMinutes)))
+      } catch {
+        logger.error("hold schedule failed: \(error.localizedDescription, privacy: .public)")
+      }
+    }
+
+    /// The wake at a lock's end as kept beside the hours (D148, D149): an instant, so neither
+    /// DeviceActivity nor the zone the phone is in now decides it for a wake that can't read.
+    public func registeredHold() -> Date? {
+      WindowsFile().readHold()
+    }
+
+    /// When DeviceActivity has the wake, read in the zone the phone is in now: after another
+    /// change of zone it differs, and is dated again. Nil with none, or when it can't say.
+    private func scheduledHold() -> Date? {
+      guard let schedule = DeviceActivityCenter().schedule(for: Activity.hold.name) else {
+        return nil
+      }
+      return Calendar.current.date(from: schedule.intervalStart)
     }
   }
 

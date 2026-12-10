@@ -50,16 +50,16 @@ struct ScheduledHoursTests {
   /// Kept when they change, and left alone when they don't, as after most saves.
   @Test func keepWritesOnlyAChange() throws {
     let file = file()
-    file.keep(twoNights)
+    file.keep(twoNights, hold: nil)
     #expect(file.read() == twoNights)
     var json = try #require(
       try JSONSerialization.jsonObject(with: Data(contentsOf: file.url)) as? [String: Any])
     json["mark"] = 1
     try JSONSerialization.data(withJSONObject: json).write(to: file.url)
-    file.keep(twoNights)
+    file.keep(twoNights, hold: nil)
     let after = try JSONSerialization.jsonObject(with: Data(contentsOf: file.url))
     #expect((after as? [String: Any])?["mark"] != nil)
-    file.keep(.everyDay(usual))
+    file.keep(.everyDay(usual), hold: nil)
     #expect(file.read() == .everyDay(usual))
   }
 
@@ -70,11 +70,11 @@ struct ScheduledHoursTests {
     try FileManager.default.createDirectory(
       at: file.url.appending(path: "in-the-way"), withIntermediateDirectories: true)
     var failures: [String] = []
-    file.keep(twoNights) { failures.append($0) }
+    file.keep(twoNights, hold: nil) { failures.append($0) }
     #expect(failures.count == 1)
     #expect(!FileManager.default.fileExists(atPath: file.url.path))
     #expect(file.read() == nil)
-    file.keep(twoNights)
+    file.keep(twoNights, hold: nil)
     #expect(file.read() == twoNights)
   }
 

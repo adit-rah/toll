@@ -48,8 +48,9 @@ public protocol SchedulePort: Sendable {
   /// lacks or has differently, stops the rest, and leaves the others alone.
   func monitor(windows: [TimeWindow]) throws
   /// Keeps the hours the saved state schedules, with their days, in `WindowsFile` for a wake that
-  /// can't read it (D149). Called inside the state's lock after every saved write.
-  func keep(hours: WeeklySchedule)
+  /// can't read it (D149), and the wake at the end of a lock from another time zone, `hold`, as an
+  /// instant (D148). Called inside the state's lock after every saved write.
+  func keep(hours: WeeklySchedule, hold: Date?)
   /// The hours that may be on, for a wake that can't read the state (B-4, D130): DeviceActivity's
   /// window names and `WindowsFile` together, each window with the file's days (D149). Nil when
   /// neither can be read.
@@ -59,6 +60,12 @@ public protocol SchedulePort: Sendable {
   /// The daily wake at the week's turn (#127): starts it, or stops it when nil. Called on every
   /// saved reconcile, so it changes only what differs.
   func monitor(turn: TimeWindow?)
+  /// The one-off wake at a lock's end (D148): starts it, or stops it when nil. Called on every
+  /// saved reconcile, so it changes only what differs.
+  func monitor(hold: Date?)
+  /// When that wake is set for, from `WindowsFile`, for a wake that can't read the state; nil with
+  /// none or when it can't be read.
+  func registeredHold() -> Date?
 }
 
 public protocol LogPort: Sendable {

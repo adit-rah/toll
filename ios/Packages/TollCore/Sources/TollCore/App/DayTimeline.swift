@@ -104,8 +104,10 @@ public struct DayTimeline: Equatable, Sendable {
     nowLabel = Copy.Strip.now(Copy.time(now, in: calendar))
     var segments: [Segment] = []
     for block in state.lockBlocks where block.isSleep || block.isOn {
-      let occurrences = block.schedule.occurrences(
-        around: start, offsets: -1...2, calendar: calendar
+      let occurrences = Self.joiningHeld(
+        block,
+        block.schedule.occurrences(around: start, offsets: -1...2, calendar: calendar),
+        state: state, now: now, calendar: calendar
       )
       .filter { $0.end > start && $0.start < end }
       for occurrence in Set(occurrences).sorted(by: { $0.start < $1.start }) {
