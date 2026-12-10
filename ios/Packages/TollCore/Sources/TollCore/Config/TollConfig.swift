@@ -293,6 +293,23 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var eveningFromHour = 16
     public var nightFromHour = 21
     public var morningFromHour = 5
+    /// Tonight's sky (D144) is a day sky from this hour until the evening's.
+    public var tonightDayFromHour = 8
+    /// Its background stars as nights are lit (in Dark; Light is a wash): from the first count and
+    /// opacity to the second, about 95% of the way by three times `tonightGrowthNights`, then
+    /// level. Each star's radius is between the two radii; `tonightGlowShare` of them are a little
+    /// larger with a soft glow. Your sky's stars, drawn whole with a halo, stay the brightest.
+    public var tonightStarsFrom = 25
+    public var tonightStarsUpTo = 60
+    public var tonightBrightnessFrom = 0.45
+    public var tonightBrightnessUpTo = 0.85
+    public var tonightGrowthNights = 33.0
+    public var tonightRadiusFrom = 0.8
+    public var tonightRadiusUpTo = 1.6
+    public var tonightGlowShare = 0.1
+    /// By day, in Dark only: a faint scatter of the first few stars. 0 for none.
+    public var tonightDayStars = 6
+    public var tonightDayBrightness = 0.25
   }
 
   /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets

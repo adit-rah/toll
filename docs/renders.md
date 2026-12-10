@@ -106,6 +106,9 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5`, `xxxl` (the
 - Real app names and icons: picker tokens do not exist in the simulator.
 - The block screen, the picker, region monitoring, and anything else that needs Family Controls or a real location. Those are in `docs/device-protocol.md`.
 
+## Tonight's sky (D144)
+`home-sky-<nights>-<light>`, with nights 1, 7, 30 or 100 and light `day` (1 pm), `evening` (7:55 pm) or `night` (11:40 pm, locked): Tonight's sky after that many nights lit. From 7 nights the free nights are bought. Stars are a point or two wide: dispatch with `full_size` to see them. Not in `ALL`; dispatch them by name, with `light dark`. Every other Tonight scenario shows the sky of its own hour and nights.
+
 ## Last night on the strip
 `home-strip-last-night`: Tonight at 8:10 am with last night's card already put away, and the strip's popover open on last night at its start. It is not in `ALL`; dispatch it by name.
 
