@@ -24,7 +24,7 @@ extension NightRecordLine {
         }
       }
     }
-    return PastNight(
+    var past = PastNight(
       night: calendar.startOfDay(for: date),
       ran: dusk?["ran"] as? Bool ?? (record["block_start"] is String),
       start: time(record["block_start"]), end: time(record["block_end"]),
@@ -32,6 +32,8 @@ extension NightRecordLine {
       taps: (dusk?["taps"] as? [Any])?.compactMap(time), slept: slept,
       lastReach: time(dusk?["last_reach"]), reaches: record["block_screens"] as? Int,
       pauses: record["unlocks_used"] as? Int, restored: isRestored(record))
+    past.off = dusk?["paused"] as? Bool == true && !past.ran
+    return past
   }
 }
 

@@ -64,6 +64,10 @@ public enum Command: Sendable {
   case askDoor(Date?, block: BlockID? = nil)
   /// How a one-time flow went (`Flows`); its defaults apply when it's put off for good.
   case flow(id: String, version: Int, FlowRecord.Outcome)
+  /// Settings' "Turn Dusk off" (D141): only while nothing is locked, for one of its lengths.
+  case turnOff(DuskOff.Length)
+  /// "Turn on", on Tonight or in Settings: at once, whatever the time (D141).
+  case turnOn
 }
 
 public enum CommandError: Error, Equatable, Sendable {
@@ -84,4 +88,7 @@ public enum CommandError: Error, Equatable, Sendable {
   case unknownPlace
   /// This build only reads the state file: a newer one wrote it (`DuskState.minReader`).
   case readOnly
+  /// Dusk can't be turned off while something is locked, a pause included, nor before setup or
+  /// after the free nights, when it's off already (D141).
+  case cannotTurnOff
 }

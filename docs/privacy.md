@@ -36,7 +36,7 @@ This is off unless you turn it on, and it needs your sleep from Apple Health. Wh
 Two things are saved in your iPhone's Keychain, and in your iCloud Keychain if you use it, so that deleting and reinstalling Dusk doesn't lose them and a new iPhone on your Apple Account has them:
 
 - **The date your free nights started**, so a reinstall or a new phone continues them.
-- **A record of each night Dusk saw:** its date, whether apps locked, when the lock started and ended, the minutes locked, how many times you reached for a locked app and the times of the last few (never which app), and the pauses you used. It is about 13 KB for a year of nights.
+- **A record of each night Dusk saw:** its date, whether apps locked, when the lock started and ended, the minutes locked, how many times you reached for a locked app and the times of the last few (never which app), the pauses you used, and whether Dusk was off that night. It is about 14 KB for a year of nights.
 
 Nothing in either comes from Apple Health, and neither holds a place or an app. After a reinstall, or on a new iPhone, Dusk puts those nights back into its night log, so Your sleep and your sky come back. If you choose Apple Health again, Dusk reads your sleep for those nights from Health on your iPhone, as it does for every night.
 

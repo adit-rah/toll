@@ -9,7 +9,8 @@
   extension DemoScenario {
     /// Locked like `home-blocked`, for the states built on it.
     var blockedToo: Bool {
-      [.homePauseWaiting, .homeHeldHome, .homeBlockedAnywhere].contains(self)
+      [.homePauseWaiting, .homeHeldHome, .homeBlockedAnywhere, .settingsTurnOffLocked].contains(
+        self)
     }
 
     /// The activity log with a purchase the App Store didn't answer, as a tester would find it.

@@ -102,7 +102,7 @@ struct NightLedgerTests {
     let before = ledger(of: night)
     night.correct(with: [slept(16)], calendar: london)
     #expect(ledger(of: night) == before)
-    #expect(before == "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 670,700\n")
+    #expect(before == "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 670,700 0\n")
   }
 
   @Test func restoringTwiceAddsNothingAndTheLedgerDoesntChange() throws {

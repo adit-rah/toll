@@ -206,7 +206,11 @@ public struct DayTimeline: Equatable, Sendable {
   static func state(
     _ block: Block, _ occurrence: TimeWindow.Night, state: DuskState, now: Date, blocking: Bool
   ) -> Segment.State {
-    if !block.isOn || !state.trial.entitled || !blocking { return .off }
+    if !block.isOn || !state.runs(block.id) || !blocking { return .off }
+    // Turned off (D141): hours that start while it holds, and any it holds now, stay unlocked.
+    if state.offs.covers(occurrence.start) || (state.off(at: now) != nil && occurrence.end > now) {
+      return .off
+    }
     if occurrence.end <= now { return .ended }
     if occurrence.start > now { return .later }
     if state.runtime.active[block.id] != nil {

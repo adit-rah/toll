@@ -14,7 +14,10 @@ The checks run in this order (`HomeSnapshot.hero`, then the Screen Time override
 flowchart TD
   open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, or bought?"}
   entitled -->|"no"| off["power at 64 pt: Dusk is off, this morning or since; Turn Dusk back on card<br/>render: home-paused"]
-  entitled -->|"yes"| nightOn{"The night's block on now?"}
+  entitled -->|"yes"| turnedOff{"Turned off in Settings, and its end not passed (D141)?"}
+  turnedOff -->|"yes"| turnedOffState["power at 64 pt: Dusk is off; Back on tomorrow at 7:15 am, Back on Wednesday, Dec 16 at 7:15 am,<br/>or Until you turn it on; Turn on (grey, the state's row); last night's card still floats in the morning<br/>render: home-off-week, home-off-indefinite"]
+  turnedOffState -->|"Turn on"| turnOnCmd[(".turnOn: at once; a night in its hours locks from now (D141)")]
+  turnedOff -->|"no"| nightOn{"The night's block on now?"}
   nightOn -->|"yes"| pauseOpen{"The night's own pause open?"}
   pauseOpen -->|"yes"| paused["pause: Paused until …, then lock: locked until 7:00 am; Lock again<br/>render: home-pause-open"]
   pauseOpen -->|"no (another block's pause leaves it locked)"| locked["lock: Apps locked until …; You're home (or nothing with home not set); the night's pauses as dots; Pause (none of either when the night allows none)<br/>render: home-blocked, home-blocked-anywhere, home-pause-waiting"]
@@ -31,6 +34,7 @@ flowchart TD
   anywhere -.->|"the same"| heldLine
 
   off --> stCheck
+  turnedOffState --> shown
   paused --> stCheck
   locked --> stCheck
   noNight --> stCheck
@@ -213,9 +217,14 @@ flowchart TD
   pausedState -.->|"10 minutes, or Lock again"| night
   night -.->|"wake"| wake
   night -.->|"the last free night ends, not bought"| offState["Dusk is off this morning<br/>render: home-paused"]
+  afternoon -->|"Settings › Turn Dusk off, nothing locked (D141)"| turnedOffDay["Dusk is off · Back on … or Until you turn it on · Turn on<br/>render: home-off-week, home-off-indefinite"]
+  turnedOffDay -.->|"the monitor's window start: reads off, locks nothing; no heads-up, no Dawn"| turnedOffDay
+  turnedOffDay -.->|"its end, by real time: the next wake ends it; hours that began while off wait for their next start"| afternoon
+  turnedOffDay -->|"Turn on: at once; in the buffer after waking, the night stays off"| atHome
 ```
 
 ## Doubts
+- **Turned off (D141) comes back on by itself without a wake of its own:** the monitor's next wake after the end (the night's window end for "Tonight" and "A week", whose ends are a lock's end) ends it, and the next window start locks. Until a reconcile runs, Tonight reads the end by the clock and shows the evening's state.
 - **"Your night" with Set your night** (`home-no-blocks`) is reachable only when the night's block has no rule that starts again; onboarding can't produce that, and the editor refuses an empty schedule, so it may be unreachable outside a damaged state file. With no night block at all, the button isn't drawn (`setNight` is nil): state files always hold one (`DuskState`, D73), and a lost file comes back from the night record (#140), so that state isn't reached (#124).
 - **Screen Time off replaces the state, but not while the free nights are over:** the Off state wins then (`if screenTimeOff, state.trial.entitled`). The note still shows (the note checks only `screenTimeOff`). Intended (#141): the state says the larger fact (nothing blocks until it's bought), and the note is a problem that holds until fixed (the band's rule), since after buying nothing could block with Screen Time still off.
 - **Last night's card beside another block:** the card is a review, not an offer, so it floats while Study is on in the morning, with Study's line under the state (`render: home-day`). Offers still wait while any block is on.

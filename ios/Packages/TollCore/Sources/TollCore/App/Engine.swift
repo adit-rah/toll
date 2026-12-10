@@ -144,6 +144,8 @@ public enum Engine {
       {
         _ = apply(next, to: &state, now: now, calendar: calendar, config: config)
       }
+    case .turnOff, .turnOn:
+      return TurnOffRules.apply(command, to: &state, now: now, calendar: calendar, config: config)
     }
     return nil
   }
@@ -157,7 +159,9 @@ public enum Engine {
     let clock = trustedNow(&state, wall: wall, monotonic: monotonic, config: config)
     let now = clock.now
     HeadsUp.note(&state, now: now)
-    state.trial.entitled = Trial.isEntitled(state, now: now, calendar: calendar, config: config)
+    TurnOffRules.advance(&state, now: clock.endsBy, config: config)
+    Trial.advance(&state, now: clock.endsBy, calendar: calendar, config: config)
+    TurnOffRules.prune(&state, now: clock.endsBy, config: config)
     noteEnds(&state, now: clock.endsBy, calendar: calendar)
     GapRules.advance(&state, now: now, calendar: calendar, config: config)
     var active = activeOccurrences(state, now: now, calendar: calendar)
@@ -180,19 +184,22 @@ public enum Engine {
 
   // MARK: Deciding
 
-  /// B-1, generalised (D29): a block is on when entitled, switched on, inside one of its occurrences,
-  /// at its place (or it has none, or location is off, D37), and that occurrence began after the
-  /// block's last end seen (B-4). The night's occurrences start the gap before bed (D76).
+  /// B-1 (D29): a block is on when entitled (or begun before the free nights ended, D141), Dusk not
+  /// turned off, switched on, inside one of its occurrences, at its place (or it has none, or
+  /// location is off, D37), and that occurrence began after its last end seen (B-4). The night's
+  /// start the gap before bed (D76).
   static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
     -> [BlockID: Date]
   {
-    guard state.trial.entitled else { return [:] }
+    let freeUntil = state.trial.entitled ? nil : state.trial.ended ?? .distantPast
+    guard state.offs.inForce == nil else { return [:] }
     var active: [BlockID: Date] = [:]
     for block in state.lockBlocks where block.isOn && isAtPlace(block, state) {
       guard let occurrence = block.schedule.occurrence(containing: now, calendar: calendar) else {
         continue
       }
       if let last = state.runtime.lastEnd[block.id], occurrence.start < last { continue }
+      if let freeUntil, occurrence.start >= freeUntil { continue }
       active[block.id] = occurrence.end
     }
     return active
@@ -203,11 +210,6 @@ public enum Engine {
     // Without Always: on its hours anywhere (D37), unless the user chose to wait for Always (#63).
     guard state.location == .places else { return block.isSleep || !block.onlyAtPlace }
     return state.presence[place]?.isInside == true
-  }
-
-  /// Whether this block is held waiting for Always location (#63).
-  public static func waitsForAlways(_ block: Block, _ state: DuskState) -> Bool {
-    block.place != nil && !block.isSleep && block.onlyAtPlace && state.location != .places
   }
 
   /// B-3: held edits of blocks that are no longer on, and held moves of places no active block uses.
@@ -249,7 +251,8 @@ public enum Engine {
     }
     // Off after the free nights, nothing runs: no schedule wakes the monitor and no place is
     // watched, until the purchase brings them back (P-3, D130).
-    let entitled = state.trial.entitled
+    // A block begun in the free nights runs to its end, its wakes with it (D141).
+    let entitled = state.trial.entitled || !state.runtime.active.isEmpty
     var effects = Effects(
       shield: ShieldPlan(
         stores: stores, keptOpen: kept.contains { $0 != nil } ? kept : []),

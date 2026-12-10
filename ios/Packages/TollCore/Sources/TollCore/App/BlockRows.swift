@@ -7,7 +7,7 @@ extension BlocksSnapshot {
   static func row(
     _ block: Block, state: DuskState, now: Date, calendar: Calendar, blocking: Bool = true
   ) -> Row {
-    if blocking, let end = state.runtime.active[block.id], state.trial.entitled,
+    if blocking, let end = state.runtime.active[block.id], state.runs(block.id),
       let held = heldFact(block, state: state, at: Copy.time(end, in: calendar))
     {
       return Row(
@@ -26,7 +26,7 @@ extension BlocksSnapshot {
     let rowState: Row.State
     if Engine.waitsForAlways(block, state) {
       (stateText, rowState) = (Copy.Blocks.waiting, .waiting)
-    } else if !block.isOn || !state.trial.entitled || !blocking {
+    } else if !block.isOn || !state.runs(block.id) || !blocking || state.off(at: now) != nil {
       (stateText, rowState) = (Copy.Home.off, .off)
     } else if state.runtime.active[block.id] != nil {
       (stateText, rowState) = (Copy.Home.onNow, .on)

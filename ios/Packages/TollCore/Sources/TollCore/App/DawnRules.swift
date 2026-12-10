@@ -31,14 +31,14 @@ public enum DawnRules {
       dawn: DawnLight.start(end: end, config: config.dawn), end: end, lockEnd: hours.end)
   }
 
-  /// Start dawn under Tonight's state: Dawn on, free nights left or bought, a phone whose black is
-  /// dark, inside the night's lock hours before it ends, and Dawn not already on screen. The gap
-  /// before bed counts: it's inside the lock.
+  /// Start dawn under Tonight's state: Dawn on, free nights left or bought, Dusk not turned off
+  /// (D141), a phone whose black is dark, inside the night's lock hours before it ends, and Dawn
+  /// not already on screen. The gap before bed counts: it's inside the lock.
   public static func offer(
     _ state: DuskState, now: Date, calendar: Calendar, oled: Bool, running: Bool,
     config: TollConfig = .defaults
   ) -> DawnNight? {
-    guard state.dawn.on, state.trial.entitled, oled, !running,
+    guard state.dawn.on, state.trial.entitled, state.off(at: now) == nil, oled, !running,
       let night = night(state, now: now, calendar: calendar, config: config), now < night.end
     else { return nil }
     return night
