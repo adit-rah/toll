@@ -187,6 +187,8 @@
     /// Tonight off once they're used up.
     case settingsTurnOffSkips = "settings-turn-off-skips"
     case homeOffSkipsUsed = "home-off-skips-used"
+    /// D147: Settings with "Keep a copy of your nights" turned off (`settings` shows it on).
+    case settingsKeepNightsOff = "settings-keep-nights-off"
     case homeOffWeek = "home-off-week"
     case homeOffIndefinite = "home-off-indefinite"
     /// D142: editing an Evening block whose hours run into the night's, two of its apps on both.
@@ -405,7 +407,7 @@
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
         .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked,
-        .settingsTurnOffSkips:
+        .settingsTurnOffSkips, .settingsKeepNightsOff:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]

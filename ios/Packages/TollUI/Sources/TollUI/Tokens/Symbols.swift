@@ -128,6 +128,8 @@ public struct TollSymbol: Hashable, Sendable {
   /// Anything that leaves for iOS Settings.
   public static let openSettings = TollSymbol("arrow.up.forward.app")
   public static let privacy = TollSymbol("hand.raised")
+  /// Dusk's copy of the nights in the Keychain and iCloud Keychain (D147): its switch in Settings.
+  public static let keptNights = TollSymbol("lock.icloud")
   public static let insights = TollSymbol("chart.bar")
   /// The Blocks tab: every block.
   public static let blocks = TollSymbol("rectangle.stack")
