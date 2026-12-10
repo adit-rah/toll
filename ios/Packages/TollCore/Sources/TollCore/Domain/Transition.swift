@@ -39,11 +39,14 @@ public struct Transition: Codable, Hashable, Sendable {
   /// Screen Time access as the app last read it; false means nothing could block, whatever `active`
   /// says. Nil in older lines and before the app has read it (#60).
   public var screenTime: Bool?
+  /// The blocks on, before or after this reconcile, by an end given in another time zone (D148);
+  /// nil when none, as in every line in one zone and from before it.
+  public var heldElsewhere: [BlockID]?
 
   public init(
     at: Date, cause: ReconcileCause, blockOn: Bool, changed: Bool, home: Bool?, inWindow: Bool,
     entitled: Bool, door: Door.Phase? = nil, active: [BlockID]? = nil, screenTime: Bool? = nil,
-    doorBlock: BlockID? = nil
+    doorBlock: BlockID? = nil, heldElsewhere: [BlockID]? = nil
   ) {
     self.at = at
     self.cause = cause
@@ -56,6 +59,7 @@ public struct Transition: Codable, Hashable, Sendable {
     self.active = active
     self.screenTime = screenTime
     self.doorBlock = doorBlock
+    self.heldElsewhere = heldElsewhere
   }
 
   /// A pause is open after this line that lifts this block: its own, or one from before D136,

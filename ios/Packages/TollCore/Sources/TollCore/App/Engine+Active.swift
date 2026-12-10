@@ -35,10 +35,12 @@ extension Engine {
   /// - out of the free nights (`freeUntil`), unless it may have begun before they ended (D141): a
   ///   refund mid-lock lifts it at once, as D130's Off runs nothing;
   /// - when the time reads before the block's last end seen;
-  /// - when now is further from the end than the block's longest hours, an hour more only when
-  ///   this calendar's zone changes its clocks in them (daylight saving). After a restart the wall
-  ///   clock decides (D12), and a clock set back then mustn't hold a lock longer than its hours;
-  ///   an end given by a clock set forward, put back since (D130), is no lock's real end.
+  /// - when now is further from the end than the block's longest hours, an hour more for a night
+  ///   that may cross a daylight-saving change: when the end is another zone's (that zone's clocks
+  ///   can't be read, so it errs toward holding), or this zone changes its clocks in them. After a
+  ///   restart the wall clock decides (D12), and a clock set back then mustn't hold a lock in its
+  ///   own zone longer than its hours; an end given by a clock set forward, put back since (D130),
+  ///   is no lock's real end.
   static func held(
     _ block: Block, _ state: DuskState, now: Date, calendar: Calendar, freeUntil: Date?
   ) -> Date? {
@@ -49,7 +51,8 @@ extension Engine {
     if let freeUntil, freeUntil <= end.addingTimeInterval(-hours - hour) { return nil }
     let changes = calendar.timeZone.nextDaylightSavingTimeTransition(
       after: end.addingTimeInterval(-hours - hour))
-    let spare = changes.map { $0 < end } == true ? hour : 0
+    let crosses = changes.map { $0 < end } == true
+    let spare = crosses || !isOwnEnd(block, end, calendar: calendar) ? hour : 0
     return end.timeIntervalSince(now) <= hours + spare ? end : nil
   }
 
@@ -60,10 +63,29 @@ extension Engine {
   static func holdWake(_ state: DuskState, now: Date, calendar: Calendar) -> Date? {
     state.lockBlocks.compactMap { block -> Date? in
       guard let end = state.runtime.active[block.id], end > now else { return nil }
-      let own = block.schedule.occurrence(
-        containing: end.addingTimeInterval(-1), calendar: calendar)
-      return own?.end == end ? nil : end
+      return isOwnEnd(block, end, calendar: calendar) ? nil : end
     }.min()
+  }
+
+  /// An end one of the block's own occurrences on this calendar ends at. In one zone every end a
+  /// block is given is; after a change of time zone mid-lock it may not be.
+  static func isOwnEnd(_ block: Block, _ end: Date, calendar: Calendar) -> Bool {
+    block.schedule.occurrence(containing: end.addingTimeInterval(-1), calendar: calendar)?.end
+      == end
+  }
+
+  /// The blocks on by an end that isn't their own on this calendar, before this reconcile or
+  /// after it (D148): the log marks them, so its readers keep such a lock's lines with the night
+  /// it began in. Each state's end against its own hours, so an edit applied at the end isn't
+  /// one. Empty in one zone.
+  static func heldElsewhere(before: DuskState, after: DuskState, calendar: Calendar) -> [BlockID] {
+    func elsewhere(_ state: DuskState) -> Set<BlockID> {
+      Set(
+        state.lockBlocks.filter { block in
+          state.runtime.active[block.id].map { !isOwnEnd(block, $0, calendar: calendar) } ?? false
+        }.map(\.id))
+    }
+    return elsewhere(before).union(elsewhere(after)).sorted { $0.raw < $1.raw }
   }
 
   /// An end a block was given is reached, and noted as its last end (B-4), unless one of its

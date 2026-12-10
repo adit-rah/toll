@@ -258,13 +258,14 @@ public enum Engine {
       || before.door?.phase != state.door?.phase
     if changed || !quietCauses.contains(cause) {
       let sleepPlace = state.sleepBlock?.place
+      let elsewhere = heldElsewhere(before: before, after: state, calendar: calendar)
       effects.log = Transition(
         at: wall, cause: cause, blockOn: state.isBlocking, changed: changed,
         home: sleepPlace.flatMap { state.presence[$0]?.isInside },
         inWindow: state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil,
         entitled: state.trial.entitled, door: state.door?.phase,
         active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed,
-        doorBlock: state.door?.block)
+        doorBlock: state.door?.block, heldElsewhere: elsewhere.isEmpty ? nil : elsewhere)
     }
     return effects
   }

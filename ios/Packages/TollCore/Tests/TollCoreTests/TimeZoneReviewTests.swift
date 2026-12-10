@@ -45,30 +45,36 @@ struct TimeZoneReviewTests {
 
   // MARK: 2. Records after travelling east
 
-  func line(
-    _ at: Date, _ cause: ReconcileCause, on: Bool, home: Bool = true, inWindow: Bool = true
-  ) -> Transition {
-    Transition(
-      at: at, cause: cause, blockOn: on, changed: false, home: home, inWindow: inWindow,
-      entitled: true, door: nil, active: on ? [sleep] : [], screenTime: true)
+  /// London's night of the 17th, then Tokyo from 8 am there, away all of Tokyo's 18th, as the
+  /// engine logs it: the noon wake's line while it's held, and the line that ends it, are marked.
+  func eastLog(through last: Date = .distantFuture) -> [Transition] {
+    var s = state()
+    var log: [Transition] = []
+    func wake(_ at: Date, _ cause: ReconcileCause, _ calendar: Calendar = london) {
+      guard at <= last else { return }
+      if let line = run(&s, at, cause, calendar: calendar).log { log.append(line) }
+    }
+    wake(date(2026, 11, 17, 22, 30), .windowStart)
+    wake(date(2026, 11, 17, 23, 1), .foreground, tokyo)
+    wake(date(2026, 11, 18, 3, 1), .weekTurn, tokyo)
+    wake(date(2026, 11, 18, 7), .windowEnd, tokyo)
+    arrive(&s, homePlace, date(2026, 11, 18, 12), inside: false)
+    wake(date(2026, 11, 18, 13, 30), .windowStart, tokyo)
+    wake(date(2026, 11, 18, 22), .windowEnd, tokyo)
+    return log
   }
 
-  /// London's night of the 17th, then Tokyo from 8 am there, away all of Tokyo's 18th. The noon
-  /// wake's lines while it's held belong to the night it started, not to Tokyo's next one.
-  var eastLog: [Transition] {
-    [
-      line(date(2026, 11, 17, 22, 30), .windowStart, on: true),
-      line(date(2026, 11, 17, 23, 1), .foreground, on: true),
-      line(date(2026, 11, 18, 3, 1), .weekTurn, on: true),
-      line(date(2026, 11, 18, 7), .windowEnd, on: false, inWindow: false),
-      line(date(2026, 11, 18, 13, 30), .windowStart, on: false, home: false),
-      line(date(2026, 11, 18, 22), .windowEnd, on: false, home: false, inWindow: false),
-    ]
+  @Test func theEngineMarksALockHeldFromAnotherZone() {
+    let log = eastLog()
+    #expect(log.first?.heldElsewhere == nil)
+    #expect(log.contains { $0.at == date(2026, 11, 18, 3, 1) && $0.heldElsewhere == [sleep] })
+    #expect(log.contains { $0.at == date(2026, 11, 18, 7) && $0.heldElsewhere == [sleep] })
+    #expect(log.last?.heldElsewhere == nil)
   }
 
   @Test func aHeldLocksLinesStayWithItsNight() throws {
     let nights = NightFacts.ended(
-      log: eastLog, sleep: sleepBlock(), since: date(2026, 11, 16, 9),
+      log: eastLog(), sleep: sleepBlock(), since: date(2026, 11, 16, 9),
       now: date(2026, 11, 18, 23), calendar: tokyo)
     let first = try #require(nights.first { $0.night == nightKey(date(2026, 11, 17, 23), tokyo) })
     #expect(first.ran)
@@ -82,7 +88,8 @@ struct TimeZoneReviewTests {
   /// While it's still held, its night isn't over, whatever Tokyo's hours say.
   @Test func aHeldLocksNightIsntEndedWhileItRuns() {
     let nights = NightFacts.ended(
-      log: Array(eastLog.prefix(3)), sleep: sleepBlock(), since: date(2026, 11, 16, 9),
+      log: eastLog(through: date(2026, 11, 18, 3, 1)), sleep: sleepBlock(),
+      since: date(2026, 11, 16, 9),
       now: date(2026, 11, 18, 3, 2), calendar: tokyo)
     #expect(!nights.contains { $0.night == nightKey(date(2026, 11, 17, 23), tokyo) })
   }
