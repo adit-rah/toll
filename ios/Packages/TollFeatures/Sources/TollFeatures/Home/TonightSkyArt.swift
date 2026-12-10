@@ -66,7 +66,7 @@ private struct TonightSkyGround: View {
         TonightSky.Star(x: $0.x, y: $0.y, radius: $0.size, brightness: $0.brightness)
       }
       for mote in TonightSky.clear(
-        dust, width: Double(field.width), height: Double(field.height), of: boxes, margin: 6)
+        dust, width: Double(field.width), height: Double(field.height), of: boxes)
       {
         let point = CGPoint(x: CGFloat(mote.x) * field.width, y: CGFloat(mote.y) * field.height)
         guard point.y > statusBar else { continue }

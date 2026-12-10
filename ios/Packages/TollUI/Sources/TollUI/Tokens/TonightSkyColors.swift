@@ -57,7 +57,7 @@ public enum TonightSkyColor {
         ])
     case .evening:
       Palette(
-        stops: [stop(0x05070F, 0), stop(0x0C1030, 0.189), stop(0x1D1B44, 0.333)],
+        stops: [stop(0x05070F, 0), stop(0x0C1030, 0.189), stop(0x1A1840, 0.333)],
         clouds: [
           cloud(0x3A2B4E, 0.8, 0.14, 0.55, 0.55, 0), cloud(0x2A2350, 0.14, 0.22, 0.45, 0.4, 2.1),
           cloud(0xE9B96E, 0.3, 0.5, 0.6, 0.09, 4.2),
