@@ -25,10 +25,10 @@ extension HomeSnapshot {
       return false
     }
     let nights = config.trial.nights
-    let ends = Trial.counted(
-      schedule.ends(after: start, through: now, calendar: calendar), sleep: schedule,
-      off: state.offs, locked: state.trial.locked, calendar: calendar)
-    guard ends.count >= nights else { return false }
-    return calendar.isDate(ends[nights - 1], inSameDayAs: now)
+    let used = Trial.uses(
+      after: start, through: now, sleep: schedule, off: state.offs, locked: state.trial.locked,
+      calendar: calendar)
+    guard used.count >= nights else { return false }
+    return calendar.isDate(used[nights - 1].at, inSameDayAs: now)
   }
 }

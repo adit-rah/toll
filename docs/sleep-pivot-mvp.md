@@ -141,7 +141,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `unlocks.weekly` | 0–7: what a block's weekly pauses may be, 0 being none; every block starts at `unlocks.max` (D136) |
 | `door.waitChoices` · `door.minuteChoices` | 30, 60, 120, 300 s · 5, 10, 15, 30 min: a day block's wait and length; the night keeps `door.waitSeconds` and `door.minutes` (D136) |
 | `door.backupMinutes` | 5: the pause's DeviceActivity interval runs this far past its minutes, at least 15 (D136) |
-| `trial.nights` | 7 |
+| `trial.nights` | 7: since D141 counted as days, each noon-to-noon day with a night not turned off or any block locked |
 | `ledger.firstYear` · `ledger.tapsPerNight` · `ledger.shareAfterDays` | 2026 · 8 · 2: the night ledger's first year item, the latest reach times it keeps a night, and the days from a phone's first own night before it makes a missing iCloud copy (D143) |
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |

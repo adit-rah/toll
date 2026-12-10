@@ -34,7 +34,7 @@ extension HomeSnapshot {
   static func otherBlock(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
   ) -> OtherBlock? {
-    guard state.trial.entitled, state.off(at: now) == nil else { return nil }
+    guard state.trial.entitled || state.isBlocking, state.off(at: now) == nil else { return nil }
     let on = state.blocks.filter { !$0.isSleep }.compactMap { block in
       state.runtime.active[block.id].map { (block, $0) }
     }

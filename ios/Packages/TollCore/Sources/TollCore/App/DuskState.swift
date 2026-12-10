@@ -184,9 +184,12 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// on. A night Dusk was off for uses a free night anyway when its day locked (D141).
   public var locked: Set<Date> = []
 
-  /// Free nights started and not bought: what they skipped still counts, after they end too,
-  /// since letting it go would end them earlier and could bring them back.
-  public var counting: Bool { !purchased && start != nil }
+  /// When the free nights were found over, unbought (D141): kept, so the turn offs and days they
+  /// counted can go and nothing brings them back. Nil while they run, before setup, or bought.
+  public var ended: Date?
+
+  /// Free nights started, not bought and not over: what they've counted must be kept.
+  public var counting: Bool { !purchased && start != nil && ended == nil }
 
   public init() {}
 }

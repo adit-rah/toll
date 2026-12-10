@@ -212,7 +212,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   static func hero(
     _ state: DuskState, sleep: Block?, now: Date, calendar: Calendar, config: TollConfig
   ) -> Hero {
-    guard state.trial.entitled else {
+    // A night begun in the free nights runs to its end (D141): Off once it has.
+    guard state.trial.entitled || sleep.map({ state.runtime.active[$0.id] != nil }) == true else {
       return .off(
         endedToday: Self.trialEndedToday(state, now: now, calendar: calendar, config: config))
     }

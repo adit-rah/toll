@@ -52,7 +52,7 @@ extension DuskState {
 }
 
 extension TrialState {
-  enum CodingKeys: String, CodingKey { case start, purchased, entitled, locked }
+  enum CodingKeys: String, CodingKey { case start, purchased, entitled, locked, ended }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -61,6 +61,7 @@ extension TrialState {
     purchased = c.lossy(.purchased, or: false)
     entitled = c.lossy(.entitled, or: true)
     locked = c.lossySet(.locked)
+    ended = c.lossy(.ended)
   }
 }
 

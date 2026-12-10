@@ -1,17 +1,24 @@
 import Foundation
 
 /// P-2, P-3: the first nights after setup are free, home or not; after them only a purchase turns
-/// blocks on. Nights are the Sleep block's occurrences, counted by their ends (spec §3).
+/// blocks on. Nights are the Sleep block's occurrences, counted by their ends (spec §3). Since
+/// D141 what's counted is days: each noon-to-noon day uses one, when a night that wasn't turned off
+/// ends in it (at the night's end) or any block locked during it (at its end, noon).
 public enum Trial {
-  /// Nights ended since the start, those Dusk was turned off for left out (D141).
+  /// One free night used: the noon-to-noon day it's for, and when it was used.
+  struct Use: Equatable {
+    var key: Date
+    var at: Date
+  }
+
+  /// Free nights used since the start, by `now` (D141).
   public static func nightsEnded(
     since start: Date, now: Date, sleep: WeeklySchedule?, calendar: Calendar,
     off: [DuskOff] = [], locked: Set<Date> = []
   ) -> Int {
     guard let sleep else { return 0 }
-    return counted(
-      sleep.ends(after: start, through: now, calendar: calendar), sleep: sleep, off: off,
-      locked: locked, calendar: calendar
+    return uses(
+      after: start, through: now, sleep: sleep, off: off, locked: locked, calendar: calendar
     ).count
   }
 
@@ -34,25 +41,33 @@ public enum Trial {
     guard let horizon = horizon(from: start, config: config, calendar: calendar, off: off) else {
       return nil
     }
-    let ends = counted(
-      sleep.ends(after: start, through: horizon, calendar: calendar), sleep: sleep, off: off,
-      locked: locked, calendar: calendar)
-    return ends.count >= config.trial.nights ? ends[config.trial.nights - 1] : nil
+    let used = uses(
+      after: start, through: horizon, sleep: sleep, off: off, locked: locked, calendar: calendar)
+    return used.count >= config.trial.nights ? used[config.trial.nights - 1].at : nil
   }
 
-  /// Night ends the free nights count: all but a night Dusk was off for at bed whose noon-to-noon
-  /// day locked nothing at all (`locked`, night keys). Turned off for a night with a day block
-  /// locking that day, the night still uses a free one (D141).
-  static func counted(
-    _ ends: [Date], sleep: WeeklySchedule, off: [DuskOff], locked: Set<Date> = [],
-    calendar: Calendar
-  ) -> [Date] {
-    guard !off.isEmpty else { return ends }
-    return ends.filter { end in
-      guard let bed = sleep.occurrence(containing: end.addingTimeInterval(-1), calendar: calendar)
-      else { return true }
-      return !off.covers(bed.start) || locked.contains(nightKey(bed.start, calendar))
+  /// Every free night used after `start` through `limit`, oldest first (D141): each night that
+  /// wasn't turned off at bed, at its end; and each noon-to-noon day in `locked` (any block was on)
+  /// whose night didn't count already, at the day's end. A day off with nothing locking uses none;
+  /// a day block always uses the days it locks, whatever the nights do.
+  static func uses(
+    after start: Date, through limit: Date, sleep: WeeklySchedule, off: [DuskOff],
+    locked: Set<Date>, calendar: Calendar
+  ) -> [Use] {
+    var used: [Use] = []
+    for end in sleep.ends(after: start, through: limit, calendar: calendar) {
+      let bed = sleep.occurrence(containing: end.addingTimeInterval(-1), calendar: calendar)?.start
+      if let bed, off.covers(bed) { continue }
+      used.append(Use(key: nightKey(bed ?? end.addingTimeInterval(-1), calendar), at: end))
     }
+    let nights = Set(used.map(\.key))
+    for key in locked where !nights.contains(key) {
+      guard let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: key),
+        let over = calendar.date(byAdding: .day, value: 1, to: noon), over > start, over <= limit
+      else { continue }
+      used.append(Use(key: key, at: over))
+    }
+    return used.sorted { $0.at < $1.at }
   }
 
   /// What setup can promise (#46). The trial's start survives a reinstall in the Keychain and follows
@@ -94,13 +109,10 @@ public enum Trial {
     else {
       return []
     }
-    return counted(
-      sleep.ends(after: start, through: horizon, calendar: calendar), sleep: sleep, off: off,
-      locked: locked, calendar: calendar
+    return uses(
+      after: start, through: horizon, sleep: sleep, off: off, locked: locked, calendar: calendar
     )
-    .prefix(config.trial.nights)
-    .compactMap { sleep.occurrence(containing: $0.addingTimeInterval(-1), calendar: calendar) }
-    .map { calendar.startOfDay(for: $0.start.addingTimeInterval(-12 * 3600)) }
+    .prefix(config.trial.nights).map(\.key)
   }
 
   /// Far enough ahead to hold every free night of a Sleep block that runs one night a week, and
@@ -120,10 +132,27 @@ public enum Trial {
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
   ) -> Bool {
     if state.trial.purchased { return true }
-    // Before setup there is no trial and nothing to block.
-    guard let start = state.trial.start else { return true }
+    // Before setup there is no trial and nothing to block. Once over, it's over (D141).
+    guard let start = state.trial.start, state.trial.ended == nil else {
+      return state.trial.start == nil
+    }
     return night(
       since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: calendar, config: config,
       off: state.offs, locked: state.trial.locked) != nil
+  }
+
+  /// Every reconcile: whether the free nights or the purchase let blocks on; and the moment they
+  /// were found over, kept, so nothing later (a turn off dropped, a clock set back, a downgrade)
+  /// brings them back. When they ended: their last use, or now.
+  static func advance(_ state: inout DuskState, now: Date, calendar: Calendar, config: TollConfig) {
+    state.trial.entitled = isEntitled(state, now: now, calendar: calendar, config: config)
+    guard !state.trial.entitled, state.trial.ended == nil, let start = state.trial.start,
+      let sleep = state.sleepBlock?.schedule
+    else { return }
+    state.trial.ended =
+      lastEnd(
+        since: start, sleep: sleep, calendar: calendar, config: config, off: state.offs,
+        locked: state.trial.locked
+      ).map { min($0, now) } ?? now
   }
 }

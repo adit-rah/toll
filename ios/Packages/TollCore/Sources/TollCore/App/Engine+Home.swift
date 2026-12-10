@@ -1,6 +1,11 @@
 import Foundation
 
 extension Engine {
+  /// Whether this block is held waiting for Always location (#63).
+  public static func waitsForAlways(_ block: Block, _ state: DuskState) -> Bool {
+    block.place != nil && !block.isSleep && block.onlyAtPlace && state.location != .places
+  }
+
   /// Onboarding doesn't ask where home is (D68): until it's set, the Sleep block has no place and runs
   /// on its hours wherever the phone is, the same path as without Always (D37). Setting it later saves
   /// Home and points the Sleep block at it, both as ordinary edits, so a night that's on keeps going as

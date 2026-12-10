@@ -15,7 +15,7 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 | [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip, Dusk turned off | D69, D73, D75, D86, D91, D93, D141 |
 | [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Lock again | D67, D70, D84 |
 | [dawn.md](dawn.md) | Dawn: turning it on, Settings › Dawn and See it, the reminder at bed, each night from Start dawn to the morning, leaving, every way it stops, and last night's line | D123, D132 |
-| [purchase.md](purchase.md) | The free nights, their end, buying, Ask to Buy, restore, refunds | D33, D78, D82, D84 |
+| [purchase.md](purchase.md) | The free nights, their end, buying, Ask to Buy, restore, refunds | D33, D78, D82, D84, D141 |
 | [settings.md](settings.md) | Settings and every sheet or screen it opens, Settings › Sleep and Turn Dusk off included | D72, D83, D84, D85, #144, D141 |
 | [permissions.md](permissions.md) | Losing and getting back Screen Time, location and notifications | D8, D10, D37, D48, D72 |
 | [your-sleep.md](your-sleep.md) | Your sleep: the sky, the measures and their trends, a star's night, the week, the ranges, landmarks and sharing | D69, D79, D81, D84, D88, #87, #88 |
