@@ -73,6 +73,11 @@ struct HomeView: View {
         .tollGutter()
         .padding(.bottom, Self.bottomMargin)
         .frame(minHeight: proxy.size.height)
+        .modifier(
+          TonightSkyLayer(
+            sky: home.sky,
+            screen: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom,
+            statusBar: proxy.safeAreaInsets.top))
       }
     }
     .background(TollColor.bg)
@@ -102,12 +107,13 @@ struct HomeView: View {
         .accessibilitySortPriority(1.5)
       if !home.band.isEmpty {
         band
+          .keepsSkyClear()
           .layoutValue(key: HomeRoleKey.self, value: .note)
           .layoutValue(key: HomeNoteKeepsToStripKey.self, value: home.band.hasLastNight)
           .accessibilitySortPriority(1)
           .transition(.opacity.animation(Motion.stateChange))
       }
-      strip.layoutValue(key: HomeRoleKey.self, value: .strip)
+      strip.keepsSkyClear().layoutValue(key: HomeRoleKey.self, value: .strip)
     }
     .accessibilityElement(children: .contain)
   }
@@ -120,11 +126,11 @@ struct HomeView: View {
       VStack(spacing: 0) {
         heroWords
         heroRow
-        status.padding(.top, 20)
+        status.keepsSkyClear().padding(.top, 20)
       }
       .padding(.top, 20)
       Spacer(minLength: 28)
-      strip
+      strip.keepsSkyClear()
     }
   }
 
@@ -156,10 +162,12 @@ struct HomeView: View {
     VStack(spacing: 0) {
       hero(.row)
       if case .off = home.hero {
-        OffCard(price: price, sells: home.sells, open: openPurchase).padding(.top, 18)
+        OffCard(price: price, sells: home.sells, open: openPurchase).keepsSkyClear()
+          .padding(.top, 18)
       }
       if let other = home.otherBlock {
         OtherBlockLine(line: other, openDoor: { openDoor(other.block) }, lockAgain: lockAgain)
+          .keepsSkyClear()
           .padding(.top, 14)
       }
     }
@@ -217,6 +225,7 @@ struct HomeView: View {
             .frame(width: TollSpacing.minTapTarget, height: TollSpacing.minTapTarget)
         }
         .accessibilityLabel(Copy.Home.settings)
+        .keepsSkyClear()
         .padding(.trailing, -10)
       }
       if withPill, let pill = home.pill {
@@ -224,6 +233,7 @@ struct HomeView: View {
           PillView(pill: pill, open: openPurchase)
           PillView(pill: pill, segments: false, open: openPurchase)
         }
+        .keepsSkyClear()
         .padding(.horizontal, TollSpacing.minTapTarget)
       }
     }

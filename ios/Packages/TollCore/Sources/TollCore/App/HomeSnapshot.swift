@@ -92,6 +92,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var dawnEnd: Date?
   /// Turned off, once the free nights' skips are used up: nights off now use them (D146).
   public var offNote: String?
+  /// The sky behind it all (D144): its light and the stars the nights have lit.
+  public var sky = TonightSky()
 
   public init(
     state: DuskState, log: [Transition], now: Date, calendar: Calendar,
@@ -208,6 +210,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     }
     addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
     addOffNote(state, now: now, calendar: calendar, config: config)
+    sky = TonightSky(
+      state: state, log: log, history: history, now: now, calendar: calendar, config: config)
   }
 
   // MARK: Parts
@@ -259,16 +263,6 @@ public struct HomeSnapshot: Equatable, Sendable {
     // Home set and the phone away: the night waits for home, so the line says so.
     return .tonight(
       start: start, detail: Copy.Home.opensAt(opens, place: atHome ? .atHome : .whenHome))
-  }
-
-  /// Between the lock and bed (D76), while the night is locked and not paused: the minutes left
-  /// until bed, rounded up. Nil once bed has come, during a pause, or with the helpers off (D80).
-  static func untilBed(_ state: DuskState, hero: Hero, now: Date, calendar: Calendar) -> Int? {
-    guard state.helpers.on, case .blocked = hero, let sleep = state.sleepBlock,
-      let end = state.runtime.active[sleep.id],
-      let bed = sleep.schedule.nextStart(after: now, calendar: calendar), bed < end
-    else { return nil }
-    return max(1, Int((bed.timeIntervalSince(now) / 60).rounded(.up)))
   }
 
   /// Over the big time (D75). Tonight's start is "Apps lock at"; a start that isn't tonight names its
