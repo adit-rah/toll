@@ -9,15 +9,9 @@ import Foundation
 /// `MMDD ran start end locked pauses reaches last taps off`. Times are whole minutes from the
 /// night's noon, `ran` is 1 or 0, `taps` the latest reach times joined by commas, `.` for none, and
 /// `-` is unknown (a record from before Dusk kept it). `off` (D141), 1 or 0, came after the first
-/// build: Dusk was off that night, turned off or after the free nights; a line without it wasn't.
-/// Then (D147) what the sleep model reads, so personal timing's learning comes back with Health's
-/// sleep: `bed wake offset away home`, the planned bed and wake in minutes from the night's noon,
-/// personal timing's offset that night, whether the person was away all night (1 or 0), and how
-/// many minutes before bed they got home, at most `ledger.homeBeforeBedCap`, so the record keeps
-/// only whether it was close to bed. A night without any of them is written without them. New
-/// fields only ever go at a line's end, and a reader keeps the ones it doesn't know as they were;
-/// anything else takes a new format number, which an older reader leaves alone. An item it can't
-/// read is never written over (#140).
+/// build: Dusk was off that night, turned off or after the free nights; a line without it wasn't. New fields only ever go at a line's end, and a
+/// reader keeps the ones it doesn't know as they were; anything else takes a new format number,
+/// which an older reader leaves alone. An item it can't read is never written over (#140).
 public enum NightLedger {
   public static let format = 1
   static let header = "dusk-nights"
@@ -40,24 +34,13 @@ public enum NightLedger {
     /// Dusk was off (D141): turned off from Settings, or after the free nights. Not a night that
     /// didn't lock, once brought back.
     public var off = false
-    /// What the sleep model reads (D147); nil in a line from before, whose night comes back
-    /// without it, so the model leaves it out. Planned bed and wake, in minutes from the noon.
-    public var bed: Int?
-    public var wake: Int?
-    /// Personal timing's start that night, minutes from the plan (`action_offset_min`).
-    public var offset: Int?
-    public var away: Bool?
-    /// Minutes before bed the person got home, 0 for at or after bed, capped; nil when no arrival
-    /// was recorded.
-    public var home: Int?
     /// Fields a newer build wrote after these, kept as they were.
     public var extra: [String] = []
 
     public init(
       key: String, ran: Bool, start: Int? = nil, end: Int? = nil, locked: Int? = nil,
       pauses: Int? = nil, reaches: Int? = nil, lastReach: Int? = nil, taps: [Int]? = nil,
-      off: Bool = false, bed: Int? = nil, wake: Int? = nil, offset: Int? = nil,
-      away: Bool? = nil, home: Int? = nil
+      off: Bool = false
     ) {
       self.key = key
       self.ran = ran
@@ -69,23 +52,13 @@ public enum NightLedger {
       self.lastReach = lastReach
       self.taps = taps
       self.off = off
-      self.bed = bed
-      self.wake = wake
-      self.offset = offset
-      self.away = away
-      self.home = home
-    }
-
-    /// Whether the line carries the model's fields (D147).
-    var modelled: Bool {
-      [bed, wake, offset, home].contains { $0 != nil } || away != nil
     }
 
     var year: Int? { Int(key.prefix(4)) }
 
     var known: Int {
-      [start, end, locked, pauses, reaches, lastReach, bed, wake, offset, home]
-        .compactMap(\.self).count + (taps == nil ? 0 : 1) + (away == nil ? 0 : 1)
+      [start, end, locked, pauses, reaches, lastReach].compactMap(\.self).count
+        + (taps == nil ? 0 : 1)
     }
 
     /// Two copies of one night, from two phones on one Apple ID: the one where the lock ran, then
@@ -154,13 +127,7 @@ public enum NightLedger {
           day, night.ran ? "1" : "0", text(night.start), text(night.end), text(night.locked),
           text(night.pauses), text(night.reaches), text(night.lastReach), taps ?? "-",
           night.off ? "1" : "0",
-        ]
-        + (night.modelled || !night.extra.isEmpty
-          ? [
-            text(night.bed), text(night.wake), text(night.offset),
-            night.away.map { $0 ? "1" : "0" } ?? "-", text(night.home),
-          ] : [])
-        + night.extra
+        ] + night.extra
       return fields.joined(separator: " ")
     }
     return (["\(header) \(format) \(year)"] + lines).joined(separator: "\n") + "\n"
@@ -204,24 +171,7 @@ public enum NightLedger {
         guard fields[9] == "1" || fields[9] == "0" else { return nil }
         night.off = fields[9] == "1"
       }
-      // The model's fields (D147), all five or none.
-      if fields.count > 10 {
-        guard fields.count >= 15 else { return nil }
-        var model: [Int?] = []
-        for field in [fields[10], fields[11], fields[12], fields[14]] {
-          if field == "-" {
-            model.append(nil)
-          } else if let value = Int(field) {
-            model.append(value)
-          } else {
-            return nil
-          }
-        }
-        guard ["1", "0", "-"].contains(fields[13]) else { return nil }
-        (night.bed, night.wake, night.offset, night.home) = (model[0], model[1], model[2], model[3])
-        night.away = fields[13] == "-" ? nil : fields[13] == "1"
-      }
-      night.extra = Array(fields.dropFirst(15))
+      night.extra = Array(fields.dropFirst(10))
       nights.append(night)
     }
     return nights

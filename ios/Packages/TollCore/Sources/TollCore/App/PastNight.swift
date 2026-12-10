@@ -25,11 +25,9 @@ public struct PastNight: Equatable, Sendable {
   /// didn't lock, so Your sleep's measures leave it out, as the week's dots do.
   public var off = false
   /// Brought back from the night ledger after a reinstall or on a new phone (D143), not recorded
-  /// by this phone: it counts in Your sleep and the sky, but not as this phone's first night.
+  /// by this phone: it counts in Your sleep and the sky, but not as this phone's first night, and
+  /// not as sleep the model learned from.
   public var restored = false
-  /// The record carries the planned hours the sleep model reads: every night this phone records,
-  /// and a restored one whose ledger line kept them (D147). The model learns only from these.
-  public var planned = true
 
   /// One night's sleep as Health measured it: when it began and ended, and the minutes asleep.
   public struct Slept: Equatable, Sendable {

@@ -86,32 +86,35 @@ public struct Keychain: Sendable {
     set(value, account: key.rawValue, in: scope)
   }
 
-  public func set(_ value: String?, account: String, in scope: Scope) {
+  /// Whether the Keychain took it: the ledger's switch keeps this phone's choice leading until
+  /// iCloud's copy has it (D147).
+  @discardableResult
+  public func set(_ value: String?, account: String, in scope: Scope) -> Bool {
     if let memory {
       memory.values.withLock {
         $0[Memory.Slot(account: account, scope: scope)] = value.map {
           Item(text: $0, writtenAt: Date())
         }
       }
-      return
+      return true
     }
     guard let value else {
-      SecItemDelete(base(account, scope) as CFDictionary)
-      return
+      let status = SecItemDelete(base(account, scope) as CFDictionary)
+      return status == errSecSuccess || status == errSecItemNotFound
     }
     // An item that's there is changed in place: deleting it first would sync the deletion to every
     // phone even when the add after it failed (D143).
     let changed = SecItemUpdate(
       base(account, scope) as CFDictionary,
       [kSecValueData as String: Data(value.utf8)] as CFDictionary)
-    guard changed == errSecItemNotFound else { return }
+    guard changed == errSecItemNotFound else { return changed == errSecSuccess }
     var query = base(account, scope)
     query[kSecValueData as String] = Data(value.utf8)
     // A synced item can't be tied to this device.
     query[kSecAttrAccessible as String] =
       scope == .appleID
       ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-    SecItemAdd(query as CFDictionary, nil)
+    return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
   }
 
   /// Toll's session token and device id: useless now its server is gone, and the Keychain keeps them

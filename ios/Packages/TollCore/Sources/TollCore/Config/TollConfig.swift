@@ -97,9 +97,6 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// iCloud Keychain to bring a new phone the old phone's item, which a copy of its own could
     /// replace.
     public var shareAfterDays = 2
-    /// The most minutes before bed the ledger says the person got home (D147): enough for the sleep
-    /// model's "home late" (60 now), without keeping when they got home on other nights.
-    public var homeBeforeBedCap = 180
   }
 
   public struct HeadsUp: Codable, Sendable, Equatable {

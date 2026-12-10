@@ -33,7 +33,6 @@ extension NightRecordLine {
       lastReach: time(dusk?["last_reach"]), reaches: record["block_screens"] as? Int,
       pauses: record["unlocks_used"] as? Int, restored: isRestored(record))
     past.off = dusk?["paused"] as? Bool == true && !past.ran
-    past.planned = record["planned_bedtime"] is String
     return past
   }
 }

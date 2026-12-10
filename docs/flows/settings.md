@@ -59,8 +59,8 @@ flowchart TD
   keepRead -->|"not yet"| keepHidden(["No row"])
   keepRead -->|"on (the default)"| keepOn["Keep a copy of your nights, on · In your iCloud Keychain, for a reinstall or a new iPhone. Not your sleep from Health<br/>render: settings (scroll down)"]
   keepRead -->|"off"| keepOff["Keep a copy of your nights, off · Only on this iPhone, and deleted with Dusk<br/>render: settings-keep-nights-off (scroll down)"]
-  keepOn -->|"switch off"| keepStop[("Keychain nights.keep = 0, this phone and iCloud;<br/>every nights.year item erased from both; nothing written or brought back while off")]
-  keepOff -->|"switch on"| keepStart[("Keychain nights.keep = 1, both; the recording now starts a fresh copy from this phone's night log")]
+  keepOn -->|"switch off"| keepStop[("Keychain nights.keep: 0+ on this phone, then 0 in iCloud, the mark cleared once iCloud has it;<br/>every nights.year item erased from both; nothing written or brought back while off;<br/>another iPhone erases its own when Dusk next opens there")]
+  keepOff -->|"switch on"| keepStart[("Keychain nights.keep: 1+ on this phone, then 1 in iCloud, the mark cleared once iCloud has it;<br/>the recording now starts a fresh copy from this phone's night log")]
   settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., No purchase found, or The App Store didn't answer"])
 
   settings -->|"What stays open at night · Calls, alarms and apps you didn't choose"| staysOpen["What stays open sheet: calls, alarms and Emergency SOS at any hour; apps not chosen stay open;<br/>each block's apps kept open inside its categories, in iOS's rows, or how to keep one; Done (D140)<br/>render: settings-stays-open"]

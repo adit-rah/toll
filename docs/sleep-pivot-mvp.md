@@ -146,7 +146,6 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `off.trialSkips` | 7: nights Dusk was off for that the free nights skip, over all of them; after that, nights off count (D141) |
 | `off.warningHour` | 12: the one notice that nights off now use free nights comes at this hour on the day the skips run out (D146) |
 | `ledger.firstYear` · `ledger.tapsPerNight` · `ledger.shareAfterDays` | 2026 · 8 · 2: the night ledger's first year item, the latest reach times it keeps a night, and the days from a phone's first own night before it makes a missing iCloud copy (D143) |
-| `ledger.homeBeforeBedCap` | 180: the most minutes before bed the night ledger says the person got home, enough for the sleep model's "home late" (60) and no more (D147) |
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |

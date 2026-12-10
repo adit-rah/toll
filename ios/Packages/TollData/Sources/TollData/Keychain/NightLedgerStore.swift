@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import TollCore
 
 /// Dusk's own record of each night (D143), kept as the free nights' start is (D78): in this phone's
@@ -21,6 +22,16 @@ public struct NightLedgerStore: Sendable {
   public func sync(
     log: NightLog = NightLog(), now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> Int? {
+    Self.serial.withLock { _ in
+      syncing(log: log, now: now, calendar: calendar, config: config)
+    }
+  }
+
+  /// One at a time in this process, the switch's `keep` included, so no write lands after an
+  /// erase, and no pass reads the switch halfway through a change (D147).
+  private static let serial = Mutex(())
+
+  private func syncing(log: NightLog, now: Date, calendar: Calendar, config: TollConfig) -> Int? {
     let years = years(now: now, calendar: calendar, config: config)
     switch settle() {
     case .unknown: return nil
@@ -49,6 +60,11 @@ public struct NightLedgerStore: Sendable {
           let text = NightLedger.update(
             reading, year: year, with: nights, create: scope == .thisPhone || share)
         else { continue }
+        // Again before each write: another phone may have turned it off since (D147).
+        guard switchReading.choice == .keep else {
+          erase(years)
+          return back
+        }
         keychain.set(text, account: Self.account(year), in: scope)
       }
     }
@@ -64,14 +80,19 @@ public struct NightLedgerStore: Sendable {
     }
   }
 
-  /// The person's choice, in both copies. Turning it off erases every year's items at once;
+  /// The person's choice, in both copies. This phone's is written first, marked as waiting for
+  /// iCloud, so it leads here until iCloud's copy has it; a failed iCloud write is tried again at
+  /// the next pass (`LedgerSwitch.settled`). Turning it off erases every year's items at once;
   /// turning it on lets the next `sync` start a fresh record from this phone's night log.
   public func keep(_ keep: Bool, now: Date, calendar: Calendar, config: TollConfig = .defaults) {
-    let value = keep ? LedgerSwitch.keep : LedgerSwitch.stop
-    // iCloud first: it's the copy every phone follows.
-    keychain.set(value, account: Self.switchAccount, in: .appleID)
-    keychain.set(value, account: Self.switchAccount, in: .thisPhone)
-    if !keep { erase(years(now: now, calendar: calendar, config: config)) }
+    Self.serial.withLock { _ in
+      keychain.set(LedgerSwitch.chosen(keep), account: Self.switchAccount, in: .thisPhone)
+      let value = keep ? LedgerSwitch.keep : LedgerSwitch.stop
+      if keychain.set(value, account: Self.switchAccount, in: .appleID) {
+        keychain.set(value, account: Self.switchAccount, in: .thisPhone)
+      }
+      if !keep { erase(years(now: now, calendar: calendar, config: config)) }
+    }
   }
 
   static func account(_ year: Int) -> String { "nights.\(year)" }
@@ -86,11 +107,12 @@ public struct NightLedgerStore: Sendable {
   private func settle() -> LedgerSwitch.Choice {
     let reading = switchReading
     let settled = reading.settled
-    if let value = settled.thisPhone {
-      keychain.set(value, account: Self.switchAccount, in: .thisPhone)
-    }
+    var reached = true
     if let value = settled.appleID {
-      keychain.set(value, account: Self.switchAccount, in: .appleID)
+      reached = keychain.set(value, account: Self.switchAccount, in: .appleID)
+    }
+    if let value = settled.thisPhone, reached || !settled.confirms {
+      keychain.set(value, account: Self.switchAccount, in: .thisPhone)
     }
     return reading.choice
   }

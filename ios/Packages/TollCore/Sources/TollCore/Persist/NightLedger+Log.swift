@@ -5,7 +5,11 @@ extension NightLedger {
   public static func nights(
     fromLog lines: [Data], calendar: Calendar, config: TollConfig = .defaults
   ) -> [Night] {
-    NightLog.current(lines).compactMap { Night(line: $0, calendar: calendar, config: config) }
+    NightLog.current(lines).compactMap { line in
+      NightRecordLine.past(line, calendar: calendar).map {
+        Night($0, calendar: calendar, taps: config.ledger.tapsPerNight)
+      }
+    }
   }
 
   /// The nights to bring back into the night log: those it doesn't have from before the first night
@@ -87,9 +91,9 @@ extension NightLedger.Night {
 
 extension NightRecordLine {
   /// A night brought back from the ledger (D143), as a line of the night log: what Your sleep, the
-  /// sky and the trends read, and `dusk.restored`. With the model's fields kept (D147) it's a
-  /// contract record the model learns from once Health's sleep reaches it, by a correction as any
-  /// night's does (`modelFields`); without them neither model reader takes it.
+  /// sky and the trends read, and `dusk.restored`. It has none of the sleep model's planned hours,
+  /// so neither model reader takes it (`ModelCache.current`, `latest` in Python), and Health's
+  /// sleep reaches it as any night's does, by a correction.
   public static func restored(_ night: NightLedger.Night, calendar: Calendar) -> Data? {
     guard let date = NightLedger.day(night.key, calendar: calendar),
       let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date)
@@ -111,14 +115,13 @@ extension NightRecordLine {
     if let taps = night.taps {
       dusk["taps"] = taps.map { iso.string(from: noon.addingTimeInterval(TimeInterval($0 * 60))) }
     }
-    var record: [String: Any] = [
+    let record: [String: Any] = [
       "record": format, "rev": 1, "night": key(date, calendar: calendar),
       "block_start": time(night.start), "block_end": time(night.end),
       "block_screens": number(night.reaches), "unlocks_used": number(night.pauses),
       "sleep_onset": NSNull(), "wake": NSNull(), "asleep_min": NSNull(), "awake_min": NSNull(),
       "sleep_source": NSNull(), "dusk": dusk,
     ]
-    record.merge(modelFields(night, noon: noon, calendar: calendar, iso: iso)) { _, model in model }
     return try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
   }
 

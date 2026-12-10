@@ -102,7 +102,7 @@ struct NightLedgerTests {
     let before = ledger(of: night)
     night.correct(with: [slept(16)], calendar: london)
     #expect(ledger(of: night) == before)
-    #expect(before == "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 670,700 0 630 1140 0 0 -\n")
+    #expect(before == "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 670,700 0\n")
   }
 
   @Test func restoringTwiceAddsNothingAndTheLedgerDoesntChange() throws {
@@ -179,7 +179,7 @@ struct NightLedgerTests {
     #expect(mark.done == 12)
   }
 
-  @Test func nightsBroughtBackWithoutPlannedHoursArentSleepTheModelHas() throws {
+  @Test func nightsBroughtBackArentThisPhonesFirstNorTheModelsSleep() throws {
     let night = log()
     night.restore(
       (1...10).map { NightLedger.Night(key: String(format: "2026-11-%02d", $0), ran: true) },
@@ -194,7 +194,7 @@ struct NightLedgerTests {
     #expect(history.count == 10 && history.allSatisfy { $0.restored && $0.slept != nil })
     #expect(!TimingRules.hasSleep(history, now: date(2026, 11, 12, 12), calendar: london))
     var own = history
-    for index in own.indices { own[index].planned = true }
+    for index in own.indices { own[index].restored = false }
     #expect(TimingRules.hasSleep(own, now: date(2026, 11, 12, 12), calendar: london))
   }
 

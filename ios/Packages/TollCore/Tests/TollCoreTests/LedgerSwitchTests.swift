@@ -7,24 +7,29 @@ import Testing
 struct LedgerSwitchTests {
   typealias S = LedgerSwitch
 
+  func writes(_ reading: S) -> [String?] {
+    let settled = reading.settled
+    return [settled.thisPhone, settled.appleID, settled.confirms ? "confirms" : nil]
+  }
+
   @Test func onUntilTurnedOff() {
     #expect(S(thisPhone: .none, appleID: .none).choice == .keep)
     #expect(S(thisPhone: .text("1"), appleID: .none).choice == .keep)
     #expect(S(thisPhone: .text("0"), appleID: .none).choice == .stop)
     // Nothing is written for the default: an iCloud "off" on its way here must not be replaced.
-    #expect(S(thisPhone: .none, appleID: .none).settled == (nil, nil))
-    #expect(S(thisPhone: .text("1"), appleID: .none).settled == (nil, nil))
+    #expect(writes(S(thisPhone: .none, appleID: .none)) == [nil, nil, nil])
+    #expect(writes(S(thisPhone: .text("1"), appleID: .none)) == [nil, nil, nil])
   }
 
   @Test func iCloudsChoiceLeadsAndThisPhoneFollows() {
     let off = S(thisPhone: .text("1"), appleID: .text("0"))
     #expect(off.choice == .stop)
-    #expect(off.settled == ("0", nil))
+    #expect(writes(off) == ["0", nil, nil])
     let on = S(thisPhone: .text("0"), appleID: .text("1"))
     #expect(on.choice == .keep)
-    #expect(on.settled == ("1", nil))
-    #expect(S(thisPhone: .none, appleID: .text("0")).settled == ("0", nil))
-    #expect(S(thisPhone: .text("0"), appleID: .text("0")).settled == (nil, nil))
+    #expect(writes(on) == ["1", nil, nil])
+    #expect(writes(S(thisPhone: .none, appleID: .text("0"))) == ["0", nil, nil])
+    #expect(writes(S(thisPhone: .text("0"), appleID: .text("0"))) == [nil, nil, nil])
   }
 
   /// iCloud Keychain's items removed, or iCloud Keychain off: this phone's "off" still holds, and
@@ -32,15 +37,44 @@ struct LedgerSwitchTests {
   @Test func thisPhonesOffOutlastsICloud() {
     let reading = S(thisPhone: .text("0"), appleID: .none)
     #expect(reading.choice == .stop)
-    #expect(reading.settled == (nil, "0"))
+    #expect(writes(reading) == [nil, "0", nil])
+  }
+
+  /// Turned off here, and iCloud's write failed: this phone's choice leads until iCloud has it,
+  /// so the switch doesn't flip back on; the next pass writes iCloud again, then clears the mark.
+  @Test func aChoiceMadeHereLeadsUntilICloudHasIt() {
+    #expect(S.chosen(false) == "0+")
+    #expect(S.chosen(true) == "1+")
+    let failed = S(thisPhone: .text(S.chosen(false)), appleID: .text("1"))
+    #expect(failed.choice == .stop)
+    #expect(writes(failed) == ["0", "0", "confirms"])
+    let gone = S(thisPhone: .text(S.chosen(false)), appleID: .none)
+    #expect(gone.choice == .stop)
+    #expect(writes(gone) == ["0", "0", "confirms"])
+    // iCloud already took it: only the mark goes.
+    #expect(writes(S(thisPhone: .text("0+"), appleID: .text("0"))) == ["0", nil, "confirms"])
+    // Turned on here while iCloud still says off: on here, and never a "0" back to iCloud.
+    let on = S(thisPhone: .text(S.chosen(true)), appleID: .text("0"))
+    #expect(on.choice == .keep)
+    #expect(writes(on) == ["1", "1", "confirms"])
   }
 
   @Test func anythingButAPlainYesIsOffAndAnUnknownCopyIsNothing() {
     #expect(S(thisPhone: .none, appleID: .text("yes")).choice == .stop)
     #expect(S(thisPhone: .none, appleID: .text(nil)).choice == .stop)
+    #expect(S(thisPhone: .text("1++"), appleID: .none).choice == .stop)
     let busy = S(thisPhone: .unknown, appleID: .text("0"))
     #expect(busy.choice == .unknown)
-    #expect(busy.settled == (nil, nil))
-    #expect(S(thisPhone: .text("0"), appleID: .unknown).choice == .unknown)
+    #expect(writes(busy) == [nil, nil, nil])
+    #expect(S(thisPhone: .text("0+"), appleID: .unknown).choice == .unknown)
+  }
+
+  /// What a recording checks before each write (`NightLedgerStore`): only a plain keep writes, so
+  /// a write after another phone's "off" arrives, or mid-change here, erases instead.
+  @Test func onlyKeepWrites() {
+    let midChange = S(thisPhone: .text(S.chosen(false)), appleID: .text("1"))
+    #expect(midChange.choice != .keep)
+    #expect(S(thisPhone: .text("1"), appleID: .text("0")).choice != .keep)
+    #expect(S(thisPhone: .unknown, appleID: .text("1")).choice != .keep)
   }
 }

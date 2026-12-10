@@ -69,14 +69,12 @@ def latest(records: list[dict]) -> list[dict]:
     and the Swift package's `ModelCache` too), so all three agree on which nights the model saw.
 
     A night brought back from the app's Keychain ledger after a reinstall (decisions D143,
-    `dusk.restored`) is a model record when the ledger kept its planned hours (D147): `policy` and
-    `model_version` are then "restored", and `action_prob` (1) isn't its chance, so off-policy
-    evaluation leaves it out. Without them it isn't one: Swift's `ModelCache` can't decode it and
-    skips it, and so does this, its corrections too.
+    `dusk.restored`) has no planned hours, so it isn't a model record: Swift's `ModelCache` can't
+    decode it and skips it, and so does this, its corrections too.
     """
     best: dict[str, dict] = {}
     for record in records:
-        if (record.get("dusk") or {}).get("restored") and "planned_bedtime" not in record:
+        if (record.get("dusk") or {}).get("restored"):
             continue
         held = best.get(record["night"])
         if held is None or revision(record) > revision(held):
