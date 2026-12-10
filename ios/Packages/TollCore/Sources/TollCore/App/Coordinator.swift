@@ -67,7 +67,8 @@ public struct Coordinator: Sendable {
     // nothing Dusk registered holds now: then the shield comes down (B-4, D130).
     guard let stored else {
       if NightEnd.liftsUnread(
-        cause, now: now, windows: schedule.registeredWindows(), calendar: calendar)
+        cause, now: now, windows: schedule.registeredWindows(), hold: schedule.registeredHold(),
+        calendar: calendar)
       {
         shield.apply(.off)
       }
@@ -103,5 +104,6 @@ public struct Coordinator: Sendable {
       break
     }
     schedule.monitor(turn: effects.turn)
+    schedule.monitor(hold: effects.hold)
   }
 }

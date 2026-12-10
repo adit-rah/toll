@@ -12,6 +12,9 @@ public struct Effects: Hashable, Sendable {
   /// The monitor's daily wake at the week's turn (#127), or nil to have none. Decided every time,
   /// like the shield: the adapter compares it with what DeviceActivity has.
   public var turn: TimeWindow?
+  /// A one-off wake at the end of a block that's on, when no window of its own ends then: after a
+  /// change of time zone (D148). Decided every time; nil to have none.
+  public var hold: Date?
   /// The places the app should be watching; the region adapter compares and changes only what differs.
   public var places: [Place]
   public var log: Transition?

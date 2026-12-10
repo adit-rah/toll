@@ -10,8 +10,9 @@ enum MissedNight {
     _ state: DuskState, log: [Transition], now: Date, calendar: Calendar,
     config: TollConfig = .defaults
   ) -> Bool {
+    // A night on by another time zone's hours (D148) is on now, not missed.
     guard state.trial.entitled, let sleep = state.sleepBlock, sleep.isOn,
-      let setup = state.setupFinishedAt,
+      let setup = state.setupFinishedAt, state.runtime.active[sleep.id] == nil,
       state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) == nil
     else { return false }
     let lines = log.sorted { $0.at < $1.at }
@@ -22,7 +23,12 @@ enum MissedNight {
         regret: TimeInterval(config.door.regretSeconds), off: state.offs
       ).last,
       night.plannedStart >= setup, now.timeIntervalSince(night.plannedEnd) < 24 * 3600,
-      !night.ran, !night.away, !night.screenTimeOff, !night.paused
+      !night.ran, !night.away, !night.screenTimeOff, !night.paused,
+      // Locked since its hours began, after them by this zone's clock: it locked by another
+      // zone's hours (D148), and its lines key to the next night here.
+      !lines.contains(where: {
+        $0.at >= night.plannedStart && $0.active?.contains(sleep.id) == true
+      })
     else { return false }
     return couldLock(sleep, state, lines: lines, at: night.plannedStart)
   }

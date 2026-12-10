@@ -11,6 +11,7 @@ struct CoordinatorTests {
     var windows: [[TimeWindow]] = []
     var doors: [String] = []
     var turns: [TimeWindow?] = []
+    var holds: [Date?] = []
     var lines: [Transition] = []
     var failWindows = false
     /// What DeviceActivity monitors, for a wake that can't read the state; nil when unknown.
@@ -25,6 +26,8 @@ struct CoordinatorTests {
     func startDoor(_ door: Door, config: TollConfig) throws { doors.append("start") }
     func stopDoor() { doors.append("stop") }
     func monitor(turn: TimeWindow?) { turns.append(turn) }
+    func monitor(hold: Date?) { holds.append(hold) }
+    func registeredHold() -> Date? { holds.last ?? nil }
     func append(_ line: Transition) { lines.append(line) }
   }
 

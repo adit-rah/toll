@@ -12,7 +12,7 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 | [set-home.md](set-home.md) | "Only when I'm home": the map, the location prompts, Always, and "Use anywhere" | D68, D71, D84 |
 | [heads-up.md](heads-up.md) | The heads-up before the night: Tonight's offer, iOS's prompt, Settings' switch, the monitor's replan at Monday's turn, only when chosen, once a night, none while away or turned off | D68, D72, #127, D132, D141 |
 | [before-bed.md](before-bed.md) | The gap before bed (Monday's judgement, with Dusk closed too; Monday's card, the offer to older installs, Settings), personal timing's week's start, and the helpers in the gap | D76, D80, D83, D85, D99, #127, #155 |
-| [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip, Dusk turned off | D69, D73, D75, D86, D91, D93, D141 |
+| [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip, Dusk turned off | D69, D73, D75, D86, D91, D93, D141, D148 |
 | [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Lock again | D67, D70, D84 |
 | [dawn.md](dawn.md) | Dawn: turning it on, Settings › Dawn and See it, the reminder at bed, each night from Start dawn to the morning, leaving, every way it stops, and last night's line | D123, D132 |
 | [purchase.md](purchase.md) | The free nights, their end, buying, Ask to Buy, restore, refunds | D33, D78, D82, D84, D141 |

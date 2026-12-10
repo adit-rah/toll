@@ -55,6 +55,11 @@ public protocol SchedulePort: Sendable {
   /// The daily wake at the week's turn (#127): starts it, or stops it when nil. Called on every
   /// saved reconcile, so it changes only what differs.
   func monitor(turn: TimeWindow?)
+  /// The one-off wake at a lock's end (D148): starts it, or stops it when nil. Called on every
+  /// saved reconcile, so it changes only what differs.
+  func monitor(hold: Date?)
+  /// When that wake is set for, for a wake that can't read the state; nil with none.
+  func registeredHold() -> Date?
 }
 
 public protocol LogPort: Sendable {

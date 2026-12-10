@@ -34,7 +34,7 @@
       let stale = center.activities.filter { name in
         switch Activity(name) {
         case .window, .sweep: wanted[name] == nil
-        case .turn, .door: false
+        case .turn, .door, .hold: false
         case .unknown: true
         }
       }
@@ -111,6 +111,44 @@
       } catch {
         logger.error("turn schedule failed: \(error.localizedDescription, privacy: .public)")
       }
+    }
+  }
+
+  extension ScheduleAdapter {
+    /// From the lock's end, for the platform's minimum interval (15 minutes): its start wakes the
+    /// monitor when no window of the lock's own ends then, after a change of time zone, and its end
+    /// is a second chance (D148). Dated in the zone the phone is in now, as the pause's is; asked on
+    /// every saved reconcile, so it's set again after another change, and started only when it
+    /// differs, since starting it inside its interval would wake the monitor at once.
+    public func monitor(hold: Date?) {
+      let center = DeviceActivityCenter()
+      let name = Activity.hold.name
+      guard let hold else {
+        if center.activities.contains(name) { center.stopMonitoring([name]) }
+        return
+      }
+      guard registeredHold() != hold else { return }
+      let calendar = Calendar.current
+      let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+      let end = hold.addingTimeInterval(TimeInterval(TimeWindow.minimumMinutes * 60))
+      do {
+        try center.startMonitoring(
+          name,
+          during: DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents(parts, from: hold),
+            intervalEnd: calendar.dateComponents(parts, from: end), repeats: false))
+      } catch {
+        logger.error("hold schedule failed: \(error.localizedDescription, privacy: .public)")
+      }
+    }
+
+    /// When the wake at a lock's end is set for, read in the zone the phone is in now; nil with
+    /// none, or when DeviceActivity can't say.
+    public func registeredHold() -> Date? {
+      guard let schedule = DeviceActivityCenter().schedule(for: Activity.hold.name) else {
+        return nil
+      }
+      return Calendar.current.date(from: schedule.intervalStart)
     }
   }
 

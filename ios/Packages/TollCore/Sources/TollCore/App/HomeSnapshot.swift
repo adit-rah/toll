@@ -141,7 +141,9 @@ public struct HomeSnapshot: Equatable, Sendable {
     facts.location = locationBanner
     facts.missedNight = MissedNight.check(
       state, log: log, now: now, calendar: calendar, config: config)
-    facts.nightOn = state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil
+    // Locked by another time zone's hours counts (D148).
+    facts.nightOn =
+      nightOn || state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil
     facts.flow = flow
     facts.notNowNote = notNowNote
     heroPlace =

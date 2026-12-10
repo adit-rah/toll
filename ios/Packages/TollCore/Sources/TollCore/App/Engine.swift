@@ -179,6 +179,7 @@ public enum Engine {
     var effects = effects(
       before: before, after: &state, wall: wall, now: now, calendar: calendar, cause: cause)
     effects.turn = WeekTurn.schedule(state, config: config)
+    effects.hold = holdWake(state, now: now, calendar: calendar)
     HeadsUp.mark(&state, now: now, calendar: calendar, config: config)
     return effects
   }
@@ -188,7 +189,9 @@ public enum Engine {
   /// B-1 (D29): a block is on when entitled (or begun before the free nights ended, D141), Dusk not
   /// turned off, switched on, inside one of its occurrences, at its place (or it has none, or
   /// location is off, D37), and that occurrence began after its last end seen (B-4). The night's
-  /// start the gap before bed (D76).
+  /// start the gap before bed (D76). A block already on keeps the end it was given, whatever
+  /// zone the calendar is in now (`held`, D148), and an occurrence of the new zone can only make
+  /// it later.
   static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
     -> [BlockID: Date]
   {
@@ -196,21 +199,16 @@ public enum Engine {
     guard state.offs.inForce == nil else { return [:] }
     var active: [BlockID: Date] = [:]
     for block in state.lockBlocks where block.isOn && isAtPlace(block, state) {
-      guard let occurrence = block.schedule.occurrence(containing: now, calendar: calendar) else {
-        continue
+      var end = held(block, state, now: now)
+      if let occurrence = block.schedule.occurrence(containing: now, calendar: calendar),
+        state.runtime.lastEnd[block.id].map({ occurrence.start >= $0 }) ?? true,
+        freeUntil.map({ occurrence.start < $0 }) ?? true
+      {
+        end = max(end ?? occurrence.end, occurrence.end)
       }
-      if let last = state.runtime.lastEnd[block.id], occurrence.start < last { continue }
-      if let freeUntil, occurrence.start >= freeUntil { continue }
-      active[block.id] = occurrence.end
+      active[block.id] = end
     }
     return active
-  }
-
-  static func isAtPlace(_ block: Block, _ state: DuskState) -> Bool {
-    guard let place = block.place else { return true }
-    // Without Always: on its hours anywhere (D37), unless the user chose to wait for Always (#63).
-    guard state.location == .places else { return block.isSleep || !block.onlyAtPlace }
-    return state.presence[place]?.isInside == true
   }
 
   /// B-3: held edits of blocks that are no longer on, and held moves of places no active block uses.

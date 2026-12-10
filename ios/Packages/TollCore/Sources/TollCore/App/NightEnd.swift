@@ -39,11 +39,14 @@ public enum NightEnd {
   /// registered holds now. Uncertain after the end means lifted (B-4). Which store is which block's
   /// can't be told without the state (D136), so it lifts all or none: with the windows unknown
   /// (`nil`) it stays, since another block's night may still be on, and the next wake that can
-  /// read decides.
+  /// read decides. It stays too while the wake at a lock's end is still to come (`hold`, D148):
+  /// that lock began in another time zone, so the windows by this one can't say it's over.
   public static func liftsUnread(
-    _ cause: ReconcileCause, now: Date, windows: [TimeWindow]?, calendar: Calendar
+    _ cause: ReconcileCause, now: Date, windows: [TimeWindow]?, hold: Date? = nil,
+    calendar: Calendar
   ) -> Bool {
     guard afterAnEnd.contains(cause), let windows else { return false }
+    if let hold, hold > now { return false }
     return !windows.contains { $0.contains(now, calendar: calendar) }
   }
 }
