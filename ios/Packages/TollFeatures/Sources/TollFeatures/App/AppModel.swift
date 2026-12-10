@@ -55,11 +55,14 @@ public final class AppModel {
   public internal(set) var dueFlow: String?
   /// The state file is a newer build's, which this one only reads (`DuskState.minReader`).
   public private(set) var readOnly = false
+  /// Low Power Mode is on: Tonight's nebula holds still (D145).
+  public private(set) var lowPower = false
 
   public init() {
     // Read now, so Home's first frame doesn't claim Screen Time is off (#45).
     screenTime = ScreenTimeAuthorization.state
     locationAccess.onChange = { [weak self] in self?.readPermissions() }
+    LowPower.shared.watch { [weak self] on in self?.lowPower = on }
   }
 
   /// Called from `didFinishLaunching`, which also runs for a background relaunch by a region event:

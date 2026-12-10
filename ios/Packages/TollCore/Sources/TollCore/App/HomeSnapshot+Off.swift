@@ -9,6 +9,14 @@ extension HomeSnapshot.Hero {
     }
   }
 
+  /// Dusk is off: after the free nights (D74) or turned off from Settings (D141).
+  var isOff: Bool {
+    switch self {
+    case .off, .turnedOff: true
+    default: false
+    }
+  }
+
   /// Turned off from Settings (D141): Tonight offers Turn on under the words.
   public var offersTurnOn: Bool {
     if case .turnedOff = self { return true }

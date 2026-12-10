@@ -208,7 +208,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     }
     addDawn(state, context: dawn, now: now, calendar: calendar, config: config)
     sky = TonightSky(
-      state: state, log: log, history: history, now: now, calendar: calendar, config: config)
+      state: state, log: log, history: history, now: now, calendar: calendar,
+      off: hero.isOff, config: config)
   }
 
   // MARK: Parts

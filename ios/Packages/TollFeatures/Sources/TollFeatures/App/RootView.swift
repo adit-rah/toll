@@ -139,7 +139,7 @@ struct LiveHome: View {
           flowShown: { if let id = dueFlow(Date()) { model.flow(id, .shown) } },
           headsUpSeen: { model.headsUpAnswerSeen() },
           openNotificationSettings: openSystemSettings,
-          faded: { model.faded($0) }
+          faded: { model.faded($0) }, lowPower: model.lowPower
         )
         .sheet(isPresented: $settingHome) { SetHomeFlow(app: model) { settingHome = false } }
         .sheet(isPresented: $fitting) { FitFlowSheet(app: model) { fitting = false } }

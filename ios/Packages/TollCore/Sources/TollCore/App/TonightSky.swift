@@ -57,6 +57,8 @@ public struct TonightSky: Equatable, Sendable {
   public var field: [Star]
   /// By day, in Dark: the first few, faint (`sky.tonightDayStars`).
   public var dayField: [Star]
+  /// Whether the nebula shows (D145): not while Dusk is off, which stays still and calm.
+  public var nebula = true
 
   public init(nights: Int = 0, light: Light = .night, config: TollConfig = .defaults) {
     let nights = max(0, nights)
@@ -81,11 +83,12 @@ public struct TonightSky: Equatable, Sendable {
   /// Tonight's sky as of `now`, from every night that ran (`NightsRan`).
   init(
     state: DuskState, log: [Transition], history: [PastNight], now: Date, calendar: Calendar,
-    config: TollConfig
+    off: Bool, config: TollConfig
   ) {
     let ran = NightsRan.keys(state: state, log: log, history: history, now: now, calendar: calendar)
     self.init(
       nights: ran.count, light: Light(at: now, calendar: calendar, config: config), config: config)
+    nebula = !off
   }
 
   /// The stars a sky in this light and appearance shows: none in Light, which is a wash; by day

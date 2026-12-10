@@ -307,6 +307,12 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// By day, in Dark only: a faint scatter of the first few stars. 0 for none.
     public var tonightDayStars = 6
     public var tonightDayBrightness = 0.25
+    /// Tonight's nebula (D145): each cloud drifts at most this many points from its place, once
+    /// round in `tonightNebulaPeriod` seconds, redrawn this many times a second. Slow enough to be
+    /// barely noticed: under a point a second.
+    public var tonightNebulaDrift = 8.0
+    public var tonightNebulaPeriod = 80.0
+    public var tonightNebulaFrameRate = 10.0
   }
 
   /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets
