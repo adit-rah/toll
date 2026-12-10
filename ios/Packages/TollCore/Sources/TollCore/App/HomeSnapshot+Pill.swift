@@ -23,7 +23,7 @@ extension HomeSnapshot {
     guard !state.trial.purchased, let start = state.trial.start,
       let night = Trial.night(
         since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: calendar,
-        config: config, off: state.offs, locked: state.trial.locked)
+        config: config, off: state.offs, skipped: state.trial.skipped)
     else { return nil }
     if night == config.trial.nights {
       return Pill(

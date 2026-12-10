@@ -159,25 +159,15 @@ public enum TurnOffRules {
     for index in state.offs.indices where state.offs[index].inForce {
       if let until = state.offs[index].until, until <= now { expire(&state, index, at: until) }
     }
-    // While the free nights count, every off they skip is kept, and the days that locked.
-    guard !state.trial.counting else { return }
-    state.trial.locked = []
+  }
+
+  /// After the free nights have kept the nights they skipped (`Trial.advance`), the old turn offs
+  /// go: `off.keepDays` after their end, at most `off.kept`.
+  static func prune(_ state: inout DuskState, now: Date, config: TollConfig) {
     let horizon = now.addingTimeInterval(-TimeInterval(config.off.keepDays * 86_400))
     state.offs.removeAll { $0.end.map { $0 < horizon } ?? false }
     let over = state.offs.count - max(1, config.off.kept)
     if over > 0 { state.offs.removeFirst(over) }
-  }
-
-  /// After the blocks are decided, while the free nights count: the noon-to-noon days (the
-  /// night's key, as its record has it) during which any block is on, from now to its end. A night
-  /// Dusk was off for is skipped by the free nights only on a day when nothing locked at all, so
-  /// day blocks can't run free by turning off each night (D141).
-  static func noteLocked(_ state: inout DuskState, now: Date, calendar: Calendar) {
-    guard state.trial.counting else { return }
-    for end in state.runtime.active.values where end > now {
-      state.trial.locked.insert(nightKey(now, calendar))
-      state.trial.locked.insert(nightKey(end.addingTimeInterval(-1), calendar))
-    }
   }
 
   /// Back on by itself: anything whose hours started while it was off waits for its next start,

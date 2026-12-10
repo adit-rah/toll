@@ -60,7 +60,7 @@ struct TurnOffSheet: View {
       SheetTitle(Copy.TurnOff.title)
       SheetBody(Copy.TurnOff.body)
       if counting {
-        Footnote(Copy.TurnOff.freeNights).padding(.top, 10)
+        Footnote(Copy.TurnOff.freeNights(model.config.off.trialSkips)).padding(.top, 10)
       }
       VStack(spacing: 0) {
         ForEach(DuskOff.Length.allCases, id: \.self) { option in

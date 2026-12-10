@@ -242,7 +242,7 @@ public struct FreeNights: Equatable, Sendable {
     guard let start = state.trial.start else { return nil }
     let slots = Trial.nightKeys(
       since: start, sleep: state.sleepBlock?.schedule, calendar: calendar, config: config,
-      off: state.offs, locked: state.trial.locked, now: now)
+      off: state.offs, skipped: state.trial.skipped, now: now)
     guard !slots.isEmpty else { return nil }
     let week = Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt,

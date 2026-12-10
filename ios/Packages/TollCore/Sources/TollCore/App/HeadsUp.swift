@@ -148,7 +148,7 @@ public struct HeadsUp: Hashable, Sendable {
     guard let since = trial.start else { return trial.entitled }
     return Trial.night(
       since: since, now: start, sleep: schedule, calendar: calendar, config: config, off: off,
-      locked: trial.locked)
+      skipped: trial.skipped)
       != nil
   }
 }

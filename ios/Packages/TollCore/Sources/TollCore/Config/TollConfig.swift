@@ -387,6 +387,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var keepDays = 14
     /// At most this many kept, the oldest dropped first.
     public var kept = 30
+    /// Nights Dusk was off for that the free nights skip, over all of them; after that, a night
+    /// off counts as any other. Bounds what turning off each night can add to them.
+    public var trialSkips = 7
   }
 
   /// Dawn (D123): the screen dark until the rise, then full light past the night's end.

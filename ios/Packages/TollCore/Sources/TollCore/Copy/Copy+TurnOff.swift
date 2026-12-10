@@ -17,9 +17,10 @@ extension Copy {
     public static let title = "Turn \(name) off"
     public static let body =
       "Nothing locks while it's off, and there's no heads-up or Dawn. Your blocks, pauses and settings stay as they are."
-    /// Only during the free nights.
-    public static let freeNights =
-      "A night while it's off uses no free night, unless another block locks that day."
+    /// Only during the free nights: up to `off.trialSkips` nights off are skipped (D141).
+    public static func freeNights(_ skips: Int) -> String {
+      "Up to \(skips) nights while it's off don't count toward your free nights."
+    }
     public static let tonight = "Tonight"
     public static let week = "A week"
     public static let untilOn = "Until I turn it on"

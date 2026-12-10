@@ -276,7 +276,7 @@ struct TurnOffTests {
     #expect(s.offs.last?.until == nil)
   }
 
-  /// Ended ones go after `off.keepDays`, unless the free nights still count them.
+  /// Ended ones go after `off.keepDays`; the free nights keep the nights they skipped.
   @Test func oldOnesGo() {
     var s = state()
     s.offs = [DuskOff(since: date(2026, 10, 1, 12), until: nil, ended: date(2026, 10, 3, 12))]
@@ -285,9 +285,12 @@ struct TurnOffTests {
     var trial = state()
     trial.trial.purchased = false
     trial.trial.start = date(2026, 11, 1, 12)
-    trial.offs = [DuskOff(since: date(2026, 11, 2, 12), until: nil, ended: date(2026, 11, 2, 13))]
+    // Off through the 2nd's night: the free nights keep that night as skipped, and the turn off
+    // goes like any other.
+    trial.offs = [DuskOff(since: date(2026, 11, 2, 20), until: nil, ended: date(2026, 11, 3, 8))]
     run(&trial, date(2026, 11, 17, 12))
-    #expect(trial.offs.count == 1)
+    #expect(trial.offs.isEmpty)
+    #expect(trial.trial.skipped == [date(2026, 11, 2, 0)])
   }
 
   @Test func migratesFromTen() throws {

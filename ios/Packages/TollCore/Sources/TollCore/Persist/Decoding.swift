@@ -52,7 +52,7 @@ extension DuskState {
 }
 
 extension TrialState {
-  enum CodingKeys: String, CodingKey { case start, purchased, entitled, locked, ended }
+  enum CodingKeys: String, CodingKey { case start, purchased, entitled, skipped, ended }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -60,8 +60,12 @@ extension TrialState {
     start = c.lossy(.start)
     purchased = c.lossy(.purchased, or: false)
     entitled = c.lossy(.entitled, or: true)
-    locked = c.lossySet(.locked)
-    ended = c.lossy(.ended)
+    skipped = c.lossySet(.skipped)
+    // Fails toward what was stored (D141): an end that can't be read is an end, never the free
+    // nights starting again.
+    if c.contains(.ended), (try? c.decodeNil(forKey: .ended)) != true {
+      ended = c.lossy(.ended) ?? .distantPast
+    }
   }
 }
 

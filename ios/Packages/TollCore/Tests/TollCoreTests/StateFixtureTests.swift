@@ -149,10 +149,10 @@ struct StateFixtureTests {
       #expect(state.runtime.nextHeadsUp == nil)
     }
     if Self.since(name, "v11") {
-      // Dusk turned off from Settings and back on (D141), the days that locked, and when the
-      // free nights ended, which lets the reader go back to the kept apps'.
+      // Dusk turned off from Settings and back on (D141), the night the free nights skipped, and
+      // when they ended, which lets the reader go back to the kept apps'.
       #expect(state.offs == Self.full().offs)
-      #expect(state.trial.locked == Self.full().trial.locked)
+      #expect(state.trial.skipped == Self.full().trial.skipped)
       #expect(state.trial.ended == Self.full().trial.ended)
     } else {
       #expect(state.offs.isEmpty)
@@ -276,7 +276,7 @@ struct StateFixtureTests {
     state.runtime.headsUpNight = date(2026, 11, 16, 0)
     state.runtime.clockJump = ClockJump(
       from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
-    state.trial.locked = [date(2026, 11, 16, 0)]
+    state.trial.skipped = [date(2026, 11, 16, 0)]
     state.trial.ended = date(2026, 11, 24, 7)
     state.offs = [
       DuskOff(

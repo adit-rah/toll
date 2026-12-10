@@ -3,9 +3,9 @@ import Testing
 
 @testable import TollCore
 
-/// D141 after the second review: a free night is used by each noon-to-noon day on which a night
-/// ran that wasn't turned off, or any block locked; the free nights' end never lifts a block part
-/// way; and once they've ended, that's stored, so nothing later depends on the turn offs.
+/// D141: the free nights skip up to seven nights Dusk was off for, then count nights off as any
+/// other; day blocks never use one; their end never lifts a block part way; and once they've ended,
+/// that's stored, so nothing later depends on the turn offs.
 struct TurnOffTrialTests {
   /// Set up Monday 16 November at 9 am, home and at home, not bought.
   func state() -> DuskState {
@@ -16,8 +16,8 @@ struct TurnOffTrialTests {
     return s
   }
 
-  /// Nights on weekdays only, a Saturday afternoon block, and A week off every Sunday: each
-  /// Saturday that locked uses a free night, so they end.
+  /// Nights on weekdays only, a Saturday afternoon block, and A week off every Sunday: seven
+  /// nights are skipped, then the nights off count, so they end.
   @Test func aWeekOffEverySundayStillEnds() {
     var s = state()
     s.blocks[0].schedule = WeeklySchedule(rules: [.init(days: Weekday.weekdays, window: usual)])
@@ -45,26 +45,41 @@ struct TurnOffTrialTests {
       monday = monday.addingTimeInterval(7 * 86_400)
     }
     #expect(!s.trial.entitled)
-    // Five nights the first week, then a Saturday each week: the seventh is the 28th.
-    #expect(s.trial.ended == date(2026, 11, 29, 12))
+    // Five nights the first week; the 23rd to the 27th and the 30th and 1st skipped; the 2nd and
+    // 3rd used, the last ending at 7 am on the 4th.
+    #expect(s.trial.skipped.count == 7)
+    #expect(s.trial.ended == date(2026, 12, 4, 7))
   }
 
-  /// A day block's days use free nights whether or not Dusk was ever turned off.
-  @Test func aDayThatLockedUsesOne() {
+  /// A day block uses no free night, as before D141.
+  @Test func dayBlocksNeverUseAFreeNight() {
     var s = state()
     s.blocks[0].schedule = WeeklySchedule(rules: [.init(days: [.monday], window: usual)])
     var day = studyBlock()
     day.place = nil
     day.schedule = .everyDay(TimeWindow(start: time(13), end: time(17)))
     s.blocks.append(day)
-    for offset in 0..<6 {
-      let at = date(2026, 11, 16, 14).addingTimeInterval(TimeInterval(offset * 86_400))
-      run(&s, at, .windowStart)
+    for offset in 0..<9 {
+      run(
+        &s, date(2026, 11, 16, 14).addingTimeInterval(TimeInterval(offset * 86_400)), .windowStart)
+      #expect(s.isBlocking)
     }
-    run(&s, date(2026, 11, 22, 13), .windowStart)
-    #expect(s.isBlocking)
-    run(&s, date(2026, 11, 23, 12, 30))
+    #expect(s.trial.entitled)
+    #expect(
+      Trial.nightsEnded(
+        since: date(2026, 11, 16, 9), now: date(2026, 11, 25, 12),
+        sleep: s.sleepBlock?.schedule, calendar: london) == 2)
+  }
+
+  /// Off until turned on: the free nights skip seven nights, then count the rest, and end at their
+  /// real last night, not at whatever time Dusk is next opened.
+  @Test func offUntilTurnedOnEndsAtTheRealLastNight() {
+    var s = state()
+    run(&s, date(2026, 11, 16, 12))
+    _ = apply(.turnOff(.untilOn), &s, date(2026, 11, 16, 12))
+    run(&s, date(2026, 12, 2, 12))
     #expect(!s.trial.entitled)
+    #expect(s.trial.ended == date(2026, 11, 30, 7))
   }
 
   /// The free nights end while a block is on: it runs to its end, and the next start doesn't
@@ -115,7 +130,7 @@ struct TurnOffTrialTests {
     #expect(s.trial.ended == date(2026, 11, 24, 7))
     #expect(s.reader < 11)
     s.offs = []
-    s.trial.locked = []
+    s.trial.skipped = []
     run(&s, date(2026, 11, 25, 22, 30), .windowStart)
     #expect(!s.trial.entitled)
     #expect(!s.isBlocking)

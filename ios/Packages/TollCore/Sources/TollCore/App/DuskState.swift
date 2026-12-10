@@ -29,8 +29,8 @@ public struct DuskState: Codable, Hashable, Sendable {
   public var reader: Int {
     // A build before D141 would lock the nights the person turned Dusk off for, and write over the
     // turn off, so it would stay on after this build came back.
-    // While the free nights count them, past turn offs keep the nights they skipped.
-    if offs.inForce != nil || (trial.counting && !offs.isEmpty) { return 11 }
+    // While the free nights run, the nights they skipped: an older build would count them.
+    if offs.inForce != nil || (trial.counting && !trial.skipped.isEmpty) { return 11 }
     // A build before D136 would give every block the shared three again: a night set to none
     // would offer pauses.
     // A held edit counts too: a "None" waiting for the night's end is the person's.
@@ -164,6 +164,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   public func place(_ id: PlaceID?) -> Place? { id.flatMap { id in places.first { $0.id == id } } }
 
   public var isBlocking: Bool { !runtime.active.isEmpty }
+  /// A block may be shown as on: free nights left or bought, or it began before they ended and
+  /// is running out (D141). Tonight's state, its strip, Blocks and the band all use this.
+  public func runs(_ block: BlockID) -> Bool { trial.entitled || runtime.active[block] != nil }
   /// Dusk is off now, as a screen says it (D141): the reconcile that ends it at `until` may not
   /// have run yet.
   public func off(at now: Date) -> DuskOff? {
@@ -180,15 +183,15 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// Mirrors the App Store's answer, so extensions can read it.
   public var purchased = false
   public var entitled = true
-  /// While the free nights count: the noon-to-noon days (night keys) during which any block was
-  /// on. A night Dusk was off for uses a free night anyway when its day locked (D141).
-  public var locked: Set<Date> = []
+  /// The nights the free nights skipped because Dusk was off (D141), by key: at most
+  /// `off.trialSkips`, kept once each has ended, so the turn offs themselves can go.
+  public var skipped: Set<Date> = []
 
-  /// When the free nights were found over, unbought (D141): kept, so the turn offs and days they
-  /// counted can go and nothing brings them back. Nil while they run, before setup, or bought.
+  /// When the free nights were found over, unbought (D141): kept, so nothing brings them back.
+  /// Nil while they run, before setup, or bought.
   public var ended: Date?
 
-  /// Free nights started, not bought and not over: what they've counted must be kept.
+  /// Free nights started, not bought and not over.
   public var counting: Bool { !purchased && start != nil && ended == nil }
 
   public init() {}

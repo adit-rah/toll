@@ -197,6 +197,6 @@ extension AppModel {
     guard !state.trial.purchased, let start = state.trial.start else { return nil }
     return Trial.night(
       since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: .current, config: config,
-      off: state.offs, locked: state.trial.locked)
+      off: state.offs, skipped: state.trial.skipped)
   }
 }

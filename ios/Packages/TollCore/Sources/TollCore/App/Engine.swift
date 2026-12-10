@@ -160,7 +160,8 @@ public enum Engine {
     let now = clock.now
     HeadsUp.note(&state, now: now)
     TurnOffRules.advance(&state, now: clock.endsBy, config: config)
-    Trial.advance(&state, now: now, calendar: calendar, config: config)
+    Trial.advance(&state, now: clock.endsBy, calendar: calendar, config: config)
+    TurnOffRules.prune(&state, now: clock.endsBy, config: config)
     noteEnds(&state, now: clock.endsBy, calendar: calendar)
     GapRules.advance(&state, now: now, calendar: calendar, config: config)
     var active = activeOccurrences(state, now: now, calendar: calendar)
@@ -172,7 +173,6 @@ public enum Engine {
       active = activeOccurrences(state, now: now, calendar: calendar)
     }
     state.runtime.active = active
-    TurnOffRules.noteLocked(&state, now: now, calendar: calendar)
     GapRules.tally(&state, now: now, calendar: calendar)
     DoorRules.advance(&state, now: now, calendar: calendar, config: config)
     var effects = effects(

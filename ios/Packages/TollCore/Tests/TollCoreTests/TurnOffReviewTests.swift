@@ -42,14 +42,17 @@ struct TurnOffReviewTests {
 
   // MARK: 2: what the free nights count
 
-  @Test func theFreeNightsKeepEveryTurnOffTheySkip() {
+  /// Forty nights off: the free nights keep the seven they skipped, and the turn offs can go.
+  @Test func theFreeNightsKeepTheNightsTheySkipped() {
     var s = state(purchased: false)
     s.offs = (0..<40).map { day in
       let bed = date(2026, 11, 16, 22).addingTimeInterval(TimeInterval(day * 86_400))
       return DuskOff(since: bed, until: nil, ended: bed.addingTimeInterval(3 * 3600))
     }
-    run(&s, date(2026, 11, 17, 12))
-    #expect(s.offs.count == 40)
+    run(&s, date(2026, 12, 30, 12))
+    #expect(s.trial.skipped.count == TollConfig.defaults.off.trialSkips)
+    #expect(s.offs.count < 40)
+    #expect(s.trial.ended == date(2026, 11, 30, 7))
   }
 
   /// Off and on again in the afternoon: no night was off, so nothing is kept.
@@ -61,11 +64,12 @@ struct TurnOffReviewTests {
     #expect(s.offs.isEmpty)
   }
 
-  // MARK: 3: a day that locked uses a free night
+  // MARK: 3: turning off every evening
 
-  /// Someone who only uses a day block, turning Dusk off for tonight every evening: the days it
-  /// locked still use the free nights, which end on time.
-  @Test func dayBlocksStillUseTheFreeNights() {
+  /// Someone with a day block who turns Dusk off for tonight every evening: seven nights are
+  /// skipped, then nights off count, so the free nights end a week late, not never. The day block
+  /// uses none of them.
+  @Test func turningOffEveryEveningSkipsSevenAtMost() {
     var s = state(purchased: false)
     var day = studyBlock()
     day.place = nil
@@ -73,9 +77,8 @@ struct TurnOffReviewTests {
     s.blocks.append(day)
     var at = date(2026, 11, 16, 12)
     run(&s, at)
-    for _ in 0..<7 {
+    for _ in 0..<16 {
       run(&s, at.addingTimeInterval(2 * 3600), .edit)
-      #expect(s.runtime.active[day.id] != nil)
       run(&s, at.addingTimeInterval(5 * 3600), .windowEnd)
       _ = apply(.turnOff(.tonight), &s, at.addingTimeInterval(6 * 3600))
       run(&s, at.addingTimeInterval(10.5 * 3600), .windowStart)
@@ -83,23 +86,9 @@ struct TurnOffReviewTests {
       at = at.addingTimeInterval(86_400)
       run(&s, at.addingTimeInterval(-3 * 3600), .windowStart)
     }
-    // Seven days locked, so the seven nights off were the free nights, the last ending on the 23rd.
-    run(&s, date(2026, 11, 23, 12))
-    #expect(!s.trial.entitled)
-  }
-
-  /// With nothing else locking, the nights off are skipped.
-  @Test func aDayWhereNothingLockedSkipsTheNight() {
-    var s = state(purchased: false)
-    var at = date(2026, 11, 16, 12)
-    run(&s, at)
-    for _ in 0..<8 {
-      _ = apply(.turnOff(.tonight), &s, at.addingTimeInterval(6 * 3600))
-      run(&s, at.addingTimeInterval(10.5 * 3600), .windowStart)
-      at = at.addingTimeInterval(86_400)
-      run(&s, at)
-    }
-    #expect(s.trial.entitled)
+    #expect(s.trial.skipped.count == 7)
+    // Nights 16 to 22 skipped, 23 to 29 used: the last ends at 7 am on the 30th.
+    #expect(s.trial.ended == date(2026, 11, 30, 7))
   }
 
   // MARK: 4: turning off again after a missed end
@@ -151,7 +140,7 @@ struct TurnOffReviewTests {
     #expect(
       Trial.nightsEnded(
         since: date(2026, 11, 16, 9), now: date(2026, 11, 18, 9), sleep: s.sleepBlock?.schedule,
-        calendar: london, off: s.offs, locked: s.trial.locked) == 1)
+        calendar: london, off: s.offs, skipped: s.trial.skipped) == 1)
 
     var early = state(purchased: false)
     early.after = .growing(from: 15, to: 30)
@@ -165,12 +154,9 @@ struct TurnOffReviewTests {
 
   // MARK: 8: downgrades
 
-  @Test func theReaderHoldsWhileTheFreeNightsCountAnEntry() {
+  @Test func theReaderHoldsWhileTheFreeNightsKeepASkippedNight() {
     var s = state(purchased: false)
-    s.offs = [
-      DuskOff(
-        since: date(2026, 11, 16, 20), until: nil, ended: date(2026, 11, 17, 8))
-    ]
+    s.trial.skipped = [date(2026, 11, 17, 0)]
     #expect(s.reader == 11)
     s.trial.purchased = true
     #expect(s.reader < 11)
