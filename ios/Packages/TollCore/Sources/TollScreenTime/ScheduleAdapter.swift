@@ -115,11 +115,11 @@
   }
 
   extension ScheduleAdapter {
-    /// From the lock's end, for the platform's minimum interval (15 minutes): its start wakes the
-    /// monitor when no window of the lock's own ends then, after a change of time zone, and its end
-    /// is a second chance (D148). Dated in the zone the phone is in now, as the pause's is; asked on
-    /// every saved reconcile, so it's set again after another change, and started only when it
-    /// differs, since starting it inside its interval would wake the monitor at once.
+    /// From the lock's end as the wall clock reads it, the sweep's length (two hours) with its
+    /// warning 15 minutes in: three wakes, as a window's end has its sweep's (D130, D148). Asked on
+    /// every saved reconcile with the end in the clock's time, so it's dated again after a clock or
+    /// zone change, and started only when it differs and is still to come: starting it inside its
+    /// interval would wake the monitor at once, and DeviceActivity may forget one that's passed.
     public func monitor(hold: Date?) {
       let center = DeviceActivityCenter()
       let name = Activity.hold.name
@@ -127,16 +127,18 @@
         if center.activities.contains(name) { center.stopMonitoring([name]) }
         return
       }
-      guard registeredHold() != hold else { return }
+      guard registeredHold() != hold, hold > Date() else { return }
       let calendar = Calendar.current
       let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-      let end = hold.addingTimeInterval(TimeInterval(TimeWindow.minimumMinutes * 60))
+      let end = hold.addingTimeInterval(TimeInterval(config.sweep.minutes * 60))
       do {
         try center.startMonitoring(
           name,
           during: DeviceActivitySchedule(
             intervalStart: calendar.dateComponents(parts, from: hold),
-            intervalEnd: calendar.dateComponents(parts, from: end), repeats: false))
+            intervalEnd: calendar.dateComponents(parts, from: end), repeats: false,
+            warningTime: DateComponents(
+              minute: config.sweep.minutes - config.sweep.warningMinutes)))
       } catch {
         logger.error("hold schedule failed: \(error.localizedDescription, privacy: .public)")
       }

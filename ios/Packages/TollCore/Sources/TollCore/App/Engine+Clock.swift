@@ -50,14 +50,14 @@ extension Engine {
   }
 
   /// Only ever moves forward: a clock set back must not make an ended occurrence look unfinished.
-  /// A block's end as it was given counts too, as reached: after a change of time zone it may be
-  /// no occurrence's end on this calendar, and a zone further west mustn't lock that night again
-  /// (D148).
+  /// A block's end as it was given counts too, once reached (`reached`): after a change of time
+  /// zone it may be no occurrence's end on this calendar, and a zone further west mustn't lock
+  /// that night again (D148).
   static func noteEnds(_ state: inout DuskState, now: Date, calendar: Calendar) {
     var ends: [BlockID: Date] = [:]
     for block in state.lockBlocks {
       let latest = block.schedule.lastEnd(atOrBefore: now, calendar: calendar)
-      let given = state.runtime.active[block.id].flatMap { $0 <= now ? $0 : nil }
+      let given = reached(block, state, by: now, calendar: calendar)
       ends[block.id] = [state.runtime.lastEnd[block.id], latest, given].compactMap { $0 }.max()
     }
     state.runtime.lastEnd = ends

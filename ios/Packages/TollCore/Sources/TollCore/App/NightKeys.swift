@@ -15,32 +15,91 @@ struct NightKeys: Sendable {
     var reach: Date
   }
 
+  /// A stretch of lines with the night's block on, from the first to the line after the last
+  /// (D148): after a change of time zone mid-lock, its lines may fall on another night by this
+  /// calendar's noon, so it keeps the night it started in. At most the night's longest lock and
+  /// an hour for daylight saving; longer is two locks whose end the log missed.
+  struct Run: Sendable {
+    var night: Date
+    var start: Date
+    var end: Date
+    /// No line yet says it's over, and it isn't longer than a lock can be: still on.
+    var open: Bool
+  }
+
   var held: [Held]
+  var runs: [Run] = []
   var calendar: Calendar
+  var sweep: TimeInterval = 0
 
   init(_ plans: [NightPlan], calendar: Calendar, sweep: TimeInterval) {
     self.calendar = calendar
+    self.sweep = sweep
     held = plans.filter { plan in
       nightKey(plan.plannedStart, calendar) != plan.day || nightKey(plan.end, calendar) != plan.day
     }
     .map { Held(night: $0.day, start: $0.plannedStart, reach: $0.end.addingTimeInterval(sweep)) }
   }
 
-  func key(_ date: Date) -> Date {
+  init(
+    _ plans: [NightPlan], log: [Transition], sleep: BlockID, now: Date, calendar: Calendar,
+    sweep: TimeInterval
+  ) {
+    self.init(plans, calendar: calendar, sweep: sweep)
+    let limit = (plans.map { $0.end.timeIntervalSince($0.plannedStart) }.max() ?? 0) + 3600
+    var runs: [Run] = []
+    var open: (start: Date, last: Date)?
+    func close(at end: Date?) {
+      guard let run = open else { return }
+      let bounded = end.map { $0.timeIntervalSince(run.start) <= limit } ?? false
+      runs.append(
+        Run(
+          night: planKey(run.start), start: run.start, end: bounded ? end ?? run.last : run.last,
+          open: end == nil && now.timeIntervalSince(run.start) <= limit))
+      open = nil
+    }
+    for line in log.sorted(by: { $0.at < $1.at }) {
+      let on = line.active?.contains(sleep) ?? line.blockOn
+      if on, let run = open, line.at.timeIntervalSince(run.start) > limit { close(at: run.last) }
+      if on {
+        open = (open?.start ?? line.at, line.at)
+      } else {
+        close(at: line.at)
+      }
+    }
+    close(at: nil)
+    self.runs = runs
+  }
+
+  /// By the plans alone: a lock that holds noon keeps its night (D140), else noon to noon.
+  func planKey(_ date: Date) -> Date {
     held.first { $0.start <= date && date <= $0.reach }?.night ?? nightKey(date, calendar)
+  }
+
+  func key(_ date: Date) -> Date {
+    runs.first { $0.start <= date && date <= $0.end.addingTimeInterval(sweep) }?.night
+      ?? planKey(date)
+  }
+
+  /// A night whose lock is still on by the log isn't over, whatever this calendar's hours say;
+  /// one that ran past its planned end ends where its lines do (D148).
+  func lock(of night: Date) -> (open: Bool, end: Date?) {
+    let mine = runs.filter { $0.night == night }
+    return (mine.contains(where: \.open), mine.map(\.end).max())
   }
 
   /// The keys for lines from `since` on. Plans start a night earlier: the night before reaches
   /// past its noon into `since`'s day when it holds noon, and its lines must stay its own.
   static func from(
-    sleep: Block, gap: Gap, after: Gap, timing: Timing, since: Date, now: Date,
+    log: [Transition], sleep: Block, gap: Gap, after: Gap, timing: Timing, since: Date, now: Date,
     calendar: Calendar, sweep: TimeInterval
   ) -> NightKeys {
     let earlier = calendar.date(byAdding: .day, value: -1, to: since) ?? since
     let plans = NightPlan.all(
       sleep: sleep, gap: gap, after: after, timing: timing, since: earlier, now: now,
       calendar: calendar)
-    return NightKeys(plans, calendar: calendar, sweep: sweep)
+    return NightKeys(
+      plans, log: log, sleep: sleep.id, now: now, calendar: calendar, sweep: sweep)
   }
 }
 

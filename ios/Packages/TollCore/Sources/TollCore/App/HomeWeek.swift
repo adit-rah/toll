@@ -150,7 +150,7 @@ struct Week {
     let keys = sleep.flatMap { sleep in
       (slots.min() ?? setup).map { earliest in
         NightKeys.from(
-          sleep: sleep, gap: gap, after: after, timing: timing,
+          log: log, sleep: sleep, gap: gap, after: after, timing: timing,
           since: max(earliest, setup ?? earliest), now: now, calendar: calendar, sweep: sweep)
       }
     }

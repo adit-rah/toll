@@ -179,37 +179,18 @@ public enum Engine {
     var effects = effects(
       before: before, after: &state, wall: wall, now: now, calendar: calendar, cause: cause)
     effects.turn = WeekTurn.schedule(state, config: config)
-    effects.hold = holdWake(state, now: now, calendar: calendar)
+    // By the clock DeviceActivity runs by: the end in real time, plus how far the wall clock is
+    // ahead of it (D130), so a clock set forward doesn't wake the monitor before the end. In whole
+    // minutes: the clocks drift apart by milliseconds, which mustn't re-date it every reconcile.
+    let ahead = (wall.timeIntervalSince(now) / 60).rounded() * 60
+    effects.hold = holdWake(state, now: now, calendar: calendar).map {
+      $0.addingTimeInterval(ahead)
+    }
     HeadsUp.mark(&state, now: now, calendar: calendar, config: config)
     return effects
   }
 
   // MARK: Deciding
-
-  /// B-1 (D29): a block is on when entitled (or begun before the free nights ended, D141), Dusk not
-  /// turned off, switched on, inside one of its occurrences, at its place (or it has none, or
-  /// location is off, D37), and that occurrence began after its last end seen (B-4). The night's
-  /// start the gap before bed (D76). A block already on keeps the end it was given, whatever
-  /// zone the calendar is in now (`held`, D148), and an occurrence of the new zone can only make
-  /// it later.
-  static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
-    -> [BlockID: Date]
-  {
-    let freeUntil = state.trial.entitled ? nil : state.trial.ended ?? .distantPast
-    guard state.offs.inForce == nil else { return [:] }
-    var active: [BlockID: Date] = [:]
-    for block in state.lockBlocks where block.isOn && isAtPlace(block, state) {
-      var end = held(block, state, now: now)
-      if let occurrence = block.schedule.occurrence(containing: now, calendar: calendar),
-        state.runtime.lastEnd[block.id].map({ occurrence.start >= $0 }) ?? true,
-        freeUntil.map({ occurrence.start < $0 }) ?? true
-      {
-        end = max(end ?? occurrence.end, occurrence.end)
-      }
-      active[block.id] = end
-    }
-    return active
-  }
 
   /// B-3: held edits of blocks that are no longer on, and held moves of places no active block uses.
   static func applyPending(_ state: inout DuskState, active: [BlockID: Date]) -> Bool {

@@ -37,14 +37,15 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     }
   }
 
-  /// The door's warning is its timer: it fires at the door's minutes (D31). The sweep's is its
-  /// second chance, 15 minutes in, before its end two hours on (D130).
+  /// The door's warning is its timer: it fires at the door's minutes (D31). The sweep's, and the
+  /// hold's, is a second chance 15 minutes in, before its end two hours on (D130, D148).
   override func intervalWillEndWarning(for activity: DeviceActivityName) {
     super.intervalWillEndWarning(for: activity)
     switch Activity(activity) {
     case .door: Coordinator.live().wake(.doorEnd)
     case .sweep: Coordinator.live().wake(.sweepEnd)
-    case .window, .turn, .hold, .unknown: break
+    case .hold: Coordinator.live().wake(.windowEnd)
+    case .window, .turn, .unknown: break
     }
   }
 }
