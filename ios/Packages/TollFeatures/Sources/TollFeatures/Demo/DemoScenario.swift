@@ -292,16 +292,6 @@
     case homeSky100Day = "home-sky-100-day"
     case homeSky100Evening = "home-sky-100-evening"
     case homeSky100Night = "home-sky-100-night"
-    /// The same with variant A, the quieter first build (`Sky.tonightQuiet`), to compare.
-    case homeSkyA1Evening = "home-sky-a-1-evening"
-    case homeSkyA1Night = "home-sky-a-1-night"
-    case homeSkyA7Evening = "home-sky-a-7-evening"
-    case homeSkyA7Night = "home-sky-a-7-night"
-    case homeSkyA30Evening = "home-sky-a-30-evening"
-    case homeSkyA30Night = "home-sky-a-30-night"
-    case homeSkyA100Evening = "home-sky-a-100-evening"
-    case homeSkyA100Night = "home-sky-a-100-night"
-    case homeSkyA30Day = "home-sky-a-30-day"
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 

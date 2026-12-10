@@ -2,20 +2,12 @@
   import Foundation
   import TollCore
 
-  /// Tonight's sky (D144): `home-sky-<nights>-<light>`, the nights lit and the hour's light, with
-  /// the default tunables (variant B); `home-sky-a-<nights>-<light>` with variant A's. The night's
-  /// light is rendered locked, as Tonight is at 11:40 pm; from 7 nights on the free nights are
-  /// over and bought.
+  /// Tonight's sky (D144): `home-sky-<nights>-<light>`, the nights lit and the hour's light. The
+  /// night's light is rendered locked, as Tonight is at 11:40 pm; from 7 nights on the free nights
+  /// are over and bought.
   extension DemoScenario {
-    /// The tunables a demo runs with: variant A's sky for `home-sky-a-…`, the defaults otherwise.
-    var skyConfig: TollConfig {
-      var config = TollConfig.defaults
-      if rawValue.hasPrefix("home-sky-a-") { config.sky = .tonightQuiet }
-      return config
-    }
-
     var homeSky: (nights: Int, light: TonightSky.Light)? {
-      let parts = rawValue.split(separator: "-").filter { $0 != "a" }
+      let parts = rawValue.split(separator: "-")
       guard parts.count == 4, parts[0] == "home", parts[1] == "sky",
         let nights = Int(parts[2]), let light = TonightSky.Light(rawValue: String(parts[3]))
       else { return nil }

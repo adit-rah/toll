@@ -2,7 +2,7 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Tonight's sky (D144, a trial): behind the bar and the state, under the status bar, giving
+/// Tonight's sky (D144): behind the bar and the state, under the status bar, giving
 /// way to the page before the strip. Drawn once, still: no timer, twinkle or drift (design §2.5).
 /// Its light is the one Tonight opened with, kept until it appears again or the app comes back, so
 /// the sky never changes while someone looks at it. Hidden from VoiceOver, and gone with Increase
@@ -91,12 +91,12 @@ struct TonightSkyBackdrop: View {
                 x: point.x - halo, y: point.y - halo, width: halo * 2, height: halo * 2)),
             with: .radialGradient(
               Gradient(colors: [
-                palette.star.opacity(opacity * 0.22), palette.star.opacity(0),
+                TonightSkyColor.star.opacity(opacity * 0.22), TonightSkyColor.star.opacity(0),
               ]), center: point, startRadius: r * 0.5, endRadius: halo))
         }
         context.fill(
           Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)),
-          with: .color(palette.star.opacity(opacity)))
+          with: .color(TonightSkyColor.star.opacity(opacity)))
       }
     }
     .allowsHitTesting(false)

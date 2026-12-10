@@ -18,7 +18,7 @@ struct TonightSkyTests {
     #expect(TonightSky.Light(at: date(2026, 12, 9, hour), calendar: london) == light)
   }
 
-  /// Variant B (the defaults): Dark shows the nights' field, and by day its first few, faint;
+  /// Dark shows the nights' field, and by day its first few, faint;
   /// Light is a wash with no stars.
   @Test func whichStarsShow() {
     let sky = TonightSky(nights: 30)
@@ -33,17 +33,6 @@ struct TonightSkyTests {
       #expect(sky.stars(in: light, dark: false).isEmpty)
     }
     #expect(!sky.field.isEmpty)
-  }
-
-  /// Variant A (`Sky.tonightQuiet`): none by day in either appearance, ink stars in Light.
-  @Test func quietVariant() {
-    var quiet = config
-    quiet.sky = .tonightQuiet
-    let sky = TonightSky(nights: 30, config: quiet)
-    #expect(sky.stars(in: .day, dark: true).isEmpty && sky.stars(in: .day, dark: false).isEmpty)
-    #expect(sky.stars(in: .night, dark: false) == sky.field)
-    #expect(sky.field.allSatisfy { !$0.glow && $0.radius <= 0.95 && $0.brightness <= 0.55 })
-    #expect(sky.field.count < TonightSky(nights: 30).field.count)
   }
 
   /// More stars and brighter ones as nights are lit, slowly, then level: none past the caps.

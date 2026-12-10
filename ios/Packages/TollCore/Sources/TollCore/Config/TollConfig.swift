@@ -290,9 +290,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var eveningFromHour = 16
     public var nightFromHour = 21
     public var morningFromHour = 5
-    /// Tonight's sky (D144, a trial) is a day sky from this hour until the evening's.
+    /// Tonight's sky (D144) is a day sky from this hour until the evening's.
     public var tonightDayFromHour = 8
-    /// Its background stars as nights are lit (variant B, the default): from the first count and
+    /// Its background stars as nights are lit (in Dark; Light is a wash): from the first count and
     /// opacity to the second, about 95% of the way by three times `tonightGrowthNights`, then
     /// level. Each star's radius is between the two radii; `tonightGlowShare` of them are a little
     /// larger with a soft glow. Your sky's stars, drawn whole with a halo, stay the brightest.
@@ -307,25 +307,6 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// By day, in Dark only: a faint scatter of the first few stars. 0 for none.
     public var tonightDayStars = 6
     public var tonightDayBrightness = 0.25
-    /// Stars in Light, drawn as ink. Off: Light's sky is a wash at every hour.
-    public var tonightStarsInLight = false
-
-    /// Variant A of the trial, the first build, kept so the two can be compared: fewer, smaller,
-    /// fainter stars, none by day, ink stars in Light.
-    public static var tonightQuiet: Sky {
-      var sky = Sky()
-      sky.tonightStarsFrom = 10
-      sky.tonightStarsUpTo = 50
-      sky.tonightBrightnessFrom = 0.2
-      sky.tonightBrightnessUpTo = 0.55
-      sky.tonightGrowthNights = 45
-      sky.tonightRadiusFrom = 0.45
-      sky.tonightRadiusUpTo = 0.95
-      sky.tonightGlowShare = 0
-      sky.tonightDayStars = 0
-      sky.tonightStarsInLight = true
-      return sky
-    }
   }
 
   /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets

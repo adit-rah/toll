@@ -1,7 +1,7 @@
 import Foundation
 
-/// The sky behind Tonight (D144, a trial): by evening, night and morning, Your sky's night with a
-/// field of background stars; by day, a pale sky (Dark may keep a faint few). It isn't Your sky: no
+/// The sky behind Tonight (D144): by evening, night and morning, Your sky's night with a
+/// field of background stars; by day, a pale sky (Dark keeps a faint few). Light is a wash. It isn't Your sky: no
 /// constellations, no lines, no names. The stars grow with each night the lock ran (Your sky's
 /// count) and level off, and like Your sky they only add (D79): a night lit never takes a star away
 /// or dims one. They stay below Your sky's stars, drawn whole, and nothing here moves.
@@ -57,8 +57,6 @@ public struct TonightSky: Equatable, Sendable {
   public var field: [Star]
   /// By day, in Dark: the first few, faint (`sky.tonightDayStars`).
   public var dayField: [Star]
-  /// Whether Light's sky has stars, as ink (`sky.tonightStarsInLight`).
-  public var starsInLight: Bool
 
   public init(nights: Int = 0, light: Light = .night, config: TollConfig = .defaults) {
     let nights = max(0, nights)
@@ -78,7 +76,6 @@ public struct TonightSky: Equatable, Sendable {
       star.glow = false
       return star
     }
-    starsInLight = sky.tonightStarsInLight
   }
 
   /// Tonight's sky as of `now`, from every night that ran (`NightsRan`).
@@ -91,10 +88,10 @@ public struct TonightSky: Equatable, Sendable {
       nights: ran.count, light: Light(at: now, calendar: calendar, config: config), config: config)
   }
 
-  /// The stars a sky in this light and appearance shows: in Light only if it has ink stars, and
-  /// never by day; by day in Dark, the faint few.
+  /// The stars a sky in this light and appearance shows: none in Light, which is a wash; by day
+  /// in Dark, the faint few.
   public func stars(in light: Light, dark: Bool) -> [Star] {
-    guard dark else { return starsInLight && light != .day ? field : [] }
+    guard dark else { return [] }
     return light == .day ? dayField : field
   }
 
