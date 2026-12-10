@@ -14,11 +14,23 @@ struct CoordinatorTests {
     var holds: [Date?] = []
     var lines: [Transition] = []
     var failWindows = false
-    /// What DeviceActivity monitors, for a wake that can't read the state; nil when unknown.
+    /// The windows DeviceActivity names, for a wake that can't read the state; nil when it lists
+    /// no activity.
     var registered: [TimeWindow]? = []
+    /// What `windows.json` holds: each `keep`, or what a test puts there; nil when unreadable.
+    var file: WeeklySchedule?
+    var kept: [WeeklySchedule] = []
+    /// The hold kept with the hours (D148).
+    var heldFile: Date?
 
     func apply(_ plan: ShieldPlan) { shields.append(plan) }
-    func registeredWindows() -> [TimeWindow]? { registered }
+    func keep(hours: WeeklySchedule, hold: Date?) {
+      kept.append(hours)
+      file = hours
+      heldFile = hold
+    }
+    /// As the adapter decides, from the names and the file (D149).
+    func registeredHours() -> WeeklySchedule? { .registered(names: registered, file: file) }
     func monitor(windows: [TimeWindow]) throws {
       if failWindows { throw CancellationError() }
       self.windows.append(windows)
@@ -27,7 +39,7 @@ struct CoordinatorTests {
     func stopDoor() { doors.append("stop") }
     func monitor(turn: TimeWindow?) { turns.append(turn) }
     func monitor(hold: Date?) { holds.append(hold) }
-    func registeredHold() -> Date? { holds.last ?? nil }
+    func registeredHold() -> Date? { heldFile }
     func append(_ line: Transition) { lines.append(line) }
   }
 

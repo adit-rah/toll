@@ -64,10 +64,40 @@ struct TimeZoneTonightTests {
     coordinator.run(
       .foreground, clock: ZoneClock(now: date(2026, 11, 17, 23, 5), zone: "Asia/Tokyo"))
     #expect(fakes.holds.last == end)
+    #expect(fakes.heldFile == end)
     #expect(store.load().runtime.active[sleep] == end)
     coordinator.run(
       .foreground, clock: ZoneClock(now: date(2026, 11, 18, 1), zone: "Europe/London"))
     #expect(fakes.holds.last == .some(nil))
+    #expect(fakes.heldFile == nil)
+  }
+
+  /// The hold is kept in `windows.json` beside the hours as an instant, so the unread path needs
+  /// neither DeviceActivity nor the zone (D148, D149): read back the same in any zone.
+  @Test func theFileKeepsTheHoldAsAnInstant() throws {
+    let file = WindowsFile(
+      url: FileManager.default.temporaryDirectory.appending(
+        path: "windows-\(UUID().uuidString).json"))
+    file.keep(.everyDay(usual), hold: end)
+    #expect(file.readHold() == end)
+    #expect(file.read() == .everyDay(usual))
+    file.keep(.everyDay(usual), hold: nil)
+    #expect(file.readHold() == nil)
+  }
+
+  /// Through the coordinator, a wake that can't read the state keeps the shield while the file's
+  /// hold is still to come, and lifts after it.
+  @Test func anUnreadWakeKeepsTheShieldUntilTheFilesHold() {
+    for (at, holds) in [(date(2026, 11, 18, 0, 1), true), (date(2026, 11, 18, 7, 1), false)] {
+      let fakes = CoordinatorTests.Fakes()
+      fakes.registered = [usual]
+      fakes.file = .everyDay(usual)
+      fakes.heldFile = end
+      let coordinator = Coordinator(
+        store: NightEndTests.Unreadable(), shield: fakes, schedule: fakes, log: fakes)
+      coordinator.run(.sweepEnd, clock: ZoneClock(now: at, zone: "Asia/Tokyo"))
+      #expect(fakes.shields.isEmpty == holds)
+    }
   }
 
   /// Before the first unlock after a restart the state can't be read. A wake after an end lifts
@@ -76,11 +106,14 @@ struct TimeZoneTonightTests {
   @Test func aWakeThatCantReadKeepsALockWhoseEndIsToCome() {
     let now = date(2026, 11, 18, 0, 1)
     #expect(
-      NightEnd.liftsUnread(.sweepEnd, now: now, windows: [usual], hold: nil, calendar: tokyo))
+      NightEnd.liftsUnread(.sweepEnd, now: now, hours: .everyDay(usual), hold: nil, calendar: tokyo)
+    )
     #expect(
-      !NightEnd.liftsUnread(.sweepEnd, now: now, windows: [usual], hold: end, calendar: tokyo))
+      !NightEnd.liftsUnread(
+        .sweepEnd, now: now, hours: .everyDay(usual), hold: end, calendar: tokyo))
     #expect(
-      NightEnd.liftsUnread(.windowEnd, now: end, windows: [usual], hold: end, calendar: tokyo))
+      NightEnd.liftsUnread(
+        .windowEnd, now: end, hours: .everyDay(usual), hold: end, calendar: tokyo))
   }
 
   // MARK: Tonight

@@ -43,18 +43,34 @@
         logger.info("starting \(name.rawValue, privacy: .public)")
         try center.startMonitoring(name, during: schedule)
       }
-      WindowsFile().write(windows)
     }
 
-    /// From the names when DeviceActivity lists any: Dusk's own activity woke the monitor, so an
-    /// empty list is a read that failed, and the file written beside the state answers instead.
-    public func registeredWindows() -> [TimeWindow]? {
-      let names = DeviceActivityCenter().activities
-      guard !names.isEmpty else { return WindowsFile().read() }
-      return names.compactMap { name -> TimeWindow? in
-        guard case .window(let window) = Activity(name) else { return nil }
-        return window
+    public func keep(hours: WeeklySchedule, hold: Date?) {
+      WindowsFile().keep(hours, hold: hold) { message in
+        logger.error("windows.json \(message, privacy: .public)")
       }
+    }
+
+    /// The window names and the file written beside the state together (D149). An empty list of
+    /// activities is a read that failed, since Dusk's own activity woke the monitor: the file
+    /// answers alone. Which answered is logged, to learn on a phone whether the file is ever
+    /// needed (device rows 322, 323 and 486).
+    public func registeredHours() -> WeeklySchedule? {
+      let activities = DeviceActivityCenter().activities
+      let file = WindowsFile().read()
+      let names: [TimeWindow]? =
+        activities.isEmpty
+        ? nil
+        : activities.compactMap { name -> TimeWindow? in
+          guard case .window(let window) = Activity(name) else { return nil }
+          return window
+        }
+      let named = names.map { "\($0.count) windows" } ?? "none listed"
+      let kept = file.map { "\($0.rules.count) windows" } ?? "unreadable"
+      logger.notice(
+        "registered hours: activity names \(named, privacy: .public), windows.json \(kept, privacy: .public)"
+      )
+      return .registered(names: names, file: file)
     }
 
     /// By the minutes Dusk sets, whatever parts iOS hands them back in: a 105-minute warning may
@@ -127,7 +143,7 @@
         if center.activities.contains(name) { center.stopMonitoring([name]) }
         return
       }
-      guard registeredHold() != hold, hold > Date() else { return }
+      guard scheduledHold() != hold, hold > Date() else { return }
       let calendar = Calendar.current
       let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
       let end = hold.addingTimeInterval(TimeInterval(config.sweep.minutes * 60))
@@ -144,9 +160,15 @@
       }
     }
 
-    /// When the wake at a lock's end is set for, read in the zone the phone is in now; nil with
-    /// none, or when DeviceActivity can't say.
+    /// The wake at a lock's end as kept beside the hours (D148, D149): an instant, so neither
+    /// DeviceActivity nor the zone the phone is in now decides it for a wake that can't read.
     public func registeredHold() -> Date? {
+      WindowsFile().readHold()
+    }
+
+    /// When DeviceActivity has the wake, read in the zone the phone is in now: after another
+    /// change of zone it differs, and is dated again. Nil with none, or when it can't say.
+    private func scheduledHold() -> Date? {
       guard let schedule = DeviceActivityCenter().schedule(for: Activity.hold.name) else {
         return nil
       }
