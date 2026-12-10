@@ -289,6 +289,7 @@
       }
       polish(scenario)
       pauses(scenario, now: now)
+      turnedOff(scenario, now: now)
       gaps(scenario)
       shared(scenario)
       dawn(scenario, now: now)

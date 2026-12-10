@@ -44,7 +44,7 @@ flowchart TD
   iosSettings -.->|"back in Dusk: foreground reads the answer"| plan
   region(["Region event: left or reached home, Dusk relaunched in the background if closed"]) -.-> plan
 
-  plan{"Chosen, iOS allows, and not away while the night waits for home (the lock's own rule)?<br/>Then for each of the next 7 nights: set up, the night's block on,<br/>Screen Time allowed, free or bought that night,<br/>its heads-up time still ahead, and no heads-up time for that night passed already?"}
+  plan{"Chosen, iOS allows, and not away while the night waits for home (the lock's own rule)?<br/>Then for each of the next 7 nights: set up, the night's block on,<br/>Screen Time allowed, free or bought that night, Dusk not turned off then (D141),<br/>its heads-up time still ahead, and no heads-up time for that night passed already?"}
   plan -->|"those nights"| pending{{"iOS pending notifications: all replaced<br/>headsUp-epoch, 20 min before each lock, with Dawn's dawn-epoch reminders at bed (dawn.md)"}}
   plan -->|"none"| cleared{{"iOS pending notifications: all removed"}}
   turn(["Monday's turn: the monitor's wake at 12:01 changed a buffer (#127)"]) -.-> turnPlan{"Chosen, and iOS allows notifications?"}

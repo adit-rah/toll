@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v10"
+  static let newest = "v11"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -148,6 +148,15 @@ struct StateFixtureTests {
       #expect(state.headsUp == nil)
       #expect(state.runtime.nextHeadsUp == nil)
     }
+    if Self.since(name, "v11") {
+      // Dusk turned off from Settings and back on (D141), the night the free nights skipped, and
+      // when they ended, which lets the reader go back to the kept apps'.
+      #expect(state.offs == Self.full().offs)
+      #expect(state.trial.skipped == Self.full().trial.skipped)
+      #expect(state.trial.ended == Self.full().trial.ended)
+    } else {
+      #expect(state.offs.isEmpty)
+    }
     // The clock's time from before it was set forward (D130).
     #expect(
       state.runtime.clockJump == (Self.since(name, "v8") ? Self.full().runtime.clockJump : nil))
@@ -193,7 +202,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v10.json` holds it.
+  /// A state with every field set, as `v11.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -267,6 +276,13 @@ struct StateFixtureTests {
     state.runtime.headsUpNight = date(2026, 11, 16, 0)
     state.runtime.clockJump = ClockJump(
       from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
+    state.trial.skipped = ["2026-11-16"]
+    state.trial.ended = date(2026, 11, 24, 7)
+    state.offs = [
+      DuskOff(
+        since: date(2026, 11, 14, 15), until: date(2026, 11, 15, 7, 15),
+        ended: date(2026, 11, 14, 21, 45))
+    ]
     state.writtenBy = "0.9.0 (42)"
     return state
   }

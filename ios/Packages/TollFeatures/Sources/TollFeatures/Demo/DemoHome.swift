@@ -70,6 +70,7 @@
         case .settingsHowItWorks: HowItWorks(config: app.config)
         case .settingsSleepHelp: HelpSheet.sleepHelp
         case .settingsStaysOpen: StaysOpenSheet(open: StaysOpen(state: app.state))
+        case .settingsTurnOff: TurnOffSheet(model: app) {}
         case .timingSheet: TimingOfferSheet(app: app) {}
         case .homeAwake: HelpersSheet(model: app, inBed: true) {}
         case _ where scenario.dawnSheet:

@@ -2,9 +2,9 @@
 
 **What it's for:** is everything working, the few choices Dusk has, and help. Pushed from Tonight's gear; Back returns to Tonight. Rows that leave the app carry the leave glyph; rows that only report have no chevron. Each check under "Is everything working?" leads with the tile of what it checks (Screen Time's hourglass, location, home or anywhere, sleep's moon, the heads-up's bell, last night's lock), and its state is a glyph and a word, so the card reads without its words (#79).
 
-**Implements:** D36 (dark first, switchable), #45 and D48 (Screen Time off is a button here), D68 and D72 (the heads-up switch, and iOS Settings after a denial), D71 and D84 (Only when I'm home, the one home picker; held changes say when they apply), D83 and D85 (Before bed held the gap and the helpers; #144 makes it Settings › Sleep, with sleep and both buffers), D84 ("Last night · Mon 10:30 pm – 7:00 am", "Purchase restored.", the version line), D62 (the night records can be shared from the activity log), D65 and #171 (personal timing's switch in Settings › Sleep, needing Health), D134 (Sleep help), D135 (the week's row, Grows to at most 60, the switch needing Health's sleep).
+**Implements:** D141 (Turn Dusk off, in the App card), D36 (dark first, switchable), #45 and D48 (Screen Time off is a button here), D68 and D72 (the heads-up switch, and iOS Settings after a denial), D71 and D84 (Only when I'm home, the one home picker; held changes say when they apply), D83 and D85 (Before bed held the gap and the helpers; #144 makes it Settings › Sleep, with sleep and both buffers), D84 ("Last night · Mon 10:30 pm – 7:00 am", "Purchase restored.", the version line), D62 (the night records can be shared from the activity log), D65 and #171 (personal timing's switch in Settings › Sleep, needing Health), D134 (Sleep help), D135 (the week's row, Grows to at most 60, the switch needing Health's sleep).
 
-**Code:** `TollFeatures/Settings/SettingsView.swift`, `SettingsParts.swift` (`HowItWorks`, `HelpSheet`, `AppearancePicker`), `HeadsUpRow.swift`, `BeforeBedRow.swift` (`SleepRow`, `SleepSettingsView`, `BufferChoiceCard`), `TimingRow.swift` (`TimingSetting` in TollCore), `TransitionLogView.swift`; `Dawn/DawnSettings.swift` (`DawnRow`, `DawnSettingsView`), `Dawn/DawnPreview.swift` (D123); `App/Appearance.swift`; `RootView.HomeDestination`.
+**Code:** `TollFeatures/Settings/SettingsView.swift`, `TurnOffRow.swift` (`TurnOffRow`, `TurnOffSheet`; the rule is `TollCore/App/TurnOffRules.swift`), `SettingsParts.swift` (`HowItWorks`, `HelpSheet`, `AppearancePicker`), `HeadsUpRow.swift`, `BeforeBedRow.swift` (`SleepRow`, `SleepSettingsView`, `BufferChoiceCard`), `TimingRow.swift` (`TimingSetting` in TollCore), `TransitionLogView.swift`; `Dawn/DawnSettings.swift` (`DawnRow`, `DawnSettingsView`), `Dawn/DawnPreview.swift` (D123); `App/Appearance.swift`; `RootView.HomeDestination`.
 
 ```mermaid
 flowchart TD
@@ -43,6 +43,13 @@ flowchart TD
   dawnScreen -->|"See it"| dawnPreview["The light in 15 seconds, full screen, then back<br/>render: dawn-preview"]
   settings --> lastNight(["Last night · Mon 10:30 pm – 7:00 am, or Not yet (reports only)"])
 
+  settings --> turnOffRow{"Turn Dusk off (D141): set up, and free nights left or bought?"}
+  turnOffRow -->|"no"| turnOffHidden(["No row: after the free nights Dusk is off already"])
+  turnOffRow -->|"yes, and the state holds a block on (a pause included; by the anchored time, so a clock set forward doesn't change it)"| turnOffLocked(["Turn Dusk off · You can turn Dusk off after 7:15 am (reports only, never a way out of the lock)<br/>render: settings-turn-off-locked"])
+  turnOffRow -->|"yes, nothing locked"| turnOffSheet["Turn Dusk off sheet: nothing locks, no heads-up or Dawn, blocks, pauses and settings kept;<br/>in the free nights, up to 7 nights while off don't count toward them; Tonight · Back on tomorrow at 7:15 am,<br/>A week · Back on … , Until I turn it on; Turn off, Cancel<br/>render: settings-turn-off"]
+  turnOffSheet -->|"Turn off"| turnOffCmd[(".turnOff(length): refused if something locked since; offs in state.json (schema 11)")]
+  turnOffRow -->|"yes, off"| turnOffOn["Dusk is off · Back on … or Until you turn it on · Turn on<br/>render: none"]
+  turnOffOn -->|"Turn on"| turnOnCmd[(".turnOn: at once")]
   settings -->|"Appearance: Dark is the default; Dark, Light, Match phone"| appearance[("UserDefaults: appearance (this phone)")]
   settings --> bought{"Bought?"}
   bought -->|"no"| freeNights["Free nights · Night 5 of 7, $9.99 once (Keep it until StoreKit answers);<br/>no price while anything blocks or in the night's lock hours (D133)<br/>render: settings"]

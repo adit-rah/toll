@@ -27,6 +27,8 @@ struct HomeHero: View {
   var inBed = false
   /// In the night's hours with Dawn on: its start sheet (D123).
   var openDawn: (() -> Void)?
+  /// Turned off from Settings (D141): on again at once.
+  var turnOn: (() -> Void)?
   /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
   /// row below, so a capsule coming or going never moves the big time (D137).
   var part = Part.state
@@ -129,6 +131,13 @@ struct HomeHero: View {
       if case .noBlocks = hero, let setNight {
         PrimaryButton(Copy.Home.setNight, action: setNight).padding(.top, 18)
       }
+      // The one way forward while off, a plain second-tone button: calm, not an alarm (D141).
+      if hero.offersTurnOn, let turnOn {
+        PrimaryButton(Copy.TurnOff.turnOn, tone: .neutral, action: turnOn)
+          .accessibilityLabel(Copy.TurnOff.turnOnSpoken)
+          .accessibilityHint(Copy.TurnOff.turnOnHint)
+          .padding(.top, 18)
+      }
     }
     .padding(.top, hasRow ? 6 : 0)
   }
@@ -136,6 +145,7 @@ struct HomeHero: View {
   private var hasRow: Bool {
     let setsNight = if case .noBlocks = hero { setNight != nil } else { false }
     return (showsPauses && supply != nil) || openHelpers != nil || openDawn != nil || setsNight
+      || (hero.offersTurnOn && turnOn != nil)
   }
 
   /// The pause is the escape hatch: findable, not inviting (D61, D67). The week's pauses as dots with
@@ -201,7 +211,7 @@ struct HomeHero: View {
     case .blocked: (.blocked, .accent)
     case .paused: (.unlock, .neutral)
     case .away: (.away, .neutral)
-    case .off: (.off, .neutral)
+    case .off, .turnedOff: (.off, .neutral)
     case .screenTimeOff: (.broken, .warn)
     case .noBlocks: (.sleep, .neutral)
     }
@@ -209,7 +219,7 @@ struct HomeHero: View {
 
   private var offSymbol: TollSymbol? {
     switch hero {
-    case .off: .off
+    case .off, .turnedOff: .off
     case .screenTimeOff: .broken
     default: nil
     }
@@ -232,7 +242,7 @@ struct HomeHero: View {
     case .blocked(let until, _): until
     case .paused(let until, _): until
     case .away(let end): end
-    case .off, .screenTimeOff, .noBlocks: nil
+    case .off, .turnedOff, .screenTimeOff, .noBlocks: nil
     }
   }
 
@@ -242,6 +252,7 @@ struct HomeHero: View {
     case .paused(_, let nightEnd): Copy.Home.thenLockedUntil(Copy.time(nightEnd))
     case .away: Copy.Home.locksWhenHome
     case .off(let today): today ? Copy.Home.trialEndedToday : Copy.Home.trialEnded
+    case .turnedOff(_, let detail): detail
     case .screenTimeOff: Copy.Home.screenTimeOffDetail
     case .noBlocks: ""
     }

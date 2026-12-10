@@ -15,7 +15,8 @@ public struct DawnReminder: Hashable, Sendable {
 
   /// The next `nightsAhead` nights' reminders still to come, oldest first: none unless Dawn and
   /// its reminder are on, the phone's black is dark, and iOS allows notifications; none for a
-  /// night after the free nights unless bought (P-2), since Dawn needs them like the rest.
+  /// night after the free nights unless bought (P-2), since Dawn needs them like the rest, and none
+  /// for a night that starts while Dusk is turned off (D141).
   public static func schedule(
     _ state: DuskState, oled: Bool, permission: NotificationPermission, now: Date,
     calendar: Calendar, config: TollConfig = .defaults
@@ -38,12 +39,18 @@ public struct DawnReminder: Hashable, Sendable {
     guard sleep.isOn else { return result }
     let lock = sleep.schedule.locking(before: state.gap.upcoming, after: state.after.upcoming)
     var cursor = max(now, tonightEnds ?? now)
-    while result.count < config.headsUp.nightsAhead {
+    var skipped = 0
+    while result.count < config.headsUp.nightsAhead, skipped <= 2 * config.off.weekNights {
       guard let bed = sleep.schedule.nextStart(after: cursor, calendar: calendar) else { break }
       cursor = bed
+      if state.offs.covers(bed) {
+        skipped += 1
+        continue
+      }
       guard
         HeadsUp.entitled(
-          state.trial, at: bed, schedule: lock, calendar: calendar, config: config)
+          state.trial, at: bed, schedule: lock, calendar: calendar, config: config,
+          off: state.offs)
       else { break }
       result.append(reminder(bed, calendar))
     }

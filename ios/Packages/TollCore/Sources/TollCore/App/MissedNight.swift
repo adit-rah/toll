@@ -19,7 +19,7 @@ enum MissedNight {
       let night = NightFacts.ended(
         log: lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
         since: max(setup, now.addingTimeInterval(-36 * 3600)), now: now, calendar: calendar,
-        regret: TimeInterval(config.door.regretSeconds)
+        regret: TimeInterval(config.door.regretSeconds), off: state.offs
       ).last,
       night.plannedStart >= setup, now.timeIntervalSince(night.plannedEnd) < 24 * 3600,
       !night.ran, !night.away, !night.screenTimeOff, !night.paused

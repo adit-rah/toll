@@ -85,7 +85,7 @@ extension NightLedger.Night {
       locked: past.locked.map { min(Int(($0 / 60).rounded()), NightLedger.minutes.upperBound) },
       pauses: count(past.pauses), reaches: count(past.reaches),
       lastReach: past.lastReach.map(minutes),
-      taps: past.taps.map { $0.sorted().suffix(limit).map(minutes) })
+      taps: past.taps.map { $0.sorted().suffix(limit).map(minutes) }, off: past.off)
   }
 }
 
@@ -107,6 +107,8 @@ extension NightRecordLine {
     func number(_ value: Int?) -> Any { value ?? NSNull() }
     var dusk: [String: Any] = [
       "by": Writer.app.rawValue, "restored": true, "ran": night.ran,
+      // Off comes back as Off (D141, D74's name), not as a night that didn't lock.
+      "paused": night.off && !night.ran,
       "last_reach": time(night.lastReach),
     ]
     if let locked = night.locked { dusk["locked_min"] = locked }

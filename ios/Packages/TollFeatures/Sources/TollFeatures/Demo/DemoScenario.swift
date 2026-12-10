@@ -178,6 +178,13 @@
     case beforeBedBreatheSilent = "before-bed-breathe-silent"
     case blockNightApps = "block-night-apps"
     case settingsStaysOpen = "settings-stays-open"
+    /// Turning Dusk off (D141, `DemoTurnOff`): Settings' sheet of lengths in the evening; the row
+    /// at 11:40 pm with the night locked, saying when; and Tonight off for a week and until turned
+    /// on.
+    case settingsTurnOff = "settings-turn-off"
+    case settingsTurnOffLocked = "settings-turn-off-locked"
+    case homeOffWeek = "home-off-week"
+    case homeOffIndefinite = "home-off-indefinite"
     /// D142: editing an Evening block whose hours run into the night's, two of its apps on both.
     case blockEditShared = "block-edit-shared"
     case purchase, settings, insights
@@ -403,7 +410,7 @@
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
-        .settingsRestoreUnanswered, .settingsStaysOpen:
+        .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -423,7 +430,7 @@
       isDoor || rawValue.hasPrefix("purchase") || setHomePath != nil || helperSheet
         || fitSheetPath != nil || self == .settingsHowItWorks || self == .timingSheet
         || dawnSheet || self == .settingsRestoreUnanswered || self == .settingsSleepHelp
-        || self == .homeAwake || self == .settingsStaysOpen
+        || self == .homeAwake || self == .settingsStaysOpen || self == .settingsTurnOff
     }
     var isHome: Bool {
       rawValue.hasPrefix("home-") || rawValue.hasPrefix("sleep-") || rawValue.hasPrefix("block")

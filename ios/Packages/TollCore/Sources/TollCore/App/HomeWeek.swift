@@ -93,7 +93,8 @@ extension HomeSnapshot.Supply {
     return Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt,
       sleep: state.sleepBlock, gap: state.gap, after: state.after, timing: state.timing,
-      slots: slots, regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach
+      slots: slots, regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach,
+      off: state.offs
     ).bars
   }
 }
@@ -123,7 +124,7 @@ struct Week {
     log: [Transition], now: Date, calendar: Calendar, since setup: Date?, sleep: Block?,
     gap: Gap = Gap(), after: Gap = Gap(), timing: Timing = Timing(),
     slots given: [Date]? = nil, regret: TimeInterval = 120,
-    sweep: TimeInterval = TollConfig.defaults.sweep.reach
+    sweep: TimeInterval = TollConfig.defaults.sweep.reach, off turnedOff: [DuskOff] = []
   ) {
     func key(_ date: Date) -> Date { calendar.startOfDay(for: date.addingTimeInterval(-12 * 3600)) }
     func day(_ offset: Int, from base: Date) -> Date? {
@@ -201,7 +202,8 @@ struct Week {
       let due = occurrence(slot)
       if slot == tonight, due.map({ $0.end > now }) ?? true { return .ahead }
       if let first, slot < first { return .noBlock }
-      if off.contains(slot) { return .off }
+      // Turned off for the night (D141), by its bed, whatever the log holds.
+      if off.contains(slot) || due.map({ turnedOff.covers($0.start) }) == true { return .off }
       if noAccess.contains(slot) { return .noScreenTime }
       if away.contains(slot) { return .away }
       guard let due else { return .noBlock }
@@ -239,12 +241,14 @@ public struct FreeNights: Equatable, Sendable {
   ) {
     guard let start = state.trial.start else { return nil }
     let slots = Trial.nightKeys(
-      since: start, sleep: state.sleepBlock?.schedule, calendar: calendar, config: config)
+      since: start, sleep: state.sleepBlock?.schedule, calendar: calendar, config: config,
+      off: state.offs, skipped: state.trial.skipped, now: now)
     guard !slots.isEmpty else { return nil }
     let week = Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt,
       sleep: state.sleepBlock, gap: state.gap, after: state.after, timing: state.timing,
-      slots: slots, regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach)
+      slots: slots, regret: TimeInterval(config.door.regretSeconds), sweep: config.sweep.reach,
+      off: state.offs)
     bars = week.bars
     nightsBlocked = week.blocked
     nightsCounted = week.counted

@@ -6,9 +6,10 @@ import Foundation
 /// pauses. Nothing from Apple Health goes in it; that's read back from Health after a restore.
 ///
 /// One item a year, as text: a header, `dusk-nights 1 <year>`, then a line a night, oldest first:
-/// `MMDD ran start end locked pauses reaches last taps`. Times are whole minutes from the night's
-/// noon, `ran` is 1 or 0, `taps` the latest reach times joined by commas, `.` for none, and `-` is
-/// unknown (a record from before Dusk kept it). New fields only ever go at a line's end, and a
+/// `MMDD ran start end locked pauses reaches last taps off`. Times are whole minutes from the
+/// night's noon, `ran` is 1 or 0, `taps` the latest reach times joined by commas, `.` for none, and
+/// `-` is unknown (a record from before Dusk kept it). `off` (D141), 1 or 0, came after the first
+/// build: Dusk was off that night, turned off or after the free nights; a line without it wasn't. New fields only ever go at a line's end, and a
 /// reader keeps the ones it doesn't know as they were; anything else takes a new format number,
 /// which an older reader leaves alone. An item it can't read is never written over (#140).
 public enum NightLedger {
@@ -30,12 +31,16 @@ public enum NightLedger {
     public var reaches: Int?
     public var lastReach: Int?
     public var taps: [Int]?
+    /// Dusk was off (D141): turned off from Settings, or after the free nights. Not a night that
+    /// didn't lock, once brought back.
+    public var off = false
     /// Fields a newer build wrote after these, kept as they were.
     public var extra: [String] = []
 
     public init(
       key: String, ran: Bool, start: Int? = nil, end: Int? = nil, locked: Int? = nil,
-      pauses: Int? = nil, reaches: Int? = nil, lastReach: Int? = nil, taps: [Int]? = nil
+      pauses: Int? = nil, reaches: Int? = nil, lastReach: Int? = nil, taps: [Int]? = nil,
+      off: Bool = false
     ) {
       self.key = key
       self.ran = ran
@@ -46,6 +51,7 @@ public enum NightLedger {
       self.reaches = reaches
       self.lastReach = lastReach
       self.taps = taps
+      self.off = off
     }
 
     var year: Int? { Int(key.prefix(4)) }
@@ -120,6 +126,7 @@ public enum NightLedger {
         [
           day, night.ran ? "1" : "0", text(night.start), text(night.end), text(night.locked),
           text(night.pauses), text(night.reaches), text(night.lastReach), taps ?? "-",
+          night.off ? "1" : "0",
         ] + night.extra
       return fields.joined(separator: " ")
     }
@@ -159,7 +166,12 @@ public enum NightLedger {
         guard taps.count == fields[8].split(separator: ",").count else { return nil }
         night.taps = taps
       }
-      night.extra = Array(fields.dropFirst(9))
+      // Added after the first build, at the line's end (D141): missing in an older line is on.
+      if fields.count > 9 {
+        guard fields[9] == "1" || fields[9] == "0" else { return nil }
+        night.off = fields[9] == "1"
+      }
+      night.extra = Array(fields.dropFirst(10))
       nights.append(night)
     }
     return nights

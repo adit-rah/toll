@@ -61,11 +61,13 @@ public struct NightFacts: Equatable, Sendable {
   /// Every Sleep night from setup that has ended by `now`, oldest first. `sleep` is the block as
   /// stored, bed to wake; each night's lock starts the gap it had then before bed (D76), moved by
   /// the week's start personal timing held then (D99), and ends the buffer it had then after wake
-  /// (#144). A lock that holds noon (sleep in the day) is one night, not two (D140).
+  /// (#144). A lock that holds noon (sleep in the day) is one night, not two (D140). A night whose
+  /// bed came while Dusk was turned off is Off, `paused`, as after the free nights (D141).
   public static func ended(
     log: [Transition], sleep: Block, gap: Gap = Gap(), after: Gap = Gap(),
     timing: Timing = Timing(), since setup: Date?, now: Date, calendar: Calendar,
-    regret: TimeInterval = 120, sweep: TimeInterval = TollConfig.defaults.sweep.reach
+    regret: TimeInterval = 120, sweep: TimeInterval = TollConfig.defaults.sweep.reach,
+    off: [DuskOff] = []
   ) -> [NightFacts] {
     func isSleep(_ line: Transition) -> Bool {
       if line.screenTime == false { return false }
@@ -93,6 +95,7 @@ public struct NightFacts: Equatable, Sendable {
         screenTimeOff: false, stops: 0, doorAsks: 0, unlocksUsed: 0, unlocksReturned: 0,
         weekend: [6, 7].contains(calendar.component(.weekday, from: plan.bed)))
       facts.hold = plan.hold
+      facts.paused = off.covers(plan.bed)
       var lastSleeping: Date?
       var lockedSince: Date?
       var wasOpen = false
