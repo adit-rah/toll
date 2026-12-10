@@ -53,6 +53,9 @@ public final class AppModel {
   @ObservationIgnored private var recording: Task<Void, Never>?
   /// The one-time flow due at the last foreground (`Flows`): "Fit Dusk to your sleep" (#144).
   public internal(set) var dueFlow: String?
+  /// Whether Dusk keeps its copy of the nights in the Keychain (D147); nil until the Keychain
+  /// answers.
+  public internal(set) var keepsNights: Bool?
   /// The state file is a newer build's, which this one only reads (`DuskState.minReader`).
   public private(set) var readOnly = false
 
@@ -67,6 +70,7 @@ public final class AppModel {
   public func start() {
     guard !started else { return }
     started = true
+    readKeeping()
     #if DEBUG
       // Demo launches render screens; opening location would put a prompt over them. Their state is
       // in place before the first frame, so a sheet or pushed screen never shows an empty app (#73).
@@ -122,6 +126,7 @@ public final class AppModel {
     readPermissions()
     // iCloud Keychain may have brought an earlier start from another phone since (D78).
     send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])
+    readKeeping()
     closeDawnLeftOpen()
     recordNights()
     // Offline at launch, the price is asked for again until the App Store answers.

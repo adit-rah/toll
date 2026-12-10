@@ -118,6 +118,7 @@ Plain words, facts only, no encouragement. Titles sit at one position on every s
 - One line under the first three: "Changes apply after tonight's block ends."
 - (Amended by D140: each permission row says what it's for, "To lock apps at night" and "So your night starts when you're home", and Apple Health has its row, "Sleep only, read and never written"; "What stays open at night" opens a sheet: "Phone calls, alarms and Emergency SOS work at any hour, whatever is locked." "Apps and sites you didn't choose stay open. Only those on your blocks lock." and each block's apps kept open inside its categories. Keep open is a block's Always open, chosen on its apps screen.)
 - (Amended by D141: "Turn Dusk off", "For tonight, a week, or until you turn it on", opens a sheet: "Nothing locks while it's off, and there's no heads-up or Dawn. Your blocks, pauses and settings stay as they are.", in the free nights "Up to 7 nights while it's off don't count toward your free nights.", and "Tonight", "A week", "Until I turn it on", each with "Back on tomorrow at 7:15 am" or "Turn it on from Tonight or Settings."; Turn off, Cancel. While something is locked: "You can turn Dusk off after 7:15 am". While off: "Dusk is off", "Back on …" or "Until you turn it on", and "Turn on", on Tonight too.)
+- (Amended by D147: "Keep a copy of your nights", a switch, on by default; on, "In your iCloud Keychain, for a reinstall or a new iPhone. Not your sleep from Health"; off, "Only on this iPhone, and deleted with Dusk".)
 
 ## 8. Copy rules
 
@@ -144,6 +145,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `trial.nights` | 7 |
 | `off.trialSkips` | 7: nights Dusk was off for that the free nights skip, over all of them; after that, nights off count (D141) |
 | `ledger.firstYear` · `ledger.tapsPerNight` · `ledger.shareAfterDays` | 2026 · 8 · 2: the night ledger's first year item, the latest reach times it keeps a night, and the days from a phone's first own night before it makes a missing iCloud copy (D143) |
+| `ledger.homeBeforeBedCap` | 180: the most minutes before bed the night ledger says the person got home, enough for the sleep model's "home late" (60) and no more (D147) |
 | `dawn.minutes` · `dawn.afterMinutes` | 30 · 30 (D123) |
 | `dawn.startBattery` · `dawn.stopBattery` | 40% · 20%, unplugged (D123) |
 | `dawn.holdSeconds` · `dawn.tapSeconds` · `dawn.previewSeconds` | 3 · 10 · 15 (D123) |

@@ -51,6 +51,11 @@ extension Copy {
     public static let appearance = "Appearance"
     /// Under Appearance: which choice is the default (D140).
     public static let appearanceDefault = "Dark is the default"
+    /// Dusk's copy of the nights in the Keychain (D143, D147): on by default; off erases it.
+    public static let keepNights = "Keep a copy of your nights"
+    public static let keepNightsOn =
+      "In your iCloud Keychain, for a reinstall or a new iPhone. Not your sleep from Health"
+    public static let keepNightsOff = "Only on this iPhone, and deleted with Dusk"
     public static let dark = "Dark"
     public static let light = "Light"
     public static let matchPhone = "Match iPhone"

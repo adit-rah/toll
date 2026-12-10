@@ -183,6 +183,8 @@
     /// on.
     case settingsTurnOff = "settings-turn-off"
     case settingsTurnOffLocked = "settings-turn-off-locked"
+    /// D147: Settings with "Keep a copy of your nights" turned off (`settings` shows it on).
+    case settingsKeepNightsOff = "settings-keep-nights-off"
     case homeOffWeek = "home-off-week"
     case homeOffIndefinite = "home-off-indefinite"
     /// D142: editing an Evening block whose hours run into the night's, two of its apps on both.
@@ -386,7 +388,8 @@
       switch self {
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
-        .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked:
+        .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked,
+        .settingsKeepNightsOff:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]

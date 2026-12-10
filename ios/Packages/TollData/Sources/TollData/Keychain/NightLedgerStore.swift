@@ -4,8 +4,8 @@ import TollCore
 /// Dusk's own record of each night (D143), kept as the free nights' start is (D78): in this phone's
 /// Keychain, which outlives deleting the app, and as an iCloud Keychain item, which follows the
 /// Apple ID to a new phone, end-to-end encrypted, never on a Dusk server. One item a year in each,
-/// account `nights.<year>` (Gregorian). The rules are TollCore's `NightLedger`; this only reads and
-/// writes.
+/// account `nights.<year>` (Gregorian), and the person's switch, `nights.keep` (D147). The rules
+/// are TollCore's `NightLedger` and `LedgerSwitch`; this only reads and writes.
 public struct NightLedgerStore: Sendable {
   let keychain: Keychain
 
@@ -13,15 +13,22 @@ public struct NightLedgerStore: Sendable {
     self.keychain = keychain
   }
 
-  /// After the app records the nights: the ledger's nights the night log lacks from before this
-  /// phone's own first night go back into it, then every night in the log goes into both copies.
-  /// Returns how many came back, or nil if one couldn't be written.
+  /// After the app records the nights. Kept: the ledger's nights the night log lacks from before
+  /// this phone's own first night go back into it, then every night in the log goes into both
+  /// copies. Not kept: every year's items are erased from both, and nothing comes back. Returns
+  /// how many nights came back, or nil if one couldn't be written or the switch couldn't be read.
   @discardableResult
   public func sync(
     log: NightLog = NightLog(), now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> Int? {
-    let first = config.ledger.firstYear
-    let years = first...max(first, NightLedger.year(now, calendar: calendar) + 1)
+    let years = years(now: now, calendar: calendar, config: config)
+    switch settle() {
+    case .unknown: return nil
+    case .stop:
+      erase(years)
+      return 0
+    case .keep: break
+    }
     let scopes: [Keychain.Scope] = [.thisPhone, .appleID]
     var readings: [Int: [Keychain.Scope: NightLedger.Reading]] = [:]
     for year in years {
@@ -48,7 +55,69 @@ public struct NightLedgerStore: Sendable {
     return back
   }
 
+  /// Whether the ledger is kept, as Settings shows it; nil when the Keychain didn't answer.
+  public var keeping: Bool? {
+    switch switchReading.choice {
+    case .keep: true
+    case .stop: false
+    case .unknown: nil
+    }
+  }
+
+  /// The person's choice, in both copies. Turning it off erases every year's items at once;
+  /// turning it on lets the next `sync` start a fresh record from this phone's night log.
+  public func keep(_ keep: Bool, now: Date, calendar: Calendar, config: TollConfig = .defaults) {
+    let value = keep ? LedgerSwitch.keep : LedgerSwitch.stop
+    // iCloud first: it's the copy every phone follows.
+    keychain.set(value, account: Self.switchAccount, in: .appleID)
+    keychain.set(value, account: Self.switchAccount, in: .thisPhone)
+    if !keep { erase(years(now: now, calendar: calendar, config: config)) }
+  }
+
   static func account(_ year: Int) -> String { "nights.\(year)" }
+  static let switchAccount = "nights.keep"
+
+  private func years(now: Date, calendar: Calendar, config: TollConfig) -> ClosedRange<Int> {
+    let first = config.ledger.firstYear
+    return first...max(first, NightLedger.year(now, calendar: calendar) + 1)
+  }
+
+  /// The choice as both copies have it, after making them agree (`LedgerSwitch.settled`).
+  private func settle() -> LedgerSwitch.Choice {
+    let reading = switchReading
+    let settled = reading.settled
+    if let value = settled.thisPhone {
+      keychain.set(value, account: Self.switchAccount, in: .thisPhone)
+    }
+    if let value = settled.appleID {
+      keychain.set(value, account: Self.switchAccount, in: .appleID)
+    }
+    return reading.choice
+  }
+
+  private var switchReading: LedgerSwitch {
+    func read(_ scope: Keychain.Scope) -> LedgerSwitch.Reading {
+      switch keychain.lookup(account: Self.switchAccount, in: scope) {
+      case .missing: .none
+      case .unknown: .unknown
+      case .found(let item): .text(item.text)
+      }
+    }
+    return LedgerSwitch(thisPhone: read(.thisPhone), appleID: read(.appleID))
+  }
+
+  /// Every year's items that are there, in both copies. An item the Keychain didn't answer for is
+  /// left for the next pass, which erases it while the switch stays off.
+  private func erase(_ years: ClosedRange<Int>) {
+    for year in years {
+      for scope in [Keychain.Scope.thisPhone, .appleID] {
+        guard case .found = keychain.lookup(account: Self.account(year), in: scope) else {
+          continue
+        }
+        keychain.set(nil, account: Self.account(year), in: scope)
+      }
+    }
+  }
 
   private func read(_ year: Int, _ scope: Keychain.Scope) -> NightLedger.Reading {
     switch keychain.lookup(account: Self.account(year), in: scope) {

@@ -30,8 +30,8 @@ struct NightLedgerFormatTests {
   }
 
   @Test func fieldsANewerBuildAddedAreKept() throws {
-    // After `off` (D141), the tenth field.
-    let text = "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 . 0 later 7\n"
+    // After `off` (D141) and the sleep model's five (D147).
+    let text = "dusk-nights 1 2026\n1116 1 600 1155 485 1 3 700 . 0 630 1140 0 0 - later 7\n"
     let held = try #require(NightLedger.decode(text, year: 2026))
     #expect(held.first?.extra == ["later", "7"])
     let same = NightLedger.Night(
@@ -40,7 +40,7 @@ struct NightLedgerFormatTests {
     #expect(NightLedger.update(.text(text), year: 2026, with: [same]) == nil)
     let more = NightLedger.Night(key: "2026-11-17", ran: false)
     let written = try #require(NightLedger.update(.text(text), year: 2026, with: [more]))
-    #expect(written.contains("1116 1 600 1155 485 1 3 700 . 0 later 7\n"))
+    #expect(written.contains("1116 1 600 1155 485 1 3 700 . 0 630 1140 0 0 - later 7\n"))
   }
 
   @Test func twoCopiesOfANightKeepTheOneThatLockedLonger() {
@@ -59,8 +59,8 @@ struct NightLedgerFormatTests {
         ], year: 2026) == [longer])
   }
 
-  /// What the ledger costs, for the privacy page and D143: a year of nights is about 13 KB, and
-  /// can't pass 32 KB.
+  /// What the ledger costs, for the privacy page, D143 and D147: a year of nights is about 19 KB
+  /// (53 bytes a night), and can't pass 40 KB.
   @Test func aYearStaysSmall() {
     let first = date(2026, 1, 1, 0)
     let days = (0..<365).map { day in
@@ -70,17 +70,19 @@ struct NightLedgerFormatTests {
     let usualYear = days.map { key in
       NightLedger.Night(
         key: key, ran: true, start: 615, end: 1155, locked: 520, pauses: 0, reaches: 2,
-        lastReach: 690, taps: [650, 690])
+        lastReach: 690, taps: [650, 690], bed: 630, wake: 1140, offset: 0, away: false)
     }
     let usual = NightLedger.encode(usualYear, year: 2026).utf8.count
     let worstYear = days.map { key in
       NightLedger.Night(
         key: key, ran: true, start: -1440, end: 2880, locked: 2880, pauses: 999, reaches: 999,
         lastReach: -1440,
-        taps: Array(repeating: -1440, count: TollConfig.defaults.ledger.tapsPerNight))
+        taps: Array(repeating: -1440, count: TollConfig.defaults.ledger.tapsPerNight), off: true,
+        bed: -1440, wake: 2880, offset: -720, away: true,
+        home: TollConfig.defaults.ledger.homeBeforeBedCap)
     }
     let worst = NightLedger.encode(worstYear, year: 2026).utf8.count
-    #expect(usual < 14_000)
-    #expect(worst < 32_000)
+    #expect(usual < 20_000)
+    #expect(worst < 42_000)
   }
 }

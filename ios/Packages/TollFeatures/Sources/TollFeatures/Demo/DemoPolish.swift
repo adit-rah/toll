@@ -28,6 +28,9 @@
       }
     }
 
+    /// Settings' "Keep a copy of your nights" (D147): on, as by default, except where turned off.
+    var keepsNights: Bool { self != .settingsKeepNightsOff }
+
     /// Welcome's offer from a trial start kept in the Keychain (P-4): days before now.
     var trialStartedDaysAgo: Int? {
       switch self {
