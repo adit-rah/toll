@@ -22,3 +22,7 @@ The `xcode-cloud` workflow follows each release past GitHub (`.github/scripts/xc
 To release `main` without a change to the app (for example, to rebuild after an Xcode Cloud failure): GitHub → Actions → **release** → Run workflow. It is skipped if `main`'s newest commit is already tagged.
 
 Don't create `v*` tags yourself: the next automatic release counts from whatever tag is newest.
+
+## Release notes
+
+`docs/release-notes.md` holds what changes for people in each version. A PR that changes something a person can see adds a line under its **Next**; at an App Store submission, **Next** becomes that version's What's New text.
