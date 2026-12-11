@@ -1396,3 +1396,27 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **Which source answered** (`ScheduleAdapter.registeredHours`): one `notice` line in `com.advan.toll` › `schedule` each time a wake can't read the state, "registered hours: activity names N windows (or none listed), windows.json M windows (or unreadable)". Notice, not info, so it stays in the phone's log for a sysdiagnose. Rows 322 and 323 read it, to learn how often the file is what answers.
 - **Tested** (`ScheduledHoursTests`, through the coordinator with fakes that decide as the adapter does): the file's round trip, one from before, one read in part; keep writing only a change, and leaving no file when it can't write; blocks sharing hours sharing days, with reconcile's windows; the names and the file together; a night the names lack held by the file; the weekday morning by the names and by the file, each weekend morning, Monday's and Friday's; unknown never lifting; a failed start keeping the new hours; days alone kept; a held edit's days kept at its block's end; a state only read keeping nothing. D130's `NightEndTests` pass unchanged, but for the file's test, moved here.
 - **Docs:** architecture's wake that can't read; `docs/flows/data.md` (block schedules, `windows.json`); device rows 322 and 323, and 486 to 488.
+
+**D150. Your sky, warm** (2026-12-11, #251, founder, 11 Dec: "maybe try your sleep with it", after D145's warm Tonight; a trial for the founder to see before it merges; amends D79's and D88's sky colours, D89's lines and D139's name colours).
+- **Why.** Tonight's sky turned warm for the app's warm, easy look (D145, founder 11 Dec). Your sleep's night was still navy and indigo, so the two tabs no longer read as one sky. Look and consistency, as there: no claim is made about the colour of light.
+- **The sky** (`SkyColor`, used by `SkyScene` for Your sleep, the landmark tile and the shared picture), the same family as Tonight's, from the app's warm tones, and each stop no brighter than the blue one it replaces (so words on it lose nothing):
+  - **evening**, ember: `#0B0606` → `#1A0D10` → `#2E1616` → `#46261F`, the amber glow `#E9B96E` at 42% unchanged;
+  - **night**, plum: `#08060A` → `#150C16` → `#24132A`, glow `#4A2A44` at 35% (was `#2A3366`);
+  - **morning**, rose-brown: `#0A0707` → `#181012` → `#3A2422` → `#644840`, glow a pale peach `#D9B8A4` at 45% (was `#B4C2D6`).
+  Tonight's warm stops sit at the same heights as these upper ones (evening `#1A0D10` at 18.9% of the screen, night `#150C16` at 22.5%, morning `#181012` at 20.3%), so switching tabs the top of the screen is the same colour again.
+- **The hills** stay the page's `bg` with the ridge at 32%: the page is already a warm near-black (or warm paper in Light), and the warm glow now lights the ridge's edge.
+- **Lines, dust and names:** `line` `#706760` and `lineBright` `#B0A79F`, warm greys of the same luminance as the cool ones; `dust` and the Milky Way `#ECE0D2`. Names before a tap: evening `#DCD3CA`, night `#B0A79F`, morning `#EEECE6` (unchanged), each at least as bright as D139's.
+- **Stars** keep D79's real B–V tint over `star` (38%): the blue-white stars stay blue-white and the orange ones orange, and both still stand out on the warm sky. The newest star stays the accent. The constellations remain the brightest thing in the picture.
+- **Names measured,** the brightest tenth of the sky around every placed name in full-size wordless renders (30 and 100 nights in each light, 180 in the morning, and the poster), the same method applied to the current blue sky for comparison:
+
+  | Light | D139 on blue (worst) | Warm (worst) |
+  |---|---|---|
+  | Evening (30, 100, poster) | 4.8:1 (5.0 at 30, 5.8 poster) | 5.0:1 (5.3 at 30, 6.1 poster) |
+  | Night (30, 100) | 6.0:1 | 6.2:1 |
+  | Morning (30, 100, 180) | 4.4:1 (at 180, low over Orion) | 5.2:1 |
+
+  Every light is as legible or better, and the morning's one name under 4.5:1 is gone.
+- **Kept:** Increase Contrast and Reduce Transparency as before (Your sky has no material and no variant of its own); no motion changes; the landmark tile and the shared 1080 × 1920 picture draw the evening sky over dark land as before, now ember. Tonight is unchanged.
+- **Layers.** Tokens only: `SkyColor` (`TollUI/Tokens/SkyColors.swift`). Demo: `sleep-sky-100-evening` and `sleep-sky-100-night`. No stored state changes.
+- **For the founder:** the shared picture is now warm too; the blue-white stars (Rigel, Bellatrix) stand out more against the warm sky than they did against the blue.
+- **Docs:** design §2.3 (Your sky's tokens and names).
