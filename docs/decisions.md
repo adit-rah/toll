@@ -1317,7 +1317,7 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - **The cloud,** a deeper ember or plum, keeps the quieter size and brightness: evening `#5A2618` at 17%, night `#44203A` 21%, morning `#4E2A20` 17%, day `#3A2C20` 20%; about 7% of the sky (7.1–7.3%) and 1.05× at its heart (1.048–1.052×), measured as above.
   - **Stars and dust** take a faint warm white, `#F2E6D4` (Your sky's stay `#EEECE6`): pure white read cold against the plum and ember.
   - **Light** is a warm wash at every hour: day `#EEDFCF` → `#EFE6DC`, evening `#ECD5C3` → `#EEE0D4` with its amber glow, night rose-peach `#E9D8D0` → `#ECE1DA`, morning `#EFDCC8` → `#EFE4D8` with an amber glow at 10% in place of the pale blue one. No blue at any hour.
-  - **Contrast,** WARM_CONTRAST
+  - **Contrast,** measured the same way in the warm renders at 30 nights, on the least favourable sky pixel 2 to 8 pt around each line of the state: dark `label` 14.6:1, `label2` 7.1:1, `accent` 9.6:1, `label3` 3.7:1 at the worst (the evening's ember, against 14.1, 6.9, 9.2 and 3.5 for the blue); light `label` 12.8:1, `label2` 7.7:1, `accent` 5.7:1, `label3` 3.5:1. In the renders the cloud's heart is 1.04–1.05× the sky at the same height on the other side, as the blue one was.
   - **Renders:** `home-sky-30-morning` (5:40 am, locked) is new, so every light can be seen. Device rows 451 and 459 say warm.
 
 **D146. Say when nights off start using free nights** (2026-12-10, #257, founder, 10 Dec: "it should warn"; follows D141's cap of `off.trialSkips` skipped nights, and answers its open question that nothing said when the cap was reached).
