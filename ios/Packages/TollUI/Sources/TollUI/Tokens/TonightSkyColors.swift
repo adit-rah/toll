@@ -1,13 +1,13 @@
 import SwiftUI
 import TollCore
 
-/// Tonight's sky (D144, D145; design §2.3): the top of Your sky carried down into Tonight. In
-/// Dark it is Your sky's palette for the hour at the same heights on the screen as on Your sleep,
-/// held before Your sky's brighter horizon (where Tonight's words would lose contrast) and then
-/// giving way to the page, with a nebula of the hour's colours. Unlike Your sky it follows the
-/// appearance, since Tonight's words sit on it in the page's own colours: Light is a pale wash in
-/// the hue of Your sky's light, with its glow, still. Every value keeps Tonight's text at design
-/// §2.3's ratios (D144, D145 have them).
+/// Tonight's sky (D144, D145; design §2.3): a deep warm dusk, plum to ember, made from the app's
+/// own warm colours (founder, 11 Dec: warm, not blue). Your sleep keeps its own night sky; the two
+/// tabs share the stars, the dust and where the sky sits, not its colour. In Dark it holds a warm
+/// colour no brighter than the blue it replaced, then gives way to the warm page; one small, faint
+/// cloud of a deeper ember or plum drifts high on the right. Light is a still peach or amber
+/// wash. It follows the appearance, since Tonight's words sit on it in the page's own colours, and
+/// every value keeps Tonight's text at design §2.3's ratios (D144, D145 have them).
 public enum TonightSkyColor {
   /// A colour of the sky's gradient and how far down the screen it sits, as a share of the
   /// screen's height (Your sleep's sky is the top 45%).
@@ -37,54 +37,56 @@ public enum TonightSkyColor {
   /// share of the screen.
   public static let holdsTo: CGFloat = 0.45
 
-  /// The background stars and Your sky's dust, in Dark, before their own opacity.
-  public static let star = SkyColor.star
+  /// The background stars and Your sky's dust, in Dark, before their own opacity: a faint warm
+  /// white, warmer than Your sky's starlight, so they sit in the warm dusk.
+  public static let star = SkyColor.hex(0xF2E6D4)
 
   public static func palette(_ light: TonightSky.Light, dark: Bool) -> Palette {
     dark ? night(light) : paper(light)
   }
 
-  /// Your sky's stops at Your sleep's heights (its sky is 45% of the screen), the third darkened
-  /// where Your sky's own would take `label2` under 6.5:1. One small cloud of the hour's deeper
-  /// colour high on the right, well above the state, about 5% brighter than the sky at its heart
-  /// and fading out by about 7% of the sky (founder, 11 Dec: a faint tint, not the whole top).
+  /// Warm stops at the heights Your sleep's sky has its own (its sky is 45% of the screen): a
+  /// near-black warm top, a deep middle and a held colour no brighter than the blue one it
+  /// replaced. Evening leans ember, night plum, morning rose-brown; the day a dim warm grey-brown.
+  /// One small cloud of a deeper ember or plum high on the right, well above the state, about 5%
+  /// brighter than the sky at its heart and fading out by about 7% of the sky (founder, 11 Dec).
   private static func night(_ light: TonightSky.Light) -> Palette {
     switch light {
     case .day:
       Palette(
-        stops: [stop(0x172030, 0), stop(0x131A25, 0.385)],
-        clouds: [cloud(0x2C3A5E, 0.74, 0.11, 0.26, 0.11, 0)])
+        stops: [stop(0x1D1814, 0), stop(0x171310, 0.385)],
+        clouds: [cloud(0x3A2C20, 0.74, 0.11, 0.26, 0.2, 0)])
     case .evening:
       Palette(
-        stops: [stop(0x05070F, 0), stop(0x0C1030, 0.189), stop(0x1A1840, 0.333)],
-        clouds: [cloud(0x3A2B4E, 0.74, 0.11, 0.26, 0.17, 0)])
+        stops: [stop(0x0B0606, 0), stop(0x1A0D10, 0.189), stop(0x2A1410, 0.333)],
+        clouds: [cloud(0x5A2618, 0.74, 0.11, 0.26, 0.17, 0)])
     case .night:
       Palette(
-        stops: [stop(0x04060D, 0), stop(0x0A0E26, 0.225), stop(0x141A3B, 0.45)],
-        clouds: [cloud(0x2A3366, 0.74, 0.11, 0.26, 0.15, 0)])
+        stops: [stop(0x08060A, 0), stop(0x150C16, 0.225), stop(0x20121C, 0.45)],
+        clouds: [cloud(0x44203A, 0.74, 0.11, 0.26, 0.21, 0)])
     case .morning:
       Palette(
-        stops: [stop(0x070A18, 0), stop(0x131B3D, 0.203), stop(0x161E41, 0.36)],
-        clouds: [cloud(0x4A5A7A, 0.74, 0.11, 0.26, 0.07, 0)])
+        stops: [stop(0x0A0707, 0), stop(0x181012, 0.203), stop(0x241614, 0.36)],
+        clouds: [cloud(0x4E2A20, 0.74, 0.11, 0.26, 0.17, 0)])
     }
   }
 
-  /// A pale wash in the hue of Your sky's light, darkened only as far as `label2` keeps 7:1, and
-  /// the hour's glow, low and still.
+  /// A pale peach or amber wash at every hour, darkened only as far as `label2` keeps 7:1, and the
+  /// amber glow low and still at dusk and in the morning.
   private static func paper(_ light: TonightSky.Light) -> Palette {
     switch light {
     case .day:
-      Palette(stops: [stop(0xCBD7E2, 0), stop(0xDDE2E5, 0.385)], clouds: [])
+      Palette(stops: [stop(0xEEDFCF, 0), stop(0xEFE6DC, 0.385)], clouds: [])
     case .evening:
       Palette(
-        stops: [stop(0xD9D4DE, 0), stop(0xE3DEE0, 0.385)],
+        stops: [stop(0xECD5C3, 0), stop(0xEEE0D4, 0.385)],
         clouds: [cloud(0xE9B96E, 0.5, 0.52, 0.8, 0.14, 0)])
     case .night:
-      Palette(stops: [stop(0xD3D6DE, 0), stop(0xDFDFE1, 0.385)], clouds: [])
+      Palette(stops: [stop(0xE9D8D0, 0), stop(0xECE1DA, 0.385)], clouds: [])
     case .morning:
       Palette(
-        stops: [stop(0xD2DAE3, 0), stop(0xE2E3E3, 0.385)],
-        clouds: [cloud(0xB4C2D6, 0.5, 0.52, 0.8, 0.3, 0)])
+        stops: [stop(0xEFDCC8, 0), stop(0xEFE4D8, 0.385)],
+        clouds: [cloud(0xE9B96E, 0.5, 0.52, 0.8, 0.1, 0)])
     }
   }
 
