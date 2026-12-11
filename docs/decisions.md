@@ -1302,6 +1302,16 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
   - The evening and morning on Tonight are darker low down than Your sleep's, because Your sky's horizon is too bright for words.
   - No nebula in Light, and none while Dusk is off.
 - **Renders:** `home-sky-<nights>-<evening|night>` at 1, 7, 30 and 100 nights, dark and light, full size; `sleep-sky-evening` and `sleep-sky-night` beside them for the continuation; the iPhone SE in dark and dark AX5; and a 20 s film of the drift (`motion home-sky-30-evening: wait 20`, `motion home-sky-30-night: wait 20`). Docs: design §2.3 and §2.5, spec §10, `docs/renders.md`, `docs/flows/tonight.md`'s code line; device rows 456 to 460.
+- **Quieter (founder, 11 Dec):** "the nebula is too much, like it should stretch across a smaller portion of that space not the entirety of it and just marginally brighter not enough to be visually distracting". Now one small cloud of the hour's deeper colour, high on the right (centred 74% across and 11% down the screen, radius 26% of the width), well above the state; the low glow and the other clouds are gone. The drift, the hold-still rules, the gradient, dust and stars are unchanged, and so are the tunables. Measured on the dark sky of an iPhone 17 as drawn (text holes left out, so the most it could show), by light, where the nebula makes the sky 1% brighter or more, and its peak luminance against the sky around it (WCAG ratio):
+
+  | Light | Before: area · peak | After: area · peak |
+  |---|---|---|
+  | Day | 56% of the sky · 1.08× | 6% · 1.04× |
+  | Evening | 80% · 1.20× | 7% · 1.05× |
+  | Night | 64% · 1.19× | 7% · 1.05× |
+  | Morning | 78% · 1.26× | 7% · 1.05× |
+
+  Peak opacities went from 22–55% to 7–17% (day `#2C3A5E` 11%, evening `#3A2B4E` 17%, night `#2A3366` 15%, morning `#4A5A7A` 7%). In the renders the cloud's heart is 1.045 times the sky at the same height on the other side (before, 1.12 to 1.16, measured the same way with clouds on both sides). Attention check (design §1.1), in the dark and dark wordless renders at 30 and 100 nights, evening and night: the eye goes to the time, then its lines; the cloud isn't seen at a glance, wordless included, and shows only as a faint tint high on the right when looked for. Words keep D145's contrast (dark `label2` 6.9:1 at the worst).
 
 **D146. Say when nights off start using free nights** (2026-12-10, #257, founder, 10 Dec: "it should warn"; follows D141's cap of `off.trialSkips` skipped nights, and answers its open question that nothing said when the cap was reached).
 - **The sheet** (Settings › Turn Dusk off, in the free nights). Its line is for the length ticked (`SkipRules.sheetLine`): while the length's nights fit in the skips left, "Up to 3 nights while it's off don't count toward your free nights." with the number left; when it would go past them, "3 more nights off don't count. After that, nights off use your free nights." ("1 more night off doesn't count…"; with none left, "Nights off now use your free nights."). Until I turn it on always goes past. The nights a length covers are the beds of the night's block from now to its end. Nothing after the purchase or the free nights' end, as before.
