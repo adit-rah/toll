@@ -50,7 +50,7 @@ For each night the outcome is when the person fell asleep, in minutes from plann
 | How often Health's late nights change a week's line (#173, about 2 min) | `uv run python -m trends.late --people 2000 --out reports/trends-late.json` |
 | The same on your own export's noise, kept off the repo | `uv run python -m trends.noise calibrate --aggregates mine.json --out profiles.json`, then `trends.study final --profiles profiles.json` |
 | Tonight's expected time: tune and score it in the simulator (#240, about 1 min each) | `uv run python -m nightly.study tune --people 1000 --seed 1 --out tune.json`, then `nightly.study final --people 2000 --seed 2 --out final.json` |
-| The same on your own Health export, totals only | `uv run python -m nightly.replay --health path/to/export.xml --bedtime 23:00 --weekend-bedtime 23:30` |
+| The same on your own Health export, totals only | `uv run python -m nightly.replay --health path/to/export.xml --bedtime auto` (the plan onboarding would have fitted from the first 28 days, D97), or give `--bedtime 23:00 --weekend-bedtime 23:30` |
 
 The Health export is from the Health app: Profile › Export All Health Data, then unzip it. Only sleep samples are read, and nothing leaves the laptop. Until the app logs night records, each night is replayed with the block at plan.
 
@@ -80,7 +80,7 @@ CI (`.github/workflows/model.yml`) checks every step: the unit tests, that the c
 | Calm | D66: the start changes about once in two weeks | 0.51 changes a week (differ) | 0.49 | |
 | Never unsafe | No start outside the allowed ones; wake time never moves | 0 and 0 in 476,209 block nights | 0 and 0 | Pass |
 | Same numbers on the phone | Every fixture passes | 28,122 values over 848 nights in 15 cases, identical on Linux | 17,422 over 638 | Pass |
-| Better than the base | Lower error after 3 weeks (replay) | Synthetic Health exports: 77.5% of people; founders' and pilot data pending | 78% | Not yet run on real data |
+| Better than the base | Lower error after 3 weeks (replay) | Synthetic Health exports: 77.5% of people; one founder's Health export (n=1, its numbers kept private): lower; pilot pending | 78% | Pass on one real export; pilot pending |
 
 ![Coverage](reports/figures/coverage.png)
 ![Benefit](reports/figures/benefit-by-week.png)

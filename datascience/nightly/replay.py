@@ -1,7 +1,11 @@
 """The nightly prediction and its baselines on one person's real nights, printed as totals only.
 
     uv run python -m nightly.replay --health path/to/export.xml --bedtime 23:00 --weekend-bedtime 23:30
+    uv run python -m nightly.replay --health path/to/export.xml --bedtime auto
     uv run python -m nightly.replay --records nights.jsonl
+
+With `--bedtime auto` the plan is what onboarding would have set from the record's first 28 days
+(`nightly.bedtime`, D97).
 
 Nights are laid on a calendar from the first to the last, so nights without sleep data still count as
 time passing. Only totals are printed or written (errors, ranges, the count of nights), never a night,
@@ -23,6 +27,7 @@ from dusk_model.night import features, latest
 from dusk_model.timing import day_number
 from replay.health import records as health_records
 
+from . import bedtime
 from . import filter as nightly
 from .evaluate import Nights, run, summarize
 from .study import ARTIFACT
@@ -69,15 +74,19 @@ def main() -> None:
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--health", type=Path, help="export.xml from the Health app")
     src.add_argument("--records", type=Path, help="night records, one JSON object per line")
-    ap.add_argument("--bedtime", default="23:00", help="planned bedtime on weeknights (Health only)")
+    ap.add_argument("--bedtime", default="23:00", help="planned bedtime on weeknights, or auto (Health only)")
     ap.add_argument("--weekend-bedtime", default=None, help="Friday and Saturday (default: --bedtime)")
     ap.add_argument("--artifact", type=Path, default=ARTIFACT)
     ap.add_argument("--out", type=Path, default=None, help="write the totals here as JSON")
     args = ap.parse_args()
     params = Params.from_artifact(artifact.load(args.artifact))
     if args.health:
-        weekday = time.fromisoformat(args.bedtime)
-        weekend = time.fromisoformat(args.weekend_bedtime or args.bedtime)
+        if args.bedtime == "auto":
+            weekday, weekend = bedtime.usual(health_records(args.health, time(23, 0), time(23, 0)))
+            print("bedtimes fitted from the first 28 days (D97)" + (", weekends apart" if weekday != weekend else ""))
+        else:
+            weekday = time.fromisoformat(args.bedtime)
+            weekend = time.fromisoformat(args.weekend_bedtime or args.bedtime)
         nights = health_records(args.health, weekday, weekend)
     else:
         nights = latest([json.loads(line) for line in args.records.read_text().splitlines() if line.strip()])

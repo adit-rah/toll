@@ -6,6 +6,7 @@ import pytest
 
 from dusk_model import artifact
 from dusk_model.artifact import Params
+from nightly import bedtime
 from nightly import filter as nightly
 from nightly.baselines import History, Ranges, predictions
 from nightly.evaluate import Nights, run, summarize
@@ -139,3 +140,31 @@ def test_a_replay_of_a_health_export_prints_totals_and_no_night(params, tmp_path
     assert "2026" not in text and "T23" not in text
     assert all("rows" not in methods for methods in report.values())
     assert report["all"]["nightly"]["nights"] == len(records)
+
+
+def onsets(clocks, start=date(2026, 1, 5)):
+    """Records with these onset times (h, m), one a night from a Monday."""
+    out = []
+    for k, (h, m) in enumerate(clocks):
+        day = start + timedelta(days=k)
+        onset = datetime.combine(day + timedelta(days=1 if h < 12 else 0), time(h, m))
+        out.append({"night": day.isoformat(), "sleep_onset": onset.isoformat(), "weekend": day.weekday() in (4, 5)})
+    return out
+
+
+def test_the_fitted_bedtime_is_onboardings_circular_median_across_midnight():
+    assert bedtime.circular_median([23 * 60 + 50, 10, 23 * 60 + 55]) == 23 * 60 + 55
+    assert bedtime.circular_median([23 * 60 + 52, 8]) == 0
+    weekday, weekend = bedtime.usual(onsets([(23, 50), (0, 10), (23, 55)] * 3))
+    assert weekday == weekend
+
+
+def test_weekends_are_set_apart_only_by_45_minutes_and_only_the_first_28_days_count():
+    week = [(23, 0)] * 4 + [(0, 30), (0, 30)] + [(23, 0)]
+    weekday, weekend = bedtime.usual(onsets(week * 4 + [(4, 0)] * 20))
+    assert (weekday, weekend) == (time(23, 0), time(0, 30))
+    near = [(23, 0)] * 4 + [(23, 30), (23, 30)] + [(23, 0)]
+    weekday, weekend = bedtime.usual(onsets(near * 4))
+    assert weekday == weekend == time(23, 0)
+    with pytest.raises(ValueError):
+        bedtime.usual(onsets([(23, 0)] * 5))
