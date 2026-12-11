@@ -298,6 +298,8 @@
     case homeSky100Day = "home-sky-100-day"
     case homeSky100Evening = "home-sky-100-evening"
     case homeSky100Night = "home-sky-100-night"
+    /// The morning light (5:40 am), at 30 nights (D145).
+    case homeSky30Morning = "home-sky-30-morning"
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
