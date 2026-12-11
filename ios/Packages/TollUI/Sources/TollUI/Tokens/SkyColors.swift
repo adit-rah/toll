@@ -1,8 +1,9 @@
 import SwiftUI
 import TollCore
 
-/// Your sky's colours (design §2.3, "Your sky"). The sky is the same night in both appearances, so
-/// none of these follow light or dark: only the land under it, drawn in `TollColor.bg`, does.
+/// Your sky's colours (design §2.3, "Your sky"): a warm night, plum to ember, the same family as
+/// Tonight's (D150). The sky is the same night in both appearances, so none of these follow light
+/// or dark: only the land under it, drawn in `TollColor.bg`, does.
 public enum SkyColor {
   /// A night's gradient, top to horizon, and the glow that rises from the horizon.
   public struct Palette: Sendable {
@@ -20,43 +21,46 @@ public enum SkyColor {
   public static func palette(_ light: SkyLight) -> Palette {
     switch light {
     case .evening:
+      // Ember: Tonight's evening, carried down to a warm horizon.
       Palette(
         stops: [
-          .init(color: hex(0x05070F), location: 0), .init(color: hex(0x0C1030), location: 0.42),
-          .init(color: hex(0x1F1D47), location: 0.74), .init(color: hex(0x3A2B4E), location: 1),
+          .init(color: hex(0x0B0606), location: 0), .init(color: hex(0x1A0D10), location: 0.42),
+          .init(color: hex(0x2E1616), location: 0.74), .init(color: hex(0x46261F), location: 1),
         ],
         // The accent amber, low: the dusk the app is named for.
-        glow: hex(0xE9B96E).opacity(0.42), glowReach: 0.7, name: hex(0xD0D3D9))
+        glow: hex(0xE9B96E).opacity(0.42), glowReach: 0.7, name: hex(0xDCD3CA))
     case .night:
+      // Plum, almost no glow.
       Palette(
         stops: [
-          .init(color: hex(0x04060D), location: 0), .init(color: hex(0x0A0E26), location: 0.5),
-          .init(color: hex(0x141A3B), location: 1),
+          .init(color: hex(0x08060A), location: 0), .init(color: hex(0x150C16), location: 0.5),
+          .init(color: hex(0x24132A), location: 1),
         ],
-        glow: hex(0x2A3366).opacity(0.35), glowReach: 0.35, name: hex(0xA2A8B2))
+        glow: hex(0x4A2A44).opacity(0.35), glowReach: 0.35, name: hex(0xB0A79F))
     case .morning:
+      // Rose-brown, with a pale peach first light.
       Palette(
         stops: [
-          .init(color: hex(0x070A18), location: 0), .init(color: hex(0x131B3D), location: 0.45),
-          .init(color: hex(0x2C3A5E), location: 0.8), .init(color: hex(0x4A5A7A), location: 1),
+          .init(color: hex(0x0A0707), location: 0), .init(color: hex(0x181012), location: 0.45),
+          .init(color: hex(0x3A2422), location: 0.8), .init(color: hex(0x644840), location: 1),
         ],
-        glow: hex(0xB4C2D6).opacity(0.45), glowReach: 0.5, name: hex(0xEEECE6))
+        glow: hex(0xD9B8A4).opacity(0.45), glowReach: 0.5, name: hex(0xEEECE6))
     }
   }
 
   /// Lit stars, before their B–V tint: the dark `label`.
   public static let star = hex(0xEEECE6)
-  /// Figure lines: a faint cool grey, so the sky reads as a sky. Marks, not words: names take
+  /// Figure lines: a faint warm grey, so the sky reads as a sky. Marks, not words: names take
   /// their light's `name`.
-  public static let line = hex(0x646B76)
-  /// Lines a tap brings forward (`SkyFocus`): one step up, a cool grey.
-  public static let lineBright = hex(0xA2A8B2)
+  public static let line = hex(0x706760)
+  /// Lines a tap brings forward (`SkyFocus`): one step up, a warm grey.
+  public static let lineBright = hex(0xB0A79F)
   /// Names a tap brings forward: the sky's text, the brightest on every light.
   public static let nameBright = hex(0xEEECE6)
   /// The newest star and its glow: the dark accent.
   public static let newest = hex(0xE9B96E)
-  /// The dust and the Milky Way: starlight at low opacity.
-  public static let dust = hex(0xDDE3F0)
+  /// The dust and the Milky Way: warm starlight at low opacity.
+  public static let dust = hex(0xECE0D2)
   /// The moon's lit face, and its earthshine at low opacity.
   public static let moon = hex(0xF1EEE4)
   /// Text set on the sky: the dark `label`.
