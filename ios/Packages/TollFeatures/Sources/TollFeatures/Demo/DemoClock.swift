@@ -12,7 +12,7 @@
       let night =
         scenario == .homeBlocked || scenario == .homeScreenTimeOff || scenario == .homeAway
         || (scenario.isDoor && !scenario.isDay) || scenario == .homePauseOpen
-        || scenario == .sleepSkyNight
+        || scenario == .sleepSkyNight || scenario == .sleepSky100Night
         || scenario.dawnNightScene || scenario == .homePausedNight || scenario == .homeAwake
         || scenario == .settingsTurnOffLocked
       // Dawn's rise and its morning (D123), today.

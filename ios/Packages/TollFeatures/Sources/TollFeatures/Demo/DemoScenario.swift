@@ -133,6 +133,9 @@
     case sleepSkyEvening = "sleep-sky-evening"
     case sleepSkyNight = "sleep-sky-night"
     case sleepSkyMorning = "sleep-sky-morning"
+    /// 100 nights in the evening and night lights (D150).
+    case sleepSky100Evening = "sleep-sky-100-evening"
+    case sleepSky100Night = "sleep-sky-100-night"
     case homeMorningLandmark = "home-morning-landmark"
     /// Your sleep's measures (#88, `DemoSleep`), and last night's card with Health's sleep and with
     /// the first morning's ask (#86).
