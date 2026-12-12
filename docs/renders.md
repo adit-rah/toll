@@ -83,6 +83,7 @@ Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen
 | `dawn-start` · `dawn-start-unplugged` · `dawn-start-low` | Dawn's start sheet over the locked Tonight at 11:40 pm: charging, unplugged at 64%, and at 32% with Start dimmed |
 | `dawn-dark` · `dawn-tapped` · `dawn-rise-10` · `dawn-rise-20` · `dawn-rise-20-tapped` · `dawn-morning` | The Dawn screen, the night 10:30 pm – 7:00 am locked until 7:15 am: dark at 11:40 pm (all black, by design), after a tap, 10 and 20 minutes into the rise (6:40 and 6:50 am), the rise at 20 minutes after a tap (its words on their patch of black; a real tap shows them for 10 s, too short for the runner's capture), and the morning at 7:05 am. The demo clock holds still, so nothing moves |
 | `dawn-tapped-side` · `dawn-morning-side` | The same tapped and morning screens on a stand with the phone's top to the left (#207): the words are drawn a quarter turn clockwise, so the portrait screenshot shows them sideways; turned a quarter anticlockwise, they read upright |
+| `sleep-sky-100-evening` · `sleep-sky-100-night` | Your sky at 100 nights in the evening (7:55 pm) and night (11:40 pm) lights, for the warm sky's names (D150) |
 | `sleep-sky-names` | Your sky at 30 nights, 8:10 am, with every name and line brought forward, as a tap on the open sky does. A tap reaches it in any light: `sleep-sky-evening: tap -x 340 -y 270` (open sky at 30 nights) |
 
 A screen behind a tap is a scenario plus AXe steps, one per line of the `scenarios` input (or the `SCENARIOS` variable locally):

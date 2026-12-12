@@ -12,7 +12,8 @@
       ]
       .contains(self) || Self.bandMornings.contains(self) || sleepStory != nil
         || (skyNights != nil && homeSky == nil
-          && ![.sleepSkyEvening, .sleepSkyNight].contains(self))
+          && ![.sleepSkyEvening, .sleepSkyNight, .sleepSky100Evening, .sleepSky100Night].contains(
+            self))
     }
 
     /// What the sky opens with: every name shown, or Betelgeuse's night (Orion's shoulder) open.
@@ -50,7 +51,7 @@
         .sleepSkyNames, .sleepSkyEvening,
         .sleepSkyNight, .sleepSkyMorning:
         30
-      case .sleepSky100: 100
+      case .sleepSky100, .sleepSky100Evening, .sleepSky100Night: 100
       case .sleepSky180: 180
       default: homeSky?.nights
       }
