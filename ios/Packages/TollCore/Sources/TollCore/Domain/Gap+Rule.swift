@@ -73,7 +73,3 @@ extension WeeklySchedule {
       })
   }
 }
-
-extension Weekday {
-  var previous: Weekday { Weekday(rawValue: (rawValue + 5) % 7 + 1) ?? .sunday }
-}

@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v12"
+  static let newest = "v13"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -204,7 +204,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v12.json` holds it.
+  /// A state with every field set, as `v13.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
