@@ -101,7 +101,7 @@ struct LiveHome: View {
           },
           lockAgain: { model.lockDoor() },
           openPurchase: { buying = true },
-          fixLocation: { model.asksAlways ? model.askAlways() : openSystemSettings() },
+          fixLocation: model.fixLocation,
           asksAlways: model.asksAlways,
           turnOnScreenTime: { Task { await model.turnOnScreenTime() } },
           chooseNightApps: {

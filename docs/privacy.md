@@ -55,7 +55,7 @@ The one-time purchase goes through Apple. We receive no payment details and noth
 
 ## Location and maps
 
-The app asks for location so it can tell whether you are at a block's place while it is closed. During setup, the step "This is home?" asks for location while you use the app, finds where your iPhone is, and keeps that point only if you tap "This is home"; "Not home now" and "Skip" keep nothing, and nothing is written before setup ends. Permission to use location when Dusk is closed is asked later, from Tonight. If you do not allow it, everything still works: every block runs on its hours, wherever you are.
+The app asks for location so it can tell whether you are at a block's place while it is closed. During setup, the step "This is home?" asks for location while you use the app, finds where your iPhone is, and keeps that point only if you tap "This is home"; "Not home now" and "Skip" keep nothing, and nothing is written before setup ends. Permission to use location when Dusk is closed is asked only once home is set, never during setup. If you do not allow it, everything still works: every block runs on its hours, wherever you are.
 
 When Dusk shows a map, your iPhone fetches the map of the area shown from Apple Maps. When you search for a place, the words you type go to Apple Maps, which sends back the places it finds. Apple handles both under its own privacy policy. We never receive any of it, and Dusk keeps only the point you confirm.
 

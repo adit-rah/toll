@@ -56,7 +56,7 @@ flowchart TD
   saveHome --> mode{"Always and Precise?"}
   mode -->|"yes"| watch[("CLMonitor 'places' watches Home<br/>opened only once Dusk has Always, never before (D98)")]
   watch --> homeNight["Tonight: At home · apps open at …, Once you're home · apps open at … before the night,<br/>or Night ends at … while away in it (D140)<br/>render: home-evening, home-away"]
-  mode -->|"no"| locNote["Tonight: the location note: Choose Always while iOS hasn't asked (D153), then Change in Settings<br/>render: home-location"]
+  mode -->|"no"| locNote["Tonight: the location note: Choose Always while iOS hasn't asked and nothing is locked (D153), else Change in Settings<br/>render: home-location"]
   locNote -->|"Choose Always"| alwaysPrompt2{{"iOS: Change to Always Allow prompt (once)"}}
 
   mapSet -->|"Use anywhere"| anywhere[("Command.useAnywhere: the night's place cleared; Home kept<br/>held until the night ends if it is on")]
@@ -74,7 +74,7 @@ The home card is one of Tonight's offers ([tonight.md](tonight.md), Tonight's ba
 
 Under the map's privacy line, once location is on: "Arriving home can take a few minutes to register." iOS notices an arrival within 3 to 5 minutes on average (decisions §5), so the night can start a little after the person is in (D140).
 
-**Home's size** (D153): Small (100 m, "This building"), Medium (150 m, the default, "This building and the street around it") and Large (300 m, "A few streets around it"), as chips under the row, stacked at accessibility sizes; the chosen one is filled, ticked and read as selected. The circle and the map's zoom follow at once. The fix that places home is the one taken for the default size (within 50 m); a size changes only the circle. The region `PlaceMonitor` watches is the saved place's radius, so a new size takes effect when it's saved, held until the night ends if it's on (B-3).
+**Home's size** (D153): Small (100 m, "This building"), Medium (150 m, the default, "This building and the street around it") and Large (300 m, "A few streets around it"), as chips under the row, stacked at accessibility sizes; the chosen one is filled, ticked and read as selected. The circle and the map's zoom follow at once. The fix that places home is the first within a third of the smallest size (33 m), or after 8 s without one, within a third of the default (50 m), still well inside a Small circle (`TollConfig.Home.fixAccuracy`); a size changes only the circle. A home saved at a size the map doesn't offer (before D153) has no chip chosen, and the row says "Home and the area around it". The region `PlaceMonitor` watches is the saved place's radius, so a new size takes effect when it's saved, held until the night ends if it's on (B-3).
 
 ## Doubts
 - **"Open Settings" on Choose Always saves home at once** and closes the sheet while the person is still in iOS Settings (`AlwaysView` calls `openSystemSettings()` then `finish()`). Intended (#141): home is saved short of Always anyway (D37), so nothing waits on the Settings visit, and Dusk never asks again about it; coming back, Tonight's location note says whether Always was given, or is gone because it was.

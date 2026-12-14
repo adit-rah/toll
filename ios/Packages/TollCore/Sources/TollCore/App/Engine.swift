@@ -112,6 +112,9 @@ public enum Engine {
     case .presence(let id, let presence):
       state.presence[id] = presence
     case .location(let mode):
+      // Below Always nothing was watched, so what iOS last said about each place is stale: it's
+      // unknown until iOS answers again (D153, `isAtPlace`).
+      if mode == .places, state.location != .places { state.presence = [:] }
       state.location = mode
     case .screenTime(let allowed):
       state.screenTimeAllowed = allowed

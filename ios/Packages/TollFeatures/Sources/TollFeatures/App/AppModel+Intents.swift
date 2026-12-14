@@ -59,8 +59,21 @@ extension AppModel {
     send(.edit, [.setHome(home)])
   }
 
-  /// While Using, and iOS hasn't been asked for Always (D153): Tonight's location note asks.
-  var asksAlways: Bool { location == .whileUsing && !alwaysAsked }
+  /// Tonight's location note's link (D153): iOS's one Always prompt, or iOS Settings.
+  var locationLink: LocationLink {
+    .choose(
+      whileUsing: location == .whileUsing, alwaysAsked: alwaysAsked, locked: state.isBlocking)
+  }
+
+  var asksAlways: Bool { locationLink == .chooseAlways }
+
+  /// The note's link, whichever it is.
+  func fixLocation() {
+    switch locationLink {
+    case .chooseAlways: askAlways()
+    case .settings: openSystemSettings()
+    }
+  }
 
   /// iOS's one Always prompt; its answer comes back through `readPermissions`.
   func askAlways() {

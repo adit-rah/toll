@@ -47,7 +47,7 @@ flowchart TD
 flowchart TD
   downgraded(["Location set to While Using, Approximate or Off"]) --> hasPlace{"The night has a place (home set)?"}
   hasPlace -->|"no"| nothing(["Nothing changes: the night already runs anywhere"])
-  hasPlace -->|"yes"| note["Tonight: Anywhere · starts in …, and the location note:<br/>Choose Always while iOS hasn't asked for it (D153), else Change in Settings<br/>render: home-location"]
+  hasPlace -->|"yes"| note["Tonight: Anywhere · starts in …, and the location note:<br/>Choose Always while iOS hasn't asked for it and nothing is locked (D153), else Change in Settings<br/>render: home-location"]
   note -->|"Choose Always (While Using, never asked)"| alwaysAsk{{"iOS: Change to Always Allow prompt, once"}}
   alwaysAsk -.->|"Always"| places
   downgraded --> settingsLoc["Settings: Location · While Using, leaves for iOS Settings<br/>render: settings-while-using"]
@@ -80,6 +80,7 @@ flowchart TD
 ## Doubts
 - **What iOS does to the shield and the DeviceActivity schedules when Screen Time is revoked** isn't known yet; the engine keeps its blocks "on" and the snapshot says nothing can block. Whatever iOS drops, every launch and foreground compares DeviceActivity's schedules with the ones wanted and starts any that are missing or different (D130). `docs/device-protocol.md` is where the device answer belongs (rows 137 and 326).
 - **Screen Time off with the free nights over:** the Off state wins over the Screen Time state, but the red note still shows (see [tonight.md](tonight.md)).
+- **Always given mid-lock keeps the lock** (D153): on the switch to Always, what iOS said about each place before is dropped as stale, and a night already on stays on while its place is unknown, until a real exit. A night that starts with its place unknown waits for iOS's first answer (home AND its hours, B-1). Tonight offers Choose Always only while nothing is locked.
 - **Nothing asks for location at launch.** The place watch and its Always session open only once Dusk has Always (D98); opened earlier, iOS shows the location prompt over Welcome.
 - **Location changed while Dusk isn't running** is only seen at the next foreground; until then the monitor still decides with the stored mode. With Always gone, region events no longer relaunch Dusk, so presence goes stale rather than wrong.
 - **Precise off with Always on** reads as `approximate` (`LocationAccess.state`), which is `scheduleOnly`: places are ignored, as D8 says.

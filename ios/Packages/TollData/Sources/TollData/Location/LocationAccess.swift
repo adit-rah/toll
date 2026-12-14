@@ -78,10 +78,23 @@ public final class LocationAccess: NSObject, CLLocationManagerDelegate {
     public var longitude: Double
   }
 
-  /// The first fix good enough to centre a region on, or nil after `seconds`.
+  /// The first fix good enough to centre a region on, or nil after `seconds`: within a third of
+  /// the radius, so the region's edge is where the user thinks it is.
   public func here(radiusMeters: Double, within seconds: Double = 20) async -> Coordinate? {
+    await here(within: seconds) { _ in radiusMeters / 3 }
+  }
+
+  /// Home's fix (D153): accurate enough for its smallest size, loosening to its default after a
+  /// wait so a phone indoors isn't stalled (`TollConfig.Home.fixAccuracy`).
+  public func here(home: TollConfig.Home, within seconds: Double = 20) async -> Coordinate? {
+    await here(within: seconds) { home.fixAccuracy(waited: $0) }
+  }
+
+  private func here(
+    within seconds: Double, accuracy: @escaping @Sendable (Double) -> Double
+  ) async -> Coordinate? {
     await withTaskGroup(of: Coordinate?.self) { group in
-      group.addTask { await Self.firstFix(radiusMeters: radiusMeters) }
+      group.addTask { await Self.firstFix(accuracy: accuracy) }
       group.addTask {
         try? await Task.sleep(for: .seconds(seconds))
         return nil
@@ -92,12 +105,15 @@ public final class LocationAccess: NSObject, CLLocationManagerDelegate {
     }
   }
 
-  /// A fix within a third of the radius, so the region's edge is where the user thinks it is.
-  nonisolated private static func firstFix(radiusMeters: Double) async -> Coordinate? {
+  /// The first fix within `accuracy` of the seconds waited so far.
+  nonisolated private static func firstFix(
+    accuracy: @Sendable (Double) -> Double
+  ) async -> Coordinate? {
+    let start = Date()
     do {
       for try await update in CLLocationUpdate.liveUpdates() {
         guard let location = update.location, location.horizontalAccuracy >= 0,
-          location.horizontalAccuracy <= radiusMeters / 3
+          location.horizontalAccuracy <= accuracy(Date().timeIntervalSince(start))
         else { continue }
         return Coordinate(
           latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)

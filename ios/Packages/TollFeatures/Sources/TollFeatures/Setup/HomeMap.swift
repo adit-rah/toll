@@ -110,7 +110,8 @@ extension SetHomeModel {
   var covers: String {
     let covers = Copy.Setup.homeCovers
     let index = home.flatMap { app.config.home.radiusChoices.firstIndex(of: $0.radiusMeters) }
-    return index.flatMap { $0 < covers.count ? covers[$0] : nil } ?? Copy.Setup.coversBuilding
+    guard home != nil else { return Copy.Setup.coversBuilding }
+    return index.flatMap { $0 < covers.count ? covers[$0] : nil } ?? Copy.Setup.homeCoversOther
   }
 }
 

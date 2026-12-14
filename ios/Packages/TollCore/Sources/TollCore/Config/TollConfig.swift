@@ -19,9 +19,21 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// better, and no smaller than 100 m until a phone shows arrivals and departures hold there.
     public var radiusChoices: [Double] = [100, 150, 300]
 
+    /// How long the home map waits for a fix fit for its smallest size before taking one fit for
+    /// the default (D153).
+    public var fixPatienceSeconds = 8.0
+
     /// A size the home map offers, or the default for any other.
     public func size(_ meters: Double) -> Double {
       radiusChoices.contains(meters) ? meters : radiusMeters
+    }
+
+    /// The least accurate fix that may place home after waiting this long: a third of the
+    /// smallest size, so Small's edge is where the person thinks it is; after the patience, a
+    /// third of the default, which still puts home well inside a Small circle (D153).
+    public func fixAccuracy(waited seconds: Double) -> Double {
+      let size = seconds < fixPatienceSeconds ? radiusChoices.min() ?? radiusMeters : radiusMeters
+      return size / 3
     }
   }
 

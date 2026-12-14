@@ -106,6 +106,8 @@ extension Copy {
       "This building", coversBuilding, "A few streets around it",
     ]
     public static let homeSize = "Size"
+    /// A home saved at a size the map doesn't offer (before D153): only what's sure.
+    public static let homeCoversOther = "Home and the area around it"
 
     /// Onboarding asks for Screen Time alone (D68); location comes later, with home.
     public static let screenTimeTitle = "Allow Screen Time"

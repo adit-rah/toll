@@ -88,7 +88,7 @@ flowchart TD
   evening -.->|"lock time: the monitor wakes"| locked
   locked -.->|"the lock ends, after the buffer after waking"| morningAfter["Tonight: last night's card; the home card once it is put away<br/>render: home-morning-card"]
   morningAfter --> later(["Offers after the first night: set-home.md (unless home was set or skipped), heads-up.md"])
-  begin -.->|"home set, location While Using"| alwaysNote["Tonight: the location note, Choose Always (iOS asks once), then Change in Settings<br/>render: home-location"]
+  begin -.->|"home set, location While Using"| alwaysNote["Tonight: the location note, Choose Always (iOS asks once; not while anything is locked), then Change in Settings<br/>render: home-location"]
 
   classDef system stroke-dasharray: 5 3
   class buy,restore,hk,fcPrompt,picker,wiuPrompt system

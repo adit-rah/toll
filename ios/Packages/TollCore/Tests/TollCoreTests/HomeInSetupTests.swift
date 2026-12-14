@@ -80,3 +80,85 @@ struct HomeInSetupTests {
     #expect(home.size(40) == home.radiusMeters)
   }
 }
+
+/// D153 after review: Always given mid-lock, from Tonight's "Choose Always" or iOS Settings, never
+/// lifts the night before iOS says where the phone is (B-1, B-3's spirit).
+struct AlwaysMidLockTests {
+  let finished = date(2026, 11, 16, 21)
+
+  func lockedWithHome() -> DuskState {
+    var s = DuskState()
+    s.location = .scheduleOnly
+    #expect(
+      apply(
+        .finishSetup(sleep: sleepBlock(place: nil), home: homePlace, trialStart: finished), &s,
+        finished) == nil)
+    run(&s, date(2026, 11, 17, 22, 30), .windowStart)
+    #expect(s.isBlocking)
+    return s
+  }
+
+  @Test func alwaysGivenDuringTheNightKeepsItLocked() {
+    var s = lockedWithHome()
+    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
+    run(&s, date(2026, 11, 17, 23), .foreground)
+    #expect(s.isBlocking, "presence unknown: the night that's on keeps going")
+    // A real exit lifts it, as away always did.
+    arrive(&s, homePlace, date(2026, 11, 17, 23, 30), inside: false)
+    run(&s, date(2026, 11, 17, 23, 30), .left)
+    #expect(!s.isBlocking)
+  }
+
+  /// What iOS said before Dusk watched is stale once Always is given: it reads as unknown.
+  @Test func anOldAwayFromBeforeAlwaysDoesntLiftIt() {
+    var s = lockedWithHome()
+    arrive(&s, homePlace, date(2026, 11, 17, 8), inside: false)
+    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
+    #expect(s.presence.isEmpty)
+    run(&s, date(2026, 11, 17, 23), .foreground)
+    #expect(s.isBlocking)
+  }
+
+  /// A night that starts with Always and nothing from iOS yet waits for its first answer: home AND
+  /// its hours (B-1). iOS answers for a place as soon as it's watched, so this is the minutes after
+  /// Always is given, not a night.
+  @Test func aNightStartingWithPresenceUnknownWaitsForIOS() {
+    var s = DuskState()
+    s.location = .places
+    #expect(
+      apply(
+        .finishSetup(sleep: sleepBlock(place: nil), home: homePlace, trialStart: finished), &s,
+        finished) == nil)
+    run(&s, date(2026, 11, 17, 22, 30), .windowStart)
+    #expect(!s.isBlocking)
+    arrive(&s, homePlace, date(2026, 11, 17, 22, 32))
+    run(&s, date(2026, 11, 17, 22, 32), .arrived)
+    #expect(s.isBlocking)
+  }
+}
+
+/// D153's smaller pieces: the note's link, home's fix, and the sizes' words.
+struct HomeLinkAndSizeTests {
+  @Test func choosingAlwaysIsOfferedOnlyOnceAndNeverWhileLocked() {
+    #expect(
+      LocationLink.choose(whileUsing: true, alwaysAsked: false, locked: false) == .chooseAlways)
+    #expect(LocationLink.choose(whileUsing: true, alwaysAsked: true, locked: false) == .settings)
+    #expect(LocationLink.choose(whileUsing: true, alwaysAsked: false, locked: true) == .settings)
+    #expect(LocationLink.choose(whileUsing: false, alwaysAsked: false, locked: false) == .settings)
+  }
+
+  @Test func homesFixIsFitForSmallThenLoosensToTheDefault() {
+    let home = TollConfig.defaults.home
+    #expect(home.fixAccuracy(waited: 0) == (home.radiusChoices.min() ?? 0) / 3)
+    #expect(home.fixAccuracy(waited: home.fixPatienceSeconds) == home.radiusMeters / 3)
+    // The looser fix still lands inside the smallest circle.
+    #expect(home.fixAccuracy(waited: 60) < (home.radiusChoices.min() ?? 0))
+  }
+
+  /// `HomeSizes` names each choice and says what it covers: one word and one line per size.
+  @Test func everySizeHasItsWords() {
+    let count = TollConfig.defaults.home.radiusChoices.count
+    #expect(Copy.Setup.homeSizes.count == count)
+    #expect(Copy.Setup.homeCovers.count == count)
+  }
+}

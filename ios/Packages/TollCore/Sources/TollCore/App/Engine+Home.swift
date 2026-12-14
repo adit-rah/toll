@@ -10,7 +10,11 @@ extension Engine {
     guard let place = block.place else { return true }
     // Without Always: on its hours anywhere (D37), unless the user chose to wait for Always (#63).
     guard state.location == .places else { return block.isSleep || !block.onlyAtPlace }
-    return state.presence[place]?.isInside == true
+    // iOS hasn't answered for the place yet, as just after Always is given (D153): a block already
+    // on keeps going until a real exit, so granting Always never lifts a lock; one not on waits
+    // for the first answer, home AND its hours (B-1).
+    guard let presence = state.presence[place] else { return state.runtime.active[block.id] != nil }
+    return presence.isInside
   }
 
   /// Onboarding doesn't ask where home is (D68): until it's set, the Sleep block has no place and runs
