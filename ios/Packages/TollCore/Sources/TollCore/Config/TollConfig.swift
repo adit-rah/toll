@@ -10,7 +10,19 @@ public struct TollConfig: Codable, Sendable, Equatable {
 
   public struct Home: Codable, Sendable, Equatable {
     public init() {}
+    /// Home's circle unless the person picks another size (D153). Apple gives no minimum for a
+    /// region, but iOS reports a crossing only once the phone is a cushion past the edge (about
+    /// 200 m for testing, in its guide), so a smaller circle doesn't tell home apart any sooner;
+    /// it only lets a poor fix at home land outside it. Kept until the device rows measure 100.
     public var radiusMeters = 150.0
+    /// The sizes the home map offers, smallest first (D153): inside the 1–400 m Apple says work
+    /// better, and no smaller than 100 m until a phone shows arrivals and departures hold there.
+    public var radiusChoices: [Double] = [100, 150, 300]
+
+    /// A size the home map offers, or the default for any other.
+    public func size(_ meters: Double) -> Double {
+      radiusChoices.contains(meters) ? meters : radiusMeters
+    }
   }
 
   public struct Door: Codable, Sendable, Equatable {

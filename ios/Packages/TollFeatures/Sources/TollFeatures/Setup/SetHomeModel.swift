@@ -28,18 +28,24 @@ final class SetHomeModel {
   private(set) var locating = false
   private(set) var noFix = false
   /// iOS shows the Always prompt once; after that only Settings can change it.
-  private(set) var askedAlways = UserDefaults.standard.bool(forKey: "askedAlways")
+  private(set) var askedAlways: Bool
   @ObservationIgnored private let done: () -> Void
 
   init(app: AppModel, path: [Step] = [], done: @escaping () -> Void = {}) {
     self.app = app
     self.path = path
     self.done = done
+    askedAlways = app.locationAccess.alwaysAsked
     // A home already set opens where it is, so this moves it rather than adding another.
     home = app.draftPlace(app.sleepDraft?.place)
   }
 
   func go(_ step: Step) { path.append(step) }
+
+  /// A size from the map's choices (D153); any other reads as the default.
+  func resize(_ meters: Double) {
+    home?.radiusMeters = app.config.home.size(meters)
+  }
 
   /// The map was dragged: home follows its centre.
   func moveHome(latitude: Double, longitude: Double) {
@@ -114,8 +120,7 @@ final class SetHomeModel {
       app.locationAccess.requestWhileUsing()
     case .whileUsing where !askedAlways:
       askedAlways = true
-      UserDefaults.standard.set(true, forKey: "askedAlways")
-      app.locationAccess.request()
+      app.locationAccess.requestAlways()
     default:
       break
     }

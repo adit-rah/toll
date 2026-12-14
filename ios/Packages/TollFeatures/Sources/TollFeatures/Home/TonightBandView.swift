@@ -104,9 +104,17 @@ struct TonightBandView: View {
       NoteCard(Copy.Home.appsLostCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
       }
+    // While Using before iOS has asked for Always (D153): the one prompt, from here, in Dusk;
+    // after it, only iOS Settings can change it.
     case .location:
       NoteCard(locationFact, severity: .degraded) {
-        SettingsLink(Copy.Home.fixInSettings, action: actions.fixLocation)
+        if actions.asksAlways {
+          Button(Copy.Home.chooseAlways, action: actions.fixLocation)
+            .buttonStyle(QuietButtonStyle(tone: .accent, type: .link))
+            .frame(minHeight: TollSpacing.minTapTarget)
+        } else {
+          SettingsLink(Copy.Home.fixInSettings, action: actions.fixLocation)
+        }
       }
     case .card(let card):
       TonightCardView(
@@ -171,7 +179,9 @@ struct TonightBandView: View {
 
 /// What the band's items do; Tonight passes its own.
 struct TonightBandActions {
+  /// The location note's action: iOS's Always prompt while `asksAlways`, else iOS Settings.
   var fixLocation: () -> Void = {}
+  var asksAlways = false
   var turnOnScreenTime: () -> Void = {}
   var chooseNightApps: () -> Void = {}
   var openCard: (TonightCard) -> Void = { _ in }

@@ -20,10 +20,14 @@ public enum Engine {
     config: TollConfig = .defaults
   ) -> CommandError? {
     switch command {
-    case .finishSetup(let sleep, let home, let trialStart, let fit):
+    case .finishSetup(var sleep, let home, let trialStart, let fit):
       guard sleep.isSleep else { return .noSleepBlock }
       guard sleep.schedule.isValid else { return .invalidSchedule }
-      if let home { upsert(home, in: &state.places) }
+      // Home confirmed in setup (D153): the night waits for it, as after "Only when I'm home".
+      if let home {
+        upsert(home, in: &state.places)
+        sleep.place = home.id
+      }
       state.blocks.removeAll(where: \.isSleep)
       state.blocks.insert(sleep, at: 0)
       state.trial.start = state.trial.start ?? trialStart

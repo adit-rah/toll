@@ -105,6 +105,8 @@ extension Copy {
     public static let locationBanner = Setup.whileUsingFact
     /// D37: running without location is a fact, not a fault (#45).
     public static let fixInSettings = Copy.Setup.changeInSettings
+    /// While Using, before iOS has asked for Always (D153): the one Always prompt, from here.
+    public static let chooseAlways = Copy.Setup.alwaysTitle
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
     public static let screenTimeOffDetail = "Nothing locks tonight"

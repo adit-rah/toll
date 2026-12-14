@@ -56,17 +56,20 @@ public final class LocationAccess: NSObject, CLLocationManagerDelegate {
     return manager.accuracyAuthorization == .fullAccuracy
   }
 
-  /// iOS asks for While Using first; Always comes as a second prompt, once (decisions §5 finding 5).
-  public func request() {
-    switch manager.authorizationStatus {
-    case .notDetermined: manager.requestWhenInUseAuthorization()
-    case .authorizedWhenInUse: manager.requestAlwaysAuthorization()
-    default: break
-    }
-  }
-
+  /// iOS asks for While Using first; Always comes as a second prompt, once (decisions §5 finding 5,
+  /// `requestAlways`).
   public func requestWhileUsing() {
     if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
+  }
+
+  /// iOS shows the Always prompt once, straight away, after While Using; later calls do nothing,
+  /// and only Settings can change it (D153). Kept under the key the home sheet always used.
+  public var alwaysAsked: Bool { UserDefaults.standard.bool(forKey: "askedAlways") }
+
+  public func requestAlways() {
+    guard manager.authorizationStatus == .authorizedWhenInUse, !alwaysAsked else { return }
+    UserDefaults.standard.set(true, forKey: "askedAlways")
+    manager.requestAlwaysAuthorization()
   }
 
   /// Where the user is, to centre a place on.

@@ -48,7 +48,8 @@ struct SetupDraftTests {
   }
 
   @Test func theWayBackStopsWhereItNoLongerHolds() {
-    let all = SetupDraft.Step.allCases
+    // Home's answer isn't kept (D153), so the way back ends on the home step.
+    let all = SetupDraft.Step.allCases.filter { $0 != .ready }
     #expect(draft(.ready).path(hoursValid: true, screenTime: true, appsChosen: true) == all)
     #expect(
       draft(.fit).path(hoursValid: true, screenTime: false, appsChosen: false) == [.fit])

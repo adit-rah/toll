@@ -91,6 +91,22 @@ extension Copy {
     public static let mapLabel = "Map of where you are, with home drawn as a circle"
     public static let mapPin = "Home"
 
+    /// Setup's home step (D153): where the phone is, filled in, one tap to keep it. Its one line
+    /// says what location is for and the one thing kept (spec §9).
+    public static let homeStepTitle = "This is home?"
+    public static let homeStepLine =
+      "\(name) keeps only this point, on this iPhone, to lock apps when you're home."
+    public static let notHomeNow = "Not home now"
+    public static let skip = "Skip"
+    public static let homeStepOff =
+      "Location is off, so your night keeps its set times wherever you are."
+    /// Home's circle, smallest first, each with what it covers (`TollConfig.home.radiusChoices`).
+    public static let homeSizes = ["Small", "Medium", "Large"]
+    public static let homeCovers = [
+      "This building", coversBuilding, "A few streets around it",
+    ]
+    public static let homeSize = "Size"
+
     /// Onboarding asks for Screen Time alone (D68); location comes later, with home.
     public static let screenTimeTitle = "Allow Screen Time"
     public static let screenTime = "Screen Time"

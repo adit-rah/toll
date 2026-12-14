@@ -18,6 +18,8 @@ struct HomeView: View {
   var lockAgain: () -> Void = {}
   let openPurchase: () -> Void
   let fixLocation: () -> Void
+  /// While Using and Always never asked (D153): the location note asks in Dusk.
+  var asksAlways = false
   var turnOnScreenTime: () -> Void = {}
   /// The night came back without its apps (#140): Apple's picker over the night's editor.
   var chooseNightApps: () -> Void = {}
@@ -204,7 +206,7 @@ struct HomeView: View {
       home: home, locationFact: locationFact, lastNightOpen: $lastNightOpen,
       growsUp: !typeSize.isAccessibilitySize,
       actions: TonightBandActions(
-        fixLocation: fixLocation, turnOnScreenTime: turnOnScreenTime,
+        fixLocation: fixLocation, asksAlways: asksAlways, turnOnScreenTime: turnOnScreenTime,
         chooseNightApps: chooseNightApps, openCard: openCard, dismissCard: dismissCard,
         putAwayLastNight: putAwayLastNight, openFlow: openFlow, notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,

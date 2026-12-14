@@ -100,7 +100,9 @@ struct LiveHome: View {
             doorUp = true
           },
           lockAgain: { model.lockDoor() },
-          openPurchase: { buying = true }, fixLocation: openSystemSettings,
+          openPurchase: { buying = true },
+          fixLocation: { model.asksAlways ? model.askAlways() : openSystemSettings() },
+          asksAlways: model.asksAlways,
           turnOnScreenTime: { Task { await model.turnOnScreenTime() } },
           chooseNightApps: {
             if let night = model.state.sleepBlock?.id { path.append(.nightApps(night)) }

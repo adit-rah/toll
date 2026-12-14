@@ -16,11 +16,15 @@ extension AppModel {
 
   // MARK: Setup and blocks
 
-  func finishSetup(sleep: Block, home: Place?, fit: Fit? = nil) {
+  /// Setup's Done: the night, home as answered on its step (D153), the buffers, the free nights.
+  func finishSetup(sleep: Block, home: HomeAnswer, fit: Fit? = nil) {
     let trialStart = TrialClock().begin(now: Date())
     send(
       .edit,
-      [.finishSetup(sleep: Blocklist.counted(sleep), home: home, trialStart: trialStart, fit: fit)])
+      [
+        .finishSetup(
+          sleep: Blocklist.counted(sleep), home: home.place, trialStart: trialStart, fit: fit)
+      ] + home.commands)
     #if DEBUG
       if DemoScenario.current != nil { return }
     #endif
@@ -53,6 +57,15 @@ extension AppModel {
   /// "Only when I'm home" (D68): Home saved and the night waiting for it, held while a night is on.
   func setHome(_ home: Place) {
     send(.edit, [.setHome(home)])
+  }
+
+  /// While Using, and iOS hasn't been asked for Always (D153): Tonight's location note asks.
+  var asksAlways: Bool { location == .whileUsing && !alwaysAsked }
+
+  /// iOS's one Always prompt; its answer comes back through `readPermissions`.
+  func askAlways() {
+    locationAccess.requestAlways()
+    alwaysAsked = true
   }
 
   /// The way back: the night runs on its hours wherever the phone is; home stays saved.

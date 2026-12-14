@@ -3,8 +3,8 @@ import TollCore
 import TollScreenTime
 import TollUI
 
-/// Onboarding (D68, #144): Welcome, Fit Dusk to your sleep, your sleep, the time around it, Screen
-/// Time, the apps, then Ready. Home is offered after the first night (`SetHomeFlow`).
+/// Onboarding (D68, #144, D153): Welcome, Fit Dusk to your sleep, your sleep, the time around it,
+/// Screen Time, the apps, home where the phone is, then Ready.
 struct SetupFlow: View {
   @State private var model: SetupModel
 
@@ -32,6 +32,7 @@ struct SetupFlowContent: View {
             AroundStep(draft: model.draft) { model.go(.screenTime) }
           case .screenTime: ScreenTimeView(model: model)
           case .blocklist: BlocklistView(model: model)
+          case .home: HomeStepView(model: model)
           case .ready: ReadyView(model: model)
           }
         }

@@ -20,6 +20,8 @@ public final class AppModel {
   public internal(set) var sleepModel: ModelReading?
   public private(set) var screenTime = ScreenTimeAuthorization.State.notDetermined
   public private(set) var location = LocationAccess.State.notDetermined
+  /// iOS has shown its one Always prompt (D153); after it, only Settings changes location.
+  var alwaysAsked = false
   /// iOS's answer for the heads-up (D68); nil until read, and nothing is scheduled or offered before.
   public internal(set) var notifications: NotificationPermission?
   /// Tonight's heads-up offer was just answered with "Turn on" (#160): in memory only, so its
@@ -237,6 +239,7 @@ public final class AppModel {
       send(.permission, [.screenTime(allowed)])
     }
     location = locationAccess.state
+    alwaysAsked = locationAccess.alwaysAsked
     watchPlaces()
     if let mode = Self.locationMode(location), mode != state.location {
       send(.permission, [.location(mode)])
