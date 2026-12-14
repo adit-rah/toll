@@ -8,7 +8,7 @@ import Foundation
 public struct SetupDraft: Equatable, Sendable {
   /// Setup's screens after Welcome, in order.
   public enum Step: String, CaseIterable, Comparable, Sendable {
-    case fit, sleep, around, screenTime, blocklist, ready
+    case fit, sleep, around, screenTime, blocklist, home, ready
 
     public static func < (lhs: Step, rhs: Step) -> Bool {
       allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0
@@ -52,9 +52,11 @@ public struct SetupDraft: Equatable, Sendable {
   /// The screens to open again, Welcome's first step to the one left on, so Back works as it did.
   /// It stops short of a screen whose way in no longer holds: hours that can't be locked go back
   /// to the sleep step, Screen Time not allowed (changed in iOS Settings meanwhile) to its step,
-  /// and apps that can't be read back, or are over the limit, to the apps.
+  /// and apps that can't be read back, or are over the limit, to the apps. Home's answer is never
+  /// kept, so no coordinate is written before Done (spec §9, D153): past it, the draft reopens on
+  /// the home step, which finds where the phone is again.
   public func path(hoursValid: Bool, screenTime: Bool, appsChosen: Bool) -> [Step] {
-    var last = step
+    var last = min(step, .home)
     if !appsChosen { last = min(last, .blocklist) }
     if !screenTime { last = min(last, .screenTime) }
     if !hoursValid { last = min(last, .sleep) }

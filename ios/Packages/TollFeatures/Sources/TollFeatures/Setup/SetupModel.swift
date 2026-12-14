@@ -7,9 +7,10 @@ import TollScreenTime
 
 /// Onboarding's draft (D68, #144): the shortest path to a first locked night, fitted to the
 /// person's sleep. Fit Dusk to your sleep (Health or not), your sleep, the time around it, Screen
-/// Time, the apps, then Ready; home comes later, from Tonight or Settings (`SetHomeModel`). Nothing
-/// reaches the shared state until Ready is done, so leaving halfway arms nothing; the choices so far
-/// are kept in the app's own small file, so a closed app opens where it was (`SetupDraft`, D133).
+/// Time, the apps, home where the phone is (D153), then Ready. Nothing reaches the shared state
+/// until Ready is done, so leaving halfway arms nothing; the choices so far are kept in the app's
+/// own small file, so a closed app opens where it was (`SetupDraft`, D133), short of home's answer,
+/// which stays in memory so no coordinate is written before Done.
 @MainActor
 @Observable
 final class SetupModel {
@@ -19,6 +20,9 @@ final class SetupModel {
   var path: [Step]
   let draft: FitDraft
   var selection = FamilyActivitySelection()
+  /// The home step's map and fix (D153), and its answer once given.
+  let homeModel: SetHomeModel
+  var homeAnswer: HomeAnswer?
   /// Welcome's "Buy it now": waiting for the App Store sheet.
   var buying = false
   /// "Buy it now" that didn't go through, said over Welcome before setup goes on (D133).
@@ -33,6 +37,7 @@ final class SetupModel {
     self.path = path
     self.draft = draft ?? .fresh(app.config)
     self.file = file
+    homeModel = SetHomeModel(app: app)
     if let saved = file?.load() { resume(saved) }
   }
 
@@ -91,7 +96,7 @@ final class SetupModel {
 
   var screenTimeReady: Bool { app.screenTime == .approved }
 
-  /// Screen Time alone (D68): location is asked only when home is set, after the first night.
+  /// Screen Time alone (D68): location is asked on the home step, after the apps (D153).
   func allow() async {
     if app.screenTime != .approved { await app.requestScreenTime() }
   }
@@ -103,18 +108,40 @@ final class SetupModel {
     !Blocklist.isEmpty(selection) && Blocklist.items(selection) <= app.config.blocks.maxApps
   }
 
-  func blocklistChosen() { go(.ready) }
+  func blocklistChosen() { go(.home) }
 
-  /// The Sleep block with no place: until home is set it runs on its hours wherever the phone is
-  /// (D68, the engine's D37 path). Built here, sent once at the end.
+  // MARK: Home (D153)
+
+  /// "This is home": the point on the map, kept at Done.
+  func homeHere() {
+    guard let home = homeModel.home else { return }
+    homeModel.moving = false
+    homeAnswer = .here(home)
+    go(.ready)
+  }
+
+  /// "Not home right now": nothing kept; Tonight offers home after the first night (D71).
+  func notHomeNow() {
+    homeAnswer = .notHomeNow
+    go(.ready)
+  }
+
+  /// "Skip": nothing kept, and Tonight's offer put away; Settings keeps it.
+  func skipHome() {
+    homeAnswer = .skipped
+    go(.ready)
+  }
+
+  /// The night's block, at home if it was confirmed; otherwise it runs on its hours wherever the
+  /// phone is (D68, the engine's D37 path). Built here, sent once at the end.
   var sleepBlock: Block {
     Block(
-      name: Copy.Setup.nightName, kind: .sleep, place: nil, schedule: draft.schedule,
-      apps: Blocklist.encode(selection))
+      name: Copy.Setup.nightName, kind: .sleep, place: homeAnswer?.place?.id,
+      schedule: draft.schedule, apps: Blocklist.encode(selection))
   }
 
   func finish() {
-    app.finishSetup(sleep: sleepBlock, home: nil, fit: draft.fit)
+    app.finishSetup(sleep: sleepBlock, home: homeAnswer ?? .notHomeNow, fit: draft.fit)
     file?.clear()
   }
 
@@ -151,7 +178,7 @@ final class SetupModel {
 }
 
 extension SetupDraft.Step {
-  /// The progress bar counts the five questions; Ready is not one.
+  /// The progress bar counts the six questions; Ready is not one.
   var number: Int? {
     switch self {
     case .fit: 1
@@ -159,9 +186,10 @@ extension SetupDraft.Step {
     case .around: 3
     case .screenTime: 4
     case .blocklist: 5
+    case .home: 6
     case .ready: nil
     }
   }
 
-  static let questions = 5
+  static let questions = 6
 }

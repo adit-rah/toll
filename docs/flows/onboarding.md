@@ -1,12 +1,12 @@
 # Onboarding to the first night
 
-**What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Seven screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. No map, no location and no notification prompt; those are offered after the first night ([set-home.md](set-home.md), [heads-up.md](heads-up.md)).
+**What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Eight screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, Is this home?, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. Location's While Using is asked on the home step, as it opens, and nowhere else in setup (D153); Always comes later, from Tonight's location note. No notification prompt; the heads-up is offered after the first night ([heads-up.md](heads-up.md)).
 
 **Words:** each step one idea, a title that says it, and at most one short sentence (D152). What isn't needed to decide on a step lives in Settings › How it works, Settings › Sleep, Settings' Apple Health row, the purchase sheet or Tonight.
 
-**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D152 (the words), D133 (Buy it now's pages, kept progress, the category line, Ready's footnote), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
+**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D152 (the words), D153 (home in setup, amending D71's "home after the first night"), D133 (Buy it now's pages, kept progress, the category line, Ready's footnote), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
 
-**Code:** `TollFeatures/Setup/SetupFlow.swift` (Welcome), `WelcomeBuySheet.swift`, `SetupModel.swift`, TollCore's `SetupDraft` and `SetupDraftFile` (kept progress), `PurchasePage`, `FitDraft.swift`, `FitView.swift`, `SleepTimesView.swift`, `AroundView.swift`, `ScreenTimeView.swift`, `BlocklistView.swift`, `ReadyView.swift`, `NightPictureView.swift`; `AppModel+Health.swift` and TollData's `SleepSource` (Health); TollCore's `SleepNight`, `SleepEstimate`, `BufferSuggestion` and `Fit`; `AppModel.finishSetup`; `Engine.apply(.finishSetup)`; `RootView` decides between setup and the tabs.
+**Code:** `TollFeatures/Setup/SetupFlow.swift` (Welcome), `WelcomeBuySheet.swift`, `SetupModel.swift`, TollCore's `SetupDraft` and `SetupDraftFile` (kept progress), `PurchasePage`, `FitDraft.swift`, `FitView.swift`, `SleepTimesView.swift`, `AroundView.swift`, `ScreenTimeView.swift`, `BlocklistView.swift`, `HomeStepView.swift` and `HomeMap.swift` (with `SetHomeModel`), `ReadyView.swift`, `NightPictureView.swift`; TollCore's `HomeAnswer`; `AppModel+Health.swift` and TollData's `SleepSource` (Health); TollCore's `SleepNight`, `SleepEstimate`, `BufferSuggestion` and `Fit`; `AppModel.finishSetup`; `Engine.apply(.finishSetup)`; `RootView` decides between setup and the tabs.
 
 ```mermaid
 flowchart TD
@@ -69,22 +69,32 @@ flowchart TD
   apps -->|"Choose apps / Choose more"| picker{{"Apple's apps picker"}}
   picker -.->|"picked"| appsCheck{"At least one app, site or category,<br/>and at most 40 apps and sites?"}
   appsCheck -->|"no"| apps
-  appsCheck -->|"yes: Continue"| ready
+  appsCheck -->|"yes: Continue"| homeStep
 
-  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm, Sleep 11:20 pm – 7:10 am, Open 7:25 am;<br/>the free nights, tonight's ringed on a fresh start;<br/>'Free until the morning of …, then $9.99 once.'<br/>render: ready, ready-health"]
-  ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (sleep, no place), gap and after growing from their starts to their targets, health, setupFinishedAt;<br/>setup-draft.json removed")]
+  homeStep["7 · Is this home?: 'Dusk keeps only this spot, and only on this iPhone.';<br/>the map with home where the phone is, Your current location (Move), Small · Medium · Large<br/>Yes, this is home · Skip · Not home right now<br/>render: setup-home"]
+  homeStep -.->|"location not asked yet: as the step opens"| wiuPrompt{{"iOS: While Using prompt, under the title and its line"}}
+  wiuPrompt -.->|"allowed: a fix within a third of the radius"| homeStep
+  wiuPrompt -.->|"refused, or Precise off"| homeOff["Is this home?: 'Location is off, so apps lock at your set times wherever you are.' Continue<br/>render: setup-home-off"]
+  homeOff -->|"Continue: as Not home right now"| ready
+  homeStep -->|"Yes, this is home: HomeAnswer.here, in memory only"| ready
+  homeStep -->|"Not home right now: nothing kept; Tonight's home card after the first night"| ready
+  homeStep -->|"Skip: nothing kept; the home card put away at Done"| ready
+
+  ready["8 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm, Sleep 11:20 pm – 7:10 am, Open 7:25 am;<br/>the free nights, tonight's ringed on a fresh start;<br/>'Free until the morning of …, then $9.99 once.'<br/>render: ready, ready-health"]
+  ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (at Home if confirmed, else no place), Home's one point and radius,<br/>gap and after growing from their starts to their targets, health, setupFinishedAt; Skip: dismissedCards gets home;<br/>setup-draft.json removed")]
   begin --> inLock{"Inside tonight's lock already?"}
   inLock -->|"no"| evening["Tonight: Apps lock at, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
   inLock -->|"yes"| locked["Tonight: Apps locked until<br/>render: home-blocked-anywhere"]
   evening -.->|"lock time: the monitor wakes"| locked
   locked -.->|"the lock ends, after the buffer after waking"| morningAfter["Tonight: last night's card; the home card once it is put away<br/>render: home-morning-card"]
-  morningAfter --> later(["Offers after the first night: set-home.md, heads-up.md"])
+  morningAfter --> later(["Offers after the first night: set-home.md (unless home was set or skipped), heads-up.md"])
+  begin -.->|"home set, location While Using"| alwaysNote["Tonight: the location note, Choose Always (iOS asks once; not while anything is locked), then Change in Settings<br/>render: home-location"]
 
   classDef system stroke-dasharray: 5 3
-  class buy,restore,hk,fcPrompt,picker system
+  class buy,restore,hk,fcPrompt,picker,wiuPrompt system
 ```
 
-Going Back from any step keeps what was chosen. Nothing reaches the state file before Ready's Done, so nothing arms; the step and the choices so far are kept in `setup-draft.json` in the app's own folder (never the App Group) on each step and after the apps are picked, so a closed app opens where it was (D133). Health's answer, the times and both buffers live in `FitDraft` while on screen.
+Going Back from any step keeps what was chosen. Nothing reaches the state file before Ready's Done, so nothing arms; the step and the choices so far are kept in `setup-draft.json` in the app's own folder (never the App Group) on each step and after the apps are picked, so a closed app opens where it was (D133). Home's answer is never written there: a draft past the home step reopens on it, and the map finds where the phone is again (D153), so no coordinate is written before Done. Health's answer, the times and both buffers live in `FitDraft` while on screen.
 
 ## Doubts
 - **Welcome's restore has no render of its own;** it opens the same `RestoreSheet` as `settings-restore-unanswered`. "Buy it now"'s pages are `welcome-buy-pending` and `welcome-buy-unanswered` (D133). Its other offers are `welcome-running`, `welcome-used` and `welcome-bought` (#141). A restore found here moves nothing: "Buy it now" and the restore link keep their rooms once bought (#135).
@@ -96,3 +106,6 @@ Going Back from any step keeps what was chosen. Nothing reaches the state file b
 - **Most people without a watch land on the asking screen.** An iPhone alone has written no sleep to Health since iOS 18; only a worn tracker or manual entries do.
 - **A night that is on at Done:** `ready` covers the title ("From now until 7:25 am"), and `home-blocked-anywhere` Tonight locked with home not set (#141).
 - **An unreadable state file sends a set-up phone back here.** See `data.md`.
+- **The home step asks for While Using as it opens** (D153), where the sheet's map asks from "Find my location" (D133). The founder asked for the step with the location already filled in and one tap to keep it; a button first would make it two. The prompt sits under the step's title and its one line, which says only this spot is kept and only on this iPhone, and the prompt carries iOS's purpose string, which says what location is for; so D133's worry (the prompt over the privacy line) doesn't arise. Checked on a device in row 511.
+- **Not home right now and Skip** differ only later: Not home right now leaves Tonight's home card to offer it after the first night (D71), Skip puts it away and Settings keeps "Only when I'm home". With location off, Continue is Not home right now.
+- **Ready says nothing about home.** With only While Using, the night keeps its set times (D37), so "if you're home" wouldn't be true yet; Tonight's location note says it and asks for Always.

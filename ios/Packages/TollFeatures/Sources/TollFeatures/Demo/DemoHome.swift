@@ -40,7 +40,8 @@
         HomeView(
           home: home, price: app.price,
           openSettings: {}, openDoor: { _ in },
-          openPurchase: { buying = true }, fixLocation: {}, snippet: scenario.snippet,
+          openPurchase: { buying = true }, fixLocation: {}, asksAlways: app.asksAlways,
+          snippet: scenario.snippet,
           lastNightStartsOpen: [
             .homeMorningOpen, .homeMorningLandmarkOpen, .homeMorningCardOpen,
             .homeMorningAsleepOpen, .homeMorningAskOpen, .homeMorningDawnStopped,

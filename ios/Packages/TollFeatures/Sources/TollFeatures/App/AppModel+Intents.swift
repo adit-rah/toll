@@ -16,11 +16,15 @@ extension AppModel {
 
   // MARK: Setup and blocks
 
-  func finishSetup(sleep: Block, home: Place?, fit: Fit? = nil) {
+  /// Setup's Done: the night, home as answered on its step (D153), the buffers, the free nights.
+  func finishSetup(sleep: Block, home: HomeAnswer, fit: Fit? = nil) {
     let trialStart = TrialClock().begin(now: Date())
     send(
       .edit,
-      [.finishSetup(sleep: Blocklist.counted(sleep), home: home, trialStart: trialStart, fit: fit)])
+      [
+        .finishSetup(
+          sleep: Blocklist.counted(sleep), home: home.place, trialStart: trialStart, fit: fit)
+      ] + home.commands)
     #if DEBUG
       if DemoScenario.current != nil { return }
     #endif
@@ -53,6 +57,34 @@ extension AppModel {
   /// "Only when I'm home" (D68): Home saved and the night waiting for it, held while a night is on.
   func setHome(_ home: Place) {
     send(.edit, [.setHome(home)])
+  }
+
+  /// Tonight's location note's link (D153): iOS's one Always prompt, or iOS Settings.
+  var locationLink: LocationLink {
+    .choose(
+      whileUsing: location == .whileUsing, alwaysAsked: alwaysAsked, locked: state.isBlocking)
+  }
+
+  var asksAlways: Bool { locationLink == .chooseAlways }
+
+  /// The note's link, whichever it is.
+  func fixLocation() {
+    switch locationLink {
+    case .chooseAlways: askAlways()
+    case .settings: openSystemSettings()
+    }
+  }
+
+  /// iOS's one Always prompt; its answer comes back through `readPermissions`.
+  func askAlways() {
+    locationAccess.requestAlways()
+    alwaysAsked = true
+  }
+
+  /// A region event, taken unless it's from before Always while the renewal is due (D153).
+  func heard(_ place: PlaceID, _ presence: Presence) {
+    guard PlaceRefill.accepts(presence, state: state, now: Date()) else { return }
+    send(presence.isInside ? .arrived : .left, [.presence(place, presence)])
   }
 
   /// The way back: the night runs on its hours wherever the phone is; home stays saved.

@@ -51,6 +51,8 @@ public enum Command: Sendable {
   case hold(Timing.Hold, generator: UInt64)
   case presence(PlaceID, Presence)
   case location(LocationMode)
+  /// The places were added afresh to iOS's monitor after Always was given (D153).
+  case placesRenewed
   case trialStart(Date)
   case purchased(Bool)
   /// Screen Time access as the app read it (#60).

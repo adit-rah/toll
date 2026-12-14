@@ -28,18 +28,24 @@ final class SetHomeModel {
   private(set) var locating = false
   private(set) var noFix = false
   /// iOS shows the Always prompt once; after that only Settings can change it.
-  private(set) var askedAlways = UserDefaults.standard.bool(forKey: "askedAlways")
+  private(set) var askedAlways: Bool
   @ObservationIgnored private let done: () -> Void
 
   init(app: AppModel, path: [Step] = [], done: @escaping () -> Void = {}) {
     self.app = app
     self.path = path
     self.done = done
+    askedAlways = app.locationAccess.alwaysAsked
     // A home already set opens where it is, so this moves it rather than adding another.
     home = app.draftPlace(app.sleepDraft?.place)
   }
 
   func go(_ step: Step) { path.append(step) }
+
+  /// A size from the map's choices (D153); any other reads as the default.
+  func resize(_ meters: Double) {
+    home?.radiusMeters = app.config.home.size(meters)
+  }
 
   /// The map was dragged: home follows its centre.
   func moveHome(latitude: Double, longitude: Double) {
@@ -51,8 +57,8 @@ final class SetHomeModel {
 
   // MARK: The map
 
-  /// iOS hasn't been asked: the map's one button asks, so the prompt follows a tap rather than the
-  /// screen opening (D133), as Screen Time's and location's own screens do.
+  /// iOS hasn't been asked yet. The sheet's map asks from its one button, so the prompt follows a
+  /// tap (D133); setup's home step asks as it opens, the step being what location is for (D153).
   var asksFirst: Bool { app.location == .notDetermined }
 
   /// "Find my location": iOS's While Using prompt; its answer finds where the user is.
@@ -71,7 +77,7 @@ final class SetHomeModel {
       locating = true
       defer { locating = false }
       let radius = app.config.home.radiusMeters
-      home = await app.locationAccess.here(radiusMeters: radius).map {
+      home = await app.locationAccess.here(home: app.config.home).map {
         Place(
           name: Copy.Setup.homeName, latitude: $0.latitude, longitude: $0.longitude,
           radiusMeters: radius)
@@ -114,8 +120,7 @@ final class SetHomeModel {
       app.locationAccess.requestWhileUsing()
     case .whileUsing where !askedAlways:
       askedAlways = true
-      UserDefaults.standard.set(true, forKey: "askedAlways")
-      app.locationAccess.request()
+      app.locationAccess.requestAlways()
     default:
       break
     }

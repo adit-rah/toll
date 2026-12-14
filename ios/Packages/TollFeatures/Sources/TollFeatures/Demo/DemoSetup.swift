@@ -10,6 +10,11 @@
     init(app: AppModel, path: [SetupModel.Step]) {
       let model = SetupModel(app: app, path: path)
       DemoScenario.current?.prepare(model.draft)
+      // The home step's fix, in London: the simulator has no one to answer the prompt (D153).
+      model.homeModel.placesHome = false
+      if DemoScenario.current == .setupHome {
+        model.homeModel.home = DemoSetHome.london
+      }
       model.buyPage = DemoScenario.current?.welcomeBuyPage
       if let days = DemoScenario.current?.trialStartedDaysAgo {
         model.trialStart = Calendar.current.date(byAdding: .day, value: -days, to: Date())
@@ -35,12 +40,13 @@
     init(app: AppModel, path: [SetHomeModel.Step]) {
       let model = SetHomeModel(app: app, path: path)
       model.placesHome = false
-      if !model.mapBlocked, !model.asksFirst {
-        model.home = Place(
-          name: Copy.Setup.homeName, latitude: 51.5246, longitude: -0.0786, radiusMeters: 150)
-      }
+      if !model.mapBlocked, !model.asksFirst { model.home = Self.london }
       _model = State(initialValue: model)
     }
+
+    static let london = Place(
+      name: Copy.Setup.homeName, latitude: 51.5246, longitude: -0.0786,
+      radiusMeters: TollConfig.defaults.home.radiusMeters)
 
     var body: some View {
       SetHomeFlowContent(model: model)

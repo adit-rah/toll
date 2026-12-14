@@ -13,8 +13,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// `Block.keptOpen`, and breathing without sound, `Helpers.silent` (D140); 11 Dusk turned off
   /// from Settings, `offs` (D141); 12 when the free nights' skips ran out was said,
   /// `trial.warned` (D146); 13 the night's rules on the days its sleep starts, a bed after
-  /// midnight the day after its evening (D151).
-  public static let schema = 13
+  /// midnight the day after its evening (D151); 14 the places' renewal due since Always was given,
+  /// `runtime.alwaysSince` (D153).
+  public static let schema = 14
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
@@ -22,7 +23,8 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// 4: a build from before #144 would drop the buffer after sleep, and end the night at wake.
   /// 5 only while personal timing has something to keep, 6 while Dawn does, 9 while a block's
   /// pauses aren't the defaults, 10 while a block keeps apps open, 11 while Dusk is off, 13 while
-  /// the night has a bed after midnight on some nights (`reader`).
+  /// the night has a bed after midnight on some nights, 14 while the places' renewal is due
+  /// (`reader`).
   public static let minReader = 4
 
   /// The `minReader` this state is written with. A build from before #155 would drop personal
@@ -30,6 +32,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// from before D123 would drop Dawn's switches, and Start dawn and the reminder with them. A file
   /// with nothing in either loses nothing, so a downgrade still saves for everyone else.
   public var reader: Int {
+    // A build before D153 would drop the renewal due and take iOS's stale answers about places:
+    // a morning "away" could lift a night locked at home. Only for the moments it's due.
+    if runtime.alwaysSince != nil { return 14 }
     // A build before D151 takes the night's days for its evenings: it would show a bed after
     // midnight on the wrong nights, save it so, and this build would move it a second day.
     let nights = (blocks + pending.values.compactMap(\.block)).filter(\.isSleep)
@@ -230,6 +235,11 @@ public struct RuntimeState: Codable, Hashable, Sendable {
   /// The clock was set forward: the anchor it was set from, kept until the clock comes back or
   /// real time catches up, so no night end it never reached is noted (D130).
   public var clockJump: ClockJump?
+  /// Always was given after being short of it, at this trusted time, and the places iOS kept
+  /// unwatched below Always haven't been added afresh yet (D153): their kept answers are stale.
+  /// Set by `.location(.places)`, cleared by `.placesRenewed` once the app has renewed them; while
+  /// it's set, a launch renews them again.
+  public var alwaysSince: Date?
 
   public init() {}
 }

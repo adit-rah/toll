@@ -20,6 +20,9 @@
     case aroundOff = "setup-around-off"
     case sleepNone = "setup-sleep-none"
     case readyHealth = "ready-health"
+    /// Setup's home step (D153): where the phone is, filled in (While Using), and location off.
+    case setupHome = "setup-home"
+    case setupHomeOff = "setup-home-off"
     /// One-time flow #1 for people already using Dusk (#144): its card on Tonight, and its sheet on
     /// each step. Settings › Sleep, where sleep and both buffers change later.
     case homeFitCard = "home-fit-card"
@@ -320,7 +323,8 @@
       case .around, .aroundOff, .aroundBefore: return around
       case .screenTime, .screenTimeAllowed, .screenTimeDenied: return around + [.screenTime]
       case .blocklist: return around + [.screenTime, .blocklist]
-      case .ready, .readyHealth: return around + [.screenTime, .blocklist, .ready]
+      case .setupHome, .setupHomeOff: return around + [.screenTime, .blocklist, .home]
+      case .ready, .readyHealth: return around + [.screenTime, .blocklist, .home, .ready]
       default: return nil
       }
     }
@@ -350,7 +354,8 @@
     /// them assumes the answers its board shows. Onboarding never asks for location (D68).
     var screenTime: ScreenTimeAuthorization.State? {
       switch self {
-      case .blocklist, .ready, .readyHealth, .screenTimeAllowed: .approved
+      case .blocklist, .ready, .readyHealth, .screenTimeAllowed, .setupHome, .setupHomeOff:
+        .approved
       case .screenTimeDenied, .homeScreenTimeOff, .settingsScreenTimeOff: .denied
       // Every screen after setup assumes what its board shows: everything working.
       default: isHome ? .approved : nil
@@ -360,9 +365,9 @@
     var location: LocationAccess.State? {
       switch self {
       case .setHome, .setHomeLocation, .setHomeAlways, .homeLocation, .setHomeSet,
-        .settingsWhileUsing, .homeMorningLocation:
+        .settingsWhileUsing, .homeMorningLocation, .setupHome:
         .whileUsing
-      case .setHomeOff: .denied
+      case .setHomeOff, .setupHomeOff: .denied
       case .setHomeLocationOff: .approximate
       case .homeAnywhere, .homeCard, .homeMorningCard, .homeMorningCardOpen, .settingsAnywhere,
         .homeBlockedAnywhere, .setHomeAsk:
