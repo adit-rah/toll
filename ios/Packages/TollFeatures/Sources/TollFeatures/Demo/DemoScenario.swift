@@ -306,6 +306,7 @@
     case homeSky100Night = "home-sky-100-night"
     /// The morning light (5:40 am), at 30 nights (D145).
     case homeSky30Morning = "home-sky-30-morning"
+    case shapesApple = "shapes-apple"
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
@@ -461,6 +462,8 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black)
             .ignoresSafeArea()
+        } else if scenario == .shapesApple {
+          ShapesMock()
         } else if scenario.dawnScreen {
           DemoDawnScreen(app: app, scenario: scenario)
         } else if scenario.isHome {

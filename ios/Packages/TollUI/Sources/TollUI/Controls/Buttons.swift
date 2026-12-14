@@ -29,7 +29,10 @@ private struct PrimaryButtonBody<Label: View>: View {
   @Environment(\.isEnabled) private var isEnabled
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: TollRadius.button, style: .continuous)
+    let shape =
+      MockShapes.capsule
+      ? AnyShape(Capsule())
+      : AnyShape(RoundedRectangle(cornerRadius: TollRadius.button, style: .continuous))
     label
       .tollType(.button, isEnabled ? foreground : TollColor.label2)
       .lineLimit(2)
