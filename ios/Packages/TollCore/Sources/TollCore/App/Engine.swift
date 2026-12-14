@@ -119,6 +119,8 @@ public enum Engine {
         state.presence = [:]
         state.runtime.alwaysSince = now
       }
+      // Below Always nothing is watched, so nothing is due; a stamp left would keep `reader` at 14.
+      if mode != .places { state.runtime.alwaysSince = nil }
       state.location = mode
     case .placesRenewed:
       state.runtime.alwaysSince = nil

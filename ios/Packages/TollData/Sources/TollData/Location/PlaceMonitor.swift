@@ -16,6 +16,16 @@ public actor PlaceMonitor {
   private let logger = Logger(subsystem: "com.advan.toll", category: "places")
   /// A renewal is under way: what iOS kept is stale until every place is added again.
   private var renewing = false
+  /// Renewals finished so far, so a reading can be dated against them (D153).
+  private var renewals = 0
+
+  /// What the system last decided for each watched place, and whether it can be trusted: read
+  /// with no renewal under way from start to end, at `generation` renewals.
+  public struct Reading: Sendable {
+    public var records: [PlaceID: Presence]
+    public var generation: Int
+    public var fresh: Bool
+  }
 
   /// Only one monitor per name may be open in a process; every caller shares this one.
   private func monitor() async -> CLMonitor {
@@ -41,9 +51,10 @@ public actor PlaceMonitor {
   }
 
   /// What the system last decided for each watched place, for a launch that missed the event.
-  public func current() async -> [PlaceID: Presence] {
-    // Mid-renewal, the actor's awaits let a read in: what iOS kept is stale until it's done.
-    guard !renewing else { return [:] }
+  /// The actor's awaits let a renewal start or finish mid-read, so a reading says whether one did.
+  public func current() async -> Reading {
+    let start = renewals
+    guard !renewing else { return Reading(records: [:], generation: start, fresh: false) }
     let monitor = await monitor()
     var result: [PlaceID: Presence] = [:]
     for identifier in await monitor.identifiers {
@@ -53,7 +64,7 @@ public actor PlaceMonitor {
         result[PlaceID(identifier)] = presence
       }
     }
-    return result
+    return Reading(records: result, generation: start, fresh: !renewing && renewals == start)
   }
 
   /// Watches exactly these places: adds new ones, replaces moved ones, drops the rest. An empty list
@@ -83,12 +94,18 @@ public actor PlaceMonitor {
   /// Always given after being short of it (D153): every condition iOS kept while nothing watched
   /// is removed and the places are added again, so iOS answers for each afresh, with nothing kept
   /// from before. Reads see nothing until it's done.
-  public func renew(_ places: [Place]) async {
+  /// Returns the renewals finished, this one included.
+  @discardableResult
+  public func renew(_ places: [Place]) async -> Int {
     renewing = true
-    defer { renewing = false }
+    defer {
+      renewing = false
+      renewals += 1
+    }
     let monitor = await monitor()
     for identifier in await monitor.identifiers { await monitor.remove(identifier) }
     await sync(places)
+    return renewals + 1
   }
 
   private static func presence(_ event: CLMonitor.Event) -> Presence? {

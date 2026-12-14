@@ -245,3 +245,17 @@ struct HomeLinkAndSizeTests {
     #expect(Copy.Setup.homeCovers.count == count)
   }
 }
+
+/// D153, round four: going below Always clears a renewal that was due.
+struct AlwaysStampTests {
+  @Test func goingBelowAlwaysClearsTheStamp() {
+    var s = DuskState()
+    s.location = .scheduleOnly
+    #expect(apply(.location(.places), &s, date(2026, 11, 17, 22)) == nil)
+    #expect(s.runtime.alwaysSince != nil)
+    #expect(s.reader == 14)
+    #expect(apply(.location(.scheduleOnly), &s, date(2026, 11, 17, 22, 5)) == nil)
+    #expect(s.runtime.alwaysSince == nil)
+    #expect(s.reader < 14)
+  }
+}

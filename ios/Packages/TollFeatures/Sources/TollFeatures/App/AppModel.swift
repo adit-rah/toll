@@ -48,8 +48,9 @@ public final class AppModel {
   @ObservationIgnored private var started = false
   /// The place watch is open (`watchPlaces`).
   @ObservationIgnored var watchingPlaces = false
-  /// A renewal of the places is under way (`renewPlacesIfDue`).
+  /// A renewal of the places is under way, and the renewals finished (`renewPlacesIfDue`).
   @ObservationIgnored var renewingPlaces = false
+  @ObservationIgnored var placesRenewal = 0
   /// What was last handed to iOS, so only a change reschedules; nil reschedules on the next sync.
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
   @ObservationIgnored var scheduledDawn: [DawnReminder]?
@@ -149,10 +150,7 @@ public final class AppModel {
       // A region event can land while nothing was listening, such as before the first unlock after a
       // restart; the monitor's last word fills that in.
       await renewPlacesIfDue()
-      let records = await PlaceMonitor.shared.current()
-      for (cause, command) in PlaceRefill.commands(records, state: state) {
-        send(cause, [command])
-      }
+      await refillPlaces()
     }
   }
 
