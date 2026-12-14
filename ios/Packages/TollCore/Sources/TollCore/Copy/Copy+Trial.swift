@@ -22,35 +22,33 @@ extension Copy {
     public static let doneLine = "\(name) keeps locking your apps every night."
     public static let done = "Done"
     public static let pendingTitle = "Waiting for approval"
-    /// During the trial nothing is off yet (#48).
+    /// During the trial nothing is off yet (#48). One sentence each, as on onboarding (D152).
     public static let pendingTrialBody =
-      "Someone in your family group needs to approve this. Your free nights continue until then."
+      "Your free nights continue until someone in your family approves it."
     /// Over Welcome, before the free nights have started (D133).
     public static let pendingSetupBody =
-      "Someone in your family group needs to approve this. You can use your free nights until then."
-    public static let pendingBody =
-      "Someone in your family group needs to approve this. \(name) turns back on as soon as they do."
+      "Your free nights work until someone in your family approves it."
+    public static let pendingBody = "\(name) turns back on once someone in your family approves it."
     /// The App Store refused the purchase.
     public static let failedTitle = "The purchase didn't go through"
-    public static let failedBody =
-      "Nothing was charged. Check your payment details in Settings › Apple Account, then try again."
+    public static let failedBody = "Check your payment details in Settings › Apple Account."
     /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect yet.
-    /// Apple's payment sheet never showed, so nothing here is about payment.
+    /// Apple's payment sheet never showed, so nothing here is about payment; that nothing was
+    /// charged is said first, on its own (D152, founders' call).
     public static let unansweredTitle = "The App Store didn't answer"
-    public static let unansweredBody =
-      "Nothing was charged. Check you're online, then try again in a minute."
+    public static let unansweredBody = "Nothing was charged. Check you're online, then try again."
     /// A transaction that couldn't be verified (#202): the app can't know whether it was charged,
     /// and restoring never charges.
     public static let unconfirmedTitle = "The purchase couldn't be confirmed"
     public static let unconfirmedBody =
-      "If you were charged, restore the purchase. Restoring never charges."
+      "If you were charged, restore the purchase, which never charges."
     /// A restore the App Store didn't answer (#201). A restore never charges, so this says only
     /// what to do.
-    public static let restoreUnansweredBody = "Check you're online, then try again in a minute."
+    public static let restoreUnansweredBody = "Check you're online, then try again."
     public static let tryAgain = "Try again"
     public static let restoreNoneTitle = "No purchase found"
     public static let restoreNoneBody =
-      "This Apple Account hasn't bought \(name). If you used a different one, sign in with it in Settings, then restore again."
+      "If you bought it with another Apple Account, sign in with that one in Settings."
     public static let ok = "OK"
   }
 }

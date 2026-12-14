@@ -2,9 +2,10 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Fit Dusk to your sleep (#144): one line on why, then Apple Health or the person's own hours.
-/// Health is asked for here, where it's used, and iOS's sheet asks for sleep alone. Drawn as
-/// Health's tile feeding the night's moon, so the choice reads without words.
+/// Fit Dusk to your sleep (#144): one line on what Health is for and where it stays (D152), then
+/// Apple Health or the person's own hours. Health is asked for here, where it's used, and iOS's
+/// sheet asks for sleep alone. Drawn as Health's tile feeding the night's moon, so the choice reads
+/// without words.
 struct FitView: View {
   let model: SetupModel
 
@@ -27,8 +28,6 @@ struct FitChoice: View {
     ) {
       HealthPicture()
         .frame(maxWidth: .infinity)
-        .padding(.top, 36)
-      Footnote(Copy.Fit.healthWhy, symbol: .privacy)
         .padding(.top, 36)
     } actions: {
       // No spinner while Health answers: nothing loops (design §2.5); the button waits, disabled.

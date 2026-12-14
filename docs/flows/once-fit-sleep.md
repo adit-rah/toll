@@ -34,7 +34,7 @@ flowchart TD
   hk -.->|"fewer, or refused"| sleepAsk
   sheet1 -->|"Set my hours myself"| sleepAsk["2 of 3 · Your sleep: asked, their night's hours filled in<br/>render: fit-sheet-sleep"]
   sleepFound -->|"Continue"| around
-  sleepAsk -->|"Continue"| around["3 of 3 · The time around your sleep:<br/>before 30 growing to 60, or their gap where it is already 30 or more; after 15, growing to 30;<br/>'Recommended to start.'<br/>with 4 or more judged weeks on a side (BufferSuggestion, #145): that side's target fitted from them,<br/>a fitted target holds over a longer gap; 'Fitted to your nights so far.'<br/>render: fit-sheet-around, fit-sheet-around-fitted"]
+  sleepAsk -->|"Continue"| around["3 of 3 · Apps lock around your sleep:<br/>before 30 growing to 60, or their gap where it is already 30 or more; after 15, growing to 30;<br/>'Recommended to start.'<br/>with 4 or more judged weeks on a side (BufferSuggestion, #145): that side's target fitted from them,<br/>a fitted target holds over a longer gap; 'Fitted to your nights so far.'<br/>render: fit-sheet-around, fit-sheet-around-fitted"]
   around -->|"Save"| answered[(".fit: the night's hours (held if the night is on, B-3), both buffers growing from their starts to their targets, health;<br/>flows['fit-sleep'] = answered; after.offered false")]
   answered --> tonight(["Tonight: Apps lock at …, the strip before · sleep · after"])
 

@@ -4,14 +4,15 @@ import TollScreenTime
 import TollUI
 
 /// Onboarding 2 (D68): Screen Time alone, the one permission a first night needs. It has no skip;
-/// location is asked only when home is set, after the first night.
+/// location is asked only when home is set, after the first night. Its row says what it's for and
+/// its one line what it doesn't give Dusk (D131, D152).
 struct ScreenTimeView: View {
   let model: SetupModel
 
   var body: some View {
     SetupPage(
       title: Copy.Setup.screenTimeTitle,
-      subtitle: Copy.Setup.screenTimeLine
+      subtitle: Copy.Setup.screenTimePrivacy
     ) {
       ScreenTimePicture(state: model.app.screenTime)
         .frame(maxWidth: .infinity)
@@ -22,7 +23,6 @@ struct ScreenTimeView: View {
           state: state)
       }
       .padding(.top, 36)
-      Footnote(Copy.Setup.screenTimePrivacy, symbol: .privacy).padding(.top, 14)
       if model.app.screenTime == .denied {
         NoteCard(Copy.Setup.screenTimeDenied, severity: .broken)
           .padding(.top, 14)

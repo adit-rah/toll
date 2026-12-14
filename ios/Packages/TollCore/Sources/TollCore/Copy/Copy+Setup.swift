@@ -39,22 +39,24 @@ extension Copy {
     public static let tryAgain = "Try again"
     public static let openSettings = "Open Settings"
 
+    /// Onboarding's rule (D152): each screen one idea, a title that says it, and at most one short
+    /// sentence under it. What isn't needed to decide on a screen lives in Settings or comes later.
     public static let welcomeTitle = "Your nights, phone-free."
-    public static let welcomeLine =
-      "At night, the apps that keep you up stop opening. Everything else works."
+    public static let welcomeLine = "The apps that keep you up stop opening at night."
     public static func offerTitle(nights: Int) -> String { "\(nights) nights free" }
+    /// Spec §7's deal. "No account" is on the purchase sheet's list (D152).
     public static func offerDetail(price: String?) -> String {
-      "Then \(priceOnce(price)). No subscription. No account."
+      "Then \(priceOnce(price)). No subscription."
     }
 
     /// When this phone's or Apple ID's free nights are used, or bought (#46, D78).
     public static let setUp = "Set up \(name)"
     public static let offerUsedTitle = "Free nights used"
     public static func offerUsedDetail(_ day: String, price: String?) -> String {
-      "It ended \(day) on this phone. \(capitalized(priceOnce(price))), no subscription."
+      "Ended \(day). \(capitalized(priceOnce(price))), no subscription."
     }
     public static let offerPurchasedTitle = "Purchased"
-    public static let offerPurchasedDetail = "Every night is yours. No subscription."
+    public static let offerPurchasedDetail = "Every night is yours."
     public static let restore = "Already bought it? Restore"
 
     public static let weeknights = "Weeknights"
@@ -91,13 +93,12 @@ extension Copy {
 
     /// Onboarding asks for Screen Time alone (D68); location comes later, with home.
     public static let screenTimeTitle = "Allow Screen Time"
-    public static let screenTimeLine =
-      "Apple asks next. It's how \(name) keeps apps closed at night. You can change it in Settings."
     public static let screenTime = "Screen Time"
+    /// What it's for, on the step's row and in Settings (D140).
     public static let screenTimeWhy = "To lock apps at night"
-    /// Where the most sensitive grant is made, what it doesn't give Dusk (D131).
-    public static let screenTimePrivacy =
-      "\(name) can't see which apps you use, for how long, or even the names of the ones you choose."
+    /// Where the most sensitive grant is made, what it doesn't give Dusk (D131): the step's one
+    /// line (D152). That Dusk can't read the chosen apps' names either is on the privacy page.
+    public static let screenTimePrivacy = "\(name) can't see which apps you use, or for how long."
     public static let locationTitle = "Allow location"
     public static let locationLine =
       "Apple asks next. With Always, your night starts when you get home."
@@ -110,8 +111,8 @@ extension Copy {
     public static let always = "Always"
     public static let whileUsing = "While Using"
     public static let preciseLocation = "Precise Location"
-    public static let screenTimeDenied =
-      "Without Screen Time, \(name) can't lock anything. Tap Try again and choose Continue, or turn it on in Settings › Screen Time."
+    /// The row already says Off, and nothing locks without it; the note is only the way back.
+    public static let screenTimeDenied = "Try again, or turn it on in Settings › Screen Time."
 
     public static let alwaysTitle = "Choose Always"
     public static let alwaysLine =
@@ -133,15 +134,12 @@ extension Copy {
     public static let changeInSettings = "Change in Settings"
 
     public static let blockTitle = "What keeps you up?"
-    public static let blockLine = "These apps won't open at night. Everything else works as normal."
     public static let chooseApps = "Choose apps"
     public static let chooseMore = "Choose more"
     /// A whole category can catch an app someone needs at night (D133); said wherever the night's
-    /// apps are picked.
+    /// apps are picked, and the apps step's one line (D152).
     public static let categoryNote =
       "Leave out anything you need at night, like maps, rides or an authenticator."
-    public static let pickerNote =
-      "You pick from Apple's list. You can add a whole category, like Social, at once. \(categoryNote) Later, on Blocks, you can keep one app of a category open."
     public static func tooMany(_ max: Int) -> String {
       "Up to \(max) apps and sites. Choose fewer, or a whole category."
     }
@@ -152,8 +150,6 @@ extension Copy {
     public static func readyNow(_ end: String) -> String { "From now until \(end)." }
     public static let anywhere = "Anywhere"
     public static let anywhereDetail = "At its set times, wherever you are"
-    /// Before any app is counted. Nothing is blocked yet, so not a state's word (#129).
-    public static let blocked = "Your apps"
     /// "2 categories · 2 apps": counts, because iOS never tells the app the names (D41).
     public static func blockedCount(categories: Int, apps: Int, sites: Int = 0) -> String {
       var parts: [String] = []
@@ -164,22 +160,14 @@ extension Copy {
       if sites > 0 { parts.append(sites == 1 ? "1 site" : "\(sites) sites") }
       return parts.joined(separator: middleDot)
     }
-    /// Ready's first word on pauses, so it says how long one lasts (#129).
-    public static func unlocks(_ n: Int, minutes: Int) -> String {
-      "\(n == 1 ? "1 pause" : "\(n) pauses") a week, \(minutes) min each"
-    }
-    /// What to expect (D133): on the apps step, what opening a blocked app looks like; on Ready,
-    /// on a fresh start, that the first nights may be harder. Facts, no promise about later ones.
-    public static let blockedPreview = "A locked app says when it opens, and offers a pause."
-    public static let blockSubtitle = "\(blockLine) \(blockedPreview)"
-    public static let firstNights = "The first few nights may feel harder than later ones."
-    public static func freeNightsEnded(_ day: String, price: String?) -> String {
+    /// Welcome already said when they ended (D152).
+    public static func freeNightsEnded(price: String?) -> String {
       let purchase = price.map { "\($0) purchase" } ?? "purchase"
-      return "Your free nights ended \(day). Nothing is locked until the \(purchase)."
+      return "Nothing is locked until the \(purchase)."
     }
-    /// "It" was unclear (the audit): what stops is the lock (#129).
+    /// What happens without buying is on the purchase sheet and the morning they end (D152).
     public static func freeUntil(_ day: String, price: String?) -> String {
-      "Free until the morning of \(day). Then \(priceOnce(price)), or \(name) stops locking."
+      "Free until the morning of \(day), then \(priceOnce(price))."
     }
   }
 }

@@ -94,6 +94,9 @@ extension Copy {
         aroundSleep(config, day: day),
         pause,
         "Other blocks work the same way, on their own hours, with their own pauses. A pause opens only its block's apps.",
+        // What to expect (D133), moved here from setup's apps step and Ready (D152).
+        "A locked app says when it opens, and offers a pause.",
+        "The first few nights may feel harder than later ones.",
       ]
     }
 

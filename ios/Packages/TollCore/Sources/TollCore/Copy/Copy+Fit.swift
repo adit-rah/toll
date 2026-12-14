@@ -12,50 +12,48 @@ extension Copy {
     }
 
     public static let title = "Fit \(name) to your sleep"
+    /// What Health is used for and where it stays, in the step's one line (D152). That nothing is
+    /// written to Health is said by iOS's sheet and Settings' Apple Health row.
     public static let line =
-      "\(name) reads your past sleep from Apple Health to suggest your hours. It never leaves this phone."
+      "Your sleep in Apple Health suggests your hours, and stays on this iPhone."
     public static let useHealth = "Use Apple Health"
     public static let setMyself = "Set my hours myself"
-    public static let healthWhy = "Sleep only. Nothing is written to Health."
 
-    /// Your sleep: found in Health, or asked.
+    /// Your sleep: found in Health, or asked. The rows hold the times and Fri and Sat apart.
     public static func found(asleep: String, wake: String) -> String {
-      "You usually fall asleep around \(asleep) and wake around \(wake)"
+      "You usually sleep \(asleep) – \(wake)"
     }
-    public static let ask = "When do you usually fall asleep and wake up?"
+    public static let ask = "When do you sleep?"
     public static func foundNote(_ nights: Int) -> String {
-      "From your last \(nights) nights in Apple Health. Change either time if it's off."
+      "From your last \(nights) nights in Apple Health."
     }
-    public static let askNote = "Your best guess is fine. You can change it later in Settings."
+    public static let askNote = "Your best guess is fine."
     /// Health had too few recent nights, or reading was refused: iOS doesn't say which, and an
-    /// iPhone alone writes no sleep. Said as a fact, then the same calm ask.
+    /// iPhone alone writes no sleep. Why is said on Your sleep and Settings' Apple Health row.
     public static let askAfterHealth =
-      "Apple Health has fewer than 7 recent nights of sleep. That happens without a watch or sleep app, or with Dusk's access to Health off. Your best guess is fine. You can change it later in Settings."
+      "Apple Health has too few recent nights, so your best guess is fine."
     public static let fallAsleep = "Fall asleep"
     public static let wakeUp = "Wake up"
-    public static let weekendsFound = "Fri and Sat nights are later, so they're set apart."
     /// The sleep drawn as moon asleep – wake sun, read out in one line.
     public static func sleepLabel(asleep: String, wake: String) -> String {
       "Asleep \(asleep) to \(wake)"
     }
 
     /// The time around sleep.
-    public static let aroundTitle = "The time around your sleep"
-    public static let aroundLine =
-      "Apps lock a while before you fall asleep, and stay locked a while after you wake."
+    public static let aroundTitle = "Apps lock around your sleep"
     public static let before = "Before sleep"
     public static let after = "After waking"
     /// The buffers are the same recommended start for everyone; only the hours come from Health.
-    public static let suggested = "Recommended to start. Tap either to change it."
+    public static let suggested = "Recommended to start, and you can change either."
     /// Someone with weeks of their own nights: what each side grows to is fitted from them (#145).
-    public static let fitted = "Fitted to your nights so far. Tap either to change it."
+    public static let fitted = "Fitted to your nights so far, and you can change either."
     public static let changeHint = "Changes how long, tonight and as it grows"
     /// Each side's sheet: what it does, and for after waking what it's for, claimed no more
     /// strongly than that.
     public static let beforeSheet =
-      "Apps lock this long before you fall asleep. It grows a step after a week with few pauses."
+      "Apps lock this long before you fall asleep, and longer after a week with few pauses."
     public static let afterSheet =
-      "Apps stay locked this long after you wake, for a calmer start to the morning. It grows the same way."
+      "Apps stay locked this long after you wake, and longer after a week with few pauses."
     public static let done = "Done"
     /// A buffer's row: tonight's minutes and what it grows to, or none.
     public static func grows(_ minutes: Int, to target: Int) -> String {
@@ -76,11 +74,8 @@ extension Copy {
       "Apps lock at \(lock), asleep \(asleep) to \(wake), apps open at \(open)"
     }
 
-    /// Ready and Tonight: the buffer after waking, beside "15 min before sleep".
+    /// A block's line: the buffer after waking, beside "15 min before sleep".
     public static let off = "None"
-    public static func beforeSleep(_ minutes: Int) -> String {
-      minutes == 0 ? "None before sleep" : Gap.beforeBed(minutes)
-    }
     public static func afterWaking(_ minutes: Int) -> String {
       minutes == 0 ? "None after waking" : "\(minutes) min after waking"
     }
