@@ -57,6 +57,8 @@ public final class AppModel {
   @ObservationIgnored var scheduledNotices: [LocalNotice]?
   /// The night log's last write, so the next waits for it.
   @ObservationIgnored private var recording: Task<Void, Never>?
+  /// When the launch woke the engine; the first foreground reads it once (`LaunchWake`).
+  @ObservationIgnored private var launchWoke: ContinuousClock.Instant?
   /// The one-time flow due at the last foreground (`Flows`): "Fit Dusk to your sleep" (#144).
   public internal(set) var dueFlow: String?
   /// Whether Dusk keeps its copy of the nights in the Keychain (D147); nil until the Keychain
@@ -104,7 +106,10 @@ public final class AppModel {
         return
       }
     #endif
-    clearTollLeftovers()
+    // Off the main thread: Toll's store, files and schedule names aren't Dusk's, so nothing set
+    // meanwhile is touched, and two daemon round trips and two Keychain deletes, at every launch,
+    // stay out of the first frame (D158).
+    Task.detached(priority: .utility) { Self.clearTollLeftovers() }
     // Before launching finishes, so a tap on Dawn's reminder that launched the app still lands.
     NotificationTaps.shared.onDawn = { [weak self] in self?.dawnAsked = true }
     NotificationTaps.shared.listen()
@@ -118,6 +123,7 @@ public final class AppModel {
     readPrice()
     storeNotes = StoreLog().read()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
+    launchWoke = .now
     // A region event can launch the app in the background, with no foreground to read iOS's
     // answer: without it, leaving or reaching home couldn't plan the heads-up again (D132).
     Task { await readNotifications() }
@@ -129,14 +135,22 @@ public final class AppModel {
       // A demo launch shows a state it built; reading the store would replace it.
       if DemoScenario.current != nil { return }
     #endif
-    // Opening the app always hands iOS a fresh plan (#104).
-    scheduledHeadsUps = nil
-    scheduledDawn = nil
-    scheduledNotices = nil
+    // The launch's wake just did this, and handed iOS its plan (D158).
+    let repeated = LaunchWake.repeats(
+      secondsSinceLaunch: launchWoke.map { Self.seconds(ContinuousClock.now - $0) }, config: config)
+    launchWoke = nil
+    if !repeated {
+      // Opening the app always hands iOS a fresh plan (#104).
+      scheduledHeadsUps = nil
+      scheduledDawn = nil
+      scheduledNotices = nil
+    }
     readPermissions()
-    // iCloud Keychain may have brought an earlier start from another phone since (D78).
-    send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])
-    readKeeping()
+    if !repeated {
+      // iCloud Keychain may have brought an earlier start from another phone since (D78).
+      send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])
+      readKeeping()
+    }
     closeDawnLeftOpen()
     recordNights()
     // Offline at launch, the price is asked for again until the App Store answers.
@@ -152,6 +166,10 @@ public final class AppModel {
       await renewPlacesIfDue()
       await refillPlaces()
     }
+  }
+
+  private static func seconds(_ duration: Duration) -> Double {
+    Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
   }
 
   private func readPrice() {
@@ -253,7 +271,7 @@ public final class AppModel {
   // MARK: Upgrades
 
   /// Decisions D28: an upgrade from Toll must not keep Toll's shields, schedules or data.
-  private func clearTollLeftovers() {
+  nonisolated private static func clearTollLeftovers() {
     TollLeftovers.clear()
     Keychain().removeTollItems()
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)

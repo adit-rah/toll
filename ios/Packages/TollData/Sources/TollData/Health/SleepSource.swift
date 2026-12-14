@@ -48,7 +48,9 @@ public final class SleepSource {
       predicates: [.categorySample(type: Self.sleep, predicate: predicate)],
       sortDescriptors: [SortDescriptor(\.startDate)])
     let found = (try? await query.result(for: store)) ?? []
-    return found.compactMap(Self.sample)
+    // Off the main thread: a watch writes dozens of samples a night, and nights brought back
+    // from the ledger (D143) can ask for a year of them (D158).
+    return await Task.detached(priority: .userInitiated) { found.compactMap(Self.sample) }.value
   }
 
   /// The nights of the last `health.lookbackDays`, or since `since` when that's earlier (nights
@@ -64,7 +66,9 @@ public final class SleepSource {
     else { return [] }
     let start = min(recent, since.map { calendar.startOfDay(for: $0) } ?? recent)
     let samples = await samples(from: start, to: now)
-    return SleepNight.from(samples, calendar: calendar, sleep: sleep, config: config)
+    return await Task.detached(priority: .userInitiated) {
+      SleepNight.from(samples, calendar: calendar, sleep: sleep, config: config)
+    }.value
   }
 
   nonisolated static func sample(_ sample: HKCategorySample) -> SleepSample? {

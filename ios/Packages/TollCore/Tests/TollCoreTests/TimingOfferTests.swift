@@ -31,6 +31,20 @@ struct TimingOfferTests {
     #expect(due(state, date(2026, 11, 24, 8, 10)) == Flows.timing.id)
   }
 
+  /// The first week's end, looked for only in the weeks it can fall in (D158): the same morning
+  /// as the whole list since setup gives, a year on, for a night every day or once a week.
+  @Test func theFirstWeekEndsWhereTheWholeListSays() {
+    let now = date(2027, 11, 20, 15)
+    for days in [Weekday.all, [.wednesday], Weekday.weekendNights] {
+      var state = Self.withHealth
+      state.blocks[0].schedule = WeeklySchedule(rules: [.init(days: days, window: usual)])
+      let all = state.blocks[0].schedule.ends(
+        after: date(2026, 11, 16, 15), through: now, calendar: london)
+      #expect(
+        Flows.weekEnded(state, now: now, calendar: london, config: .defaults) == all[6])
+    }
+  }
+
   @Test func onlyWithHealthChosen() {
     var state = Self.withHealth
     state.health = false

@@ -14,7 +14,8 @@ struct DuskTabs<Tonight: View>: View {
   @Binding var tonightPath: [HomeRoute]
   @Binding var blocksPath: [HomeRoute]
   let model: AppModel
-  let sleep: YourSleep
+  /// Demo launches show their fixture's nights; the live app builds them in the tab (`SleepTab`).
+  var demoSleep: YourSleep?
   let openPurchase: () -> Void
   @ViewBuilder let tonight: Tonight
 
@@ -31,7 +32,7 @@ struct DuskTabs<Tonight: View>: View {
       }
       Tab(Copy.Tabs.sleep, systemImage: TollSymbol.insights.name, value: DuskTab.sleep) {
         NavigationStack {
-          InsightsView(sleep: sleep)
+          SleepTab(model: model, demo: demoSleep)
         }
       }
       Tab(Copy.Tabs.blocks, systemImage: TollSymbol.blocks.name, value: DuskTab.blocks) {
@@ -49,5 +50,22 @@ struct DuskTabs<Tonight: View>: View {
       \.afterBedNight,
       model.screenTime == .approved
         ? AfterBed.lastNight(model.state, now: model.now, calendar: .current) : nil)
+  }
+}
+
+/// Your sleep's snapshot is built here, in its own tab, not by the view above the tabs: it's the
+/// costliest to build (a year of nights takes tens of milliseconds), and Tonight's first frame and
+/// every change while on Tonight needn't wait for it (D158). Built again only when what it reads
+/// changes.
+private struct SleepTab: View {
+  let model: AppModel
+  let demo: YourSleep?
+
+  var body: some View {
+    InsightsView(
+      sleep: demo
+        ?? YourSleep(
+          state: model.state, log: model.log, history: model.history, now: Date(),
+          calendar: .current, model: model.sleepModel))
   }
 }

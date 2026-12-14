@@ -169,6 +169,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |
 | `off.weekNights` | 7: "A week" off is back when the night this many on, tonight's the first, ends (D141) |
 | `off.keepDays` · `off.kept` | 14 · 30: ended turn offs kept this many days for the nights' dots and records, at most this many (D141) |
+| `clock.launchRepeatSeconds` | 5 s: opened this soon after launching, Dusk doesn't wake the engine a second time (D158) |
 | `price` | Set in App Store Connect only ($9.99, D34); the app shows StoreKit's and holds no price of its own |
 
 ## 11. Tests

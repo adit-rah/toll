@@ -29,13 +29,18 @@ struct SkyHeader: View {
   static let atmosphereFadeIn: CGFloat = 110
 
   /// How far Your sleep is pulled past its top: the sky goes on above its edge (D154).
-  var pull: CGFloat = 0
+  let pull: SkyPull
+  let demoPull: CGFloat
 
-  init(sleep: YourSleep, height: CGFloat, initialFocus: SkyFocus? = nil, pull: CGFloat = 0) {
+  init(
+    sleep: YourSleep, height: CGFloat, initialFocus: SkyFocus? = nil, pull: SkyPull = .still,
+    demoPull: CGFloat = 0
+  ) {
     self.sleep = sleep
     self.height = height
     self.initialFocus = initialFocus
     self.pull = pull
+    self.demoPull = demoPull
     _focus = State(initialValue: SkyFocus(everything: initialFocus?.everything ?? false))
     let shown: CGFloat = sleep.sky.fadesIn(seen: SkySeen.count) ? 0 : 1
     _newestStar = State(initialValue: shown)
@@ -106,11 +111,10 @@ struct SkyHeader: View {
       .frame(height: height)
       // The gap a pull opens, above the sky's edge: its own top colour and its stars.
       .overlay(alignment: .top) {
-        SkyAbove(
+        PulledSkyAbove(
           colour: SkyColor.palette(sky.light).stops.first?.color ?? TollColor.bg,
-          star: SkyColor.dust, pull: pull
+          star: SkyColor.dust, pull: pull, demo: demoPull
         )
-        .offset(y: -pull)
       }
       line.tollGutter().padding(.top, 2)
     }

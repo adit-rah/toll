@@ -56,8 +56,9 @@ struct HomeView: View {
   @State private var lastNightOpen = false
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
-  /// How far Tonight is pulled past its top (D154); demos can open pulled.
-  @State private var pull: CGFloat = 0
+  /// How far Tonight is pulled past its top (D154); demos can open pulled. Read only by the sky's
+  /// space above (`SkyPull`), so a pull doesn't run this body each frame.
+  @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
 
   private static let bottomMargin: CGFloat = 28
@@ -84,7 +85,8 @@ struct HomeView: View {
           TonightSkyLayer(
             sky: home.sky,
             screen: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom,
-            statusBar: proxy.safeAreaInsets.top, lowPower: lowPower, pull: max(pull, demoPull))
+            statusBar: proxy.safeAreaInsets.top, lowPower: lowPower, pull: pull,
+            demoPull: demoPull)
         )
         .offset(y: demoPull)
       }
@@ -93,7 +95,7 @@ struct HomeView: View {
           Overscroll.pull(
             offset: Double(geometry.contentOffset.y), topInset: Double(geometry.contentInsets.top)))
       } action: { _, now in
-        pull = now
+        pull.value = now
       }
     }
     .background(TollColor.bg)
