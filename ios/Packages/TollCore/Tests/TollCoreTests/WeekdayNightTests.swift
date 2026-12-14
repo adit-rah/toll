@@ -172,4 +172,16 @@ struct WeekdayNightTests {
     #expect(after.night(before.window) == before)
     #expect(TimeWindow(start: time(0, 30), end: time(9)).endsNextDay)
   }
+
+  /// Blocks names the night's evenings: weeknights at 12:30 am are "Weekdays", not Tue to Sat.
+  @Test func blocksNamesTheNightsEvenings() {
+    let schedule = WeeklySchedule(rules: [
+      .init(nights: Weekday.weekdays, window: TimeWindow(start: time(0, 30), end: time(8)))
+    ])
+    #expect(BlocksSnapshot.days(schedule, nights: true) == Copy.Home.weekdays)
+    #expect(
+      BlocksSnapshot.days(
+        .nights(usual, weekends: TimeWindow(start: time(1), end: time(9))), nights: true)
+        == Copy.Home.weekendsDiffer)
+  }
 }

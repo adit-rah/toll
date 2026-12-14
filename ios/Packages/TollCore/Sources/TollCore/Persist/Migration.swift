@@ -95,7 +95,7 @@ extension Migration {
     Step(from: 2, run: v2to3), Step(from: 3, run: v3to4), Step(from: 4, run: v4to5),
     Step(from: 5, run: v5to6), Step(from: 6, run: v6to7), Step(from: 7, run: v7to8),
     Step(from: 8, run: v8to9), Step(from: 9, run: v9to10),
-    Step(from: 10, run: v10to11), Step(from: 11, run: v11to12),
+    Step(from: 10, run: v10to11), Step(from: 11, run: v11to12), Step(from: 12, run: v12to13),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -225,5 +225,53 @@ extension Migration {
     var new = old
     new["schema"] = 12
     return new
+  }
+}
+
+extension Migration {
+  /// 12 to 13 (D151): the night's rules were saved on the evenings their nights begin on, but
+  /// read as the days their sleep starts, so a bed after midnight took the next evening's hours:
+  /// Thursday night got Friday's. Each night's rule with a bed from midnight to noon moves to the
+  /// day after, the night's own and a held edit's; a rule for every night, a bed before midnight
+  /// and every other block are left as they are.
+  @Sendable static func v12to13(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    if let blocks = new["blocks"] as? [[String: Any]] {
+      new["blocks"] = blocks.map(refiled)
+    }
+    if var pending = new["pending"] as? [String: Any] {
+      for (id, edit) in pending {
+        guard var edit = edit as? [String: Any], var save = edit["save"] as? [String: Any],
+          let block = save["_0"] as? [String: Any]
+        else { continue }
+        save["_0"] = refiled(block)
+        edit["save"] = save
+        pending[id] = edit
+      }
+      new["pending"] = pending
+    }
+    new["schema"] = 13
+    return new
+  }
+
+  /// A night's rules, each with a bed after midnight a day later.
+  static func refiled(_ block: [String: Any]) -> [String: Any] {
+    guard block["kind"] as? String == Block.Kind.sleep.rawValue,
+      var schedule = block["schedule"] as? [String: Any],
+      let rules = schedule["rules"] as? [[String: Any]]
+    else { return block }
+    schedule["rules"] = rules.map { rule in
+      guard let days = rule["days"] as? [Int], Set(days).count < 7,
+        let window = rule["window"] as? [String: Any], let start = window["start"] as? String,
+        let hour = start.split(separator: ":").first.flatMap({ Int($0) }), hour < 12
+      else { return rule }
+      var moved = rule
+      // Monday is 1 and Sunday 7; a day that can't be read is left for the decoder to drop.
+      moved["days"] = days.map { (1...7).contains($0) ? $0 % 7 + 1 : $0 }
+      return moved
+    }
+    var block = block
+    block["schedule"] = schedule
+    return block
   }
 }
