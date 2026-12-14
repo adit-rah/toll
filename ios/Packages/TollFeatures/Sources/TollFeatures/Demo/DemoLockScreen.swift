@@ -23,7 +23,7 @@
 
     /// Tonight's states, each at its own demo time.
     private var lines: [LockScreenLine] {
-      [.homeEvening, .homeBlocked, .homePauseOpen, .homeDay, .homeAway].map { shown in
+      [DemoScenario.homeEvening, .homeBlocked, .homePauseOpen, .homeDay, .homeAway].map { shown in
         let now = DemoClock.now(for: shown)
         let fixture = DemoFixture(scenario: shown, now: now)
         return LockScreenLine(fixture.state, now: now, calendar: .current)
