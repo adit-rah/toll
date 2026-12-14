@@ -465,6 +465,7 @@
         }
       }
       .environment(\.tollWordless, DemoScenario.wordless)
+      .environment(\.skyDemoPull, DemoScenario.pulled ? 160 : 0)
     }
   }
 #endif

@@ -49,12 +49,23 @@
     /// The scenario's own name, without `-no-price`.
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
-        name.hasSuffix(unpriced) ? String(name.dropLast(unpriced.count)) : name
+        var name = name
+        for suffix in [unpriced, pulledSuffix] where name.hasSuffix(suffix) {
+          name = String(name.dropLast(suffix.count))
+        }
+        return name
       }
     }
 
+    /// Any scenario named with `-pulled` after it opens pulled 160 pt past the top, showing the
+    /// space above the sky (D154); a still can't pull.
+    static let pulledSuffix = "-pulled"
+    static var pulled: Bool {
+      UserDefaults.standard.string(forKey: "TollDemo")?.contains(pulledSuffix) == true
+    }
+
     static var storePrice: String? {
-      UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(unpriced) == true ? nil : "$9.99"
+      UserDefaults.standard.string(forKey: "TollDemo")?.contains(unpriced) == true ? nil : "$9.99"
     }
   }
 
