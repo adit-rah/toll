@@ -89,9 +89,11 @@ struct LiveHome: View {
         calendar: .current, model: model.sleepModel),
       openPurchase: { buying = true }
     ) {
-      TimelineView(.everyMinute) { context in
+      // Each minute, on the model's clock: a demo's is pinned, so the Tonight a setup demo goes on
+      // into is the one its Ready drew (D156).
+      TimelineView(.everyMinute) { _ in
         HomeView(
-          home: snapshot(context.date), price: model.price,
+          home: snapshot(model.now), price: model.price,
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.

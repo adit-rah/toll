@@ -50,7 +50,7 @@
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
         var name = name
-        for suffix in [unpriced, pulledSuffix, pullingSuffix] where name.hasSuffix(suffix) {
+        for suffix in [unpriced, pulledSuffix, pullingSuffix, doneSuffix] where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
         }
         return name
@@ -69,6 +69,13 @@
     static let pullingSuffix = "-pulling"
     static var pulling: Bool {
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(pullingSuffix) == true
+    }
+
+    /// `-done` after a setup scenario: its Done already tapped, so the first Tonight after Ready shows
+    /// (D156). A tap on Done reaches the same, for a film.
+    static let doneSuffix = "-done"
+    static var done: Bool {
+      UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(doneSuffix) == true
     }
 
     static var storePrice: String? {
