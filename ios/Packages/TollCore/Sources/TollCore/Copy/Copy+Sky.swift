@@ -6,18 +6,43 @@ extension Copy {
   public enum Sky {
     public static let title = "Your sky"
 
-    /// "Your sky. 23 nights locked. 3 constellations: the Big Dipper, Cassiopeia, the Little
-    /// Dipper." Before the first shape, just the nights, counted as Your sleep counts them; before
-    /// the first night, the empty sky's line.
-    public static func spoken(nights: Int, completed: [Constellation]) -> String {
+    /// What the sky means, for VoiceOver (D157): "Your sky. 23 nights locked. The Big Dipper,
+    /// Cassiopeia and the Little Dipper complete; Orion has 4 of 11 stars." The nights as Your
+    /// sleep counts them, the figures the sky names, the figure being drawn and its lit stars, and
+    /// the figure last night's star completed while it's still new. Before the first night, the
+    /// empty sky's line.
+    public static func spoken(
+      nights: Int, completed: [Constellation], every: Bool,
+      partial: (constellation: Constellation, lit: Int, of: Int)?,
+      completedLastNight: Constellation?
+    ) -> String {
       guard nights > 0 else { return "\(title). \(empty)" }
-      let names = completed.map { inSentence($0) }.joined(separator: ", ")
-      let shapes =
-        completed.isEmpty
-        ? ""
-        : completed.count == 1
-          ? " 1 constellation: \(names)." : " \(completed.count) constellations: \(names)."
-      return "\(title). \(Copy.YourSleep.nights(nights)).\(shapes)"
+      var figures = ""
+      if every {
+        figures =
+          " All \(completed.count) constellations complete: \(list(completed, opening: false))."
+      } else if let partial {
+        let drawn = "has \(partial.lit) of \(partial.of) stars"
+        let done = list(completed, opening: true)
+        figures =
+          completed.isEmpty
+          ? " \(name(partial.constellation)) \(drawn)."
+          : " \(done) complete; \(inSentence(partial.constellation)) \(drawn)."
+      } else if !completed.isEmpty {
+        figures = " \(list(completed, opening: true)) complete."
+      }
+      let new = completedLastNight.map { " Last night's star completed \(inSentence($0))." } ?? ""
+      return "\(title). \(Copy.YourSleep.nights(nights)).\(figures)\(new)"
+    }
+
+    /// "The Big Dipper, Cassiopeia and the Little Dipper", or in the middle of a sentence, "the Big
+    /// Dipper, …".
+    static func list(_ constellations: [Constellation], opening: Bool) -> String {
+      let names = constellations.enumerated().map { index, constellation in
+        index == 0 && opening ? name(constellation) : inSentence(constellation)
+      }
+      guard let last = names.last, names.count > 1 else { return names.first ?? "" }
+      return names.dropLast().joined(separator: ", ") + " and " + last
     }
 
     /// VoiceOver's hint on the sky, whose label already says every name: double-tap brings the

@@ -190,7 +190,10 @@ Motion explains where things came from and where they went. It never celebrates,
 | Settings | System list and pushes. |
 | Block screen (system) | None of ours; Apple animates the shield. |
 
-Haptics: `.light` when the door's wait starts and when it ends; `.warning` before something that cannot be undone; `.selection` on picker changes; and breathing without sound's swell, which the person chose and which is the breath itself, not feedback (D140, TollData's `BreathFeel`). Nothing else.
+Haptics: `.light` when the door's wait starts and when it ends; `.warning` before something that cannot be undone; `.selection` on picker changes; `.success` when a purchase or a restore is confirmed by the App Store, Dusk's one significant completion, and never for Ask to Buy waiting, "No purchase found", a refusal or no answer (D157, `PurchaseOutcome.succeeded`, `RestoreOutcome.succeeded`); and breathing without sound's swell, which the person chose and which is the breath itself, not feedback (D140, TollData's `BreathFeel`). Nothing else. Each one follows something the person did with Dusk in front.
+
+- **No haptic at night except what the person starts** (D157). Nothing Dusk decides on its own buzzes: a lock starting or ending, a heads-up, an Ask to Buy approval arriving later, Dawn. At night the only haptics belong to something the person started, while Dusk is in front: the pause they asked for (its wait starting and ending), a picker they turn, and breathing without sound, which they start and can stop.
+- **No sounds of its own** (D157). Dusk has no UI sounds: no taps, chimes or alerts, and its notifications ask for no sound (`.alert` only). The only sound is one the person starts, the breathing tone (D80), which uses the playback category (`BreathTone`), so it plays as the person asked, through the silent switch and with the screen locked, and stops when they tap Stop (a short fade, never a click) or fades away at its end.
 
 Never: confetti, pulsing, looping, twinkling, parallax (except the space above the sky on a pull past the top, D154, at the founder's request), rings that fill, typewriter text, shimmer, or any motion on the block screen.
 
@@ -238,6 +241,9 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 ## 4. Accessibility
 
 - Dynamic Type to AX5. Lines wrap, never truncate; the countdown caps at AX2. Checked on the iPhone SE at AX5 as well as the newest iPhone: the smallest screen with the largest text is where cuts show first.
+- VoiceOver says what a picture means, not only what's in it (D157), in words from `Copy`, built and tested in TollCore:
+  - **Your sky** is one element: the nights, the figures complete, and the figure being drawn with its lit stars ("Your sky. 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion has 4 of 11 stars."), with the figure last night's star completed while it's new ("Last night's star completed Orion."). The names are the ones the sky sets beside its figures (`Sky.spoken`).
+  - **Tonight's strip** says the night in one sentence, with the lock's own times, before its parts ("Tonight, apps lock at 10:15 pm and open at 7:15 am.", `DayTimeline.summary`); then "Now, …" and one element per segment.
 - VoiceOver: every control has a label; the countdown is spoken in 30 s steps and announced every 30 s, never every second; Status's lines read as one sentence each. A pause is announced when its wait starts ("Wait started. Opens in 1 minute.") and when the apps open ("Paused. Locked apps are open until 11:51 pm.", or "Study paused. Apps locked during Study are open until …"), with or without its sheet on screen (D139). A time row reads as its title and time ("Fall asleep, 10:30 pm"), never "Time Picker".
 - Nothing that someone needs to read leaves on a timer while VoiceOver runs: Tonight's fading confirmations (D137) and Dawn's tapped words (D139) stay until the person moves on.
 - Colour never carries meaning alone.
