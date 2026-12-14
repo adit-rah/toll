@@ -66,13 +66,6 @@ public final class LocationAccess: NSObject, CLLocationManagerDelegate {
   /// and only Settings can change it (D153). Kept under the key the home sheet always used.
   public var alwaysAsked: Bool { UserDefaults.standard.bool(forKey: "askedAlways") }
 
-  /// When Always was last seen given after being short of it (D153): iOS's answers about places
-  /// from before it are stale (`PlaceRefill`). Nil when it was never seen to change.
-  public var alwaysSince: Date? {
-    get { UserDefaults.standard.object(forKey: "alwaysSince") as? Date }
-    set { UserDefaults.standard.set(newValue, forKey: "alwaysSince") }
-  }
-
   public func requestAlways() {
     guard manager.authorizationStatus == .authorizedWhenInUse, !alwaysAsked else { return }
     UserDefaults.standard.set(true, forKey: "askedAlways")

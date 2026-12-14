@@ -48,6 +48,8 @@ public final class AppModel {
   @ObservationIgnored private var started = false
   /// The place watch is open (`watchPlaces`).
   @ObservationIgnored var watchingPlaces = false
+  /// A renewal of the places is under way (`renewPlacesIfDue`).
+  @ObservationIgnored var renewingPlaces = false
   /// What was last handed to iOS, so only a change reschedules; nil reschedules on the next sync.
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
   @ObservationIgnored var scheduledDawn: [DawnReminder]?
@@ -146,10 +148,9 @@ public final class AppModel {
       guard watchingPlaces else { return }
       // A region event can land while nothing was listening, such as before the first unlock after a
       // restart; the monitor's last word fills that in.
+      await renewPlacesIfDue()
       let records = await PlaceMonitor.shared.current()
-      for (cause, command) in PlaceRefill.commands(
-        records, state: state, since: locationAccess.alwaysSince)
-      {
+      for (cause, command) in PlaceRefill.commands(records, state: state) {
         send(cause, [command])
       }
     }
@@ -244,14 +245,10 @@ public final class AppModel {
     alwaysAsked = locationAccess.alwaysAsked
     watchPlaces()
     if let mode = Self.locationMode(location), mode != state.location {
-      // Always given after being short of it (D153): iOS's kept answers are stale, so they're
-      // dated out and each place is asked afresh.
-      if mode == .places {
-        locationAccess.alwaysSince = Date()
-        PlaceMonitor.shared.renewAtNextSync()
-      }
       send(.permission, [.location(mode)])
     }
+    // Always given after being short of it (D153), now or before a launch that didn't finish it.
+    Task { await renewPlacesIfDue() }
     Task { await readNotifications() }
   }
 

@@ -81,9 +81,9 @@ extension AppModel {
     alwaysAsked = true
   }
 
-  /// A region event, taken only when it's newer than Always's last grant (D153, `PlaceRefill`).
+  /// A region event, taken unless it's from before Always while the renewal is due (D153).
   func heard(_ place: PlaceID, _ presence: Presence) {
-    guard PlaceRefill.accepts(presence, since: locationAccess.alwaysSince) else { return }
+    guard PlaceRefill.accepts(presence, state: state, now: Date()) else { return }
     send(presence.isInside ? .arrived : .left, [.presence(place, presence)])
   }
 

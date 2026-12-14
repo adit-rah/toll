@@ -87,7 +87,7 @@ extension TrialState {
 extension RuntimeState {
   enum CodingKeys: String, CodingKey {
     case active, lastEnd, clockAnchor, scheduledWindows, scheduledDoor, nextHeadsUp, headsUpNight
-    case clockJump
+    case clockJump, alwaysSince
   }
 
   public init(from decoder: Decoder) throws {
@@ -102,6 +102,7 @@ extension RuntimeState {
     nextHeadsUp = c.lossy(.nextHeadsUp)
     headsUpNight = c.lossy(.headsUpNight)
     clockJump = c.lossy(.clockJump)
+    alwaysSince = c.lossy(.alwaysSince)
   }
 }
 

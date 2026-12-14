@@ -109,37 +109,70 @@ struct AlwaysMidLockTests {
     #expect(!s.isBlocking)
   }
 
-  /// What iOS said before Dusk watched is stale once Always is given: it reads as unknown, and
-  /// the monitor's old record, refilled on the next foreground, is turned away by its date.
+  /// What iOS said before Dusk watched is stale once Always is given: presence is dropped, the
+  /// places' renewal is due, and until it's done the foreground's refill from CLMonitor's kept
+  /// records is refused and a live answer counts only if it came after Always.
   @Test func anOldAwayFromBeforeAlwaysDoesntLiftIt() {
     var s = lockedWithHome()
     let morning = Presence(isInside: false, at: date(2026, 11, 17, 8))
     s.presence[homePlace.id] = morning
     let always = date(2026, 11, 17, 23)
     #expect(apply(.location(.places), &s, always) == nil)
+    run(&s, always, .permission)
     #expect(s.presence.isEmpty)
-    // The foreground's refill from CLMonitor's kept record (`AppModel.foreground`).
-    let refill = PlaceRefill.commands([homePlace.id: morning], state: s, since: always)
-    #expect(refill.isEmpty)
-    for (_, command) in refill { _ = apply(command, &s, always) }
+    #expect(s.runtime.alwaysSince == always)
+    #expect(PlaceRefill.renewalDue(s))
+    // The foreground's refill (`AppModel.foreground`): refused while the renewal is due.
+    #expect(PlaceRefill.commands([homePlace.id: morning], state: s).isEmpty)
     run(&s, always, .foreground)
     #expect(s.isBlocking)
-    // An old "inside" doesn't hold a night either; a fresh answer from after Always counts.
-    let stale = Presence(isInside: true, at: date(2026, 11, 17, 7))
-    #expect(!PlaceRefill.accepts(stale, since: always))
+    // A live answer: an old "inside" isn't taken; a fresh "left" is, and lifts the night.
+    #expect(
+      !PlaceRefill.accepts(
+        Presence(isInside: true, at: date(2026, 11, 17, 7)), state: s, now: always))
     let fresh = Presence(isInside: false, at: date(2026, 11, 17, 23, 5))
-    let left = PlaceRefill.commands([homePlace.id: fresh], state: s, since: always)
-    #expect(left.map(\.cause) == [.left])
-    for (cause, command) in left {
-      _ = apply(command, &s, fresh.at)
-      run(&s, fresh.at, cause)
-    }
+    #expect(PlaceRefill.accepts(fresh, state: s, now: fresh.at))
+    _ = apply(.presence(homePlace.id, fresh), &s, fresh.at)
+    run(&s, fresh.at, .left)
     #expect(!s.isBlocking)
   }
 
-  /// With Always never seen to change, every record counts, as before D153.
-  @Test func withoutAStampEveryRecordCounts() {
-    #expect(PlaceRefill.accepts(Presence(isInside: true, at: .distantPast), since: nil))
+  /// Once the places are added afresh the stamp goes: what iOS says from then on is fresh, and the
+  /// refill counts again.
+  @Test func theStampIsClearedOnceRenewed() {
+    var s = lockedWithHome()
+    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
+    #expect(apply(.placesRenewed, &s, date(2026, 11, 17, 23, 1)) == nil)
+    #expect(s.runtime.alwaysSince == nil)
+    #expect(!PlaceRefill.renewalDue(s))
+    let inside = Presence(isInside: true, at: date(2026, 11, 17, 23, 2))
+    #expect(PlaceRefill.commands([homePlace.id: inside], state: s).map(\.cause) == [.arrived])
+  }
+
+  /// Kept in the state file, so a launch after Dusk was closed before renewing renews then.
+  @Test func aLaunchWithTheStampStillSetRenews() throws {
+    var s = lockedWithHome()
+    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
+    let read = DuskStore.decode(try DuskStore.encoder.encode(s))
+    #expect(read.runtime.alwaysSince == date(2026, 11, 17, 23))
+    #expect(PlaceRefill.renewalDue(read))
+    #expect(s.reader == 14, "a build before D153 would drop it")
+  }
+
+  /// The clock set forward when Always is given, then back (D141's rule for stored times): the
+  /// stamp is brought back to trusted time, and one still ahead of now reads as absent, so fresh
+  /// answers are never all turned away.
+  @Test func aStampFromAClockSetForwardIsIgnored() {
+    var s = lockedWithHome()
+    let real = date(2026, 11, 17, 23)
+    let forward = date(2026, 11, 19, 23)
+    #expect(apply(.location(.places), &s, forward) == nil)
+    run(&s, forward, .permission, monotonic: boot(real))
+    #expect((s.runtime.alwaysSince ?? forward) < forward.addingTimeInterval(-3600))
+    var ahead = s
+    ahead.runtime.alwaysSince = forward
+    let fresh = Presence(isInside: true, at: date(2026, 11, 17, 23, 5))
+    #expect(PlaceRefill.accepts(fresh, state: ahead, now: fresh.at))
   }
 
   /// An end a missed wake left behind isn't "on": the next evening, with the place unknown, the

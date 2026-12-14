@@ -1,25 +1,39 @@
 import Foundation
 
 /// What iOS says about places, as the app hands it to the engine (D153). iOS keeps each place's
-/// last answer across launches, and below Always nothing is watched, so a record from before
-/// Always was last given is stale: it could lift a night locked at home, or hold one while away.
-/// Only answers from after `since`, the moment Always was last given (nil: never seen to change),
-/// are taken; until a fresh one comes the place is unknown (`Engine.isAtPlace`).
+/// last answer across launches, and below Always nothing is watched, so once Always is given
+/// those answers are stale until the places are added to its monitor afresh
+/// (`runtime.alwaysSince`, the renewal due). Until then the foreground's refill is refused and a
+/// live answer counts only if it came after Always; once renewed, every answer is fresh.
 public enum PlaceRefill {
-  public static func accepts(_ presence: Presence, since: Date?) -> Bool {
-    since.map { presence.at >= $0 } ?? true
+  /// A live answer from iOS. A stamp later than `now` reads as absent: a clock set back since
+  /// mustn't turn every fresh answer away.
+  public static func accepts(_ presence: Presence, state: DuskState, now: Date) -> Bool {
+    guard let since = state.runtime.alwaysSince, since <= now else { return true }
+    return presence.at >= since
   }
 
   /// The monitor's last word on each place, on a foreground: one command and its cause per place
-  /// whose fresh answer differs from what the state holds.
+  /// whose answer differs from what the state holds; none while the renewal is due.
   public static func commands(
-    _ records: [PlaceID: Presence], state: DuskState, since: Date?
+    _ records: [PlaceID: Presence], state: DuskState
   ) -> [(cause: ReconcileCause, command: Command)] {
-    records.sorted { $0.key.raw < $1.key.raw }.compactMap { place, presence in
-      guard accepts(presence, since: since),
-        state.presence[place]?.isInside != presence.isInside
-      else { return nil }
+    guard state.runtime.alwaysSince == nil else { return [] }
+    return records.sorted { $0.key.raw < $1.key.raw }.compactMap { place, presence in
+      guard state.presence[place]?.isInside != presence.isInside else { return nil }
       return (presence.isInside ? .arrived : .left, .presence(place, presence))
     }
+  }
+
+  /// The places are to be added afresh to iOS's monitor: at the next launch or foreground too,
+  /// if Dusk was closed before it was done.
+  public static func renewalDue(_ state: DuskState) -> Bool {
+    state.runtime.alwaysSince != nil && state.location == .places
+  }
+
+  /// The places iOS should watch, as every reconcile hands them over (`Effects.places`).
+  public static func watched(_ state: DuskState) -> [Place] {
+    let entitled = state.trial.entitled || !state.runtime.active.isEmpty
+    return state.location == .places && entitled ? state.places : []
   }
 }

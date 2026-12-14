@@ -21,6 +21,17 @@ extension AppModel {
     }
   }
 
+  /// Always given after being short of it (D153): the places iOS kept unwatched are added afresh,
+  /// then the state says so. Kept in the state file, so if Dusk is closed first the next launch
+  /// does it; one at a time.
+  func renewPlacesIfDue() async {
+    guard watchingPlaces, !renewingPlaces, PlaceRefill.renewalDue(state) else { return }
+    renewingPlaces = true
+    defer { renewingPlaces = false }
+    await PlaceMonitor.shared.renew(PlaceRefill.watched(state))
+    send(.permission, [.placesRenewed])
+  }
+
   /// Region events reach a closed app only with Always and Precise (decisions D10); anything less and
   /// every block runs on its hours alone (D37). Not asked yet leaves it as it was.
   static func locationMode(_ location: LocationAccess.State) -> LocationMode? {

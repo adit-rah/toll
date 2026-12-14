@@ -113,9 +113,15 @@ public enum Engine {
       state.presence[id] = presence
     case .location(let mode):
       // Below Always nothing was watched, so what iOS last said about each place is stale: it's
-      // unknown until iOS answers again (D153, `isAtPlace`).
-      if mode == .places, state.location != .places { state.presence = [:] }
+      // unknown until iOS answers again (D153, `isAtPlace`), and the places are due to be added
+      // afresh. The stamp is brought to trusted time by the reconcile that follows.
+      if mode == .places, state.location != .places {
+        state.presence = [:]
+        state.runtime.alwaysSince = now
+      }
       state.location = mode
+    case .placesRenewed:
+      state.runtime.alwaysSince = nil
     case .screenTime(let allowed):
       state.screenTimeAllowed = allowed
       if !allowed, state.setupFinishedAt != nil {
@@ -165,6 +171,11 @@ public enum Engine {
     let before = state
     let clock = trustedNow(&state, wall: wall, monotonic: monotonic, config: config)
     let now = clock.now
+    // A stamp ahead of trusted time came from a clock set forward (D141's rule for any stored
+    // time): it's brought back, so a clock set back later can't make every fresh answer "old".
+    if let since = state.runtime.alwaysSince, since > clock.endsBy {
+      state.runtime.alwaysSince = clock.endsBy
+    }
     HeadsUp.note(&state, now: now)
     TurnOffRules.advance(&state, now: clock.endsBy, config: config)
     Trial.advance(&state, now: clock.endsBy, calendar: calendar, config: config)
@@ -243,7 +254,7 @@ public enum Engine {
     var effects = Effects(
       shield: ShieldPlan(
         stores: stores, keptOpen: kept.contains { $0 != nil } ? kept : []),
-      places: state.location == .places && entitled ? state.places : [])
+      places: PlaceRefill.watched(state))
     let windows = entitled ? scheduledWindows(state.lockBlocks) : []
     // The app also hands them over at launch and foreground, so schedules iOS dropped (Screen Time
     // access removed and given back, a restore) are put back with the hours unchanged (D130).

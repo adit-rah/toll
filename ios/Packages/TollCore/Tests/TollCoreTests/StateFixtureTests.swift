@@ -11,10 +11,10 @@ struct StateFixtureTests {
   static let past = [
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
-    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12",
+    "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v13"
+  static let newest = "v14"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -103,7 +103,8 @@ struct StateFixtureTests {
       #expect(state.blocks.map(\.keptOpen) == Self.full().blocks.map(\.keptOpen))
       #expect(state.blocks.map(\.keptOpenCount) == [0, 1])
       #expect(state.helpers.silent)
-      #expect(state.minReader == 10)
+      // 14 while the places' renewal is due (D153).
+      #expect(state.minReader == (Self.since(name, "v14") ? 14 : 10))
     } else {
       #expect(state.blocks.allSatisfy { $0.keptOpen == nil && $0.keptOpenCount == 0 })
       #expect(!state.helpers.silent)
@@ -115,7 +116,8 @@ struct StateFixtureTests {
       #expect(state.supplies == Self.full().supplies)
       #expect(state.door?.block == BlockID("sleep"))
       #expect(state.doorAskedFor == BlockID("sleep"))
-      #expect(state.minReader == (Self.since(name, "v10") ? 10 : 9))
+      #expect(
+        state.minReader == (Self.since(name, "v14") ? 14 : Self.since(name, "v10") ? 10 : 9))
     } else {
       // From before D136: every block the three a week, 60 s and 10 min it had, the shared pool
       // the night's, and a pause under way still lifting every block until it ends.
@@ -159,6 +161,10 @@ struct StateFixtureTests {
     } else {
       #expect(state.offs.isEmpty)
     }
+    // The places' renewal due since Always was given (D153).
+    #expect(
+      state.runtime.alwaysSince
+        == (Self.since(name, "v14") ? Self.full().runtime.alwaysSince : nil))
     // The clock's time from before it was set forward (D130).
     #expect(
       state.runtime.clockJump == (Self.since(name, "v8") ? Self.full().runtime.clockJump : nil))
@@ -204,7 +210,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v13.json` holds it.
+  /// A state with every field set, as `v14.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -281,6 +287,7 @@ struct StateFixtureTests {
     state.trial.skipped = ["2026-11-16"]
     state.trial.ended = date(2026, 11, 24, 7)
     state.trial.warned = date(2026, 11, 23, 12)
+    state.runtime.alwaysSince = date(2026, 11, 17, 22)
     state.offs = [
       DuskOff(
         since: date(2026, 11, 14, 15), until: date(2026, 11, 15, 7, 15),
