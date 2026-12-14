@@ -50,7 +50,8 @@
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
         var name = name
-        for suffix in [unpriced, pulledSuffix, pullingSuffix] where name.hasSuffix(suffix) {
+        for suffix in [unpriced, pulledSuffix, pullingSuffix, arrivingSuffix]
+        where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
         }
         return name
@@ -69,6 +70,13 @@
     static let pullingSuffix = "-pulling"
     static var pulling: Bool {
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(pullingSuffix) == true
+    }
+
+    /// `-arriving`: last night's star on the row arrives again every few seconds, for films, since
+    /// it arrives as the app opens, before the runner records (D155).
+    static let arrivingSuffix = "-arriving"
+    static var arriving: Bool {
+      UserDefaults.standard.string(forKey: "TollDemo")?.contains(arrivingSuffix) == true
     }
 
     static var storePrice: String? {

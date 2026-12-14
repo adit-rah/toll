@@ -39,6 +39,17 @@ struct RowStar: View {
     .accessibilityHint(Copy.Morning.newStarHint)
     .accessibilityIdentifier("tonight.lastNight.star")
     .onAppear(perform: arrive)
+    #if DEBUG
+      .task {
+        guard live, DemoScenario.arriving else { return }
+        while !Task.isCancelled {
+          try? await Task.sleep(for: .seconds(3))
+          shown = 0
+          try? await Task.sleep(for: .seconds(1))
+          withAnimation(Motion.firstAppearance) { shown = 1 }
+        }
+      }
+    #endif
   }
 
   private func arrive() {
