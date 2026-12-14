@@ -64,14 +64,9 @@ public struct SleepEstimate: Equatable, Sendable {
     guard usual.window.isValid, weekends?.window.isValid ?? true else { return nil }
   }
 
-  /// The schedule these times make: one rule, or school nights and Fri and Sat nights.
-  public var schedule: WeeklySchedule {
-    guard let weekends else { return .everyDay(usual.window) }
-    return WeeklySchedule(rules: [
-      .init(days: Weekday.schoolNights, window: usual.window),
-      .init(days: Weekday.weekendNights, window: weekends.window),
-    ])
-  }
+  /// The schedule these times make: one rule, or school nights and Fri and Sat nights, each by
+  /// the evening it begins on (D151).
+  public var schedule: WeeklySchedule { .nights(usual.window, weekends: weekends?.window) }
 
   static func clock(_ date: Date, _ calendar: Calendar) -> Int {
     calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)

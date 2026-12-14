@@ -19,7 +19,7 @@ extension BlocksSnapshot {
     if let window = block.schedule.windows.first {
       facts.append(Fact(.hours, Copy.span(window, in: calendar)))
     }
-    if let days = Self.days(block.schedule) {
+    if let days = Self.days(block.schedule, nights: block.isSleep) {
       facts.append(Fact(days == Copy.Home.weekendsDiffer ? .weekendsDiffer : .days, days))
     }
     let stateText: String
@@ -54,9 +54,12 @@ extension BlocksSnapshot {
       detail: line(facts), facts: facts, stateText: stateText, state: rowState)
   }
 
-  /// "Weekdays", "Weekends", or nothing for every day; one rule's days stand for the block.
-  static func days(_ schedule: WeeklySchedule) -> String? {
-    let all = schedule.rules.reduce(into: Set<Weekday>()) { $0.formUnion($1.days) }
+  /// "Weekdays", "Weekends", or nothing for every day; one rule's days stand for the block. The
+  /// night's are the evenings its nights begin on (D151).
+  static func days(_ schedule: WeeklySchedule, nights: Bool = false) -> String? {
+    let all =
+      nights
+      ? schedule.nights : schedule.rules.reduce(into: Set<Weekday>()) { $0.formUnion($1.days) }
     if all == Weekday.all { return schedule.rules.count > 1 ? Copy.Home.weekendsDiffer : nil }
     if all == Weekday.weekdays { return Copy.Home.weekdays }
     if all == [.saturday, .sunday] { return Copy.Home.weekends }

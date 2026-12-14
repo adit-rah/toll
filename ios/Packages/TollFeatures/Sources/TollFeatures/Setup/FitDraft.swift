@@ -31,14 +31,15 @@ final class FitDraft {
     health: Bool
   ) {
     self.config = config
-    let rules = schedule?.rules ?? []
+    // Read by the evenings the nights begin on, not the days a bed after midnight is filed on
+    // (D151).
     let week =
-      rules.first { !$0.days.isDisjoint(with: Weekday.schoolNights) }?.window
+      schedule?.weeknights
       ?? TimeWindow(wake: ClockTime(hour: 7), leadHours: config.window.leadHours)
-    let weekend = rules.first { $0.days == Weekday.weekendNights }?.window
+    let weekend = schedule?.weekends
     asleep = week.start
     wake = week.end
-    weekendsDiffer = weekend != nil && rules.count == 2
+    weekendsDiffer = weekend != nil
     weekendAsleep = weekend?.start ?? week.start
     weekendWake = weekend?.end ?? week.end.adding(minutes: 120)
     self.before = before
@@ -83,12 +84,10 @@ final class FitDraft {
   var window: TimeWindow { TimeWindow(start: asleep, end: wake) }
   var weekendWindow: TimeWindow { TimeWindow(start: weekendAsleep, end: weekendWake) }
 
+  /// Each night takes the hours of the evening it begins on, whichever side of midnight sleep
+  /// starts (D151).
   var schedule: WeeklySchedule {
-    guard weekendsDiffer else { return .everyDay(window) }
-    return WeeklySchedule(rules: [
-      .init(days: Weekday.schoolNights, window: window),
-      .init(days: Weekday.weekendNights, window: weekendWindow),
-    ])
+    .nights(window, weekends: weekendsDiffer ? weekendWindow : nil)
   }
 
   /// The night's hours can be locked: each window long enough, and the lock under a day.

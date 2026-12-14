@@ -31,7 +31,7 @@ Rules that keep it that way:
 ## The model
 
 ```
-DuskState (schema 12, one coordinated JSON file in the App Group)
+DuskState (schema 13, one coordinated JSON file in the App Group)
 ├── blocks:   [Block]                     ≤ blocks.max, exactly one of kind .sleep
 ├── places:   [Place]                     shared by blocks; one is Home
 ├── presence: [PlaceID: Presence]         last word from region monitoring
@@ -52,7 +52,7 @@ DuskState (schema 12, one coordinated JSON file in the App Group)
 ```
 
 - **Block:** an id, a name, a kind (sleep, study, work, gym, other: icon and default name), an optional place, a weekly schedule, the apps it blocks (an opaque selection only the Screen Time adapter can read), whether it is on, and its own pauses: a weekly count (0 is none), a wait and minutes; the night's wait and minutes are the config's (D136).
-- **Weekly schedule:** rules, each a set of days and one time window. A rule's window *starts* on its days and may cross midnight. The Sleep block's "different on weekends" is simply two rules.
+- **Weekly schedule:** rules, each a set of days and one time window. A rule's window *starts* on its days and may cross midnight. The Sleep block's "different on weekends" is simply two rules. The night is chosen and shown by the evening each night begins on, and its rules are filed on the day its sleep starts: a bed from midnight to noon is the next day's, so Thursday night at 12:30 am is on Friday and keeps the weeknights' hours (`Rule(nights:window:)`, D151).
 - **Place:** a name, a centre and a radius. Blocks refer to places by id, so moving Home moves every block at Home.
 - **Night:** one occurrence of the Sleep block. The trial counts nights (P-2); every block's pauses' week starts with Monday's night (D67). Other blocks have occurrences but no nights.
 

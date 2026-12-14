@@ -16,6 +16,13 @@ struct NightSpanTests {
     #expect(
       Copy.Blocks.nightSpan([.monday, .wednesday], crossesMidnight: false) == "Mon, Wed")
     #expect(Copy.Blocks.nightSpan(Weekday.all, crossesMidnight: true) == "Every night")
+    // Sleep in the day (D151): a 4 pm wake isn't a morning.
+    #expect(
+      Copy.Blocks.nightSpan(Weekday.schoolNights, crossesMidnight: true, wake: time(16))
+        == "Sun–Thu night → Mon–Fri afternoon")
+    #expect(
+      Copy.Blocks.nightSpan([.friday], crossesMidnight: true, wake: time(7))
+        == "Fri night → Sat morning")
     #expect(Copy.Blocks.nightSpan([], crossesMidnight: true) == nil)
   }
 }
