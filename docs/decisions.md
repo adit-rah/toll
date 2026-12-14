@@ -1420,3 +1420,42 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **Layers.** Tokens only: `SkyColor` (`TollUI/Tokens/SkyColors.swift`). Demo: `sleep-sky-100-evening` and `sleep-sky-100-night`. No stored state changes.
 - **For the founder:** the shared picture is now warm too; the blue-white stars (Rigel, Bellatrix) stand out more against the warm sky than they did against the blue.
 - **Docs:** design §2.3 (Your sky's tokens and names).
+
+**D152. Onboarding: one idea per screen, a title that says it, and at most one short sentence** (2026-12-14, #272, founder, 12 Dec: fewer words, short clear single sentences; amends D133's what-to-expect lines, #144's Your sleep title and the time around's line, and D131's Screen Time line in length only).
+- **The rule, for every setup step and any step added later:** one idea; a title that says it; at most one short supporting sentence, under the title or under the rows it's about. Rows, buttons and the night's picture aren't sentences. Anything not needed to decide on that step goes to Settings, the purchase sheet or a later moment, and this entry (or the next one to move something) says where. Welcome keeps the deal beside its sentence, since the deal is what's decided there (P-1).
+- **What each step says now** (spec §7, amended):
+  - **Welcome:** "The apps that keep you up stop opening at night." The deal is spec §7's, "Then $9.99 once. No subscription."; used, "Ended Nov 14. $9.99 once, no subscription."; bought, "Every night is yours."
+  - **Fit Dusk to your sleep:** "Your sleep in Apple Health suggests your hours, and stays on this iPhone." The footnote "Sleep only. Nothing is written to Health." is gone: iOS's sheet shows that only Sleep is read, and Settings' Apple Health row says "Sleep only, read and never written" (D140).
+  - **Your sleep:** found, "You usually sleep 11:20 pm – 7:10 am" over "From your last 28 nights in Apple Health."; the weekend line is gone, since the rows say "Fri and Sat nights". Asked, "When do you sleep?" and "Your best guess is fine."; after Health had too few, "Apple Health has too few recent nights, so your best guess is fine." Why Health can have too few (no watch, access off) is said on Your sleep's empty state and Settings' Apple Health row (D133); "You can change it later in Settings" is Settings › Sleep itself.
+  - **The time around your sleep** is titled "Apps lock around your sleep", with "Recommended to start, and you can change either." (and "Fitted to your nights so far, and you can change either." in the one-time flow). The rows and the picture say before and after. Each side's sheet keeps its one sentence: "… and longer after a week with few pauses." ("for a calmer start to the morning" is dropped).
+  - **Allow Screen Time:** its one line is what Dusk can't see, "Dusk can't see which apps you use, or for how long."; its row says what it's for, "To lock apps at night". "Apple asks next" and "You can change it in Settings" are gone (Settings' Screen Time row is the change), and that Dusk can't read the chosen apps' names is on the privacy page. Refused: "Try again, or turn it on in Settings › Screen Time." (the row already says Off).
+  - **What keeps you up?:** "Leave out anything you need at night, like maps, rides or an authenticator." (D133's safety line, kept). Apple's picker shows its categories itself; keeping one app of a category open is Settings › What stays open at night and the night's apps on Blocks (D140).
+  - **Ready:** the title, the night drawn, Lock, Sleep and Open without the minutes under them (the step before set them), and "Free until the morning of Dec 21, then $9.99 once."; with the free nights used, "Nothing is locked until the $9.99 purchase." The line of Anywhere, the apps and the week's pauses is gone: Tonight's line under the time says where the night runs (D140), Blocks holds the apps, and the pauses are on the block screen and Tonight. What happens without buying is on the purchase sheet ("Without it, nothing is locked.").
+  - **The purchase sheet's pages, as reached from Welcome's "Buy it now"** (and so on the sheet too, which shares them): Ask to Buy, "Your free nights work until someone in your family approves it." (in the free nights "continue", after them "Dusk turns back on once someone in your family approves it."); refused, "Check your payment details in Settings › Apple Account."; no answer, "Check you're online, then try again." (a restore's no answer says the same); unconfirmed, "If you were charged, restore the purchase, which never charges."; none found, "If you bought it with another Apple Account, sign in with that one in Settings."
+- **Moved to Settings › How it works,** its last two lines: "A locked app says when it opens, and offers a pause." (D133, from the apps step) and "The first few nights may feel harder than later ones." (D133, from Ready). The sheet is 730 pt so both read above Done (render `settings-how-it-works`).
+- **Kept for App Review and privacy, shorter:** Health's use (hours suggested from sleep) and that it stays on the iPhone; Screen Time's use (its row) and what it can't see; location isn't asked in setup (unchanged until #273). The App Review notes quote only buttons and Ready's "From now until …", which are unchanged; the privacy page already says all that these lines dropped (its Screen Time paragraph names the chosen apps' names).
+- **Counted** from the renders' accessibility trees (`ui.json`, iPhone 17, dark): every text, heading and button on the screen, without the bar's Back and step count; "sentences" are the title and any line ending in a full stop or question mark. Times on the night's picture count as words, the same before and after. Sheets over Welcome count Welcome behind them.
+
+  | Screen | All words before → after | Sentences before → after |
+  |---|---|---|
+  | Welcome | 39 → 34 | 23 → 18 |
+  | Welcome, free nights used | 41 → 34 | 30 → 23 |
+  | Welcome, bought | 30 → 25 | 23 → 18 |
+  | Buy it now: waiting for approval | 62 → 51 | 43 → 32 |
+  | Buy it now: no answer | 62 → 51 | 40 → 29 |
+  | Fit Dusk to your sleep | 36 → 25 | 29 → 18 |
+  | Your sleep, found | 52 → 41 | 26 → 15 |
+  | Your sleep, Fri and Sat apart | 90 → 69 | 36 → 15 |
+  | Your sleep, asked | 47 → 35 | 21 → 9 |
+  | Your sleep, Health had too few | 72 → 43 | 46 → 17 |
+  | The time around your sleep | 64 → 48 | 29 → 13 |
+  | Its sheet, before sleep | 106 → 88 | 49 → 31 |
+  | Allow Screen Time | 47 → 22 | 39 → 14 |
+  | Allow Screen Time, refused | 70 → 34 | 60 → 24 |
+  | What keeps you up? | 69 → 20 | 66 → 17 |
+  | Ready | 80 → 48 | 30 → 16 |
+  | **The seven steps, fresh start** | **387 → 238 (−39%)** | **242 → 111 (−54%)** |
+
+  The ticket asks for a target agreed with the founder: these numbers are the proposal, with the rule above as the measure.
+- **Layers.** Copy only (`Copy+Setup`, `Copy+Fit`, `Copy+Trial`, `Copy+Settings`), and the setup views drop the footnotes, Ready's line of facts and its rows' minutes. No rule, state or schema changes. `CopyTermsTests` passes; the How it works test checks the two moved lines.
+- **Renders:** every onboarding scenario before and after, at the default size and AX5 and on the iPhone SE, in light and dark, and `settings-how-it-works`. Device rows 506 to 510.
