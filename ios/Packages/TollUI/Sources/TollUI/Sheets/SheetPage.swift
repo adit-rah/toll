@@ -37,8 +37,8 @@ public struct SheetPage<Content: View, Actions: View>: View {
     .tollGutter()
     .padding(.top, 37)
     .padding(.bottom, bottom)
-    .background(MockShapes.glass ? Color.clear : TollColor.surface)
-    .modifier(MockSheetBackground())
+    .background(TollColor.surface)
+    .presentationBackground(TollColor.surface)
     .presentationDragIndicator(.visible)
     .presentationDetents(detents)
   }
@@ -86,20 +86,5 @@ public struct SheetBody: View {
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.top, 10)
-  }
-}
-
-public enum MockShapes {
-  public static var capsule: Bool {
-    UserDefaults.standard.string(forKey: "TollDemo")?.contains("-capsule") == true
-  }
-  public static var glass: Bool {
-    UserDefaults.standard.string(forKey: "TollDemo")?.contains("-glass") == true
-  }
-}
-
-struct MockSheetBackground: ViewModifier {
-  func body(content: Content) -> some View {
-    if MockShapes.glass { content } else { content.presentationBackground(TollColor.surface) }
   }
 }
