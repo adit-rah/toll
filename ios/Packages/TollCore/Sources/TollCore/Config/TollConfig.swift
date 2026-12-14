@@ -484,6 +484,17 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var lcdModels: Set<String> = ["iPhone12,1", "iPhone12,8", "iPhone14,6"]
   }
 
+  /// The Lock Screen widget's timeline (D159).
+  public struct LockScreen: Codable, Sendable, Equatable {
+    public init() {}
+    /// It looks this far ahead, with at most this many changes of line; iOS asks again after.
+    public var horizonHours = 36
+    public var maxEntries = 12
+    /// A state that couldn't be read (before the first unlock after a restart) is tried again
+    /// this soon; no timeline is asked for again sooner.
+    public var retryMinutes = 15
+  }
+
   public var window = Window()
   public var home = Home()
   public var door = Door()
@@ -506,6 +517,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var clock = Clock()
   public var dawn = Dawn()
   public var off = Off()
+  public var lockScreen = LockScreen()
 
   public init() {}
 

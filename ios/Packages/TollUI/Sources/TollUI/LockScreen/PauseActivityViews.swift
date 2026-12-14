@@ -1,0 +1,123 @@
+import SwiftUI
+import TollCore
+
+/// The pause's Live Activity on the Lock Screen (D159): the lock, "Locks again at 11:51 pm", what's
+/// paused, and the minutes counting down, on Tonight's warm sky. The widget extension draws it;
+/// the app draws it too, for its renders. Once its end has passed with Dusk closed (`ended`), it
+/// says the apps locked again, with no countdown.
+public struct PauseActivityCard: View {
+  let pause: PauseActivity
+  let ended: Bool
+
+  public init(pause: PauseActivity, ended: Bool) {
+    self.pause = pause
+    self.ended = ended
+  }
+
+  public var body: some View {
+    HStack(alignment: .center, spacing: 12) {
+      PauseGlyph(size: 22)
+      PauseWords(pause: pause, ended: ended)
+      Spacer(minLength: 8)
+      if !ended {
+        PauseCountdown(pause: pause)
+          .tollType(.stat, TollColor.label)
+          .multilineTextAlignment(.trailing)
+          .frame(maxWidth: 96, alignment: .trailing)
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 14)
+  }
+}
+
+/// The lock, in the accent's amber: the glyph the pause's words lead with.
+public struct PauseGlyph: View {
+  let size: CGFloat
+
+  public init(size: CGFloat) {
+    self.size = size
+  }
+
+  public var body: some View {
+    Image(symbol: .blocked)
+      .tollGlyph(size, weight: .semibold, relativeTo: .headline)
+      .foregroundStyle(TollColor.accent)
+      .accessibilityHidden(true)
+  }
+}
+
+/// "Locks again at 11:51 pm" over "Pause · Study", read as one sentence.
+public struct PauseWords: View {
+  let pause: PauseActivity
+  let ended: Bool
+
+  public init(pause: PauseActivity, ended: Bool) {
+    self.pause = pause
+    self.ended = ended
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(ended ? pause.endedTitle() : pause.title())
+        .tollType(.rowTitle, TollColor.label)
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
+      Text(pause.subtitle)
+        .tollType(.detail, TollColor.label2)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(ended ? pause.endedTitle() : pause.spoken())
+  }
+}
+
+/// The minutes left, counted by iOS from the times the activity was given: still at the pause's
+/// length through the wait, then down to 0:00 at its end. Nothing has to wake Dusk for it.
+public struct PauseCountdown: View {
+  let pause: PauseActivity
+
+  public init(pause: PauseActivity) {
+    self.pause = pause
+  }
+
+  public var body: some View {
+    let start = min(pause.opensAt, pause.endsAt)
+    Text(timerInterval: start...pause.endsAt, countsDown: true, showsHours: false)
+      .monospacedDigit()
+      .lineLimit(1)
+      .accessibilityLabel(
+        Text("\(Copy.LockScreen.timeLeft) ")
+          + Text(timerInterval: start...pause.endsAt, countsDown: true, showsHours: false))
+  }
+}
+
+/// Tonight's warm sky behind the activity (D145): its colours for the hour the pause is in, by
+/// the Lock Screen's appearance, so the page's own text colours keep their contrast on it.
+public struct PauseActivityBackground: View {
+  let pause: PauseActivity
+  @Environment(\.colorScheme) private var scheme
+
+  public init(pause: PauseActivity) {
+    self.pause = pause
+  }
+
+  public var body: some View {
+    let palette = TonightSkyColor.palette(
+      TonightSky.Light(at: pause.opensAt, calendar: .current), dark: scheme == .dark)
+    let top = palette.stops.map(\.at).max() ?? 1
+    LinearGradient(
+      stops: palette.stops.map {
+        Gradient.Stop(color: $0.colour, location: top > 0 ? $0.at / top : 0)
+      },
+      startPoint: .top, endPoint: .bottom)
+  }
+
+  /// The sky's lowest colour: iOS's tint behind the activity, where the gradient doesn't reach.
+  public static func tint(_ pause: PauseActivity, dark: Bool) -> Color {
+    TonightSkyColor.palette(
+      TonightSky.Light(at: pause.opensAt, calendar: .current), dark: dark
+    ).stops.last?.colour ?? TollColor.bg
+  }
+}

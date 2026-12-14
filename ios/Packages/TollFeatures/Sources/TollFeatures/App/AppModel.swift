@@ -55,6 +55,8 @@ public final class AppModel {
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
   @ObservationIgnored var scheduledDawn: [DawnReminder]?
   @ObservationIgnored var scheduledNotices: [LocalNotice]?
+  /// The Lock Screen widget's timeline as last handed to iOS (D159); nil hands it again.
+  @ObservationIgnored var widgetTimeline: LockScreenTimeline?
   /// The night log's last write, so the next waits for it.
   @ObservationIgnored private var recording: Task<Void, Never>?
   /// The one-time flow due at the last foreground (`Flows`): "Fit Dusk to your sleep" (#144).
@@ -133,6 +135,7 @@ public final class AppModel {
     scheduledHeadsUps = nil
     scheduledDawn = nil
     scheduledNotices = nil
+    widgetTimeline = nil
     readPermissions()
     // iCloud Keychain may have brought an earlier start from another phone since (D78).
     send(.foreground, TrialClock().settle().map { [.trialStart($0)] } ?? [])
@@ -210,6 +213,7 @@ public final class AppModel {
     }
     // Every change that could move the night passes here: hours, a held edit applying, entitlement.
     syncHeadsUp()
+    syncLockScreen()
     return outcome.error
   }
 
@@ -223,6 +227,7 @@ public final class AppModel {
     state = latest
     // The monitor applies a held edit when the night ends; the heads-up follows the new hours.
     syncHeadsUp()
+    syncLockScreen()
   }
 
   // MARK: Permissions

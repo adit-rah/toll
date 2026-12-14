@@ -18,6 +18,10 @@
 		701100000000000000000062 /* TollMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 701100000000000000000023 /* TollMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		701100000000000000000140 /* TollCore in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000240 /* TollCore */; };
 		701100000000000000000063 /* TollReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 701100000000000000000024 /* TollReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		701100000000000000000064 /* TollWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 701100000000000000000025 /* TollWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		701100000000000000000150 /* TollCore in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000250 /* TollCore */; };
+		701100000000000000000151 /* TollLockScreen in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000251 /* TollLockScreen */; };
+		701100000000000000000152 /* TollUI in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000252 /* TollUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -49,6 +53,13 @@
 			remoteGlobalIDString = 701100000000000000000044;
 			remoteInfo = TollReport;
 		};
+		701100000000000000000098 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 701100000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 701100000000000000000045;
+			remoteInfo = TollWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -61,6 +72,7 @@
 				701100000000000000000060 /* TollShieldConfig.appex in Embed Foundation Extensions */,
 				701100000000000000000061 /* TollShieldAction.appex in Embed Foundation Extensions */,
 				701100000000000000000062 /* TollMonitor.appex in Embed Foundation Extensions */,
+				701100000000000000000064 /* TollWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -85,6 +97,7 @@
 		701100000000000000000022 /* TollShieldAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TollShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		701100000000000000000023 /* TollMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TollMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		701100000000000000000024 /* TollReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = TollReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		701100000000000000000025 /* TollWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TollWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -111,6 +124,11 @@
 		701100000000000000000014 /* Report */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Report;
+			sourceTree = "<group>";
+		};
+		701100000000000000000015 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Widgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -159,6 +177,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		701100000000000000000068 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				701100000000000000000150 /* TollCore in Frameworks */,
+				701100000000000000000151 /* TollLockScreen in Frameworks */,
+				701100000000000000000152 /* TollUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -170,6 +198,7 @@
 				701100000000000000000012 /* ShieldAction */,
 				701100000000000000000013 /* Monitor */,
 				701100000000000000000014 /* Report */,
+				701100000000000000000015 /* Widgets */,
 				701100000000000000000004 /* Config */,
 				701100000000000000000003 /* Products */,
 			);
@@ -191,6 +220,7 @@
 				701100000000000000000022 /* TollShieldAction.appex */,
 				701100000000000000000023 /* TollMonitor.appex */,
 				701100000000000000000024 /* TollReport.appex */,
+				701100000000000000000025 /* TollWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -215,6 +245,7 @@
 				701100000000000000000094 /* PBXTargetDependency */,
 				701100000000000000000095 /* PBXTargetDependency */,
 				701100000000000000000097 /* PBXTargetDependency */,
+				701100000000000000000099 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				701100000000000000000010 /* App */,
@@ -322,6 +353,31 @@
 			productReference = 701100000000000000000024 /* TollReport.appex */;
 			productType = "com.apple.product-type.extensionkit-extension";
 		};
+		701100000000000000000045 /* TollWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7011000000000000000000A6 /* Build configuration list for PBXNativeTarget "TollWidgets" */;
+			buildPhases = (
+				701100000000000000000067 /* Sources */,
+				701100000000000000000068 /* Frameworks */,
+				701100000000000000000069 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				701100000000000000000015 /* Widgets */,
+			);
+			name = TollWidgets;
+			packageProductDependencies = (
+				701100000000000000000250 /* TollCore */,
+				701100000000000000000251 /* TollLockScreen */,
+				701100000000000000000252 /* TollUI */,
+			);
+			productName = TollWidgets;
+			productReference = 701100000000000000000025 /* TollWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -345,6 +401,9 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					701100000000000000000044 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					701100000000000000000045 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -374,6 +433,7 @@
 				701100000000000000000042 /* TollShieldAction */,
 				701100000000000000000043 /* TollMonitor */,
 				701100000000000000000044 /* TollReport */,
+				701100000000000000000045 /* TollWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -408,6 +468,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		70110000000000000000005F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		701100000000000000000069 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -452,6 +519,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		701100000000000000000067 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -474,6 +548,11 @@
 			isa = PBXTargetDependency;
 			target = 701100000000000000000044 /* TollReport */;
 			targetProxy = 701100000000000000000096 /* PBXContainerItemProxy */;
+		};
+		701100000000000000000099 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 701100000000000000000045 /* TollWidgets */;
+			targetProxy = 701100000000000000000098 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -760,6 +839,52 @@
 			};
 			name = Release;
 		};
+		7011000000000000000000BC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TOLL_BUNDLE_ID).Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TollWidgets;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+			};
+			name = Debug;
+		};
+		7011000000000000000000BD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TOLL_BUNDLE_ID).Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TollWidgets;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -813,6 +938,15 @@
 			buildConfigurations = (
 				7011000000000000000000BA /* Debug */,
 				7011000000000000000000BB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7011000000000000000000A6 /* Build configuration list for PBXNativeTarget "TollWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7011000000000000000000BC /* Debug */,
+				7011000000000000000000BD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -878,6 +1012,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
 			productName = TollCore;
+		};
+		701100000000000000000250 /* TollCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
+			productName = TollCore;
+		};
+		701100000000000000000251 /* TollLockScreen */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
+			productName = TollLockScreen;
+		};
+		701100000000000000000252 /* TollUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 701100000000000000000082 /* XCLocalSwiftPackageReference "Packages/TollUI" */;
+			productName = TollUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

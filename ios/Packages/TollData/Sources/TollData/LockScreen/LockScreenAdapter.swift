@@ -1,0 +1,53 @@
+#if os(iOS)
+  @preconcurrency import ActivityKit
+  import Foundation
+  import TollCore
+  import TollLockScreen
+  import WidgetKit
+
+  /// The Lock Screen (D159): hands iOS the pause's Live Activity and the widget's new timeline. The
+  /// rules are TollCore's `PauseActivity` and `LockScreenTimeline`; this only asks iOS. Nothing is
+  /// pushed: no push token is asked for, and the countdown runs on the phone from the times given.
+  @MainActor
+  public enum LockScreenAdapter {
+    /// The pauses given an activity while the app ran, so one swiped away isn't started again.
+    private static var shown: Set<String> = []
+
+    /// Starts, updates or ends the pause's Live Activity. iOS starts one only while Dusk is in front;
+    /// refused, the next change tries again. Live Activities turned off for Dusk in iOS Settings
+    /// start nothing.
+    public static func sync(_ wanted: PauseActivity?) {
+      let running = Activity<PauseActivityAttributes>.activities.filter {
+        $0.activityState == .active || $0.activityState == .stale
+      }
+      let plan = PauseActivity.sync(
+        wanted: wanted, running: running.map(\.content.state.pause), shown: shown)
+      for index in plan.end {
+        let activity = running[index]
+        Task { await activity.end(nil, dismissalPolicy: .immediate) }
+      }
+      if let index = plan.update, let wanted {
+        let activity = running[index]
+        Task { await activity.update(content(wanted)) }
+      }
+      guard let start = plan.start, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+      shown.insert(start.id)
+      _ = try? Activity.request(
+        attributes: PauseActivityAttributes(pause: start.id), content: content(start),
+        pushType: nil)
+    }
+
+    /// Stale at its end: if Dusk doesn't run to end it, the Lock Screen says it locked again.
+    private static func content(_ pause: PauseActivity)
+      -> ActivityContent<PauseActivityAttributes.ContentState>
+    {
+      ActivityContent(state: .init(pause: pause), staleDate: pause.endsAt)
+    }
+
+    /// Asks iOS to read the widget's timeline again. From the app in front this costs the widget
+    /// none of its daily reloads.
+    public static func reloadWidget() {
+      WidgetCenter.shared.reloadTimelines(ofKind: TonightWidgetKind.name)
+    }
+  }
+#endif
