@@ -149,7 +149,7 @@ All text ≥ 4.5:1 in both; Increase Contrast takes text and the accent further.
 
 ### 2.4 Shape and depth
 
-Radii: card 18, button 16, field 12, chart bar 6; tiles 8/10/11/12/13 by size (`TileSize`). No shadows; surface tiers carry depth. Apple's own controls (sheets, wheels, segmented control, back button, alerts, the block screen) keep Apple's shape; we match colour and content.
+Radii: card 18 (maps too), button 16, field 12, chart bar 6; tiles 8/10/11/12/13 by size (`TileSize`). A control that picks one of a few is a capsule, its chosen segment a capsule inside it: the pause's chips, the home sizes and Appearance, as Apple's segmented control is on iOS 26; so are the sleep times' time buttons, as Apple's compact time picker is (D160). A shape nested close to its container's corner takes a concentric radius; one well inside it keeps its fixed radius (D160). No shadows; surface tiers carry depth. Apple's own controls (sheets, wheels, segmented control, back button, alerts, the block screen) keep Apple's shape; we match colour and content.
 
 ### 2.5 Motion and haptics
 
