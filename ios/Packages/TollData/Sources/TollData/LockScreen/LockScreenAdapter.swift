@@ -31,10 +31,11 @@
         Task { await activity.update(content(wanted)) }
       }
       guard let start = plan.start, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-      shown.insert(start.id)
-      _ = try? Activity.request(
+      // Refused in the background (a region event's launch): the next change in front tries again.
+      let started = try? Activity.request(
         attributes: PauseActivityAttributes(pause: start.id), content: content(start),
         pushType: nil)
+      if started != nil { shown.insert(start.id) }
     }
 
     /// Stale at its end: if Dusk doesn't run to end it, the Lock Screen says it locked again.

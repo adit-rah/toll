@@ -10,6 +10,7 @@ When a merge to `main` changes the app (`ios/**`), the `ios` workflow builds and
 - **Drift is caught:** every `ios` run checks that `Base.xcconfig` is not behind the newest tag (`next-version.sh --check`), and fails if it is.
 - **Not twice:** a commit that already has a tag is not released again. When several merges land close together, only the newest commit on `main` is released.
 - **Docs-only merges** don't run `ios`, so they make no build.
+- **A new target** (an extension) brings a new bundle id. Xcode Cloud signs every target in the archive, so the id must be registered in the developer account with its capabilities before the merge, or every release fails until it is (`docs/apple-setup.md`; the widget extension, D159).
 
 ## Seeing what Xcode Cloud did
 The `xcode-cloud` workflow follows each release past GitHub (`.github/scripts/xcode-cloud.py`, through the App Store Connect API). After `release` tags, it waits for Xcode Cloud's build of the tag, lists each action's result and Apple's error lines in its run summary, attaches failed actions' log bundles as the `xcode-cloud-logs` artifact, and then waits for TestFlight to process the build. The run fails when either does, so a broken release shows next to the merge that made it.
