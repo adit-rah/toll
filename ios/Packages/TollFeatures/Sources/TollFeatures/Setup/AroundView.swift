@@ -26,7 +26,10 @@ struct AroundStep: View {
   }
 
   var body: some View {
-    SetupPage(title: Copy.Fit.aroundTitle, subtitle: Copy.Fit.aroundLine) {
+    // The title says what the screen is; its one line, that the rows are a start to change (D152).
+    SetupPage(
+      title: Copy.Fit.aroundTitle, subtitle: draft.fitted ? Copy.Fit.fitted : Copy.Fit.suggested
+    ) {
       if let picture = NightPicture(
         .everyDay(draft.window), gap: draft.before.start, after: draft.after.start,
         now: Date(), calendar: .current)
@@ -41,8 +44,6 @@ struct AroundStep: View {
         }
       }
       .padding(.top, 20)
-      Footnote(draft.fitted ? Copy.Fit.fitted : Copy.Fit.suggested)
-        .padding(.top, TollSpacing.underCard)
     } actions: {
       PrimaryButton(action, action: next)
         .disabled(!draft.isValid)

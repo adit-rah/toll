@@ -48,7 +48,7 @@ flowchart TD
   payment -.->|"Ask to Buy: waiting for a parent"| pending["Waiting for approval<br/>render: purchase-pending"]
   payment -.->|"no network"| unanswered
   payment -.->|"refused"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
-  payment -.->|"bought, but the transaction couldn't be verified"| unconfirmed["The purchase couldn't be confirmed: If you were charged, restore the purchase.<br/>Restoring never charges. Restore purchase, Not now<br/>render: purchase-unconfirmed"]
+  payment -.->|"bought, but the transaction couldn't be verified"| unconfirmed["The purchase couldn't be confirmed: If you were charged, restore the purchase, which never charges.<br/>Restore purchase, Not now<br/>render: purchase-unconfirmed"]
   unconfirmed -->|"Restore purchase"| sync
   unconfirmed -->|"Not now"| closed
   unconfirmed -.-> storeLog
@@ -65,7 +65,7 @@ flowchart TD
   sync -.->|"a purchase on the phone, whatever the sync said"| bought
   sync -.->|"answered: none"| restoreNone["No purchase found: OK<br/>render: purchase-restore-none"]
   sync -.->|"sign-in closed"| sheet
-  sync -.->|"no answer: offline, or StoreKit's error; none on the phone"| restoreUnanswered["The App Store didn't answer: Check you're online, then try again in a minute.<br/>Try again, Not now<br/>render: purchase-restore-unanswered"]
+  sync -.->|"no answer: offline, or StoreKit's error; none on the phone"| restoreUnanswered["The App Store didn't answer: Check you're online, then try again.<br/>Try again, Not now<br/>render: purchase-restore-unanswered"]
   restoreUnanswered -->|"Try again"| sync
   restoreUnanswered -->|"Not now"| closed
   restoreUnanswered -.-> storeLog

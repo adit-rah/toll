@@ -64,7 +64,7 @@ flowchart TD
   settings -->|"Restore purchase (gone once bought)"| restore(["See purchase.md: Purchase restored., No purchase found, or The App Store didn't answer"])
 
   settings -->|"What stays open at night · Calls, alarms and apps you didn't choose"| staysOpen["What stays open sheet: calls, alarms and Emergency SOS at any hour; apps not chosen stay open;<br/>each block's apps kept open inside its categories, in iOS's rows, or how to keep one; Done (D140)<br/>render: settings-stays-open"]
-  settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks;<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
+  settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks, what a locked app shows and that the first nights may be harder (D152);<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
   settings -->|"Sleep help"| sleepHelp["Sleep help sheet: Dusk isn't a treatment for insomnia or any other sleep disorder;<br/>a doctor and CBT-I if trouble sleeping keeps coming back; awake in bed, get up in dim light<br/>and go back when sleepy; Done (D134)<br/>render: settings-sleep-help"]
   settings -->|"Privacy (when a link is set)"| privacy{{"Safari: the privacy page"}}
   settings -->|"Contact (when an address is set)"| mail{{"Mail"}}

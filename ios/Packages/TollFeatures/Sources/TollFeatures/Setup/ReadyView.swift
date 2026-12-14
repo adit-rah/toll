@@ -1,15 +1,12 @@
-@preconcurrency import FamilyControls
 import SwiftUI
 import TollCore
-import TollScreenTime
 import TollUI
 
 /// Ready (D68, #76, #144): tonight as pictures. A tick before the eyebrow, when apps lock, tonight
-/// drawn lock · sleep · open, the same three as lines, then one short line of the rest: where it
-/// runs (anywhere until home is set), the apps' count and the week's pauses; under it, on a fresh
-/// start, that the first nights may be harder (D133). Short enough to read whole at the default
-/// size; it scrolls at accessibility sizes, where the free nights' footnote scrolls with it and
-/// only Done stays pinned (#168). No back button: onboarding is done.
+/// drawn lock · sleep · open, the same three as lines, and the free nights in one sentence (D152).
+/// Where it runs, the apps and the pauses are on Tonight and Blocks, and what the first nights are
+/// like in How it works (D152). It scrolls at accessibility sizes, where the free nights' footnote
+/// scrolls with it and only Done stays pinned (#168). No back button: onboarding is done.
 struct ReadyView: View {
   let model: SetupModel
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -24,53 +21,20 @@ struct ReadyView: View {
         calendar: .current)
       {
         NightPictureView(picture: night).padding(.top, 20)
-        // The night in three lines, in the picture's order: lock, sleep, open.
+        // The night in three lines, in the picture's order: lock, sleep, open. How long each side
+        // is was the step before's (D152).
         Card {
-          CardRow(
-            Copy.Fit.lockAt(night.lockTime ?? night.start),
-            detail: Copy.Fit.beforeSleep(draft.before.start), size: .list
-          ) {
+          CardRow(Copy.Fit.lockAt(night.lockTime ?? night.start), size: .list) {
             IconTile(.blocked, accent: false)
           }
           CardRow(Copy.Gap.sleepSpan(night.start, night.end), size: .list) {
             IconTile(.sleep)
           }
-          CardRow(
-            Copy.Fit.openAt(night.openTime ?? night.end),
-            detail: Copy.Fit.afterWaking(draft.after.start), size: .list
-          ) {
+          CardRow(Copy.Fit.openAt(night.openTime ?? night.end), size: .list) {
             IconTile(.open, accent: false)
           }
         }
         .padding(.top, 16)
-      }
-      // The rest, one short line of what else tonight holds.
-      VStack(alignment: .leading, spacing: 10) {
-        AdaptiveStack(spacing: 14) {
-          fact(.anywhere, Copy.Setup.anywhere)
-          fact(.apps, apps.isEmpty ? Copy.Setup.blocked : apps)
-        }
-        // The week's pauses as dots, as everywhere they're shown (design §2.6), on a line of
-        // their own so the words beside them don't wrap.
-        HStack(spacing: 10) {
-          fact(.unlock, Copy.Setup.unlocks(unlocks, minutes: model.app.config.door.minutes))
-          Pips(
-            filled: unlocks, total: unlocks,
-            spoken: Copy.Setup.unlocks(unlocks, minutes: model.app.config.door.minutes)
-          )
-          .accessibilityHidden(true)
-        }
-      }
-      .padding(.vertical, 12)
-      .padding(.horizontal, TollSpacing.cardPadding)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .tollSurface()
-      .accessibilityElement(children: .combine)
-      .padding(.top, 12)
-      // On a fresh start, that the first nights may be harder (D133): one line, which still fits
-      // above the free nights at the default size.
-      if freshStart {
-        Footnote(Copy.Setup.firstNights).padding(.top, TollSpacing.underCard)
       }
       if typeSize.isAccessibilitySize {
         trial.padding(.top, 24)
@@ -103,28 +67,9 @@ struct ReadyView: View {
     }
   }
 
-  private var unlocks: Int { model.app.config.unlocks.max }
-
   private var freshStart: Bool {
     if case .fresh = model.offer(now: Date()) { return true }
     return false
-  }
-
-  /// "2 categories · 2 apps"; the simulator has no tokens to count.
-  private var apps: String {
-    Copy.Setup.blockedCount(
-      categories: model.selection.categoryTokens.count, apps: Blocklist.items(model.selection))
-  }
-
-  private func fact(_ symbol: TollSymbol, _ text: String) -> some View {
-    HStack(spacing: 6) {
-      Image(symbol: symbol).unredacted()
-        .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(TollColor.label2)
-        .accessibilityHidden(true)
-      Text(text).tollType(.detail, TollColor.label)
-        .fixedSize(horizontal: false, vertical: true)
-    }
   }
 
   /// From the stored trial start, so a reinstall or a new phone isn't promised more (#46, D78).
@@ -133,7 +78,7 @@ struct ReadyView: View {
     switch model.offer(now: Date()) {
     case .fresh(let end?), .running(let end):
       return Copy.Setup.freeUntil(day(end), price: model.app.price)
-    case .used(let ended): return Copy.Setup.freeNightsEnded(day(ended), price: model.app.price)
+    case .used: return Copy.Setup.freeNightsEnded(price: model.app.price)
     case .fresh(nil), .purchased: return nil
     }
   }

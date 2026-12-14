@@ -191,10 +191,11 @@ struct HowItWorks: View {
   var nightPauses: Int?
 
   var body: some View {
-    // Five paragraphs since the buffers' line (#127): tall enough that the last isn't under Done.
+    // Seven paragraphs since setup's what-to-expect lines moved here (D152): tall enough that the
+    // last isn't under Done.
     HelpSheet(
       Copy.Settings.howItWorks,
-      lines: Copy.Settings.howItWorksLines(config, nightPauses: nightPauses), height: 610)
+      lines: Copy.Settings.howItWorksLines(config, nightPauses: nightPauses), height: 730)
   }
 }
 

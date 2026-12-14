@@ -30,12 +30,12 @@ struct SleepTimesStep: View {
     return Copy.Fit.found(asleep: Copy.time(usual.asleep), wake: Copy.time(usual.wake))
   }
 
+  /// One sentence (D152): the rows already say Fri and Sat nights when they're apart.
   private var note: String {
     guard let estimate = draft.estimate else {
       return draft.health ? Copy.Fit.askAfterHealth : Copy.Fit.askNote
     }
-    let found = Copy.Fit.foundNote(estimate.nights)
-    return estimate.weekends == nil ? found : found + " " + Copy.Fit.weekendsFound
+    return Copy.Fit.foundNote(estimate.nights)
   }
 }
 

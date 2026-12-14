@@ -6,7 +6,7 @@ import TollScreenTime
 import TollUI
 
 /// Setup 4 (the canvas, D27): the apps that keep the user up. Whatever they pick is blocked at night;
-/// everything else stays open.
+/// everything else stays open. Its one line is what to leave out (D133, D152).
 struct BlocklistView: View {
   @Bindable var model: SetupModel
   @State private var picking = false
@@ -14,7 +14,7 @@ struct BlocklistView: View {
   var body: some View {
     SetupPage(
       title: Copy.Setup.blockTitle,
-      subtitle: Copy.Setup.blockSubtitle
+      subtitle: Copy.Setup.categoryNote
     ) {
       Card {
         ForEach(rows.indices, id: \.self) { index in
@@ -33,7 +33,6 @@ struct BlocklistView: View {
         )
         .padding(.top, 12)
       }
-      Footnote(Copy.Setup.pickerNote).padding(.top, TollSpacing.underCard)
     } actions: {
       PrimaryButton(Copy.Setup.continue) { model.blocklistChosen() }
         .disabled(!model.blocklistReady)

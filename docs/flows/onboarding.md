@@ -2,7 +2,9 @@
 
 **What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Seven screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. No map, no location and no notification prompt; those are offered after the first night ([set-home.md](set-home.md), [heads-up.md](heads-up.md)).
 
-**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D133 (Buy it now's pages, kept progress, the category line, Ready's footnote), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
+**Words:** each step one idea, a title that says it, and at most one short sentence (D152). What isn't needed to decide on a step lives in Settings › How it works, Settings › Sleep, Settings' Apple Health row, the purchase sheet or Tonight.
+
+**Implements:** #144 (the steps, Health, the buffers before and after sleep, "Buy it now"), D152 (the words), D133 (Buy it now's pages, kept progress, the category line, Ready's footnote), D68 and D71 (the shortest path; reversed in part by #144: Health is now asked here, not after night 1), D76 and D83 (the buffer before sleep grows weekly; #144 extends the rule to the buffer after waking and gives each its own target), D78 and D82 (the free nights' start follows the Keychain and the Apple ID), D50 (setup promises only what this phone has left), D74 (the words).
 
 **Code:** `TollFeatures/Setup/SetupFlow.swift` (Welcome), `WelcomeBuySheet.swift`, `SetupModel.swift`, TollCore's `SetupDraft` and `SetupDraftFile` (kept progress), `PurchasePage`, `FitDraft.swift`, `FitView.swift`, `SleepTimesView.swift`, `AroundView.swift`, `ScreenTimeView.swift`, `BlocklistView.swift`, `ReadyView.swift`, `NightPictureView.swift`; `AppModel+Health.swift` and TollData's `SleepSource` (Health); TollCore's `SleepNight`, `SleepEstimate`, `BufferSuggestion` and `Fit`; `AppModel.finishSetup`; `Engine.apply(.finishSetup)`; `RootView` decides between setup and the tabs.
 
@@ -13,9 +15,9 @@ flowchart TD
   setupDone -->|"no: a new install, or a state file that could not be read (data.md)"| kept{"setup-draft.json in the app's own folder?<br/>(SetupDraft, D133)"}
   kept -->|"yes"| resume(["The step it was left on, every choice back;<br/>short of hours that can't lock (Your sleep), Screen Time off (its step),<br/>apps that can't be read back (the apps)"])
   kept -->|"no, or unreadable (removed)"| keychain{"Free nights already started on this phone or Apple ID?<br/>(Keychain, both copies, earliest wins)"}
-  keychain -->|"no"| welcomeFresh["1 · Welcome: 7 nights free, one row of seven empty segments; Then $9.99 once<br/>(Then one purchase until StoreKit answers);<br/>Start my 7 free nights · Buy it now · $9.99 (Buy it now) · Restore<br/>render: welcome, welcome-no-price"]
+  keychain -->|"no"| welcomeFresh["1 · Welcome: Your nights, phone-free. 'The apps that keep you up stop opening at night.'<br/>7 nights free, one row of seven empty segments; Then $9.99 once. No subscription.<br/>(Then one purchase until StoreKit answers);<br/>Start my 7 free nights · Buy it now · $9.99 (Buy it now) · Restore<br/>render: welcome, welcome-no-price"]
   keychain -->|"yes, still running"| welcomeRunning["Welcome: 7 nights free, without the segments<br/>render: welcome-running"]
-  keychain -->|"yes, used up"| welcomeUsed["Welcome: Free nights used, then the price<br/>render: welcome-used"]
+  keychain -->|"yes, used up"| welcomeUsed["Welcome: Free nights used, 'Ended Nov 14. $9.99 once, no subscription.'<br/>render: welcome-used"]
   keychain -->|"bought"| welcomeBought["Welcome: Purchased; no Buy it now<br/>render: welcome-bought"]
 
   welcomeFresh -->|"Buy it now · $9.99"| buy{{"App Store purchase sheet"}}
@@ -37,39 +39,39 @@ flowchart TD
   welcomeUsed -->|"Set up Dusk"| fit
   welcomeBought -->|"Set up Dusk"| fit
 
-  fit["2 · Fit Dusk to your sleep: Health's tile → the moon;<br/>'Sleep only. Nothing is written to Health.'<br/>render: fit"]
+  fit["2 · Fit Dusk to your sleep: 'Your sleep in Apple Health suggests your hours, and stays on this iPhone.';<br/>Health's tile → the moon<br/>render: fit"]
   fit -->|"Use Apple Health"| hk{{"iOS: Health access sheet (read: Sleep only)"}}
   hk -.->|"answered, either way"| enough{"At least 7 nights in the last 28 days?<br/>(SleepEstimate; iOS never says if reading was refused)"}
-  enough -->|"yes"| found["3 · Your sleep: 'You usually fall asleep around 11:20 pm and wake around 7:10 am',<br/>moon to sun, both ends on their rows<br/>render: setup-sleep-found"]
+  enough -->|"yes"| found["3 · Your sleep: 'You usually sleep 11:20 pm – 7:10 am',<br/>moon to sun, both ends on their rows; 'From your last 28 nights in Apple Health.'<br/>render: setup-sleep-found"]
   enough -->|"yes, Fri and Sat differ by 45 min or more"| foundWeekends["Your sleep: weeknights, and Fri and Sat nights apart<br/>render: setup-sleep-weekends"]
-  enough -->|"no: too few nights, or refused"| askHealth["3 · Your sleep: the same question, and 'Apple Health has fewer than 7 recent nights…'<br/>render: setup-sleep-none"]
+  enough -->|"no: too few nights, or refused"| askHealth["3 · Your sleep: When do you sleep?, and 'Apple Health has too few recent nights, so your best guess is fine.'<br/>render: setup-sleep-none"]
   askHealth -->|"Continue"| around
-  fit -->|"Set my hours myself"| ask["3 · Your sleep: 'When do you usually fall asleep and wake up?'<br/>the same rows; Different on weekends<br/>render: setup-sleep-ask"]
+  fit -->|"Set my hours myself"| ask["3 · Your sleep: 'When do you sleep?'<br/>the same rows; Different on weekends; 'Your best guess is fine.'<br/>render: setup-sleep-ask"]
   found -->|"Continue"| around
   foundWeekends -->|"Continue"| around
   ask -->|"Continue (off while the hours are invalid)"| around
 
-  around["4 · The time around your sleep: the night drawn lock → sleep → open, the lock's ends marked with their times;<br/>two rows: Before sleep · 30 min tonight, growing to 60 ›, After waking · 15 min tonight, growing to 30 ›;<br/>'Recommended to start. Tap either to change it.'<br/>render: setup-around"]
+  around["4 · Apps lock around your sleep: 'Recommended to start, and you can change either.';<br/>the night drawn lock → sleep → open, the lock's ends marked with their times;<br/>two rows: Before sleep · 30 min tonight, growing to 60 ›, After waking · 15 min tonight, growing to 30 ›<br/>render: setup-around"]
   around -->|"a row"| bufferSheet["That side's sheet: Tonight (minutes), Grows to (minutes), None; Done<br/>render: setup-around-before"]
   bufferSheet -->|"Done: the picture and the row show the change"| around
   around -.->|"after waking set to None"| aroundOff["The same with no time after waking: None<br/>render: setup-around-off"]
   around -->|"Continue"| screenTime
   aroundOff -->|"Continue"| screenTime
 
-  screenTime["5 · Allow Screen Time, and what Dusk can't see<br/>render: screen-time"]
+  screenTime["5 · Allow Screen Time: 'Dusk can't see which apps you use, or for how long.';<br/>the row: Screen Time, To lock apps at night<br/>render: screen-time"]
   screenTime -->|"Allow"| fcPrompt{{"iOS: Family Controls prompt"}}
   fcPrompt -.->|"allowed"| stAllowed["Screen Time: tick badge<br/>render: screen-time-allowed"]
-  fcPrompt -.->|"not allowed"| stDenied["Screen Time: warning badge and a note; no skip<br/>render: screen-time-denied"]
+  fcPrompt -.->|"not allowed"| stDenied["Screen Time: warning badge, Off, and 'Try again, or turn it on in Settings › Screen Time.'; no skip<br/>render: screen-time-denied"]
   stDenied -->|"Try again"| fcPrompt
   stAllowed -->|"Continue"| apps
 
-  apps["6 · What keeps you up?; 'A locked app says when it opens, and offers a pause.' under the title;<br/>under the apps: Apple's list, a whole category at once,<br/>'Leave out anything you need at night, like maps, rides or an authenticator.'<br/>render: blocklist"]
+  apps["6 · What keeps you up?; 'Leave out anything you need at night, like maps, rides or an authenticator.' under the title;<br/>the apps, Choose apps<br/>render: blocklist"]
   apps -->|"Choose apps / Choose more"| picker{{"Apple's apps picker"}}
   picker -.->|"picked"| appsCheck{"At least one app, site or category,<br/>and at most 40 apps and sites?"}
   appsCheck -->|"no"| apps
   appsCheck -->|"yes: Continue"| ready
 
-  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm (30 min before sleep), Sleep 11:20 pm – 7:10 am, Open 7:25 am (15 min after waking);<br/>one short line: Anywhere · the apps · 3 pauses a week, 10 min each;<br/>on a fresh start, a footnote: 'The first few nights may feel harder than later ones.';<br/>the free nights, tonight's ringed on a fresh start;<br/>Free until the morning of …, then $9.99 once, or Dusk stops locking<br/>render: ready, ready-health"]
+  ready["7 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm, Sleep 11:20 pm – 7:10 am, Open 7:25 am;<br/>the free nights, tonight's ringed on a fresh start;<br/>'Free until the morning of …, then $9.99 once.'<br/>render: ready, ready-health"]
   ready -->|"Done (no Back)"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (sleep, no place), gap and after growing from their starts to their targets, health, setupFinishedAt;<br/>setup-draft.json removed")]
   begin --> inLock{"Inside tonight's lock already?"}
   inLock -->|"no"| evening["Tonight: Apps lock at, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
