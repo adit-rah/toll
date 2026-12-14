@@ -1,7 +1,7 @@
 import Foundation
 
 /// Setup's home step (D153): the point confirmed where the phone is, not home now, or skipped.
-/// Not home now leaves Tonight's home card to offer it after the first night (D71); Skip puts the
+/// Not home right now leaves Tonight's home card to offer it after the first night (D71); Skip puts the
 /// card away, and Settings keeps "Only when I'm home".
 public enum HomeAnswer: Equatable, Sendable {
   case here(Place)

@@ -2,11 +2,11 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Setup's home step (D153): "This is home?" with where the phone is already on the map, one tap to
-/// keep it, and "Not home now" or "Skip". iOS's While Using prompt comes as the step opens, under
-/// its title and its one line, which say what location is for and the one thing kept; it's asked
-/// nowhere else in setup, and Always is asked later, from Tonight. Nothing is kept before Ready's
-/// Done.
+/// Setup's home step (D153): "Is this home?" with where the phone is already on the map, one tap
+/// to keep it, and "Not home right now" or "Skip". iOS's While Using prompt comes as the step
+/// opens, under its title and its one line, the one thing kept; the prompt's purpose string says
+/// what location is for. It's asked nowhere else in setup, and Always is asked once home is set.
+/// Nothing is kept before Ready's Done.
 struct HomeStepView: View {
   let model: SetupModel
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,7 +29,7 @@ struct HomeStepView: View {
         if home.noFix { Footnote(Copy.Setup.noFix).padding(.top, 14) }
       }
       // At accessibility sizes the two links don't share a line: Skip scrolls with the page and
-      // Not home now keeps the link's place under the button, as on the purchase sheet (D133).
+      // Not home right now keeps the link's place under the button, as on the purchase sheet (D133).
       if typeSize.isAccessibilitySize, !home.mapBlocked {
         skip.padding(.top, 16)
       }
@@ -42,7 +42,7 @@ struct HomeStepView: View {
         if home.noFix {
           PrimaryButton(Copy.Setup.tryAgain) { Task { await home.retryLocate() } }
         } else {
-          PrimaryButton(Copy.Setup.thisIsHome) { model.homeHere() }
+          PrimaryButton(Copy.Setup.yesThisIsHome) { model.homeHere() }
             .disabled(home.home == nil)
         }
         HStack(spacing: 0) {

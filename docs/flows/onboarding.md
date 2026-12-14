@@ -1,6 +1,6 @@
 # Onboarding to the first night
 
-**What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Eight screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, This is home?, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. Location's While Using is asked on the home step, as it opens, and nowhere else in setup (D153); Always comes later, from Tonight's location note. No notification prompt; the heads-up is offered after the first night ([heads-up.md](heads-up.md)).
+**What it's for:** the shortest path from a first launch to a first locked night, fitted to the person's sleep (#144). Eight screens: Welcome with the whole deal, Fit Dusk to your sleep, Your sleep, The time around your sleep, Screen Time, the apps, Is this home?, and Ready. Apple Health is asked for where it's used, on "Fit Dusk to your sleep", and iOS's sheet asks for sleep alone. Location's While Using is asked on the home step, as it opens, and nowhere else in setup (D153); Always comes later, from Tonight's location note. No notification prompt; the heads-up is offered after the first night ([heads-up.md](heads-up.md)).
 
 **Words:** each step one idea, a title that says it, and at most one short sentence (D152). What isn't needed to decide on a step lives in Settings › How it works, Settings › Sleep, Settings' Apple Health row, the purchase sheet or Tonight.
 
@@ -71,13 +71,13 @@ flowchart TD
   appsCheck -->|"no"| apps
   appsCheck -->|"yes: Continue"| homeStep
 
-  homeStep["7 · This is home?: 'Dusk keeps only this point, on this iPhone, to lock apps when you're home.';<br/>the map with home where the phone is, Your current location (Move), Small · Medium · Large<br/>This is home · Skip · Not home now<br/>render: setup-home"]
+  homeStep["7 · Is this home?: 'Dusk keeps only this spot, and only on this iPhone.';<br/>the map with home where the phone is, Your current location (Move), Small · Medium · Large<br/>Yes, this is home · Skip · Not home right now<br/>render: setup-home"]
   homeStep -.->|"location not asked yet: as the step opens"| wiuPrompt{{"iOS: While Using prompt, under the title and its line"}}
   wiuPrompt -.->|"allowed: a fix within a third of the radius"| homeStep
-  wiuPrompt -.->|"refused, or Precise off"| homeOff["This is home?: 'Location is off, so your night keeps its set times wherever you are.' Continue<br/>render: setup-home-off"]
-  homeOff -->|"Continue: as Not home now"| ready
-  homeStep -->|"This is home: HomeAnswer.here, in memory only"| ready
-  homeStep -->|"Not home now: nothing kept; Tonight's home card after the first night"| ready
+  wiuPrompt -.->|"refused, or Precise off"| homeOff["Is this home?: 'Location is off, so apps lock at your set times wherever you are.' Continue<br/>render: setup-home-off"]
+  homeOff -->|"Continue: as Not home right now"| ready
+  homeStep -->|"Yes, this is home: HomeAnswer.here, in memory only"| ready
+  homeStep -->|"Not home right now: nothing kept; Tonight's home card after the first night"| ready
   homeStep -->|"Skip: nothing kept; the home card put away at Done"| ready
 
   ready["8 · You're set: Apps lock at 10:50 pm tonight.<br/>the night drawn, then three lines: Lock 10:50 pm, Sleep 11:20 pm – 7:10 am, Open 7:25 am;<br/>the free nights, tonight's ringed on a fresh start;<br/>'Free until the morning of …, then $9.99 once.'<br/>render: ready, ready-health"]
@@ -106,6 +106,6 @@ Going Back from any step keeps what was chosen. Nothing reaches the state file b
 - **Most people without a watch land on the asking screen.** An iPhone alone has written no sleep to Health since iOS 18; only a worn tracker or manual entries do.
 - **A night that is on at Done:** `ready` covers the title ("From now until 7:25 am"), and `home-blocked-anywhere` Tonight locked with home not set (#141).
 - **An unreadable state file sends a set-up phone back here.** See `data.md`.
-- **The home step asks for While Using as it opens** (D153), where the sheet's map asks from "Find my location" (D133). The founder asked for the step with the location already filled in and one tap to keep it; a button first would make it two. The prompt sits under the step's title and its one line, which say what location is for and that only the point is kept, so D133's worry (the prompt over the privacy line) doesn't arise. Reviewed on a device in row 512.
-- **Not home now and Skip** differ only later: Not home now leaves Tonight's home card to offer it after the first night (D71), Skip puts it away and Settings keeps "Only when I'm home". With location off, Continue is Not home now.
+- **The home step asks for While Using as it opens** (D153), where the sheet's map asks from "Find my location" (D133). The founder asked for the step with the location already filled in and one tap to keep it; a button first would make it two. The prompt sits under the step's title and its one line, which says only this spot is kept and only on this iPhone, and the prompt carries iOS's purpose string, which says what location is for; so D133's worry (the prompt over the privacy line) doesn't arise. Checked on a device in row 511.
+- **Not home right now and Skip** differ only later: Not home right now leaves Tonight's home card to offer it after the first night (D71), Skip puts it away and Settings keeps "Only when I'm home". With location off, Continue is Not home right now.
 - **Ready says nothing about home.** With only While Using, the night keeps its set times (D37), so "if you're home" wouldn't be true yet; Tonight's location note says it and asks for Always.

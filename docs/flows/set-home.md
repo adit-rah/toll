@@ -1,6 +1,6 @@
 # Only when I'm home
 
-**What it's for:** letting the night wait until the phone is home, when it wasn't set in setup (D153: setup's "This is home?" step is in [onboarding.md](onboarding.md)). Here, While Using is asked from the map's button, then Always once. Short of Always and Precise, home is still saved and the night keeps its set times wherever the phone is. Once home is set, the same sheet offers the way back, "Use anywhere", and a size for home's circle.
+**What it's for:** letting the night wait until the phone is home, when it wasn't set in setup (D153: setup's "Is this home?" step is in [onboarding.md](onboarding.md)). Here, While Using is asked from the map's button, then Always once. Short of Always and Precise, home is still saved and the night keeps its set times wherever the phone is. Once home is set, the same sheet offers the way back, "Use anywhere", and a size for home's circle.
 
 **Implements:** D68 and D71 (offered after the first night, saved once at the end), D153 (home's size: Small, Medium, Large, 100, 150 and 300 m from `TollConfig.home.radiusChoices`, 150 the default; setup's step; Always from Tonight's note), D84 (one home picker from Tonight, Settings and the night's editor; "Use anywhere"), D8, D10 and D37 (without Always and Precise, the night runs on its hours), B-3 (a change during the night waits until it ends).
 

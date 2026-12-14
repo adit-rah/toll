@@ -120,7 +120,7 @@ final class SetupModel {
     go(.ready)
   }
 
-  /// "Not home now": nothing kept; Tonight offers home after the first night (D71).
+  /// "Not home right now": nothing kept; Tonight offers home after the first night (D71).
   func notHomeNow() {
     homeAnswer = .notHomeNow
     go(.ready)

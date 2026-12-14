@@ -45,7 +45,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 4. Leave the recommended 30 minutes before sleep, so apps lock at once. Continue.
 > 5. "Allow Screen Time": Allow, Continue on Apple's sheet, Continue.
 > 6. "Choose apps", pick any app, Done, Continue.
-> 7. "This is home?": answer the location prompt, then Skip.
+> 7. "Is this home?": answer the location prompt, then Skip.
 > 8. Ready says "From now until …". Done.
 > 9. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: 10 minutes after a 60-second wait, 3 a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
@@ -53,7 +53,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 >
 > **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
 >
-> **Location (5.1.1, 5.1.5, 2.5.4).** Optional, never asked at launch. Setup's "This is home?" asks for While Using; Skip goes on. Always comes later, from Tonight once home is set or Settings › "Only when I'm home". With Always, nights follow arriving and leaving home, app closed. Only the home point is stored. Otherwise nights keep their set times.
+> **Location (5.1.1, 5.1.5, 2.5.4).** Optional, never asked at launch. Setup's "Is this home?" asks for While Using; Skip goes on. Always comes later, from Tonight once home is set or Settings › "Only when I'm home". With Always, nights follow arriving and leaving home, app closed. Only the home point is stored. Otherwise nights keep their set times.
 >
 > **HealthKit (2.5.1, 5.1.1, 5.1.3).** Optional, read-only: Sleep Analysis, after "Use Apple Health" on "Fit Dusk to your sleep", to suggest usual hours and show past nights. Nothing is written to Health or leaves the phone.
 >
