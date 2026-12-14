@@ -59,8 +59,9 @@ struct HomeMap: View {
   }
 }
 
-/// Home's size (D153): the config's choices as three chips, the chosen one filled and read as
-/// selected, never colour alone. Side by side, stacked at accessibility sizes.
+/// Home's size (D153): the config's choices as three chips, the chosen one filled, ticked and read
+/// as selected, never colour alone. Side by side, stacked at accessibility sizes; drawn only once
+/// home is on the map, since there's nothing to size before.
 struct HomeSizes: View {
   let model: SetHomeModel
 
@@ -69,6 +70,10 @@ struct HomeSizes: View {
   }
 
   var body: some View {
+    if model.home != nil { chips }
+  }
+
+  private var chips: some View {
     AdaptiveStack(spacing: 8) {
       ForEach(choices, id: \.meters) { choice in
         let chosen = model.home?.radiusMeters == choice.meters
@@ -95,7 +100,7 @@ struct HomeSizes: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Copy.Setup.homeSize)
-    .disabled(model.home == nil || model.moving)
+    .disabled(model.moving)
     .tollHaptic(.selection, trigger: model.home?.radiusMeters)
   }
 }
