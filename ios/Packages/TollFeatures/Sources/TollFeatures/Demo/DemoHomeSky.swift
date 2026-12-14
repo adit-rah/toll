@@ -28,7 +28,7 @@
   }
 
   /// The demo's pull past the top (D154): held at 160 pt for stills, or pulled and let go like a
-  /// finger, 60 times a second, for films the runner can't drive with a gesture.
+  /// finger, 60 times a second, again and again, for films the runner can't drive with a gesture.
   struct DemoPull: ViewModifier {
     let pulled: Bool
     let pulling: Bool
@@ -40,7 +40,8 @@
         .task {
           guard pulling else { return }
           try? await Task.sleep(for: .seconds(2))
-          for _ in 0..<2 {
+          // Over and over, so a film started whenever the screen settles still catches it.
+          while !Task.isCancelled {
             // Down over 1.5 s, slowing as a rubber band does; held; let go over 0.5 s.
             for step in 0...90 {
               let t = Double(step) / 90
