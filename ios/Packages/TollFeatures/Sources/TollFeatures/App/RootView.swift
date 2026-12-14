@@ -48,10 +48,11 @@ public struct RootView: View {
     #endif
   }
 
-  @ViewBuilder private var live: some View {
-    if model.state.setupFinishedAt == nil {
+  /// Setup until Done, then the tabs, on the same sky (D156).
+  private var live: some View {
+    SetupHandover(finished: model.state.setupFinishedAt != nil, light: model.skyLight) {
       SetupFlow(app: model)
-    } else {
+    } tabs: {
       LiveHome(model: model)
     }
   }

@@ -50,7 +50,8 @@
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
         var name = name
-        for suffix in [unpriced, pulledSuffix, pullingSuffix, doneSuffix] where name.hasSuffix(suffix) {
+        for suffix in [unpriced, pulledSuffix, pullingSuffix, doneSuffix]
+        where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
         }
         return name

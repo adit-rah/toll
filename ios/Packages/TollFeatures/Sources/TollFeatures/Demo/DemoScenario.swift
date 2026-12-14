@@ -454,11 +454,13 @@
 
     var body: some View {
       Group {
-        if let path = scenario.setupPath, app.state.setupFinishedAt == nil {
-          DemoSetup(app: app, path: path)
-        } else if scenario.setupPath != nil {
-          // Done on a setup demo: the tabs on the state it made, as the app goes on (D156).
-          LiveHome(model: app)
+        if let path = scenario.setupPath {
+          // Done on a setup demo goes on into the tabs, on the state it made, as the app does (D156).
+          SetupHandover(finished: app.state.setupFinishedAt != nil, light: app.skyLight) {
+            DemoSetup(app: app, path: path)
+          } tabs: {
+            LiveHome(model: app)
+          }
         } else if scenario == .skyShare, let landmark = DemoClock.poster() {
           SkyPoster(landmark: landmark)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

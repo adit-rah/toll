@@ -96,6 +96,8 @@ Steps are AXe commands without `axe` and `--udid` (`tap --label`, `tap --id`, `g
 
 Any scenario with `-pulled` after its name (`home-sky-30-night-pulled`, `sleep-sky-night-pulled`) opens with its scroll pulled 160 pt past the top, to show the sky above it (D154). To see the pull itself, film a gesture down from near the top: `motion home-sky-30-night: gesture scroll-down` (the finger moving down). On the runner AXe often refuses gestures down ("The input was refused"; a slow downward `swipe` every time, and Your sleep's every time), so `-pulling` after a scenario's name pulls it in the app instead, as a finger would, over and over from 2 s after it opens: `motion sleep-sky-night-pulling: wait 9`.
 
+Any setup scenario with `-done` after its name (`ready-done`, `ready-health-done`) opens with Done already tapped: the first Tonight after Ready, on the state that Ready's choices made, at the demo's 7:55 pm (D156). Setup demos apply Done in memory, so a tap on Done goes on into Tonight as the app does; film it with `motion ready: tap --label "Done"`, one variant at a time.
+
 The price is StoreKit's (D34) and the simulator has no App Store, so demos show $9.99 as StoreKit would. Any scenario with `-no-price` after its name (`welcome-no-price`, `purchase-no-price`, `home-paused-no-price`, `settings-no-price`) opens as the app is before StoreKit answers, with words in the price's place.
 
 Demo scenarios run on a pinned clock (`DemoClock`): 11:40 pm for states inside Sleep's 10:30 pm – 7:00 am, 7:55 pm for the evening before it, 8:10 am for the mornings, whatever the runner's time; the fixture is in place before the first frame, and demos never reconcile against the real store. Door countdowns use the real clock.

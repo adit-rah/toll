@@ -14,6 +14,11 @@ extension AppModel {
     return Date()
   }
 
+  /// The hour's light on Tonight's sky now, which Ready and the first Tonight share (D156).
+  var skyLight: TonightSky.Light {
+    TonightSky.Light(at: now, calendar: .current, config: config)
+  }
+
   // MARK: Setup and blocks
 
   /// Setup's Done: the night, home as answered on its step (D153), the buffers, the free nights.
