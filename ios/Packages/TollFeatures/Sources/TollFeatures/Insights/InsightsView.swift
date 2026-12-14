@@ -13,6 +13,9 @@ struct InsightsView: View {
   @State private var range = InsightsSnapshot.Range.month
   /// Whether the sky has scrolled up under the bar; the bar takes the page's colour then.
   @State private var skyGone = false
+  /// How far Your sleep is pulled past its top (D154); demos can open pulled.
+  @State private var pull: CGFloat = 0
+  @Environment(\.skyDemoPull) private var demoPull
 
   var body: some View {
     let insights = InsightsSnapshot(
@@ -23,7 +26,8 @@ struct InsightsView: View {
       let sky = ((proxy.size.height + top + proxy.safeAreaInsets.bottom) * 0.45).rounded()
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          SkyHeader(sleep: sleep, height: sky, initialFocus: initialFocus)
+          SkyHeader(
+            sleep: sleep, height: sky, initialFocus: initialFocus, pull: max(pull, demoPull))
           VStack(alignment: .leading, spacing: 0) {
             // The model's insight, when there is one, is the one result Dusk earns: it leads
             // (#189, D105), and the measures follow.
@@ -60,6 +64,14 @@ struct InsightsView: View {
           .tollGutter()
           .padding(.bottom, 32)
         }
+        .offset(y: demoPull)
+      }
+      .onScrollGeometryChange(for: CGFloat.self) { geometry in
+        CGFloat(
+          Overscroll.pull(
+            offset: Double(geometry.contentOffset.y), topInset: Double(geometry.contentInsets.top)))
+      } action: { _, now in
+        pull = now
       }
       .onScrollGeometryChange(for: Bool.self) { geometry in
         geometry.contentOffset.y > sky - top

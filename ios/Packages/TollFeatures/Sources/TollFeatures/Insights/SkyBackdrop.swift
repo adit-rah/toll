@@ -8,6 +8,9 @@ struct SkyBackdrop: View {
   let light: SkyLight
   /// The dust and the band read as noise on a tile a few points wide.
   var atmosphere = true
+  /// The dust and the band fade in over this many points from the top, so the sky's top edge is
+  /// its plain top colour and meets the space a pull opens above it without a seam (D154).
+  var atmosphereFadeIn: CGFloat = 0
 
   var body: some View {
     Canvas { context, size in
@@ -20,14 +23,27 @@ struct SkyBackdrop: View {
           endPoint: CGPoint(x: size.width / 2, y: size.height)))
       glow(palette, in: &context, size: size)
       guard atmosphere else { return }
-      milkyWay(in: &context, size: size)
-      for mote in SkyDust.motes {
-        let r = mote.size
-        context.fill(
-          Path(
-            ellipseIn: CGRect(
-              x: mote.x * size.width - r, y: mote.y * size.height - r, width: r * 2, height: r * 2)),
-          with: .color(SkyColor.dust.opacity(mote.brightness)))
+      context.drawLayer { layer in
+        milkyWay(in: &layer, size: size)
+        for mote in SkyDust.motes {
+          let r = mote.size
+          layer.fill(
+            Path(
+              ellipseIn: CGRect(
+                x: mote.x * size.width - r, y: mote.y * size.height - r, width: r * 2,
+                height: r * 2)),
+            with: .color(SkyColor.dust.opacity(mote.brightness)))
+        }
+        guard atmosphereFadeIn > 0 else { return }
+        // Keeps the atmosphere only as the gradient's white: none at the top, all of it below.
+        layer.blendMode = .destinationIn
+        layer.fill(
+          whole,
+          with: .linearGradient(
+            Gradient(stops: [
+              .init(color: .white.opacity(0), location: 0),
+              .init(color: .white, location: min(1, atmosphereFadeIn / max(1, size.height))),
+            ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
       }
     }
   }
