@@ -25,6 +25,8 @@ struct SkyHeader: View {
   @Environment(\.scenePhase) private var scenePhase
 
   static let horizon: CGFloat = 56
+  /// How far down the dust and the Milky Way take to fade in from the sky's top edge (D154).
+  static let atmosphereFadeIn: CGFloat = 110
 
   /// How far Your sleep is pulled past its top: the sky goes on above its edge (D154).
   var pull: CGFloat = 0
@@ -63,7 +65,10 @@ struct SkyHeader: View {
         SkyScene(
           drawing: sky.drawing, light: sky.light, moon: sky.moon,
           moonInset: CGSize(width: 42, height: status + 4 + titleHeight / 2),
-          field: field, horizon: Self.horizon, newestStar: newestStar, newestLines: newestLines,
+          field: field, horizon: Self.horizon,
+          // Your sky's top edge is its plain top colour, so a pull meets it without a seam (D154).
+          atmosphereFadeIn: Self.atmosphereFadeIn, newestStar: newestStar,
+          newestLines: newestLines,
           newestLinesShown: newestLinesShown, focus: $focus,
           night: { index in
             AnyView(
