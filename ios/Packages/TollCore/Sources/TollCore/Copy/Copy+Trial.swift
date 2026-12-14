@@ -33,9 +33,10 @@ extension Copy {
     public static let failedTitle = "The purchase didn't go through"
     public static let failedBody = "Check your payment details in Settings › Apple Account."
     /// The App Store gave no purchase to buy: offline, or not set up in App Store Connect yet.
-    /// Apple's payment sheet never showed, so nothing here is about payment.
+    /// Apple's payment sheet never showed, so nothing here is about payment; that nothing was
+    /// charged is said first, on its own (D152, founders' call).
     public static let unansweredTitle = "The App Store didn't answer"
-    public static let unansweredBody = "Check you're online, then try again."
+    public static let unansweredBody = "Nothing was charged. Check you're online, then try again."
     /// A transaction that couldn't be verified (#202): the app can't know whether it was charged,
     /// and restoring never charges.
     public static let unconfirmedTitle = "The purchase couldn't be confirmed"
@@ -43,7 +44,7 @@ extension Copy {
       "If you were charged, restore the purchase, which never charges."
     /// A restore the App Store didn't answer (#201). A restore never charges, so this says only
     /// what to do.
-    public static let restoreUnansweredBody = unansweredBody
+    public static let restoreUnansweredBody = "Check you're online, then try again."
     public static let tryAgain = "Try again"
     public static let restoreNoneTitle = "No purchase found"
     public static let restoreNoneBody =

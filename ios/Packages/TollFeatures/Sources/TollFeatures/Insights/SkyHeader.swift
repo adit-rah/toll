@@ -25,11 +25,17 @@ struct SkyHeader: View {
   @Environment(\.scenePhase) private var scenePhase
 
   static let horizon: CGFloat = 56
+  /// How far down the dust and the Milky Way take to fade in from the sky's top edge (D154).
+  static let atmosphereFadeIn: CGFloat = 110
 
-  init(sleep: YourSleep, height: CGFloat, initialFocus: SkyFocus? = nil) {
+  /// How far Your sleep is pulled past its top: the sky goes on above its edge (D154).
+  var pull: CGFloat = 0
+
+  init(sleep: YourSleep, height: CGFloat, initialFocus: SkyFocus? = nil, pull: CGFloat = 0) {
     self.sleep = sleep
     self.height = height
     self.initialFocus = initialFocus
+    self.pull = pull
     _focus = State(initialValue: SkyFocus(everything: initialFocus?.everything ?? false))
     let shown: CGFloat = sleep.sky.fadesIn(seen: SkySeen.count) ? 0 : 1
     _newestStar = State(initialValue: shown)
@@ -59,7 +65,10 @@ struct SkyHeader: View {
         SkyScene(
           drawing: sky.drawing, light: sky.light, moon: sky.moon,
           moonInset: CGSize(width: 42, height: status + 4 + titleHeight / 2),
-          field: field, horizon: Self.horizon, newestStar: newestStar, newestLines: newestLines,
+          field: field, horizon: Self.horizon,
+          // Your sky's top edge is its plain top colour, so a pull meets it without a seam (D154).
+          atmosphereFadeIn: Self.atmosphereFadeIn, newestStar: newestStar,
+          newestLines: newestLines,
           newestLinesShown: newestLinesShown, focus: $focus,
           night: { index in
             AnyView(
@@ -95,6 +104,14 @@ struct SkyHeader: View {
           .padding(.trailing, 48)
       }
       .frame(height: height)
+      // The gap a pull opens, above the sky's edge: its own top colour and its stars.
+      .overlay(alignment: .top) {
+        SkyAbove(
+          colour: SkyColor.palette(sky.light).stops.first?.color ?? TollColor.bg,
+          star: SkyColor.dust, pull: pull
+        )
+        .offset(y: -pull)
+      }
       line.tollGutter().padding(.top, 2)
     }
     .onAppear(perform: arrive)

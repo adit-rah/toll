@@ -177,6 +177,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Your sky's newest star (D79), the first time Your sleep shows it | The star brightens from nothing over 450 ms (`firstAppearance`); then each line it adds draws from the star it joins over 450 ms, a trimmed path. Once. Reduce Motion: the star and its lines crossfade in 200 ms. Nothing twinkles, pulses or loops; a landmark line arrives with last night's card. |
 | Your sky: a star's night opens or closes | System popover (a system sheet at accessibility sizes), as Tonight's strip. |
 | Your sky's names brighten or fade (a tap on the open sky) | Crossfade 200 ms. A star's figure, while its night is open, the same. Nothing dims them on its own. |
+| Pulling Tonight or Your sleep past the top (D154, the founder's request) | The gap the pull opens above the sky's edge is more sky, in its own top colour, never a flat band. Two layers of its stars come down into it at their own depths as the pull opens it: the far one at 35% of the pull, the near one at 70%, while the edge comes down with all of it (`Overscroll`, `sky.overscroll*`), so the space above has depth. It follows the finger and iOS's own bounce; nothing moves on its own. With Reduce Motion both layers come down with the edge, so the sky just goes on above, still. Light's Tonight has no stars there, only its wash; Increase Contrast and Reduce Transparency leave Tonight's page as before |
 | Tonight's nebula (D145, the founder's request; quieter since 11 Dec) | In Dark, one small soft cloud of the hour's colour high on the right, behind Tonight's stars, drifts round a slow loop, at most 8 pt across and 5 pt down over 80 s, under a point a second (`TonightNebula`, `sky.tonightNebula*`). Moved, not redrawn, 10 times a second. It never twinkles, pulses or fades, and the stars, dust and gradient don't move with it. It holds still where it is with Reduce Motion, in Low Power Mode, while Dusk is off (where there is none), whenever Tonight isn't on screen, and in Light, whose sky is a still wash |
 | Your sleep: the range changes | Its numbers use `numericText` and its chart crossfades, 200 ms; the sky and the week above don't move. |
 | Your sleep's bar as the sky scrolls under it | None: it takes the page's colour at once. |
@@ -191,7 +192,7 @@ Motion explains where things came from and where they went. It never celebrates,
 
 Haptics: `.light` when the door's wait starts and when it ends; `.warning` before something that cannot be undone; `.selection` on picker changes; and breathing without sound's swell, which the person chose and which is the breath itself, not feedback (D140, TollData's `BreathFeel`). Nothing else.
 
-Never: confetti, pulsing, looping, twinkling, parallax, rings that fill, typewriter text, shimmer, or any motion on the block screen.
+Never: confetti, pulsing, looping, twinkling, parallax (except the space above the sky on a pull past the top, D154, at the founder's request), rings that fill, typewriter text, shimmer, or any motion on the block screen.
 
 ### 2.6 Iconography
 

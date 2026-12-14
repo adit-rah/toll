@@ -520,5 +520,10 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 3 | Region enter and exit timing with the app closed; after restart; force-quit; Low Power Mode; airplane mode (scenarios 2–7) | |
 | 4 | `windowStart → on` appears for scenario 1 with the app closed (the monitor read the home flag) | |
 | 5 | Exact location prompts, in order, and when the Always prompt appeared | |
+| 521 | Tonight, Dark, after 9 pm: pull the screen down from the top slowly as far as it goes, hold, let go; the same after 4 pm, after 5 am and after 8 am (D154) | The gap above the sky is the sky's own top colour, never a flat band; stars come down into it, the faint far ones slower than the brighter near ones, and both slower than the sky's edge. Letting go, all of it goes back with iOS's bounce. No star sits on the sky or behind a word | | |
+| 522 | Your sleep, in each light, Dark and Light: the same pull | The same: Your sky's top colour above its edge with stars at two depths, the moon and constellations unmoved, in both appearances | | |
+| 523 | Tonight in Light: the same pull at each hour | The gap is the peach or amber wash's own top colour, with no stars; nothing flat or grey | | |
+| 524 | Reduce Motion on: pull both tabs | The gap is sky with its stars, but they come down with the edge: nothing moves against anything else | | |
+| 525 | Increase Contrast, then Reduce Transparency: pull Tonight; then pull and scroll both tabs for a minute with Low Power Mode on and watch the phone's warmth | Tonight's gap is the plain page, as Tonight is with either on; Your sleep's sky is as before. Nothing runs when nothing is pulled: no warmth beyond scrolling's own | | |
 
 Also note: which system apps (Phone, Messages, Maps, Clock, Settings, Safari) stay open without being on the list, and whether websites in Safari are blocked.
