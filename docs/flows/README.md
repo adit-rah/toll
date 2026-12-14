@@ -6,10 +6,10 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 
 | Chart | What it covers | Decisions |
 |---|---|---|
-| [onboarding.md](onboarding.md) | First launch to the first locked night: Welcome, Fit Dusk to your sleep (Apple Health), your sleep, the time around it, Screen Time, the apps, Ready | D68, D71, D76, D78, D82, #144 |
+| [onboarding.md](onboarding.md) | First launch to the first locked night: Welcome, Fit Dusk to your sleep (Apple Health), your sleep, the time around it, Screen Time, the apps, This is home?, Ready | D68, D71, D76, D78, D82, #144, D152, D153 |
 | [once-fit-sleep.md](once-fit-sleep.md) | One-time flow #1 for people set up before #144: Tonight's card and its sheet of sleep and both buffers | D86, D91, D92, #144 |
 | [once-personal-timing.md](once-personal-timing.md) | One-time flow #2 after the first week, with Health chosen: Tonight's card and its sheet, Turn on or Keep my own time, and Tonight's reason when a week's start moves | D65, D92, D94, D105, D107, #171 |
-| [set-home.md](set-home.md) | "Only when I'm home": the map, the location prompts, Always, and "Use anywhere" | D68, D71, D84 |
+| [set-home.md](set-home.md) | "Only when I'm home": the map, home's size, the location prompts, Always, and "Use anywhere" | D68, D71, D84, D153 |
 | [heads-up.md](heads-up.md) | The heads-up before the night: Tonight's offer, iOS's prompt, Settings' switch, the monitor's replan at Monday's turn, only when chosen, once a night, none while away or turned off | D68, D72, #127, D132, D141 |
 | [before-bed.md](before-bed.md) | The gap before bed (Monday's judgement, with Dusk closed too; Monday's card, the offer to older installs, Settings), personal timing's week's start, and the helpers in the gap | D76, D80, D83, D85, D99, #127, #155 |
 | [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip, Dusk turned off | D69, D73, D75, D86, D91, D93, D141, D148 |
@@ -57,7 +57,7 @@ There is no CI check. A pull request that changes a flow updates its chart, and 
 |---|---|
 | `ios/Packages/TollFeatures/Sources/TollFeatures/Setup/` (`SetupFlow`, `SetupModel`, `FitView`, `SleepTimesView`, `AroundView`, `ScreenTimeView`, `BlocklistView`, `ReadyView`, `NightPictureView`) | onboarding |
 | `…/TollFeatures/Setup/` (`FitDraft`, `FitFlowSheet`, `FitView`, `SleepTimesView`, `AroundView`) | onboarding, once-fit-sleep, settings |
-| `…/TollFeatures/Setup/` (`SetHomeFlow`, `SetHomeModel`, `HomeMapView`, `PermissionsView`) | set-home, permissions |
+| `…/TollFeatures/Setup/` (`SetHomeFlow`, `SetHomeModel`, `HomeMapView`, `HomeMap`, `HomeStepView`, `PermissionsView`) | set-home, permissions, onboarding |
 | `…/TollFeatures/Home/` | tonight, pause, heads-up, before-bed, set-home; `TimingOfferSheet` once-personal-timing |
 | `…/TollCore/App/` (`Flows+Timing`, `TimingLine`), `…/TollFeatures/Settings/TimingRow.swift` | once-personal-timing, tonight, settings |
 | `…/TollFeatures/BeforeBed/` | before-bed |

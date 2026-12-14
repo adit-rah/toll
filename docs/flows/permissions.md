@@ -47,18 +47,20 @@ flowchart TD
 flowchart TD
   downgraded(["Location set to While Using, Approximate or Off"]) --> hasPlace{"The night has a place (home set)?"}
   hasPlace -->|"no"| nothing(["Nothing changes: the night already runs anywhere"])
-  hasPlace -->|"yes"| note["Tonight: Anywhere · starts in …, and the location note: Change in Settings<br/>render: home-location"]
+  hasPlace -->|"yes"| note["Tonight: Anywhere · starts in …, and the location note:<br/>Choose Always while iOS hasn't asked for it (D153), else Change in Settings<br/>render: home-location"]
+  note -->|"Choose Always (While Using, never asked)"| alwaysAsk{{"iOS: Change to Always Allow prompt, once"}}
+  alwaysAsk -.->|"Always"| places
   downgraded --> settingsLoc["Settings: Location · While Using, leaves for iOS Settings<br/>render: settings-while-using"]
   downgraded --> dayBlocks{"Another block at a place?"}
   dayBlocks -->|"set to wait for Always"| waits(["It stays off until Always; its editor says so"])
   dayBlocks -->|"otherwise"| runsAnywhere(["It runs on its hours anywhere; its editor says so under Place<br/>render: none"])
-  note -->|"Change in Settings"| iosLoc{{"iOS Settings: Dusk › Location › Always, Precise"}}
+  note -->|"Change in Settings (once iOS has asked)"| iosLoc{{"iOS Settings: Dusk › Location › Always, Precise"}}
   settingsLoc -->|"tap"| iosLoc
   iosLoc -.->|"Always and Precise"| places[("state.json: location places;<br/>CLMonitor events relaunch Dusk again")]
   places --> home["Tonight: At home · starts in …<br/>render: home-evening"]
 
   classDef system stroke-dasharray: 5 3
-  class iosLoc system
+  class iosLoc,alwaysAsk system
 ```
 
 ## Notifications off

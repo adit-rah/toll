@@ -1,10 +1,10 @@
 # Only when I'm home
 
-**What it's for:** after the first night, letting the night wait until the phone is home. It is the one place Dusk asks for location: While Using on the map, then Always once. Short of Always and Precise, home is still saved and the night keeps its set times wherever the phone is. Once home is set, the same sheet offers the way back, "Use anywhere".
+**What it's for:** letting the night wait until the phone is home, when it wasn't set in setup (D153: setup's "This is home?" step is in [onboarding.md](onboarding.md)). Here, While Using is asked from the map's button, then Always once. Short of Always and Precise, home is still saved and the night keeps its set times wherever the phone is. Once home is set, the same sheet offers the way back, "Use anywhere", and a size for home's circle.
 
-**Implements:** D68 and D71 (offered after the first night, saved once at the end), D84 (one home picker from Tonight, Settings and the night's editor; "Use anywhere"), D8, D10 and D37 (without Always and Precise, the night runs on its hours), B-3 (a change during the night waits until it ends).
+**Implements:** D68 and D71 (offered after the first night, saved once at the end), D153 (home's size: Small, Medium, Large, 100, 150 and 300 m from `TollConfig.home.radiusChoices`, 150 the default; setup's step; Always from Tonight's note), D84 (one home picker from Tonight, Settings and the night's editor; "Use anywhere"), D8, D10 and D37 (without Always and Precise, the night runs on its hours), B-3 (a change during the night waits until it ends).
 
-**Code:** `TollFeatures/Setup/SetHomeFlow.swift`, `SetHomeModel.swift`, `HomeMapView.swift`, `PermissionsView.swift` (`LocationView`, `AlwaysView`, `LocationOffView`); `Engine+Home.swift` (`setHome`, `useAnywhere`); `TonightCard.home`; `AppModel.readPermissions` and `locationMode`.
+**Code:** `TollFeatures/Setup/SetHomeFlow.swift`, `SetHomeModel.swift`, `HomeMapView.swift`, `HomeMap.swift` (the map, its row and the sizes, shared with setup's step), `PermissionsView.swift` (`LocationView`, `AlwaysView`, `LocationOffView`); `Engine+Home.swift` (`setHome`, `useAnywhere`); `TonightCard.home`; `AppModel.readPermissions` and `locationMode`.
 
 ```mermaid
 flowchart TD
@@ -27,10 +27,10 @@ flowchart TD
   locNow -->|"off or approximate"| mapOff["Map without a circle: Open Settings, Not now<br/>render: set-home-off"]
   mapOff -->|"Open Settings"| iosSettings{{"iOS Settings: Dusk › Location"}}
   mapOff -->|"Not now"| cancelled(["Sheet closes; nothing saved"])
-  finding -.->|"a fix"| map["The map with home drawn as a circle<br/>render: set-home"]
+  finding -.->|"a fix"| map["The map with home drawn as a circle; Small · Medium · Large, the row saying what it covers<br/>render: set-home"]
   finding -.->|"no exact fix"| noFix["No exact location yet: Try again<br/>render: none"]
   noFix -->|"Try again"| finding
-  map -->|"Move, drag, Done"| map
+  map -->|"Move, drag, Done; or a size"| map
   map -->|"Cancel"| cancelled
   mapSet -->|"Cancel"| cancelled
 
@@ -56,14 +56,15 @@ flowchart TD
   saveHome --> mode{"Always and Precise?"}
   mode -->|"yes"| watch[("CLMonitor 'places' watches Home<br/>opened only once Dusk has Always, never before (D98)")]
   watch --> homeNight["Tonight: At home · apps open at …, Once you're home · apps open at … before the night,<br/>or Night ends at … while away in it (D140)<br/>render: home-evening, home-away"]
-  mode -->|"no"| locNote["Tonight: the location note, Change in Settings<br/>render: home-location"]
+  mode -->|"no"| locNote["Tonight: the location note: Choose Always while iOS hasn't asked (D153), then Change in Settings<br/>render: home-location"]
+  locNote -->|"Choose Always"| alwaysPrompt2{{"iOS: Change to Always Allow prompt (once)"}}
 
   mapSet -->|"Use anywhere"| anywhere[("Command.useAnywhere: the night's place cleared; Home kept<br/>held until the night ends if it is on")]
   mapOff -->|"Use anywhere, when home is set"| anywhere
   anywhere --> anywhereNight["Tonight: Anywhere · apps open at …<br/>render: home-anywhere"]
 
   classDef system stroke-dasharray: 5 3
-  class whileUsingPrompt,whileUsingPrompt2,alwaysPrompt,iosSettings,iosSettings2 system
+  class whileUsingPrompt,whileUsingPrompt2,alwaysPrompt,alwaysPrompt2,iosSettings,iosSettings2 system
 ```
 
 The night's editor reads the saved place back when the sheet closes (`BlockEditorModel.homeChanged`), so its own Save doesn't undo the sheet's change. Settings' row reads "On from 7:00 am" or "Off from 7:00 am" while a change is held (`DuskState.homeChangeAt`).
@@ -72,6 +73,8 @@ The night's editor reads the saved place back when the sheet closes (`BlockEdito
 The home card is one of Tonight's offers ([tonight.md](tonight.md), Tonight's band): no problem showing, the free nights not over, nothing blocking, not in the hour before the lock, a night ended since setup, no gap card or flow due, home not set and the card not put away. Last night's row may sit under it in the morning.
 
 Under the map's privacy line, once location is on: "Arriving home can take a few minutes to register." iOS notices an arrival within 3 to 5 minutes on average (decisions §5), so the night can start a little after the person is in (D140).
+
+**Home's size** (D153): Small (100 m, "This building"), Medium (150 m, the default, "This building and the street around it") and Large (300 m, "A few streets around it"), as chips under the row, stacked at accessibility sizes; the chosen one is filled, ticked and read as selected. The circle and the map's zoom follow at once. The fix that places home is the one taken for the default size (within 50 m); a size changes only the circle. The region `PlaceMonitor` watches is the saved place's radius, so a new size takes effect when it's saved, held until the night ends if it's on (B-3).
 
 ## Doubts
 - **"Open Settings" on Choose Always saves home at once** and closes the sheet while the person is still in iOS Settings (`AlwaysView` calls `openSystemSettings()` then `finish()`). Intended (#141): home is saved short of Always anyway (D37), so nothing waits on the Settings visit, and Dusk never asks again about it; coming back, Tonight's location note says whether Always was given, or is gone because it was.
