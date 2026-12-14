@@ -5,8 +5,8 @@ import TollUI
 /// Tonight's sky (D144, D145): the top of Your sky carried down behind the bar and the state,
 /// under the status bar, giving way to the page before the strip. Its stars and gradient are
 /// still; in Dark a nebula of the hour's colours drifts a few points over tens of seconds (design
-/// §2.5), and holds still with Reduce Motion, in Low Power Mode, while Dusk is off, and whenever
-/// Tonight isn't on screen (`TonightNebula.moves`). Its light is the one Tonight opened with,
+/// §2.5), and holds still while a lock is on (D155), with Reduce Motion, in Low Power Mode, while
+/// Dusk is off, and whenever Tonight isn't on screen (`TonightNebula.moves`). Its light is the one Tonight opened with,
 /// kept until it appears again or the app comes back, so the sky never changes hour while
 /// someone looks at it. Hidden from VoiceOver, and gone with Increase Contrast or Reduce
 /// Transparency, where the words stand on the plain page.

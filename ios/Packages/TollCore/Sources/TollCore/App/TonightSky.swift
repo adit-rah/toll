@@ -67,6 +67,9 @@ public struct TonightSky: Equatable, Sendable {
   public var dayField: [Star]
   /// Whether the nebula shows (D145): not while Dusk is off, which stays still and calm.
   public var nebula = true
+  /// Whether a lock is on (D155): any block, from its start to its end, through a pause. The
+  /// nebula holds still then, since Tonight is the screen glanced at in bed.
+  public var locked = false
 
   public init(nights: Int = 0, light: Light = .night, config: TollConfig = .defaults) {
     let nights = max(0, nights)
@@ -97,7 +100,12 @@ public struct TonightSky: Equatable, Sendable {
     self.init(
       nights: ran.count, light: Light(at: now, calendar: calendar, config: config), config: config)
     nebula = !off
+    locked = Self.locked(state)
   }
+
+  /// A lock is on while any block is on (D155). A pause keeps its block on until the block ends,
+  /// so the night stays still from the lock's start to its end; a time away locks nothing.
+  static func locked(_ state: DuskState) -> Bool { state.isBlocking }
 
   /// The stars a sky in this light and appearance shows: none in Light, which is a wash; by day
   /// in Dark, the faint few.

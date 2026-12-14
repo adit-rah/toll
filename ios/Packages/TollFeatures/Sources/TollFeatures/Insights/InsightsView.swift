@@ -8,6 +8,9 @@ import TollUI
 /// from the log on this phone.
 struct InsightsView: View {
   let sleep: YourSleep
+  /// Last night's star on Tonight asked for Your sleep (D155): it opens at the sky, where the star is.
+  var toSky = 0
+  @State private var position = ScrollPosition(edge: .top)
   /// Demo renders open with the names shown or on a star's night (docs/renders.md).
   @Environment(\.skyDemoFocus) private var initialFocus
   @State private var range = InsightsSnapshot.Range.month
@@ -78,6 +81,8 @@ struct InsightsView: View {
       } action: { _, gone in
         skyGone = gone
       }
+      .scrollPosition($position)
+      .onChange(of: toSky) { position.scrollTo(edge: .top) }
       // No edge effect over the night; the bar's own colour takes over once the sky has gone.
       .scrollEdgeEffectHidden(!skyGone, for: .top)
       .ignoresSafeArea(.container, edges: .top)

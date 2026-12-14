@@ -16,6 +16,8 @@ struct DuskTabs<Tonight: View>: View {
   let model: AppModel
   let sleep: YourSleep
   let openPurchase: () -> Void
+  /// Counts each time last night's star asks for Your sleep (D155): it opens at the sky.
+  var toSky = 0
   @ViewBuilder let tonight: Tonight
 
   var body: some View {
@@ -29,9 +31,9 @@ struct DuskTabs<Tonight: View>: View {
             }
         }
       }
-      Tab(Copy.Tabs.sleep, systemImage: TollSymbol.insights.name, value: DuskTab.sleep) {
+      Tab(Copy.Tabs.sleep, systemImage: TollSymbol.sky.name, value: DuskTab.sleep) {
         NavigationStack {
-          InsightsView(sleep: sleep)
+          InsightsView(sleep: sleep, toSky: toSky)
         }
       }
       Tab(Copy.Tabs.blocks, systemImage: TollSymbol.blocks.name, value: DuskTab.blocks) {
