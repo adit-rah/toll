@@ -465,6 +465,7 @@
         }
       }
       .environment(\.tollWordless, DemoScenario.wordless)
+      .modifier(DemoPull(pulled: DemoScenario.pulled, pulling: DemoScenario.pulling))
     }
   }
 #endif

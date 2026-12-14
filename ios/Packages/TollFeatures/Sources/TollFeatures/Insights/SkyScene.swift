@@ -20,6 +20,8 @@ struct SkyScene: View {
   var land = TollColor.bg
   var names = true
   var atmosphere = true
+  /// The dust and the band fade in over this many points from the top (`SkyBackdrop`).
+  var atmosphereFadeIn: CGFloat = 0
   /// The newest star's arrival (`SkyNewest`).
   var newestStar: CGFloat = 1
   var newestLines: CGFloat = 1
@@ -36,7 +38,7 @@ struct SkyScene: View {
       let layout = Self.layout(drawing, size: size, field: field)
       let bright = focus?.wrappedValue.figures(in: drawing) ?? []
       ZStack(alignment: .topLeading) {
-        SkyBackdrop(light: light, atmosphere: atmosphere)
+        SkyBackdrop(light: light, atmosphere: atmosphere, atmosphereFadeIn: atmosphereFadeIn)
         if let moon {
           SkyMoon(moon: moon, radius: moonRadius)
             .position(x: size.width - moonInset.width, y: moonInset.height)

@@ -313,6 +313,14 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var tonightNebulaDrift = 8.0
     public var tonightNebulaPeriod = 80.0
     public var tonightNebulaFrameRate = 10.0
+    /// Pulling Tonight or Your sleep past the top (D154): the space above the sky has a far and a
+    /// near layer of stars, which come down at these shares of the pull (the sky's edge comes down
+    /// at the whole of it), from a field this many points tall, with this many stars in each.
+    public var overscrollFarDepth = 0.35
+    public var overscrollNearDepth = 0.7
+    public var overscrollField = 480.0
+    public var overscrollFarStars = 90
+    public var overscrollNearStars = 40
   }
 
   /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets
