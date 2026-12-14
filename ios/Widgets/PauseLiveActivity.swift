@@ -18,31 +18,35 @@ struct PauseLiveActivity: Widget {
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           PauseGlyph(size: 22).padding(.leading, 4)
+            .dynamicTypeSize(...LockScreenTextSize.activity)
         }
         DynamicIslandExpandedRegion(.trailing) {
           if !ended {
             PauseCountdown(pause: pause)
               .tollType(.stat, TollColor.label)
-              .multilineTextAlignment(.trailing)
-              .frame(maxWidth: 80, alignment: .trailing)
+              .fixedSize()
+              .dynamicTypeSize(...LockScreenTextSize.activity)
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
           PauseWords(pause: pause, ended: ended)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .dynamicTypeSize(...LockScreenTextSize.activity)
         }
       } compactLeading: {
-        PauseGlyph(size: 15)
+        PauseGlyph(size: 15).dynamicTypeSize(...LockScreenTextSize.compact)
       } compactTrailing: {
         if !ended {
           PauseCountdown(pause: pause)
             .font(.caption.monospacedDigit())
             .foregroundStyle(TollColor.label)
             .multilineTextAlignment(.trailing)
+            .minimumScaleFactor(0.6)
             .frame(maxWidth: 44)
+            .dynamicTypeSize(...LockScreenTextSize.compact)
         }
       } minimal: {
-        PauseGlyph(size: 15)
+        PauseGlyph(size: 15).dynamicTypeSize(...LockScreenTextSize.compact)
       }
       .keylineTint(TollColor.accent)
     }

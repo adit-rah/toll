@@ -28,6 +28,7 @@ public struct LockScreenLineView: View {
       } icon: {
         Image(symbol: Self.symbol(line.hero))
       }
+      .dynamicTypeSize(...LockScreenTextSize.widget)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(line.spoken)
     case .rectangular:
@@ -48,6 +49,7 @@ public struct LockScreenLineView: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .dynamicTypeSize(...LockScreenTextSize.widget)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(line.spoken)
     }

@@ -71,12 +71,12 @@
             if !ended {
               PauseCountdown(pause: pause)
                 .tollType(.stat, TollColor.label)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 80, alignment: .trailing)
+                .fixedSize()
             }
           }
           PauseWords(pause: pause, ended: ended)
         }
+        .dynamicTypeSize(...LockScreenTextSize.activity)
         .padding(18)
         .background(.black, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
         HStack {
@@ -87,9 +87,11 @@
               .font(.caption.monospacedDigit())
               .foregroundStyle(TollColor.label)
               .multilineTextAlignment(.trailing)
+              .minimumScaleFactor(0.6)
               .frame(maxWidth: 44)
           }
         }
+        .dynamicTypeSize(...LockScreenTextSize.compact)
         .padding(.horizontal, 14)
         .frame(width: 250, height: 37)
         .background(.black, in: Capsule())

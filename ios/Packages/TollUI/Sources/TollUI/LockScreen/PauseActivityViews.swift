@@ -1,6 +1,16 @@
 import SwiftUI
 import TollCore
 
+/// The largest text each Lock Screen surface takes (D159). iOS gives them fixed room: the
+/// activity's banner and the Island's expanded view at most 160 pt high, its compact sides a few
+/// dozen points, the rectangular widget about 170 × 76 pt. Past these, words would be cut, so they
+/// stop growing there and shrink to fit what's left; VoiceOver reads them whole at any size.
+public enum LockScreenTextSize {
+  public static let activity = DynamicTypeSize.accessibility1
+  public static let compact = DynamicTypeSize.xxLarge
+  public static let widget = DynamicTypeSize.xxLarge
+}
+
 /// The pause's Live Activity on the Lock Screen (D159): the lock, "Locks again at 11:51 pm", what's
 /// paused, and the minutes counting down, on Tonight's warm sky. The widget extension draws it;
 /// the app draws it too, for its renders. Once its end has passed with Dusk closed (`ended`), it
@@ -22,12 +32,12 @@ public struct PauseActivityCard: View {
       if !ended {
         PauseCountdown(pause: pause)
           .tollType(.stat, TollColor.label)
-          .multilineTextAlignment(.trailing)
-          .frame(maxWidth: 96, alignment: .trailing)
+          .fixedSize()
       }
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 14)
+    .dynamicTypeSize(...LockScreenTextSize.activity)
   }
 }
 
