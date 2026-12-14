@@ -47,7 +47,7 @@ public final class AppModel {
   @ObservationIgnored let coordinator = Coordinator.live()
   @ObservationIgnored private var started = false
   /// The place watch is open (`watchPlaces`).
-  @ObservationIgnored private var watchingPlaces = false
+  @ObservationIgnored var watchingPlaces = false
   /// What was last handed to iOS, so only a change reschedules; nil reschedules on the next sync.
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
   @ObservationIgnored var scheduledDawn: [DawnReminder]?
@@ -146,9 +146,11 @@ public final class AppModel {
       guard watchingPlaces else { return }
       // A region event can land while nothing was listening, such as before the first unlock after a
       // restart; the monitor's last word fills that in.
-      for (place, presence) in await PlaceMonitor.shared.current()
-      where state.presence[place]?.isInside != presence.isInside {
-        send(presence.isInside ? .arrived : .left, [.presence(place, presence)])
+      let records = await PlaceMonitor.shared.current()
+      for (cause, command) in PlaceRefill.commands(
+        records, state: state, since: locationAccess.alwaysSince)
+      {
+        send(cause, [command])
       }
     }
   }
@@ -242,36 +244,15 @@ public final class AppModel {
     alwaysAsked = locationAccess.alwaysAsked
     watchPlaces()
     if let mode = Self.locationMode(location), mode != state.location {
+      // Always given after being short of it (D153): iOS's kept answers are stale, so they're
+      // dated out and each place is asked afresh.
+      if mode == .places {
+        locationAccess.alwaysSince = Date()
+        PlaceMonitor.shared.renewAtNextSync()
+      }
       send(.permission, [.location(mode)])
     }
     Task { await readNotifications() }
-  }
-
-  /// Opens the place watch once the person has given Always, the only grant that lets region events
-  /// reach a closed app (D10). Its location session and monitor, opened earlier, make iOS ask for
-  /// location at launch, before Set home has said why. Below Always, blocks run on their hours (D37).
-  func watchPlaces() {
-    #if DEBUG
-      // A demo's simulated Always would open the real watch, and iOS would prompt over the screen.
-      if DemoScenario.current != nil { return }
-    #endif
-    guard !watchingPlaces, locationAccess.state == .always else { return }
-    watchingPlaces = true
-    Task {
-      await PlaceMonitor.shared.watch { [weak self] place, presence in
-        await self?.send(presence.isInside ? .arrived : .left, [.presence(place, presence)])
-      }
-    }
-  }
-
-  /// Region events reach a closed app only with Always and Precise (decisions D10); anything less and
-  /// every block runs on its hours alone (D37). Not asked yet leaves it as it was.
-  static func locationMode(_ location: LocationAccess.State) -> LocationMode? {
-    switch location {
-    case .always: .places
-    case .whileUsing, .denied, .approximate: .scheduleOnly
-    case .notDetermined: nil
-    }
   }
 
   // MARK: Upgrades

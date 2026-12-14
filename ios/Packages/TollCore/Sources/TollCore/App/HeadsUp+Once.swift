@@ -32,10 +32,10 @@ extension HeadsUp {
 
   /// Whether the night's block would lock where the phone is now: the lock's own rule (D37), on
   /// the place a held edit gives the coming nights.
-  static func atHome(_ state: DuskState) -> Bool {
+  static func atHome(_ state: DuskState, now: Date) -> Bool {
     guard var sleep = state.sleepBlock else { return true }
     if case .save(let draft) = state.pending[sleep.id] { sleep = draft }
-    return Engine.isAtPlace(sleep, state)
+    return Engine.isAtPlace(sleep, state, now: now)
   }
 
   /// The latest night whose heads-up time has passed, under any plan written since.

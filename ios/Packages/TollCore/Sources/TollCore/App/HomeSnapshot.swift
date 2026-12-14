@@ -237,7 +237,11 @@ public struct HomeSnapshot: Equatable, Sendable {
       if let door = state.door, state.isPaused(sleep.id), let until = door.expiresAt {
         return .paused(until: min(until, end), nightEnd: end)
       }
-      let home = sleep.place != nil && state.location == .places ? Copy.Home.youreHome : nil
+      // Only once iOS has said so: a night kept on while its place is unknown isn't "home" (D153).
+      let home =
+        state.location == .places
+          && sleep.place.flatMap { state.presence[$0]?.isInside } == true
+        ? Copy.Home.youreHome : nil
       // A change to "Only when I'm home" made tonight waits for the night's end (B-3); the hero
       // says so, as Settings' row does (#129).
       let held = state.homeChangeAt.map { _ in Copy.Home.homeFromNextNight(state.homeIsSet) }

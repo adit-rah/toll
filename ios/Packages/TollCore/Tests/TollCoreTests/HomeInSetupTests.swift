@@ -109,14 +109,64 @@ struct AlwaysMidLockTests {
     #expect(!s.isBlocking)
   }
 
-  /// What iOS said before Dusk watched is stale once Always is given: it reads as unknown.
+  /// What iOS said before Dusk watched is stale once Always is given: it reads as unknown, and
+  /// the monitor's old record, refilled on the next foreground, is turned away by its date.
   @Test func anOldAwayFromBeforeAlwaysDoesntLiftIt() {
     var s = lockedWithHome()
-    arrive(&s, homePlace, date(2026, 11, 17, 8), inside: false)
-    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
+    let morning = Presence(isInside: false, at: date(2026, 11, 17, 8))
+    s.presence[homePlace.id] = morning
+    let always = date(2026, 11, 17, 23)
+    #expect(apply(.location(.places), &s, always) == nil)
     #expect(s.presence.isEmpty)
-    run(&s, date(2026, 11, 17, 23), .foreground)
+    // The foreground's refill from CLMonitor's kept record (`AppModel.foreground`).
+    let refill = PlaceRefill.commands([homePlace.id: morning], state: s, since: always)
+    #expect(refill.isEmpty)
+    for (_, command) in refill { _ = apply(command, &s, always) }
+    run(&s, always, .foreground)
     #expect(s.isBlocking)
+    // An old "inside" doesn't hold a night either; a fresh answer from after Always counts.
+    let stale = Presence(isInside: true, at: date(2026, 11, 17, 7))
+    #expect(!PlaceRefill.accepts(stale, since: always))
+    let fresh = Presence(isInside: false, at: date(2026, 11, 17, 23, 5))
+    let left = PlaceRefill.commands([homePlace.id: fresh], state: s, since: always)
+    #expect(left.map(\.cause) == [.left])
+    for (cause, command) in left {
+      _ = apply(command, &s, fresh.at)
+      run(&s, fresh.at, cause)
+    }
+    #expect(!s.isBlocking)
+  }
+
+  /// With Always never seen to change, every record counts, as before D153.
+  @Test func withoutAStampEveryRecordCounts() {
+    #expect(PlaceRefill.accepts(Presence(isInside: true, at: .distantPast), since: nil))
+  }
+
+  /// An end a missed wake left behind isn't "on": the next evening, with the place unknown, the
+  /// night waits for iOS like any night starting.
+  @Test func aStaleEndIsntOnWhileThePlaceIsUnknown() {
+    var s = DuskState()
+    s.location = .places
+    #expect(
+      apply(
+        .finishSetup(sleep: sleepBlock(place: nil), home: homePlace, trialStart: finished), &s,
+        finished) == nil)
+    s.runtime.active[BlockID("sleep")] = date(2026, 11, 17, 7)
+    run(&s, date(2026, 11, 17, 22, 30), .windowStart)
+    #expect(!s.isBlocking)
+  }
+
+  /// Tonight says "You're home" only once iOS has said so.
+  @Test func youreHomeWaitsForIOS() {
+    var s = lockedWithHome()
+    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
+    run(&s, date(2026, 11, 17, 23), .foreground)
+    let unknown = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23), calendar: london)
+    #expect(unknown.hero == .blocked(until: date(2026, 11, 18, 7), detail: ""))
+    arrive(&s, homePlace, date(2026, 11, 17, 23, 1))
+    run(&s, date(2026, 11, 17, 23, 1), .arrived)
+    let known = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23, 1), calendar: london)
+    #expect(known.hero == .blocked(until: date(2026, 11, 18, 7), detail: Copy.Home.youreHome))
   }
 
   /// A night that starts with Always and nothing from iOS yet waits for its first answer: home AND

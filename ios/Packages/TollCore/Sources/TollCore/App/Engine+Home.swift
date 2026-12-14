@@ -6,14 +6,17 @@ extension Engine {
     block.place != nil && !block.isSleep && block.onlyAtPlace && state.location != .places
   }
 
-  static func isAtPlace(_ block: Block, _ state: DuskState) -> Bool {
+  static func isAtPlace(_ block: Block, _ state: DuskState, now: Date) -> Bool {
     guard let place = block.place else { return true }
     // Without Always: on its hours anywhere (D37), unless the user chose to wait for Always (#63).
     guard state.location == .places else { return block.isSleep || !block.onlyAtPlace }
-    // iOS hasn't answered for the place yet, as just after Always is given (D153): a block already
-    // on keeps going until a real exit, so granting Always never lifts a lock; one not on waits
-    // for the first answer, home AND its hours (B-1).
-    guard let presence = state.presence[place] else { return state.runtime.active[block.id] != nil }
+    // iOS hasn't answered for the place yet, as just after Always is given (D153): a block on now
+    // (its end still ahead; an end a missed wake left behind doesn't count) keeps going until a
+    // real exit, so granting Always never lifts a lock; one not on waits for the first answer,
+    // home AND its hours (B-1). Two blocks at one place can differ meanwhile, as D153 says.
+    guard let presence = state.presence[place] else {
+      return state.runtime.active[block.id].map { now < $0 } ?? false
+    }
     return presence.isInside
   }
 

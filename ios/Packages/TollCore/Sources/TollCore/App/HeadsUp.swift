@@ -25,7 +25,7 @@ public struct HeadsUp: Hashable, Sendable {
     _ state: DuskState, screenTime: Bool, permission: NotificationPermission, now: Date,
     calendar: Calendar, config: TollConfig = .defaults
   ) -> [HeadsUp] {
-    guard state.headsUp == true, permission == .allowed, atHome(state) else { return [] }
+    guard state.headsUp == true, permission == .allowed, atHome(state, now: now) else { return [] }
     return nights(state, screenTime: screenTime, now: now, calendar: calendar, config: config)
   }
 

@@ -17,7 +17,7 @@ extension Engine {
     let freeUntil = state.trial.entitled ? nil : state.trial.ended ?? .distantPast
     guard state.offs.inForce == nil else { return [:] }
     var active: [BlockID: Date] = [:]
-    for block in state.lockBlocks where block.isOn && isAtPlace(block, state) {
+    for block in state.lockBlocks where block.isOn && isAtPlace(block, state, now: now) {
       var end = held(block, state, now: now, calendar: calendar, freeUntil: freeUntil)
       if let occurrence = block.schedule.occurrence(containing: now, calendar: calendar),
         state.runtime.lastEnd[block.id].map({ occurrence.start >= $0 }) ?? true,

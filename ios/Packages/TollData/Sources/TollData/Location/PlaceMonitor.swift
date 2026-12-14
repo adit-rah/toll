@@ -1,5 +1,6 @@
 @preconcurrency import CoreLocation
 import OSLog
+import Synchronization
 import TollCore
 
 /// The region adapter (docs/architecture.md): one CLMonitor condition per place, keyed by the place's
@@ -14,6 +15,14 @@ public actor PlaceMonitor {
   /// From iOS 18, Always only takes effect while a session asking for it is held.
   private var session: CLServiceSession?
   private let logger = Logger(subsystem: "com.advan.toll", category: "places")
+  /// Always was just given (D153): the conditions iOS kept while nothing watched are dropped at
+  /// the next sync and added again, so iOS answers for each place afresh. Set from the main actor
+  /// without waiting, so it's in place before any read that follows.
+  private let renewing = Mutex(false)
+
+  nonisolated public func renewAtNextSync() {
+    renewing.withLock { $0 = true }
+  }
 
   /// Only one monitor per name may be open in a process; every caller shares this one.
   private func monitor() async -> CLMonitor {
@@ -40,6 +49,8 @@ public actor PlaceMonitor {
 
   /// What the system last decided for each watched place, for a launch that missed the event.
   public func current() async -> [PlaceID: Presence] {
+    // About to be asked afresh: what iOS kept is stale.
+    guard !renewing.withLock({ $0 }) else { return [:] }
     let monitor = await monitor()
     var result: [PlaceID: Presence] = [:]
     for identifier in await monitor.identifiers {
@@ -56,6 +67,12 @@ public actor PlaceMonitor {
   /// (location not in use, D37) stops watching.
   public func sync(_ places: [Place]) async {
     let monitor = await monitor()
+    if renewing.withLock({ renew in
+      defer { renew = false }
+      return renew
+    }) {
+      for identifier in await monitor.identifiers { await monitor.remove(identifier) }
+    }
     let wanted = Dictionary(uniqueKeysWithValues: places.map { ($0.id.raw, $0) })
     for identifier in await monitor.identifiers where wanted[identifier] == nil {
       await monitor.remove(identifier)

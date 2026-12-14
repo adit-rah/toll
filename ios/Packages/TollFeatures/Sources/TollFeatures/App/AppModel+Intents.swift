@@ -81,6 +81,12 @@ extension AppModel {
     alwaysAsked = true
   }
 
+  /// A region event, taken only when it's newer than Always's last grant (D153, `PlaceRefill`).
+  func heard(_ place: PlaceID, _ presence: Presence) {
+    guard PlaceRefill.accepts(presence, since: locationAccess.alwaysSince) else { return }
+    send(presence.isInside ? .arrived : .left, [.presence(place, presence)])
+  }
+
   /// The way back: the night runs on its hours wherever the phone is; home stays saved.
   func useAnywhere() {
     send(.edit, [.useAnywhere])
