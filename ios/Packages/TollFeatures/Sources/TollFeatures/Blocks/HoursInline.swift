@@ -61,7 +61,8 @@ struct HoursInline: View {
         set(isNight ? WeeklySchedule.Rule(nights: days, window: rule.window) : next)
       }
       if isNight,
-        let span = Copy.Blocks.nightSpan(rule.nights, crossesMidnight: rule.window.endsNextDay)
+        let span = Copy.Blocks.nightSpan(
+          rule.nights, crossesMidnight: rule.window.endsNextDay, wake: rule.window.end)
       {
         Text(span)
           .tollType(.detail, TollColor.label2)

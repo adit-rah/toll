@@ -99,4 +99,24 @@ struct WeekdayNightMigrationTests {
     #expect(DuskStore.decode(data).sleepBlock?.schedule == night)
     #expect(DuskStore.decode(data).minReader == 13)
   }
+
+  /// A day the decoder can't read doesn't count: six nights and a junk day are some nights, so
+  /// they move, and the junk is left for the decoder to drop.
+  @Test func aDayThatCantBeReadDoesntCount() throws {
+    let window = TimeWindow(start: time(0, 30), end: time(8))
+    var object = try #require(
+      try JSONSerialization.jsonObject(
+        with: Self.file(.everyDay(window), held: .everyDay(usual))) as? [String: Any])
+    var blocks = try #require(object["blocks"] as? [[String: Any]])
+    var schedule = try #require(blocks[0]["schedule"] as? [String: Any])
+    var rules = try #require(schedule["rules"] as? [[String: Any]])
+    rules[0]["days"] = [1, 2, 3, 4, 5, 6, 9]
+    schedule["rules"] = rules
+    blocks[0]["schedule"] = schedule
+    object["blocks"] = blocks
+    let state = DuskStore.decode(try JSONSerialization.data(withJSONObject: object))
+    let rule = try #require(state.sleepBlock?.schedule.rules.first)
+    #expect(rule.days == [.tuesday, .wednesday, .thursday, .friday, .saturday, .sunday])
+    #expect(rule.nights == Set(Weekday.allCases).subtracting([.sunday]))
+  }
 }

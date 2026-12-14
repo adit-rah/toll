@@ -261,7 +261,9 @@ extension Migration {
       let rules = schedule["rules"] as? [[String: Any]]
     else { return block }
     schedule["rules"] = rules.map { rule in
-      guard let days = rule["days"] as? [Int], Set(days).count < 7,
+      // Every night counts only the days the decoder reads, so a junk day can't make one look
+      // like some nights.
+      guard let days = rule["days"] as? [Int], Set(days.filter((1...7).contains)).count < 7,
         let window = rule["window"] as? [String: Any], let start = window["start"] as? String,
         let hour = start.split(separator: ":").first.flatMap({ Int($0) }), hour < 12
       else { return rule }
