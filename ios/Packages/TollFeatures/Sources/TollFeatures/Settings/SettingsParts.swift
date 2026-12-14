@@ -141,7 +141,8 @@ struct AppearanceRow: View {
 
 /// Dark · Light · Match iPhone as the board draws it: 13 pt segments in a 32 pt track, the chosen
 /// one raised. Apple's segmented control is too wide to sit beside the row's title. Each segment
-/// answers a touch 44 pt tall, past the track's edges (design §4, D139).
+/// answers a touch 44 pt tall, past the track's edges (design §4, D139). Track and segment are
+/// capsules, one inside the other, as Apple's own segmented control is on iOS 26 (D160).
 struct AppearancePicker: View {
   @Binding var selection: Appearance
 
@@ -163,7 +164,7 @@ struct AppearancePicker: View {
             .frame(minWidth: TollSpacing.minTapTarget, minHeight: 28)
             .background(
               chosen ? TollColor.surface : .clear,
-              in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+              in: Capsule()
             )
             .frame(height: TollSpacing.minTapTarget)
             .contentShape(Rectangle())
@@ -174,7 +175,7 @@ struct AppearancePicker: View {
     }
     .padding(.horizontal, 2)
     .background {
-      RoundedRectangle(cornerRadius: 9, style: .continuous)
+      Capsule()
         .fill(TollColor.surfaceRaised)
         .frame(height: 32)
     }

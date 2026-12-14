@@ -47,7 +47,10 @@ struct PlacePicker: View {
           .onSubmit { Task { await search() } }
           .padding(.horizontal, 14)
           .frame(minHeight: 48)
-          .background(TollColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .background(
+            TollColor.surface,
+            in: RoundedRectangle(cornerRadius: TollRadius.field, style: .continuous)
+          )
           .padding(.top, 16)
         Card {
           option(
@@ -146,11 +149,12 @@ struct PlacePicker: View {
       self.place = moved
     }
     .frame(height: 196)
-    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous))
     .accessibilityElement()
     .accessibilityLabel(Copy.Setup.mapLabel)
   }
 
+  /// Capsules, as the home map's sizes are (D160).
   private var sizeChips: some View {
     HStack(spacing: 8) {
       ForEach(sizes, id: \.1) { size in
@@ -163,8 +167,7 @@ struct PlacePicker: View {
             .tollType(.trailing, selected ? TollColor.onAccent : TollColor.label2)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(
-              selected ? TollColor.accent : TollColor.surface,
-              in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+              selected ? TollColor.accent : TollColor.surface, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
