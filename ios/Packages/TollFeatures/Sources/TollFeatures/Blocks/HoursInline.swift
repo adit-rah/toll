@@ -8,7 +8,8 @@ import TollUI
 struct HoursInline: View {
   let title: String
   let rule: WeeklySchedule.Rule
-  /// The night's chips are the days its nights start, and say so.
+  /// The night's chips are the evenings its nights begin on, and say so: a bed after midnight is
+  /// still the evening before's night (D151).
   var isNight = false
   /// How long the hours are, under the fields (the audit): "8 h", or the night's sleep and buffers.
   let length: String
@@ -30,7 +31,7 @@ struct HoursInline: View {
         TimeField(label: Copy.Blocks.from, time: rule.window.start) { start in
           var next = rule
           next.window.start = start
-          set(next)
+          set(isNight ? rule.night(next.window) : next)
         }
         if !typeSize.isAccessibilitySize {
           Text("–").tollType(.bar, TollColor.label2).frame(height: 56).accessibilityHidden(true)
@@ -54,13 +55,14 @@ struct HoursInline: View {
           .foregroundStyle(TollColor.label2)
           .accessibilityHidden(true)
       }
-      DayChips(days: rule.days) { days in
+      DayChips(days: isNight ? rule.nights : rule.days) { days in
         var next = rule
         next.days = days
-        set(next)
+        set(isNight ? WeeklySchedule.Rule(nights: days, window: rule.window) : next)
       }
       if isNight,
-        let span = Copy.Blocks.nightSpan(rule.days, crossesMidnight: rule.window.crossesMidnight)
+        let span = Copy.Blocks.nightSpan(
+          rule.nights, crossesMidnight: rule.window.endsNextDay, wake: rule.window.end)
       {
         Text(span)
           .tollType(.detail, TollColor.label2)

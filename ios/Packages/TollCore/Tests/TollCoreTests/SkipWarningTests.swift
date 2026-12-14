@@ -134,7 +134,7 @@ struct SkipWarningTests {
   @Test func migratesFromEleven() {
     let json = #"{"schema":11,"minReader":10,"trial":{"start":"2026-11-16T09:00:00Z"}}"#
     let reading = DuskStore.reading(Data(json.utf8))
-    #expect(reading.state.schema == 12)
+    #expect(reading.state.schema == DuskState.schema)
     #expect(reading.state.trial.warned == nil)
   }
 }

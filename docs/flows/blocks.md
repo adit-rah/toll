@@ -83,7 +83,7 @@ flowchart TD
   deleteSheet -->|"Cancel"| editor
   deleted --> popped
 
-  nightEditor["Your nights: Apps, the hours (weeknights and Fri and Sat nights if they differ), Place, Pauses a week (None to 7)<br/>render: block-night"]
+  nightEditor["Your nights: Apps, the hours (weeknights and Fri and Sat nights if they differ; the chips are the evenings the nights begin on, a bed after midnight included, D151), Place, Pauses a week (None to 7)<br/>render: block-night"]
   nightEditor -->|"Place"| homeSheet["The home map sheet, see set-home.md<br/>render: set-home-set"]
   homeSheet -.->|"closes: the editor reads home back"| nightEditor
   nightEditor -->|"Apps, hours, pauses a week"| editing

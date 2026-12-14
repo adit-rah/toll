@@ -208,11 +208,16 @@ extension Copy {
       ["M", "T", "W", "T", "F", "S", "S"][day.rawValue - 1]
     }
 
-    /// Over the night's day chips: a chip is the day a night starts (the audit).
+    /// Over the night's day chips: a chip is the evening a night begins on, even when its sleep
+    /// starts after midnight (the audit, D151).
     public static let nightsStarting = "Nights starting"
     /// Under them, which nights those are: "Sun–Thu night → Mon–Fri morning". A lone "S" could be
-    /// either day, and Sunday-to-Thursday reads as Monday-to-Thursday on a Monday-first row.
-    public static func nightSpan(_ days: Set<Weekday>, crossesMidnight: Bool) -> String? {
+    /// either day, and Sunday-to-Thursday reads as Monday-to-Thursday on a Monday-first row. A
+    /// wake from noon is the next day's afternoon or evening, not its morning: someone who sleeps
+    /// in the day (D151).
+    public static func nightSpan(
+      _ days: Set<Weekday>, crossesMidnight: Bool, wake: ClockTime? = nil
+    ) -> String? {
       guard !days.isEmpty else { return nil }
       if days == Weekday.all { return "Every night" }
       // Runs of days in a row, wrapping from Sunday to Monday.
@@ -235,7 +240,13 @@ extension Copy {
       let starts = runs.map(name).joined(separator: ", ")
       guard crossesMidnight else { return starts }
       let ends = runs.map { name(($0.0.next, $0.1.next)) }.joined(separator: ", ")
-      return "\(starts) night → \(ends) morning"
+      let part =
+        switch wake?.hour ?? 0 {
+        case ..<12: "morning"
+        case ..<18: "afternoon"
+        default: "evening"
+        }
+      return "\(starts) night → \(ends) \(part)"
     }
 
     public static func refused(
