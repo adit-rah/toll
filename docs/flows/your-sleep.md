@@ -22,7 +22,7 @@ flowchart TD
   tab(["The Your sleep tab"]) --> merge
   merge --> anyRan{"Any night the lock ran?"}
   anyRan -->|"no"| emptySky["Your sky, empty: dust, the Milky Way, the moon, the land;<br/>Your first star comes with your first locked night.<br/>render: sleep-sky-0"]
-  anyRan -->|"yes"| sky["Your sky: one star per night locked, completed figures named;<br/>N nights locked on the land;<br/>VoiceOver: Your sky. 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion has 4 of 11 stars. (D157)<br/>render: sleep-sky-5, sleep-sky-30, sleep-sky-100"]
+  anyRan -->|"yes"| sky["Your sky: one star per night locked, completed figures named;<br/>N nights locked on the land;<br/>VoiceOver: Your sky. 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion has 4 stars so far. Past 4 figures, counted: 14 constellations complete. (D157)<br/>render: sleep-sky-5, sleep-sky-30, sleep-sky-100"]
   sky --> light{"The phone's hour when the tab opens?"}
   light -->|"from 4 pm"| evening(["Evening light<br/>render: sleep-sky-evening"])
   light -->|"from 9 pm"| night(["Night light<br/>render: sleep-sky-night"])

@@ -3,8 +3,8 @@ import Foundation
 /// Your sky (D79): each night the lock ran lights one star, in a fixed order that completes real
 /// constellations. It only adds: a night away, off or after the free nights leaves it as it was, and
 /// every night is one equal star. Only lit stars and the lines between them are drawn, never what
-/// is left. Delight, not a lever: nothing here names the next landmark. Only VoiceOver counts the
-/// figure being drawn, since it can't see the half-drawn shape (D157).
+/// is left. Delight, not a lever: nothing here counts what's left or names the next landmark, for
+/// VoiceOver too, which hears the figure being drawn by its stars so far (D157).
 public struct Sky: Equatable, Sendable {
   public struct Star: Equatable, Sendable {
     public var x: Double
@@ -80,7 +80,7 @@ public struct Sky: Equatable, Sendable {
   public var constellations: Int
   public var landmark: Landmark?
   /// "Your sky. 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion
-  /// has 4 of 11 stars."
+  /// has 4 stars so far."
   public var spoken: String
   /// Last night's moon, as it really was; nil only where no date was given (tests).
   public var moon: Moon?
@@ -124,7 +124,7 @@ public struct Sky: Equatable, Sendable {
     spoken = Copy.Sky.spoken(
       nights: nights, completed: completed.map(\.constellation),
       every: completed.count == SkyCatalogue.figures.count,
-      partial: drawn.map { ($0.constellation, lit - $0.stars.lowerBound, $0.stars.count) },
+      partial: drawn.map { ($0.constellation, lit - $0.stars.lowerBound) },
       // Past the table, a figure's last star is lit again, not completed.
       completedLastNight: nights <= table.count ? figure?.constellation : nil)
 
