@@ -1,6 +1,6 @@
 # App Store listing and review notes
 
-Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), after Apple Maps was named and the night log left out of backups (D131), after Sleep help and Dawn's no-sound line (D134), and after each block's own pauses (D136). When a screen's words change, change the steps below in the same pull request.
+Dusk stands for the product name, not chosen yet (spec header). Copy rules from spec §8 apply here too: facts, numbers, no adjectives about the user. Checked against the app as it is after D97 and D98 (#132), after Dawn (D123, #211), after the block screen's "Use a pause" (D127), after Apple Maps was named and the night log left out of backups (D131), after Sleep help and Dawn's no-sound line (D134), after each block's own pauses (D136), and after the Lock Screen widget and the pause's Live Activity (D159). When a screen's words change, change the steps below in the same pull request.
 
 ## Listing
 
@@ -15,6 +15,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Pick the apps and sites that keep you up. Everything else stays open. Lock a whole category and keep one app in it open, like a ride or messaging app.
   > • Need a break? A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none. Other blocks have their own.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
+  > • On the Lock Screen, if you like: a widget says when apps lock and open again, and a pause counts down to when apps lock again.
   > • In the minutes before sleep, or lying awake later, three things to do with the phone down: tomorrow's list on paper, slow breathing with a soft tone or, without sound, a slow pulse you feel, or a word game for bed.
   > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
@@ -34,7 +35,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,595 characters as pasted after D131, D136, D137, D141, D146 and D153, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,598 characters as pasted after D131, D136, D137, D141, D146, D153 and D159, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, account, server or data collected. Beyond StoreKit, its only requests are MapKit's map tiles and place search.
 >
@@ -49,21 +50,21 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 8. Ready says "From now until …". Done.
 > 9. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: 10 minutes after a 60-second wait, 3 a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
-> **Purchase (3.1.1, 4.10).** 7 nights free, then one non-consumable purchase (com.advan.toll.full), or nothing is locked. No subscription or automatic charge. It pays for Dusk's own schedule, pause and Dawn, not for Screen Time. To test: "Buy it now" on Welcome, or the price in Settings › Free nights, then "Keep it". Restore: Welcome, or Settings › "Restore purchase". The free nights' start is kept in this iPhone's Keychain and iCloud Keychain, so a reinstall continues them.
+> **Purchase (3.1.1, 4.10).** 7 nights free, then one non-consumable purchase (com.advan.toll.full), or nothing is locked. No subscription or automatic charge. It pays for Dusk's own schedule, pause and Dawn, not for Screen Time. To test: "Buy it now" on Welcome, then "Keep it". Restore: Welcome, or Settings › "Restore purchase". The free nights' start is kept in this iPhone's Keychain and iCloud Keychain, so a reinstall continues them.
 >
-> **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
+> **Family Controls.** Individual authorization (.individual), the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. A widget extension shows a Lock Screen widget and a pause's Live Activity, no push. All share one on-device state file (App Group).
 >
 > **Location (5.1.1, 5.1.5, 2.5.4).** Optional; never at launch. Setup's "Is this home?" asks for While Using; Skip goes on. Always comes later: Tonight once home is set, or Settings › "Only when I'm home". With Always, nights follow arriving and leaving home, app closed. Only the home point is stored; otherwise nights keep set times.
 >
-> **HealthKit (2.5.1, 5.1.1, 5.1.3).** Optional, read-only: Sleep Analysis, after "Use Apple Health" on "Fit Dusk to your sleep", to suggest usual hours and show past nights. Nothing is written to Health or leaves the phone.
+> **HealthKit (2.5.1, 5.1.1, 5.1.3).** Optional, read-only: Sleep Analysis, after "Use Apple Health" on "Fit Dusk to your sleep", to suggest hours and show past nights. Nothing is written to Health or leaves the phone.
 >
 > **Background audio (2.5.4).** An optional breathing tone, playing with the screen locked, 1 to 10 minutes. To hear it after step 9, before sleep: Tonight › "Before sleep" › "Breathe for 3 minutes".
 >
-> **Dawn (brightness, Auto-Lock).** Optional, started by the person nightly: on in Settings › Dawn, then "Start dawn" on Tonight, then "Start". In front, Dusk keeps the screen awake (isIdleTimerDisabled) and sets its brightness: lowest, then rising over the 30 minutes before wake. A 3-second hold leaves; when Dusk leaves the front, iOS takes both back. It reads battery level, charging and thermal state (stops at 20% unplugged or critically hot) and the model identifier (not offered on iPhone 11 or SE), on the device only. To see it: Settings › Dawn › "See it".
+> **Dawn (brightness, Auto-Lock).** Optional, started by the person nightly: on in Settings › Dawn, then "Start dawn" on Tonight, then "Start". In front, Dusk keeps the screen awake (isIdleTimerDisabled) and sets its brightness: lowest, then rising over the 30 minutes before wake. A 3-second hold leaves; when Dusk leaves the front, iOS takes both back. It reads battery level, charging and thermal state (stops at 20% unplugged or critically hot) and the model identifier (not offered on iPhone 11 or SE), on the device. To see it: Settings › Dawn › "See it".
 >
-> **Notifications.** Local only, never asked at launch, each turned on by the person: "Apps lock in 20 min" before each night (Settings › Heads-up), with Dawn on, a reminder at bed (Settings › Dawn › "Remind me at bed"), and once, when nights Dusk is off start using free nights.
+> **Notifications.** Local only, never at launch, each turned on by the person: "Apps lock in 20 min" before each night (Settings › Heads-up), with Dawn on, a reminder at bed (Settings › Dawn › "Remind me at bed"), and once, when nights Dusk is off start using free nights.
 >
-> **Encryption.** None beyond the system's (ITSAppUsesNonExemptEncryption is false).
+> **Encryption.** None (ITSAppUsesNonExemptEncryption is false).
 
 ## Capabilities and where the notes cover them
 
@@ -72,7 +73,7 @@ Every entitlement and Info.plist key in `ios/Config/` has a sentence above, in t
 | Capability | Where it's declared | Notes paragraph |
 |---|---|---|
 | Family Controls | `App.entitlements`, `Extension.entitlements` (`com.apple.developer.family-controls`) | Family Controls |
-| App Groups | both entitlements files, `TollAppGroup` in every Info.plist | Family Controls |
+| App Groups | every entitlements file, `TollAppGroup` in every Info.plist | Family Controls |
 | HealthKit, read only | `App.entitlements` (`com.apple.developer.healthkit`), `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` (nothing is written) | HealthKit |
 | Location, While Using and Always | `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription` | Location |
 | Background audio | `UIBackgroundModes` `audio` | Background audio |
@@ -82,4 +83,5 @@ Every entitlement and Info.plist key in `ios/Config/` has a sentence above, in t
 | Local notifications | none needed | Notifications |
 | Screen brightness and Auto-Lock (Dawn) | none needed (`UIScreen.brightness`, `isIdleTimerDisabled`) | Dawn |
 | Four extensions | `NSExtension` in `Monitor-`, `ShieldAction-`, `ShieldConfig-`, `Report-Info.plist` | Family Controls |
-| Privacy manifests: UserDefaults (CA92.1, the app's own), boot time (35F9.1: a block's time is measured from the last boot, so a clock change can't move it, D12), no tracking, no data collected | `PrivacyInfo.xcprivacy` in `App/`, `Monitor/`, `ShieldAction/`, `ShieldConfig/`, `Report/`; CI checks each bundle has one | None: App Store Connect reads them at upload (D131) |
+| The widget extension (D159): a Lock Screen widget and the pause's Live Activity, no push | `NSExtension` (`com.apple.widgetkit-extension`) in `Widgets-Info.plist`; `Widgets.entitlements` (App Groups only); `NSSupportsLiveActivities` in `App-Info.plist` | Family Controls |
+| Privacy manifests: UserDefaults (CA92.1, the app's own), boot time (35F9.1: a block's time is measured from the last boot, so a clock change can't move it, D12), no tracking, no data collected | `PrivacyInfo.xcprivacy` in `App/`, `Monitor/`, `ShieldAction/`, `ShieldConfig/`, `Report/`, `Widgets/`; CI checks each bundle has one | None: App Store Connect reads them at upload (D131) |

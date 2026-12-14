@@ -18,7 +18,8 @@ Dusk has no server, but it is built like it has one: a domain that knows nothing
  Hosts          App, Monitor,     Composition roots: wire adapters into the application layer. One line of logic at most.
                 ShieldAction,
                 ShieldConfig,
-                Report            Report draws Apple's screen time after bed inside the app; the app never reads it (#65)
+                Report,           Report draws Apple's screen time after bed inside the app; the app never reads it (#65)
+                Widgets           Widgets draws the Lock Screen widget and the pause's Live Activity from the state; it writes nothing (D159)
 ```
 
 Rules that keep it that way:
@@ -26,7 +27,7 @@ Rules that keep it that way:
 - **Every change is a `Command`.** Screens, extensions and region events all send commands. `Engine.apply(command:)` changes state, then `Engine.reconcile` decides what must be true now and returns `Effects`. Only adapters perform effects.
 - **Effects are data.** For example: "shield these selections", "monitor these windows", "watch these places", "append these log lines". The coordinator (`Coordinator`, shared by the app and every extension) loads state, runs the engine, saves and then sets the shield, both under the file's lock (D142), then hands the other effects to ports. Tests run the coordinator with fake ports.
 - **Screens read snapshots, not state.** `HomeSnapshot`, `DoorSnapshot`, `WeekStats` and the like are built in TollCore from state and the log, and tested. Views lay them out.
-- **Extensions use the same coordinator** with the adapters they are allowed: Monitor and ShieldAction write; ShieldConfig only reads snapshots.
+- **Extensions use the same coordinator** with the adapters they are allowed: Monitor and ShieldAction write; ShieldConfig only reads snapshots. Widgets reads the state as ShieldConfig does and works the widget's timeline out ahead with `Engine.reconcile` on a copy, never saved (`LockScreenTimeline`, D159); the app starts and ends the pause's Live Activity (`PauseActivity`, TollData's `LockScreenAdapter`).
 
 ## The model
 

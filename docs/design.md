@@ -189,6 +189,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Dawn: See it (Settings) | The same rise, compressed into 15 seconds, then the screen goes back with the system push. |
 | Settings | System list and pushes. |
 | Block screen (system) | None of ours; Apple animates the shield. |
+| The Lock Screen widget and the pause's Live Activity (D159) | None of ours. iOS shows, changes and removes them with its own transitions; the activity's countdown is iOS's timer text (`Text(timerInterval:)`), still through the wait and counting once the apps open, the same with Reduce Motion. |
 
 Haptics: `.light` when the door's wait starts and when it ends; `.warning` before something that cannot be undone; `.selection` on picker changes; and breathing without sound's swell, which the person chose and which is the breath itself, not feedback (D140, TollData's `BreathFeel`). Nothing else.
 
