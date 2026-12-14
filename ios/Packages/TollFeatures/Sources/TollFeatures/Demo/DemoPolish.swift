@@ -50,7 +50,7 @@
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
         var name = name
-        for suffix in [unpriced, pulledSuffix] where name.hasSuffix(suffix) {
+        for suffix in [unpriced, pulledSuffix, pullingSuffix] where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
         }
         return name
@@ -62,6 +62,13 @@
     static let pulledSuffix = "-pulled"
     static var pulled: Bool {
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(pulledSuffix) == true
+    }
+
+    /// `-pulling`: the scroll is pulled past the top and let go, twice, as a finger would, for
+    /// films where the runner can't drive the pull itself (D154).
+    static let pullingSuffix = "-pulling"
+    static var pulling: Bool {
+      UserDefaults.standard.string(forKey: "TollDemo")?.contains(pullingSuffix) == true
     }
 
     static var storePrice: String? {
