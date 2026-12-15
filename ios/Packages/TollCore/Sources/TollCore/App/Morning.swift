@@ -68,6 +68,9 @@ public struct Morning: Equatable, Sendable {
   /// At 7, 30, 100 and 365 nights, a quiet line, the newly completed shape and a picture to share
   /// (D79).
   public var landmark: Sky.Landmark?
+  /// On the first morning and on landmark mornings, the star last night lit, by Your sky's count:
+  /// it shows on the folded row, which opens Your sleep onto it (D155). Nil on other mornings.
+  public var newStar: Int?
   /// "Dawn stopped at 2:14 am: Dusk was closed" (D123), when something other than the person or
   /// the morning stopped last night's Dawn.
   public var dawnStopped: String?

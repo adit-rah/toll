@@ -17,6 +17,8 @@ struct DuskTabs<Tonight: View>: View {
   /// Demo launches show their fixture's nights; the live app builds them in the tab (`SleepTab`).
   var demoSleep: YourSleep?
   let openPurchase: () -> Void
+  /// Counts each time last night's star asks for Your sleep (D155): it opens at the sky.
+  var toSky = 0
   @ViewBuilder let tonight: Tonight
 
   var body: some View {
@@ -30,9 +32,9 @@ struct DuskTabs<Tonight: View>: View {
             }
         }
       }
-      Tab(Copy.Tabs.sleep, systemImage: TollSymbol.insights.name, value: DuskTab.sleep) {
+      Tab(Copy.Tabs.sleep, systemImage: TollSymbol.sky.name, value: DuskTab.sleep) {
         NavigationStack {
-          SleepTab(model: model, demo: demoSleep)
+          SleepTab(model: model, demo: demoSleep, toSky: toSky)
         }
       }
       Tab(Copy.Tabs.blocks, systemImage: TollSymbol.blocks.name, value: DuskTab.blocks) {
@@ -61,6 +63,7 @@ struct DuskTabs<Tonight: View>: View {
 private struct SleepTab: View {
   let model: AppModel
   let demo: YourSleep?
+  let toSky: Int
   @State private var shown = Date()
   @Environment(\.scenePhase) private var scenePhase
 
@@ -71,7 +74,8 @@ private struct SleepTab: View {
       sleep: demo
         ?? YourSleep(
           state: model.state, log: model.log, history: model.history, now: now,
-          calendar: .current, model: model.sleepModel)
+          calendar: .current, model: model.sleepModel),
+      toSky: toSky
     )
     .onAppear(perform: show)
     .onChange(of: scenePhase) { _, phase in if phase == .active { show() } }

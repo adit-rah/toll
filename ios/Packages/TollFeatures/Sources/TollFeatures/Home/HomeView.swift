@@ -34,6 +34,8 @@ struct HomeView: View {
   var turnOn: () -> Void = {}
   /// Last night's card's "OK": put away for this morning, by the night's key.
   var putAwayLastNight: (Date) -> Void = { _ in }
+  /// Last night's star on its row, on the first morning and landmark mornings: Your sleep (D155).
+  var openSky: () -> Void = {}
   /// A block's editor, from the strip's snippet (D75).
   var openBlock: (BlockID) -> Void = { _ in }
   /// The one-time flow's card in the band (D92): its action, "Not now", and that it was seen.
@@ -222,7 +224,8 @@ struct HomeView: View {
       actions: TonightBandActions(
         fixLocation: fixLocation, asksAlways: asksAlways, turnOnScreenTime: turnOnScreenTime,
         chooseNightApps: chooseNightApps, openCard: openCard, dismissCard: dismissCard,
-        putAwayLastNight: putAwayLastNight, openFlow: openFlow, notNowFlow: notNowFlow,
+        putAwayLastNight: putAwayLastNight, openSky: openSky, openFlow: openFlow,
+        notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
         openNotificationSettings: openNotificationSettings, faded: faded)
     )
