@@ -101,4 +101,23 @@ struct YourSleepTests {
     let past = try #require(NightRecordLine.past(line, calendar: london))
     #expect(past.night == date(2026, 11, 16, 0) && past.ran)
   }
+
+  /// Before any night has ended, Your sleep is the empty sky and its one line (#284); from the
+  /// first night that ends, locked or not, the week and the measures show.
+  @Test func beforeTheFirstNight() {
+    var fresh = setUp()
+    fresh.setupFinishedAt = date(2026, 11, 20, 18)
+    func first(_ now: Date, _ log: [Transition] = [], history: [PastNight] = []) -> Bool {
+      YourSleep(state: fresh, log: log, history: history, now: now, calendar: london)
+        .beforeFirstNight
+    }
+    let started = [line(date(2026, 11, 20, 22, 30), .windowStart, active: [sleep])]
+    #expect(first(date(2026, 11, 20, 19, 55)))
+    #expect(first(date(2026, 11, 20, 23, 40), started))
+    #expect(!first(date(2026, 11, 21, 8), nights([20])))
+    // Set up a day earlier, the first night due and never locked: it ended, so the week shows it.
+    fresh.setupFinishedAt = date(2026, 11, 19, 18)
+    #expect(!first(date(2026, 11, 20, 19, 55)))
+    #expect(!sleep(date(2026, 11, 20, 19, 55), log: []).beforeFirstNight)
+  }
 }

@@ -118,10 +118,11 @@ extension Copy {
     /// Under the measures, where they come from.
     /// Under Health's figures (D135): where they come from.
     public static let fromHealth = Morning.fromHealth
-    public static let fromDusk =
-      "From Dusk's own nights, not measured sleep. A watch adds real sleep times."
+    /// One sentence each (#284): Add your sleep from Apple Health is the way on.
+    public static let fromDusk = "From \(Copy.name)'s own nights, not measured sleep."
+    /// iOS can't say whether access was refused, so both causes are named (D133).
     public static let healthEmpty =
-      "Health has no sleep for these nights. A watch or sleep app adds it; if Dusk's access is off, turn it on in the Health app."
+      "Apple Health has no sleep for these nights; a watch adds it, with \(Copy.name)'s access on."
     /// Your sleep's quiet way to Health for people who didn't choose it.
     public static let addHealth = "Add your sleep from Apple Health"
     /// Before any measure has nights enough.

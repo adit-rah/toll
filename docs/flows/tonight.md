@@ -13,7 +13,7 @@ The checks run in this order (`HomeSnapshot.hero`, then the Screen Time override
 ```mermaid
 flowchart TD
   open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, or bought?"}
-  entitled -->|"no"| off["power at 64 pt: Dusk is off, this morning or since; Turn Dusk back on card<br/>render: home-paused"]
+  entitled -->|"no"| off["power at 64 pt: Dusk is off, this morning or since; Turn Dusk back on (grey, the state's row),<br/>$9.99 once, for good under it outside the night's lock hours (D161)<br/>render: home-paused, home-paused-night"]
   entitled -->|"yes"| turnedOff{"Turned off in Settings, and its end not passed (D141)?"}
   turnedOff -->|"yes"| turnedOffState["power at 64 pt: Dusk is off; Back on tomorrow at 7:15 am, Back on Wednesday, Dec 16 at 7:15 am,<br/>or Until you turn it on; once the free nights' skips are used up, "Nights off now use your free nights. N left." (D146);<br/>Turn on (grey, the state's row); last night's card still floats in the morning<br/>render: home-off-week, home-off-indefinite, home-off-skips-used"]
   turnedOffState -->|"Turn on"| turnOnCmd[(".turnOn: at once; a night in its hours locks from now (D141)")]
@@ -42,12 +42,12 @@ flowchart TD
   anywhere --> stCheck
   evening --> stCheck
   stCheck{"Set up, Screen Time not allowed,<br/>and free or bought?"}
-  stCheck -->|"yes"| stOff["warning triangle at 64 pt: Screen Time is off (the state and the note)<br/>render: home-screen-time-off"]
+  stCheck -->|"yes"| stOff["warning triangle at 64 pt: Screen Time is off; Nothing locks tonight;<br/>Turn on with the Settings glyph (grey, the state's row); no card in the band (D161)<br/>render: home-screen-time-off"]
   stCheck -->|"no"| shown(["The state as decided above"])
 ```
 
 Around the state, independent of it:
-- **The big time never moves** with what's under it (D137). Below accessibility sizes `HomeLayout` places the state by its words alone (glyph, eyebrow, time and its lines), a third of the way down the room they leave, as if nothing hung under them; the state's row (the pauses, Before bed, Start dawn, Set your night, the Off card, another block's line) hangs under the words, and the band and strip keep clear of both. At accessibility sizes the words start 20 pt under the bar. So Before bed going at bed, or Start dawn arriving at the lock, moves nothing above it (`render: home-before-bed`, `home-blocked`).
+- **The big time never moves** with what's under it (D137). Below accessibility sizes `HomeLayout` places the state by its words alone (glyph, eyebrow, time and its lines), a third of the way down the room they leave, as if nothing hung under them; the state's row (the pauses, Before bed, Start dawn, Set your night, Turn Dusk back on, Screen Time's Turn on, another block's line) hangs under the words, and the band and strip keep clear of both. At accessibility sizes the words start 20 pt under the bar. So Before bed going at bed, or Start dawn arriving at the lock, moves nothing above it (`render: home-before-bed`, `home-blocked`).
 - **The free-night pill** in the bar ("Night 5 of 7 free", "Last free night tonight") shows every free night, until bought, unless the state is Set your night (D137; `render: home-first-week`, `home-last-night`). While the price may show (`Selling`: nothing locked and not in the night's hours) it's a button with a chevron that opens the purchase sheet (`render: home-pill-purchase`, [purchase.md](purchase.md)); while anything is locked, Study included, or in the night's hours, away included, it's the same shape as a plain label with no chevron, and nothing opens (D33; `render: home-blocked`, `home-day`, `home-away`).
 - **Lying awake?** (D138) is the before-bed capsule's place in the state's row (D137) and its glyph, from bed until wake, while the night is locked, not paused, with the helpers on: it opens the same helpers, led by the advice to get up for a while (`render: home-blocked`, `home-awake`; [before-bed.md](before-bed.md)). It sits under the pauses, never above the time.
 - **Start dawn** (D123) is a quiet capsule under the state, last, from the lock until the night ends at wake, while Dawn is on and its screen isn't up, home or away (`render: home-blocked-dawn`, `home-before-bed-dawn`; [dawn.md](dawn.md)). The morning after a Dawn that something else stopped, last night's card says so (`render: home-morning-dawn-stopped`).
@@ -112,7 +112,7 @@ From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night
 ```mermaid
 flowchart TD
   band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then a night that didn't lock, then apps that can't be read back on this phone (D133), then location"}
-  problem -->|"yes: the first"| problemCard["Its note<br/>render: home-screen-time-off, home-read-only, home-recovered, home-morning-missed, home-apps-lost, home-location"]
+  problem -->|"yes: the first"| problemCard["Its note, one sentence (D161); Screen Time's only while the state says Dusk is off,<br/>since otherwise the state says it, and then no card at all<br/>render: home-read-only, home-recovered, home-morning-missed, home-apps-lost, home-location, home-location-off"]
   problem -->|"no"| notNowCheck{"Not now just tapped on an offer or a flow? (memory, D137)"}
   notNowCheck -->|"yes"| notNowNote["gear · You can find it in Settings later., in the card's place;<br/>said to VoiceOver; fades after 6 s (with VoiceOver, stays until Tonight is left)<br/>render: home-not-now"]
   notNowCheck -->|"no"| entitled{"Free nights left, or bought?"}

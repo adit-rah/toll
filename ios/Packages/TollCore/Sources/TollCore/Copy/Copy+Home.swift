@@ -110,21 +110,24 @@ extension Copy {
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
     public static let screenTimeOffDetail = "Nothing locks tonight"
-    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be locked."
+    /// Only when the state says something else (Dusk off): with the state saying it, the state's
+    /// Turn on is the way back (#284).
+    public static let screenTimeOffCard = "Screen Time is off for \(name), so nothing can lock."
+    /// The state's Turn on, for VoiceOver.
+    public static let turnOnScreenTime = "Turn on Screen Time"
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
-      "Dusk couldn't read its settings and kept your night. Choose your apps again."
+      "\(name) couldn't read its settings, so it kept your night without its apps."
     /// The night's apps can't be read back on this phone, as after a restore to a new one (D133).
-    public static let appsLostCard =
-      "\(name) can't read your night's apps on this phone. Choose them again."
+    public static let appsLostCard = "\(name) can't read your night's apps on this iPhone."
     public static let chooseApps = Setup.chooseApps
     /// A TestFlight build older than the one that last wrote the state file (#140).
     public static let readOnlyCard =
-      "This version of Dusk can't save changes. Update it in TestFlight."
+      "This version of \(name) can't save changes until it's updated in TestFlight."
     /// Last night was due and didn't lock, and nothing the person did says why: Dusk's failure,
     /// and opening it set the schedules up again (D130). No blame, no "missed".
-    public static let missedNightCard = "Last night didn't lock. Dusk has set it up again."
+    public static let missedNightCard = "Last night didn't lock, and \(name) has set it up again."
 
     public static let thisWeek = "This week"
     public static let seeAll = "See all"

@@ -72,7 +72,7 @@ extension Copy {
     public static let seeHowYouSlept = "See how you slept"
     public static let fromHealth = "From Apple Health, on this phone"
     /// The same morning, when Health had nothing for the night.
-    public static let healthEmpty = "Health has no sleep for last night. A watch adds it."
+    public static let healthEmpty = "Apple Health has no sleep for last night; a watch adds it."
     /// The folded card's state and what a double-tap does.
     public static let folded = "Collapsed"
     public static let unfolded = "Expanded"

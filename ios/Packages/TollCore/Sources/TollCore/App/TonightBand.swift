@@ -70,6 +70,9 @@ public struct TonightBand: Equatable, Sendable {
   /// The band adds only when each kind may show and which wins.
   public struct Facts: Equatable, Sendable {
     public var screenTimeOff = false
+    /// The state already says Screen Time is off, with its Turn on (#284): no card says it again,
+    /// and nothing else floats while nothing can lock.
+    public var screenTimeOffInState = false
     public var readOnly = false
     public var recovered = false
     public var missedNight = false
@@ -149,7 +152,7 @@ public struct TonightBand: Equatable, Sendable {
   /// The one card, by kind. A calm time has no night, nothing locked, and isn't the hour before
   /// the lock.
   static func card(_ facts: Facts, calm: Bool) -> Item? {
-    if facts.screenTimeOff { return .screenTimeOff }
+    if facts.screenTimeOff { return facts.screenTimeOffInState ? nil : .screenTimeOff }
     if facts.readOnly { return .readOnly }
     if facts.recovered { return .recovered }
     if facts.missedNight { return .missedNight }

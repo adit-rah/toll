@@ -172,7 +172,8 @@ struct HomeView: View {
       setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
       openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
       inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn,
-      turnOn: turnOn, offNote: home.offNote, part: part)
+      turnOn: turnOn, turnOnScreenTime: turnOnScreenTime, turnBackOn: openPurchase, price: price,
+      sells: home.sells, offNote: home.offNote, part: part)
   }
 
   /// What hangs under the state and comes and goes with the time of night: the pauses and the
@@ -181,10 +182,6 @@ struct HomeView: View {
   private var heroRow: some View {
     VStack(spacing: 0) {
       hero(.row)
-      if case .off = home.hero {
-        OffCard(price: price, sells: home.sells, open: openPurchase).keepsSkyClear()
-          .padding(.top, 18)
-      }
       if let other = home.otherBlock {
         OtherBlockLine(line: other, openDoor: { openDoor(other.block) }, lockAgain: lockAgain)
           .keepsSkyClear()

@@ -161,6 +161,10 @@ struct TonightBandTests {
       $0.setup = .home
     }
     #expect(band(all, 15) == [.screenTimeOff])
+    // The state says it, with its Turn on: no card repeats it, and nothing else floats (#284).
+    all.screenTimeOffInState = true
+    #expect(band(all, 15) == [])
+    all.screenTimeOffInState = false
     all.screenTimeOff = false
     #expect(band(all, 15) == [.readOnly])
     all.readOnly = false

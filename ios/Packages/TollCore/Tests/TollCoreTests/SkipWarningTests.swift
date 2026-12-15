@@ -65,7 +65,7 @@ struct SkipWarningTests {
     _ = apply(.turnOff(.untilOn), &s, date(2026, 11, 26, 12))
     let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 26, 13), calendar: london)
     // Seven skipped, and the nights of the 23rd to the 25th used: four left.
-    #expect(home.offNote == "Nights off now use your free nights. 4\u{00A0}left.")
+    #expect(home.offNote == "Nights off now use your free nights: 4\u{00A0}left.")
     var some = state()
     some.trial.skipped = skipped(5)
     run(&some, date(2026, 11, 26, 12))
