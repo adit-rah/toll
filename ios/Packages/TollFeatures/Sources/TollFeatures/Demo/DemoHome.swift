@@ -38,7 +38,7 @@
         openPurchase: {}
       ) {
         HomeView(
-          home: home, price: app.price,
+          home: home, price: app.price, locationFact: locationFact(app.location),
           openSettings: {}, openDoor: { _ in },
           openPurchase: { buying = true }, fixLocation: {}, asksAlways: app.asksAlways,
           snippet: scenario.snippet,

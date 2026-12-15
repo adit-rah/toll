@@ -8,6 +8,8 @@
   extension DemoScenario {
     enum SleepStory {
       case improving, flat, noisy, dusk, few
+      /// Health chosen, and nothing in it: Dusk's own nights, the measures from them.
+      case healthEmpty
     }
 
     var sleepStory: SleepStory? {
@@ -20,6 +22,7 @@
       case .sleepHealthNoisy: .noisy
       case .sleepDusk: .dusk
       case .sleepFew: .few
+      case .sleepHealthEmpty: .healthEmpty
       default: nil
       }
     }
@@ -57,7 +60,7 @@
       let asleep: Double
       let reaches: Int
       switch story {
-      case .improving, .dusk:
+      case .improving, .dusk, .healthEmpty:
         // Earlier over the first two weeks, then held, so the weekly line (#165) says it whatever
         // day the demo runs.
         let step = min(1, 2 * progress)
@@ -78,7 +81,7 @@
       let length = back == 1 && story == .improving ? 455 : asleep
       let start = eleven.addingTimeInterval(minutes * 60)
       let slept =
-        story == .dusk
+        story == .dusk || story == .healthEmpty
         ? nil
         : PastNight.Slept(
           onset: start, wake: start.addingTimeInterval(length * 60), minutes: Int(length))
