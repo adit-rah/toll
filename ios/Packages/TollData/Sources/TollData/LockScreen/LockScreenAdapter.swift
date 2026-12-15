@@ -16,10 +16,13 @@
     /// The widget's timeline as last handed to iOS (`LockScreenTimeline.signature`), kept across
     /// launches so a launch in the background by a region event spends no reload on the same lines.
     private static let handedKey = "lockScreen.widgetSignature"
+    /// Each timeline worked out gets the next number; only the latest may be handed to iOS, since
+    /// the ones worked out off the main thread can finish in any order.
+    private static var generation = 0
 
-    /// Starts, updates or ends the pause's Live Activity. iOS starts one only while Dusk is in front;
-    /// refused, the next change tries again. Live Activities turned off for Dusk in iOS Settings
-    /// start nothing.
+    /// Starts, updates or ends the pause's Live Activity. iOS starts one only while Dusk is in
+    /// front; refused, the next change tries again. Live Activities turned off for Dusk in iOS
+    /// Settings start nothing.
     public static func sync(_ wanted: PauseActivity?) {
       let running = Activity<PauseActivityAttributes>.activities.filter {
         $0.activityState == .active || $0.activityState == .stale
@@ -56,8 +59,16 @@
       return placed.contains { $0.kind == LockScreenTimeline.widgetKind }
     }
 
-    /// Asks iOS to read the widget's timeline again, only when it would show something new.
-    public static func handWidget(_ signature: String) {
+    /// The number for a timeline about to be worked out.
+    public static func nextGeneration() -> Int {
+      generation += 1
+      return generation
+    }
+
+    /// Asks iOS to read the widget's timeline again, only when it would show something new, and
+    /// only for the latest timeline worked out: an older one finishing late is dropped.
+    public static func handWidget(_ signature: String, generation worked: Int) {
+      guard worked == generation else { return }
       let defaults = UserDefaults.standard
       guard defaults.string(forKey: handedKey) != signature else { return }
       defaults.set(signature, forKey: handedKey)
@@ -79,8 +90,10 @@
       }
     }
 
-    /// Opening the app hands iOS the timeline again: from the app in front a reload costs the
-    /// widget none of its daily ones.
+    /// Every launch into the foreground and every foreground hands iOS the timeline again, and so
+    /// does a change of time zone or clock: from the app in front a reload costs the widget none of
+    /// its daily ones, and after a restart the widget may have read nothing before the first
+    /// unlock and still be showing "Dusk".
     public static func forgetWidget() {
       UserDefaults.standard.removeObject(forKey: handedKey)
     }

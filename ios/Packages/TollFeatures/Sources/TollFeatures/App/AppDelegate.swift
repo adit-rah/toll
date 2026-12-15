@@ -17,6 +17,8 @@ public final class TollAppDelegate: NSObject, UIApplicationDelegate {
       return windows.first(where: \.isKeyWindow) ?? windows.first
     }
     model.start()
+    // A new time zone or clock while Dusk runs hands the widget a new timeline (D159).
+    model.watchClockForLockScreen()
     return true
   }
 }

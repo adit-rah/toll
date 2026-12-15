@@ -11,11 +11,11 @@ public enum LockScreenTextSize {
   public static let widget = DynamicTypeSize.xxLarge
 }
 
-/// The pause's Live Activity on the Lock Screen (D159): the lock, "Apps open 11:41 pm – 11:51 pm" in
-/// the wait or "Locks again at 11:51 pm" once open, "Pause", and the countdown to the apps locking
-/// again, on Tonight's warm sky. No block's name: anyone holding the phone can read it. The widget extension draws it;
-/// the app draws it too, for its renders. Once its end has passed with Dusk closed (`ended`), it
-/// says the apps locked again, with no countdown.
+/// The pause's Live Activity on the Lock Screen (D159): the lock, "Apps open 11:41 pm – 11:51 pm"
+/// in the wait or "Locks again at 11:51 pm" once open, "Pause", and the countdown to the apps
+/// locking again, on Tonight's warm sky. No block's name: anyone holding the phone can read it.
+/// The widget extension draws it; the app draws it too, for its renders. Once its end has passed
+/// with Dusk closed (`ended`), it says the apps locked again, with no countdown.
 public struct PauseActivityCard: View {
   let pause: PauseActivity
   let ended: Bool

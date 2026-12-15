@@ -19,6 +19,21 @@ extension AppModel {
     }
   }
 
+  /// Every change the app sees passes here (`send`, `refresh`): the heads-up's plan, then the
+  /// Lock Screen.
+  func syncPlans() {
+    syncHeadsUp()
+    syncLockScreen()
+  }
+
+  /// On every foreground, the cold launch's included (D158's `repeated`): the widget's timeline
+  /// is handed again, so one that read nothing after a restart shows the line at once.
+  func foregroundLockScreen(repeated: Bool) {
+    LockScreenAdapter.forgetWidget()
+    // A repeated foreground sends nothing, so nothing else would hand it.
+    if repeated { syncLockScreen() }
+  }
+
   func syncLockScreen() {
     #if DEBUG
       if DemoScenario.current != nil { return }
@@ -29,11 +44,12 @@ extension AppModel {
     // that's there.
     let state = state
     let config = config
+    let generation = LockScreenAdapter.nextGeneration()
     Task.detached(priority: .utility) {
       guard await LockScreenAdapter.widgetPlaced() else { return }
       let signature = LockScreenTimeline(state, now: now, calendar: .current, config: config)
         .signature
-      await LockScreenAdapter.handWidget(signature)
+      await LockScreenAdapter.handWidget(signature, generation: generation)
     }
   }
 }

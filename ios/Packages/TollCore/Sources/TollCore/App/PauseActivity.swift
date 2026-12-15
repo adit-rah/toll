@@ -1,13 +1,13 @@
 import Foundation
 
-/// The pause on the Lock Screen and in the Dynamic Island (D159): a Live Activity that says when the
-/// apps open and lock again, and counts down. It starts with the wait, since iOS lets an app start
-/// one only while it's in front and the wait can end with Dusk closed. Its words are true from the
-/// moment it starts, whether or not Dusk runs again: in the wait it gives both times ("Apps open
-/// 11:41 pm – 11:51 pm"); once the app sees the apps open it says "Locks again at 11:51 pm". Its
-/// countdown, in both, is to the apps locking again, iOS's own from the times it was given, so
-/// nothing has to reach the phone while it runs. It names no block: anyone holding the phone can
-/// read it.
+/// The pause on the Lock Screen and in the Dynamic Island (D159): a Live Activity that says when
+/// the apps open and lock again, and counts down. It starts with the wait, since iOS lets an app
+/// start one only while it's in front and the wait can end with Dusk closed. Its words are true
+/// from the moment it starts, whether or not Dusk runs again: in the wait it gives both times
+/// ("Apps open 11:41 pm – 11:51 pm"); once the app sees the apps open it says "Locks again at
+/// 11:51 pm". Its countdown, in both, is to the apps locking again, iOS's own from the times it
+/// was given, so nothing has to reach the phone while it runs. It names no block: anyone holding
+/// the phone can read it.
 public struct PauseActivity: Codable, Hashable, Sendable {
   /// One pause: its block and the end of its wait, which no other pause shares.
   public var id: String
@@ -17,8 +17,8 @@ public struct PauseActivity: Codable, Hashable, Sendable {
   public var opensAt: Date
   /// The apps lock again.
   public var endsAt: Date
-  /// Whether the app has seen the apps open. Only then does it say "Locks again at": in the wait the
-  /// apps are still locked, and its words must never say they're open.
+  /// Whether the app has seen the apps open. Only then does it say "Locks again at": in the wait
+  /// the apps are still locked, and its words must never say they're open.
   public var open: Bool
 
   public init(

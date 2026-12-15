@@ -100,4 +100,20 @@ struct LockScreenEdgesTests {
     #expect(timeline.entries[2].date == date(2026, 11, 24, 7))
     #expect(timeline.entries[2].line.glyph == .off)
   }
+
+  /// An edit to the night made while it's locked waits for its end (B-3). The widget's own
+  /// reconcile applies it there, as the monitor's does, so the line after the end already has the
+  /// new hours, with Dusk closed and no reload.
+  @Test func anEditHeldForTheNightsEndShowsAtTheEnd() {
+    let now = date(2026, 11, 17, 23)
+    var state = setUp()
+    run(&state, now)
+    var later = state.blocks[0]
+    later.schedule = .everyDay(TimeWindow(start: time(23, 30), end: time(7)))
+    #expect(apply(.saveBlock(later), &state, now) == nil)
+    #expect(state.pending[later.id] != nil)
+    let timeline = LockScreenTimeline(state, now: now, calendar: london)
+    #expect(lines(timeline).prefix(2) == ["Apps open at 7:00 am", "Apps lock at 11:30 pm"])
+    #expect(timeline.entries[1].date == date(2026, 11, 18, 7))
+  }
 }

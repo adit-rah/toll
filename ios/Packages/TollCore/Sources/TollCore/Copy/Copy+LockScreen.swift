@@ -21,7 +21,8 @@ extension Copy {
       other.map { "\(line). \($0)" } ?? line
     }
 
-    /// The Live Activity in the wait: both times, so nothing says the apps are open before they are.
+    /// The Live Activity in the wait: both times, so nothing says the apps are open before they
+    /// are.
     public static func opensFromTo(_ from: String, _ to: String) -> String {
       "Apps open \(from) – \(to)"
     }
