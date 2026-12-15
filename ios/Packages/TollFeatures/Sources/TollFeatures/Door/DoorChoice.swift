@@ -26,7 +26,7 @@ struct BlockChoice: View {
   @ViewBuilder private var chips: some View {
     ForEach(choice.options) { option in
       let picked = option.id == chosen.id
-      let shape = Capsule()
+      let shape = RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous)
       let name = option.isNight ? Copy.Door.night : option.name
       Button {
         model.askDoor(option.id)

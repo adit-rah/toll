@@ -41,7 +41,7 @@ struct HomeMap: View {
         latitude: context.region.center.latitude, longitude: context.region.center.longitude)
     }
     .frame(height: height)
-    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous))
     .accessibilityElement()
     .accessibilityLabel(Copy.Setup.mapLabel)
     .onChange(of: model.home?.id) { center(on: model.home) }
@@ -91,7 +91,7 @@ struct HomeSizes: View {
           .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
           .background(
             chosen ? TollColor.accent : TollColor.surface,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(choice.name)

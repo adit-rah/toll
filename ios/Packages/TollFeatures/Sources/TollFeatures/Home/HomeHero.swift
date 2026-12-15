@@ -23,7 +23,7 @@ struct HomeHero: View {
   var setNight: (() -> Void)?
   /// In the gap before bed: the helpers' sheet (D80); after bed, the same for someone lying awake.
   var openHelpers: (() -> Void)?
-  /// After bed until wake (D138): the capsule asks "Lying awake?" in the same place.
+  /// After bed until wake (D138): the quiet button asks "Lying awake?" in the same place.
   var inBed = false
   /// In the night's hours with Dawn on: its start sheet (D123).
   var openDawn: (() -> Void)?
@@ -39,7 +39,7 @@ struct HomeHero: View {
   /// Turned off, once the free nights' skips are used up (D146): a quiet line under the state.
   var offNote: String?
   /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
-  /// row below, so a capsule coming or going never moves the big time (D137).
+  /// row below, so a quiet button coming or going never moves the big time (D137).
   var part = Part.state
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -122,7 +122,7 @@ struct HomeHero: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  /// Under the words, 6 pt below them as one stack had it: the pauses, then the capsules.
+  /// Under the words, 6 pt below them as one stack had it: the pauses, then the quiet buttons.
   private var row: some View {
     VStack(spacing: 6) {
       // A night that allows none shows no dots and no Pause (D136).
@@ -132,7 +132,7 @@ struct HomeHero: View {
       // Under the pauses, the same quiet shape: findable, not inviting (D61, D80). Never above the
       // time, and in bed the same place and glyph, so nothing moves at bed (D138).
       if let openHelpers {
-        capsule(
+        quietButton(
           inBed ? Copy.Helpers.inBedCapsule : Copy.Helpers.capsule, symbol: .beforeBed,
           action: openHelpers
         )
@@ -140,7 +140,7 @@ struct HomeHero: View {
       }
       // The same quiet shape again, last: Dawn is something to start, not the state (D123).
       if let openDawn {
-        capsule(Copy.Dawn.start, symbol: .dawn, action: openDawn)
+        quietButton(Copy.Dawn.start, symbol: .dawn, action: openDawn)
           .accessibilityHint(Copy.Dawn.startHint)
       }
       if case .noBlocks = hero, let setNight {
@@ -194,10 +194,10 @@ struct HomeHero: View {
   }
 
   /// The pause is the escape hatch: findable, not inviting (D61, D67). The week's pauses as dots with
-  /// their count and week beside them, and a small grey capsule, not an amber button across the
+  /// their count and week beside them, and a small grey quiet button, not an amber button across the
   /// screen: "Pause" while locked, "Lock again" while a pause is open.
   private func pauses(_ supply: HomeSnapshot.Supply) -> some View {
-    // Side by side; stacked at larger sizes so the capsule never squeezes.
+    // Side by side; stacked at larger sizes so the quiet button never squeezes.
     let layout =
       typeSize > .large
       ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
@@ -213,17 +213,17 @@ struct HomeHero: View {
           .accessibilityHidden(true)
       }
       if case .blocked = hero, let openDoor {
-        capsule(Copy.Home.pause, symbol: .unlock, action: openDoor)
+        quietButton(Copy.Home.pause, symbol: .unlock, action: openDoor)
           .accessibilityLabel(Copy.Home.pauseSpoken)
       }
       if case .paused = hero, let lockAgain {
-        capsule(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
+        quietButton(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
       }
     }
     .padding(.top, 2)
   }
 
-  private func capsule(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
+  private func quietButton(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
     -> some View
   {
     Button(action: action) {
@@ -236,7 +236,10 @@ struct HomeHero: View {
       .tollType(.smallQuiet, TollColor.label2)
       .padding(.horizontal, 12)
       .frame(minHeight: 32)
-      .background(TollColor.surfaceRaised, in: Capsule())
+      .background(
+        TollColor.surfaceRaised,
+        in: RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous)
+      )
       .frame(minHeight: TollSpacing.minTapTarget)
       .contentShape(Rectangle())
     }

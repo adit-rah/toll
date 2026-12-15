@@ -47,7 +47,10 @@ struct PlacePicker: View {
           .onSubmit { Task { await search() } }
           .padding(.horizontal, 14)
           .frame(minHeight: 48)
-          .background(TollColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .background(
+            TollColor.surface,
+            in: RoundedRectangle(cornerRadius: TollRadius.field, style: .continuous)
+          )
           .padding(.top, 16)
         Card {
           option(
@@ -146,7 +149,7 @@ struct PlacePicker: View {
       self.place = moved
     }
     .frame(height: 196)
-    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous))
     .accessibilityElement()
     .accessibilityLabel(Copy.Setup.mapLabel)
   }
@@ -164,7 +167,7 @@ struct PlacePicker: View {
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(
               selected ? TollColor.accent : TollColor.surface,
-              in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+              in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
