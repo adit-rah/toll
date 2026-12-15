@@ -60,8 +60,11 @@ struct DawnInfo: View {
       .animation(Motion.stateChange, value: left)
       .padding(.horizontal, 20)
       .frame(minHeight: TollSpacing.minTapTarget)
-      .overlay(Capsule().strokeBorder(DawnColor.dim.opacity(0.4), lineWidth: 1))
-      .contentShape(Capsule())
+      .overlay(
+        RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous)
+          .strokeBorder(DawnColor.dim.opacity(0.4), lineWidth: 1)
+      )
+      .contentShape(RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
       .onLongPressGesture(minimumDuration: Double(hold), maximumDistance: 40) {
         session.leave()
       } onPressingChanged: { pressing in

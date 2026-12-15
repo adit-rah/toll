@@ -47,7 +47,7 @@ struct TonightCardView: View {
         card == .timingWeek ? .timing : .beforeBed, gap?.title ?? "", gap?.detail, gap?.action,
         gap?.dismiss ?? Copy.Home.notNow
       )
-    // The capsule's glyph, so the card reads as the capsule's (D80).
+    // The quiet button's glyph, so the card reads as the quiet button's (D80).
     case .beforeBed:
       (
         .beforeBed, Copy.Helpers.card(minutes: untilBed ?? 0), Copy.Helpers.cardDetail,
