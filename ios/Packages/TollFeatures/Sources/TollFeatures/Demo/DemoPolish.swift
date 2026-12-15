@@ -79,7 +79,7 @@
       UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(doneSuffix) == true
     }
 
-    /// `-finishing`: Done is tapped in the app 8 s after the screen opens, once the runner is filming, for a film of Done going
+    /// `-finishing`: Done is tapped in the app 20 s after the screen opens, once the runner is filming, for a film of Done going
     /// into Tonight when the runner can't tap (D156).
     static let finishingSuffix = "-finishing"
     static var finishing: Bool {
