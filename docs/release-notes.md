@@ -22,7 +22,7 @@ Dusk locks the apps you choose at night, so you sleep. Everything else works.
 - Each morning, last night in plain facts, and a star in your sky for each night the apps stayed locked.
 - Turn Dusk off for tonight, for a week, or until you turn it on.
 - Your nights and your sky come back after you delete and reinstall Dusk, unless you turn that off in Settings.
-- 7 nights free. Then one purchase, or it switches off. No subscription. No account. Nothing leaves your iPhone except through Apple's own services.
+- 7 nights free, with nothing charged when they end. Then Legacy Edition, bought once, or Monthly, which renews until you cancel; without either, it switches off. Settings says which you have and opens Manage subscription. No account. Nothing leaves your iPhone except through Apple's own services.
 
 ## TestFlight builds before the first release
 

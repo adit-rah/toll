@@ -55,7 +55,7 @@ Every string changed by the plain-language and naming pass (D65, D68, D70), with
 
 These had no caller. They were deleted so the scan and the next pass read only what's on screen:
 - **`Copy.Trial`:** "Seven nights.", "Blocked at home: N nights", "Block screen came up: N times", "Pauses used: N", "Keep it — $9.99 once", and its restore, pending and failed lines. The purchase sheet replaced them.
-- **`Copy.offer`:** "Seven nights free. Then $9.99 once, or it switches off. No subscription."
+- **`Copy.offer`:** "Seven nights free. Then $9.99 once, or it switches off." and its line about subscriptions, which D163 retired with every other such line.
 - **`Purchase.unlocksUsedLabel`:** "pauses used".
 
 ## Not words
