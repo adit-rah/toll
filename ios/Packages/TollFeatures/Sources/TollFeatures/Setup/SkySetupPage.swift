@@ -41,12 +41,14 @@ struct SkySetupPage<Content: View, Bar: View>: View {
         } action: { _, now in
           pull = now
         }
-        .tollBottomBar(endsWithLink: endsWithLink) { bar }
+        .tollBottomBar(endsWithLink: endsWithLink) { VStack(spacing: 0) { bar } }
       } else {
         content
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
           .tollGutter()
-          .tollBottomBar(background: .clear, endsWithLink: endsWithLink) { bar }
+          .tollBottomBar(background: .clear, endsWithLink: endsWithLink) {
+            VStack(spacing: 0) { bar }
+          }
           .modifier(layer)
       }
     }
