@@ -48,11 +48,12 @@ public struct RootView: View {
     #endif
   }
 
-  /// Setup until Done, then the tabs, on the same sky (D156).
-  private var live: some View {
-    SetupHandover(finished: model.state.setupFinishedAt != nil, light: model.skyLight) {
+  /// Setup until Done, then the tabs. Ready and the first Tonight stand on the same sky, so the
+  /// swap at once changes only the words on it (D156).
+  @ViewBuilder private var live: some View {
+    if model.state.setupFinishedAt == nil {
       SetupFlow(app: model)
-    } tabs: {
+    } else {
       LiveHome(model: model)
     }
   }

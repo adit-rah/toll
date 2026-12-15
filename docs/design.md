@@ -159,7 +159,6 @@ Motion explains where things came from and where they went. It never celebrates,
 | Moment | Motion |
 |---|---|
 | Setup step push | The system navigation transition. The progress segment fills left to right over 250 ms as the new screen lands. |
-| Setup's Done → the first Tonight (D156) | Ready and Tonight stand on the same sky, so only what's on it changes: Ready's words fade at once and Tonight's, with the tab bar, come in after the first 100 ms, 300 ms in all (`Motion.pageSwap`, `SetupHandover`). Behind both the sky's colour for the hour stays put, so nothing dips to the page; its stars, dust and nebula fade out and back with the words they keep clear of. Nothing moves or slides. The same with Reduce Motion, since it's a crossfade |
 | Returning from the system picker | Chosen items are already listed; they fade in and rise 6 pt with a 40 ms stagger, once. The same for the icons that arrive in a block editor's Apps row (#110); those there when the editor opened stay still. |
 | A permission row changes | Its status text crossfades 200 ms. |
 | Status state line changes | Crossfade 200 ms. Numbers in it use `numericText`, 300 ms. |
