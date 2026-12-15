@@ -82,19 +82,22 @@ private struct TonightSkyGround: View {
 }
 
 /// The nebula (D145): a few soft clouds drawn once each and moved, not redrawn, at a low frame
-/// rate while `moves`; otherwise the timeline is paused and they hold where they are.
+/// rate while `moves`; otherwise the timeline is paused and they hold where they are. Their own
+/// clock stands while they hold, so Tonight redrawn every minute through a lock (D155) doesn't
+/// nudge them, and they go on from there when they move again.
 private struct TonightNebulaView: View {
   let clouds: [TonightSkyColor.Cloud]
   let size: CGSize
   let screen: CGFloat
   let moves: Bool
+  @State private var clock = TonightNebula.Clock()
 
   var body: some View {
     let config = TollConfig.defaults
     TimelineView(
       .animation(minimumInterval: 1 / config.sky.tonightNebulaFrameRate, paused: !moves)
     ) { context in
-      let seconds = context.date.timeIntervalSinceReferenceDate
+      let seconds = clock.seconds(at: context.date)
       ZStack(alignment: .topLeading) {
         ForEach(clouds.indices, id: \.self) { index in
           let cloud = clouds[index]
@@ -117,6 +120,7 @@ private struct TonightNebulaView: View {
       }
       .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
+    .onChange(of: moves, initial: true) { _, moves in clock.set(moving: moves, at: .now) }
   }
 }
 

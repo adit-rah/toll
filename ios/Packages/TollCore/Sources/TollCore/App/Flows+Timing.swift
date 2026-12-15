@@ -30,9 +30,19 @@ extension Flows {
   static func weekEnded(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
   ) -> Date? {
-    let ends = endsSinceSetup(state, now: now, calendar: calendar)
     let nights = config.timing.offerAfterNights
-    return nights > 0 && ends.count >= nights ? ends[nights - 1] : nil
+    guard nights > 0 else { return nil }
+    // Every week has a night, so the one asked for usually ends within that many weeks and a day:
+    // no need to list a year of nights, a calendar search each, at every draw of Tonight (D158).
+    // A week's only night can be skipped by a clock change; then the whole list decides.
+    let reach = state.setupFinishedAt.flatMap {
+      calendar.date(byAdding: .day, value: 7 * nights + 2, to: $0)
+    }
+    var ends = endsSinceSetup(state, now: min(now, reach ?? now), calendar: calendar)
+    if ends.count < nights, let reach, reach < now {
+      ends = endsSinceSetup(state, now: now, calendar: calendar)
+    }
+    return ends.count >= nights ? ends[nights - 1] : nil
   }
 
   private static func endsSinceSetup(_ state: DuskState, now: Date, calendar: Calendar) -> [Date] {

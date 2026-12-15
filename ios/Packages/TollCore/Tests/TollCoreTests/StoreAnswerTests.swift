@@ -114,4 +114,21 @@ struct StoreAnswerTests {
       #expect(PurchasePage.welcome(.problem(StoreProblem(stage: stage))) != nil)
     }
   }
+
+  /// D157: the success haptic plays only for a purchase or a restore the App Store confirmed:
+  /// never Ask to Buy waiting, a closed sheet, a refusal, no answer, an unverified transaction, or
+  /// "No purchase found".
+  @Test func successOnlyWhenConfirmed() {
+    #expect(PurchaseOutcome.purchased.succeeded)
+    #expect(!PurchaseOutcome.pending.succeeded)
+    #expect(!PurchaseOutcome.cancelled.succeeded)
+    for stage in StoreProblem.Stage.allCases {
+      #expect(!PurchaseOutcome.problem(StoreProblem(stage: stage)).succeeded, "\(stage)")
+    }
+    #expect(RestoreOutcome(found: true, sync: .answered).succeeded)
+    #expect(RestoreOutcome(found: true, sync: .failed(StoreProblem(stage: .restore))).succeeded)
+    #expect(!RestoreOutcome(found: false, sync: .answered).succeeded)
+    #expect(!RestoreOutcome(found: false, sync: .cancelled).succeeded)
+    #expect(!RestoreOutcome(found: false, sync: .failed(StoreProblem(stage: .restore))).succeeded)
+  }
 }

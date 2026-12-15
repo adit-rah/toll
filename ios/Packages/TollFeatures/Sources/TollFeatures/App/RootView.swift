@@ -65,6 +65,8 @@ struct LiveHome: View {
   let model: AppModel
   @State private var buying = false
   @State private var tab = DuskTab.tonight
+  /// Last night's star opens Your sleep at the sky (D155).
+  @State private var toSky = 0
   @State private var path: [HomeRoute] = []
   @State private var blocksPath: [HomeRoute] = []
   /// The door sheet, opened by `showsDoor` and kept by `doorPending`.
@@ -85,10 +87,7 @@ struct LiveHome: View {
   var body: some View {
     DuskTabs(
       tab: $tab, tonightPath: $path, blocksPath: $blocksPath, model: model,
-      sleep: YourSleep(
-        state: model.state, log: model.log, history: model.history, now: Date(),
-        calendar: .current, model: model.sleepModel),
-      openPurchase: { buying = true }
+      openPurchase: { buying = true }, toSky: toSky
     ) {
       // Each minute, on the model's clock: a demo's is pinned, so the Tonight a setup demo goes on
       // into is the one its Ready drew (D156).
@@ -135,6 +134,10 @@ struct LiveHome: View {
           openDawn: { dawnSheet = snapshot(Date()).startDawn },
           turnOn: { model.turnOn() },
           putAwayLastNight: { model.putAwayLastNight($0) },
+          openSky: {
+            toSky += 1
+            tab = .sleep
+          },
           // Pushed on Tonight, so Back returns to the strip it came from (D75).
           openBlock: { path.append(.block($0)) },
           openFlow: {

@@ -23,6 +23,18 @@ To release `main` without a change to the app (for example, to rebuild after an 
 
 Don't create `v*` tags yourself: the next automatic release counts from whatever tag is newest.
 
+## The night-condition pass
+Dusk is used in the dark, often lying down, often on an old phone. Before a TestFlight build goes to anyone outside the team, someone runs it the way it's used and writes the result in `docs/device-protocol.md`, row 565, with the version (D158).
+
+- **Conditions:** the build from TestFlight, in a dark room, at the lowest brightness, held in one hand, lying down, on the oldest phone (an iPhone 11 or SE, 2nd generation). Dawn isn't offered on those, so its part runs on the oldest phone with an OLED screen, and the old phone is checked to say why it's missing.
+- **Screens:**
+  - Tonight during the lock;
+  - the door from the block screen: open a locked app, Use a pause, through to the app and back;
+  - Dawn, from Start dawn to the light;
+  - the first morning after a night: Tonight's last night and Your sleep.
+- **Notes:** anything that pulls the eye, glares (a white sheet, a bright button, a flash between screens) or waits (a tap with nothing for a moment, a screen that changes after it appears). Each note becomes a ticket before the build goes further; a pass with nothing noted says so.
+- **Speed:** when a release changes drawing, launch or the sky, rows 556 to 559 are run again on the same phone, and their numbers compared with the last ones.
+
 ## Release notes
 
 `docs/release-notes.md` holds what changes for people in each version. A PR that changes something a person can see adds a line under its **Next**; at an App Store submission, **Next** becomes that version's What's New text.

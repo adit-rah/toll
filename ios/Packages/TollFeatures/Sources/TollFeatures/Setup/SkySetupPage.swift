@@ -16,7 +16,8 @@ struct SkySetupPage<Content: View, Bar: View>: View {
   var lowPower = false
   @ViewBuilder let content: Content
   @ViewBuilder let bar: Bar
-  @State private var pull: CGFloat = 0
+  /// Read only by the sky's space above (`SkyPull`, D158), so a pull doesn't run this body.
+  @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
 
   var body: some View {
@@ -24,7 +25,7 @@ struct SkySetupPage<Content: View, Bar: View>: View {
       let layer = TonightSkyLayer(
         sky: sky,
         screen: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom,
-        statusBar: proxy.safeAreaInsets.top, lowPower: lowPower, pull: max(pull, demoPull))
+        statusBar: proxy.safeAreaInsets.top, lowPower: lowPower, pull: pull, demoPull: demoPull)
       if scrolls {
         ScrollView {
           content
@@ -39,7 +40,7 @@ struct SkySetupPage<Content: View, Bar: View>: View {
               offset: Double(geometry.contentOffset.y), topInset: Double(geometry.contentInsets.top)
             ))
         } action: { _, now in
-          pull = now
+          pull.value = now
         }
         .tollBottomBar(endsWithLink: endsWithLink) { VStack(spacing: 0) { bar } }
       } else {

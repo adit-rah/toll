@@ -8,13 +8,17 @@ import TollUI
 /// from the log on this phone.
 struct InsightsView: View {
   let sleep: YourSleep
+  /// Last night's star on Tonight asked for Your sleep (D155): it opens at the sky, where the star is.
+  var toSky = 0
+  @State private var position = ScrollPosition(edge: .top)
   /// Demo renders open with the names shown or on a star's night (docs/renders.md).
   @Environment(\.skyDemoFocus) private var initialFocus
   @State private var range = InsightsSnapshot.Range.month
   /// Whether the sky has scrolled up under the bar; the bar takes the page's colour then.
   @State private var skyGone = false
-  /// How far Your sleep is pulled past its top (D154); demos can open pulled.
-  @State private var pull: CGFloat = 0
+  /// How far Your sleep is pulled past its top (D154); demos can open pulled. Read only by the
+  /// sky's space above (`SkyPull`), so a pull doesn't build the ranges again each frame.
+  @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
 
   var body: some View {
@@ -27,7 +31,8 @@ struct InsightsView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           SkyHeader(
-            sleep: sleep, height: sky, initialFocus: initialFocus, pull: max(pull, demoPull))
+            sleep: sleep, height: sky, initialFocus: initialFocus, pull: pull,
+            demoPull: demoPull)
           VStack(alignment: .leading, spacing: 0) {
             // The model's insight, when there is one, is the one result Dusk earns: it leads
             // (#189, D105), and the measures follow.
@@ -71,13 +76,15 @@ struct InsightsView: View {
           Overscroll.pull(
             offset: Double(geometry.contentOffset.y), topInset: Double(geometry.contentInsets.top)))
       } action: { _, now in
-        pull = now
+        pull.value = now
       }
       .onScrollGeometryChange(for: Bool.self) { geometry in
         geometry.contentOffset.y > sky - top
       } action: { _, gone in
         skyGone = gone
       }
+      .scrollPosition($position)
+      .onChange(of: toSky) { position.scrollTo(edge: .top) }
       // No edge effect over the night; the bar's own colour takes over once the sky has gone.
       .scrollEdgeEffectHidden(!skyGone, for: .top)
       .ignoresSafeArea(.container, edges: .top)
