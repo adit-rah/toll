@@ -7,7 +7,7 @@ extension Copy {
     public static let legacy = "Legacy Edition"
     public static let monthly = "Monthly"
 
-    public static func name(_ product: StoreProduct) -> String {
+    public static func title(_ product: StoreProduct) -> String {
       product == .legacy ? legacy : monthly
     }
 

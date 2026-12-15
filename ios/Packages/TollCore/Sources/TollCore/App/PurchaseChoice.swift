@@ -28,7 +28,7 @@ public struct PurchaseChoice: Equatable, Sendable {
     monthlyStaysOn = current
     options = StoreProduct.allCases.map { product in
       Option(
-        product: product, title: Copy.Plans.name(product),
+        product: product, title: Copy.Plans.title(product),
         price: Copy.Plans.price(product, prices), detail: Copy.Plans.detail(product),
         current: current && product == .monthly)
     }

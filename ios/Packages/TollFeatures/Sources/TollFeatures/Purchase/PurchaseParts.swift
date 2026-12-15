@@ -6,7 +6,7 @@ import TollUI
 /// isn't shown (D65), least of all when asking for money (the audit). Frozen once they've ended
 /// (#48); nothing once anything is paid for.
 struct PurchaseStats: View {
-  let free: FreeNights?
+  let free: TollCore.FreeNights?
 
   var body: some View {
     let nights = free?.nightsBlocked ?? 0

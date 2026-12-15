@@ -8,19 +8,20 @@
     mutating func plans(_ scenario: DemoScenario, now: Date) {
       let day: TimeInterval = 86_400
       let calendar = Calendar.current
-      let on = Subscription(status: .active, until: now + 20 * day)
-      let subscription: Subscription
+      let on = TollCore.Subscription(status: .active, until: now + 20 * day)
+      let subscription: TollCore.Subscription
       switch scenario {
       case .homeBilling:
-        subscription = Subscription(status: .billingGrace, until: now + 5 * day)
+        subscription = TollCore.Subscription(status: .billingGrace, until: now + 5 * day)
       case .homeLapsed:
-        subscription = Subscription(
+        subscription = TollCore.Subscription(
           status: .expired, until: now - 2 * day, renews: false, ended: now - 2 * day)
       case .homeBillingOff:
-        subscription = Subscription(status: .billingRetry, until: now - 3 * day)
+        subscription = TollCore.Subscription(status: .billingRetry, until: now - 3 * day)
       case .homeUnchecked:
         // Its date nine days ago, a week's grace since: Dusk couldn't check.
-        subscription = Subscription(status: .active, until: now - 9 * day, ended: now - 2 * day)
+        subscription = TollCore.Subscription(
+          status: .active, until: now - 9 * day, ended: now - 2 * day)
       case .settingsMonthly, .purchaseSubscriber, .purchaseDoneBeside, .settingsBoth:
         subscription = on
       default:

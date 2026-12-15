@@ -50,7 +50,7 @@ struct PurchaseSheet: View {
 
   /// The free nights' facts, while nothing is paid for: a subscriber buying Legacy Edition has
   /// nothing to count.
-  private var freeNights: FreeNights? {
+  private var freeNights: TollCore.FreeNights? {
     model.state.trial.paid(at: Date(), config: model.config) ? nil : home?.freeNights
   }
 

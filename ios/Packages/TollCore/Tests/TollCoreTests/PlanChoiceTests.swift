@@ -87,8 +87,14 @@ struct PlanChoiceTests {
     #expect(Copy.Setup.offerDetail(prices) == "Then $24.99 once, or $4.99 a month.")
   }
 
-  /// The new status lines keep the rare screens' rule (D161).
+  /// The new status lines keep the rare screens' rule (D161), and name the app.
   @Test func theNewStatusLinesAreShort() {
+    #expect(
+      Copy.Plans.unchecked(since: "Dec 10")
+        == "Dusk hasn't been able to check your subscription since Dec 10.")
+    #expect(
+      Copy.Plans.billingCard(until: "Dec 20")
+        == "Apple couldn't renew your subscription; Dusk stays on until Dec 20.")
     for line in [
       Copy.Plans.offEnded, Copy.Plans.offEndedToday, Copy.Plans.billingOff,
       Copy.Plans.unchecked(since: "Dec 10"), Copy.Plans.billingCard(until: "Dec 20"),
