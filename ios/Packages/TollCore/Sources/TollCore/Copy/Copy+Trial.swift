@@ -31,7 +31,7 @@ extension Copy {
         prices.monthly.map {
           "is \($0) \(Plans.per(prices.period)), charged to your Apple Account,"
         }
-        ?? "is charged to your Apple Account \(Plans.per(prices.period)),"
+        ?? "is charged to your Apple Account \(Plans.each(prices.period)),"
       return
         "\(Plans.monthly) \(charged) and renews automatically until you cancel. Cancel at least a day before it renews, in Settings › Apple Account › Subscriptions."
     }

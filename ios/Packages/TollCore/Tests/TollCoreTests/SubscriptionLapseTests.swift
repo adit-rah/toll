@@ -135,6 +135,20 @@ struct SubscriptionLapseTests {
     #expect(off.band.card == nil, "the state says it once")
   }
 
+  /// Your sleep after Monthly lapsed shows the weeks, not the free nights from long ago (D163).
+  @Test func yourSleepAfterMonthlyShowsTheWeek() {
+    var s = subscriber(until: date(2026, 12, 1, 15))
+    run(&s, date(2026, 12, 15, 9))
+    #expect(!s.trial.entitled)
+    let sleep = YourSleep(
+      state: s, log: [], history: [], now: date(2026, 12, 15, 9), calendar: london)
+    #expect(sleep.weekTitle != Copy.Purchase.eyebrow)
+    s.trial.subscription = nil
+    let free = YourSleep(
+      state: s, log: [], history: [], now: date(2026, 12, 15, 9), calendar: london)
+    #expect(free.weekTitle == Copy.Purchase.eyebrow)
+  }
+
   /// The heads-up is only for a night that will lock.
   @Test func noHeadsUpForANightPastTheGrace() {
     let s = subscriber(until: date(2026, 12, 10, 15))

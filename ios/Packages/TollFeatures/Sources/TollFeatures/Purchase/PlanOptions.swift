@@ -32,13 +32,13 @@ private struct PlanOptionRow: View {
         Image(symbol: mark).unredacted()
           .tollGlyph(20, weight: .medium)
           .foregroundStyle(chosen ? TollColor.accent : TollColor.label3)
-          .frame(width: 24)
+          .frame(minWidth: 24)
           .accessibilityHidden(true)
         // At accessibility sizes the price goes under the name, so neither squeezes.
         let layout =
           typeSize.isAccessibilitySize
-          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-          : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+          : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         layout {
           VStack(alignment: .leading, spacing: 1) {
             Text(option.title).tollType(.rowTitle, TollColor.label)
@@ -46,13 +46,8 @@ private struct PlanOptionRow: View {
               .tollType(.detail, TollColor.label2)
           }
           .fixedSize(horizontal: false, vertical: true)
-          if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-          Text(option.price)
-            .tollType(
-              TollType(size: 17, lineHeight: 22, weight: .semibold, style: .body, tabular: true),
-              TollColor.label
-            )
-            .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          price
         }
       }
       .padding(.vertical, 14)
@@ -72,6 +67,21 @@ private struct PlanOptionRow: View {
     .disabled(option.current)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(chosen ? [.isSelected] : [])
+  }
+
+  /// StoreKit's price over what it's for ("once", "a month"), by the name's first line; before
+  /// StoreKit answers, only what it's for.
+  private var price: some View {
+    VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+      if let amount = option.amount {
+        Text(amount)
+          .tollType(
+            TollType(size: 17, lineHeight: 21, weight: .semibold, style: .body, tabular: true),
+            TollColor.label)
+      }
+      Text(option.unit).tollType(.detail, TollColor.label2)
+    }
+    .fixedSize()
   }
 
   private var mark: TollSymbol {

@@ -91,7 +91,7 @@ struct SettingsView: View {
             // Not a row at all when hidden, so the card draws no hairline for it (D141).
             if model.turnOffRow != .hidden { TurnOffRow(model: model) }
             AppearanceRow(selection: $appearance)
-            planRows(model.plan(now: Date()))
+            planRows(model.plan(now: model.now))
             // Not a row until the Keychain answers, so the card draws no hairline for it (D147).
             if model.keepsNights != nil { KeepNightsRow(model: model) }
             restoreRow

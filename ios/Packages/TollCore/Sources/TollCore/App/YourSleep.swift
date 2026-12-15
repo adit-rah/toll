@@ -81,11 +81,12 @@ public struct YourSleep: Equatable, Sendable {
     lastWeek = nil
     best = nil
 
-    if !state.trial.entitled,
+    // After the trial the free nights stand still instead of running down to blanks (#48); once
+    // Monthly has been had, the weeks since are what's worth showing (D163).
+    if !state.trial.entitled, state.trial.subscription == nil,
       let free = FreeNights(
         state: state, log: log, now: now, calendar: calendar, config: config)
     {
-      // After the trial the free nights stands still instead of running down to blanks (#48).
       weekTitle = Copy.Purchase.eyebrow
       dots = free.bars
       return

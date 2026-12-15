@@ -7,8 +7,11 @@ public struct PurchaseChoice: Equatable, Sendable {
   public struct Option: Equatable, Sendable, Identifiable {
     public var product: StoreProduct
     public var title: String
-    /// "$24.99 once", "$4.99 a month".
+    /// "$24.99 once", "$4.99 a month": what VoiceOver reads.
     public var price: String
+    /// StoreKit's price alone, nil until it answers, over `unit` ("once", "a month").
+    public var amount: String?
+    public var unit: String
     public var detail: String
     /// Monthly while it's the person's: shown with its words, not chosen.
     public var current: Bool
@@ -29,7 +32,8 @@ public struct PurchaseChoice: Equatable, Sendable {
     options = StoreProduct.allCases.map { product in
       Option(
         product: product, title: Copy.Plans.title(product),
-        price: Copy.Plans.price(product, prices), detail: Copy.Plans.detail(product),
+        price: Copy.Plans.price(product, prices), amount: prices[product],
+        unit: Copy.Plans.unit(product, prices), detail: Copy.Plans.detail(product),
         current: current && product == .monthly)
     }
     self.selected = current ? .legacy : selected ?? .legacy

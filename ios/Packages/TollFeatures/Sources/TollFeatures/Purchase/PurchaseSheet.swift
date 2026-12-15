@@ -51,7 +51,7 @@ struct PurchaseSheet: View {
   /// The free nights' facts, while nothing is paid for: a subscriber buying Legacy Edition has
   /// nothing to count.
   private var freeNights: TollCore.FreeNights? {
-    model.state.trial.paid(at: Date(), config: model.config) ? nil : home?.freeNights
+    model.state.trial.paid(at: model.now, config: model.config) ? nil : home?.freeNights
   }
 
   /// The offer and its outcomes crossfade in place (design §2.5). The stack stays while they come
@@ -116,10 +116,12 @@ struct PurchaseSheet: View {
         }
         .padding(.top, 12)
       }
-      PurchaseBenefits().padding(.top, 18)
-      // At accessibility sizes the summary scrolls, so the main button stays pinned (§2.1).
+      // The subscription's terms come straight under the choice, where they're seen without
+      // scrolling (3.1.2); at accessibility sizes what the button buys scrolls with them (§2.1).
       if typeSize.isAccessibilitySize { summary(choice).padding(.top, 22) }
-      PurchaseTerms(prices: model.prices).padding(.top, typeSize.isAccessibilitySize ? 12 : 22)
+      PurchaseTerms(prices: model.prices).padding(.top, typeSize.isAccessibilitySize ? 12 : 18)
+      PurchaseBenefits().padding(.top, 18)
+      PurchaseFootnote().padding(.top, 12)
       // At accessibility sizes the two links wouldn't share a line, so Restore scrolls with the
       // terms and Not now keeps the link's place under the main button, as on every outcome (D133).
       if typeSize.isAccessibilitySize { restoreLink.padding(.top, 8) }

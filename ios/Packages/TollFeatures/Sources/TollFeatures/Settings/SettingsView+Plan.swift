@@ -11,7 +11,7 @@ extension SettingsView {
     case .freeNights:
       // The free nights as their segments, as on Tonight's pill (#168): all used once they end.
       let nights = model.config.trial.nights
-      let night = model.trialNight(now: Date())
+      let night = model.trialNight(now: model.now)
       FreeNightsRow(
         detail: night.map { Copy.Settings.night($0, of: nights) },
         used: night.map { $0 - 1 } ?? (model.state.trial.entitled ? 0 : nights), total: nights,
@@ -53,7 +53,7 @@ extension SettingsView {
   /// An action, not a place: no chevron. Gone once Legacy Edition is found, except to say it
   /// worked; a subscriber may still have it on another Apple Account.
   @ViewBuilder var restoreRow: some View {
-    if model.plan(now: Date()).restore || restored != nil {
+    if model.plan(now: model.now).restore || restored != nil {
       Button {
         Task { await restore() }
       } label: {

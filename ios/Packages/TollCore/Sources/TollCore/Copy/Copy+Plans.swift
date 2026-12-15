@@ -33,6 +33,17 @@ extension Copy {
       }
     }
 
+    /// Under the price on its option: "once", "a month".
+    public static func unit(_ product: StoreProduct, _ prices: StorePrices) -> String {
+      product == .legacy ? "once" : per(prices.period)
+    }
+
+    /// "each month", "every 3 months".
+    static func each(_ period: StorePrices.Period?) -> String {
+      let period = period ?? .month
+      return period.value == 1 ? "each \(per(period).dropFirst(2))" : per(period)
+    }
+
     /// What each keeps, under its name.
     public static func detail(_ product: StoreProduct) -> String {
       product == .legacy ? legacyDetail : "Renews until you cancel"

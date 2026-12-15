@@ -25,6 +25,8 @@ struct PlanChoiceTests {
     #expect(choice.options.map(\.product) == [.legacy, .monthly])
     #expect(choice.options.map(\.title) == ["Legacy Edition", "Monthly"])
     #expect(choice.options.map(\.price) == ["$24.99 once", "$4.99 a month"])
+    #expect(choice.options.map(\.amount) == ["$24.99", "$4.99"])
+    #expect(choice.options.map(\.unit) == ["once", "a month"])
     #expect(choice.selected == .legacy)
     #expect(choice.button == "Buy Legacy Edition")
     #expect(!choice.warns)
@@ -36,6 +38,10 @@ struct PlanChoiceTests {
   @Test func beforeStoreKitAnswersWordsStandInForPrices() {
     let choice = PurchaseChoice(trial: trial(), prices: StorePrices())
     #expect(choice.options.map(\.price) == ["One purchase", "Renews each month"])
+    #expect(choice.options.map(\.amount) == [nil, nil])
+    #expect(
+      Copy.Purchase.terms(StorePrices()).hasPrefix(
+        "Monthly is charged to your Apple Account each month, and renews automatically"))
     #expect(Copy.Plans.both(StorePrices()) == "One purchase, or monthly")
     #expect(!Copy.Purchase.summary(.monthly, StorePrices()).contains("$"))
   }

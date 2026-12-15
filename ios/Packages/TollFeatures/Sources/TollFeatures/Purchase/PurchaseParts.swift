@@ -53,9 +53,21 @@ struct PurchaseBenefits: View {
   }
 }
 
+/// What happens without either: nothing locks, and nothing set up is lost.
+struct PurchaseFootnote: View {
+  var body: some View {
+    Text(Copy.Purchase.footnote)
+      .tollType(TollType(size: 12, lineHeight: 17, weight: .regular, style: .caption))
+      .foregroundStyle(TollColor.label2)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity)
+  }
+}
+
 /// The subscription's terms (App Store guideline 3.1.2, D163): its price and length, that it
 /// renews until cancelled and how to cancel, then the Terms of Use and the Privacy Policy, which
-/// leave the app and say so, and what happens without either.
+/// leave the app and say so.
 struct PurchaseTerms: View {
   let prices: StorePrices
 
@@ -67,7 +79,6 @@ struct PurchaseTerms: View {
         if let privacy = AppLinks.privacy { link(Copy.Purchase.privacyPolicy, privacy) }
       }
       .frame(maxWidth: .infinity)
-      footnote(Copy.Purchase.footnote)
     }
   }
 
