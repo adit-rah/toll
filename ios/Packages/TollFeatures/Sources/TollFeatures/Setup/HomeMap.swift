@@ -61,8 +61,7 @@ struct HomeMap: View {
 
 /// Home's size (D153): the config's choices as three chips, the chosen one filled, ticked and read
 /// as selected, never colour alone. Side by side, stacked at accessibility sizes; drawn only once
-/// home is on the map, since there's nothing to size before. Capsules: a choice of one, as Apple's
-/// segmented control and the pause's chips are drawn on iOS 26 (D160).
+/// home is on the map, since there's nothing to size before.
 struct HomeSizes: View {
   let model: SetHomeModel
 
@@ -91,7 +90,8 @@ struct HomeSizes: View {
           .tollType(.trailing, chosen ? TollColor.onAccent : TollColor.label2)
           .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
           .background(
-            chosen ? TollColor.accent : TollColor.surface, in: Capsule())
+            chosen ? TollColor.accent : TollColor.surface,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(choice.name)

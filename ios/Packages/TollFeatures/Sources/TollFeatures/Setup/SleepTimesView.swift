@@ -95,10 +95,9 @@ struct TimeRow: View {
   }
 }
 
-/// The time in a 44 pt capsule, the shape of Apple's compact picker on iOS 26 (D160); a tap opens
-/// Apple's time wheel in a popover. Apple's compact picker it replaces was 36 pt tall and read to
-/// VoiceOver as "Time Picker", with its title said twice on the group around it (D139); this reads
-/// as the title and the time.
+/// The time in a 44 pt rounded box; a tap opens Apple's time wheel in a popover. Apple's compact
+/// picker it replaces was 36 pt tall and read to VoiceOver as "Time Picker", with its title said
+/// twice on the group around it (D139); this reads as the title and the time.
 private struct TimeButton: View {
   let title: String
   let time: ClockTime
@@ -114,7 +113,8 @@ private struct TimeButton: View {
         .monospacedDigit()
         .padding(.horizontal, 12)
         .frame(minHeight: TollSpacing.minTapTarget)
-        .background(TollColor.surfaceRaised, in: Capsule())
+        .background(
+          TollColor.surfaceRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)

@@ -154,7 +154,6 @@ struct PlacePicker: View {
     .accessibilityLabel(Copy.Setup.mapLabel)
   }
 
-  /// Capsules, as the home map's sizes are (D160).
   private var sizeChips: some View {
     HStack(spacing: 8) {
       ForEach(sizes, id: \.1) { size in
@@ -167,7 +166,8 @@ struct PlacePicker: View {
             .tollType(.trailing, selected ? TollColor.onAccent : TollColor.label2)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(
-              selected ? TollColor.accent : TollColor.surface, in: Capsule())
+              selected ? TollColor.accent : TollColor.surface,
+              in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
