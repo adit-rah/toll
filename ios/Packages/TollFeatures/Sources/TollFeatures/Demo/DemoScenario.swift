@@ -79,6 +79,8 @@
     /// Off inside the night's hours: the card without its price (D133).
     case homePausedNight = "home-paused-night"
     case homeLocation = "home-location"
+    /// Location turned off after home was set: the night keeps its set times (#284).
+    case homeLocationOff = "home-location-off"
     case homeScreenTimeOff = "home-screen-time-off"
     /// The night came back from its record without its apps (#140).
     case homeRecovered = "home-recovered"
@@ -147,6 +149,8 @@
     case sleepHealthNoisy = "sleep-health-noisy"
     case sleepDusk = "sleep-dusk"
     case sleepFew = "sleep-few"
+    /// Apple Health chosen, with no sleep in it: no watch, or its access turned off (#284).
+    case sleepHealthEmpty = "sleep-health-empty"
     case homeMorningAsleep = "home-morning-asleep"
     case homeMorningAsleepOpen = "home-morning-asleep-open"
     case homeMorningAskOpen = "home-morning-ask-open"
@@ -367,7 +371,7 @@
       case .setHome, .setHomeLocation, .setHomeAlways, .homeLocation, .setHomeSet,
         .settingsWhileUsing, .homeMorningLocation, .setupHome:
         .whileUsing
-      case .setHomeOff, .setupHomeOff: .denied
+      case .setHomeOff, .setupHomeOff, .homeLocationOff: .denied
       case .setHomeLocationOff: .approximate
       case .homeAnywhere, .homeCard, .homeMorningCard, .homeMorningCardOpen, .settingsAnywhere,
         .homeBlockedAnywhere, .setHomeAsk:

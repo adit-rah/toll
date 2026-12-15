@@ -185,7 +185,7 @@
       if paused { state.trial.entitled = false }
       // The person turned the heads-up on, except where its offer is still to answer (D132).
       state.headsUp = (scenario.notifications ?? .allowed) != .notAsked
-      if scenario == .homeLocation || scenario == .homeMorningLocation {
+      if [.homeLocation, .homeMorningLocation, .homeLocationOff].contains(scenario) {
         state.location = .scheduleOnly
       }
       if scenario == .homeRecovered, let night = state.blocks.firstIndex(where: \.isSleep) {
