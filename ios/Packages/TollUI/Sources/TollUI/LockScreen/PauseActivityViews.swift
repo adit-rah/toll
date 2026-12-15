@@ -11,8 +11,9 @@ public enum LockScreenTextSize {
   public static let widget = DynamicTypeSize.xxLarge
 }
 
-/// The pause's Live Activity on the Lock Screen (D159): the lock, "Locks again at 11:51 pm", what's
-/// paused, and the minutes counting down, on Tonight's warm sky. The widget extension draws it;
+/// The pause's Live Activity on the Lock Screen (D159): the lock, "Apps open 11:41 pm – 11:51 pm" in
+/// the wait or "Locks again at 11:51 pm" once open, what's paused, and the countdown, on Tonight's
+/// warm sky. The widget extension draws it;
 /// the app draws it too, for its renders. Once its end has passed with Dusk closed (`ended`), it
 /// says the apps locked again, with no countdown.
 public struct PauseActivityCard: View {
@@ -83,8 +84,9 @@ public struct PauseWords: View {
   }
 }
 
-/// The minutes left, counted by iOS from the times the activity was given: still at the pause's
-/// length through the wait, then down to 0:00 at its end. Nothing has to wake Dusk for it.
+/// Counted by iOS from the times the activity was given (`PauseActivity.countdown`): to the apps
+/// opening in the wait, to their locking again once Dusk has seen them open. Nothing has to wake
+/// Dusk for it.
 public struct PauseCountdown: View {
   let pause: PauseActivity
 
@@ -93,13 +95,12 @@ public struct PauseCountdown: View {
   }
 
   public var body: some View {
-    let start = min(pause.opensAt, pause.endsAt)
-    Text(timerInterval: start...pause.endsAt, countsDown: true, showsHours: false)
+    Text(timerInterval: pause.countdown, countsDown: true, showsHours: false)
       .monospacedDigit()
       .lineLimit(1)
       .accessibilityLabel(
-        Text("\(Copy.LockScreen.timeLeft) ")
-          + Text(timerInterval: start...pause.endsAt, countsDown: true, showsHours: false))
+        Text("\(pause.countdownSpoken) ")
+          + Text(timerInterval: pause.countdown, countsDown: true, showsHours: false))
   }
 }
 

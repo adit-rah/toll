@@ -65,7 +65,9 @@ flowchart TD
 
   monday(["Monday noon (the night key): each block's spent goes back to 0"]) -.-> tonightLocked
 
-  waitStore -.->|"Dusk in front: the app starts the pause's Live Activity, once a pause (PauseActivity)"| live{{"Lock Screen and Dynamic Island: Locks again at 11:51 pm, Pause · Night; the minutes still through the wait, then counting down (iOS's timer)<br/>render: lock-screen (drawn in the app)"}}
+  waitStore -.->|"Dusk in front: the app starts the pause's Live Activity, once a pause (PauseActivity)"| live{{"Lock Screen and Dynamic Island, in the wait: Apps open 11:41 pm – 11:51 pm, Pause · Night, counting down to 11:41 (iOS's timer)<br/>render: lock-screen (drawn in the app)"}}
+  opens -.->|"Dusk running (the sheet's timer, or Tonight's 20 s read): the app updates it"| liveOpen{{"Locks again at 11:51 pm, Pause · Night, counting down to 11:51<br/>render: lock-screen"}}
+  opens -.->|"Dusk closed: unchanged, still true; its countdown reads 0:00"| live
   cancelled -.->|"the app ends it at once"| liveGone(["No Live Activity"])
   returned -.->|"the app ends it at once"| liveGone
   ended -.->|"Dusk running: ended at once"| liveGone
@@ -75,7 +77,7 @@ flowchart TD
   opens -.->|"on its timeline, Dusk closed or not"| widget
 
   classDef system stroke-dasharray: 5 3
-  class shieldScreen,live,liveStale,widget system
+  class shieldScreen,live,liveOpen,liveStale,widget system
 ```
 
 The sheet closes by itself when nothing is pending any more: the block ends, or the pause ends with no new ask (`AppModel.doorPending`).
@@ -92,5 +94,5 @@ The sheet closes by itself when nothing is pending any more: the block ends, or 
 - **The block screen can't be rendered** (Family Controls in the simulator), so its node has no scenario; its words are tested in `ShieldTextTests`, `PausesPerBlockTests`, `TwoBlocksTests` and `CategoryAskTests` and checked in `docs/device-protocol.md`.
 - **An app on two blocks that are both on** (D142): no pause is offered or asked, since one pause lifts one block. Whether iOS hands the block screen an app's category when one store shields the app by name and another by its category isn't known (device row 438); if it doesn't, the screen sees only the first block and offers its pause. A pause already under way when the second block starts keeps running for the first block's other apps; the shared app locks again with the second. With a category alone (D140), the button refuses only when two blocks keeping nothing open in it lock the app; otherwise it asks for the one it can tell, or none and the sheet picks, so a button the screen drew never does nothing.
 - **`.defer`** is expected to make iOS draw the block screen again from the state as it is now; device row 437 checks it.
-- **The Live Activity starts with the wait, not when the apps open** (D159): iOS starts one only while Dusk is in front, and the wait can end with Dusk closed. Through the wait it already says when the apps lock again, true from the wait's start, and its countdown holds still at the pause's minutes until the apps open. A pause whose block ends first gets none: nothing locks again at its end. Swiped off the Lock Screen, it isn't started again for that pause while Dusk runs (rows 571 to 581).
+- **The Live Activity starts with the wait, not when the apps open** (D159): iOS starts one only while Dusk is in front, and the wait can end with Dusk closed. In the wait it gives both times, "Apps open 11:41 pm – 11:51 pm", and counts to the first; it says "Locks again at" only once the app has seen the apps open. With Dusk closed at the wait's end it keeps the wait's words, which stay true, and its countdown reads 0:00. A pause whose block ends first gets none: nothing locks again at its end. Swiped off the Lock Screen, it isn't started again for that pause while Dusk runs (rows 571 to 581).
 - **The widget can't know ahead where the phone will be:** its timeline keeps the last place iOS reported, and the app hands it a new one when that changes (a region event launches the app). An edit the monitor applies at the night's end shows on the widget when Dusk next runs, or at the timeline's next reload (rows 582 to 585).

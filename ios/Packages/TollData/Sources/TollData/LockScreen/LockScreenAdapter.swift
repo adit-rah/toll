@@ -42,7 +42,7 @@
     private static func content(_ pause: PauseActivity)
       -> ActivityContent<PauseActivityAttributes.ContentState>
     {
-      ActivityContent(state: .init(pause: pause), staleDate: pause.endsAt)
+      ActivityContent(state: .init(pause: pause), staleDate: pause.staleAt)
     }
 
     /// Asks iOS to read the widget's timeline again. From the app in front this costs the widget

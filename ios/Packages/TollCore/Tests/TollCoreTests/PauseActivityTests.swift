@@ -23,11 +23,22 @@ struct PauseActivityTests {
     return state
   }
 
+  /// In the wait, as it starts.
   var expected: PauseActivity {
     PauseActivity(
       id: "sleep-\(Int(date(2026, 11, 17, 23, 1).timeIntervalSince1970))", block: nil,
-      opensAt: date(2026, 11, 17, 23, 1), endsAt: date(2026, 11, 17, 23, 11))
+      waitStartedAt: asked, opensAt: date(2026, 11, 17, 23, 1),
+      endsAt: date(2026, 11, 17, 23, 11), open: false)
   }
+
+  /// Once the app has seen the apps open.
+  var opened: PauseActivity {
+    var opened = expected
+    opened.open = true
+    return opened
+  }
+
+  func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
 
   @Test func nothingWithoutAPause() {
     let state = locked(at: asked)
@@ -43,14 +54,49 @@ struct PauseActivityTests {
     #expect(PauseActivity.sync(wanted: wanted, running: []) == .init(start: expected))
   }
 
-  /// The wait ending changes nothing: the countdown was given its start, so no update is needed.
-  @Test func openingKeepsTheSameActivity() {
+  /// In the wait the apps are still locked: both times, the countdown to the first, and never
+  /// "Locks again", which would say they're open.
+  @Test func inTheWaitItSaysBothTimes() {
+    let wanted = PauseActivity.wanted(waiting(), now: asked.addingTimeInterval(30))
+    #expect(wanted?.open == false)
+    #expect(wanted.map { plain($0.title(in: london)) } == "Apps open 11:01 pm – 11:11 pm")
+    #expect(wanted?.countdown == asked...date(2026, 11, 17, 23, 1))
+    #expect(wanted?.countdownSpoken == "Opens in")
+    #expect(
+      wanted.map { plain($0.spoken(in: london)) }
+        == "Pause for the night. Apps open from 11:01 pm to 11:11 pm.")
+    #expect(wanted.map { !$0.title(in: london).hasPrefix("Locks again") } == true)
+  }
+
+  /// The app in front as the wait ends (the sheet's own timer reconciles): the one running is
+  /// given "Locks again at" and the countdown to it.
+  @Test func afterTheWaitWithDuskInFrontItSaysLocksAgain() {
     var state = waiting()
     run(&state, date(2026, 11, 17, 23, 1), .doorStart)
     #expect(state.door?.phase == .open)
     let wanted = PauseActivity.wanted(state, now: date(2026, 11, 17, 23, 1))
-    #expect(wanted == expected)
-    #expect(PauseActivity.sync(wanted: wanted, running: [expected]) == PauseActivity.Sync())
+    #expect(wanted == opened)
+    #expect(PauseActivity.sync(wanted: wanted, running: [expected]) == .init(update: 0))
+    #expect(PauseActivity.sync(wanted: wanted, running: [opened]) == PauseActivity.Sync())
+    #expect(plain(opened.title(in: london)) == "Locks again at 11:11 pm")
+    #expect(opened.countdown == date(2026, 11, 17, 23, 1)...date(2026, 11, 17, 23, 11))
+    #expect(opened.countdownSpoken == "Time left")
+  }
+
+  /// Dusk closed as the wait ends: nothing can change it, so what it already says must stay true.
+  /// "Apps open 11:01 pm – 11:11 pm" is true through the minutes open, and at their end iOS marks
+  /// it stale and it says they locked again.
+  @Test func afterTheWaitWithDuskClosedItStaysTrue() {
+    #expect(expected.staleAt == expected.endsAt)
+    #expect(plain(expected.title(in: london)) == "Apps open 11:01 pm – 11:11 pm")
+    #expect(plain(expected.endedTitle(in: london)) == "Locked again at 11:11 pm")
+    #expect(expected.countdown.upperBound == expected.opensAt)
+  }
+
+  /// Ended: its words once stale, whichever phase it was given.
+  @Test func endedSaysLockedAgain() {
+    #expect(plain(opened.endedTitle(in: london)) == "Locked again at 11:11 pm")
+    #expect(opened.staleAt == date(2026, 11, 17, 23, 11))
   }
 
   @Test func cancellingTheWaitEndsIt() {
@@ -87,8 +133,8 @@ struct PauseActivityTests {
   /// keeps the pause still under way, once.
   @Test func aLaunchEndsWhatsLeftFromBefore() {
     let old = PauseActivity(
-      id: "sleep-1", block: nil, opensAt: date(2026, 11, 16, 23), endsAt: date(2026, 11, 16, 23, 10)
-    )
+      id: "sleep-1", block: nil, waitStartedAt: date(2026, 11, 16, 22, 59),
+      opensAt: date(2026, 11, 16, 23), endsAt: date(2026, 11, 16, 23, 10), open: true)
     #expect(PauseActivity.sync(wanted: nil, running: [old]) == .init(end: [0]))
     #expect(
       PauseActivity.sync(wanted: expected, running: [old, expected, expected])
@@ -139,10 +185,7 @@ struct PauseActivityTests {
   }
 
   @Test func itsWords() {
-    func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
-    #expect(plain(expected.title(in: london)) == "Locks again at 11:11 pm")
-    #expect(plain(expected.endedTitle(in: london)) == "Locked again at 11:11 pm")
     #expect(expected.subtitle == "Pause · Night")
-    #expect(plain(expected.spoken(in: london)) == "Pause for the night. Locks again at 11:11 pm.")
+    #expect(plain(opened.spoken(in: london)) == "Pause for the night. Locks again at 11:11 pm.")
   }
 }
