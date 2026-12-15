@@ -216,8 +216,12 @@ public final class AppModel {
   @discardableResult
   func send(_ cause: ReconcileCause, _ commands: [Command] = []) -> CommandError? {
     #if DEBUG
-      // A demo shows a state it built; reconciling against the real store would replace it.
-      if DemoScenario.current != nil { return nil }
+      // A demo shows a state it built; reconciling against the real store would replace it. Setup's
+      // demos apply Done in memory, so Ready can go on into Tonight on a film (D156).
+      if let demo = DemoScenario.current {
+        if demo.setupPath != nil { demoApply(cause, commands) }
+        return nil
+      }
     #endif
     let outcome = coordinator.wake(cause, commands)
     lastWakeRead = outcome.access != nil
@@ -236,6 +240,23 @@ public final class AppModel {
     syncHeadsUp()
     return outcome.error
   }
+
+  #if DEBUG
+    /// The commands on the state in memory, with no store: what Done would make of it.
+    private func demoApply(_ cause: ReconcileCause, _ commands: [Command]) {
+      var next = state
+      for command in commands {
+        Engine.apply(command, to: &next, now: now, calendar: .current, config: config)
+      }
+      // The simulator has no app tokens, so the night counts the apps a person would have chosen.
+      if let night = next.blocks.firstIndex(where: \.isSleep), next.blocks[night].appCount == 0 {
+        next.blocks[night].appCount = 4
+      }
+      Engine.reconcile(
+        &next, wall: now, monotonic: nil, calendar: .current, cause: cause, config: config)
+      state = next
+    }
+  #endif
 
   /// Reads what the extensions wrote, without reconciling.
   func refresh() {

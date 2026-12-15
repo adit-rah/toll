@@ -45,7 +45,8 @@ struct SetupFlowContent: View {
 }
 
 /// Welcome: the promise, then the whole deal before anything else (P-1, D7). Title and line sit
-/// centred in the space above the offer, as on the board.
+/// centred in the space above the offer, as on the board, on Tonight's evening sky with Horizon
+/// over them (D156).
 struct WelcomeView: View {
   let model: SetupModel
   @State private var restoring = false
@@ -55,26 +56,25 @@ struct WelcomeView: View {
 
   var body: some View {
     let offer = model.offer(now: Date())
-    Group {
-      // At accessibility sizes the promise and the offer scroll and the button stays pinned
-      // (design §2.1); otherwise they wouldn't fit and the button would sit below the screen.
-      // Only the button: with the two links pinned too, an iPhone SE showed one word of the
-      // promise above them (`PinnedBar`, D139). The links end the scrolling page.
-      if typeSize.isAccessibilitySize {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            promise()
-            OfferCard(offer: offer, price: model.app.price, nights: model.app.config.trial.nights)
-              .padding(.top, 24)
-            links(offer).frame(maxWidth: .infinity).padding(.top, 16)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .tollGutter()
-          .padding(.top, TollSpacing.barHeight)
-          .padding(.bottom, 24)
+    // At accessibility sizes the promise and the offer scroll and the button stays pinned
+    // (design §2.1); otherwise they wouldn't fit and the button would sit below the screen.
+    // Only the button: with the two links pinned too, an iPhone SE showed one word of the
+    // promise above them (`PinnedBar`, D139). The links end the scrolling page.
+    let scrolls = typeSize.isAccessibilitySize
+    SkySetupPage(
+      sky: .welcome(config: model.app.config), scrolls: scrolls, endsWithLink: !scrolls,
+      lowPower: model.app.lowPower
+    ) {
+      if scrolls {
+        VStack(alignment: .leading, spacing: 0) {
+          promise()
+          OfferCard(offer: offer, price: model.app.price, nights: model.app.config.trial.nights)
+            .keepsSkyClear()
+            .padding(.top, 24)
+          links(offer).frame(maxWidth: .infinity).padding(.top, 16)
         }
-        .background(TollColor.bg)
-        .tollBottomBar { main(offer) }
+        .padding(.top, TollSpacing.barHeight)
+        .padding(.bottom, 24)
       } else {
         VStack(alignment: .leading, spacing: 0) {
           Spacer(minLength: 24)
@@ -85,20 +85,20 @@ struct WelcomeView: View {
           }
           Spacer(minLength: 24)
         }
-        .tollGutter()
         .padding(.top, TollSpacing.barHeight)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(TollColor.bg)
-        .tollBottomBar(endsWithLink: true) {
-          VStack(spacing: 0) {
-            OfferCard(offer: offer, price: model.app.price, nights: model.app.config.trial.nights)
-              .padding(.bottom, 16)
-            actions(offer)
-          }
+      }
+    } bar: {
+      if scrolls {
+        main(offer)
+      } else {
+        VStack(spacing: 0) {
+          OfferCard(offer: offer, price: model.app.price, nights: model.app.config.trial.nights)
+            .keepsSkyClear()
+            .padding(.bottom, 16)
+          actions(offer)
         }
       }
     }
-    .toolbar(.hidden, for: .navigationBar)
     .sheet(
       isPresented: Binding(
         get: { model.buyPage != nil }, set: { if !$0 { model.buyPage = nil } }),
@@ -117,14 +117,16 @@ struct WelcomeView: View {
 
   private func promise(picture: Bool = true) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      if picture { WelcomePicture().padding(.bottom, 28) }
+      if picture { HorizonMark().padding(.bottom, 28) }
       Text(Copy.Setup.welcomeTitle)
         .tollType(.display, TollColor.label)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
+        .keepsSkyClear()
       Text(Copy.Setup.welcomeLine)
         .tollType(.lead, TollColor.label2)
         .fixedSize(horizontal: false, vertical: true)
+        .keepsSkyClear()
         .padding(.top, 16)
     }
   }
@@ -152,6 +154,7 @@ struct WelcomeView: View {
           Task { await model.buyNow() }
         }
         .disabled(model.buying || restoring)
+        .keepsSkyClear()
       } else {
         LinkRoom()
       }
@@ -168,29 +171,8 @@ struct WelcomeView: View {
       }
       .disabled(restoring || offer == .purchased)
       .opacity(offer == .purchased ? 0 : 1)
+      .keepsSkyClear()
     }
-  }
-}
-
-/// What Dusk does, before a word is read (#76): the night's moon with a lock on it, the two
-/// symbols Tonight and the strip use for sleep and locked apps.
-private struct WelcomePicture: View {
-  var body: some View {
-    Image(symbol: .sleep).unredacted()
-      .font(.system(size: 34, weight: .medium))
-      .foregroundStyle(TollColor.accent)
-      .frame(width: 80, height: 80)
-      .background(TollColor.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-      .overlay(alignment: .bottomTrailing) {
-        Image(symbol: .blocked).unredacted()
-          .font(.system(size: 14, weight: .bold))
-          .foregroundStyle(TollColor.accent)
-          .frame(width: 30, height: 30)
-          .background(TollColor.surface, in: Circle())
-          .overlay(Circle().strokeBorder(TollColor.bg, lineWidth: 3))
-          .offset(x: 8, y: 8)
-      }
-      .accessibilityHidden(true)
   }
 }
 

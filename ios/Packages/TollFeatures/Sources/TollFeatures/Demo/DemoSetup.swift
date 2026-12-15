@@ -29,6 +29,11 @@
           ScreenTimeAuthorization.simulated = scenario?.screenTime
           LocationAccess.simulated = scenario?.location
           model.app.readPermissions()
+          if DemoScenario.done { model.finish() }
+          if DemoScenario.finishing {
+            try? await Task.sleep(for: .seconds(20))
+            model.finish()
+          }
         }
     }
   }

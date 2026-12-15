@@ -55,7 +55,7 @@ There is no CI check. A pull request that changes a flow updates its chart, and 
 
 | Source folder | Charts |
 |---|---|
-| `ios/Packages/TollFeatures/Sources/TollFeatures/Setup/` (`SetupFlow`, `SetupModel`, `FitView`, `SleepTimesView`, `AroundView`, `ScreenTimeView`, `BlocklistView`, `ReadyView`, `NightPictureView`) | onboarding |
+| `ios/Packages/TollFeatures/Sources/TollFeatures/Setup/` (`SetupFlow`, `SetupModel`, `FitView`, `SleepTimesView`, `AroundView`, `ScreenTimeView`, `BlocklistView`, `ReadyView`, `NightPictureView`, `SkySetupPage`) | onboarding |
 | `…/TollFeatures/Setup/` (`FitDraft`, `FitFlowSheet`, `FitView`, `SleepTimesView`, `AroundView`) | onboarding, once-fit-sleep, settings |
 | `…/TollFeatures/Setup/` (`SetHomeFlow`, `SetHomeModel`, `HomeMapView`, `HomeMap`, `HomeStepView`, `PermissionsView`) | set-home, permissions, onboarding |
 | `…/TollFeatures/Home/` | tonight, pause, heads-up, before-bed, set-home; `TimingOfferSheet` once-personal-timing |

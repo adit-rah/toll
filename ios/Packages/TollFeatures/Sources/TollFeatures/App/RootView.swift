@@ -48,6 +48,8 @@ public struct RootView: View {
     #endif
   }
 
+  /// Setup until Done, then the tabs. Ready and the first Tonight stand on the same sky, so the
+  /// swap at once changes only the words on it (D156).
   @ViewBuilder private var live: some View {
     if model.state.setupFinishedAt == nil {
       SetupFlow(app: model)
@@ -88,9 +90,11 @@ struct LiveHome: View {
       tab: $tab, tonightPath: $path, blocksPath: $blocksPath, model: model,
       openPurchase: { buying = true }, toSky: toSky
     ) {
-      TimelineView(.everyMinute) { context in
+      // Each minute, on the model's clock: a demo's is pinned, so the Tonight a setup demo goes on
+      // into is the one its Ready drew (D156).
+      TimelineView(.everyMinute) { _ in
         HomeView(
-          home: snapshot(context.date), price: model.price,
+          home: snapshot(model.now), price: model.price,
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.
