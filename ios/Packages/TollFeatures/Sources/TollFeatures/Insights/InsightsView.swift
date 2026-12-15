@@ -20,6 +20,8 @@ struct InsightsView: View {
   /// sky's space above (`SkyPull`), so a pull doesn't build the ranges again each frame.
   @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
+  /// Before the first night, the one thing to do here: add Health's sleep, if it wasn't chosen.
+  @Environment(\.askHealth) private var askHealth
 
   var body: some View {
     let insights = InsightsSnapshot(
@@ -44,6 +46,8 @@ struct InsightsView: View {
             // what comes next; the measures, the week and the ranges would each be empty (#284).
             if !sleep.beforeFirstNight {
               measures
+            } else if sleep.trends.source == .dusk, let askHealth {
+              HealthLink(title: Copy.Trends.addHealth, action: askHealth).padding(.top, 20)
             }
             // The night as it's planned, three parts: before sleep, sleep, after waking (#144).
             if let plan = sleep.plan {

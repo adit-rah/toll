@@ -21,21 +21,15 @@ struct TonightBandView: View {
 
   var body: some View {
     Group {
-      if growsUp {
-        // The card sits over a hidden copy of the folded row and the row lies over both, so the
-        // card keeps its place while hidden and the open card grows over its room. Offered less
-        // room than it would like (#162), only the open card gives way: it scrolls inside.
-        ZStack(alignment: .bottom) {
-          VStack(spacing: Self.between) {
-            card(hidden: lastNightOpen && night != nil)
-            if let night {
-              LastNightBand(night: night, open: .constant(false), live: false, putAway: {})
-                .hidden()
-            }
-          }
-          .fixedSize(horizontal: false, vertical: true)
+      if growsUp, night != nil, home.band.card?.waitsForRoom == true {
+        // An offer that doesn't fit above the strip with last night's row waits for it to go
+        // (#284): the layout offers only the room there, and this takes the first that fits.
+        ViewThatFits(in: .vertical) {
+          floating
           lastNight
         }
+      } else if growsUp {
+        floating
       } else {
         VStack(spacing: Self.between) {
           if !(lastNightOpen && night != nil) { card(hidden: false) }
@@ -44,6 +38,23 @@ struct TonightBandView: View {
       }
     }
     .accessibilityElement(children: .contain)
+  }
+
+  /// The card sits over a hidden copy of the folded row and the row lies over both, so the card
+  /// keeps its place while hidden and the open card grows over its room. Offered less room than it
+  /// would like (#162), only the open card gives way: it scrolls inside.
+  private var floating: some View {
+    ZStack(alignment: .bottom) {
+      VStack(spacing: Self.between) {
+        card(hidden: lastNightOpen && night != nil)
+        if let night {
+          LastNightBand(night: night, open: .constant(false), live: false, putAway: {})
+            .hidden()
+        }
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      lastNight
+    }
   }
 
   @ViewBuilder private func card(hidden: Bool) -> some View {
