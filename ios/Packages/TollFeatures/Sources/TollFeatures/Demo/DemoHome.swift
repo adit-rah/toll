@@ -32,7 +32,7 @@
         tab: .constant(scenario.tab),
         tonightPath: .constant(scenario.tab == .tonight ? scenario.routes : []),
         blocksPath: .constant(scenario.tab == .blocks ? scenario.routes : []), model: app,
-        sleep: YourSleep(
+        demoSleep: YourSleep(
           state: fixture.state, log: fixture.log, history: fixture.history, now: now,
           calendar: .current, model: scenario.sleepModel),
         openPurchase: {}

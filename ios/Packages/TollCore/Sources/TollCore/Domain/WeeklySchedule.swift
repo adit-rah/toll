@@ -55,9 +55,16 @@ public struct WeeklySchedule: Codable, Hashable, Sendable {
       .max()
   }
 
+  /// Day by day, stopping at the first day with a start after `date`: a night starts on its own
+  /// calendar day (`TimeWindow.night(startingOn:)`), so no later day can start sooner. Tonight's
+  /// snapshot asks this dozens of times a draw, and each day costs two calendar searches (D158).
   public func nextStart(after date: Date, calendar: Calendar) -> Date? {
-    occurrences(around: date, offsets: 0...8, calendar: calendar).map(\.start).filter { $0 > date }
-      .min()
+    for offset in 0...8 {
+      let starts = occurrences(around: date, offsets: offset...offset, calendar: calendar)
+        .map(\.start).filter { $0 > date }
+      if let first = starts.min() { return first }
+    }
+    return nil
   }
 
   /// Every occurrence end in (`start`, `end`], oldest first.

@@ -14,7 +14,8 @@ struct DuskTabs<Tonight: View>: View {
   @Binding var tonightPath: [HomeRoute]
   @Binding var blocksPath: [HomeRoute]
   let model: AppModel
-  let sleep: YourSleep
+  /// Demo launches show their fixture's nights; the live app builds them in the tab (`SleepTab`).
+  var demoSleep: YourSleep?
   let openPurchase: () -> Void
   @ViewBuilder let tonight: Tonight
 
@@ -31,7 +32,7 @@ struct DuskTabs<Tonight: View>: View {
       }
       Tab(Copy.Tabs.sleep, systemImage: TollSymbol.insights.name, value: DuskTab.sleep) {
         NavigationStack {
-          InsightsView(sleep: sleep)
+          SleepTab(model: model, demo: demoSleep)
         }
       }
       Tab(Copy.Tabs.blocks, systemImage: TollSymbol.blocks.name, value: DuskTab.blocks) {
@@ -49,5 +50,36 @@ struct DuskTabs<Tonight: View>: View {
       \.afterBedNight,
       model.screenTime == .approved
         ? AfterBed.lastNight(model.state, now: model.now, calendar: .current) : nil)
+  }
+}
+
+/// Your sleep's snapshot is built here, in its own tab, not by the view above the tabs: it's the
+/// costliest to build (a year of nights takes tens of milliseconds), and Tonight's first frame and
+/// every change while on Tonight needn't wait for it (D158). Built again when what it reads
+/// changes, and each time the tab appears or Dusk comes back in a new minute, as it was when built
+/// above the tabs, so the week and the nights follow the clock.
+private struct SleepTab: View {
+  let model: AppModel
+  let demo: YourSleep?
+  @State private var shown = Date()
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    // Read so that a new `shown` builds it again; the clock itself is always now.
+    let now = max(shown, Date())
+    InsightsView(
+      sleep: demo
+        ?? YourSleep(
+          state: model.state, log: model.log, history: model.history, now: now,
+          calendar: .current, model: model.sleepModel)
+    )
+    .onAppear(perform: show)
+    .onChange(of: scenePhase) { _, phase in if phase == .active { show() } }
+  }
+
+  /// Only in a new minute: the first appearance has just built it.
+  private func show() {
+    let now = Date()
+    if !Calendar.current.isDate(shown, equalTo: now, toGranularity: .minute) { shown = now }
   }
 }
