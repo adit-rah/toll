@@ -14,7 +14,10 @@ struct SetupHandover<Setup: View, Tabs: View>: View {
   @ViewBuilder let tabs: Tabs
 
   var body: some View {
+    // The wash is the stack's own bottom layer, not a background: in a film of the swap, a
+    // background let the window's white show through mid-fade.
     ZStack {
+      TonightSkyWash(light: light).ignoresSafeArea()
       if finished {
         tabs.transition(Motion.pageSwap)
       } else {
@@ -22,7 +25,6 @@ struct SetupHandover<Setup: View, Tabs: View>: View {
       }
     }
     .animation(Motion.movement, value: finished)
-    .background { TonightSkyWash(light: light).ignoresSafeArea() }
   }
 }
 
