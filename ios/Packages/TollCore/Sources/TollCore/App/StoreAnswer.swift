@@ -75,6 +75,17 @@ public enum RestoreOutcome: Sendable, Equatable {
   }
 }
 
+extension PurchaseOutcome {
+  /// Plays the success haptic (design §2.5, D157): only a purchase the App Store confirmed, never
+  /// one waiting for Ask to Buy, closed, refused or unanswered.
+  public var succeeded: Bool { self == .purchased }
+}
+
+extension RestoreOutcome {
+  /// Plays the success haptic (D157): only a purchase found, never "No purchase found" or no answer.
+  public var succeeded: Bool { self == .restored }
+}
+
 /// The page a purchase or a restore lands on (D122). The purchase sheet shows each over its offer;
 /// Welcome's "Buy it now" shows the same pages, smaller, before setup goes on (D133).
 public enum PurchasePage: Sendable, Equatable, Hashable {

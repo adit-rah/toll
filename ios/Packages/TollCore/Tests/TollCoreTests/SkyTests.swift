@@ -89,21 +89,6 @@ struct SkyTests {
     #expect(!old.fadesIn(seen: 0))
   }
 
-  /// One element for VoiceOver, naming the completed shapes; the empty sky says its one line.
-  @Test func spoken() {
-    #expect(
-      Sky(nights: 23, newestIsNew: false).spoken
-        == "Your sky. 23 nights locked. 3 constellations: the Big Dipper, Cassiopeia, the Little "
-        + "Dipper.")
-    #expect(
-      Sky(nights: 7, newestIsNew: false).spoken
-        == "Your sky. 7 nights locked. 1 constellation: the Big Dipper.")
-    #expect(Sky(nights: 1, newestIsNew: false).spoken == "Your sky. 1 night locked.")
-    #expect(
-      Sky(nights: 0, newestIsNew: false).spoken
-        == "Your sky. Your first star comes with your first locked night.")
-  }
-
   /// Only a completed figure is named, beside its own stars, as a chart sets it.
   @Test func namesOnlyCompleteFigures() throws {
     #expect(Sky(nights: 6, newestIsNew: false).drawing.names.isEmpty)

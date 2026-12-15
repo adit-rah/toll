@@ -80,7 +80,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 62 | The morning after the 7th night the lock ran (#118) | Tonight's card shows the Big Dipper tile, "7 nights. The Big Dipper is in your sky." and share. Your sleep's sky shows 7 stars with the last in amber, fading in once; reopening doesn't fade again | | |
 | 63 | Tap share on a landmark morning | The share sheet shows the sky and "7 nights locked"; saving to Photos works. No network prompt; nothing else is in the image | | |
 | 64 | A night away after a lock night; check the next morning and during the following night | No new star and the same count; the amber star turns white once the next night starts | | |
-| 65 | VoiceOver on Your sleep | "Your sky. N nights locked. M constellations."; "Share" only on landmark days | | |
+| 65 | VoiceOver on Your sleep | (Words changed by D157: rows 546–548.) "Your sky. N nights locked. M constellations."; "Share" only on landmark days | | |
 | 66 | Reduce Motion on, the morning after a night | The newest star still crossfades 200 ms; nothing else moves | | |
 | 67 | AX5 on a landmark morning | The sky stays full width; the landmark shape stacks above its line; nothing is truncated | | |
 | 68 | Evening before the night, home set | "Apps lock at", 10:30 pm, "At home · starts in …"; nothing says "phone-free" | | |
@@ -89,7 +89,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 71 | Leave home during the night | "Night ends at 7:00 am · Apps lock when you're home"; no pill | | |
 | 72 | In the free nights, tap the pill | Purchase sheet; the pill dims on press; VoiceOver reads its hint | | |
 | 73 | On a weekday, tap the night, Study and Gym on the strip; tap Edit | Each snippet is right; Edit opens that block's editor and Back reads "Tonight" | | |
-| 74 | VoiceOver across the strip | "Now, …", then one element per segment with its snippet and an "Edit …" action | | |
+| 74 | VoiceOver across the strip | (D157 adds the night's sentence first: row 549.) "Now, …", then one element per segment with its snippet and an "Edit …" action | | |
 | 75 | AX5: tap the night | The snippet opens as a sheet and scrolls; the state is above any card | | |
 | 76 | Morning after a locked night | "Apps locked last night", "You chose sleep N times", "Tonight 10:30 pm" over the strip | | |
 | 77 | Your sleep with Study used that week | "N h locked at night" excludes Study's hours; "N nights locked" | | |
@@ -140,7 +140,7 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 122 | The same with Reduce Motion on | One 200 ms crossfade of the star and its lines | | |
 | 123 | On a landmark morning, tap share and Save Image | Photos has a 1080 × 1920 poster: evening sky, hills, moon, named figures, "30 nights locked", the date, "DUSK", and nothing else; no network prompt | | |
 | 124 | Your sleep at AX5 | The sky keeps its height; the title is not truncated; the count sits on its own line; the cards below scale | | |
-| 125 | VoiceOver on the sky | One element: "Your sky. 30 nights locked. 4 constellations: the Big Dipper, Cassiopeia, the Little Dipper, Orion." | | |
+| 125 | VoiceOver on the sky | (Words changed by D157: rows 546–548.) One element: "Your sky. 30 nights locked. 4 constellations: the Big Dipper, Cassiopeia, the Little Dipper, Orion." | | |
 | 126 | Your sleep in light appearance, then scroll | The sky matches dark; only the land and page are pale; status text is white over the sky, and the bar takes the page colour once the sky has gone | | |
 | 127 | Your sleep with 30+ nights: tap an empty part of the sky | Every name and line brightens in a 200 ms crossfade; nothing else moves. Tap empty sky again: they fade back | | |
 | 128 | Names shown: switch to Tonight and back, then background the app and reopen | The names are faint again each time | | |
@@ -539,5 +539,15 @@ Pass (spec §11): every expected transition within two minutes of the real event
 | 523 | Tonight in Light: the same pull at each hour | The gap is the peach or amber wash's own top colour, with no stars; nothing flat or grey | | |
 | 524 | Reduce Motion on: pull both tabs | The gap is sky with its stars, but they come down with the edge: nothing moves against anything else | | |
 | 525 | Increase Contrast, then Reduce Transparency: pull Tonight; then pull and scroll both tabs for a minute with Low Power Mode on and watch the phone's warmth | Tonight's gap is the plain page, as Tonight is with either on; Your sleep's sky is as before. Nothing runs when nothing is pulled: no warmth beyond scrolling's own | | |
+| 546 | VoiceOver on Your sleep's sky after 0, 1, 8, 23 and 38 nights (D157) | One element each time: "Your sky. Your first star comes with your first locked night."; "Your sky. 1 night locked. The Big Dipper has its first star."; "… 8 nights locked. The Big Dipper complete; Cassiopeia has its first star."; "… 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion has 4 stars so far."; "… 38 nights locked. 5 constellations complete; Lyra has 2 stars so far." Never a total ("of 11"). Then the hint, then "N nights locked" on the land | | |
+| 547 | VoiceOver on the sky the morning of the 7th, 12th, 30th and 100th night, then again after that evening's night has started (D157) | The morning: "… The Big Dipper complete. Last night's star completed the Big Dipper."; at 12, "… Last night's star completed Cassiopeia." (not a landmark, still said); at 30, "… and Orion complete. Last night's star completed Orion."; at 100, "… 14 constellations complete. Last night's star completed Pegasus."; Share on the land on landmarks. After the next night starts: no "Last night's star …" and no Share | | |
+| 548 | VoiceOver on the sky past 150 nights | "Your sky. N nights locked. All 23 constellations complete." and nothing more: no names, no figure "has … stars", no "Last night's star completed" | | |
+| 549 | VoiceOver on Tonight, swipe into the strip, in the evening, while locked, during an open pause, in the night's hours away from home, and with Dusk off (D157) | The strip's first element is the night in one sentence, with the lock's own times ("Tonight, apps lock at 10:15 pm and open at 7:15 am."; "Apps are locked until 7:15 am."; "Your night is paused and ends at 7:15 am."; "Apps lock once you're home, until 7:15 am."; "Nothing locks tonight."), then "Now, …", then each segment as before | | |
+| 550 | VoiceOver on, touch the strip with a finger and drag along it | Touching a bar reads that segment (its targets sit over the track); note whether the one-sentence summary is ever read by touch, and whether it's highlighted as the whole track | | |
+| 551 | Sandbox purchase from the purchase sheet, then (on a fresh install) from Welcome's Buy it now (D157) | One success haptic as "Every night is yours" appears (Welcome: as setup goes on); none when Apple's payment sheet is closed, and none on "The App Store didn't answer" or a refusal | | |
+| 552 | Sandbox Ask to Buy: buy as a child account, then approve from the parent's phone with Dusk open on the child's | No haptic when the purchase waits ("Waiting for approval"), and none when the approval arrives later and Dusk turns on | | |
+| 553 | Restore with a sandbox account that bought it, from the purchase sheet, Settings and Welcome; then with one that didn't; then in airplane mode | Bought: one success haptic as "Purchase restored." or the bought page appears. Not bought: "No purchase found" with no haptic. Airplane mode: "The App Store didn't answer" with no haptic, and none on Try again until one finds the purchase | | |
+| 554 | A whole night with Dusk open on Tonight from before the lock until the morning, the phone face up on a table, ringer on; then the same with the breathing tone, and breathing without sound, started at bed (D157) | Nothing buzzes and nothing sounds as the lock starts, a heads-up arrives or the night ends. With the tone: sound only while it plays, through the silent switch and with the screen locked; Stop ends it with a short fade, no click. Without sound: the swell only while Dusk is in front | | |
+| 555 | Settings › Sounds & Haptics › System Haptics off, then buy or restore in the sandbox | No haptic (iOS's setting wins); everything else as row 551 | | |
 
 Also note: which system apps (Phone, Messages, Maps, Clock, Settings, Safari) stay open without being on the list, and whether websites in Safari are blocked.
