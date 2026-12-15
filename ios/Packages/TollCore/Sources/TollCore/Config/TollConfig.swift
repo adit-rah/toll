@@ -416,6 +416,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public struct Clock: Codable, Sendable, Equatable {
     public init() {}
     public var jumpMinutes = 5
+    /// The window turning active this soon after the launch's wake doesn't wake the engine again
+    /// (`LaunchWake`, D158): nothing has had time to change.
+    public var launchRepeatSeconds = 5.0
   }
 
   /// Tonight's band (`TonightBand`): from this many minutes before the lock, it belongs to the

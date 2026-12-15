@@ -2,9 +2,9 @@
 
 **What it's for:** 7 nights free, then one purchase at the App Store's price. The app states only the price StoreKit gives (`displayPrice`), so a price set in App Store Connect needs no update; until StoreKit answers, the lines say "one purchase" and the sheet "One purchase", with no number. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked. When the free nights end, Dusk is Off until bought; buying, restoring or an Ask to Buy approval turns it back on.
 
-**Implements:** P-1 to P-4, D141 (up to 7 nights off skipped, decided by trusted time, their end stored, never lifting a block part way), D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height), D130 (Off runs nothing: no schedule, no place watched), D133 (Not now on the offer; the price waits out the night; Welcome's pages).
+**Implements:** P-1 to P-4, D141 (up to 7 nights off skipped, decided by trusted time, their end stored, never lifting a block part way), D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (the price), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros; "Purchase restored."), D87 (outcomes keep the offer's height), D130 (Off runs nothing: no schedule, no place watched), D133 (Not now on the offer; the price waits out the night; Welcome's pages), D157 (the success haptic, only when confirmed).
 
-**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `sells`, `FreeNights`; `TollCore/App/Selling.swift` (no price at night); `TollCore/App/StoreAnswer.swift` (which failure is which, and `PurchasePage`, which page it lands on), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`, `PurchasePages.swift` (every outcome page); `AppModel.start`, `foreground`, `buy`, `restore`, `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
+**Code:** `TollCore/Domain/Trial.swift`, `TrialStart.swift`; `Engine.reconcile` (`Trial.isEntitled`); `HomeSnapshot.pill`, `sells`, `FreeNights`; `TollCore/App/Selling.swift` (no price at night); `TollCore/App/StoreAnswer.swift` (which failure is which, and `PurchasePage`, which page it lands on), `Persist/StoreLog.swift`; `TollData/Purchase/Purchase.swift` (`Purchase`, `TrialClock`), `Keychain/Keychain.swift`; `TollFeatures/Purchase/PurchaseSheet.swift`, `PurchasePages.swift` (every outcome page); `AppModel.start`, `foreground`, `buy`, `restore` (the success haptic, D157), `setPurchased`; `Settings/SettingsView.swift` (Free nights, Restore).
 
 ## The free nights and their end
 
@@ -44,7 +44,7 @@ flowchart TD
   lookup -.->|"given"| payment{{"App Store payment sheet"}}
   lookup -.->|"nothing, or an error: offline, or not set up in App Store Connect"| unanswered["The App Store didn't answer: Try again, Not now<br/>render: purchase-unanswered"]
   payment -.->|"cancelled"| sheet
-  payment -.->|"bought"| bought[("state.json: trial.purchased; reconcile: entitled")]
+  payment -.->|"bought: the success haptic (D157)"| bought[("state.json: trial.purchased; reconcile: entitled")]
   payment -.->|"Ask to Buy: waiting for a parent"| pending["Waiting for approval<br/>render: purchase-pending"]
   payment -.->|"no network"| unanswered
   payment -.->|"refused"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
@@ -62,7 +62,7 @@ flowchart TD
   bought --> doneSheet["Every night is yours: Dusk keeps locking your apps every night; all segments filled; Done<br/>render: purchase-done"]
   doneSheet -->|"Done"| closed
   sheet -->|"Restore purchase"| sync{{"App Store sync (may ask for the Apple Account)"}}
-  sync -.->|"a purchase on the phone, whatever the sync said"| bought
+  sync -.->|"a purchase on the phone, whatever the sync said: the success haptic (D157)"| bought
   sync -.->|"answered: none"| restoreNone["No purchase found: OK<br/>render: purchase-restore-none"]
   sync -.->|"sign-in closed"| sheet
   sync -.->|"no answer: offline, or StoreKit's error; none on the phone"| restoreUnanswered["The App Store didn't answer: Check you're online, then try again.<br/>Try again, Not now<br/>render: purchase-restore-unanswered"]
@@ -78,11 +78,11 @@ flowchart TD
 
   settingsRestore["Settings: Restore purchase<br/>render: settings"]
   settingsRestore -->|"tap"| sync2{{"App Store sync"}}
-  sync2 -.->|"found"| restored["Settings: Purchase restored. (row stays this visit)<br/>render: none"]
+  sync2 -.->|"found: the success haptic (D157)"| restored["Settings: Purchase restored. (row stays this visit)<br/>render: none"]
   sync2 -.->|"answered: none"| restoreNoneSmall["No purchase found: OK (374 pt)<br/>render: none"]
   sync2 -.->|"no answer"| unansweredSmall["The App Store didn't answer: Try again, Not now (374 pt)<br/>render: settings-restore-unanswered"]
   unansweredSmall -->|"Try again: none found"| restoreNoneSmall
-  unansweredSmall -->|"Try again: found"| restored
+  unansweredSmall -->|"Try again: found: the success haptic"| restored
   sync2 -.->|"found"| bought
 
   classDef system stroke-dasharray: 5 3
@@ -90,6 +90,8 @@ flowchart TD
 ```
 
 Welcome's "Already bought it? Restore" is the same restore, with Settings' small sheets; Welcome's "Buy it now" shows these same pages at 374 pt over Welcome when it isn't bought or closed, then setup goes on (`WelcomeBuySheet`, D133); see [onboarding.md](onboarding.md).
+
+**The success haptic** (D157) plays once when the App Store confirms a purchase or a restore, from `AppModel.buy` and `restore`, whichever sheet asked: `PurchaseOutcome.succeeded` and `RestoreOutcome.succeeded` (`StoreAnswerTests`). Never on Ask to Buy waiting, a refusal, no answer, an unverified transaction or "No purchase found", and never for a purchase that arrives on its own (an Ask to Buy approval, another phone), which may come at night.
 
 **Which restore page** is `RestoreOutcome` (`StoreAnswerTests`): a purchase the phone holds is restored even if the sync failed; otherwise "No purchase found" only when the App Store answered, and "The App Store didn't answer" when the sync failed. Closing the App Store's sign-in changes nothing, as closing Apple's payment sheet doesn't (#201).
 
