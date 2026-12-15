@@ -17,6 +17,7 @@ Dusk locks the apps you choose at night, so you sleep. Everything else works.
 - A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none.
 - Other blocks, for study, work or the gym, on their own hours, each with its own pauses.
 - Only when you're home, if you like: your night starts when you get there.
+- On the Lock Screen: a widget that says when apps lock and open again, and during a pause, when apps open and lock again, counting down to the lock, in the Dynamic Island too.
 - Before sleep, or lying awake later: tomorrow's list on paper, slow breathing with a soft tone or a slow pulse you feel, or a word game for bed.
 - Dawn, if you like: leave Dusk open on the charger, and the screen stays dark, then brightens over the 30 minutes before you wake. It makes no sound.
 - Each morning, last night in plain facts, and a star in your sky for each night the apps stayed locked.

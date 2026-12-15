@@ -152,6 +152,10 @@
     case homeMorningAskOpen = "home-morning-ask-open"
     /// The picture a landmark shares, at 30 nights, as the share sheet would send it.
     case skyShare = "sky-share"
+    /// The Lock Screen (D159), drawn in the app: the pause's Live Activity and the widget; `-ended`
+    /// is the activity past its end with Dusk closed.
+    case lockScreen = "lock-screen"
+    case lockScreenEnded = "lock-screen-ended"
     /// Home not set (D68): the first evening, then the card the morning after the first night.
     case homeAnywhere = "home-anywhere"
     case homeCard = "home-card"
@@ -461,6 +465,8 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black)
             .ignoresSafeArea()
+        } else if scenario == .lockScreen || scenario == .lockScreenEnded {
+          DemoLockScreen(scenario: scenario)
         } else if scenario.dawnScreen {
           DemoDawnScreen(app: app, scenario: scenario)
         } else if scenario.isHome {

@@ -13,7 +13,7 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 | [heads-up.md](heads-up.md) | The heads-up before the night: Tonight's offer, iOS's prompt, Settings' switch, the monitor's replan at Monday's turn, only when chosen, once a night, none while away or turned off | D68, D72, #127, D132, D141 |
 | [before-bed.md](before-bed.md) | The gap before bed (Monday's judgement, with Dusk closed too; Monday's card, the offer to older installs, Settings), personal timing's week's start, and the helpers in the gap | D76, D80, D83, D85, D99, #127, #155 |
 | [tonight.md](tonight.md) | Tonight through a day: what the state shows and when, Tonight's band (its kinds, their times, one card and last night's row), the strip, Dusk turned off | D69, D73, D75, D86, D91, D93, D141, D148, D155, D157 |
-| [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Lock again | D67, D70, D84 |
+| [pause.md](pause.md) | The pause: from Tonight or the block screen, the wait, the open pause, Lock again; its Live Activity and the Lock Screen widget | D67, D70, D84, D159 |
 | [dawn.md](dawn.md) | Dawn: turning it on, Settings › Dawn and See it, the reminder at bed, each night from Start dawn to the morning, leaving, every way it stops, and last night's line | D123, D132 |
 | [purchase.md](purchase.md) | The free nights, their end, buying, Ask to Buy, restore, refunds | D33, D78, D82, D84, D141, D157 |
 | [settings.md](settings.md) | Settings and every sheet or screen it opens, Settings › Sleep and Turn Dusk off included | D72, D83, D84, D85, #144, D141 |
@@ -77,6 +77,7 @@ There is no CI check. A pull request that changes a flow updates its chart, and 
 | `ios/Packages/TollCore/Sources/TollScreenTime/`, `ios/Monitor/`, `ios/ShieldAction/`, `ios/ShieldConfig/` | pause, permissions, data; the monitor's turn and `HeadsUpNotifications` also before-bed and heads-up |
 | `ios/Packages/TollData/` | purchase, set-home, heads-up, permissions, data; `Health/` onboarding, once-fit-sleep |
 | `ios/Packages/SleepModel/`, `datascience/export/` | data |
+| `ios/Widgets/`, `…/TollCore/Sources/TollLockScreen/`, `…/TollCore/App/` (`PauseActivity`, `LockScreenLine`), `…/TollUI/LockScreen/`, `…/TollData/LockScreen/` | pause |
 
 When a flow is added, add its chart, a row in the first table and its folders in this one.
 

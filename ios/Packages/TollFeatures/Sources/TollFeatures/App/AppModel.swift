@@ -150,6 +150,7 @@ public final class AppModel {
       scheduledDawn = nil
       scheduledNotices = nil
     }
+    foregroundLockScreen(repeated: repeated)
     readPermissions()
     if !repeated {
       // iCloud Keychain may have brought an earlier start from another phone since (D78).
@@ -233,7 +234,7 @@ public final class AppModel {
       Task { await PlaceMonitor.shared.sync(places) }
     }
     // Every change that could move the night passes here: hours, a held edit applying, entitlement.
-    syncHeadsUp()
+    syncPlans()
     return outcome.error
   }
 
@@ -246,7 +247,7 @@ public final class AppModel {
     guard latest != state else { return }
     state = latest
     // The monitor applies a held edit when the night ends; the heads-up follows the new hours.
-    syncHeadsUp()
+    syncPlans()
   }
 
   // MARK: Permissions

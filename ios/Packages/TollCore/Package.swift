@@ -7,6 +7,8 @@ let package = Package(
   products: [
     .library(name: "TollCore", targets: ["TollCore"]),
     .library(name: "TollScreenTime", targets: ["TollScreenTime"]),
+    // The Lock Screen's shared types (D159): the app and the widget extension link it.
+    .library(name: "TollLockScreen", targets: ["TollLockScreen"]),
   ],
   // Tests only: the night record must decode as the sleep model reads it (#51). The app's TollCore
   // doesn't link it.
@@ -14,6 +16,7 @@ let package = Package(
   targets: [
     .target(name: "TollCore"),
     .target(name: "TollScreenTime", dependencies: ["TollCore"]),
+    .target(name: "TollLockScreen", dependencies: ["TollCore"]),
     .testTarget(
       name: "TollCoreTests",
       dependencies: ["TollCore", .product(name: "SleepModel", package: "SleepModel")],

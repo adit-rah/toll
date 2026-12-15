@@ -113,13 +113,17 @@ extension View {
   }
 }
 
+/// The app's key window, handed in by the app at launch (`TollAppDelegate`). Only the app may reach
+/// `UIApplication.shared`; TollUI is linked by the widget extension too (D159), where it isn't
+/// available, so it never names it.
+public enum AppWindow {
+  @MainActor public static var key: @MainActor () -> UIWindow? = { nil }
+}
+
 /// Whether this phone has a home indicator (Face ID phones) rather than a Home button.
 enum HomeIndicator {
   @MainActor static var present: Bool {
-    let windows = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .flatMap(\.windows)
-    return (windows.first(where: \.isKeyWindow) ?? windows.first)?.safeAreaInsets.bottom ?? 34 > 0
+    AppWindow.key()?.safeAreaInsets.bottom ?? 34 > 0
   }
 }
 
@@ -137,10 +141,7 @@ public enum PinnedBar {
   }
 
   @MainActor private static var windowHeight: CGFloat {
-    let windows = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .flatMap(\.windows)
-    return (windows.first(where: \.isKeyWindow) ?? windows.first)?.bounds.height ?? shortScreen
+    AppWindow.key()?.bounds.height ?? shortScreen
   }
 }
 
