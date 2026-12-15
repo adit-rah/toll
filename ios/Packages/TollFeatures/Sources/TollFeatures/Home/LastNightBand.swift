@@ -99,7 +99,10 @@ struct LastNightBand: View {
     Button(action: toggle) {
       HStack(spacing: 8) {
         summary
-          .padding(.trailing, night.newStar == nil ? 0 : RowStar.room + starGap * 2)
+          .padding(
+            .trailing,
+            night.newStar == nil ? 0 : RowStar.room + (typeSize.isAccessibilitySize ? starGap : 0)
+          )
           .frame(maxWidth: .infinity, alignment: .leading)
         chevron
       }
@@ -138,7 +141,7 @@ struct LastNightBand: View {
 
   /// Between last night's star and the chevron: at accessibility sizes both glyphs outgrow their
   /// frames, so the star keeps further off (seen at AX5, D155).
-  private var starGap: CGFloat { typeSize.isAccessibilitySize ? 20 : 4 }
+  private var starGap: CGFloat { typeSize.isAccessibilitySize ? 12 : 4 }
 
   /// `chevron.up` turned half a turn as the card opens, which is `chevron.down` (design §2.6); with
   /// Reduce Motion the two crossfade instead of turning.
