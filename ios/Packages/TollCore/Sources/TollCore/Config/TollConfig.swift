@@ -109,6 +109,17 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var nights = 7
   }
 
+  /// Monthly (D163).
+  public struct Subscription: Codable, Sendable, Equatable {
+    public init() {}
+    /// Past the end StoreKit last gave, Monthly keeps nights locking this many days more while
+    /// Dusk hasn't heard from StoreKit since. A renewal lands without Dusk opening and the
+    /// extensions can't ask, so a paying subscriber is never switched off on an old copy; a week
+    /// covers a phone offline over a trip, and bounds what a subscription that did end can run on
+    /// unopened. Opening Dusk checks, and a renewal turns it straight back on.
+    public var checkGraceDays = 7
+  }
+
   /// Dusk's own record of each night in the Keychain (D143), one item a year.
   public struct Ledger: Codable, Sendable, Equatable {
     public init() {}
@@ -492,6 +503,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var door = Door()
   public var unlocks = Unlocks()
   public var trial = Trial()
+  public var subscription = Subscription()
   public var ledger = Ledger()
   public var blocks = Blocks()
   public var headsUp = HeadsUp()

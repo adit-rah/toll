@@ -11,8 +11,9 @@ public struct HomeSnapshot: Equatable, Sendable {
     case paused(until: Date, nightEnd: Date)
     /// In the night's hours, away from home: the apps lock when you're back, until its end.
     case away(end: Date)
-    /// After the trial ("Off", D70); `endedToday` reads "this morning".
-    case off(endedToday: Bool)
+    /// Nothing paid for after the free nights ("Off", D70), or Monthly over (D163): why says its
+    /// line and its one way on.
+    case off(Lapse)
     /// Turned off from Settings (D141), back on then, or when turned on; `detail` says which.
     case turnedOff(until: Date?, detail: String)
     /// Screen Time is off for Dusk after setup: nothing can be blocked, so nothing claims it is (#45).
@@ -48,6 +49,8 @@ public struct HomeSnapshot: Equatable, Sendable {
   public var appsLost = false
   /// The price may show (`Selling`, D133): not while anything blocks, nor in the night's hours.
   public var sells = true
+  /// Monthly in Apple's billing grace, on until then (D163): the band's note, by day.
+  public var billingUntil: Date?
   /// A build older than the state file's `minReader` (#140): it can't save changes.
   public var readOnly: Bool
   /// What floats between the state and the strip, top to bottom: at most one card, then last
@@ -139,6 +142,8 @@ public struct HomeSnapshot: Equatable, Sendable {
     facts.readOnly = readOnly
     facts.recovered = recovered
     facts.appsLost = self.appsLost
+    billingUntil = Self.billingUntil(state, sells: sells, now: now, config: config)
+    facts.billing = billingUntil != nil
     facts.location = locationBanner
     facts.missedNight = MissedNight.check(
       state, log: log, now: now, calendar: calendar, config: config)
@@ -226,8 +231,7 @@ public struct HomeSnapshot: Equatable, Sendable {
   ) -> Hero {
     // A night begun in the free nights runs to its end (D141): Off once it has.
     guard sleep.map({ state.runs($0.id) }) ?? state.trial.entitled else {
-      return .off(
-        endedToday: Self.trialEndedToday(state, now: now, calendar: calendar, config: config))
+      return .off(Self.lapse(state, now: now, calendar: calendar, config: config))
     }
     if let off = state.off(at: now) {
       return .turnedOff(

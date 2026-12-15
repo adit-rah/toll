@@ -140,10 +140,11 @@ public enum Trial {
       to: start)
   }
 
+  /// Legacy Edition, Monthly while it lets nights lock (D163), or a free night left.
   public static func isEntitled(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
   ) -> Bool {
-    if state.trial.purchased { return true }
+    if state.trial.paid(at: now, config: config) { return true }
     // Before setup there is no trial and nothing to block. Once over, it's over (D141).
     guard let start = state.trial.start, state.trial.ended == nil else {
       return state.trial.start == nil
@@ -154,11 +155,13 @@ public enum Trial {
   }
 
   /// Every reconcile, by trusted time (D130's `endsBy`, so a clock set forward decides nothing):
-  /// the nights ended so far that were skipped are kept, so the turn offs can go; whether the free
-  /// nights or the purchase let blocks on; and the moment the free nights were found over, kept so
+  /// when Monthly stopped letting nights lock (D163); the nights ended so far that were skipped
+  /// are kept, so the turn offs can go; whether the free nights, the purchase or Monthly let
+  /// blocks on; and the moment the free nights were found over, kept so
   /// nothing later brings them back. That moment is their last night's end, never later than now,
   /// and isn't kept while the clock is found set forward.
   static func advance(_ state: inout DuskState, now: Date, calendar: Calendar, config: TollConfig) {
+    state.trial.subscription?.advance(now: now, config: config)
     if state.trial.counting, let start = state.trial.start, let sleep = state.sleepBlock?.schedule {
       // Added to, never replaced: a clock set back mustn't forget a night skipped.
       state.trial.skipped.formUnion(

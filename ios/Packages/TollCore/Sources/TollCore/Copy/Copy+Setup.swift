@@ -3,12 +3,11 @@ import Foundation
 extension Copy {
   /// The working name (decisions D35); every line that says it reads it from here.
   public static let name = "Dusk"
-  /// "$9.99 once": every price on screen is the App Store's localized one and never written here,
-  /// so a price set in App Store Connect needs no update (D34). Nil until StoreKit answers, and the
-  /// line says "one purchase" instead.
-  static func priceOnce(_ price: String?) -> String { price.map { "\($0) once" } ?? "one purchase" }
   static func capitalized(_ line: String) -> String {
     line.prefix(1).uppercased() + line.dropFirst()
+  }
+  static func uncapitalized(_ line: String) -> String {
+    line.prefix(1).lowercased() + line.dropFirst()
   }
 
   /// Hours and minutes of a window: "8 h 30 m".
@@ -44,18 +43,20 @@ extension Copy {
     public static let welcomeTitle = "Your nights, phone-free."
     public static let welcomeLine = "The apps that keep you up stop opening at night."
     public static func offerTitle(nights: Int) -> String { "\(nights) nights free" }
-    /// Spec §7's deal. "No account" is on the purchase sheet's list (D152).
-    public static func offerDetail(price: String?) -> String {
-      "Then \(priceOnce(price)). No subscription."
+    /// Spec §7's deal, as D163 amends it: both ways to pay, each at StoreKit's price. "No account"
+    /// is on the purchase sheet's list (D152).
+    public static func offerDetail(_ prices: StorePrices) -> String {
+      "Then \(uncapitalized(Plans.both(prices)))."
     }
 
     /// When this phone's or Apple ID's free nights are used, or bought (#46, D78).
     public static let setUp = "Set up \(name)"
     public static let offerUsedTitle = "Free nights used"
-    public static func offerUsedDetail(_ day: String, price: String?) -> String {
-      "Ended \(day). \(capitalized(priceOnce(price))), no subscription."
+    public static func offerUsedDetail(_ day: String, _ prices: StorePrices) -> String {
+      "Ended \(day). \(Plans.both(prices))."
     }
     public static let offerPurchasedTitle = "Purchased"
+    public static let offerSubscribedTitle = "Subscribed"
     public static let offerPurchasedDetail = "Every night is yours."
     public static let restore = "Already bought it? Restore"
 
@@ -179,14 +180,11 @@ extension Copy {
       if sites > 0 { parts.append(sites == 1 ? "1 site" : "\(sites) sites") }
       return parts.joined(separator: middleDot)
     }
-    /// Welcome already said when they ended (D152).
-    public static func freeNightsEnded(price: String?) -> String {
-      let purchase = price.map { "\($0) purchase" } ?? "purchase"
-      return "Nothing is locked until the \(purchase)."
-    }
+    /// Welcome already said when they ended (D152), and the prices.
+    public static let freeNightsEnded = "Nothing is locked until you buy \(name) or subscribe."
     /// What happens without buying is on the purchase sheet and the morning they end (D152).
-    public static func freeUntil(_ day: String, price: String?) -> String {
-      "Free until the morning of \(day), then \(priceOnce(price))."
+    public static func freeUntil(_ day: String, _ prices: StorePrices) -> String {
+      "Free until the morning of \(day), then \(uncapitalized(Plans.both(prices)))."
     }
   }
 }

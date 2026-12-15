@@ -297,6 +297,7 @@
       turnedOff(scenario, now: now)
       gaps(scenario)
       shared(scenario)
+      plans(scenario, now: now)
       dawn(scenario, now: now)
       timing(scenario, now: now)
       insight(scenario, now: now)

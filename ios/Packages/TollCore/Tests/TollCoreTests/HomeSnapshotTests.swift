@@ -70,7 +70,7 @@ struct HomeSnapshotTests {
     s.trial.start = date(2026, 11, 1, 12)
     run(&s, date(2026, 11, 17, 15))
     let home = snapshot(s, date(2026, 11, 17, 15))
-    #expect(home.hero == .off(endedToday: false))
+    #expect(home.hero == .off(.freeNights(today: false)))
     #expect(home.eyebrow == "Dusk is off")
     #expect(
       YourSleep(state: s, log: [], history: [], now: date(2026, 11, 17, 15), calendar: london)

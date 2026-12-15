@@ -47,7 +47,7 @@ struct TrialEndOrderTests {
     #expect(!s.trial.entitled)
     #expect(Flows.nightsEnded(s, now: morning, calendar: london) == 7)
     let tonight = home(s, morning)
-    #expect(tonight.hero == .off(endedToday: true))
+    #expect(tonight.hero == .off(.freeNights(today: true)))
     #expect(tonight.band.isEmpty)
     #expect(tonight.lastNight == nil)
     // Not the next day either while it stays unbought.

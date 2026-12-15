@@ -37,9 +37,9 @@ public final class AppModel {
   /// once, until it fades or the person leaves Tonight.
   var notNowNote = false
   public let config = TollConfig.defaults
-  /// The App Store's localized price once it answers (D34); nil until then, and screens say "one
-  /// purchase" rather than a number of their own.
-  public internal(set) var price: String?
+  /// The App Store's localized prices once it answers (D34, D163); each nil until then, and
+  /// screens say "one purchase" or "monthly" rather than a number of their own.
+  public internal(set) var prices = StorePrices()
   /// Testing only: each time buying or restoring didn't finish, newest first (`StoreLog`).
   public internal(set) var storeNotes: [StoreNote] = []
   /// The last command the coordinator refused, for the screen that sent it.
@@ -105,7 +105,7 @@ public final class AppModel {
           history = fixture.history
         }
         state.trial.purchased = state.trial.purchased || demo == .welcomeBought
-        price = DemoScenario.storePrice
+        prices = DemoScenario.storePrices
         storeNotes = demo.storeNotes(now: DemoClock.now(for: demo))
         return
       }
@@ -122,9 +122,12 @@ public final class AppModel {
     sleepModel = ModelStore().reading()
     watchPlaces()
     Task {
-      await Purchase.watch { [weak self] purchased in await self?.setPurchased(purchased) }
+      await Purchase.watch { [weak self] reading in await self?.apply(reading) }
     }
-    readPrice()
+    // Every launch, a relaunch by a region event too: Monthly renews without Dusk opening, and the
+    // extensions go by the copy the app keeps (D163).
+    Task { apply(await Purchase.read()) }
+    readPrices()
     storeNotes = StoreLog().read()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
     launchWoke = (.now, lastWakeRead && UIApplication.shared.isProtectedDataAvailable)
@@ -158,13 +161,13 @@ public final class AppModel {
     }
     closeDawnLeftOpen()
     recordNights()
-    // Offline at launch, the price is asked for again until the App Store answers.
-    if price == nil { readPrice() }
+    // Offline at launch, the prices are asked for again until the App Store answers.
+    if !prices.complete { readPrices() }
     dueFlow =
       Flows.due(
         state, now: Date(), calendar: .current, config: config, history: history)?.id
     Task {
-      setPurchased(await Purchase.isPurchased())
+      apply(await Purchase.read())
       guard watchingPlaces else { return }
       // A region event can land while nothing was listening, such as before the first unlock after a
       // restart; the monitor's last word fills that in.
@@ -175,10 +178,6 @@ public final class AppModel {
 
   private static func seconds(_ duration: Duration) -> Double {
     Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
-  }
-
-  private func readPrice() {
-    Task { if case .success(let price) = await Purchase.price() { self.price = price } }
   }
 
   /// One record per ended Sleep night into the night log, so the nights outlive the transition

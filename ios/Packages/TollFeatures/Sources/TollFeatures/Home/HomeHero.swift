@@ -31,10 +31,13 @@ struct HomeHero: View {
   var turnOn: (() -> Void)?
   /// Screen Time off for Dusk: iOS's prompt, or iOS Settings once it was refused (#284).
   var turnOnScreenTime: (() -> Void)?
-  /// After the free nights: the purchase sheet, with the price under the button when it may show
-  /// (`sells`, D133).
+  /// Off with nothing paid for (D163): the choice, with both prices under the button when they
+  /// may show (`sells`, D133); Manage subscription when Apple couldn't renew Monthly; Check again
+  /// when Dusk couldn't check it.
   var turnBackOn: (() -> Void)?
-  var price: String?
+  var manageSubscription: (() -> Void)?
+  var checkAgain: (() -> Void)?
+  var prices = StorePrices()
   var sells = true
   /// Turned off, once the free nights' skips are used up (D146): a quiet line under the state.
   var offNote: String?
@@ -168,27 +171,26 @@ struct HomeHero: View {
         .accessibilityLabel(Copy.Home.turnOnScreenTime)
         .padding(.top, 18)
       }
-      if case .off = hero, let turnBackOn {
-        VStack(spacing: 8) {
-          PrimaryButton(Copy.Home.turnBackOn, tone: .neutral, action: turnBackOn)
-            .accessibilityValue(sells ? Copy.Home.onceEveryNight(price) : "")
-          if sells {
-            Text(Copy.Home.onceEveryNight(price))
-              .tollType(.detail, TollColor.label2)
-              .fixedSize(horizontal: false, vertical: true)
-              .accessibilityHidden(true)
-          }
-        }
-        .padding(.top, 18)
+      if case .off(let lapse) = hero, let action = offAction {
+        OffButton(lapse: lapse, action: action, prices: prices, sells: sells).padding(.top, 18)
       }
     }
     .padding(.top, hasRow ? 6 : 0)
   }
 
+  private var offAction: (() -> Void)? {
+    guard case .off(let lapse) = hero else { return nil }
+    switch lapse {
+    case .freeNights, .monthly: return turnBackOn
+    case .billing: return manageSubscription
+    case .unchecked: return checkAgain
+    }
+  }
+
   private var hasRow: Bool {
     let setsNight = if case .noBlocks = hero { setNight != nil } else { false }
     let screenTime = if case .screenTimeOff = hero { turnOnScreenTime != nil } else { false }
-    let backOn = if case .off = hero { turnBackOn != nil } else { false }
+    let backOn = offAction != nil
     return (showsPauses && supply != nil) || openHelpers != nil || openDawn != nil || setsNight
       || (hero.offersTurnOn && turnOn != nil) || screenTime || backOn
   }
@@ -299,7 +301,10 @@ struct HomeHero: View {
     case .tonight(_, let detail), .blocked(_, let detail): detail
     case .paused(_, let nightEnd): Copy.Home.thenLockedUntil(Copy.time(nightEnd))
     case .away: Copy.Home.locksWhenHome
-    case .off(let today): today ? Copy.Home.trialEndedToday : Copy.Home.trialEnded
+    case .off(.freeNights(let today)): today ? Copy.Home.trialEndedToday : Copy.Home.trialEnded
+    case .off(.monthly(let today)): today ? Copy.Plans.offEndedToday : Copy.Plans.offEnded
+    case .off(.billing): Copy.Plans.billingOff
+    case .off(.unchecked(let since)): Copy.Plans.unchecked(since: Copy.Plans.day(since))
     case .turnedOff(_, let detail): detail
     case .screenTimeOff: Copy.Home.screenTimeOffDetail
     case .noBlocks: ""

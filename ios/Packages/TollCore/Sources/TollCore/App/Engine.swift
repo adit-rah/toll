@@ -134,6 +134,8 @@ public enum Engine {
       state.trial.start = state.trial.start.map { min($0, start) } ?? start
     case .purchased(let purchased):
       state.trial.purchased = purchased
+    case .store(let reading):
+      StoreReading.apply(reading, to: &state.trial, now: now, config: config)
     case .startDoor(let block):
       if let refusal = DoorRules.start(
         &state, block: block, now: now, calendar: calendar, config: config)

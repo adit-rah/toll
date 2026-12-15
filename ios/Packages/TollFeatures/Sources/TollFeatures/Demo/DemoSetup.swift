@@ -15,7 +15,9 @@
       if DemoScenario.current == .setupHome {
         model.homeModel.home = DemoSetHome.london
       }
+      // Buy it now's choice over Welcome, on its first page or an answer (D133, D163).
       model.buyPage = DemoScenario.current?.welcomeBuyPage
+      model.buying = model.buyPage != nil || DemoScenario.current == .welcomeBuy
       if let days = DemoScenario.current?.trialStartedDaysAgo {
         model.trialStart = Calendar.current.date(byAdding: .day, value: -days, to: Date())
       }

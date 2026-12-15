@@ -126,6 +126,17 @@ struct TonightBandView: View {
       NoteCard(Copy.Home.appsLostCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
       }
+    // Apple couldn't renew Monthly and keeps it on (D163): Apple's own sheet, inside Dusk, so a
+    // plain link without the glyph for leaving.
+    case .billing:
+      NoteCard(
+        Copy.Plans.billingCard(until: Copy.Plans.day(home.billingUntil ?? Date())),
+        symbol: .billing, severity: .degraded
+      ) {
+        Button(Copy.Plans.manage, action: actions.manageSubscription)
+          .buttonStyle(QuietButtonStyle(tone: .accent, type: .link))
+          .frame(minHeight: TollSpacing.minTapTarget)
+      }
     // While Using before iOS has asked for Always (D153): the one prompt, from here, in Dusk;
     // after it, only iOS Settings can change it.
     case .location:
@@ -217,6 +228,8 @@ struct TonightBandActions {
   /// The heads-up refused by iOS (#160, D133): "Turn off" puts it away; iOS Settings allows it.
   var headsUpSeen: () -> Void = {}
   var openNotificationSettings: () -> Void = {}
+  /// Apple's sheet for Monthly, from the billing note (D163).
+  var manageSubscription: () -> Void = {}
   /// A confirmation or the note after "Not now" has faded, or Tonight was left while VoiceOver
   /// kept it (D137): it's done.
   var faded: (TonightBand.Item) -> Void = { _ in }

@@ -1,21 +1,52 @@
 import Foundation
 
 extension Copy {
-  /// The purchase sheet (the design canvas): the free nights' facts, what it keeps, the price.
+  /// The purchase sheet (the design canvas): the free nights' facts, the choice of Legacy
+  /// Edition or Monthly (D163), what both keep, the subscription's terms.
   public enum Purchase {
     public static let eyebrow = "Your free nights"
     public static let title = "Keep your nights."
-    public static let benefits = [
-      "Every night, for good", "No subscription, ever", "No account",
-      "No servers. We never see your data",
-    ]
-    public static let once = "once"
-    /// In the price's place until StoreKit has said it.
-    public static let onePurchase = "One purchase"
+    /// What either keeps; what each one is, is said on its option (D163).
+    public static let benefits = ["No account", "No servers. We never see your data"]
+    /// The way to the choice, from Settings' free nights.
     public static let keep = "Keep it"
+    /// The main button, by the option chosen.
+    public static func buy(_ product: StoreProduct) -> String {
+      product == .legacy ? "Buy \(Plans.legacy)" : "Subscribe"
+    }
+    /// Beside the main button, what it buys (App Store guideline 3.1.2: the title, its length and
+    /// price, and that it renews): "Monthly, $4.99 a month, renews until you cancel."
+    public static func summary(_ product: StoreProduct, _ prices: StorePrices) -> String {
+      switch product {
+      case .legacy: "\(Plans.legacy), \(prices.legacy.map { "\($0) once" } ?? "one purchase")."
+      case .monthly:
+        prices.monthly == nil
+          ? "\(Plans.monthly), \(Plans.renewing(prices)) until you cancel."
+          : "\(Plans.monthly), \(Plans.price(.monthly, prices)), renews until you cancel."
+      }
+    }
+    /// The subscription's terms (3.1.2), in the scrolling content under the choice.
+    public static func terms(_ prices: StorePrices) -> String {
+      let charged =
+        prices.monthly.map {
+          "is \($0) \(Plans.per(prices.period)), charged to your Apple Account,"
+        }
+        ?? "is charged to your Apple Account \(Plans.per(prices.period)),"
+      return
+        "\(Plans.monthly) \(charged) and renews automatically until you cancel. Cancel at least a day before it renews, in Settings › Apple Account › Subscriptions."
+    }
+    public static let termsOfUse = "Terms of Use"
+    public static let privacyPolicy = "Privacy Policy"
+    /// Before buying Legacy Edition with Monthly on, and after (D163): nobody pays twice without
+    /// knowing.
+    public static let monthlyStaysOn =
+      "\(Plans.monthly) keeps renewing after this purchase until you cancel it."
+    public static let monthlyStillOn = "\(Plans.monthly) still renews until you cancel it."
+    /// Monthly while it's the person's, on its option.
+    public static let current = "Yours now"
     public static let restore = "Restore purchase"
     public static let notNow = "Not now"
-    public static let footnote = "Without it, nothing is locked. Everything you set up stays."
+    public static let footnote = "Without either, nothing is locked. Everything you set up stays."
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
     public static let doneTitle = "Every night is yours"
@@ -48,7 +79,7 @@ extension Copy {
     public static let tryAgain = "Try again"
     public static let restoreNoneTitle = "No purchase found"
     public static let restoreNoneBody =
-      "If you bought it with another Apple Account, sign in with that one in Settings."
+      "If you bought or subscribed with another Apple Account, sign in with that one in Settings."
     public static let ok = "OK"
   }
 }

@@ -236,6 +236,8 @@ extension HelpSheet {
 /// Where the policy and support live, from Info.plist so they change without a code edit.
 enum AppLinks {
   static var privacy: URL? { string("TollPrivacyURL").flatMap(URL.init(string:)) }
+  /// The Terms of Use beside the subscription's terms (3.1.2, D163).
+  static var terms: URL? { string("TollTermsURL").flatMap(URL.init(string:)) }
   static var supportAddress: String? { string("TollSupportEmail") }
   static var support: URL? { supportAddress.flatMap { URL(string: "mailto:\($0)") } }
   static var version: String {

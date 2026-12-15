@@ -7,9 +7,8 @@ extension Copy {
   public enum Fit {
     /// Welcome, under the free nights: the whole purchase, quieter (#144).
     public static func start(nights: Int) -> String { "Start my \(nights) free nights" }
-    public static func buyNow(_ price: String?) -> String {
-      price.map { "Buy it now\(middleDot)\($0)" } ?? "Buy it now"
-    }
+    /// Opens the choice (D163): two prices don't fit a link, and the choice says both.
+    public static let buyNow = "Buy it now"
 
     public static let title = "Fit \(name) to your sleep"
     /// What Health is used for and where it stays, in the step's one line (D152). That nothing is
