@@ -4,15 +4,14 @@ import Foundation
 /// apps open and lock again, and counts down. It starts with the wait, since iOS lets an app start
 /// one only while it's in front and the wait can end with Dusk closed. Its words are true from the
 /// moment it starts, whether or not Dusk runs again: in the wait it gives both times ("Apps open
-/// 11:41 pm – 11:51 pm") and counts down to the first; once the app sees the apps open it says
-/// "Locks again at 11:51 pm" and counts down to that. Every countdown is iOS's, from the times it
-/// was given, so nothing has to reach the phone while it runs.
+/// 11:41 pm – 11:51 pm"); once the app sees the apps open it says "Locks again at 11:51 pm". Its
+/// countdown, in both, is to the apps locking again, iOS's own from the times it was given, so
+/// nothing has to reach the phone while it runs. It names no block: anyone holding the phone can
+/// read it.
 public struct PauseActivity: Codable, Hashable, Sendable {
   /// One pause: its block and the end of its wait, which no other pause shares.
   public var id: String
-  /// The paused block's name; nil is the night, as the pause's other words have it (D137).
-  public var block: String?
-  /// The wait's start: the wait's countdown runs from here.
+  /// The wait's start: the countdown runs from here.
   public var waitStartedAt: Date
   /// The wait's end: the apps open.
   public var opensAt: Date
@@ -23,10 +22,9 @@ public struct PauseActivity: Codable, Hashable, Sendable {
   public var open: Bool
 
   public init(
-    id: String, block: String?, waitStartedAt: Date, opensAt: Date, endsAt: Date, open: Bool
+    id: String, waitStartedAt: Date, opensAt: Date, endsAt: Date, open: Bool
   ) {
     self.id = id
-    self.block = block
     self.waitStartedAt = waitStartedAt
     self.opensAt = opensAt
     self.endsAt = endsAt
@@ -44,10 +42,9 @@ public struct PauseActivity: Codable, Hashable, Sendable {
     else { return nil }
     let ends =
       door.expiresAt ?? door.waitEndsAt.addingTimeInterval(TimeInterval(door.length(config) * 60))
-    guard now < ends, ends < blockEnd, let block = state.block(id) else { return nil }
+    guard now < ends, ends < blockEnd else { return nil }
     return PauseActivity(
       id: "\(id.raw)-\(Int(door.waitEndsAt.timeIntervalSince1970))",
-      block: block.isSleep ? nil : block.name,
       waitStartedAt: door.waitEndsAt.addingTimeInterval(-TimeInterval(door.wait(config))),
       opensAt: door.waitEndsAt, endsAt: ends, open: door.phase == .open)
   }
@@ -99,17 +96,12 @@ public struct PauseActivity: Codable, Hashable, Sendable {
       : Copy.LockScreen.opensFromTo(Copy.time(opensAt, in: calendar), ends)
   }
 
-  /// What iOS counts down: to the apps opening in the wait, to their locking again once open. In
-  /// the wait it reads 0:00 from the open time if Dusk doesn't run to say they opened.
-  public var countdown: ClosedRange<Date> {
-    open
-      ? min(opensAt, endsAt)...endsAt : min(waitStartedAt, opensAt)...opensAt
-  }
+  /// What iOS counts down, in every phase: from the wait's start to the apps locking again, so it
+  /// reaches 0:00 at the stale date and is true whether or not Dusk runs to say they opened.
+  public var countdown: ClosedRange<Date> { min(waitStartedAt, endsAt)...endsAt }
 
-  /// Read before the countdown's value: "Opens in", "Time left".
-  public var countdownSpoken: String {
-    open ? Copy.LockScreen.timeLeft : Copy.LockScreen.opensIn
-  }
+  /// Read before the countdown's value, in every phase.
+  public var countdownSpoken: String { Copy.LockScreen.endsIn }
 
   /// iOS marks it stale here, and it says the apps locked again: true whichever words it had, with
   /// Dusk closed or not.
@@ -120,8 +112,8 @@ public struct PauseActivity: Codable, Hashable, Sendable {
     Copy.LockScreen.lockedAgain(Copy.time(endsAt, in: calendar))
   }
 
-  /// "Pause · Study", "Pause · Night".
-  public var subtitle: String { Copy.LockScreen.pauseOf(block) }
+  /// "Pause", for every block: no name on the Lock Screen.
+  public var subtitle: String { Copy.LockScreen.pause }
 
   /// What VoiceOver reads for the whole activity; the countdown is read by iOS itself.
   public func spoken(in calendar: Calendar = .current) -> String {
@@ -130,6 +122,6 @@ public struct PauseActivity: Codable, Hashable, Sendable {
       ? title(in: calendar)
       : Copy.LockScreen.opensFromToSpoken(
         Copy.time(opensAt, in: calendar), Copy.time(endsAt, in: calendar))
-    return "\(Copy.LockScreen.pauseSpoken(block)). \(words)."
+    return Copy.LockScreen.activitySpoken(words)
   }
 }

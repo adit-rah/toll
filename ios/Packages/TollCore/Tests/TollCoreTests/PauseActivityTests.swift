@@ -26,7 +26,7 @@ struct PauseActivityTests {
   /// In the wait, as it starts.
   var expected: PauseActivity {
     PauseActivity(
-      id: "sleep-\(Int(date(2026, 11, 17, 23, 1).timeIntervalSince1970))", block: nil,
+      id: "sleep-\(Int(date(2026, 11, 17, 23, 1).timeIntervalSince1970))",
       waitStartedAt: asked, opensAt: date(2026, 11, 17, 23, 1),
       endsAt: date(2026, 11, 17, 23, 11), open: false)
   }
@@ -60,11 +60,9 @@ struct PauseActivityTests {
     let wanted = PauseActivity.wanted(waiting(), now: asked.addingTimeInterval(30))
     #expect(wanted?.open == false)
     #expect(wanted.map { plain($0.title(in: london)) } == "Apps open 11:01 pm – 11:11 pm")
-    #expect(wanted?.countdown == asked...date(2026, 11, 17, 23, 1))
-    #expect(wanted?.countdownSpoken == "Opens in")
     #expect(
       wanted.map { plain($0.spoken(in: london)) }
-        == "Pause for the night. Apps open from 11:01 pm to 11:11 pm.")
+        == "Pause. Apps open from 11:01 pm to 11:11 pm.")
     #expect(wanted.map { !$0.title(in: london).hasPrefix("Locks again") } == true)
   }
 
@@ -79,8 +77,16 @@ struct PauseActivityTests {
     #expect(PauseActivity.sync(wanted: wanted, running: [expected]) == .init(update: 0))
     #expect(PauseActivity.sync(wanted: wanted, running: [opened]) == PauseActivity.Sync())
     #expect(plain(opened.title(in: london)) == "Locks again at 11:11 pm")
-    #expect(opened.countdown == date(2026, 11, 17, 23, 1)...date(2026, 11, 17, 23, 11))
-    #expect(opened.countdownSpoken == "Time left")
+  }
+
+  /// One countdown in every phase, from the wait's start to the apps locking again: it reaches
+  /// 0:00 at the stale date, so it's true whether or not Dusk runs to say they opened.
+  @Test func theCountdownIsToTheLockInEveryPhase() {
+    for pause in [expected, opened] {
+      #expect(pause.countdown == asked...date(2026, 11, 17, 23, 11))
+      #expect(pause.countdown.upperBound == pause.staleAt)
+      #expect(pause.countdownSpoken == "Ends in")
+    }
   }
 
   /// Dusk closed as the wait ends: nothing can change it, so what it already says must stay true.
@@ -90,7 +96,6 @@ struct PauseActivityTests {
     #expect(expected.staleAt == expected.endsAt)
     #expect(plain(expected.title(in: london)) == "Apps open 11:01 pm – 11:11 pm")
     #expect(plain(expected.endedTitle(in: london)) == "Locked again at 11:11 pm")
-    #expect(expected.countdown.upperBound == expected.opensAt)
   }
 
   /// Ended: its words once stale, whichever phase it was given.
@@ -133,7 +138,7 @@ struct PauseActivityTests {
   /// keeps the pause still under way, once.
   @Test func aLaunchEndsWhatsLeftFromBefore() {
     let old = PauseActivity(
-      id: "sleep-1", block: nil, waitStartedAt: date(2026, 11, 16, 22, 59),
+      id: "sleep-1", waitStartedAt: date(2026, 11, 16, 22, 59),
       opensAt: date(2026, 11, 16, 23), endsAt: date(2026, 11, 16, 23, 10), open: true)
     #expect(PauseActivity.sync(wanted: nil, running: [old]) == .init(end: [0]))
     #expect(
@@ -168,8 +173,9 @@ struct PauseActivityTests {
     #expect(PauseActivity.wanted(state, now: early) == nil)
   }
 
-  /// A day block's pause names it, as its sheet does (D136).
-  @Test func aDayBlocksPauseNamesIt() {
+  /// A day block's pause has its own times, and no name: anyone holding the phone can read the
+  /// Lock Screen.
+  @Test func aDayBlocksPauseNamesNoBlock() {
     let now = date(2026, 11, 17, 11)
     var state = setUp(home: false)
     state.places.append(libraryPlace)
@@ -179,13 +185,13 @@ struct PauseActivityTests {
     #expect(apply(.startDoor(BlockID("study")), &state, now) == nil)
     run(&state, now, .doorChosen)
     let wanted = PauseActivity.wanted(state, now: now)
-    #expect(wanted?.block == "Study")
-    #expect(wanted?.subtitle == "Pause · Study")
+    #expect(wanted?.subtitle == "Pause")
+    #expect(wanted.map { $0.spoken(in: london).contains("Study") } == false)
     #expect(wanted?.endsAt == date(2026, 11, 17, 11, 11))
   }
 
   @Test func itsWords() {
-    #expect(expected.subtitle == "Pause · Night")
-    #expect(plain(opened.spoken(in: london)) == "Pause for the night. Locks again at 11:11 pm.")
+    #expect(expected.subtitle == "Pause")
+    #expect(plain(opened.spoken(in: london)) == "Pause. Locks again at 11:11 pm.")
   }
 }

@@ -8,7 +8,7 @@ import WidgetKit
 /// ahead from the saved state (`LockScreenTimeline`), so it changes on time with Dusk closed.
 struct TonightWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: TonightWidgetKind.name, provider: TonightProvider()) { entry in
+    StaticConfiguration(kind: LockScreenTimeline.widgetKind, provider: TonightProvider()) { entry in
       TonightWidgetView(entry: entry)
     }
     .configurationDisplayName(Copy.LockScreen.widgetName)

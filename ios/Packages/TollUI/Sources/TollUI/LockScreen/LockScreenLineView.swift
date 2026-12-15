@@ -26,7 +26,7 @@ public struct LockScreenLineView: View {
       Label {
         Text(line.text)
       } icon: {
-        Image(symbol: Self.symbol(line.hero))
+        Image(symbol: Self.symbol(line.glyph))
       }
       .dynamicTypeSize(...LockScreenTextSize.widget)
       .accessibilityElement(children: .ignore)
@@ -34,7 +34,7 @@ public struct LockScreenLineView: View {
     case .rectangular:
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Image(symbol: Self.symbol(line.hero))
+          Image(symbol: Self.symbol(line.glyph))
             .tollGlyph(15, weight: .semibold, relativeTo: .headline)
           Text(line.text)
             .tollType(.rowTitle)
@@ -55,16 +55,16 @@ public struct LockScreenLineView: View {
     }
   }
 
-  /// Tonight's glyph for its state (design §2.6), the moon when nothing could be read.
-  public static func symbol(_ hero: HomeSnapshot.Hero?) -> TollSymbol {
-    switch hero {
-    case .tonight: .later
-    case .blocked: .blocked
+  /// Tonight's glyph for its state (design §2.6); the moon with nothing to show.
+  public static func symbol(_ glyph: LockScreenLine.Glyph) -> TollSymbol {
+    switch glyph {
+    case .later: .later
+    case .locked: .blocked
     case .paused: .unlock
     case .away: .away
-    case .off, .turnedOff: .off
-    case .screenTimeOff: .broken
-    case .noBlocks, nil: .sleep
+    case .off: .off
+    case .broken: .broken
+    case .night: .sleep
     }
   }
 }

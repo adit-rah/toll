@@ -12,6 +12,9 @@
   public enum LockScreenAdapter {
     /// The pauses given an activity while the app ran, so one swiped away isn't started again.
     private static var shown: Set<String> = []
+    /// The widget's timeline as last handed to iOS (`LockScreenTimeline.signature`), kept across
+    /// launches so a launch in the background by a region event spends no reload on the same lines.
+    private static let handedKey = "lockScreen.widgetSignature"
 
     /// Starts, updates or ends the pause's Live Activity. iOS starts one only while Dusk is in front;
     /// refused, the next change tries again. Live Activities turned off for Dusk in iOS Settings
@@ -45,10 +48,25 @@
       ActivityContent(state: .init(pause: pause), staleDate: pause.staleAt)
     }
 
-    /// Asks iOS to read the widget's timeline again. From the app in front this costs the widget
-    /// none of its daily reloads.
-    public static func reloadWidget() {
-      WidgetCenter.shared.reloadTimelines(ofKind: TonightWidgetKind.name)
+    /// Whether a Dusk widget is on the Lock Screen: with none, no timeline is worked out. When iOS
+    /// can't say, it's taken as placed.
+    public nonisolated static func widgetPlaced() async -> Bool {
+      guard let placed = try? await WidgetCenter.shared.currentConfigurations() else { return true }
+      return placed.contains { $0.kind == LockScreenTimeline.widgetKind }
+    }
+
+    /// Asks iOS to read the widget's timeline again, only when it would show something new.
+    public static func handWidget(_ signature: String) {
+      let defaults = UserDefaults.standard
+      guard defaults.string(forKey: handedKey) != signature else { return }
+      defaults.set(signature, forKey: handedKey)
+      WidgetCenter.shared.reloadTimelines(ofKind: LockScreenTimeline.widgetKind)
+    }
+
+    /// Opening the app hands iOS the timeline again: from the app in front a reload costs the
+    /// widget none of its daily ones.
+    public static func forgetWidget() {
+      UserDefaults.standard.removeObject(forKey: handedKey)
     }
   }
 #endif

@@ -23,9 +23,3 @@
     }
   }
 #endif
-
-/// The Lock Screen widget's kind: the app asks iOS to reload it by this name, and the widget
-/// extension declares it. Renaming it strands widgets people have placed.
-public enum TonightWidgetKind {
-  public static let name = "com.advan.toll.tonight"
-}

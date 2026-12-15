@@ -12,8 +12,8 @@ public enum LockScreenTextSize {
 }
 
 /// The pause's Live Activity on the Lock Screen (D159): the lock, "Apps open 11:41 pm – 11:51 pm" in
-/// the wait or "Locks again at 11:51 pm" once open, what's paused, and the countdown, on Tonight's
-/// warm sky. The widget extension draws it;
+/// the wait or "Locks again at 11:51 pm" once open, "Pause", and the countdown to the apps locking
+/// again, on Tonight's warm sky. No block's name: anyone holding the phone can read it. The widget extension draws it;
 /// the app draws it too, for its renders. Once its end has passed with Dusk closed (`ended`), it
 /// says the apps locked again, with no countdown.
 public struct PauseActivityCard: View {
@@ -58,7 +58,8 @@ public struct PauseGlyph: View {
   }
 }
 
-/// "Locks again at 11:51 pm" over "Pause · Study", read as one sentence.
+/// "Apps open 11:41 pm – 11:51 pm" or "Locks again at 11:51 pm" over "Pause", read as one
+/// sentence.
 public struct PauseWords: View {
   let pause: PauseActivity
   let ended: Bool
@@ -85,7 +86,7 @@ public struct PauseWords: View {
 }
 
 /// Counted by iOS from the times the activity was given (`PauseActivity.countdown`): to the apps
-/// opening in the wait, to their locking again once Dusk has seen them open. Nothing has to wake
+/// locking again, in the wait and open, so it's true whether or not Dusk runs. Nothing has to wake
 /// Dusk for it.
 public struct PauseCountdown: View {
   let pause: PauseActivity
@@ -98,9 +99,9 @@ public struct PauseCountdown: View {
     Text(timerInterval: pause.countdown, countsDown: true, showsHours: false)
       .monospacedDigit()
       .lineLimit(1)
-      .accessibilityLabel(
-        Text("\(pause.countdownSpoken) ")
-          + Text(timerInterval: pause.countdown, countsDown: true, showsHours: false))
+      .accessibilityLabel(pause.countdownSpoken)
+      .accessibilityValue(
+        Text(timerInterval: pause.countdown, countsDown: true, showsHours: false))
   }
 }
 

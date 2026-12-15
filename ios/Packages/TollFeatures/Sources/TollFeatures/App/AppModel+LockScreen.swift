@@ -12,9 +12,15 @@ extension AppModel {
     #endif
     let now = Date()
     LockScreenAdapter.sync(PauseActivity.wanted(state, now: now, config: config))
-    let timeline = LockScreenTimeline(state, now: now, calendar: .current, config: config)
-    guard timeline.differs(from: widgetTimeline) else { return }
-    widgetTimeline = timeline
-    LockScreenAdapter.reloadWidget()
+    // The timeline runs the engine ahead many times: off the main thread, and only for a widget
+    // that's there.
+    let state = state
+    let config = config
+    Task.detached(priority: .utility) {
+      guard await LockScreenAdapter.widgetPlaced() else { return }
+      let signature = LockScreenTimeline(state, now: now, calendar: .current, config: config)
+        .signature
+      await LockScreenAdapter.handWidget(signature)
+    }
   }
 }

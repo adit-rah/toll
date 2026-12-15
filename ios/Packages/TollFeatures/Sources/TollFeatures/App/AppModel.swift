@@ -56,8 +56,6 @@ public final class AppModel {
   @ObservationIgnored var scheduledHeadsUps: [HeadsUp]?
   @ObservationIgnored var scheduledDawn: [DawnReminder]?
   @ObservationIgnored var scheduledNotices: [LocalNotice]?
-  /// The Lock Screen widget's timeline as last handed to iOS (D159); nil hands it again.
-  @ObservationIgnored var widgetTimeline: LockScreenTimeline?
   /// The night log's last write, so the next waits for it.
   @ObservationIgnored private var recording: Task<Void, Never>?
   /// When the launch woke the engine, and whether that wake read the state file with the phone's
@@ -151,7 +149,7 @@ public final class AppModel {
       scheduledHeadsUps = nil
       scheduledDawn = nil
       scheduledNotices = nil
-      widgetTimeline = nil
+      LockScreenAdapter.forgetWidget()
     }
     readPermissions()
     if !repeated {

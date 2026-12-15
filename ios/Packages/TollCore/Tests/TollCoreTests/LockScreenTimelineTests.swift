@@ -32,12 +32,10 @@ struct LockScreenTimelineTests {
       ])
     // The night after next starts past the 36 hours it looks ahead: iOS asks again then.
     #expect(timeline.reloadAt == date(2026, 11, 19, 8))
-    #expect(
-      timeline.entries[1].line.hero == .blocked(until: date(2026, 11, 18, 7), detail: "You're home")
-    )
+    #expect(timeline.entries[1].line.glyph == .locked)
   }
 
-  /// It says what Tonight says: the same hero, at every entry.
+  /// It says what Tonight says: the same state's glyph, at every entry.
   @Test func eachLineIsTonightsState() {
     let now = date(2026, 11, 17, 20)
     var state = setUp()
@@ -46,7 +44,7 @@ struct LockScreenTimelineTests {
       var then = state
       run(&then, entry.date)
       let tonight = HomeSnapshot(state: then, log: [], now: entry.date, calendar: london)
-      #expect(entry.line.hero == tonight.hero)
+      #expect(entry.line.glyph == LockScreenLine.Glyph(tonight.hero))
     }
   }
 
@@ -90,7 +88,7 @@ struct LockScreenTimelineTests {
       ])
   }
 
-  /// Another block on: Tonight's quiet line about it, under the night's.
+  /// Another block on: Tonight's quiet line about it, under the night's, without its name.
   @Test func anotherBlockOnHasItsLine() {
     let now = date(2026, 11, 17, 11)
     var state = setUp()
@@ -100,9 +98,10 @@ struct LockScreenTimelineTests {
     run(&state, now)
     let timeline = LockScreenTimeline(state, now: now, calendar: london)
     #expect(plain(timeline.entries[0].line.text) == "Apps lock at 10:30 pm")
-    #expect(plain(timeline.entries[0].line.other) == "Study on until 5:00 pm")
+    #expect(plain(timeline.entries[0].line.other) == "Another block on until 5:00 pm")
     #expect(
-      plain(timeline.entries[0].line.spoken) == "Apps lock at 10:30 pm. Study on until 5:00 pm")
+      plain(timeline.entries[0].line.spoken)
+        == "Apps lock at 10:30 pm. Another block on until 5:00 pm")
     #expect(timeline.entries[1].date == date(2026, 11, 17, 17))
     #expect(timeline.entries[1].line.other == nil)
   }
@@ -131,7 +130,7 @@ struct LockScreenTimelineTests {
     run(&state, now)
     let timeline = LockScreenTimeline(state, now: now, calendar: london)
     #expect(timeline.entries[0].line.text == "Screen Time is off")
-    #expect(timeline.entries[0].line.hero == .screenTimeOff)
+    #expect(timeline.entries[0].line.glyph == .broken)
   }
 
   /// Turned off until turned on (D141): "Dusk is off", and nothing else ahead.
@@ -193,11 +192,24 @@ struct LockScreenTimelineTests {
     let handed = LockScreenTimeline(state, now: date(2026, 11, 17, 20), calendar: london)
     run(&state, date(2026, 11, 17, 21))
     let later = LockScreenTimeline(state, now: date(2026, 11, 17, 21), calendar: london)
-    #expect(!later.differs(from: handed))
-    #expect(later.differs(from: nil))
+    #expect(later.signature == handed.signature)
     state.blocks[0].schedule = .everyDay(TimeWindow(start: time(23), end: time(7)))
     #expect(
-      LockScreenTimeline(state, now: date(2026, 11, 17, 21), calendar: london).differs(from: handed)
-    )
+      LockScreenTimeline(state, now: date(2026, 11, 17, 21), calendar: london).signature
+        != handed.signature)
+  }
+
+  /// No two entries in a row say the same: a change Tonight's state has (its line under the time)
+  /// that the widget doesn't show adds none.
+  @Test func noEntryRepeatsTheOneBefore() {
+    var state = setUp()
+    state.places.append(libraryPlace)
+    state.blocks.append(studyBlock())
+    state.presence[libraryPlace.id] = Presence(isInside: true, at: date(2026, 11, 17, 8))
+    run(&state, date(2026, 11, 17, 8))
+    let entries = LockScreenTimeline(state, now: date(2026, 11, 17, 8), calendar: london).entries
+    for (before, after) in zip(entries, entries.dropFirst()) {
+      #expect(before.line != after.line)
+    }
   }
 }

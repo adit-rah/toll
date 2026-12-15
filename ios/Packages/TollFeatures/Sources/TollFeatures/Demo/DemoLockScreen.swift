@@ -18,7 +18,7 @@
       let config = TollConfig.defaults
       let opens = Date().addingTimeInterval(open ? -48 : 40)
       return PauseActivity(
-        id: "demo", block: nil,
+        id: "demo",
         waitStartedAt: opens.addingTimeInterval(-TimeInterval(config.door.waitSeconds)),
         opensAt: opens, endsAt: opens.addingTimeInterval(TimeInterval(config.door.minutes * 60)),
         open: open)
