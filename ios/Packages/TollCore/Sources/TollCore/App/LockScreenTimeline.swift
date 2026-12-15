@@ -4,11 +4,11 @@ import Foundation
 /// saved state by the same reconcile every process runs, so the times come from the hours, the
 /// pause and the free nights as Dusk keeps them and nothing has to wake the widget to change it.
 /// Where the phone is can't be known ahead: the line keeps the last place iOS reported, and the
-/// app hands the widget a new timeline when that changes; the monitor asks for one at every wake
-/// it gets, which covers a change of time zone and an edit applied at the night's end.
+/// app hands the widget a new timeline when that changes, and when the time zone or the clock
+/// does. With Dusk closed, those wait for its next run or the timeline's next entry (D159).
 public struct LockScreenTimeline: Equatable, Sendable {
-  /// The widget's kind: the app and the monitor ask iOS to reload it by this name, and the widget
-  /// extension declares it. Renaming it strands widgets people have placed.
+  /// The widget's kind: the app asks iOS to reload it by this name, and the widget extension
+  /// declares it. Renaming it strands widgets people have placed.
   public static let widgetKind = "com.advan.toll.tonight"
 
   public struct Entry: Equatable, Sendable {

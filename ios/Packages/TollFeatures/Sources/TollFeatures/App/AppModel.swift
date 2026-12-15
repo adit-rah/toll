@@ -121,6 +121,7 @@ public final class AppModel {
     // eye when the model's refresh lands.
     sleepModel = ModelStore().reading()
     watchPlaces()
+    watchClockForLockScreen()
     Task {
       await Purchase.watch { [weak self] purchased in await self?.setPurchased(purchased) }
     }

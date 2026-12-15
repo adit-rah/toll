@@ -22,7 +22,6 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     case .hold: Coordinator.live().wake(.windowEnd)
     case .unknown: DeviceActivityCenter().stopMonitoring([activity])
     }
-    if Activity(activity) != .unknown { TonightWidgetReload.now() }
   }
 
   override func intervalDidEnd(for activity: DeviceActivityName) {
@@ -36,7 +35,6 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     case .hold: Coordinator.live().wake(.windowEnd)
     case .unknown: DeviceActivityCenter().stopMonitoring([activity])
     }
-    if Activity(activity) != .unknown { TonightWidgetReload.now() }
   }
 
   /// The door's warning is its timer: it fires at the door's minutes (D31). The sweep's, and the

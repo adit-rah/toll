@@ -3,6 +3,7 @@
   import Foundation
   import TollCore
   import TollLockScreen
+  import UIKit
   import WidgetKit
 
   /// The Lock Screen (D159): hands iOS the pause's Live Activity and the widget's new timeline. The
@@ -61,6 +62,21 @@
       guard defaults.string(forKey: handedKey) != signature else { return }
       defaults.set(signature, forKey: handedKey)
       WidgetCenter.shared.reloadTimelines(ofKind: LockScreenTimeline.widgetKind)
+    }
+
+    /// A new time zone, or the clock changed (a daylight-saving night, a time set by hand): the
+    /// widget's timeline was worked out by the old calendar. Only the app watches for it: the
+    /// monitor runs under a few megabytes and never loads WidgetKit (D159).
+    public static func watchClock(_ changed: @escaping @MainActor @Sendable () -> Void) {
+      let names = [
+        Notification.Name.NSSystemTimeZoneDidChange,
+        UIApplication.significantTimeChangeNotification,
+      ]
+      for name in names {
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+          MainActor.assumeIsolated { changed() }
+        }
+      }
     }
 
     /// Opening the app hands iOS the timeline again: from the app in front a reload costs the

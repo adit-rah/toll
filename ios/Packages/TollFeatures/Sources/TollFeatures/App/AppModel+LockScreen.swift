@@ -6,6 +6,19 @@ import TollData
 /// `PauseActivity` and `LockScreenTimeline`; this hands iOS what they decide after every change
 /// the app sees, a launch after Dusk was closed included.
 extension AppModel {
+  /// While Dusk runs, a new time zone or a changed clock hands the widget a timeline by the new
+  /// calendar at once. With Dusk closed it waits for the next launch, region event or foreground,
+  /// or the timeline's next entry (D159).
+  func watchClockForLockScreen() {
+    #if DEBUG
+      if DemoScenario.current != nil { return }
+    #endif
+    LockScreenAdapter.watchClock { [weak self] in
+      LockScreenAdapter.forgetWidget()
+      self?.syncLockScreen()
+    }
+  }
+
   func syncLockScreen() {
     #if DEBUG
       if DemoScenario.current != nil { return }
