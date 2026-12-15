@@ -26,10 +26,34 @@ public enum TonightNebula {
   }
 
   /// Whether the clouds move now: only in Dark (Light's sky is a still wash), only while Tonight
-  /// is on screen, and never with Reduce Motion, Low Power Mode, or while Dusk is off.
+  /// is on screen, and never with Reduce Motion, Low Power Mode, while Dusk is off, or while a lock
+  /// is on (D155): in bed the one motion on Tonight that isn't an answer to a touch holds still.
   public static func moves(
     sky: TonightSky, dark: Bool, onScreen: Bool, reduceMotion: Bool, lowPower: Bool
   ) -> Bool {
-    sky.nebula && dark && onScreen && !reduceMotion && !lowPower
+    sky.nebula && !sky.locked && dark && onScreen && !reduceMotion && !lowPower
+  }
+
+  /// The nebula's own time: it runs only while the clouds move, so held still they stay exactly
+  /// where they stopped however often Tonight is redrawn, and moving again they go on from there
+  /// rather than jumping to where the wall clock would put them.
+  public struct Clock: Equatable, Sendable {
+    var before: Double = 0
+    var since: Date?
+
+    public init() {}
+
+    public mutating func set(moving: Bool, at now: Date) {
+      if moving, since == nil { since = now }
+      if !moving, let start = since {
+        before += max(0, now.timeIntervalSince(start))
+        since = nil
+      }
+    }
+
+    /// Seconds of drift so far, for `drift(seconds:phase:)`.
+    public func seconds(at now: Date) -> Double {
+      before + (since.map { max(0, now.timeIntervalSince($0)) } ?? 0)
+    }
   }
 }

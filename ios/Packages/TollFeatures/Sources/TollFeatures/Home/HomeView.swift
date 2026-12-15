@@ -34,6 +34,8 @@ struct HomeView: View {
   var turnOn: () -> Void = {}
   /// Last night's card's "OK": put away for this morning, by the night's key.
   var putAwayLastNight: (Date) -> Void = { _ in }
+  /// Last night's star on its row, on the first morning and landmark mornings: Your sleep (D155).
+  var openSky: () -> Void = {}
   /// A block's editor, from the strip's snippet (D75).
   var openBlock: (BlockID) -> Void = { _ in }
   /// The one-time flow's card in the band (D92): its action, "Not now", and that it was seen.
@@ -56,8 +58,9 @@ struct HomeView: View {
   @State private var lastNightOpen = false
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
-  /// How far Tonight is pulled past its top (D154); demos can open pulled.
-  @State private var pull: CGFloat = 0
+  /// How far Tonight is pulled past its top (D154); demos can open pulled. Read only by the sky's
+  /// space above (`SkyPull`), so a pull doesn't run this body each frame.
+  @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
 
   private static let bottomMargin: CGFloat = 28
@@ -84,7 +87,8 @@ struct HomeView: View {
           TonightSkyLayer(
             sky: home.sky,
             screen: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom,
-            statusBar: proxy.safeAreaInsets.top, lowPower: lowPower, pull: max(pull, demoPull))
+            statusBar: proxy.safeAreaInsets.top, lowPower: lowPower, pull: pull,
+            demoPull: demoPull)
         )
         .offset(y: demoPull)
       }
@@ -93,7 +97,7 @@ struct HomeView: View {
           Overscroll.pull(
             offset: Double(geometry.contentOffset.y), topInset: Double(geometry.contentInsets.top)))
       } action: { _, now in
-        pull = now
+        pull.value = now
       }
     }
     .background(TollColor.bg)
@@ -220,7 +224,8 @@ struct HomeView: View {
       actions: TonightBandActions(
         fixLocation: fixLocation, asksAlways: asksAlways, turnOnScreenTime: turnOnScreenTime,
         chooseNightApps: chooseNightApps, openCard: openCard, dismissCard: dismissCard,
-        putAwayLastNight: putAwayLastNight, openFlow: openFlow, notNowFlow: notNowFlow,
+        putAwayLastNight: putAwayLastNight, openSky: openSky, openFlow: openFlow,
+        notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
         openNotificationSettings: openNotificationSettings, faded: faded)
     )

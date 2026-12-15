@@ -48,6 +48,8 @@ public struct RootView: View {
     #endif
   }
 
+  /// Setup until Done, then the tabs. Ready and the first Tonight stand on the same sky, so the
+  /// swap at once changes only the words on it (D156).
   @ViewBuilder private var live: some View {
     if model.state.setupFinishedAt == nil {
       SetupFlow(app: model)
@@ -64,6 +66,8 @@ struct LiveHome: View {
   let model: AppModel
   @State private var buying = false
   @State private var tab = DuskTab.tonight
+  /// Last night's star opens Your sleep at the sky (D155).
+  @State private var toSky = 0
   @State private var path: [HomeRoute] = []
   @State private var blocksPath: [HomeRoute] = []
   /// The door sheet, opened by `showsDoor` and kept by `doorPending`.
@@ -84,14 +88,13 @@ struct LiveHome: View {
   var body: some View {
     DuskTabs(
       tab: $tab, tonightPath: $path, blocksPath: $blocksPath, model: model,
-      sleep: YourSleep(
-        state: model.state, log: model.log, history: model.history, now: Date(),
-        calendar: .current, model: model.sleepModel),
-      openPurchase: { buying = true }
+      openPurchase: { buying = true }, toSky: toSky
     ) {
-      TimelineView(.everyMinute) { context in
+      // Each minute, on the model's clock: a demo's is pinned, so the Tonight a setup demo goes on
+      // into is the one its Ready drew (D156).
+      TimelineView(.everyMinute) { _ in
         HomeView(
-          home: snapshot(context.date), price: model.price,
+          home: snapshot(model.now), price: model.price,
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.
@@ -132,6 +135,10 @@ struct LiveHome: View {
           openDawn: { dawnSheet = snapshot(Date()).startDawn },
           turnOn: { model.turnOn() },
           putAwayLastNight: { model.putAwayLastNight($0) },
+          openSky: {
+            toSky += 1
+            tab = .sleep
+          },
           // Pushed on Tonight, so Back returns to the strip it came from (D75).
           openBlock: { path.append(.block($0)) },
           openFlow: {

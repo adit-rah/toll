@@ -131,6 +131,10 @@ public struct TollSymbol: Hashable, Sendable {
   /// Dusk's copy of the nights in the Keychain and iCloud Keychain (D147): its switch in Settings.
   public static let keptNights = TollSymbol("lock.icloud")
   public static let insights = TollSymbol("chart.bar")
+  /// Your sky (D79): the Your sleep tab, which opens onto it, and last night's star on the folded
+  /// row on the first morning and landmark mornings (D155). A star, so the tab reads apart from
+  /// Tonight's moon.
+  public static let sky = TollSymbol("star")
   /// The Blocks tab: every block.
   public static let blocks = TollSymbol("rectangle.stack")
   public static let settings = TollSymbol("gearshape")

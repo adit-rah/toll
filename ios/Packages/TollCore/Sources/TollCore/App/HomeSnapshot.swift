@@ -176,8 +176,9 @@ public struct HomeSnapshot: Equatable, Sendable {
         // Only a night that ran can be a landmark; the count reads the night log too (D79).
         let ran = NightsRan.keys(
           state: state, log: log, history: history, now: now, calendar: calendar)
-        night.landmark =
-          NightsRan.sky(ran, state: state, now: now, calendar: calendar, config: config).landmark
+        let sky = NightsRan.sky(ran, state: state, now: now, calendar: calendar, config: config)
+        night.landmark = sky.landmark
+        night.newStar = Morning.newStar(sky)
         // This phone's first night: nights brought back from the ledger aren't its own (D143).
         let restored = Set(history.filter(\.restored).map(\.night))
         night.read(

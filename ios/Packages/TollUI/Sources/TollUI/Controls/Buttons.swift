@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The canvas's 54 pt button, 16 pt corners, 17 pt semibold. One main button per screen.
+/// The canvas's 54 pt button, a capsule (D160), 17 pt semibold. One main button per screen.
 public struct PrimaryButtonStyle: ButtonStyle {
   public enum Tone: Sendable {
     /// Amber: the screen's main action.

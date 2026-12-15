@@ -29,7 +29,8 @@ struct TonightBandView: View {
           VStack(spacing: Self.between) {
             card(hidden: lastNightOpen && night != nil)
             if let night {
-              LastNightBand(night: night, open: .constant(false), putAway: {}).hidden()
+              LastNightBand(night: night, open: .constant(false), live: false, putAway: {})
+                .hidden()
             }
           }
           .fixedSize(horizontal: false, vertical: true)
@@ -75,7 +76,9 @@ struct TonightBandView: View {
 
   @ViewBuilder private var lastNight: some View {
     if let night {
-      LastNightBand(night: night, open: $lastNightOpen, scrollsInside: growsUp) {
+      LastNightBand(
+        night: night, open: $lastNightOpen, scrollsInside: growsUp, openSky: actions.openSky
+      ) {
         lastNightOpen = false
         actions.putAwayLastNight(night.night)
       }
@@ -187,6 +190,8 @@ struct TonightBandActions {
   var openCard: (TonightCard) -> Void = { _ in }
   var dismissCard: (TonightCard) -> Void = { _ in }
   var putAwayLastNight: (Date) -> Void = { _ in }
+  /// Last night's star: Your sleep, opened at the sky (D155).
+  var openSky: () -> Void = {}
   var openFlow: () -> Void = {}
   var notNowFlow: () -> Void = {}
   var flowShown: () -> Void = {}

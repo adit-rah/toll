@@ -19,7 +19,7 @@ extension AppModel {
 
   /// Setup's Done: the night, home as answered on its step (D153), the buffers, the free nights.
   func finishSetup(sleep: Block, home: HomeAnswer, fit: Fit? = nil) {
-    let trialStart = TrialClock().begin(now: Date())
+    let trialStart = TrialClock().begin(now: now)
     send(
       .edit,
       [
