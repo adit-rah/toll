@@ -41,7 +41,9 @@ public enum TollSpacing {
 /// The canvas's radii.
 public enum TollRadius {
   public static let card: CGFloat = 18
-  public static let button: CGFloat = 16
+  /// Half the main button's 54 pt, so it's a capsule at its usual height; at the larger
+  /// accessibility sizes it grows taller but keeps 27, so its two lines of words clear the ends (D160).
+  public static let button: CGFloat = 27
   /// Search fields and the map's inner shapes.
   public static let field: CGFloat = 12
   /// Chart bars.
