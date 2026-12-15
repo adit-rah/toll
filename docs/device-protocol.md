@@ -553,6 +553,7 @@ On the **iPhone 11**, the oldest iPhone iOS 26.5 runs on (A13, 60 Hz, so 16.7 ms
 | 588 | Setup's sleep times (Fall asleep, Wake up) at the default size, at AX3 and AX5; tap each (D160) | Rounded boxes with the time inside them; the time wheel opens by each; VoiceOver reads the title and the time | | |
 | 589 | Beside Apple's own apps on the same phone (Settings, Clock's alarm sheet): Dusk's Settings, the purchase sheet and the pause sheet, Light and Dark (D160's P1 and P2) | Note for the founder whether the pill main button, the boxed small controls and the opaque sheets look out of place beside them; no pass or fail | | |
 | 601 | The main button at the default size, at AX3 and at AX5 on an iPhone SE: setup's Continue, the purchase sheet's Keep it, the pause sheet's Pause for 10 min (D160) | A pill at the default size; where the words wrap to two lines, neither line touches the rounded ends; pressing still dims it | | |
+| 602 | Tonight while locked, while paused, in the gap before bed and in bed; the pause sheet with two blocks on; Dawn; the free nights' pill, at the default size and at AX5 (D162) | Pause, Lock again, Before bed, "Lying awake?", Start Dawn and the free nights' pill are small rounded boxes, not pills; the pause's choices and Hold to leave too; the words never touch an edge at AX5; each still answers a tap across its 44 pt height | | |
 
 ## Unknowns (spec §5)
 | # | Check | Result |

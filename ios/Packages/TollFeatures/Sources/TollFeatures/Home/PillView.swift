@@ -60,7 +60,10 @@ struct PillView: View {
     .padding(.trailing, chevron ? 12 : 14)
     .padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
     .frame(minHeight: 30)
-    .tollSurface(Capsule(), fill: last ? TollColor.accentSoft : TollColor.surface)
+    .tollSurface(
+      RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous),
+      fill: last ? TollColor.accentSoft : TollColor.surface
+    )
     .frame(minHeight: TollSpacing.minTapTarget)
     .contentShape(Rectangle())
   }

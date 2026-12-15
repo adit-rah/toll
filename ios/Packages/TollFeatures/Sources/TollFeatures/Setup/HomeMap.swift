@@ -91,7 +91,7 @@ struct HomeSizes: View {
           .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
           .background(
             chosen ? TollColor.accent : TollColor.surface,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(choice.name)
