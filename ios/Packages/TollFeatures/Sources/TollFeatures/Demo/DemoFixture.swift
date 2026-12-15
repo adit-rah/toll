@@ -148,9 +148,12 @@
                   : scenario.skyNights.map { min($0, 5) } ?? scenario.sleepNights.map { min($0, 9) }
                     ?? (morning ? 9 : 4)
       // A personal best and a long sky need nights before these, which only the night log holds.
+      // The empty sky is Your sleep before the first night: set up an hour ago (#284).
       let setupAgo =
         scenario == .sleepBest
-        ? 27 : scenario.skyNights.map { $0 + 1 } ?? scenario.sleepNights ?? nightsAgo
+        ? 27
+        : scenario == .sleepSky0
+          ? 0 : scenario.skyNights.map { $0 + 1 } ?? scenario.sleepNights ?? nightsAgo
       state.setupFinishedAt =
         setupAgo == 0
         ? now.addingTimeInterval(-3600)
