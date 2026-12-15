@@ -25,10 +25,14 @@ struct DayStrip: View {
         let targets = timeline.targets(
           minimum: width > 0 ? TollSpacing.minTapTarget / width : 1)
         ZStack(alignment: .topLeading) {
+          // The whole track says the night in one sentence, read before the parts (D157).
           RoundedRectangle(cornerRadius: 4).fill(TollColor.surfaceRaised)
             .frame(width: width, height: 8)
             .offset(y: (Self.nightHeight - 8) / 2)
-            .accessibilityHidden(true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(timeline.summary ?? "")
+            .accessibilityHidden(timeline.summary == nil)
+            .accessibilitySortPriority(1)
           // The night last, so it sits over any block whose hours run into it.
           ForEach(timeline.segments.filter { !$0.isNight } + timeline.segments.filter(\.isNight)) {
             segment in

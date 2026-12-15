@@ -37,6 +37,9 @@ public struct DayTimeline: Equatable, Sendable {
     public var title: String
     /// "10:30 pm – 7:00 am", the whole occurrence even where the strip cuts it.
     public var hours: String
+    /// Its two ends on their own, "10:15 pm" and "7:15 am", for the strip's spoken summary.
+    public var from = ""
+    public var to = ""
     /// "4 apps".
     public var apps: String
     /// "Home", "Robarts Library", "Anywhere".
@@ -91,6 +94,15 @@ public struct DayTimeline: Equatable, Sendable {
   public var nowLabel: String
   /// Every six hours on the clock (12 am, 6 am, 12 pm, 6 pm), none hard against an edge.
   public var hours: [Hour]
+
+  /// The night in one sentence, which VoiceOver reads before the strip's parts (D157): "Tonight,
+  /// apps lock at 10:15 pm and open at 7:15 am." The night still to come or running, else the
+  /// latest; nil with no night on the strip.
+  public var summary: String? {
+    let nights = segments.filter { $0.isNight && $0.lastNight == nil }
+    guard let night = nights.first(where: { $0.state != .ended }) ?? nights.last else { return nil }
+    return Copy.Strip.summary(night.state, from: night.from, to: night.to)
+  }
 
   /// `blocking` is false when nothing can block: the free nights over, or Screen Time off (#45).
   public init(state: DuskState, now: Date, calendar: Calendar, blocking: Bool = true) {
@@ -198,6 +210,7 @@ public struct DayTimeline: Equatable, Sendable {
       title: block.isSleep ? Copy.Strip.yourNight : block.name,
       hours: Copy.span(
         TimeWindow(start: clock(occurrence.start), end: clock(occurrence.end)), in: calendar),
+      from: Copy.time(occurrence.start, in: calendar), to: Copy.time(occurrence.end, in: calendar),
       apps: Copy.Blocks.summary(categories: block.categoryCount, apps: block.appCount),
       place: placeText ?? Copy.Blocks.anywhere, placeKind: placeKind,
       stateText: Self.text(

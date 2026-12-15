@@ -42,6 +42,35 @@ struct ScheduleTests {
         == date(2026, 11, 20, 17))
   }
 
+  /// The next start stops at the first day that has one (D158), and is still the earliest start
+  /// of the eight days after: split weekends, day blocks, a night that skips days, across the clock
+  /// changes in London and in a zone that changes at midnight.
+  @Test func nextStartIsTheEarliestOfTheWeek() {
+    let schedules = [
+      split, WeeklySchedule.everyDay(usual),
+      WeeklySchedule(rules: [
+        .init(days: Weekday.weekdays, window: TimeWindow(start: time(9), end: time(17))),
+        .init(days: [.saturday], window: TimeWindow(start: time(0, 30), end: time(2))),
+      ]),
+      WeeklySchedule(rules: [.init(days: [.wednesday], window: usual)]),
+    ]
+    for zone in ["Europe/London", "America/Santiago"] {
+      let cal = calendar(zone)
+      for (from, to) in [((2026, 3, 26), (2026, 4, 2)), ((2026, 10, 22), (2026, 10, 29))] {
+        var at = date(from.0, from.1, from.2, 0, in: zone)
+        let end = date(to.0, to.1, to.2, 0, in: zone)
+        while at < end {
+          for schedule in schedules {
+            let scanned = schedule.occurrences(around: at, offsets: 0...8, calendar: cal)
+              .map(\.start).filter { $0 > at }.min()
+            #expect(schedule.nextStart(after: at, calendar: cal) == scanned)
+          }
+          at = at.addingTimeInterval(47 * 60)
+        }
+      }
+    }
+  }
+
   @Test func endsAcrossAWeek() {
     let ends = split.ends(
       after: date(2026, 11, 16, 12), through: date(2026, 11, 23, 12), calendar: london)

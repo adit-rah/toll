@@ -38,17 +38,20 @@ extension AppModel {
     let (restored, done) = await Task.detached(priority: .utility) {
       (NightLog().restored(calendar: .current), LedgerReadBack().done)
     }.value
-    guard let since = recent.map({ restored.readBack(recent: $0, done: done) }),
+    guard let since = recent.map({ restored.readBack(recent: $0, done: done) }) else { return }
+    // The night log read off the main thread, as the rest of this pass is (D158).
+    let missing = await Task.detached(priority: .utility) {
       !NightLog().missingSleep(since: since, calendar: .current).isEmpty
-    else { return }
+    }.value
+    guard missing else { return }
     let nights = await SleepSource().nights(
       now: Date(), calendar: .current, sleep: state.sleepBlock?.schedule, since: since,
       config: config)
     guard !nights.isEmpty else { return }
-    _ = await Task.detached(priority: .utility) {
+    history = await Task.detached(priority: .utility) {
       NightLog().correct(with: nights, calendar: .current)
       LedgerReadBack().set(restored.count)
+      return NightLog().past(calendar: .current)
     }.value
-    history = NightLog().past(calendar: .current)
   }
 }

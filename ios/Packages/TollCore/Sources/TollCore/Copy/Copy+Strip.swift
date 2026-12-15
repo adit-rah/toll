@@ -21,5 +21,21 @@ extension Copy {
     /// What a tap on the strip does, for VoiceOver.
     public static let hint = "Shows its hours, apps and place"
     public static func now(_ time: String) -> String { "Now, \(time)" }
+
+    /// The night in one sentence, before the strip's parts (D157), with the lock's own times and
+    /// "lock" as the state's word (D137).
+    public static func summary(_ state: DayTimeline.Segment.State, from: String, to: String)
+      -> String
+    {
+      switch state {
+      case .later: "Tonight, apps lock at \(from) and open at \(to)."
+      case .on: "Apps are locked until \(to)."
+      case .paused: "Your night is paused and ends at \(to)."
+      case .away: "Apps lock once you're home, until \(to)."
+      case .waiting: "Your night waits for Always location to know when you're home."
+      case .ended: "Your night ended at \(to)."
+      case .off: "Nothing locks tonight."
+      }
+    }
   }
 }

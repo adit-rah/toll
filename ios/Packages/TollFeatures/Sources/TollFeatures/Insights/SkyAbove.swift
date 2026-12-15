@@ -38,6 +38,32 @@ struct SkyAbove: View {
   }
 }
 
+/// How far a tab is pulled past its top (D154). Kept out of the tab's own state and read only by
+/// `PulledSkyAbove`: the pull changes every frame, and as the tab's state it ran the whole tab's
+/// body each frame (Your sleep's ranges and sky included) to move this one view (D158).
+@MainActor @Observable
+final class SkyPull {
+  var value: CGFloat = 0
+  /// For a sky that's never pulled.
+  static let still = SkyPull()
+}
+
+/// `SkyAbove` at the pull, moved up by it from `top`: the one view a pull updates.
+struct PulledSkyAbove: View {
+  let colour: Color
+  let star: Color?
+  let pull: SkyPull
+  /// Demo renders open pulled this far (`skyDemoPull`).
+  var demo: CGFloat = 0
+  var top: CGFloat = 0
+
+  var body: some View {
+    let pulled = max(pull.value, demo)
+    SkyAbove(colour: colour, star: star, pull: pulled)
+      .offset(y: -top - pulled)
+  }
+}
+
 /// One layer of the space's stars, drawn once: its body doesn't change with the pull, only where
 /// it sits does.
 private struct SkyAboveLayer: View, Equatable {

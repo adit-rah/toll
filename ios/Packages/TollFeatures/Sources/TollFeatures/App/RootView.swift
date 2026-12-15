@@ -86,9 +86,6 @@ struct LiveHome: View {
   var body: some View {
     DuskTabs(
       tab: $tab, tonightPath: $path, blocksPath: $blocksPath, model: model,
-      sleep: YourSleep(
-        state: model.state, log: model.log, history: model.history, now: Date(),
-        calendar: .current, model: model.sleepModel),
       openPurchase: { buying = true }, toSky: toSky
     ) {
       TimelineView(.everyMinute) { context in

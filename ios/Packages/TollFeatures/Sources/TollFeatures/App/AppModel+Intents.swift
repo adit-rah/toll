@@ -2,6 +2,7 @@ import Foundation
 import TollCore
 import TollData
 import TollScreenTime
+import TollUI
 
 /// What screens ask for. Each is one command, or a few, through `send`.
 extension AppModel {
@@ -199,6 +200,7 @@ extension AppModel {
       }
     }
     let outcome = await Purchase.buy()
+    if outcome.succeeded { Haptics.success() }
     switch outcome {
     case .purchased: setPurchased(true)
     case .problem(let problem): note(problem)
@@ -211,7 +213,9 @@ extension AppModel {
     let (found, sync) = await Purchase.restore()
     if case .failed(let problem) = sync { note(problem) }
     setPurchased(found)
-    return RestoreOutcome(found: found, sync: sync)
+    let outcome = RestoreOutcome(found: found, sync: sync)
+    if outcome.succeeded { Haptics.success() }
+    return outcome
   }
 
   /// Testing only: StoreKit's words into the activity log, on this phone alone.

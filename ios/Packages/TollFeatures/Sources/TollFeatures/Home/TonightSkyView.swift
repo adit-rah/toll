@@ -17,7 +17,8 @@ struct TonightSkyLayer: ViewModifier {
   let statusBar: CGFloat
   var lowPower = false
   /// How far Tonight is pulled past its top: the sky goes on above its edge (D154).
-  var pull: CGFloat = 0
+  var pull = SkyPull.still
+  var demoPull: CGFloat = 0
   @State private var light: TonightSky.Light?
   @State private var appeared = false
   @Environment(\.colorSchemeContrast) private var contrast
@@ -46,13 +47,13 @@ struct TonightSkyLayer: ViewModifier {
               .frame(width: proxy.size.width, height: screen * Self.share)
               .offset(y: -statusBar)
               // The gap a pull opens, above the sky's edge: its own top colour, its stars in Dark.
-              SkyAbove(
+              PulledSkyAbove(
                 colour: TonightSkyColor.palette(light ?? sky.light, dark: scheme == .dark)
                   .stops.first?.colour ?? TollColor.bg,
-                star: scheme == .dark ? TonightSkyColor.star : nil, pull: pull
+                star: scheme == .dark ? TonightSkyColor.star : nil, pull: pull, demo: demoPull,
+                top: statusBar
               )
               .frame(width: proxy.size.width)
-              .offset(y: -statusBar - pull)
             }
           }
         }
