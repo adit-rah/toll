@@ -31,7 +31,7 @@
           model.app.readPermissions()
           if DemoScenario.done { model.finish() }
           if DemoScenario.finishing {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(8))
             model.finish()
           }
         }
