@@ -13,6 +13,10 @@ struct LastNightBand: View {
   /// Below accessibility sizes the open card keeps to the room above the strip and its details
   /// scroll inside it (#162); at accessibility sizes the page scrolls instead.
   var scrollsInside = false
+  /// The band's hidden copy, which only holds the row's room (`RowStar`).
+  var live = true
+  /// Last night's star, on the first morning and landmark mornings: Your sleep (D155).
+  var openSky: () -> Void = {}
   let putAway: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -94,7 +98,12 @@ struct LastNightBand: View {
   private var header: some View {
     Button(action: toggle) {
       HStack(spacing: 8) {
-        summary.frame(maxWidth: .infinity, alignment: .leading)
+        summary
+          .padding(
+            .trailing,
+            night.newStar == nil ? 0 : RowStar.room + (typeSize.isAccessibilitySize ? starGap : 0)
+          )
+          .frame(maxWidth: .infinity, alignment: .leading)
         chevron
       }
       .padding(.vertical, 12)
@@ -105,10 +114,16 @@ struct LastNightBand: View {
     .accessibilityValue(open ? Copy.Morning.unfolded : Copy.Morning.folded)
     .accessibilityHint(open ? Copy.Morning.foldHint : Copy.Morning.unfoldHint)
     .accessibilityIdentifier("tonight.lastNight")
-    // Over the room the row's status leaves; the two are never shown together.
+    // Over the room the row's status leaves; the two are never shown together. Last night's
+    // star sits there while the row is folded (D155), its own button beside the chevron.
     .overlay(alignment: .trailing) {
       if !typeSize.isAccessibilitySize {
         ok.padding(.trailing, Self.chevronWidth + 8).shown(open, reduceMotion: reduceMotion)
+      }
+      if night.newStar != nil {
+        RowStar(night: night, live: live, open: openSky)
+          .padding(.trailing, Self.chevronWidth + starGap)
+          .shown(!open, reduceMotion: reduceMotion)
       }
     }
   }
@@ -123,6 +138,10 @@ struct LastNightBand: View {
   }
 
   private static let chevronWidth: CGFloat = 14
+
+  /// Between last night's star and the chevron: at accessibility sizes both glyphs outgrow their
+  /// frames, so the star keeps further off (seen at AX5, D155).
+  private var starGap: CGFloat { typeSize.isAccessibilitySize ? 12 : 4 }
 
   /// `chevron.up` turned half a turn as the card opens, which is `chevron.down` (design §2.6); with
   /// Reduce Motion the two crossfade instead of turning.

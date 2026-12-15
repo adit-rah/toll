@@ -2,7 +2,7 @@
 
 **What it's for:** the second tab. It opens onto the person's sky, where each night the lock ran is one star, in a fixed order that completes real constellations. Under it, when the sleep model has found one, what starting the lock 30 minutes earlier did (#189); then how the person's nights are changing (#88): when they fell asleep, how long, how steady, and how often they reached for a locked app, each against their own first nights, from Health's sleep or, without it, Dusk's own nights. Then Apple's own count of screen time after bed last night (#65), then this week as seven dots, a personal best when there is one, and the hours locked over 7 days, 30 days or all time. At 7, 30, 100 and 365 nights a landmark morning offers the sky as a picture to share; nothing leaves the phone otherwise.
 
-**Implements:** D157 (VoiceOver says the nights, the figures complete and the one being drawn), D147 (the switch to keep that copy), D143 (the nights come back from the Keychain after a reinstall or on a new phone, with Health's sleep read back), D138 (the insight in weeks compared, its range in the sentence, Apple Health named; nothing clear said past 28 nights; nights that didn't lock and nights with no sleep in Health marked apart on the week), D135 (Health's measures name Apple Health), D63 (the tab), D65 (true numbers, no shortfall), D69 (the week, "A new week", personal bests), D79 and D81 (the sky, landmarks, sharing only at landmarks), D82 (the free nights frozen after the trial), D84 (every range reads the night records), D88 (the full-bleed sky, its light by the phone's hour, a star's night in a popover, the newest star's arrival), #87 and #88 (the measures and their trends), #165 (the change lines judged weekly, robust, spent over the looks), #65 (Apple's screen time after bed, its own row), #189 (the sleep model's insight).
+**Implements:** D157 (VoiceOver says the nights, the figures complete and the one being drawn), D147 (the switch to keep that copy), D143 (the nights come back from the Keychain after a reinstall or on a new phone, with Health's sleep read back), D138 (the insight in weeks compared, its range in the sentence, Apple Health named; nothing clear said past 28 nights; nights that didn't lock and nights with no sleep in Health marked apart on the week), D135 (Health's measures name Apple Health), D63 (the tab), D65 (true numbers, no shortfall), D69 (the week, "A new week", personal bests), D79 and D81 (the sky, landmarks, sharing only at landmarks), D82 (the free nights frozen after the trial), D84 (every range reads the night records), D88 (the full-bleed sky, its light by the phone's hour, a star's night in a popover, the newest star's arrival), #87 and #88 (the measures and their trends), #165 (the change lines judged weekly, robust, spent over the looks), #65 (Apple's screen time after bed, its own row), #189 (the sleep model's insight), D155 (the tab's star glyph; the newest star shown first on Tonight's row on the first morning and landmark mornings).
 
 **Code:** `TollCore/App/YourSleep.swift`, `SleepTrends.swift` (the measures, `TollConfig.trends`), `TrendWeeks.swift` (the weekly judgement; its reference is `datascience/trends/`), `PastNight.swift` (`merged`, `NightsRan`), `InsightsSnapshot.swift`, `ModelReading.swift` (the insight, as `TollData`'s `ModelStore.reading` hands it over), `NightMarks.swift` (the dots and their marks), `Sky.swift`, `SkyCatalogue.swift`, `SkyStars.swift`, `SkyLayout.swift`, `SkyArt.swift`; `TollFeatures/Insights/` (`InsightsView`, `FindingCard`, `TrendCards`, `TrendChart`, `SkyHeader`, `SkyScene`, `SkyStarsLayer`, `SkyBackdrop`, `SkyPoster`, `SleepCards`); `Home/LandmarkLine.swift`; `AfterBed/AfterBedRow.swift` and `TollCore/App/AfterBed.swift` (last night for Apple's report), `ios/Report/` (the report extension); `AppModel.recordNights`.
 
@@ -19,7 +19,7 @@ flowchart TD
   readBack -->|"no"| merge
   healthBack --> merge
   record --> merge["Nights: the records, plus the log's nights not recorded yet; a record wins"]
-  tab(["The Your sleep tab"]) --> merge
+  tab(["The Your sleep tab (star glyph, D155), or last night's star on Tonight's row, which opens it at the sky<br/>render: insights"]) --> merge
   merge --> anyRan{"Any night the lock ran?"}
   anyRan -->|"no"| emptySky["Your sky, empty: dust, the Milky Way, the moon, the land;<br/>Your first star comes with your first locked night.<br/>render: sleep-sky-0"]
   anyRan -->|"yes"| sky["Your sky: one star per night locked, completed figures named;<br/>N nights locked on the land;<br/>VoiceOver: Your sky. 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion has 4 stars so far. Past 4 figures, counted: 14 constellations complete. (D157)<br/>render: sleep-sky-5, sleep-sky-30, sleep-sky-100"]
@@ -27,7 +27,7 @@ flowchart TD
   light -->|"from 4 pm"| evening(["Evening light<br/>render: sleep-sky-evening"])
   light -->|"from 9 pm"| night(["Night light<br/>render: sleep-sky-night"])
   light -->|"from 5 am"| morningLight(["Morning light<br/>render: sleep-sky-morning"])
-  sky --> newest{"More nights than this phone last showed?<br/>(UserDefaults dusk.sky.seen)"}
+  sky --> newest{"More nights than this phone last showed?<br/>(UserDefaults dusk.sky.seen; Tonight's row counts too, D155)"}
   newest -->|"yes"| arrives["The newest star brightens, then its lines draw, once;<br/>a 200 ms crossfade with Reduce Motion"]
   arrives --> seen[("UserDefaults: dusk.sky.seen = nights")]
   newest -->|"no"| still(["Drawn as it was"])
@@ -82,7 +82,7 @@ flowchart TD
 ```
 
 ## What the sky is made of
-Nothing about the sky is stored. It is worked out each time from the nights the lock ran (`NightsRan`: the night records, the transition log and the state together) and the fixed order in `SkyCatalogue`. The only thing kept is how many nights this phone last showed (`dusk.sky.seen`), so the newest star arrives once. See `data.md`.
+Nothing about the sky is stored. It is worked out each time from the nights the lock ran (`NightsRan`: the night records, the transition log and the state together) and the fixed order in `SkyCatalogue`. The only thing kept is how many nights this phone last showed (`dusk.sky.seen`), so the newest star arrives once. On the first morning and landmark mornings Tonight's last-night row shows the star first and counts it, so it arrives there and is simply there on Your sleep (D155). See `data.md`.
 
 ## Doubts
 - **The measures are only as true as their nights.** Without Health, "Phone down by" is the last reach for a locked app, which says nothing on a night with no reach and hasn't been checked against measured sleep; it is named as Dusk's own and never as sleep. The first nights are the first seven with a value since setup, not Health's history before Dusk.

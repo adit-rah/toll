@@ -78,6 +78,10 @@ extension Copy {
     public static let unfolded = "Expanded"
     public static let unfoldHint = "Double-tap to show last night."
     public static let foldHint = "Double-tap to hide last night."
+    /// The star on the folded row on the first morning and landmark mornings (D155), which opens
+    /// Your sleep onto it.
+    public static let newStar = "Last night's star"
+    public static let newStarHint = "Double-tap to see it in Your sleep."
 
     /// "Apps locked from 10:30 pm to 7:00 am, open from 12:40 am to 12:50 am".
     public static func spokenRan(from: String, to: String, gaps: [(String, String)]) -> String {
