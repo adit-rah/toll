@@ -82,7 +82,7 @@ flowchart TD
   askHealth -->|"See how you slept"| healthSheet{{"iOS: Health's read access, sleep only"}}
   healthSheet -.->|"whatever iOS answers"| chosen[("state.json: health = true; the recent records corrected with Health's sleep")]
   chosen --> sleepCheck
-  firstCheck -->|"Health chosen, nothing for the night"| healthEmpty["Health has no sleep for last night. A watch adds it.<br/>render: none"]
+  firstCheck -->|"Health chosen, nothing for the night"| healthEmpty["Apple Health has no sleep for last night; a watch adds it. (D161)<br/>render: none"]
   card -->|"OK"| seen[("state.json: lastNightSeen = the night")]
   seen --> strip
   strip -->|"tap"| popover["The same card, open, in a popover<br/>render: home-strip-last-night"]
@@ -97,7 +97,7 @@ flowchart TD
 
 ## Tonight's band
 
-What floats between the state and the strip (`TonightBand`). Every item has a kind, and each kind has its part of the day, so kinds rarely meet. When more than one is due, one full card shows, picked by kind, and last night's folded row may sit under it, nearest the strip. Never more than two items. The band goes where it fits without moving the state (D86): 20 pt above the strip, else under the bar (not when it holds last night's row), else under the state, where the screen scrolls.
+What floats between the state and the strip (`TonightBand`). Every item has a kind, and each kind has its part of the day, so kinds rarely meet. When more than one is due, one full card shows, picked by kind, and last night's folded row may sit under it, nearest the strip. Never more than two items. The band goes where it fits without moving the state (D86): 20 pt above the strip, else under the bar (not when it holds last night's row), else under the state, where the screen scrolls. Where an offer (a setup card or a flow's) and last night's row don't both fit above the strip, as on the iPhone SE, the row shows alone and the offer waits for it to go (`TonightBand.Item.waitsForRoom`, D161), so the strip stays above the tab bar; a problem, a night card and an answer never wait (`render: home-morning-landmark` on the SE).
 
 | Kind | Items | When it may show | When it competes |
 |---|---|---|---|
@@ -200,7 +200,7 @@ flowchart TD
   wake(["The night ends at wake: the monitor's window end and the sweep's three wakes<br/>(1, 16 and 121 min after) reconcile; the noon wake last (D130)"]) --> morning["Apps lock at …, with last night's row in the band until noon or OK<br/>render: home-morning"]
   morning -.->|"noon, or OK"| afternoon["Apps lock at …; last night at the strip's start<br/>render: home-evening"]
   wake -.->|"last night was due and didn't run: away, Screen Time off, or no word of where the phone was"| afternoon
-  wake -.->|"last night was due at home or anywhere and didn't lock, Screen Time on (D130)"| missed["Apps lock at …, with the note: Last night didn't lock. Dusk has set it up again.<br/>until the next night starts; opening Dusk has checked the schedules<br/>render: home-morning-missed"]
+  wake -.->|"last night was due at home or anywhere and didn't lock, Screen Time on (D130)"| missed["Apps lock at …, with the note: Last night didn't lock, and Dusk has set it up again.<br/>until the next night starts; opening Dusk has checked the schedules<br/>render: home-morning-missed"]
   missed -.->|"the lock: the next night starts"| atHome
   afternoon -.->|"a day block starts (e.g. Study 9–5 on weekdays)"| dayLine["Apps lock at … with Study on until 5:00 pm, Study's dots, Pause; the pill a label<br/>render: home-day"]
   dayLine -->|"Pause, then its wait"| dayPaused["Apps lock at … with Study paused until 11:10 am, Lock again<br/>render: home-day-paused"]
