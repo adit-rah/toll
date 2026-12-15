@@ -45,6 +45,22 @@ struct TimingOfferTests {
     }
   }
 
+  /// A week whose only night doesn't happen: Sunday nights 1:00 to 1:20 am, and on 28 March 2027
+  /// London's clocks skip 1 am. The seventh end comes a week later than the weeks it's first
+  /// looked for in, and the whole list still finds it (D158).
+  @Test func aNightSkippedByTheClockStillCounts() {
+    var state = Self.withHealth
+    state.setupFinishedAt = date(2027, 2, 14, 12)
+    state.blocks[0].schedule = WeeklySchedule(rules: [
+      .init(days: [.sunday], window: TimeWindow(start: time(1), end: time(1, 20)))
+    ])
+    let now = date(2027, 6, 1, 15)
+    let all = state.blocks[0].schedule.ends(
+      after: date(2027, 2, 14, 12), through: now, calendar: london)
+    #expect(all[6] == date(2027, 4, 11, 1, 20))
+    #expect(Flows.weekEnded(state, now: now, calendar: london, config: .defaults) == all[6])
+  }
+
   @Test func onlyWithHealthChosen() {
     var state = Self.withHealth
     state.health = false

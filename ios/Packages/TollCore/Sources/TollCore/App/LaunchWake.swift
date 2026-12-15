@@ -6,11 +6,14 @@ import Foundation
 /// included, before Tonight's first frame settles, and nothing has changed between them (D158).
 public enum LaunchWake {
   /// Whether the foreground repeats the launch's wake: within `clock.launchRepeatSeconds` of it,
-  /// and only the first foreground after it. A clock gone backwards isn't "just now".
-  public static func repeats(secondsSinceLaunch seconds: Double?, config: TollConfig = .defaults)
-    -> Bool
-  {
-    guard let seconds else { return false }
+  /// and only the first foreground after it. A clock gone backwards isn't "just now". A launch
+  /// that didn't read the state file (in the background before the first unlock, when the App
+  /// Group's files are closed) did nothing the foreground's wake would: skipping it would leave
+  /// Dusk on an empty state, setup's first screen for someone set up.
+  public static func repeats(
+    secondsSinceLaunch seconds: Double?, launchRead: Bool, config: TollConfig = .defaults
+  ) -> Bool {
+    guard let seconds, launchRead else { return false }
     return seconds >= 0 && seconds < config.clock.launchRepeatSeconds
   }
 }

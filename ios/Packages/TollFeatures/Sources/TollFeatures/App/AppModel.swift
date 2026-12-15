@@ -4,6 +4,7 @@ import Observation
 import TollCore
 import TollData
 import TollScreenTime
+import UIKit
 
 /// The presentation layer's one door into the app (docs/architecture.md): it sends commands through
 /// the coordinator, the same path the extensions take, and publishes the resulting state for screens to
@@ -57,8 +58,11 @@ public final class AppModel {
   @ObservationIgnored var scheduledNotices: [LocalNotice]?
   /// The night log's last write, so the next waits for it.
   @ObservationIgnored private var recording: Task<Void, Never>?
-  /// When the launch woke the engine; the first foreground reads it once (`LaunchWake`).
-  @ObservationIgnored private var launchWoke: ContinuousClock.Instant?
+  /// When the launch woke the engine, and whether that wake read the state file with the phone's
+  /// files open; the first foreground reads it once (`LaunchWake`).
+  @ObservationIgnored private var launchWoke: (at: ContinuousClock.Instant, read: Bool)?
+  /// The last `send` read the state file: before the first unlock it can't.
+  @ObservationIgnored private var lastWakeRead = false
   /// The one-time flow due at the last foreground (`Flows`): "Fit Dusk to your sleep" (#144).
   public internal(set) var dueFlow: String?
   /// Whether Dusk keeps its copy of the nights in the Keychain (D147); nil until the Keychain
@@ -123,7 +127,7 @@ public final class AppModel {
     readPrice()
     storeNotes = StoreLog().read()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
-    launchWoke = .now
+    launchWoke = (.now, lastWakeRead && UIApplication.shared.isProtectedDataAvailable)
     // A region event can launch the app in the background, with no foreground to read iOS's
     // answer: without it, leaving or reaching home couldn't plan the heads-up again (D132).
     Task { await readNotifications() }
@@ -137,7 +141,8 @@ public final class AppModel {
     #endif
     // The launch's wake just did this, and handed iOS its plan (D158).
     let repeated = LaunchWake.repeats(
-      secondsSinceLaunch: launchWoke.map { Self.seconds(ContinuousClock.now - $0) }, config: config)
+      secondsSinceLaunch: launchWoke.map { Self.seconds(ContinuousClock.now - $0.at) },
+      launchRead: launchWoke?.read == true, config: config)
     launchWoke = nil
     if !repeated {
       // Opening the app always hands iOS a fresh plan (#104).
@@ -215,6 +220,7 @@ public final class AppModel {
       if DemoScenario.current != nil { return nil }
     #endif
     let outcome = coordinator.wake(cause, commands)
+    lastWakeRead = outcome.access != nil
     // Unread: the file couldn't be opened, so nothing ran; what's on screen stays.
     guard outcome.access != nil else { return nil }
     readOnly = outcome.access == .readOnly
