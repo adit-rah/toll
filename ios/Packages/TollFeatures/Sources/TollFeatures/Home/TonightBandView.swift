@@ -21,14 +21,7 @@ struct TonightBandView: View {
 
   var body: some View {
     Group {
-      if growsUp, night != nil, home.band.card?.waitsForRoom == true {
-        // An offer that doesn't fit above the strip with last night's row waits for it to go
-        // (#284): the layout offers only the room there, and this takes the first that fits.
-        ViewThatFits(in: .vertical) {
-          floating
-          lastNight
-        }
-      } else if growsUp {
+      if growsUp {
         floating
       } else {
         VStack(spacing: Self.between) {
@@ -45,16 +38,31 @@ struct TonightBandView: View {
   /// would like (#162), only the open card gives way: it scrolls inside.
   private var floating: some View {
     ZStack(alignment: .bottom) {
-      VStack(spacing: Self.between) {
-        card(hidden: lastNightOpen && night != nil)
-        if let night {
-          LastNightBand(night: night, open: .constant(false), live: false, putAway: {})
-            .hidden()
+      if let night, home.band.card?.waitsForRoom == true {
+        // An offer that doesn't fit above the strip with the folded row waits for the row to go
+        // (D161): the layout offers only the room there, and this takes the first that fits.
+        // Measured folded, so opening the row never sends the card away; it fades as before.
+        ViewThatFits(in: .vertical) {
+          room
+          folded(night)
         }
+      } else {
+        room
       }
-      .fixedSize(horizontal: false, vertical: true)
       lastNight
     }
+  }
+
+  private var room: some View {
+    VStack(spacing: Self.between) {
+      card(hidden: lastNightOpen && night != nil)
+      if let night { folded(night) }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func folded(_ night: Morning) -> some View {
+    LastNightBand(night: night, open: .constant(false), live: false, putAway: {}).hidden()
   }
 
   @ViewBuilder private func card(hidden: Bool) -> some View {

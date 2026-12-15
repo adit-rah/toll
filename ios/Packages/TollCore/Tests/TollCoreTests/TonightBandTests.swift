@@ -317,7 +317,7 @@ struct TonightBandTests {
   }
 
   /// Where an item and last night's row don't both fit above the strip, only an offer waits for
-  /// the row to go (#284): a problem, the night's card and an answer to a tap stay.
+  /// the row to go (D161): a problem, the night's card and an answer to a tap stay.
   @Test func onlyOffersWaitForRoom() {
     #expect(TonightBand.Item.card(.home).waitsForRoom)
     #expect(TonightBand.Item.card(.headsUp).waitsForRoom)
