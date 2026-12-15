@@ -30,7 +30,7 @@ The extensions can't read Screen Time's authorization or StoreKit; they log what
 
 ```mermaid
 flowchart TD
-  stOff(["Screen Time off for Dusk, after setup"]) --> tonight["Tonight: Screen Time is off (the state) and the note:<br/>Screen Time is off for Dusk. Nothing can be locked. Turn on<br/>render: home-screen-time-off"]
+  stOff(["Screen Time off for Dusk, after setup"]) --> tonight["Tonight: Screen Time is off, Nothing locks tonight, and Turn on under it (D161);<br/>while Dusk is off, the state says that, and the note says Screen Time is off for Dusk, so nothing can lock., with Turn on<br/>render: home-screen-time-off"]
   stOff --> settingsRow["Settings: Screen Time · Off, Turn on<br/>render: none"]
   stOff --> quiet(["No heads-up; no offers in Tonight's band;<br/>night records say screen_time_off; last night's card says so if it's back on by morning"])
   tonight -->|"Turn on"| request{{"iOS: Family Controls prompt"}}
@@ -47,7 +47,7 @@ flowchart TD
 flowchart TD
   downgraded(["Location set to While Using, Approximate or Off"]) --> hasPlace{"The night has a place (home set)?"}
   hasPlace -->|"no"| nothing(["Nothing changes: the night already runs anywhere"])
-  hasPlace -->|"yes"| note["Tonight: Anywhere · starts in …, and the location note:<br/>Choose Always while iOS hasn't asked for it and nothing is locked (D153), else Change in Settings<br/>render: home-location"]
+  hasPlace -->|"yes"| note["Tonight: Anywhere · starts in …, and the location note in one sentence (D161):<br/>Location is off (or set to While Using, or Precise Location is off), so apps lock at your set times wherever you are.<br/>Choose Always while iOS hasn't asked for it and nothing is locked (D153), else Change in Settings<br/>render: home-location, home-location-off"]
   note -->|"Choose Always (While Using, never asked)"| alwaysAsk{{"iOS: Change to Always Allow prompt, once"}}
   alwaysAsk -.->|"Always"| places
   downgraded --> settingsLoc["Settings: Location · While Using, leaves for iOS Settings<br/>render: settings-while-using"]

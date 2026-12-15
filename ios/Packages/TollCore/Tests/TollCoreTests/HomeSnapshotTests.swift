@@ -153,6 +153,8 @@ struct HomeSnapshotTests {
     #expect(home.screenTimeOff)
     #expect(home.hero == .screenTimeOff)
     #expect(home.eyebrow == "Screen Time is off")
+    // The state says it once, with Turn on under it; the band doesn't say it again (#284).
+    #expect(home.band.card == nil)
     #expect(home.unlocksLeft == nil)
     #expect(home.timeline?.segments.map(\.phase) == [.off])
     #expect(
@@ -160,6 +162,15 @@ struct HomeSnapshotTests {
         state: s, now: date(2026, 11, 17, 23), calendar: london, screenTime: false
       ).night?.stateText == Copy.Home.off)
     #expect(!snapshot(s, date(2026, 11, 17, 23)).screenTimeOff)
+    // Off after the free nights, the state says Dusk is off, so the card says Screen Time.
+    var ended = setUp()
+    ended.setupFinishedAt = date(2026, 11, 13, 20)
+    ended.trial.start = date(2026, 11, 13, 20)
+    ended.trial.entitled = false
+    let off = HomeSnapshot(
+      state: ended, log: [], now: date(2026, 11, 18, 10), calendar: london, screenTime: false)
+    #expect(off.hero.isOff)
+    #expect(off.band.card == .screenTimeOff)
   }
 
   @Test func withoutLocationTheHeroSaysWhereverYouAre() {

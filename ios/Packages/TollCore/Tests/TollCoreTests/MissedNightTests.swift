@@ -41,7 +41,7 @@ struct MissedNightTests {
     #expect(morning.band.card == .missedNight)
     #expect(morning.lastNight == nil)
     #expect(!morning.band.hasLastNight)
-    #expect(Copy.Home.missedNightCard == "Last night didn't lock. Dusk has set it up again.")
+    #expect(Copy.Home.missedNightCard == "Last night didn't lock, and Dusk has set it up again.")
   }
 
   /// The night's wakes came but didn't turn it on, as when they couldn't read the state.
@@ -143,11 +143,13 @@ struct MissedNightTests {
     #expect(home(date(2026, 11, 17, 9), reach, state: s).band.card != .missedNight)
   }
 
-  /// Screen Time off now is the problem that shows first.
+  /// Screen Time off now is the problem that shows first: the state says it, and no card follows
+  /// it (#284).
   @Test func screenTimeOffNowComesFirst() {
     let morning = HomeSnapshot(
       state: state(anywhere: true), log: reach, now: date(2026, 11, 17, 9), calendar: london,
       screenTime: false)
-    #expect(morning.band.card == .screenTimeOff)
+    #expect(morning.hero == .screenTimeOff)
+    #expect(morning.band.card == nil)
   }
 }

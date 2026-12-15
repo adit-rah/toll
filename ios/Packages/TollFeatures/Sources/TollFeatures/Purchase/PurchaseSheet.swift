@@ -5,8 +5,8 @@ import TollUI
 
 /// The purchase (the canvas's Purchase sheet and its outcomes, `PurchasePageView`): what the free
 /// nights did, what buying keeps, the price once, and a plain Not now (D133). Opens only from the
-/// last-day pill, Home's Off card and Settings (D33). Closing Apple's payment sheet changes nothing
-/// here.
+/// last-day pill, Tonight's Turn Dusk back on and Settings (D33). Closing Apple's payment sheet
+/// changes nothing here.
 struct PurchaseSheet: View {
   let model: AppModel
   let home: HomeSnapshot

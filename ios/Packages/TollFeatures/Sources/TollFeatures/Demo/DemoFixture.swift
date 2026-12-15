@@ -148,12 +148,16 @@
                   : scenario.skyNights.map { min($0, 5) } ?? scenario.sleepNights.map { min($0, 9) }
                     ?? (morning ? 9 : 4)
       // A personal best and a long sky need nights before these, which only the night log holds.
+      // The empty sky is Your sleep before the first night: set up this morning (D161).
       let setupAgo =
         scenario == .sleepBest
-        ? 27 : scenario.skyNights.map { $0 + 1 } ?? scenario.sleepNights ?? nightsAgo
+        ? 27
+        : scenario == .sleepSky0
+          ? 0 : scenario.skyNights.map { $0 + 1 } ?? scenario.sleepNights ?? nightsAgo
+      // The empty sky's 8:10 am is after the night's 7:15 am end, so no night has ended since.
       state.setupFinishedAt =
         setupAgo == 0
-        ? now.addingTimeInterval(-3600)
+        ? now.addingTimeInterval(scenario == .sleepSky0 ? -1800 : -3600)
         : calendar.date(byAdding: .day, value: -setupAgo, to: now)
       state.trial.start = state.setupFinishedAt
       state.trial.purchased =
@@ -185,7 +189,7 @@
       if paused { state.trial.entitled = false }
       // The person turned the heads-up on, except where its offer is still to answer (D132).
       state.headsUp = (scenario.notifications ?? .allowed) != .notAsked
-      if scenario == .homeLocation || scenario == .homeMorningLocation {
+      if [.homeLocation, .homeMorningLocation, .homeLocationOff].contains(scenario) {
         state.location = .scheduleOnly
       }
       if scenario == .homeRecovered, let night = state.blocks.firstIndex(where: \.isSleep) {

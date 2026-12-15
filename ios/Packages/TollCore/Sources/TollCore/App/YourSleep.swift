@@ -36,6 +36,9 @@ public struct YourSleep: Equatable, Sendable {
   public var finding: Finding?
   /// With personal timing on and no insight yet: "Still learning what helps your sleep…".
   public var learning: String?
+  /// No night has ended since setup (#284): the empty sky says the one thing that's true, so the
+  /// measures, the week and the ranges, each empty, aren't shown under it.
+  public var beforeFirstNight: Bool { past.isEmpty }
 
   public init(
     state: DuskState, log: [Transition], history: [PastNight], now: Date, calendar: Calendar,

@@ -135,6 +135,7 @@ public struct HomeSnapshot: Equatable, Sendable {
       state, now: now, calendar: calendar, notifications: notifications, untilBed: untilBed,
       headsUpTurnedOn: headsUpTurnedOn, dawn: dawn)
     facts.screenTimeOff = screenTimeOff
+    facts.screenTimeOffInState = hero == .screenTimeOff
     facts.readOnly = readOnly
     facts.recovered = recovered
     facts.appsLost = self.appsLost

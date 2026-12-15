@@ -142,14 +142,14 @@ extension Copy {
     public static let alwaysPath = "In Settings: \(name) › Location › Always."
     public static let alwaysLater = "Not now. Use the set times."
 
-    /// About the night: onboarding and Tonight don't mention other blocks (D68).
+    /// About the night: onboarding and Tonight don't mention other blocks (D68). Each fact is one
+    /// sentence, in the words setup's home step uses (D153, #284).
     public static let locationOffTitle = "Your night keeps its set times"
     public static let whileUsingFact =
-      "Location is set to While Using. Your night starts and ends at its set times, wherever you are."
+      "Location is set to While Using, so apps lock at your set times wherever you are."
     public static let approximateFact =
-      "Precise Location is off. Your night starts and ends at its set times, wherever you are."
-    public static let deniedFact =
-      "Location is off. Your night starts and ends at its set times, wherever you are."
+      "Precise Location is off, so apps lock at your set times wherever you are."
+    public static let deniedFact = homeStepOff
     public static let changeInSettings = "Change in Settings"
 
     public static let blockTitle = "What keeps you up?"

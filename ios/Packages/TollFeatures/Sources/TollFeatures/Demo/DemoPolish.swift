@@ -49,6 +49,9 @@
     /// The scenario's own name, without `-no-price`.
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
+        // A scenario whose own name ends like a suffix is that scenario: `purchase-done` is the
+        // purchase sheet's bought page, not the sheet with Done tapped (D161).
+        if DemoScenario(rawValue: name) != nil { return name }
         var name = name
         for suffix in [
           unpriced, pulledSuffix, pullingSuffix, arrivingSuffix, doneSuffix, finishingSuffix,
@@ -78,7 +81,8 @@
     /// (D156). A tap on Done reaches the same, for a film.
     static let doneSuffix = "-done"
     static var done: Bool {
-      UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(doneSuffix) == true
+      guard let name = UserDefaults.standard.string(forKey: "TollDemo") else { return false }
+      return name.hasSuffix(doneSuffix) && DemoScenario(rawValue: name) == nil
     }
 
     /// `-finishing`: Done is tapped in the app 20 s after the screen opens, once the runner is filming, for a film of Done going

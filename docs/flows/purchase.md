@@ -18,8 +18,8 @@ flowchart TD
   during -.->|"the 7th night is next (a night Dusk was off for is skipped, at most 7, D141)"| lastNight["Tonight: Last free night tonight, amber<br/>render: home-last-night"]
   lastNight -->|"the pill, the same way"| sheet
   lastNight -.->|"its end: the first wake after it (monitor, app or block screen)"| notEntitled[("reconcile: entitled false, and trial.ended kept (D141); a block begun before it runs to its end,<br/>then every shield off, every DeviceActivity schedule stopped and no place watched until bought (D130)")]
-  notEntitled --> offState["Tonight: Dusk is off this morning; Turn Dusk back on · $9.99 once, for good<br/>(One purchase, for good until StoreKit answers); no other card, no last night's row<br/>render: home-paused"]
-  offState -.->|"inside the night's lock hours"| offNight["The same card without its price<br/>render: home-paused-night"]
+  notEntitled --> offState["Tonight: Dusk is off this morning; Turn Dusk back on (grey, the state's row, D161)<br/>over $9.99 once, for good (One purchase, for good until StoreKit answers); no other card, no last night's row<br/>render: home-paused"]
+  offState -.->|"inside the night's lock hours"| offNight["The same button without its price<br/>render: home-paused-night"]
   offNight -->|"Turn Dusk back on"| sheet
   offState -->|"Turn Dusk back on"| sheet
   notEntitled --> sleepFrozen["Your sleep: Your free nights, one row of seven dots<br/>render: sleep-after-trial"]
@@ -27,7 +27,7 @@ flowchart TD
   settingsRow -->|"$9.99 once"| sheet
 ```
 
-The pill shows every free night (D137), but opens nothing while any block is on, while away, or in the night's lock hours: there it's a plain label with no chevron (D33, D75, D133); with no night there's no pill; Settings' price and the Off card's follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
+The pill shows every free night (D137), but opens nothing while any block is on, while away, or in the night's lock hours: there it's a plain label with no chevron (D33, D75, D133); with no night there's no pill; Settings' price and the one under Off's Turn Dusk back on follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
 
 **The morning the free nights end** is also the first week's: one thing at a time (`TrialEndOrderTests`).
 1. Unbought: Off and "Turn Dusk back on" only. No card, no last night's row, no one-time flow; Your sleep keeps the 7 nights' sky and dots.

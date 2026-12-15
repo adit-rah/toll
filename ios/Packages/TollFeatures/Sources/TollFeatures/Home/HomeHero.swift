@@ -29,6 +29,13 @@ struct HomeHero: View {
   var openDawn: (() -> Void)?
   /// Turned off from Settings (D141): on again at once.
   var turnOn: (() -> Void)?
+  /// Screen Time off for Dusk: iOS's prompt, or iOS Settings once it was refused (#284).
+  var turnOnScreenTime: (() -> Void)?
+  /// After the free nights: the purchase sheet, with the price under the button when it may show
+  /// (`sells`, D133).
+  var turnBackOn: (() -> Void)?
+  var price: String?
+  var sells = true
   /// Turned off, once the free nights' skips are used up (D146): a quiet line under the state.
   var offNote: String?
   /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
@@ -146,14 +153,44 @@ struct HomeHero: View {
           .accessibilityHint(Copy.TurnOff.turnOnHint)
           .padding(.top, 18)
       }
+      // Every state where nothing locks ends the same way: the one way back, in the same grey
+      // button under its line (#284).
+      if case .screenTimeOff = hero, let turnOnScreenTime {
+        PrimaryButton(tone: .neutral, action: turnOnScreenTime) {
+          HStack(spacing: 6) {
+            Text(Copy.Home.turnOn)
+            // It may leave for iOS Settings, as every way there says (design §2.6).
+            Image(symbol: .openSettings).unredacted()
+              .tollGlyph(13, weight: .semibold)
+              .accessibilityHidden(true)
+          }
+        }
+        .accessibilityLabel(Copy.Home.turnOnScreenTime)
+        .padding(.top, 18)
+      }
+      if case .off = hero, let turnBackOn {
+        VStack(spacing: 8) {
+          PrimaryButton(Copy.Home.turnBackOn, tone: .neutral, action: turnBackOn)
+            .accessibilityValue(sells ? Copy.Home.onceEveryNight(price) : "")
+          if sells {
+            Text(Copy.Home.onceEveryNight(price))
+              .tollType(.detail, TollColor.label2)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityHidden(true)
+          }
+        }
+        .padding(.top, 18)
+      }
     }
     .padding(.top, hasRow ? 6 : 0)
   }
 
   private var hasRow: Bool {
     let setsNight = if case .noBlocks = hero { setNight != nil } else { false }
+    let screenTime = if case .screenTimeOff = hero { turnOnScreenTime != nil } else { false }
+    let backOn = if case .off = hero { turnBackOn != nil } else { false }
     return (showsPauses && supply != nil) || openHelpers != nil || openDawn != nil || setsNight
-      || (hero.offersTurnOn && turnOn != nil)
+      || (hero.offersTurnOn && turnOn != nil) || screenTime || backOn
   }
 
   /// The pause is the escape hatch: findable, not inviting (D61, D67). The week's pauses as dots with
