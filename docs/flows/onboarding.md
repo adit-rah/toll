@@ -81,7 +81,7 @@ flowchart TD
   homeStep -->|"Skip: nothing kept; the home card put away at Done"| ready
 
   ready["8 · You're set, on the sky Tonight opens with (D156): Apps lock at 10:50 pm tonight.<br/>the night drawn across it: lock 10:50 pm, sleep 11:20 pm – 7:10 am, open 7:25 am<br/>(at accessibility sizes, the three as lines under it);<br/>the free nights, tonight's ringed on a fresh start;<br/>'Free until the morning of …, then $9.99 once.'<br/>render: ready, ready-health"]
-  ready -->|"Done (no Back): Ready's words fade, Tonight's come in, the sky stays (D156)<br/>render: ready-done, motion ready: tap Done"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (at Home if confirmed, else no place), Home's one point and radius,<br/>gap and after growing from their starts to their targets, health, setupFinishedAt; Skip: dismissedCards gets home;<br/>setup-draft.json removed")]
+  ready -->|"Done (no Back): Ready's words fade, Tonight's come in, the sky stays (D156)<br/>render: ready-done, motion ready-finishing"| begin[("Keychain: the free nights' start, this phone and iCloud<br/>state.json: the night's block (at Home if confirmed, else no place), Home's one point and radius,<br/>gap and after growing from their starts to their targets, health, setupFinishedAt; Skip: dismissedCards gets home;<br/>setup-draft.json removed")]
   begin --> inLock{"Inside tonight's lock already?"}
   inLock -->|"no"| evening["Tonight: Apps lock at, 30 min before sleep; the strip: before · sleep · after<br/>render: home-anywhere"]
   inLock -->|"yes"| locked["Tonight: Apps locked until<br/>render: home-blocked-anywhere"]

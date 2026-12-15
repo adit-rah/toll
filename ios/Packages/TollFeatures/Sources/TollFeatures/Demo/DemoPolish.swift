@@ -79,6 +79,13 @@
       UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(doneSuffix) == true
     }
 
+    /// `-finishing`: Done is tapped in the app 3 s after the screen opens, for a film of Done going
+    /// into Tonight when the runner can't tap (D156).
+    static let finishingSuffix = "-finishing"
+    static var finishing: Bool {
+      UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(finishingSuffix) == true
+    }
+
     static var storePrice: String? {
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(unpriced) == true ? nil : "$9.99"
     }
