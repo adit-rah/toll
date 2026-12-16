@@ -38,7 +38,7 @@ The pill shows every free night (D137), but opens nothing while any block is on,
 
 ```mermaid
 flowchart TD
-  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0 (while nothing is paid for);<br/>Legacy Edition · $24.99 once · Every night, for good (chosen) and Monthly · $4.99 a month · Renews until you cancel;<br/>No account, No servers; the subscription's terms, Terms of Use ↗, Privacy Policy ↗; Without either, nothing is locked;<br/>beside the button 'Legacy Edition, $24.99 once.' or 'Monthly, $4.99 a month, renews until you cancel.';<br/>Buy Legacy Edition or Subscribe; Restore purchase · Not now (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-monthly, purchase-no-price"]
+  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0 (while nothing is paid for);<br/>Legacy Edition · $24.99 once · Every night, for good (chosen) and Monthly · $4.99 a month · Renews until you cancel;<br/>the subscription's terms, Terms of Use ↗, Privacy Policy ↗; No account, No servers, Without Legacy Edition or Monthly, nothing is locked (one footnote);<br/>beside the button 'Legacy Edition, $24.99 once.' or 'Monthly, $4.99 a month, renews until you cancel.';<br/>Buy Legacy Edition or Subscribe; Restore purchase · Not now (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-monthly, purchase-no-price"]
   sheet -->|"an option: the tick and the edge move to it, the button and the line beside it change, nothing moves"| sheet
   sheet -->|"Not now, or a swipe"| closed
   sheet -->|"Terms of Use, Privacy Policy"| web{{"Safari: Apple's licence agreement, Dusk's privacy page"}}

@@ -118,9 +118,10 @@ public struct TollConfig: Codable, Sendable, Equatable {
     /// covers a phone offline over a trip, and bounds what a subscription that did end can run on
     /// unopened. Opening Dusk checks, and a renewal turns it straight back on.
     public var checkGraceDays = 7
-    /// The notice that opening Dusk checks the subscription comes this long before that grace
-    /// runs out, while it renews and Dusk hasn't heard of a renewal (D163).
-    public var noticeHours = 24
+    /// The notice that opening Dusk checks the subscription comes at this hour the day before that
+    /// grace runs out, while it renews and Dusk hasn't heard of a renewal (D163); never inside a
+    /// night's hours.
+    public var noticeHour = 12
   }
 
   /// Dusk's own record of each night in the Keychain (D143), one item a year.

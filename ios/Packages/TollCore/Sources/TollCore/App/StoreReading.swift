@@ -49,8 +49,8 @@ public struct StoreReading: Sendable, Equatable {
   }
 
   public enum Monthly: Sendable, Equatable {
-    /// StoreKit holds no transaction for it on this Apple Account (`Transaction.latest(for:)` is
-    /// nil): not subscribed here.
+    /// The App Store answered that this Apple Account never subscribed (an empty list from
+    /// `Product.SubscriptionInfo.status(for:)`). A missing local transaction alone is `.unknown`.
     case none
     case status(Status)
     /// Asking failed (offline, StoreKit's error, an answer that couldn't be verified).
@@ -90,41 +90,58 @@ public struct StoreReading: Sendable, Equatable {
     legacy || (before && !refunded.contains(StoreProduct.legacy.rawValue))
   }
 
-  /// The latest end a current Monthly transaction vouches for: not revoked, not upgraded away.
-  /// Expired ones count by their date, so only one still to end lets anything lock.
-  var current: Date? {
+  /// The latest end a verified Monthly transaction vouches for: not revoked, not upgraded away.
+  /// Both it and a status's expiry are App Store-signed dates, so comparing them reads no clock.
+  var latest: Date? {
     entitlements.filter {
       $0.product == StoreProduct.monthly.rawValue && !$0.revoked && !$0.upgraded
     }
     .compactMap(\.expires).max()
   }
 
-  /// What Dusk keeps of Monthly. A status is StoreKit's word, and a current transaction can only
-  /// carry its date further, never turn an ended one back on: that check reads the phone's clock.
-  /// No transaction at all on this Apple Account is an answer: what was kept has ended. With no
-  /// answer, what was kept stays, a current transaction carrying it on, and its date and
-  /// `subscription.checkGraceDays` bound it: StoreKit not answering never ends a subscription.
+  /// What Dusk keeps of Monthly.
+  /// - A status is StoreKit's word, unless a verified transaction ends later than the status's own
+  ///   expiry: then the status is stale (as just after buying, before it catches up) and the
+  ///   transaction's date holds. The transaction just bought is in the list (`add`), so a purchase
+  ///   always counts.
+  /// - `.none` is the App Store saying this Apple Account never subscribed: what was kept has
+  ///   ended. The adapter says it only on that answer, never because a lookup came back empty.
+  /// - With no answer, what was kept stays, a transaction still to end carrying it on, and its date
+  ///   and `subscription.checkGraceDays` bound it: StoreKit not answering never ends a
+  ///   subscription.
+  /// - The time seen goes only when the new date is later: an old cached status can't revive a
+  ///   lapsed copy after the clock was set back.
   public func subscription(previous: Subscription?, now: Date) -> Subscription? {
-    let current = current.flatMap { $0 > now ? $0 : nil }
+    var next: Subscription?
     switch monthly {
     case .status(let status):
       var kept = Self.kept(status, previous: previous)
-      if let current, kept.status.grantsAccess { kept.until = max(kept.until, current) }
-      return kept
-    case .none where current == nil:
+      if let latest, latest > (status.expires ?? .distantPast) {
+        if !kept.status.grantsAccess { kept.renews = true }
+        kept.status = .active
+        kept.until = latest
+      }
+      next = kept
+    case .none where latest.map({ $0 > now }) != true:
       guard var ended = previous else { return nil }
       ended.status = .expired
       ended.renews = false
-      return ended
+      next = ended
     case .none, .unknown:
-      guard let current else { return previous }
-      var kept =
-        previous
-        ?? Subscription(status: .active, until: current)
+      guard let latest, latest > now else { return previous }
+      var kept = previous ?? Subscription(status: .active, until: latest)
       if !kept.status.grantsAccess { kept.status = .active }
-      kept.until = max(kept.until, current)
-      return kept
+      kept.until = max(kept.until, latest)
+      next = kept
     }
+    guard var next else { return nil }
+    next.seen = previous?.seen
+    next.seenBoot = previous?.seenBoot
+    if let seen = next.seen, next.until > seen, case .status = monthly {
+      next.seen = nil
+      next.seenBoot = nil
+    }
+    return next
   }
 
   static func kept(_ status: Status, previous: Subscription?) -> Subscription {

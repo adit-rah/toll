@@ -180,7 +180,8 @@ public enum Engine {
     }
     HeadsUp.note(&state, now: now)
     TurnOffRules.advance(&state, now: clock.endsBy, config: config)
-    Trial.advance(&state, now: clock.endsBy, calendar: calendar, config: config)
+    Trial.advance(
+      &state, now: clock.endsBy, boot: monotonic?.bootID, calendar: calendar, config: config)
     SkipRules.mark(&state, now: clock.endsBy, calendar: calendar, config: config)
     TurnOffRules.prune(&state, now: clock.endsBy, config: config)
     noteEnds(&state, now: clock.endsBy, calendar: calendar)

@@ -87,14 +87,23 @@ public enum Purchase {
 
   /// Monthly's latest status from the App Store. No transaction for it is `.none`; anything that
   /// can't be asked or verified is `.unknown`, which ends nothing.
+  /// Monthly's latest status from the App Store, asked by the subscription group: the latest
+  /// transaction's, else the product's. `.none` only when the App Store answers that this Apple
+  /// Account never subscribed (an empty list of statuses): a missing local transaction alone (a
+  /// hiccup, a phone not synced yet) is `.unknown`, which ends nothing. Anything that can't be
+  /// asked or verified is `.unknown` too.
   private static func monthly() async -> StoreReading.Monthly {
-    guard let latest = await Transaction.latest(for: StoreProduct.monthly.rawValue) else {
-      return .none
+    let latest = await Transaction.latest(for: StoreProduct.monthly.rawValue)
+    var group: String?
+    if case .verified(let transaction)? = latest { group = transaction.subscriptionGroupID }
+    if latest != nil, group == nil { return .unknown }
+    if group == nil, case .success(let product) = await self.product(.monthly) {
+      group = product.subscription?.subscriptionGroupID
     }
-    guard case .verified(let transaction) = latest, let group = transaction.subscriptionGroupID
-    else { return .unknown }
+    guard let group else { return .unknown }
     do {
       let statuses = try await Product.SubscriptionInfo.status(for: group)
+      if statuses.isEmpty { return .none }
       for status in statuses {
         guard case .verified(let current) = status.transaction,
           current.productID == StoreProduct.monthly.rawValue,

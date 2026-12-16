@@ -41,15 +41,22 @@ public struct Subscription: Codable, Hashable, Sendable {
   /// setting the clock back can't make an old copy let nights lock again. A fresh status from
   /// StoreKit clears it, so a clock once set too far forward can't hold a subscriber off either.
   public var seen: Date?
+  /// The boot `seen` was read in. Within a boot the anchored clock is trusted (D12); a later boot
+  /// whose clock reads far earlier drops it, so a clock wrong at one start can't hold a
+  /// subscriber off once it's put right. Setting the clock back across a restart can regain the
+  /// time to the copy's lapse, as it can the last free night: only StoreKit knows the real date.
+  public var seenBoot: String?
 
   public init(
-    status: Status, until: Date, renews: Bool = true, ended: Date? = nil, seen: Date? = nil
+    status: Status, until: Date, renews: Bool = true, ended: Date? = nil, seen: Date? = nil,
+    seenBoot: String? = nil
   ) {
     self.status = status
     self.until = until
     self.renews = renews
     self.ended = ended
     self.seen = seen
+    self.seenBoot = seenBoot
   }
 
   /// Whether it lets blocks on at `now`, or at the latest time already seen if the clock reads
@@ -86,8 +93,15 @@ public struct Subscription: Codable, Hashable, Sendable {
   /// (the app's wall clock a moment ahead of the anchored time, or a clock set forward) is brought
   /// back to now, never dropped: dropped, it would be found again at `until`, before a night that
   /// began on the kept copy, and lift it part way (D141).
-  mutating func advance(now: Date, config: TollConfig) {
-    seen = max(seen ?? now, now)
+  mutating func advance(now: Date, boot: String? = nil, config: TollConfig) {
+    let tolerance = TimeInterval(config.clock.jumpMinutes * 60)
+    if let seen, let boot, let seenBoot, boot != seenBoot, now < seen - tolerance {
+      self.seen = nil
+    }
+    if seen.map({ now >= $0 }) ?? true {
+      seen = now
+      seenBoot = boot ?? seenBoot
+    }
     if let ended, ended > now { self.ended = now }
     if entitles(at: now, config: config) {
       ended = nil

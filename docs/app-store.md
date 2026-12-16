@@ -19,7 +19,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >
-  > 7 nights free, with nothing charged when they end. Then Legacy Edition, bought once, or Monthly, which renews each month until you cancel. Without either, nothing is locked. No account.
+  > 7 nights free, with nothing charged when they end. Then Legacy Edition, bought once, or Monthly, which renews each month until you cancel. Without Legacy Edition or Monthly, nothing is locked. No account.
   >
   > Monthly is charged to your Apple Account and renews automatically each month at the price shown in the App Store until you cancel it. Cancel at least a day before it renews, in Settings › Apple Account › Subscriptions. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · Privacy Policy: https://dusk.alders.dev/privacy/
   >

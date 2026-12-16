@@ -160,8 +160,11 @@ public enum Trial {
   /// blocks on; and the moment the free nights were found over, kept so
   /// nothing later brings them back. That moment is their last night's end, never later than now,
   /// and isn't kept while the clock is found set forward.
-  static func advance(_ state: inout DuskState, now: Date, calendar: Calendar, config: TollConfig) {
-    state.trial.subscription?.advance(now: now, config: config)
+  static func advance(
+    _ state: inout DuskState, now: Date, boot: String? = nil, calendar: Calendar,
+    config: TollConfig
+  ) {
+    state.trial.subscription?.advance(now: now, boot: boot, config: config)
     if state.trial.counting, let start = state.trial.start, let sleep = state.sleepBlock?.schedule {
       // Added to, never replaced: a clock set back mustn't forget a night skipped.
       state.trial.skipped.formUnion(

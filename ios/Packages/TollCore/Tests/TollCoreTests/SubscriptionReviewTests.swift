@@ -70,20 +70,22 @@ struct SubscriptionReviewTests {
   }
 
   /// Setting the clock back doesn't bring a lapsed subscription back for another grace; a fresh
-  /// status from StoreKit decides again.
+  /// status from StoreKit decides again. Across a restart a far earlier clock drops the time seen,
+  /// the accepted cost of a wrong clock at one start never holding a subscriber off (D163).
   @Test func settingTheClockBackDoesntReviveIt() {
     var s = subscriber(Subscription(status: .active, until: date(2026, 12, 1, 15)))
     let late = date(2026, 12, 12, 15)
     run(&s, late, monotonic: boot(late, id: "one"))
     #expect(!s.trial.entitled)
-    // A restart, the clock set back to before the grace ran out.
+    // The same start, the clock set back to before the grace ran out; real time goes on.
     let back = date(2026, 12, 3, 15)
-    run(&s, back, monotonic: boot(back, id: "two"))
+    let later = boot(late.addingTimeInterval(60), id: "one")
+    run(&s, back, monotonic: later)
     #expect(!s.trial.entitled)
-    run(&s, date(2026, 12, 3, 23), .windowStart, monotonic: boot(back, id: "two"))
+    run(&s, date(2026, 12, 3, 23), .windowStart, monotonic: later)
     #expect(s.runtime.active.isEmpty)
     #expect(apply(store(.subscribed, expires: date(2027, 1, 1, 15)), &s, back) == nil)
-    run(&s, back, monotonic: boot(back, id: "two"))
+    run(&s, back, monotonic: later)
     #expect(s.trial.entitled)
   }
 
@@ -126,7 +128,7 @@ struct SubscriptionReviewTests {
     let notices = SubscriptionNotice.notices(
       s, permission: .allowed, now: date(2026, 12, 9, 9), calendar: london)
     let notice = try #require(notices.first)
-    #expect(notice.at == date(2026, 12, 16, 15))
+    #expect(notice.at == date(2026, 12, 16, 12), "noon the day before, never in the night")
     #expect(notice.identifier.hasPrefix(SubscriptionNotice.kind))
     #expect(!notice.body.contains("!"))
     #expect(
@@ -137,7 +139,7 @@ struct SubscriptionReviewTests {
       ).isEmpty)
     #expect(
       SubscriptionNotice.notices(
-        s, permission: .allowed, now: date(2026, 12, 16, 16), calendar: london
+        s, permission: .allowed, now: date(2026, 12, 16, 13), calendar: london
       ).isEmpty, "past")
     var bought = s
     bought.trial.purchased = true
