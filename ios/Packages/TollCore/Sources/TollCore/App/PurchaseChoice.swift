@@ -24,20 +24,22 @@ public struct PurchaseChoice: Equatable, Sendable {
   /// before the purchase and after it, with Manage subscription.
   public var monthlyStaysOn: Bool
 
-  /// Legacy Edition first and chosen unless asked otherwise; with Monthly the person's own, it
+  /// Monthly first and chosen unless asked otherwise (D164); with Monthly the person's own, it
   /// can't be chosen again, and Legacy Edition is the one to buy.
   public init(trial: TrialState, prices: StorePrices, selected: StoreProduct? = nil) {
     let current = trial.subscription?.charges == true
     monthlyStaysOn = current
-    options = StoreProduct.allCases.map { product in
+    options = Self.order.map { product in
       Option(
         product: product, title: Copy.Plans.title(product),
         price: Copy.Plans.price(product, prices), amount: prices[product],
         unit: Copy.Plans.unit(product, prices), detail: Copy.Plans.detail(product),
         current: current && product == .monthly)
     }
-    self.selected = current ? .legacy : selected ?? .legacy
+    self.selected = current ? .legacy : selected ?? .monthly
   }
+
+  static let order: [StoreProduct] = [.monthly, .legacy]
 
   /// Chosen: the main button buys it. Monthly can't be chosen while it's the person's.
   public mutating func choose(_ product: StoreProduct) {

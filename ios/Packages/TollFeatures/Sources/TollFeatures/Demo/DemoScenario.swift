@@ -224,10 +224,10 @@
     case purchaseRestoreUnanswered = "purchase-restore-unanswered"
     case settingsRestoreUnanswered = "settings-restore-unanswered"
     case purchaseDone = "purchase-done"
-    /// The choice (D163, `DemoPlans`): Monthly chosen; a subscriber buying Legacy Edition, warned
+    /// The choice (D163, `DemoPlans`): Legacy Edition chosen (Monthly is the default, D164); a subscriber buying Legacy Edition, warned
     /// that Monthly stays on, and its bought page; Settings subscribed, and with both; Tonight in
     /// Apple's billing grace, and Off once Monthly ended, in billing retry and unchecked.
-    case purchaseMonthly = "purchase-monthly"
+    case purchaseLegacy = "purchase-legacy"
     case purchaseSubscriber = "purchase-subscriber"
     case purchaseDoneBeside = "purchase-done-beside"
     case settingsMonthly = "settings-monthly"
