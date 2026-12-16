@@ -28,32 +28,13 @@ struct PurchaseStats: View {
         TollColor.surfaceRaised,
         in: RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous)
       )
+      .padding(.top, 22)
     }
   }
 }
 
-/// What either way to pay keeps (D163): no account, nothing leaves the phone.
-struct PurchaseBenefits: View {
-  var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(Copy.Purchase.benefits, id: \.self) { benefit in
-        HStack(spacing: 12) {
-          Image(symbol: .done).unredacted()
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(TollColor.accent)
-            .frame(width: 18)
-            .accessibilityHidden(true)
-          Text(benefit)
-            .tollType(TollType(size: 16, lineHeight: 21, weight: .regular, style: .callout))
-            .foregroundStyle(TollColor.label)
-        }
-        .frame(minHeight: 32)
-      }
-    }
-  }
-}
-
-/// What happens without either: nothing locks, and nothing set up is lost.
+/// What either keeps and what happens without (D163): no account, nothing leaves the phone, nothing
+/// locks without one, and nothing set up is lost.
 struct PurchaseFootnote: View {
   var body: some View {
     Text(Copy.Purchase.footnote)

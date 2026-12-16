@@ -23,8 +23,8 @@ struct PurchaseSheet: View {
   @State private var boughtBesideMonthly = false
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The offer's height, kept by its outcomes: buying or restoring swaps the content in place and the
-  /// sheet doesn't move.
-  static let height: CGFloat = 674
+  /// sheet doesn't move. Taller than the board's 674 since D163, for the choice and its terms.
+  static let height: CGFloat = 744
   /// How far the link under the button reaches into the indicator's space (design §2.1). Every page
   /// has a link or its room, so every page's button sits on the main button's line (#135).
   static let linkOverhang: CGFloat = 14
@@ -87,9 +87,40 @@ struct PurchaseSheet: View {
     return model.state.trial.entitled ? Copy.Purchase.pendingTrialBody : Copy.Purchase.pendingBody
   }
 
+  /// At the default sizes the offer fits the sheet without scrolling, so the subscription's terms
+  /// and links are seen whole above the button (3.1.2) and nothing sits cut under it: it drops the
+  /// free nights' counts, then the footnote, before it scrolls. At accessibility sizes it scrolls,
+  /// with what the button buys among it, and the button stays pinned (§2.1).
   private var offer: some View {
     let choice = choice
-    return SheetPage(height: Self.height, overhang: Self.linkOverhang) {
+    let large = typeSize.isAccessibilitySize
+    return SheetPage(height: Self.height, overhang: Self.linkOverhang, scrolls: large) {
+      if large {
+        offerBody(choice, stats: true, footnote: true)
+      } else {
+        ViewThatFits(in: .vertical) {
+          offerBody(choice, stats: true, footnote: true)
+          offerBody(choice, stats: false, footnote: true)
+          offerBody(choice, stats: false, footnote: false)
+          ScrollView { offerBody(choice, stats: true, footnote: true).padding(.bottom, 24) }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+      }
+    } actions: {
+      if !large { summary(choice).padding(.bottom, 12) }
+      PrimaryButton(choice.button) { Task { await buy() } }.disabled(working)
+      // A plain way out beside the restore, the same size and weight (D133): a swipe isn't one
+      // everyone finds, and at accessibility sizes the sheet fills the screen.
+      HStack(spacing: 0) {
+        if !large { restoreLink }
+        QuietButton(Copy.Purchase.notNow, type: .smallQuiet) { dismiss() }
+          .frame(maxWidth: .infinity)
+      }
+    }
+  }
+
+  private func offerBody(_ choice: PurchaseChoice, stats: Bool, footnote: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
       if let free = freeNights {
         Text(Copy.Purchase.eyebrow).tollType(.eyebrow, TollColor.label2)
         // How much of the free nights is gone, as the pill draws it and says it (#77, the audit).
@@ -103,9 +134,10 @@ struct PurchaseSheet: View {
       Text(Copy.Purchase.title)
         .tollType(TollType(size: 34, lineHeight: 40, weight: .semibold, style: .largeTitle))
         .foregroundStyle(TollColor.label)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
         .padding(.top, freeNights == nil ? 0 : 8)
-      PurchaseStats(free: freeNights).padding(.top, 22)
+      if stats { PurchaseStats(free: freeNights) }
       PlanOptions(choice: choice) { selected = $0 }.padding(.top, 22)
       // Before buying Legacy Edition with Monthly on: it doesn't cancel Monthly (D163).
       if choice.warns {
@@ -116,26 +148,18 @@ struct PurchaseSheet: View {
         }
         .padding(.top, 12)
       }
-      // The subscription's terms come straight under the choice, where they're seen without
-      // scrolling (3.1.2); at accessibility sizes what the button buys scrolls with them (§2.1).
+      // The subscription's terms come straight under the choice (3.1.2).
       if typeSize.isAccessibilitySize { summary(choice).padding(.top, 22) }
-      PurchaseTerms(prices: model.prices).padding(.top, typeSize.isAccessibilitySize ? 12 : 18)
-      PurchaseBenefits().padding(.top, 18)
-      PurchaseFootnote().padding(.top, 12)
+      PurchaseTerms(prices: model.prices).padding(.top, typeSize.isAccessibilitySize ? 12 : 16)
+      // What either keeps, and what happens without: while nothing is paid for.
+      if footnote, !model.state.trial.paid(at: model.now, config: model.config) {
+        PurchaseFootnote().padding(.top, 10)
+      }
       // At accessibility sizes the two links wouldn't share a line, so Restore scrolls with the
       // terms and Not now keeps the link's place under the main button, as on every outcome (D133).
       if typeSize.isAccessibilitySize { restoreLink.padding(.top, 8) }
-    } actions: {
-      if !typeSize.isAccessibilitySize { summary(choice).padding(.bottom, 12) }
-      PrimaryButton(choice.button) { Task { await buy() } }.disabled(working)
-      // A plain way out beside the restore, the same size and weight (D133): a swipe isn't one
-      // everyone finds, and at accessibility sizes the sheet fills the screen.
-      HStack(spacing: 0) {
-        if !typeSize.isAccessibilitySize { restoreLink }
-        QuietButton(Copy.Purchase.notNow, type: .smallQuiet) { dismiss() }
-          .frame(maxWidth: .infinity)
-      }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   /// What the main button buys, beside it (3.1.2): the name, the price, and that Monthly renews.

@@ -6,6 +6,21 @@ import TollUI
 /// Legacy Edition and Monthly (D163): what StoreKit says goes into the state through one command,
 /// and only when it changes something.
 extension AppModel {
+  /// At every launch, a relaunch by a region event too: Monthly renews without Dusk opening, and
+  /// the extensions go by the copy the app keeps (D163). Transaction updates, and a background
+  /// refresh iOS runs now and then, read it again.
+  func startStore() {
+    Task {
+      await Purchase.watch { [weak self] reading in await self?.apply(reading) }
+    }
+    Task { apply(await Purchase.read()) }
+    StoreRefresh.register { [weak self] in
+      guard let self else { return }
+      apply(await Purchase.read())
+    }
+    readPrices()
+  }
+
   /// StoreKit's answer, sent when it changes what's kept: launch, foreground and every
   /// transaction update ask, and most times nothing changed.
   func apply(_ reading: StoreReading) {

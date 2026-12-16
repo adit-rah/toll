@@ -296,7 +296,7 @@ struct StateFixtureTests {
     state.runtime.alwaysSince = date(2026, 11, 17, 22)
     state.trial.subscription = Subscription(
       status: .expired, until: date(2026, 12, 15, 9), renews: false,
-      ended: date(2026, 12, 15, 9))
+      ended: date(2026, 12, 15, 9), seen: date(2026, 12, 15, 10))
     state.offs = [
       DuskOff(
         since: date(2026, 11, 14, 15), until: date(2026, 11, 15, 7, 15),

@@ -54,8 +54,6 @@ public enum Command: Sendable {
   /// The places were added afresh to iOS's monitor after Always was given (D153).
   case placesRenewed
   case trialStart(Date)
-  /// Legacy Edition bought or not, as the App Store last answered (P-4).
-  case purchased(Bool)
   /// What StoreKit said about Legacy Edition and Monthly (D163): read at launch, foreground,
   /// after buying, restoring or managing, and on its transaction updates.
   case store(StoreReading)

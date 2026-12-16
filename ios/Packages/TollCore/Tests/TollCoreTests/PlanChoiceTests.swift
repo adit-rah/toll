@@ -81,7 +81,7 @@ struct PlanChoiceTests {
   /// Every "No subscription" is gone (D163), and no line shames a choice.
   @Test func noLineSaysNoSubscription() {
     let lines =
-      Copy.Purchase.benefits + [
+      [
         Copy.Setup.offerDetail(prices), Copy.Setup.offerUsedDetail("Nov 14", prices),
         Copy.Setup.freeUntil("Dec 21", prices), Copy.Setup.freeNightsEnded,
         Copy.Purchase.footnote, Copy.Plans.both(prices),

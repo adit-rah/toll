@@ -58,14 +58,25 @@ public enum Purchase {
     }
   }
 
-  /// Every verified current entitlement, and Monthly's status. Unverified transactions are left
-  /// out: they prove nothing.
+  /// Every verified current entitlement, Monthly's status, and whether Legacy Edition's latest
+  /// transaction was refunded. Unverified transactions are left out: they prove nothing.
   public static func read() async -> StoreReading {
     var entitlements: [StoreReading.Entitlement] = []
     for await result in Transaction.currentEntitlements {
       if case .verified(let transaction) = result { entitlements.append(entry(transaction)) }
     }
-    return StoreReading(entitlements: entitlements, monthly: await monthly())
+    return StoreReading(
+      entitlements: entitlements, monthly: await monthly(), refunded: await refunded())
+  }
+
+  /// Legacy Edition refunded or revoked, by its latest verified transaction: the only answer that
+  /// lowers it (D163). Refunded current entitlements simply vanish from the list.
+  private static func refunded() async -> Set<String> {
+    let id = StoreProduct.legacy.rawValue
+    guard case .verified(let transaction)? = await Transaction.latest(for: id),
+      transaction.revocationDate != nil
+    else { return [] }
+    return [id]
   }
 
   private static func entry(_ transaction: Transaction) -> StoreReading.Entitlement {

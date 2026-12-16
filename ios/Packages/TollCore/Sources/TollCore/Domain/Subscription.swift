@@ -37,26 +37,35 @@ public struct Subscription: Codable, Hashable, Sendable {
   /// When Dusk found it no longer let nights lock, kept so a night begun before then runs to its
   /// end (D141). Nil while it lets them, and after a refund, which lifts a lock at once (D130).
   public var ended: Date?
+  /// The latest trusted time a reconcile has seen since StoreKit last gave a status (D163):
+  /// setting the clock back can't make an old copy let nights lock again. A fresh status from
+  /// StoreKit clears it, so a clock once set too far forward can't hold a subscriber off either.
+  public var seen: Date?
 
-  public init(status: Status, until: Date, renews: Bool = true, ended: Date? = nil) {
+  public init(
+    status: Status, until: Date, renews: Bool = true, ended: Date? = nil, seen: Date? = nil
+  ) {
     self.status = status
     self.until = until
     self.renews = renews
     self.ended = ended
+    self.seen = seen
   }
 
-  /// Whether it lets blocks on at `now`. Apple's access runs to `until`; past it, with no newer
-  /// word from StoreKit, `subscription.checkGraceDays` more (D163): a renewal lands without Dusk
-  /// opening and the extensions can't ask, so a paying subscriber is never switched off because
-  /// Dusk's copy is old. After that grace it's off until the app hears from StoreKit again.
+  /// Whether it lets blocks on at `now`, or at the latest time already seen if the clock reads
+  /// earlier. Apple's access runs to `until`; past it, with no newer word from StoreKit and while
+  /// it renews, `subscription.checkGraceDays` more (D163): a renewal lands without Dusk opening
+  /// and the extensions can't ask, so a paying subscriber is never switched off because Dusk's
+  /// copy is old. After that grace it's off until the app hears from StoreKit again.
   public func entitles(at now: Date, config: TollConfig) -> Bool {
-    status.grantsAccess && now < lapse(config)
+    status.grantsAccess && max(now, seen ?? now) < lapse(config)
   }
 
-  /// When it stops letting nights lock by its own dates: the grace after `until` while Apple
-  /// granted access, else `until`.
+  /// When it stops letting nights lock by its own dates: while Apple granted access and it
+  /// renews, the grace after `until`; cancelled, or once Apple stopped access, `until` itself, since
+  /// nothing will renew it.
   public func lapse(_ config: TollConfig) -> Date {
-    guard status.grantsAccess else { return until }
+    guard status.grantsAccess, renews else { return until }
     return until.addingTimeInterval(TimeInterval(config.subscription.checkGraceDays * 86_400))
   }
 
@@ -66,17 +75,20 @@ public struct Subscription: Codable, Hashable, Sendable {
     renews && (status.grantsAccess || status == .billingRetry)
   }
 
-  /// Not letting nights lock only because its date passed with no word from StoreKit since: the
-  /// next check may find it renewed.
+  /// Not letting nights lock only because its renewal date passed with no word from StoreKit
+  /// since: the next check may find it renewed. A cancelled one simply ended.
   public func unchecked(at now: Date, config: TollConfig) -> Bool {
-    status.grantsAccess && !entitles(at: now, config: config)
+    status.grantsAccess && renews && !entitles(at: now, config: config)
   }
 
-  /// Every reconcile, by trusted time, as `Trial.advance` keeps the free nights' end: the moment
-  /// it was found over is kept, never later than now. One later than trusted now came from a clock
-  /// set forward and is let go, to be found again if it holds.
+  /// Every reconcile, by trusted time, as `Trial.advance` keeps the free nights' end: the latest
+  /// time seen, and the moment it was found over, never later than now. One later than trusted now
+  /// (the app's wall clock a moment ahead of the anchored time, or a clock set forward) is brought
+  /// back to now, never dropped: dropped, it would be found again at `until`, before a night that
+  /// began on the kept copy, and lift it part way (D141).
   mutating func advance(now: Date, config: TollConfig) {
-    if let ended, ended > now { self.ended = nil }
+    seen = max(seen ?? now, now)
+    if let ended, ended > now { self.ended = now }
     if entitles(at: now, config: config) {
       ended = nil
     } else if ended == nil, status != .revoked {

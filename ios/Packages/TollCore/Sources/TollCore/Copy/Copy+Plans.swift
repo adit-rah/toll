@@ -106,6 +106,11 @@ extension Copy {
     public static func unchecked(since day: String) -> String {
       "\(name) hasn't been able to check your subscription since \(day)."
     }
+    /// A day before the grace runs out with no word from StoreKit (`SubscriptionNotice`).
+    public static let noticeTitle = "Open \(Copy.name) to check your subscription"
+    public static func noticeBody(day: String, time: String) -> String {
+      "Apps stop locking from \(day) at \(time) until \(Copy.name) has checked it."
+    }
     /// In Apple's billing grace: on, and until when.
     public static func billingCard(until day: String) -> String {
       "Apple couldn't renew your subscription; \(name) stays on until \(day)."

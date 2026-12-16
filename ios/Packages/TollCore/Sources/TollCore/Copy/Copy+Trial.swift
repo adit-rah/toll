@@ -6,8 +6,6 @@ extension Copy {
   public enum Purchase {
     public static let eyebrow = "Your free nights"
     public static let title = "Keep your nights."
-    /// What either keeps; what each one is, is said on its option (D163).
-    public static let benefits = ["No account", "No servers. We never see your data"]
     /// The way to the choice, from Settings' free nights.
     public static let keep = "Keep it"
     /// The main button, by the option chosen.
@@ -46,7 +44,10 @@ extension Copy {
     public static let current = "Yours now"
     public static let restore = "Restore purchase"
     public static let notNow = "Not now"
-    public static let footnote = "Without either, nothing is locked. Everything you set up stays."
+    /// What either keeps and what happens without: one footnote, so the offer fits its sheet
+    /// with the terms whole (D163).
+    public static let footnote =
+      "No account. No servers. We never see your data. Without either, nothing is locked, and everything you set up stays."
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
     public static let doneTitle = "Every night is yours"

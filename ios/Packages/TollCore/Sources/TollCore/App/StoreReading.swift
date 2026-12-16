@@ -49,7 +49,8 @@ public struct StoreReading: Sendable, Equatable {
   }
 
   public enum Monthly: Sendable, Equatable {
-    /// StoreKit holds no transaction for it on this Apple Account.
+    /// StoreKit holds no transaction for it on this Apple Account (`Transaction.latest(for:)` is
+    /// nil): not subscribed here.
     case none
     case status(Status)
     /// Asking failed (offline, StoreKit's error, an answer that couldn't be verified).
@@ -58,10 +59,17 @@ public struct StoreReading: Sendable, Equatable {
 
   public var entitlements: [Entitlement]
   public var monthly: Monthly
+  /// Products whose latest transaction StoreKit reports refunded or revoked
+  /// (`Transaction.latest(for:)` with a `revocationDate`). Only this lowers Legacy Edition: an
+  /// empty list of entitlements is no answer.
+  public var refunded: Set<String>
 
-  public init(entitlements: [Entitlement] = [], monthly: Monthly = .none) {
+  public init(
+    entitlements: [Entitlement] = [], monthly: Monthly = .none, refunded: Set<String> = []
+  ) {
     self.entitlements = entitlements
     self.monthly = monthly
+    self.refunded = refunded
   }
 
   /// A transaction just bought and verified, in case StoreKit's lists don't have it yet.
@@ -75,6 +83,13 @@ public struct StoreReading: Sendable, Equatable {
     entitlements.contains { $0.product == StoreProduct.legacy.rawValue && !$0.revoked }
   }
 
+  /// Legacy Edition as Dusk keeps it: found now, or kept from before unless StoreKit says it was
+  /// refunded. StoreKit's lists coming back empty (not synced yet, another moment's hiccup) never
+  /// switches off a buyer.
+  public func keepsLegacy(_ before: Bool) -> Bool {
+    legacy || (before && !refunded.contains(StoreProduct.legacy.rawValue))
+  }
+
   /// The latest end a current Monthly transaction vouches for: not revoked, not upgraded away.
   /// Expired ones count by their date, so only one still to end lets anything lock.
   var current: Date? {
@@ -84,25 +99,31 @@ public struct StoreReading: Sendable, Equatable {
     .compactMap(\.expires).max()
   }
 
-  /// What Dusk keeps of Monthly. A status from StoreKit is its word; a current transaction still
-  /// to end is access whatever a stale status says, unless it was refunded. With nothing to go on
-  /// (no answer, or no transaction where one was kept), what was kept stays, and its date and
+  /// What Dusk keeps of Monthly. A status is StoreKit's word, and a current transaction can only
+  /// carry its date further, never turn an ended one back on: that check reads the phone's clock.
+  /// No transaction at all on this Apple Account is an answer: what was kept has ended. With no
+  /// answer, what was kept stays, a current transaction carrying it on, and its date and
   /// `subscription.checkGraceDays` bound it: StoreKit not answering never ends a subscription.
   public func subscription(previous: Subscription?, now: Date) -> Subscription? {
     let current = current.flatMap { $0 > now ? $0 : nil }
     switch monthly {
     case .status(let status):
       var kept = Self.kept(status, previous: previous)
-      if let current, kept.status != .revoked {
-        if !kept.status.grantsAccess { kept.status = .active }
-        kept.until = max(kept.until, current)
-      }
+      if let current, kept.status.grantsAccess { kept.until = max(kept.until, current) }
       return kept
+    case .none where current == nil:
+      guard var ended = previous else { return nil }
+      ended.status = .expired
+      ended.renews = false
+      return ended
     case .none, .unknown:
       guard let current else { return previous }
-      return Subscription(
-        status: .active, until: max(current, previous?.until ?? current),
-        renews: previous?.renews ?? true)
+      var kept =
+        previous
+        ?? Subscription(status: .active, until: current)
+      if !kept.status.grantsAccess { kept.status = .active }
+      kept.until = max(kept.until, current)
+      return kept
     }
   }
 
@@ -136,9 +157,8 @@ public struct StoreReading: Sendable, Equatable {
   static func apply(
     _ reading: StoreReading, to trial: inout TrialState, now: Date, config: TollConfig
   ) {
-    trial.purchased = reading.legacy
+    trial.purchased = reading.keepsLegacy(trial.purchased)
     let before = trial.subscription
-    let was = before?.entitles(at: now, config: config) == true
     guard var next = reading.subscription(previous: before, now: now) else {
       trial.subscription = nil
       return
@@ -146,8 +166,18 @@ public struct StoreReading: Sendable, Equatable {
     if next.entitles(at: now, config: config) || next.status == .revoked {
       next.ended = nil
     } else {
-      next.ended = was ? now : before?.ended
+      next.ended = Self.ended(before: before, now: now, config: config)
     }
     trial.subscription = next
+  }
+
+  /// When what Dusk went by stopped letting nights lock: now, if it still did; otherwise the end
+  /// already kept, or the kept copy's own lapse. Never earlier than the copy would have ended by
+  /// itself, so a night begun on it runs to its end (D141).
+  static func ended(before: Subscription?, now: Date, config: TollConfig) -> Date? {
+    guard let before else { return nil }
+    if before.entitles(at: now, config: config) { return now }
+    if let ended = before.ended { return ended }
+    return before.status.grantsAccess ? min(before.lapse(config), now) : nil
   }
 }

@@ -58,23 +58,28 @@ struct SubscriptionTests {
 
   func reading(monthly: StoreReading.Monthly) -> StoreReading { reading([], monthly) }
 
-  /// A current transaction still to end is access, whatever an older status says; upgraded-away,
-  /// revoked and ended ones aren't.
-  @Test func onlyACurrentTransactionVouchesForAccess() throws {
+  /// With a status, it's StoreKit's word: a current transaction only carries an active one's date
+  /// further, since telling it's current reads the phone's clock. Without a status, a current
+  /// transaction is access; upgraded-away, revoked and ended ones aren't.
+  @Test func aStatusIsStoreKitsWord() throws {
     let end = date(2027, 1, 15, 9)
-    let stale = status(.expired, expires: now - 86_400)
-    let current = try #require(
-      reading([.init(product: monthlyID, expires: end)], stale).subscription(
+    let later = date(2027, 2, 15, 9)
+    let expired = reading([.init(product: monthlyID, expires: end)], status(.expired, expires: end))
+    #expect(expired.subscription(previous: nil, now: now)?.status == .expired)
+    let carried = try #require(
+      reading([.init(product: monthlyID, expires: later)], status(.subscribed, expires: end))
+        .subscription(previous: nil, now: now))
+    #expect(carried.until == later)
+    let noStatus = try #require(
+      reading([.init(product: monthlyID, expires: end)], .unknown).subscription(
         previous: nil, now: now))
-    #expect(current.status == .active)
-    #expect(current.until == end)
+    #expect(noStatus.status == .active)
     for gone in [
       StoreReading.Entitlement(product: monthlyID, expires: end, upgraded: true),
       .init(product: monthlyID, expires: end, revoked: true),
       .init(product: monthlyID, expires: now - 60),
     ] {
-      let sub = reading([gone], stale).subscription(previous: nil, now: now)
-      #expect(sub?.entitles(at: now, config: config) == false, "\(gone)")
+      #expect(reading([gone], .unknown).subscription(previous: nil, now: now) == nil, "\(gone)")
     }
     // A refund wins over the transaction it refunds.
     let refunded = reading(
@@ -82,17 +87,41 @@ struct SubscriptionTests {
     #expect(refunded.subscription(previous: nil, now: now)?.status == .revoked)
   }
 
-  /// No answer, or no transaction where one was kept, is nothing to go on: what was kept stays,
-  /// and its own date bounds it. StoreKit not answering never ends a subscription.
-  @Test func noAnswerKeepsWhatWasKept() {
-    let kept = Subscription(status: .active, until: date(2027, 1, 15, 9))
+  /// No answer is nothing to go on: what was kept stays, and its own date bounds it. StoreKit not
+  /// answering never ends a subscription. No transaction at all on this Apple Account is an
+  /// answer: what was kept has ended, so Off says so rather than that Dusk couldn't check.
+  @Test func noAnswerKeepsWhatWasKeptButNoneIsAnAnswer() {
+    let kept = Subscription(status: .active, until: date(2027, 1, 15, 9), seen: now)
     #expect(reading(monthly: .unknown).subscription(previous: kept, now: now) == kept)
-    #expect(reading(monthly: .none).subscription(previous: kept, now: now) == kept)
+    let gone = reading(monthly: .none).subscription(previous: kept, now: now)
+    #expect(gone?.status == .expired)
+    #expect(gone?.renews == false)
+    #expect(gone?.until == kept.until)
     #expect(reading(monthly: .none).subscription(previous: nil, now: now) == nil)
     #expect(reading(monthly: .unknown).subscription(previous: nil, now: now) == nil)
-    // A transaction the lists hold still counts with no status.
+    // A transaction the lists hold still counts with no status, and keeps the time seen.
     let fresh = reading([.init(product: monthlyID, expires: date(2027, 2, 15, 9))], .unknown)
-    #expect(fresh.subscription(previous: kept, now: now)?.until == date(2027, 2, 15, 9))
+    let carried = fresh.subscription(previous: kept, now: now)
+    #expect(carried?.until == date(2027, 2, 15, 9))
+    #expect(carried?.seen == now)
+    // A fresh status clears it.
+    #expect(
+      reading(monthly: status(.subscribed, expires: date(2027, 2, 15, 9)))
+        .subscription(previous: kept, now: now)?.seen == nil)
+  }
+
+  /// Legacy Edition is lowered only by a refund StoreKit reports: empty lists are no answer (N1).
+  @Test func onlyARefundLowersLegacyEdition() {
+    var s = setUp()
+    s.trial.purchased = true
+    #expect(apply(.store(StoreReading()), &s, now) == nil)
+    #expect(s.trial.purchased, "empty lists keep a buyer")
+    #expect(apply(.store(reading(monthly: .unknown)), &s, now) == nil)
+    #expect(s.trial.purchased)
+    #expect(apply(.store(StoreReading(refunded: [legacyID])), &s, now) == nil)
+    #expect(!s.trial.purchased, "refunded")
+    #expect(apply(boughtLegacy, &s, now) == nil)
+    #expect(s.trial.purchased, "bought again")
   }
 
   @Test func paidIsLegacyOrMonthlyNow() {

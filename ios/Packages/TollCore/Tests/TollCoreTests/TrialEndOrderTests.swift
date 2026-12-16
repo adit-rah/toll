@@ -58,7 +58,7 @@ struct TrialEndOrderTests {
     var s = state
     let morning = date(2026, 11, 24, 8, 10)
     run(&s, morning)
-    #expect(apply(.purchased(true), &s, date(2026, 11, 24, 8, 12)) == nil)
+    #expect(apply(boughtLegacy, &s, date(2026, 11, 24, 8, 12)) == nil)
     let after = date(2026, 11, 24, 8, 15)
     run(&s, after)
     #expect(s.trial.entitled)
@@ -77,7 +77,7 @@ struct TrialEndOrderTests {
     var s = state
     run(&s, date(2026, 11, 26, 15))
     #expect(Flows.due(s, now: date(2026, 11, 26, 15), calendar: london) == nil)
-    #expect(apply(.purchased(true), &s, date(2026, 11, 26, 15, 1)) == nil)
+    #expect(apply(boughtLegacy, &s, date(2026, 11, 26, 15, 1)) == nil)
     run(&s, date(2026, 11, 26, 15, 1))
     #expect(
       Flows.due(s, now: date(2026, 11, 26, 15, 2), calendar: london, history: healthNights())?.id

@@ -65,7 +65,7 @@ struct TrialTests {
   @Test func purchaseKeepsItOn() {
     var s = setUp()
     s.trial.start = date(2026, 11, 17, 15)
-    _ = apply(.purchased(true), &s, date(2026, 12, 24, 20))
+    _ = apply(boughtLegacy, &s, date(2026, 12, 24, 20))
     run(&s, date(2026, 12, 24, 23))
     #expect(s.isBlocking)
   }

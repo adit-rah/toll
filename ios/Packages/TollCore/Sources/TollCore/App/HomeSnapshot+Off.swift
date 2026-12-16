@@ -30,7 +30,8 @@ extension HomeSnapshot {
   public enum Lapse: Equatable, Sendable {
     /// The free nights ended, nothing bought; `today` reads "this morning". Turn Dusk back on.
     case freeNights(today: Bool)
-    /// Monthly ended: cancelled and run out, not renewed, or refunded. Turn Dusk back on.
+    /// Monthly ended: cancelled and run out, not renewed, refunded, or not on this Apple Account.
+    /// Turn Dusk back on.
     case monthly(today: Bool)
     /// Apple couldn't renew Monthly and has stopped access while it retries: Manage subscription.
     case billing
@@ -46,11 +47,13 @@ extension HomeSnapshot {
       return .freeNights(
         today: trialEndedToday(state, now: now, calendar: calendar, config: config))
     }
+    let today = monthly.ended.map { calendar.isDate($0, inSameDayAs: now) } ?? false
     switch monthly.status {
     case .billingRetry: return .billing
-    case .active, .billingGrace: return .unchecked(since: monthly.until)
-    case .expired, .revoked:
-      return .monthly(today: monthly.ended.map { calendar.isDate($0, inSameDayAs: now) } ?? false)
+    // Cancelled, it ran out at its date; only one that renews may have renewed unseen (D163).
+    case .active, .billingGrace:
+      return monthly.renews ? .unchecked(since: monthly.until) : .monthly(today: today)
+    case .expired, .revoked: return .monthly(today: today)
     }
   }
 

@@ -121,13 +121,7 @@ public final class AppModel {
     // eye when the model's refresh lands.
     sleepModel = ModelStore().reading()
     watchPlaces()
-    Task {
-      await Purchase.watch { [weak self] reading in await self?.apply(reading) }
-    }
-    // Every launch, a relaunch by a region event too: Monthly renews without Dusk opening, and the
-    // extensions go by the copy the app keeps (D163).
-    Task { apply(await Purchase.read()) }
-    readPrices()
+    startStore()
     storeNotes = StoreLog().read()
     send(.launch, TrialClock().settle().map { [.trialStart($0)] } ?? [])
     launchWoke = (.now, lastWakeRead && UIApplication.shared.isProtectedDataAvailable)
@@ -292,28 +286,5 @@ public final class AppModel {
     // Always given after being short of it (D153), now or before a launch that didn't finish it.
     Task { await renewPlacesIfDue() }
     Task { await readNotifications() }
-  }
-
-  // MARK: Upgrades
-
-  /// Decisions D28: an upgrade from Toll must not keep Toll's shields, schedules or data.
-  nonisolated private static func clearTollLeftovers() {
-    TollLeftovers.clear()
-    Keychain().removeTollItems()
-    let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-    for folder in support {
-      for name in ["toll.sqlite", "toll.sqlite-wal", "toll.sqlite-shm"] {
-        try? FileManager.default.removeItem(at: folder.appending(path: name))
-      }
-    }
-  }
-
-  /// A block migrated from step 2 has no app counts: only the Screen Time adapter can open its apps.
-  private func countApps() {
-    let uncounted = state.blocks.filter {
-      $0.apps != nil && $0.appCount == 0 && $0.categoryCount == 0
-    }
-    guard !uncounted.isEmpty else { return }
-    send(.edit, uncounted.map { .saveBlock(Blocklist.counted($0)) })
   }
 }

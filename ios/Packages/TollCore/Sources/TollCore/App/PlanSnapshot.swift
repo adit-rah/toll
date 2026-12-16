@@ -70,7 +70,10 @@ public struct PlanSnapshot: Equatable, Sendable {
   ) -> String {
     switch monthly.status {
     case .active, .billingGrace:
-      if now >= monthly.until { return Copy.Plans.notChecked(day(monthly.until)) }
+      if now >= monthly.until {
+        return monthly.renews
+          ? Copy.Plans.notChecked(day(monthly.until)) : Copy.Plans.endedOn(day(monthly.until))
+      }
       if monthly.status == .billingGrace { return Copy.Plans.billingRowUntil(day(monthly.until)) }
       return monthly.renews
         ? Copy.Plans.renews(day(monthly.until)) : Copy.Plans.ends(day(monthly.until))
