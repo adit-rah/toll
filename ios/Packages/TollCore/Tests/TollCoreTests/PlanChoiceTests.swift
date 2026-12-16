@@ -22,22 +22,22 @@ struct PlanChoiceTests {
 
   @Test func bothOptionsWithStoreKitsPrices() {
     let choice = PurchaseChoice(trial: trial(), prices: prices)
-    #expect(choice.options.map(\.product) == [.legacy, .monthly])
-    #expect(choice.options.map(\.title) == ["Legacy Edition", "Monthly"])
-    #expect(choice.options.map(\.price) == ["$24.99 once", "$4.99 a month"])
-    #expect(choice.options.map(\.amount) == ["$24.99", "$4.99"])
-    #expect(choice.options.map(\.unit) == ["once", "a month"])
-    #expect(choice.selected == .legacy)
-    #expect(choice.button == "Buy Legacy Edition")
+    #expect(choice.options.map(\.product) == [.monthly, .legacy])
+    #expect(choice.options.map(\.title) == ["Monthly", "Legacy Edition"])
+    #expect(choice.options.map(\.price) == ["$4.99 a month", "$24.99 once"])
+    #expect(choice.options.map(\.amount) == ["$4.99", "$24.99"])
+    #expect(choice.options.map(\.unit) == ["a month", "once"])
+    #expect(choice.selected == .monthly)
+    #expect(choice.button == "Subscribe")
     #expect(!choice.warns)
-    var monthly = choice
-    monthly.choose(.monthly)
-    #expect(monthly.button == "Subscribe")
+    var legacy = choice
+    legacy.choose(.legacy)
+    #expect(legacy.button == "Buy Legacy Edition")
   }
 
   @Test func beforeStoreKitAnswersWordsStandInForPrices() {
     let choice = PurchaseChoice(trial: trial(), prices: StorePrices())
-    #expect(choice.options.map(\.price) == ["One purchase", "Renews each month"])
+    #expect(choice.options.map(\.price) == ["Renews each month", "One purchase"])
     #expect(choice.options.map(\.amount) == [nil, nil])
     #expect(
       Copy.Purchase.terms(StorePrices()).hasPrefix(
@@ -51,7 +51,7 @@ struct PlanChoiceTests {
     let on = Subscription(status: .active, until: date(2027, 1, 15, 9))
     var choice = PurchaseChoice(trial: trial(on), prices: prices, selected: .monthly)
     #expect(choice.selected == .legacy)
-    #expect(choice.options.last?.current == true)
+    #expect(choice.options.first?.current == true)
     #expect(choice.warns)
     choice.choose(.monthly)
     #expect(choice.selected == .legacy)
