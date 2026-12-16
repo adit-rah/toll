@@ -333,23 +333,6 @@
     /// `-TollWordless YES`: the wordless test's renders (docs/design.md §5).
     static var wordless: Bool { UserDefaults.standard.bool(forKey: "TollWordless") }
 
-    var setupPath: [SetupModel.Step]? {
-      let around: [SetupModel.Step] = [.fit, .sleep, .around]
-      switch self {
-      case .welcome, .welcomeRunning, .welcomeBought, .deal, .dealUsed, .dealBuyPending,
-        .dealBuyUnanswered:
-        return []
-      case .fit: return [.fit]
-      case .sleepFound, .sleepFoundWeekends, .sleepAsk, .sleepNone: return [.fit, .sleep]
-      case .around, .aroundOff, .aroundBefore: return around
-      case .screenTime, .screenTimeAllowed, .screenTimeDenied: return around + [.screenTime]
-      case .blocklist: return around + [.screenTime, .blocklist]
-      case .setupHome, .setupHomeOff: return around + [.screenTime, .blocklist, .home]
-      case .ready, .readyHealth: return around + [.screenTime, .blocklist, .home, .ready]
-      default: return nil
-      }
-    }
-
     /// The set-home sheet's screens under the map.
     var setHomePath: [SetHomeModel.Step]? {
       switch self {

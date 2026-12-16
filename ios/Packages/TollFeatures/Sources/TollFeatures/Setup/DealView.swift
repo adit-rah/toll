@@ -5,7 +5,8 @@ import TollUI
 /// The deal (D165), after Dusk: that Dusk is paid, the free nights and what happens when they end
 /// (or when they ended), the two options at StoreKit's prices in the choice's order with its
 /// default (`PurchaseChoice`), the subscription's terms and links as the purchase sheet shows them
-/// (3.1.2), then the main button, Buy now for the option chosen, and Restore. At the default sizes
+/// (3.1.2), then the main button, the option chosen's own button ("Subscribe" or "Buy Legacy
+/// Edition", as the sheet's), and Restore. At the default sizes
 /// the terms sit pinned over the buttons, so they're whole without scrolling on the smallest
 /// phone; at accessibility sizes they scroll with the options, and only the main button stays
 /// pinned (design §2.1). Choosing an option changes nothing else, with no motion (D163).
@@ -75,7 +76,7 @@ struct DealView: View {
   private var freeLine: String {
     switch deal {
     case .fresh: Copy.Deal.free(nights: nights)
-    case .used(let ended): Copy.Deal.used(Copy.Plans.day(ended))
+    case .used: Copy.Deal.used
     }
   }
 
@@ -83,10 +84,10 @@ struct DealView: View {
 
   private var main: String { deal == .fresh ? Copy.Fit.start(nights: nights) : Copy.Setup.setUp }
 
-  /// Buy now and Restore, side by side under the main button; at accessibility sizes, one under
+  /// The chosen option's button and Restore, side by side under the main button; at accessibility sizes, one under
   /// the other at the end of what scrolls.
   @ViewBuilder private func links(_ choice: PurchaseChoice) -> some View {
-    QuietButton(Copy.Deal.buyNow, tone: .accent, type: .smallQuiet) {
+    QuietButton(Copy.Purchase.buy(choice.selected), tone: .accent, type: .smallQuiet) {
       Task { await model.buy(choice.selected) }
     }
     .frame(maxWidth: .infinity)

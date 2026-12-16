@@ -25,9 +25,8 @@ struct SetupEntryTests {
 
   func phone(_ start: Date) -> TrialStart { TrialStart(thisPhone: start, appleID: nil) }
 
-  /// Started Nov 1 at noon, the 7th night ends Nov 8 at 7 am.
+  /// Started Nov 1 at noon: the 7th night ended Nov 8 at 7 am.
   let usedStart = date(2026, 11, 1, 12)
-  let usedEnd = date(2026, 11, 8, 7)
 
   func legacy() -> TrialState {
     var trial = TrialState()
@@ -71,15 +70,15 @@ struct SetupEntryTests {
   @Test func freeNightsUsedAndNothingBoughtSeeTheDealSayingSo() {
     let used = entry(start: phone(usedStart))
     #expect(used.button == "Continue")
-    #expect(used.next == .deal(.used(endedAt: usedEnd)))
+    #expect(used.next == .deal(.used))
     // The earliest start wins, the state's or the Keychain's (D78).
     var trial = TrialState()
     trial.start = usedStart
     #expect(
-      entry(start: phone(started(daysAgo: 1)), trial: trial).next == .deal(.used(endedAt: usedEnd)))
-    // Found over before and kept (D141): that moment is the one said.
+      entry(start: phone(started(daysAgo: 1)), trial: trial).next == .deal(.used))
+    // Found over before and kept (D141).
     trial.ended = date(2026, 11, 9, 7)
-    #expect(entry(trial: trial).next == .deal(.used(endedAt: date(2026, 11, 9, 7))))
+    #expect(entry(trial: trial).next == .deal(.used))
   }
 
   @Test func legacyEditionOrAnActiveMonthlySkipTheDeal() {
@@ -101,15 +100,15 @@ struct SetupEntryTests {
     let ended = monthly(.expired, until: date(2026, 12, 1, 9), renews: false)
     #expect(entry(trial: ended).returning)
     #expect(entry(trial: ended).next == .deal(.fresh))
-    #expect(entry(start: phone(usedStart), trial: ended).next == .deal(.used(endedAt: usedEnd)))
+    #expect(entry(start: phone(usedStart), trial: ended).next == .deal(.used))
     // Apple stopped access while it retries: Monthly is still the person's, so the choice offers
     // Legacy Edition with the warning that Monthly keeps renewing (D163).
     let retry = monthly(.billingRetry, until: date(2026, 12, 10, 9))
-    #expect(entry(start: phone(usedStart), trial: retry).next == .deal(.used(endedAt: usedEnd)))
+    #expect(entry(start: phone(usedStart), trial: retry).next == .deal(.used))
     #expect(PurchaseChoice(trial: retry, prices: StorePrices()).warns)
     // Past its date with no word for longer than the grace: not paid for now.
     let unchecked = monthly(.active, until: date(2026, 12, 1, 9))
-    #expect(entry(start: phone(usedStart), trial: unchecked).next == .deal(.used(endedAt: usedEnd)))
+    #expect(entry(start: phone(usedStart), trial: unchecked).next == .deal(.used))
   }
 
   /// #140: the Keychain didn't answer, or holds a copy this build can't read.
@@ -121,14 +120,14 @@ struct SetupEntryTests {
     #expect(unknown.begun(now: now) == unknown)
     // One unknown: the other decides.
     let other = TrialStart(thisPhone: .unknown, appleID: .date(usedStart))
-    #expect(entry(start: other).next == .deal(.used(endedAt: usedEnd)))
+    #expect(entry(start: other).next == .deal(.used))
     let running = TrialStart(thisPhone: .date(started(daysAgo: 3)), appleID: .unknown)
     #expect(entry(start: running).next == .steps([.fit]))
     // Unreadable: a start no later than it was written, never new free nights.
     let old = TrialStart(
       thisPhone: .unreadable(writtenAt: usedStart), appleID: TrialStart.Reading.none)
     #expect(entry(start: old).returning)
-    #expect(entry(start: old).next == .deal(.used(endedAt: usedEnd)))
+    #expect(entry(start: old).next == .deal(.used))
     let recent = TrialStart(
       thisPhone: TrialStart.Reading.none, appleID: .unreadable(writtenAt: started(daysAgo: 2)))
     #expect(entry(start: recent).next == .steps([.fit]))
@@ -136,6 +135,8 @@ struct SetupEntryTests {
 
   /// Before StoreKit answers on a new install, nothing is bought: the deal shows, with Restore.
   /// Its answer, once in, decides; with no answer, a copy kept from before still counts (D163).
+  /// Bought or restored on the deal, the same answer leaves the deal out of the screens behind
+  /// Fit Dusk to your sleep, so Back goes to Dusk.
   @Test func storeKitNotYetAnswered() {
     #expect(entry().next == .deal(.fresh))
     var trial = TrialState()
@@ -156,7 +157,7 @@ struct SetupEntryTests {
       Copy.Purchase.pending(deal: .fresh, entitled: true)
         == "Your free nights work until someone in your family approves it.")
     #expect(
-      Copy.Purchase.pending(deal: .used(endedAt: usedEnd), entitled: true)
+      Copy.Purchase.pending(deal: .used, entitled: true)
         == "Dusk turns on once someone in your family approves it.")
     #expect(
       Copy.Purchase.pending(deal: nil, entitled: true)
@@ -174,16 +175,16 @@ struct SetupEntryTests {
     #expect(
       Copy.Deal.whenTheyEnd
         == "When they end, nothing is charged and Dusk turns off until you choose.")
-    #expect(Copy.Deal.used("Nov 8") == "Your free nights ended Nov 8.")
+    #expect(Copy.Deal.used == "Your free nights are used.")
     #expect(Copy.Fit.start(nights: 7) == "Start my 7 free nights")
     for line in [
-      Copy.Deal.free(nights: 7), Copy.Deal.whenTheyEnd, Copy.Deal.used("Nov 8"),
+      Copy.Deal.free(nights: 7), Copy.Deal.whenTheyEnd, Copy.Deal.used,
       Copy.Deal.usedLine,
     ] {
       #expect(RareLine.isShort(line), "\(line)")
       #expect(!line.contains("!"), "\(line)")
     }
-    for words in [Copy.Deal.title, Copy.Deal.buyNow, Copy.Setup.getStarted] {
+    for words in [Copy.Deal.title, Copy.Setup.getStarted] {
       #expect(!words.contains("!"))
     }
   }

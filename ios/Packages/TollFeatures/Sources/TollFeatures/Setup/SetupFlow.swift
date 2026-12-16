@@ -52,9 +52,9 @@ struct SetupFlowContent: View {
   }
 }
 
-/// Dusk (D165): the promise on Tonight's evening sky with Horizon over it (D156), and one button,
-/// Get started for someone new and Continue for someone coming back (`SetupEntry`). The deal is
-/// the next screen's. Title and line sit centred in the space above the button, as on the board.
+/// Dusk (D165): Horizon and the name, then the promise, on Tonight's evening sky (D156), and one
+/// button, Get started for someone new and Continue for someone coming back (`SetupEntry`). The
+/// deal is the next screen's. Title and line sit centred in the space above the button.
 struct WelcomeView: View {
   let model: SetupModel
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -88,9 +88,17 @@ struct WelcomeView: View {
     }
   }
 
+  /// The name beside Horizon, the app icon's art, so the first screen is Dusk's own (D165); a
+  /// small phone drops the picture before anything clips, and keeps the name.
   private func promise(picture: Bool = true) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      if picture { HorizonMark().padding(.bottom, 28) }
+      HStack(spacing: 16) {
+        if picture { HorizonMark() }
+        Text(Copy.name)
+          .tollType(.setupTitle, TollColor.label)
+          .keepsSkyClear()
+      }
+      .padding(.bottom, 28)
       Text(Copy.Setup.welcomeTitle)
         .tollType(.display, TollColor.label)
         .fixedSize(horizontal: false, vertical: true)

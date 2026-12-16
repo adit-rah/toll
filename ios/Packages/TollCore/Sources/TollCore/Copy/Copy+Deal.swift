@@ -12,10 +12,9 @@ extension Copy {
     /// What stops, and that nothing is charged: the free nights need no payment details (P-2).
     public static let whenTheyEnd =
       "When they end, nothing is charged and \(name) turns off until you choose."
-    /// This phone's or Apple ID's free nights, already used (D78).
-    public static func used(_ day: String) -> String { "Your free nights ended \(day)." }
+    /// This phone's or Apple ID's free nights, already used (D78). No date: before setup it can't
+    /// be known for sure (`SetupEntry.Deal.used`).
+    public static let used = "Your free nights are used."
     public static let usedLine = Setup.freeNightsEnded
-    /// Buys the option chosen above it, through Apple's payment sheet.
-    public static let buyNow = "Buy now"
   }
 }

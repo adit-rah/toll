@@ -5,7 +5,7 @@
   /// States no scenario showed (#129, #141): a pause used past its regret time, Tonight with the
   /// wait running and its sheet swiped away, a held change to "Only when I'm home", the night locked
   /// with home not set, Your sleep after the free nights, Settings with Screen Time off and its
-  /// activity log, and Dusk for someone coming back.
+  /// activity log.
   extension DemoScenario {
     /// Locked like `home-blocked`, for the states built on it.
     var blockedToo: Bool {
@@ -19,31 +19,8 @@
       return [StoreNote(at: now.addingTimeInterval(-60), problem: StoreProblem(stage: .lookup))]
     }
 
-    /// The deal's Buy now that didn't go through, on the purchase sheet's page over the deal
-    /// (D133, D165).
-    var dealBuyPage: PurchasePage? {
-      switch self {
-      case .dealBuyPending: .pending
-      case .dealBuyUnanswered: .unanswered
-      default: nil
-      }
-    }
-
-    /// Opens on the deal, as Dusk's button would (D165).
-    var opensDeal: Bool { [.deal, .dealUsed, .dealBuyPending, .dealBuyUnanswered].contains(self) }
-
     /// Settings' "Keep a copy of your nights" (D147): on, as by default, except where turned off.
     var keepsNights: Bool { self != .settingsKeepNightsOff }
-
-    /// A trial start kept in the Keychain (P-4), days before now: Dusk says Continue, and the deal
-    /// says they're used (D165).
-    var trialStartedDaysAgo: Int? {
-      switch self {
-      case .welcomeRunning: 3
-      case .dealUsed: 30
-      default: nil
-      }
-    }
   }
 
   /// The prices as StoreKit would answer them, since the simulator has no App Store; any scenario

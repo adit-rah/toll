@@ -137,14 +137,25 @@ final class SetupModel {
   /// left for it to say, so setup goes on.
   func goOnPaid() {
     guard case .deal = path.last else { return }
-    go(.fit)
+    goOn()
   }
 
   /// The purchase sheet's page over the deal was closed: on to setup, once (D133).
   func pageClosed() {
     buyPage = nil
     buyProduct = nil
-    if case .deal = path.last { go(.fit) }
+    if case .deal = path.last { goOn() }
+  }
+
+  /// From the deal to Fit Dusk to your sleep. Paid by then, the deal is no longer one of the
+  /// screens behind it (`SetupEntry`, as for someone who had paid at Dusk's button), so Back goes
+  /// to Dusk, whose Continue skips it; otherwise it stays behind, for Back.
+  private func goOn() {
+    if case .steps(let steps) = entry(now: Date()).next {
+      path = steps.map(Screen.step)
+    } else {
+      go(.fit)
+    }
   }
 
   // MARK: Fit Dusk to your sleep

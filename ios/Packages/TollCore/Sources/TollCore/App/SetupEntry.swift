@@ -9,8 +9,11 @@ public struct SetupEntry: Equatable, Sendable {
   public enum Deal: Hashable, Sendable {
     /// None on record for this phone or Apple ID: they start at Done.
     case fresh
-    /// Used on this phone or Apple ID: they ended that morning.
-    case used(endedAt: Date)
+    /// Used on this phone or Apple ID. Before setup only its hours so far are known, not the
+    /// hours they were used on or the nights turned off (D141), so when they ended can't be said
+    /// for sure: the deal says only that they're used. Counted on those hours, they may read as
+    /// used a little early, never late, so nobody is promised nights they don't have.
+    case used
   }
 
   public enum Next: Equatable, Sendable {
@@ -46,12 +49,12 @@ public struct SetupEntry: Equatable, Sendable {
       next = .steps(kept)
     } else if paid {
       next = .steps([.fit])
-    } else if let ended = trial.ended {
-      next = .deal(.used(endedAt: ended))
+    } else if trial.ended != nil {
+      next = .deal(.used)
     } else if let started {
       let end = Trial.lastEnd(since: started, sleep: sleep, calendar: calendar, config: config)
       if let end, end <= now {
-        next = .deal(.used(endedAt: end))
+        next = .deal(.used)
       } else {
         next = .steps([.fit])
       }
