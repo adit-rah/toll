@@ -7,11 +7,14 @@ import TollUI
 /// the person's says so and can't be chosen.
 struct PlanOptions: View {
   let choice: PurchaseChoice
+  /// Monthly's own option while it's the person's; left out where the sheet has no room, since
+  /// the warning under the choice says it keeps renewing.
+  var current = true
   let choose: (StoreProduct) -> Void
 
   var body: some View {
     VStack(spacing: 10) {
-      ForEach(choice.options) { option in
+      ForEach(choice.options.filter { current || !$0.current }) { option in
         PlanOptionRow(option: option, chosen: option.product == choice.selected) {
           choose(option.product)
         }

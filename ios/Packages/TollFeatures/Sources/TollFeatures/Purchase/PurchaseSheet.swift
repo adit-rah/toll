@@ -89,7 +89,8 @@ struct PurchaseSheet: View {
 
   /// At the default sizes the offer fits the sheet without scrolling, so the subscription's terms
   /// and links are seen whole above the button (3.1.2) and nothing sits cut under it: it drops the
-  /// free nights' counts, then the footnote, before it scrolls. At accessibility sizes it scrolls,
+  /// free nights' counts, then the footnote, then Monthly's own option while it's the person's (the
+  /// warning under the choice still says Monthly keeps renewing), before it scrolls. At accessibility sizes it scrolls,
   /// with what the button buys among it, and the button stays pinned (§2.1).
   private var offer: some View {
     let choice = choice
@@ -102,6 +103,7 @@ struct PurchaseSheet: View {
           offerBody(choice, stats: true, footnote: true)
           offerBody(choice, stats: false, footnote: true)
           offerBody(choice, stats: false, footnote: false)
+          offerBody(choice, stats: false, footnote: false, current: false)
           ScrollView { offerBody(choice, stats: true, footnote: true).padding(.bottom, 24) }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -119,7 +121,9 @@ struct PurchaseSheet: View {
     }
   }
 
-  private func offerBody(_ choice: PurchaseChoice, stats: Bool, footnote: Bool) -> some View {
+  private func offerBody(
+    _ choice: PurchaseChoice, stats: Bool, footnote: Bool, current: Bool = true
+  ) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       if let free = freeNights {
         Text(Copy.Purchase.eyebrow).tollType(.eyebrow, TollColor.label2)
@@ -138,7 +142,7 @@ struct PurchaseSheet: View {
         .accessibilityAddTraits(.isHeader)
         .padding(.top, freeNights == nil ? 0 : 8)
       if stats { PurchaseStats(free: freeNights) }
-      PlanOptions(choice: choice) { selected = $0 }.padding(.top, 22)
+      PlanOptions(choice: choice, current: current) { selected = $0 }.padding(.top, 22)
       // Before buying Legacy Edition with Monthly on: it doesn't cancel Monthly (D163).
       if choice.warns {
         NoteCard(Copy.Purchase.monthlyStaysOn, symbol: .subscription) {
