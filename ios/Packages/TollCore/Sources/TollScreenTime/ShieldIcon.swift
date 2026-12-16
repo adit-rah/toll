@@ -3,31 +3,34 @@
   import UIKit
 
   /// Dusk's block screen colours and mark (the design canvas: amber on black, a moon), drawn in
-  /// code so the extension carries no asset. Always the Night palette (`Palette.blockScreen`,
-  /// D166): the block screen is mostly seen at night, and iOS keeps its own dark page under it
-  /// (D127). The values are Night's `TollColor` tokens, but for the buttons, which follow what
-  /// iOS 26 draws; the extension does not link TollUI. Here, not in the extension, so a demo can
-  /// draw the same picture (`shield`).
+  /// code so the extension carries no asset. Always the Night palette (D166), whatever the hour:
+  /// the block screen is mostly seen at night, iOS keeps its own dark page under it (D127), and
+  /// nothing we fill is brighter than 3% of white. The values are Night's `TollColor` tokens; the
+  /// extension does not link TollUI. Here, not in the extension, so a demo can draw the same
+  /// picture (`shield`).
   public enum ShieldIcon {
     public static let background = rgb(0x000000)
     public static let label = rgb(0xE8CCA5)
     public static let secondaryLabel = rgb(0xCCB290)
     static let accent = rgb(0xEBA14B)
-    /// "Never mind" (D127). iOS 26 draws its label white whatever colour it's given, and white on
-    /// `accent` is 1.8:1; on this deeper amber it's 5.7:1, and this light label 5.2:1 if iOS honours
-    /// it. No amber holds 4.5:1 with both white and the dark `onAccent` (#1C1408): white wins.
-    public static let button = rgb(0x8A5D1E)
-    public static let onButton = rgb(0xF6F4EF)
-    /// "Use a pause" on iOS 26's own grey capsule (about #40403F), where `secondaryLabel` is 4.3:1:
-    /// the increased-contrast secondary label, 5.6:1.
-    public static let buttonSecondaryLabel = rgb(0xC2BEB6)
+    /// "Never mind" on Night's main button, the dark amber panel (`accentFill`, D166): a bright
+    /// amber capsule would be the brightest fill on a screen seen in the dark. iOS 26 draws its
+    /// label white whatever colour it's given (D127), 13.8:1 here; Night's button words, 8.1:1,
+    /// if iOS ever honours them.
+    public static let button = rgb(0x3A2A16)
+    public static let onButton = rgb(0xEEBF7C)
+    /// "Use a pause" on iOS 26's own grey capsule (about #40403F): Night's first text, 6.7:1.
+    public static let buttonSecondaryLabel = rgb(0xE8CCA5)
+    /// The picture's tile: Night's amber panel, opaque, so it stays under 3% of white on iOS's page
+    /// (the amber at 14% over that page was 3.6%).
+    static let tile = rgb(0x3A2A16)
 
-    /// The block's own symbol on a soft amber tile, with the week's pauses as dots under it (#75, D67):
+    /// The block's own symbol on a dark amber tile, with the week's pauses as dots under it (#75, D67):
     /// the moon only for Sleep, so a Study block shows a book. One draw, in milliseconds.
     public static func image(kind: Block.Kind, left: Int, max: Int) -> UIImage {
       let size = CGSize(width: 72, height: 88)
       return UIGraphicsImageRenderer(size: size).image { _ in
-        accent.withAlphaComponent(0.14).setFill()
+        tile.setFill()
         UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 20).fill()
         let config = UIImage.SymbolConfiguration(pointSize: 30, weight: .medium)
         if let symbol = UIImage(systemName: symbolName(kind), withConfiguration: config)?

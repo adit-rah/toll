@@ -41,26 +41,46 @@ extension View {
   /// transition (design §2.5).
   public func tollPalette(night: Bool, scheme: ColorScheme?) -> some View {
     environment(\.night, night)
-      .preferredColorScheme(night ? .dark : scheme)
       .background {
-        NightScene(night: night).allowsHitTesting(false).accessibilityHidden(true)
+        NightScene(night: night, style: interfaceStyle(night: night, scheme: scheme))
+          .allowsHitTesting(false).accessibilityHidden(true)
       }
   }
 }
 
-/// Sets the trait on the window's scene as well: each sheet, popover and alert is its own UIKit
-/// controller, which takes its traits from the scene rather than from the view that presents it.
+private func interfaceStyle(night: Bool, scheme: ColorScheme?) -> UIUserInterfaceStyle {
+  if night { return .dark }
+  switch scheme {
+  case .dark: return .dark
+  case .light: return .light
+  default: return .unspecified
+  }
+}
+
+/// Sets both on the window itself, as UIKit reads them: the trait on its scene, since each sheet,
+/// popover and alert is its own controller and takes its traits from there; and the style on the
+/// window, so the lock's end hands Match iPhone back to the phone's appearance (`.unspecified`)
+/// without a relaunch, which a colour-scheme preference going back to nil doesn't always do.
 private struct NightScene: UIViewRepresentable {
   let night: Bool
+  let style: UIUserInterfaceStyle
 
   func makeUIView(context: Context) -> NightSceneView { NightSceneView() }
 
-  func updateUIView(_ view: NightSceneView, context: Context) { view.night = night }
+  func updateUIView(_ view: NightSceneView, context: Context) {
+    view.set(night: night, style: style)
+  }
 }
 
 final class NightSceneView: UIView {
-  var night = false {
-    didSet { if night != oldValue { apply() } }
+  private var night = false
+  private var style = UIUserInterfaceStyle.unspecified
+
+  func set(night: Bool, style: UIUserInterfaceStyle) {
+    guard night != self.night || style != self.style else { return }
+    self.night = night
+    self.style = style
+    apply()
   }
 
   override func didMoveToWindow() {
@@ -69,6 +89,8 @@ final class NightSceneView: UIView {
   }
 
   private func apply() {
-    window?.windowScene?.traitOverrides[NightTrait.self] = night
+    guard let window else { return }
+    window.windowScene?.traitOverrides[NightTrait.self] = night
+    window.overrideUserInterfaceStyle = style
   }
 }

@@ -74,7 +74,9 @@ public enum TollColor {
   public static let onAccentFill = dynamic(light: 0xF6F4EF, dark: 0x1C1408, night: 0xEEBF7C)
   /// A filled grey area that means "on": another block's bar on the strip. `label2` by day; a dim
   /// warm panel at night.
-  public static let neutralFill = dynamic(light: 0x3E4146, dark: 0xCAC2B6, night: 0x332D26)
+  public static let neutralFill = dynamic(
+    light: 0x3E4146, dark: 0xCAC2B6, night: 0x332D26, lightContrast: 0x2E3034,
+    darkContrast: 0xE2DBD1)
   /// Glyphs on `neutralFill`.
   public static let onNeutralFill = dynamic(light: 0xEDEAE4, dark: 0x131210, night: 0xCCB290)
 
