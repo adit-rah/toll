@@ -13,6 +13,10 @@ public struct TrialClock: Sendable {
 
   public var start: Date? { stored.start }
 
+  /// Both copies as the Keychain gives them now, unknown and unreadable ones as they are, for
+  /// setup's first screens (`SetupEntry`, D165).
+  public var reading: TrialStart { stored }
+
   /// The earliest start, written to whichever place lacks it or holds a later one.
   @discardableResult
   public func settle() -> Date? {

@@ -42,23 +42,10 @@ extension Copy {
     /// sentence under it. What isn't needed to decide on a screen lives in Settings or comes later.
     public static let welcomeTitle = "Your nights, phone-free."
     public static let welcomeLine = "The apps that keep you up stop opening at night."
-    public static func offerTitle(nights: Int) -> String { "\(nights) nights free" }
-    /// Spec §7's deal, as D163 amends it: both ways to pay, each at StoreKit's price. "No account"
-    /// is on the purchase sheet's list (D152).
-    public static func offerDetail(_ prices: StorePrices) -> String {
-      "Then \(uncapitalized(Plans.both(prices)))."
-    }
-
-    /// When this phone's or Apple ID's free nights are used, or bought (#46, D78).
+    /// Dusk's one button (D165): someone new, and someone coming back (`SetupEntry.returning`).
+    public static let getStarted = "Get started"
+    /// The deal's main button when the free nights are used (D165).
     public static let setUp = "Set up \(name)"
-    public static let offerUsedTitle = "Free nights used"
-    public static func offerUsedDetail(_ day: String, _ prices: StorePrices) -> String {
-      "Ended \(day). \(Plans.both(prices))."
-    }
-    public static let offerPurchasedTitle = "Purchased"
-    public static let offerSubscribedTitle = "Subscribed"
-    public static let offerPurchasedDetail = "Every night is yours."
-    public static let restore = "Already bought it? Restore"
 
     public static let weeknights = "Weeknights"
     public static let weekendNights = "Fri and Sat nights"
@@ -180,7 +167,7 @@ extension Copy {
       if sites > 0 { parts.append(sites == 1 ? "1 site" : "\(sites) sites") }
       return parts.joined(separator: middleDot)
     }
-    /// Welcome already said when they ended (D152), and the prices.
+    /// The deal already said when they ended, and the prices (D165); Ready says it again.
     public static let freeNightsEnded = "Nothing is locked until you buy \(name) or subscribe."
     /// What happens without buying is on the purchase sheet and the morning they end (D152).
     public static func freeUntil(_ day: String, _ prices: StorePrices) -> String {

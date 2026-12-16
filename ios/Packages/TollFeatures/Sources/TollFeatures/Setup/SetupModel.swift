@@ -6,39 +6,63 @@ import TollData
 import TollScreenTime
 
 /// Onboarding's draft (D68, #144): the shortest path to a first locked night, fitted to the
-/// person's sleep. Fit Dusk to your sleep (Health or not), your sleep, the time around it, Screen
-/// Time, the apps, home where the phone is (D153), then Ready. Nothing reaches the shared state
-/// until Ready is done, so leaving halfway arms nothing; the choices so far are kept in the app's
-/// own small file, so a closed app opens where it was (`SetupDraft`, D133), short of home's answer,
-/// which stays in memory so no coordinate is written before Done.
+/// person's sleep. Dusk, the deal for whoever must see it (D165), Fit Dusk to your sleep (Health or
+/// not), your sleep, the time around it, Screen Time, the apps, home where the phone is (D153),
+/// then Ready. Nothing reaches the shared state until Ready is done, so leaving halfway arms
+/// nothing; the choices so far are kept in the app's own small file, so a closed app goes back
+/// where it was from Dusk's Continue (`SetupDraft`, D133, D165), short of home's answer, which
+/// stays in memory so no coordinate is written before Done.
 @MainActor
 @Observable
 final class SetupModel {
   typealias Step = SetupDraft.Step
 
+  /// A screen after Dusk: the deal (D165), or one of setup's steps.
+  enum Screen: Hashable {
+    case deal(SetupEntry.Deal)
+    case step(Step)
+
+    var setupStep: Step? {
+      if case .step(let step) = self { return step }
+      return nil
+    }
+  }
+
   let app: AppModel
-  var path: [Step]
+  var path: [Screen]
+  /// The steps kept progress reopens from Dusk's Continue; emptied once used, since going back to
+  /// Dusk keeps nothing (D133).
+  var kept: [Step] = []
   let draft: FitDraft
   var selection = FamilyActivitySelection()
   /// The home step's map and fix (D153), and its answer once given.
   let homeModel: SetHomeModel
   var homeAnswer: HomeAnswer?
-  /// Welcome's "Buy it now": the choice of Legacy Edition or Monthly over Welcome (D163).
-  var buying = false
-  /// The choice opened on one of its pages, for demos of an answer over Welcome (D133).
+  /// The deal's Buy now or Restore is waiting for the App Store.
+  var working = false
+  /// The purchase sheet's page for an answer to the deal's Buy now that wasn't bought (D133): Ask
+  /// to Buy, refused, no answer, unconfirmed. Closing it goes on to setup.
   var buyPage: PurchasePage?
-  /// The App Store answered something on the choice over Welcome: closing it goes on to setup.
-  var buyAnswered = false
+  /// The option that Buy now bought, for the page's Try again.
+  var buyProduct: StoreProduct?
+  /// The free nights' start as both Keychain copies read; read again at Dusk's button, since
+  /// iCloud Keychain may have brought one from another phone meanwhile (D78).
+  var trialStart: TrialStart
   /// Where the progress is kept; nil in demos, which keep nothing.
   @ObservationIgnored private let file: SetupDraftFile?
+  /// The Keychain; nil in demos, which set `trialStart`.
+  @ObservationIgnored private let clock: TrialClock?
 
   init(
-    app: AppModel, path: [Step] = [], draft: FitDraft? = nil, file: SetupDraftFile? = nil
+    app: AppModel, path: [Screen] = [], draft: FitDraft? = nil, file: SetupDraftFile? = nil,
+    clock: TrialClock? = nil
   ) {
     self.app = app
     self.path = path
     self.draft = draft ?? .fresh(app.config)
     self.file = file
+    self.clock = clock
+    trialStart = clock?.reading ?? TrialStart(thisPhone: nil, appleID: nil)
     homeModel = SetHomeModel(app: app)
     if let saved = file?.load() { resume(saved) }
   }
@@ -48,34 +72,90 @@ final class SetupModel {
     draft.schedule.locking(before: draft.before.start, after: draft.after.start)
   }
 
-  /// The trial's start from the Keychain: a reinstall keeps it (P-4).
-  var trialStart = TrialClock().start
+  /// The earliest start on record, in the Keychain or already in the state (P-4).
+  var startDate: Date? { [trialStart.start, app.state.trial.start].compactMap { $0 }.min() }
 
-  /// What Welcome and Ready can promise this phone (#46).
+  /// What Ready can promise this phone (#46).
   func offer(now: Date, calendar: Calendar = .current) -> Trial.Offer {
     Trial.offer(
-      start: trialStart, purchased: app.state.trial.paid(at: now, config: app.config), now: now,
+      start: startDate, purchased: app.state.trial.paid(at: now, config: app.config), now: now,
       sleep: draft.schedule,
       calendar: calendar, config: app.config)
   }
 
-  func go(_ step: Step) { path.append(step) }
+  func go(_ step: Step) { path.append(.step(step)) }
 
-  // MARK: Welcome
+  // MARK: Dusk and the deal (D165)
 
-  /// "Buy it now": the choice of Legacy Edition or Monthly (D163). Bought, setup goes on (#144);
-  /// any other answer is said on the sheet first, and setup goes on when it's closed (D133).
-  /// Closed with nothing asked of the App Store, Welcome stays.
-  func buyNow() {
-    buyAnswered = false
-    buying = true
+  /// Dusk's button and the screen after it (`SetupEntry`).
+  func entry(now: Date) -> SetupEntry {
+    SetupEntry(
+      kept: kept, start: trialStart, trial: app.state.trial, now: now, sleep: draft.schedule,
+      calendar: .current, config: app.config)
   }
 
-  /// The choice over Welcome was closed: on to setup, once, if the App Store was asked.
-  func boughtOrNot() {
+  /// Get started or Continue: the deal, the step kept progress was left on, or Fit Dusk to your
+  /// sleep.
+  func begin(now: Date = Date()) {
+    if let clock { trialStart = clock.reading }
+    switch entry(now: now).next {
+    case .deal(let deal): path = [.deal(deal)]
+    case .steps(let steps): path = steps.map(Screen.step)
+    }
+    kept = []
+  }
+
+  /// "Start my 7 free nights", or "Set up Dusk" with them used.
+  func startSetup() { go(.fit) }
+
+  /// Buy now, for the option chosen on the deal. Bought, setup goes on; any other answer but a
+  /// closed payment sheet is said on the purchase sheet's page, and setup goes on when it's
+  /// closed (D133).
+  func buy(_ product: StoreProduct) async {
+    working = true
+    defer { working = false }
+    let result = await app.buy(product)
+    if result == .purchased { return goOnPaid() }
+    guard let page = PurchasePage.welcome(result) else { return }
+    buyProduct = product
+    buyPage = page
+  }
+
+  /// Found, setup goes on; none found or no answer is said on its small sheet (#46, #201).
+  func restore() async -> RestoreOutcome? {
+    working = true
+    defer { working = false }
+    let answer = await app.restore()
+    if answer == .restored {
+      goOnPaid()
+      return nil
+    }
+    return answer == .nothingFound || answer == .unanswered ? answer : nil
+  }
+
+  /// Paid while the deal is showing (bought, restored, or StoreKit answering late): there's nothing
+  /// left for it to say, so setup goes on.
+  func goOnPaid() {
+    guard case .deal = path.last else { return }
+    goOn()
+  }
+
+  /// The purchase sheet's page over the deal was closed: on to setup, once (D133).
+  func pageClosed() {
     buyPage = nil
-    if buyAnswered, path.isEmpty { go(.fit) }
-    buyAnswered = false
+    buyProduct = nil
+    if case .deal = path.last { goOn() }
+  }
+
+  /// From the deal to Fit Dusk to your sleep. Paid by then, the deal is no longer one of the
+  /// screens behind it (`SetupEntry`, as for someone who had paid at Dusk's button), so Back goes
+  /// to Dusk, whose Continue skips it; otherwise it stays behind, for Back.
+  private func goOn() {
+    if case .steps(let steps) = entry(now: Date()).next {
+      path = steps.map(Screen.step)
+    } else {
+      go(.fit)
+    }
   }
 
   // MARK: Fit Dusk to your sleep
@@ -151,10 +231,11 @@ final class SetupModel {
 
   // MARK: Kept progress (D133)
 
-  /// Written on each step and after the apps are picked; back on Welcome there's nothing to keep.
+  /// Written on each step and after the apps are picked; back on Dusk or the deal there's nothing
+  /// to keep.
   func keep() {
     guard let file else { return }
-    guard let step = path.last else { return file.clear() }
+    guard let step = path.last?.setupStep else { return file.clear() }
     file.save(
       SetupDraft(
         step: step, asleep: draft.asleep, wake: draft.wake, weekendsDiffer: draft.weekendsDiffer,
@@ -164,7 +245,7 @@ final class SetupModel {
   }
 
   /// The choices back as they were, and the screens up to the one left on, short of any whose way
-  /// in no longer holds (`SetupDraft.path`).
+  /// in no longer holds (`SetupDraft.path`), for Dusk's Continue.
   private func resume(_ saved: SetupDraft) {
     draft.found(saved.estimate)
     draft.asleep = saved.asleep
@@ -176,7 +257,7 @@ final class SetupModel {
     draft.after = saved.after
     draft.health = saved.health
     selection = Blocklist.selection(from: saved.apps)
-    path = saved.path(
+    kept = saved.path(
       hoursValid: draft.isValid, screenTime: screenTimeReady, appsChosen: blocklistReady)
   }
 }

@@ -41,12 +41,12 @@ SF Pro at the boards' sizes, weights and line heights, with no extra letter spac
 
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
-| `display` | 40/47 | semibold | Welcome's title |
+| `display` | 40/47 | semibold | Dusk's title, the first screen (Welcome until D165) |
 | `setupTitle` · `screenTitle` | 32/38 · 30/35 | semibold | Setup titles · pushed screens' titles |
 | `sheetTitle` | 24/28 | semibold | Sheet titles |
 | `hero` · `heroSuffix` | 64/70 · 24 | semibold · medium | Home's big time and its am/pm; caps at AX2 |
 | `stat` | 22/28 | semibold | This week's numbers |
-| `lead` | 18/26 | regular | Welcome's line |
+| `lead` | 18/26 | regular | Dusk's line, the first screen |
 | `button` · `bar` | 17 | semibold · regular | Buttons · the back button |
 | `rowTitle` · `sheetBody` | 16/21 · 16/23 | medium · regular | Row titles · a sheet's sentence |
 | `body` · `heroLine` · `link` · `quiet` | 15/21 · 15/20 | regular · regular · semibold · medium | Lines under titles · the hero's line · text links · quiet actions |
@@ -133,7 +133,7 @@ Tonight's sky (D144, D145) is a deep warm dusk, plum to ember, made from the app
 - **Nebula** (D145, quieter since the founder's 11 Dec): one small soft cloud of a deeper ember or plum, high on the right (centred 74% across and 11% down, radius 26% of the width), well above the state; behind the stars, over the gradient. At its heart it is about 1.05 times the sky's luminance around it, and it shows (1% brighter or more) over about 7% of the sky: a faint tint seen when looked for. It thins to nothing around each word and control (a soft hole 22 pt beyond each, blurred), so its colour never sits behind text, and fades with the sky. It drifts (§2.5) in Dark; Light's sky is a still wash.
 - **Text on it** (WCAG 2, the least favourable sky pixel 2 to 8 pt around each line of the state, at 1 to 100 nights, whatever the nebula's place): `label` 14.6:1 dark and 12.8:1 light or more, `label2` 7.1:1 and 7.7:1, `accent` 9.6:1 and 5.7:1, `label3` marks 3.7:1 and 3.5:1 (warm, 11 Dec). So every word keeps §2.3's floors; dark `label2` is closest, at the evening's held ember; in light, the accent drops from the page's 6.3:1 toward a tile's.
 - **Gone** with Increase Contrast or Reduce Transparency, and hidden from VoiceOver. While Dusk is off there is no nebula; the gradient, dust and stars stay.
-- **Also behind Welcome and Ready** (D156): Welcome on the evening at any hour, with a first sky's stars; Ready on the sky Tonight opens with after Done. Same layer, same rules; their words, higher on the screen than Tonight's state, measure `label` 14.7:1 dark and 12.6:1 light or more, `label2` 7.1:1 and 7.5:1.
+- **Also behind Dusk's first screen and Ready** (D156, D165; Welcome until D165): the first screen on the evening at any hour, with a first sky's stars; Ready on the sky Tonight opens with after Done. Same layer, same rules; their words, higher on the screen than Tonight's state, measure `label` 14.7:1 dark and 12.6:1 light or more, `label2` 7.1:1 and 7.5:1.
 
 Dawn (D123) is a sunrise on a screen that is the room's only light, the same in both appearances. Its colours are `DawnColor` (`TollUI/Tokens/DawnColors.swift`):
 

@@ -5,7 +5,7 @@
   /// States no scenario showed (#129, #141): a pause used past its regret time, Tonight with the
   /// wait running and its sheet swiped away, a held change to "Only when I'm home", the night locked
   /// with home not set, Your sleep after the free nights, Settings with Screen Time off and its
-  /// activity log, and Welcome's other offers.
+  /// activity log.
   extension DemoScenario {
     /// Locked like `home-blocked`, for the states built on it.
     var blockedToo: Bool {
@@ -19,26 +19,8 @@
       return [StoreNote(at: now.addingTimeInterval(-60), problem: StoreProblem(stage: .lookup))]
     }
 
-    /// "Buy it now" that didn't go through, over Welcome (D133), on the choice's sheet (D163).
-    var welcomeBuyPage: PurchasePage? {
-      switch self {
-      case .welcomeBuyPending: .pending
-      case .welcomeBuyUnanswered: .unanswered
-      default: nil
-      }
-    }
-
     /// Settings' "Keep a copy of your nights" (D147): on, as by default, except where turned off.
     var keepsNights: Bool { self != .settingsKeepNightsOff }
-
-    /// Welcome's offer from a trial start kept in the Keychain (P-4): days before now.
-    var trialStartedDaysAgo: Int? {
-      switch self {
-      case .welcomeRunning: 3
-      case .welcomeUsed: 30
-      default: nil
-      }
-    }
   }
 
   /// The prices as StoreKit would answer them, since the simulator has no App Store; any scenario

@@ -4,7 +4,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Listing
 
-- **Subtitle (30):** Your nights, phone-free *(assumed, #132: it is Welcome's title, so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
+- **Subtitle (30):** Your nights, phone-free *(assumed, #132: it is the title of Dusk's first screen (Welcome until D165), so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
 - **Promotional text (170):** Dawn: leave Dusk open on the charger, and the screen stays dark, then brightens before you wake. 7 nights free, then buy it once or monthly. *(D163: 159 characters; Dawn leads, and promotional text can change without a review)*
 - **Description:**
 
@@ -35,16 +35,16 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 - **In-app purchases (D163):**
   - `com.advan.toll.full`, non-consumable. Display name "Legacy Edition". Description: "Keeps apps locking every night after the free nights, for good." Family Sharing off.
   - `com.advan.toll.monthly`, auto-renewable, 1 month, the only product in the subscription group "Dusk". Display name "Monthly". Description: "Keeps apps locking every night after the free nights, renewing each month until cancelled." No introductory offer or free trial; Family Sharing off; Billing Grace Period on.
-- **Subscription disclosure (guideline 3.1.2):** in the app, beside the Subscribe button, the name, price, length and that it renews until cancelled, and under the choice the full terms with Terms of Use and Privacy Policy links (`Copy.Purchase.terms`, D163); in the listing, the description's second-last paragraph above, with both links. In App Store Connect, the Terms of Use (EULA) link goes in the description, as above, or the License Agreement field, and the Privacy Policy URL in App Privacy (#299).
+- **Subscription disclosure (guideline 3.1.2):** in the app, beside the Subscribe button, the name, price, length and that it renews until cancelled, and under the choice the full terms with Terms of Use and Privacy Policy links (`Copy.Purchase.terms`, D163); on setup's deal, the same choice and terms right above Start my 7 free nights and the chosen option's own button, Subscribe or Buy Legacy Edition (D165); in the listing, the description's second-last paragraph above, with both links. In App Store Connect, the Terms of Use (EULA) link goes in the description, as above, or the License Agreement field, and the Privacy Policy URL in App Privacy (#299).
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,587 characters as pasted after D131, D136, D137, D141, D146, D153 and D163, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,599 characters as pasted after D131, D136, D137, D141, D146, D153, D163 and D165, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, account, server or data collected. Beyond StoreKit, its only requests are MapKit's tiles and place search.
 >
 > **To see a block (about 3 minutes):**
-> 1. On a fresh install: "Start my 7 free nights".
+> 1. On a fresh install: "Get started", "Start my 7 free nights".
 > 2. "Set my hours myself".
 > 3. Fall asleep in about 20 minutes, wake a few hours later. Continue.
 > 4. Leave the recommended 30 minutes before sleep, so apps lock at once. Continue.
@@ -54,7 +54,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 8. Ready says "From now until …". Done.
 > 9. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: 10 minutes after a 60-second wait, 3 a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
-> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: "Buy it now" (Welcome) or "Keep it" (Settings), then "Subscribe" or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
+> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: step 1's "Subscribe", or Settings' "Keep it" then "Subscribe" or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
 >
 > **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
 >

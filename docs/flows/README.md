@@ -6,7 +6,7 @@ Every user flow in Dusk, as built on `main`, drawn as a Mermaid flowchart. A UX 
 
 | Chart | What it covers | Decisions |
 |---|---|---|
-| [onboarding.md](onboarding.md) | First launch to the first locked night: Welcome, Fit Dusk to your sleep (Apple Health), your sleep, the time around it, Screen Time, the apps, Is this home?, Ready | D68, D71, D76, D78, D82, #144, D152, D153 |
+| [onboarding.md](onboarding.md) | First launch to the first locked night: Dusk, the deal, Fit Dusk to your sleep (Apple Health), your sleep, the time around it, Screen Time, the apps, Is this home?, Ready | D68, D71, D76, D78, D82, #144, D152, D153, D165 |
 | [once-fit-sleep.md](once-fit-sleep.md) | One-time flow #1 for people set up before #144: Tonight's card and its sheet of sleep and both buffers | D86, D91, D92, #144 |
 | [once-personal-timing.md](once-personal-timing.md) | One-time flow #2 after the first week, with Health chosen: Tonight's card and its sheet, Turn on or Keep my own time, and Tonight's reason when a week's start moves | D65, D92, D94, D105, D107, #171 |
 | [set-home.md](set-home.md) | "Only when I'm home": the map, home's size, the location prompts, Always, and "Use anywhere" | D68, D71, D84, D153 |

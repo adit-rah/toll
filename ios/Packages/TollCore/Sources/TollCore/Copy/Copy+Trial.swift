@@ -57,10 +57,22 @@ extension Copy {
     /// During the trial nothing is off yet (#48). One sentence each, as on onboarding (D152).
     public static let pendingTrialBody =
       "Your free nights continue until someone in your family approves it."
-    /// Over Welcome, before the free nights have started (D133).
+    /// Over setup's deal, before the free nights have started (D133, D165).
     public static let pendingSetupBody =
       "Your free nights work until someone in your family approves it."
+    /// Over setup's deal with the free nights used: nothing was on to turn back on (D165).
+    public static let pendingUsedSetupBody =
+      "\(name) turns on once someone in your family approves it."
     public static let pendingBody = "\(name) turns back on once someone in your family approves it."
+    /// Ask to Buy's line: over setup's deal, by what the deal said of the free nights; elsewhere,
+    /// by whether they still run (D133, D165).
+    public static func pending(deal: SetupEntry.Deal?, entitled: Bool) -> String {
+      switch deal {
+      case .fresh: pendingSetupBody
+      case .used: pendingUsedSetupBody
+      case nil: entitled ? pendingTrialBody : pendingBody
+      }
+    }
     /// The App Store refused the purchase.
     public static let failedTitle = "The purchase didn't go through"
     public static let failedBody = "Check your payment details in Settings › Apple Account."
