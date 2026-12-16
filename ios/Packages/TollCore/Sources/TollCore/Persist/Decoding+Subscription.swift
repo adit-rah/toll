@@ -4,14 +4,14 @@ import Foundation
 // `until` it's dropped, and the next check of StoreKit writes it again.
 
 extension Subscription {
-  enum CodingKeys: String, CodingKey { case status, until, renews, ended, seen, seenBoot }
+  enum CodingKeys: String, CodingKey { case status, until, renews, ended, seen, seenBoot, signed }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     self.init(
       status: c.lossy(.status, or: .active), until: try c.decode(Date.self, forKey: .until),
       renews: c.lossy(.renews, or: true), ended: c.lossy(.ended), seen: c.lossy(.seen),
-      seenBoot: c.lossy(.seenBoot))
+      seenBoot: c.lossy(.seenBoot), signed: c.lossy(.signed))
   }
 }
 

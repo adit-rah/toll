@@ -46,11 +46,15 @@ public struct Subscription: Codable, Hashable, Sendable {
   /// subscriber off once it's put right. Setting the clock back across a restart can regain the
   /// time to the copy's lapse, as it can the last free night: only StoreKit knows the real date.
   public var seenBoot: String?
+  /// The latest `signedDate` of a status the App Store gave: a status signed later is a fresh
+  /// answer, and clears `seen` whatever its dates.
+  public var signed: Date?
 
   public init(
     status: Status, until: Date, renews: Bool = true, ended: Date? = nil, seen: Date? = nil,
-    seenBoot: String? = nil
+    seenBoot: String? = nil, signed: Date? = nil
   ) {
+    self.signed = signed
     self.status = status
     self.until = until
     self.renews = renews

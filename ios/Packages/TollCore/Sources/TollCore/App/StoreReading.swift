@@ -39,12 +39,19 @@ public struct StoreReading: Sendable, Equatable {
     public var graceUntil: Date?
     /// `RenewalInfo.willAutoRenew`: false once cancelled.
     public var willRenew: Bool
+    /// When the App Store signed this answer: the later of the renewal info's and the
+    /// transaction's `signedDate`. A newer one is a fresh answer, not a cached copy.
+    public var signed: Date?
 
-    public init(renewal: Renewal, expires: Date?, graceUntil: Date? = nil, willRenew: Bool = true) {
+    public init(
+      renewal: Renewal, expires: Date?, graceUntil: Date? = nil, willRenew: Bool = true,
+      signed: Date? = nil
+    ) {
       self.renewal = renewal
       self.expires = expires
       self.graceUntil = graceUntil
       self.willRenew = willRenew
+      self.signed = signed
     }
   }
 
@@ -109,25 +116,27 @@ public struct StoreReading: Sendable, Equatable {
   /// - With no answer, what was kept stays, a transaction still to end carrying it on, and its date
   ///   and `subscription.checkGraceDays` bound it: StoreKit not answering never ends a
   ///   subscription.
-  /// - The time seen goes only when the new date is later: an old cached status can't revive a
-  ///   lapsed copy after the clock was set back.
+  /// - A refund, and the App Store's "never subscribed", are final: no transaction overrides them.
+  /// - The time seen goes when the new date runs past it, or when the App Store signed the status
+  ///   later than any kept before: an old cached status can't revive a lapsed copy after the clock
+  ///   was set back, and a fresh one clears a time seen by a clock that was wrong.
   public func subscription(previous: Subscription?, now: Date) -> Subscription? {
     var next: Subscription?
     switch monthly {
     case .status(let status):
       var kept = Self.kept(status, previous: previous)
-      if let latest, latest > (status.expires ?? .distantPast) {
+      if status.renewal != .revoked, let expires = status.expires, let latest, latest > expires {
         if !kept.status.grantsAccess { kept.renews = true }
         kept.status = .active
         kept.until = latest
       }
       next = kept
-    case .none where latest.map({ $0 > now }) != true:
+    case .none:
       guard var ended = previous else { return nil }
       ended.status = .expired
       ended.renews = false
       next = ended
-    case .none, .unknown:
+    case .unknown:
       guard let latest, latest > now else { return previous }
       var kept = previous ?? Subscription(status: .active, until: latest)
       if !kept.status.grantsAccess { kept.status = .active }
@@ -137,9 +146,14 @@ public struct StoreReading: Sendable, Equatable {
     guard var next else { return nil }
     next.seen = previous?.seen
     next.seenBoot = previous?.seenBoot
-    if let seen = next.seen, next.until > seen, case .status = monthly {
-      next.seen = nil
-      next.seenBoot = nil
+    next.signed = previous?.signed
+    if case .status(let status) = monthly {
+      let fresher = status.signed.map { signed in previous?.signed.map { signed > $0 } ?? true }
+      if fresher == true || next.seen.map({ next.until > $0 }) == true {
+        next.seen = nil
+        next.seenBoot = nil
+      }
+      next.signed = [previous?.signed, status.signed].compactMap { $0 }.max()
     }
     return next
   }

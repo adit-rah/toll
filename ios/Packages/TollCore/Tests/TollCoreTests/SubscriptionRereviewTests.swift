@@ -110,3 +110,57 @@ struct SubscriptionRereviewTests {
     #expect(moved > date(2026, 12, 16, 12))
   }
 }
+
+/// D163's third review: a refund stays final, and a status the App Store signed later clears a
+/// time seen by a clock that was wrong.
+struct SubscriptionSignedTests {
+  let config = TollConfig.defaults
+  let monthlyID = StoreProduct.monthly.rawValue
+
+  /// A refund with no date and a transaction still listed: the refund holds.
+  @Test func aRefundStaysFinal() {
+    let reading = StoreReading(
+      entitlements: [.init(product: monthlyID, expires: date(2027, 1, 15, 9))],
+      monthly: .status(.init(renewal: .revoked, expires: nil)))
+    #expect(
+      reading.subscription(previous: nil, now: date(2026, 12, 15, 9))?.status == .revoked)
+    let noDate = StoreReading(
+      entitlements: [.init(product: monthlyID, expires: date(2027, 1, 15, 9))],
+      monthly: .status(.init(renewal: .expired, expires: nil)))
+    #expect(noDate.subscription(previous: nil, now: date(2026, 12, 15, 9))?.status == .expired)
+  }
+
+  /// The clock read Feb 1 at a start and was put right to Dec 15 in the same start: the time seen
+  /// stays, but a status the App Store signed later clears it, so Check again turns Dusk back on.
+  @Test func aFreshlySignedStatusClearsAWrongTimeSeen() {
+    var s = setUp()
+    s.setupFinishedAt = date(2026, 11, 1, 12)
+    s.trial.start = date(2026, 11, 1, 12)
+    s.trial.subscription = Subscription(
+      status: .active, until: date(2027, 1, 10, 15), signed: date(2026, 12, 10, 15))
+    let wrong = date(2027, 2, 1, 15)
+    run(&s, wrong, monotonic: boot(wrong, id: "one"))
+    let right = date(2026, 12, 15, 15)
+    let later = boot(wrong.addingTimeInterval(60), id: "one")
+    run(&s, right, monotonic: later)
+    #expect(!s.trial.entitled, "the same start keeps the time seen")
+    // A cached status, signed no later than the one kept, changes nothing.
+    let cached = Command.store(
+      StoreReading(
+        monthly: .status(
+          .init(
+            renewal: .subscribed, expires: date(2027, 1, 10, 15), signed: date(2026, 12, 10, 15)))))
+    #expect(apply(cached, &s, right) == nil)
+    run(&s, right, monotonic: later)
+    #expect(!s.trial.entitled)
+    // Check again: a fresh answer, signed now.
+    let fresh = Command.store(
+      StoreReading(
+        monthly: .status(
+          .init(renewal: .subscribed, expires: date(2027, 1, 10, 15), signed: right))))
+    #expect(apply(fresh, &s, right) == nil)
+    run(&s, right, monotonic: later)
+    #expect(s.trial.entitled)
+    #expect(s.trial.subscription?.signed == right)
+  }
+}

@@ -113,7 +113,8 @@ public enum Purchase {
         return .status(
           StoreReading.Status(
             renewal: state, expires: current.expirationDate,
-            graceUntil: info.gracePeriodExpirationDate, willRenew: info.willAutoRenew))
+            graceUntil: info.gracePeriodExpirationDate, willRenew: info.willAutoRenew,
+            signed: max(info.signedDate, current.signedDate)))
       }
       return .unknown
     } catch {
