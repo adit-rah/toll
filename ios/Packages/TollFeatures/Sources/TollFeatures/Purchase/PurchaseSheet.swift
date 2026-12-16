@@ -5,15 +5,16 @@ import TollUI
 /// The purchase (the canvas's Purchase sheet and its outcomes, `PurchasePageView`): what the free
 /// nights did, the choice of Legacy Edition or Monthly at StoreKit's prices (D163), what both
 /// keep, the subscription's terms, and a plain Not now (D133). Opens from the free nights' pill,
-/// Tonight's Turn Dusk back on, Settings and Welcome's Buy it now (D33). Closing Apple's payment
-/// sheet changes nothing here.
+/// Tonight's Turn Dusk back on and Settings (D33); over setup's deal it opens only on a page, to
+/// say an answer to Buy now (D165). Closing Apple's payment sheet changes nothing here.
 struct PurchaseSheet: View {
   let model: AppModel
   /// Tonight's facts about the free nights; nil over Welcome, before they've started.
   let home: HomeSnapshot?
-  /// Over Welcome (D133): bought, it closes and setup goes on; any other answer is said here first.
-  var overWelcome = false
-  /// The App Store answered something here: over Welcome, closing then goes on to setup.
+  /// Over setup's deal (D133, D165), and what the deal said of the free nights: bought, it closes
+  /// and setup goes on; any other answer is said here first.
+  var overDeal: SetupEntry.Deal?
+  /// The App Store answered something here.
   var answered: () -> Void = {}
   @Environment(\.dismiss) private var dismiss
   @State private var working = false
@@ -30,13 +31,13 @@ struct PurchaseSheet: View {
   static let linkOverhang: CGFloat = 14
 
   init(
-    model: AppModel, home: HomeSnapshot?, overWelcome: Bool = false,
+    model: AppModel, home: HomeSnapshot?, overDeal: SetupEntry.Deal? = nil,
     outcome: PurchasePage? = nil, selected: StoreProduct? = nil,
     boughtBesideMonthly: Bool = false, answered: @escaping () -> Void = {}
   ) {
     self.model = model
     self.home = home
-    self.overWelcome = overWelcome
+    self.overDeal = overDeal
     self.answered = answered
     _outcome = State(initialValue: outcome)
     _selected = State(initialValue: selected)
@@ -72,7 +73,7 @@ struct PurchaseSheet: View {
         monthlyStillOn: boughtBesideMonthly,
         buy: { Task { await buy() } }, restore: { Task { await restore() } },
         manage: { Task { await model.manageSubscriptions() } },
-        close: { dismiss() }, back: { if overWelcome { dismiss() } else { self.outcome = nil } }
+        close: { dismiss() }, back: { if overSetup { dismiss() } else { self.outcome = nil } }
       )
       // Each page its own view, so one page to the next crossfades as the offer to a page does.
       .id(outcome)
@@ -81,11 +82,12 @@ struct PurchaseSheet: View {
     }
   }
 
-  /// Ask to Buy's line, by where the free nights are: not started over Welcome, running, or over.
+  /// Ask to Buy's line, by where the free nights are: as the deal said them, running, or over.
   private var pendingLine: String {
-    if overWelcome, model.state.trial.start == nil { return Copy.Purchase.pendingSetupBody }
-    return model.state.trial.entitled ? Copy.Purchase.pendingTrialBody : Copy.Purchase.pendingBody
+    Copy.Purchase.pending(deal: overDeal, entitled: model.state.trial.entitled)
   }
+
+  private var overSetup: Bool { overDeal != nil }
 
   /// At the default sizes the offer fits the sheet without scrolling, so the subscription's terms
   /// and links are seen whole above the button (3.1.2) and nothing sits cut under it: it drops the
@@ -145,12 +147,7 @@ struct PurchaseSheet: View {
       PlanOptions(choice: choice, current: current) { selected = $0 }.padding(.top, 22)
       // Before buying Legacy Edition with Monthly on: it doesn't cancel Monthly (D163).
       if choice.warns {
-        NoteCard(Copy.Purchase.monthlyStaysOn, symbol: .subscription) {
-          Button(Copy.Plans.manage) { Task { await model.manageSubscriptions() } }
-            .buttonStyle(QuietButtonStyle(tone: .accent, type: .link))
-            .frame(minHeight: TollSpacing.minTapTarget)
-        }
-        .padding(.top, 12)
+        MonthlyStaysOnNote { Task { await model.manageSubscriptions() } }.padding(.top, 12)
       }
       // The subscription's terms come straight under the choice (3.1.2).
       if typeSize.isAccessibilitySize { summary(choice).padding(.top, 22) }
@@ -188,8 +185,8 @@ struct PurchaseSheet: View {
     defer { working = false }
     let result = await model.buy(product)
     if result != .cancelled { answered() }
-    // Over Welcome, bought goes straight on to setup (#144); anything else is said first (D133).
-    if overWelcome, PurchasePage.welcome(result) == nil {
+    // Over the deal, bought goes straight on to setup (#144); anything else is said first (D133).
+    if overSetup, PurchasePage.welcome(result) == nil {
       if result == .purchased { dismiss() }
       return
     }
@@ -204,7 +201,7 @@ struct PurchaseSheet: View {
     defer { working = false }
     let result = await model.restore()
     if result != .cancelled { answered() }
-    if overWelcome, result == .restored { return dismiss() }
+    if overSetup, result == .restored { return dismiss() }
     if let page = PurchasePage(result) { outcome = page }
   }
 }

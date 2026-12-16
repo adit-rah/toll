@@ -82,7 +82,7 @@ struct PlanChoiceTests {
   @Test func noLineSaysNoSubscription() {
     let lines =
       [
-        Copy.Setup.offerDetail(prices), Copy.Setup.offerUsedDetail("Nov 14", prices),
+        Copy.Deal.whenTheyEnd, Copy.Deal.usedLine,
         Copy.Setup.freeUntil("Dec 21", prices), Copy.Setup.freeNightsEnded,
         Copy.Purchase.footnote, Copy.Plans.both(prices),
       ]
@@ -90,7 +90,7 @@ struct PlanChoiceTests {
       #expect(!line.lowercased().contains("no subscription"), "\(line)")
       #expect(!line.contains("!"), "\(line)")
     }
-    #expect(Copy.Setup.offerDetail(prices) == "Then $24.99 once, or $4.99 a month.")
+    #expect(Copy.Plans.both(prices) == "$24.99 once, or $4.99 a month")
   }
 
   /// The new status lines keep the rare screens' rule (D161), and name the app.

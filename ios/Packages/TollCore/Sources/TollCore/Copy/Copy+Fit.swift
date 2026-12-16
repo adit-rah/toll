@@ -5,10 +5,8 @@ extension Copy {
   /// time around sleep, the one-time flow for people already using Dusk, and Settings › Sleep.
   /// Sleep is when they fall asleep, never "bed" (D74 bans "bedtime").
   public enum Fit {
-    /// Welcome, under the free nights: the whole purchase, quieter (#144).
+    /// The deal's main button (D165): the free nights start at Ready's Done.
     public static func start(nights: Int) -> String { "Start my \(nights) free nights" }
-    /// Opens the choice (D163): two prices don't fit a link, and the choice says both.
-    public static let buyNow = "Buy it now"
 
     public static let title = "Fit \(name) to your sleep"
     /// What Health is used for and where it stays, in the step's one line (D152). That nothing is

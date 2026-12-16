@@ -87,3 +87,17 @@ struct PurchaseTerms: View {
     .buttonStyle(.tollPressable)
   }
 }
+
+/// Before buying Legacy Edition with Monthly on, on the purchase sheet and setup's deal: it
+/// doesn't cancel Monthly, so nobody pays twice without knowing (D163).
+struct MonthlyStaysOnNote: View {
+  let manage: () -> Void
+
+  var body: some View {
+    NoteCard(Copy.Purchase.monthlyStaysOn, symbol: .subscription) {
+      Button(Copy.Plans.manage, action: manage)
+        .buttonStyle(QuietButtonStyle(tone: .accent, type: .link))
+        .frame(minHeight: TollSpacing.minTapTarget)
+    }
+  }
+}

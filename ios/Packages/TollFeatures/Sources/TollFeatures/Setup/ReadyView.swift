@@ -52,7 +52,7 @@ struct ReadyView: View {
   private func sky(_ now: Date) -> TonightSky {
     let app = model.app
     return .ready(
-      state: app.state, sleep: model.sleepBlock, trialStart: model.trialStart ?? now, log: app.log,
+      state: app.state, sleep: model.sleepBlock, trialStart: model.startDate ?? now, log: app.log,
       history: app.history, now: now, calendar: .current, config: app.config)
   }
 

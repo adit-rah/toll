@@ -94,7 +94,7 @@ flowchart TD
   class lookup,payment,sync,sync2,manage,web system
 ```
 
-Welcome's "Buy it now" opens this same sheet over Welcome (until #298 replaces Welcome): bought, setup goes on; any other answer is said on the sheet, and setup goes on when it closes; closed with nothing asked of the App Store, Welcome stays (D163). Its "Already bought it? Restore" is the same restore, with Settings' small sheets; see [onboarding.md](onboarding.md).
+Setup's deal (D165), after Dusk, shows the same choice (`PlanOptions`, `PurchaseChoice`: its order and default) and the same terms (`PurchaseTerms`), above Start my 7 free nights, then Buy now and Restore purchase. Buy now buys the option chosen straight away: bought, setup goes on; Apple's sheet closed, the deal stays; any other answer opens this sheet on its page over the deal (`overDeal`), whose Ask to Buy line follows what the deal said of the free nights (`Copy.Purchase.pending`), and setup goes on when it closes. Its Restore purchase is the same restore, with Settings' small sheets; see [onboarding.md](onboarding.md).
 
 **The success haptic** (D157) plays once when the App Store confirms a purchase, a subscription or a restore, from `AppModel.buy` and `restore`, whichever sheet asked: `PurchaseOutcome.succeeded` and `RestoreOutcome.succeeded` (`StoreAnswerTests`). Never on Ask to Buy waiting, a refusal, no answer, an unverified transaction or "No purchase found", and never for a purchase or renewal that arrives on its own (an Ask to Buy approval, another phone, a renewal), which may come at night.
 

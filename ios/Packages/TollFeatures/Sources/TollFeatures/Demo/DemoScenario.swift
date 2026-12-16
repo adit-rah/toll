@@ -236,8 +236,6 @@
     case homeLapsed = "home-lapsed"
     case homeBillingOff = "home-billing-off"
     case homeUnchecked = "home-unchecked"
-    /// Welcome's "Buy it now": the choice over Welcome (D163).
-    case welcomeBuy = "welcome-buy"
     case blocks
     /// Blocks on a weekday at 11 am, Study on (#89).
     case blocksDay = "blocks-day"
@@ -278,12 +276,17 @@
     case sleepAfterTrial = "sleep-after-trial"
     case settingsScreenTimeOff = "settings-screen-time-off"
     case settingsLog = "settings-log"
+    /// Dusk for someone coming back (D165): free nights started on this phone 3 days ago, and
+    /// Legacy Edition bought. Both read Continue.
     case welcomeRunning = "welcome-running"
-    case welcomeUsed = "welcome-used"
     case welcomeBought = "welcome-bought"
-    /// "Buy it now" that didn't go through, said over Welcome (D133).
-    case welcomeBuyPending = "welcome-buy-pending"
-    case welcomeBuyUnanswered = "welcome-buy-unanswered"
+    /// The deal (D165), opened by Dusk's button: fresh (`deal-no-price` before StoreKit answers),
+    /// with the free nights used 30 days ago, and Buy now answered with Ask to Buy waiting and with
+    /// no answer, said on the purchase sheet's page over the deal (D133).
+    case deal
+    case dealUsed = "deal-used"
+    case dealBuyPending = "deal-buy-pending"
+    case dealBuyUnanswered = "deal-buy-unanswered"
     /// Dawn (D123, `DemoDawn`): its offer and answer, Start dawn locked and in the gap, last
     /// night's stopped line, Settings › Dawn and on an LCD phone, See it, the start sheet charging,
     /// unplugged and too low, and the Dawn screen dark, tapped, 10 and 20 minutes into the rise,
@@ -333,8 +336,8 @@
     var setupPath: [SetupModel.Step]? {
       let around: [SetupModel.Step] = [.fit, .sleep, .around]
       switch self {
-      case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought, .welcomeBuyPending,
-        .welcomeBuyUnanswered, .welcomeBuy:
+      case .welcome, .welcomeRunning, .welcomeBought, .deal, .dealUsed, .dealBuyPending,
+        .dealBuyUnanswered:
         return []
       case .fit: return [.fit]
       case .sleepFound, .sleepFoundWeekends, .sleepAsk, .sleepNone: return [.fit, .sleep]
