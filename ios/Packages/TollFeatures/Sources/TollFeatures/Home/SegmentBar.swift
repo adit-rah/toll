@@ -36,7 +36,7 @@ struct SegmentBar: View {
   /// A buffer: the night's own fill for its phase, striped.
   @ViewBuilder private var buffer: some View {
     switch segment.phase {
-    case .on: HatchedBar(fill: TollColor.accent, stripes: TollColor.bg, radius: 4)
+    case .on: HatchedBar(fill: TollColor.accentFill, stripes: TollColor.bg, radius: 4)
     case .later: HatchedBar(fill: TollColor.accentSoft, stripes: TollColor.accent, radius: 4)
     case .ended: HatchedBar(fill: TollColor.accentSoft, stripes: TollColor.bg, radius: 4)
     case .off:
@@ -61,7 +61,7 @@ struct SegmentBar: View {
     return GeometryReader { proxy in
       ZStack {
         switch segment.phase {
-        case .on: shape.fill(segment.isNight ? TollColor.accent : TollColor.label2)
+        case .on: shape.fill(segment.isNight ? TollColor.accentFill : TollColor.neutralFill)
         case .later:
           shape.fill(segment.isNight ? TollColor.accentSoft : TollColor.bg)
             .overlay(
@@ -85,7 +85,7 @@ struct SegmentBar: View {
 
   private var glyph: Color {
     switch segment.phase {
-    case .on: segment.isNight ? TollColor.onAccent : TollColor.bg
+    case .on: segment.isNight ? TollColor.onAccentFill : TollColor.onNeutralFill
     case .later: segment.isNight ? TollColor.accent : TollColor.label2
     case .ended: segment.isNight ? TollColor.accent : TollColor.label3
     case .off: TollColor.label3

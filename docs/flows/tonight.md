@@ -195,6 +195,8 @@ flowchart LR
 
 ## A day through Tonight
 
+From the lock's start to its end (the buffers included) every screen is drawn in the Night palette, whatever the appearance: black page, amber words, nothing bright filled (D166, `Palette.at`). It comes and goes at the minute, with no transition, Dusk open or not; the sheets and the door open in it too. Inside those hours Tonight's sky is the hour's warm sky or, if the founder chooses it, true black with the stars only (`sky.tonightBlackAtNight`).
+
 ```mermaid
 flowchart TD
   wake(["The night ends at wake: the monitor's window end and the sweep's three wakes<br/>(1, 16 and 121 min after) reconcile; the noon wake last (D130)"]) --> morning["Apps lock at …, with last night's row in the band until noon or OK<br/>render: home-morning"]
@@ -210,15 +212,15 @@ flowchart TD
   afternoon -.->|"60 min before the lock: the band is the night's; offers wait"| nightHour["Apps lock at …; Monday's card or nothing<br/>render: home-night-hour, home-night-hour-monday"]
   nightHour -.->|"20 min before the lock: the heads-up, if on"| nightHour
   nightHour -.->|"the lock"| atHome
-  afternoon -.->|"the lock: bed minus the gap, monitor's window start"| atHome{"Home set and away?"}
+  afternoon -.->|"the lock: bed minus the gap, monitor's window start; the Night palette from here (D166)"| atHome{"Home set and away?"}
   atHome -->|"away"| awayState["Night ends at …<br/>render: home-away"]
   awayState -.->|"arrives home: region event relaunches the app"| gap
   atHome -->|"home, or anywhere"| gap["Locked, in the gap: Before bed capsule, its card once<br/>render: home-before-bed, home-before-bed-card"]
-  gap -.->|"bed"| night["Apps locked until 7:00 am; Lying awake? under the pauses<br/>render: home-blocked"]
+  gap -.->|"bed"| night["Apps locked until 7:00 am; Lying awake? under the pauses<br/>render: home-blocked, home-blocked-black"]
   gap -->|"Pause"| pausedState["Paused until …<br/>render: home-pause-open"]
   night -->|"Pause"| pausedState
   pausedState -.->|"10 minutes, or Lock again"| night
-  night -.->|"wake"| wake
+  night -.->|"wake; the Night palette until the buffer after waking ends (D166)"| wake
   night -.->|"the last free night ends, not bought"| offState["Dusk is off this morning<br/>render: home-paused"]
   afternoon -->|"Settings › Turn Dusk off, nothing locked (D141)"| turnedOffDay["Dusk is off · Back on … or Until you turn it on · Turn on<br/>render: home-off-week, home-off-indefinite"]
   turnedOffDay -.->|"the monitor's window start: reads off, locks nothing; no heads-up, no Dawn"| turnedOffDay

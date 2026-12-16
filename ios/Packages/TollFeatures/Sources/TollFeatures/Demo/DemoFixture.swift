@@ -80,7 +80,7 @@
         scenario == .homeBlocked || scenario == .homeScreenTimeOff
         || (scenario.isDoor && !scenario.isDay) || pauseOpen
         || scenario.inGap || scenario.blockedToo || scenario.dawnNightScene
-        || scenario == .homeAwake
+        || scenario == .homeAwake || scenario == .shield
       let night = TimeWindow(start: ClockTime(hour: 22, minute: 30), end: ClockTime(hour: 7))
       state.places = scenario.homeNotSet ? [library] : [home, library]
       // "Nothing scheduled" is a night with no hours: the one block Dusk always has (D73).

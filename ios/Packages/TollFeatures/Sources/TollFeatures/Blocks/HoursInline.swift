@@ -88,10 +88,10 @@ private struct DayChips: View {
           set(on ? days.subtracting([day]) : days.union([day]))
         } label: {
           Text(Copy.Blocks.dayLetter(day))
-            .tollType(.action, on ? TollColor.onAccent : TollColor.label2)
+            .tollType(.action, on ? TollColor.onAccentFill : TollColor.label2)
             .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
             .background(
-              on ? TollColor.accent : TollColor.surfaceRaised,
+              on ? TollColor.accentFill : TollColor.surfaceRaised,
               in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
             .padding(.horizontal, 4)

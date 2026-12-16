@@ -87,10 +87,10 @@ struct HomeSizes: View {
               .accessibilityHidden(true)
             Text(choice.name)
           }
-          .tollType(.trailing, chosen ? TollColor.onAccent : TollColor.label2)
+          .tollType(.trailing, chosen ? TollColor.onAccentFill : TollColor.label2)
           .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget)
           .background(
-            chosen ? TollColor.accent : TollColor.surface,
+            chosen ? TollColor.accentFill : TollColor.surface,
             in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
         }
         .buttonStyle(.plain)

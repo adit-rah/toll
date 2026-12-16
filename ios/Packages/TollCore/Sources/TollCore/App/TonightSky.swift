@@ -70,6 +70,9 @@ public struct TonightSky: Equatable, Sendable {
   /// Whether a lock is on (D155): any block, from its start to its end, through a pause. The
   /// nebula holds still then, since Tonight is the screen glanced at in bed.
   public var locked = false
+  /// Inside the night's hours with `sky.tonightBlackAtNight` on (D166): true black with the stars
+  /// alone, no gradient, dust or nebula.
+  public var black = false
 
   public init(nights: Int = 0, light: Light = .night, config: TollConfig = .defaults) {
     let nights = max(0, nights)
@@ -101,6 +104,8 @@ public struct TonightSky: Equatable, Sendable {
       nights: ran.count, light: Light(at: now, calendar: calendar, config: config), config: config)
     nebula = !off
     locked = Self.locked(state)
+    black =
+      config.sky.tonightBlackAtNight && Palette.at(state, now: now, calendar: calendar) == .night
   }
 
   /// A lock is on while any block is on (D155). A pause keeps its block on until the block ends,

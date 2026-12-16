@@ -91,6 +91,8 @@ Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen
 | `dawn-tapped-side` · `dawn-morning-side` | The same tapped and morning screens on a stand with the phone's top to the left (#207): the words are drawn a quarter turn clockwise, so the portrait screenshot shows them sideways; turned a quarter anticlockwise, they read upright |
 | `sleep-sky-100-evening` · `sleep-sky-100-night` | Your sky at 100 nights in the evening (7:55 pm) and night (11:40 pm) lights, for the warm sky's names (D150) |
 | `sleep-sky-names` | Your sky at 30 nights, 8:10 am, with every name and line brought forward, as a tap on the open sky does. A tap reaches it in any light: `sleep-sky-evening: tap -x 340 -y 270` (open sky at 30 nights) |
+| `shield` | The block screen at 11:40 pm with the night locked (D166), drawn by a demo since the simulator can't show iOS's: iOS 26's dark page and grey capsule with the picture, words and button colours the extension passes (`ShieldIcon`). A stand-in for colour and contrast, not iOS's exact type or spacing |
+| `home-blocked-black` | Tonight locked at 11:40 pm with the black night sky (D166, `sky.tonightBlackAtNight`), beside `home-blocked`'s warm one. Any scenario with `-black` after its name draws Tonight's sky that way inside the night's hours: `home-sky-30-night-black`, `door-choosing-black` |
 
 A screen behind a tap is a scenario plus AXe steps, one per line of the `scenarios` input (or the `SCENARIOS` variable locally):
 ```
@@ -107,6 +109,8 @@ Last night's star on the row (D155) arrives as the app opens, before the runner 
 
 The prices are StoreKit's (D34, D163) and the simulator has no App Store, so demos show Legacy Edition at $24.99 and Monthly at $4.99 a month, as StoreKit would. Any scenario with `-no-price` after its name (`deal-no-price`, `purchase-no-price`, `home-paused-no-price`, `settings-no-price`) opens as the app is before StoreKit answers, with words in the price's place.
 
+Every scenario whose fixture and clock are inside the night's lock (11:40 pm, the gap at 10:15 pm, Dawn's rise and its morning before 7:15 am) is drawn in the Night palette (D166) whatever the variant's appearance, as the app is: `light` and `dark` renders of it look the same. The rest follow the simulator's appearance.
+
 Demo scenarios run on a pinned clock (`DemoClock`): 11:40 pm for states inside Sleep's 10:30 pm – 7:00 am, 7:55 pm for the evening before it, 8:10 am for the mornings, whatever the runner's time; the fixture is in place before the first frame, and demos never reconcile against the real store. Door countdowns use the real clock.
 
 Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5`, `xxxl` (the largest size below the accessibility sizes, where Tonight still floats its band), and `wordless` / `dark-wordless`, which draw every line of text as a placeholder bar for the wordless test (design §5). The device is the newest "iPhone N" unless a dispatch names another in `device` (`RENDER_DEVICE` locally), such as `iPhone SE (3rd generation)` for the smallest screen; each run replaces the branch's renders, so fetch one device's before dispatching the next. Pushes render `light`; ask for `ax5` (and `dark` for colour) whenever a change touches layout or type. AX5 renders have already caught truncation that light renders did not.
@@ -118,7 +122,7 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5`, `xxxl` (the
 
 ## What it cannot show
 - Real app names and icons: picker tokens do not exist in the simulator.
-- The block screen, the picker, region monitoring, and anything else that needs Family Controls or a real location. Those are in `docs/device-protocol.md`.
+- The block screen (`shield` draws a stand-in for its colours), the picker, region monitoring, and anything else that needs Family Controls or a real location. Those are in `docs/device-protocol.md`.
 
 ## Tonight's sky (D144)
 `home-sky-<nights>-<light>`, with nights 1, 7, 30 or 100 and light `day` (1 pm), `evening` (7:55 pm) or `night` (11:40 pm, locked), and `home-sky-30-morning` (5:40 am, locked): Tonight's sky after that many nights lit. From 7 nights the free nights are bought. Stars are a point or two wide: dispatch with `full_size` to see them. The nebula (D145) drifts from where it starts as Tonight appears, in `day` and `evening` only: `night` and `home-sky-30-morning` are locked, so it holds still (D155). Film it with a motion line such as `motion home-sky-30-evening: wait 20` and `ios/scripts/motion-strip.sh`; the same line on `home-sky-30-night` should show no change. Not in `ALL`; dispatch them by name, with `light dark`. Every other Tonight scenario shows the sky of its own hour and nights.

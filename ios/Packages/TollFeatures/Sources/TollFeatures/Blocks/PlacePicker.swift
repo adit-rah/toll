@@ -162,12 +162,19 @@ struct PlacePicker: View {
           place?.radiusMeters = size.1
           center()
         } label: {
-          Text(size.0)
-            .tollType(.trailing, selected ? TollColor.onAccent : TollColor.label2)
-            .frame(maxWidth: .infinity, minHeight: 36)
-            .background(
-              selected ? TollColor.accent : TollColor.surface,
-              in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
+          // The chosen size carries a tick as well as the fill, as the home map's do (D166).
+          HStack(spacing: 6) {
+            Image(symbol: .done).unredacted()
+              .tollGlyph(12, weight: .bold)
+              .opacity(selected ? 1 : 0)
+              .accessibilityHidden(true)
+            Text(size.0)
+          }
+          .tollType(.trailing, selected ? TollColor.onAccentFill : TollColor.label2)
+          .frame(maxWidth: .infinity, minHeight: 36)
+          .background(
+            selected ? TollColor.accentFill : TollColor.surface,
+            in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

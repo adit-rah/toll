@@ -48,8 +48,10 @@ struct TonightSkyLayer: ViewModifier {
               .offset(y: -statusBar)
               // The gap a pull opens, above the sky's edge: its own top colour, its stars in Dark.
               PulledSkyAbove(
-                colour: TonightSkyColor.palette(light ?? sky.light, dark: scheme == .dark)
-                  .stops.first?.colour ?? TollColor.bg,
+                colour: TonightSkyColor.palette(
+                  sky, light: light ?? sky.light, dark: scheme == .dark
+                )
+                .stops.first?.colour ?? TollColor.bg,
                 star: scheme == .dark ? TonightSkyColor.star : nil, pull: pull, demo: demoPull,
                 top: statusBar
               )

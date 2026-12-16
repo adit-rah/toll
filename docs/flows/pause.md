@@ -6,10 +6,12 @@
 
 **Code:** `TollCore/App/DoorRules.swift`, `Domain/Door.swift` (`Door`, `UnlockSupply`), `Domain/Pauses.swift` (`Block.Pauses`), `App/DuskState+Pauses.swift` (`supply`, `pausesLeft`, `isPaused`, `shownBlock`), `App/ShieldLocks.swift` (`blocksLocking`, `shieldBlock`, `lockTime`, `reconciled`, `PauseAsk`), `App/PauseChoice.swift`, `App/ShieldText.swift`; `ios/ShieldAction/ShieldActionExtension.swift`, `ios/ShieldConfig/ShieldConfigurationExtension.swift`, `ios/Monitor/DeviceActivityMonitorExtension.swift`; `TollScreenTime/ShieldAdapter.swift` (a store a block), `ScheduleAdapter.swift` (`startDoor`); `TollFeatures/Door/DoorSheet.swift`, `DoorParts.swift`, `DoorChoice.swift`; `AppModel+Intents.swift` (`showsDoor`, `doorPending`, `askDoor`, `startDoor`, `cancelDoor`, `lockDoor`, `dismissDoor`); `RootView.LiveHome` (the sheet, and what VoiceOver hears as the pause moves on: `App/PauseAnnouncement.swift`).
 
+Inside the night's hours the pause's sheet opens in the Night palette (D166): black under the sheet, the sheet a step up, the main button a dark amber panel (`render: door-choosing`, `door-open`).
+
 ```mermaid
 flowchart TD
   shieldRead{"ShieldConfig reads state.json, coordinated or as it lies (D127): readable? which block's shield is up?"}
-  shieldRead -.->|"a block on: Locked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
+  shieldRead -.->|"a block on: Locked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause, always in Night's words (D166)<br/>render: shield (a stand-in; device only)"}}
   shieldRead -.->|"that block allows none: … No pauses for this block., no second button"| shieldScreen
   shieldRead -.->|"read, nothing on: Locked, This app is locked., the night's count"| shieldScreen
   shieldRead -.->|"unreadable: Locked, This app is locked., no count, no dots"| shieldScreen

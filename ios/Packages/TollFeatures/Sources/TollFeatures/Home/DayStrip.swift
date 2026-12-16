@@ -114,7 +114,7 @@ struct DayStrip: View {
       }
       .presentationCompactAdaptation(typeSize.isAccessibilitySize ? .sheet : .popover)
       .presentationDetents([.medium, .large])
-      .presentationBackground(TollColor.surface)
+      .presentationBackground(TollColor.sheet)
     }
     .offset(x: width * target.start, y: (Self.nightHeight - TollSpacing.minTapTarget) / 2)
   }

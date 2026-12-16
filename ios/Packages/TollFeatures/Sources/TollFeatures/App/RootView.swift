@@ -15,17 +15,27 @@ public struct RootView: View {
   }
 
   public var body: some View {
-    content
-      .preferredColorScheme(scheme)
-      .onChange(of: scenePhase, initial: true) { _, phase in
-        if phase == .active { model.foreground() }
-        // Confirmations and the note after "Not now" show once (#160, D137).
-        if phase == .background {
-          model.headsUpTurnedOn = false
-          model.dawnTurnedOn = false
-          model.notNowNote = false
-        }
+    // Night's palette from the lock's start to its end (D166), checked each minute so it comes
+    // and goes with Dusk open; TollCore decides when.
+    TimelineView(.everyMinute) { context in
+      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    }
+    .onChange(of: scenePhase, initial: true) { _, phase in
+      if phase == .active { model.foreground() }
+      // Confirmations and the note after "Not now" show once (#160, D137).
+      if phase == .background {
+        model.headsUpTurnedOn = false
+        model.dawnTurnedOn = false
+        model.notNowNote = false
       }
+    }
+  }
+
+  private func night(at now: Date) -> Bool {
+    #if DEBUG
+      if let demo = DemoScenario.current { return demo.night }
+    #endif
+    return Palette.at(model.state, now: now, calendar: .current) == .night
   }
 
   /// Demo launches follow the simulator, so renders show both appearances (docs/renders.md).

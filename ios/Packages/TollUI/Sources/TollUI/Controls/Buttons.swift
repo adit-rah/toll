@@ -44,7 +44,7 @@ private struct PrimaryButtonBody<Label: View>: View {
 
   private var foreground: Color {
     switch tone {
-    case .accent: TollColor.onAccent
+    case .accent: TollColor.onAccentFill
     case .neutral: TollColor.label
     case .warn: TollColor.warn
     }
@@ -52,7 +52,7 @@ private struct PrimaryButtonBody<Label: View>: View {
 
   private var background: Color {
     switch tone {
-    case .accent: TollColor.accent
+    case .accent: TollColor.accentFill
     case .neutral: TollColor.surfaceRaised
     case .warn: TollColor.warnSoft
     }

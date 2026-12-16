@@ -327,6 +327,9 @@
     case homeSky100Night = "home-sky-100-night"
     /// The morning light (5:40 am), at 30 nights (D145).
     case homeSky30Morning = "home-sky-30-morning"
+    /// The block screen at 11:40 pm with the night locked, as iOS 26 lays it out (`DemoShield`,
+    /// D166): the simulator can't show the real one.
+    case shield
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
@@ -468,6 +471,8 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black)
             .ignoresSafeArea()
+        } else if scenario == .shield {
+          DemoShield(app: app, scenario: scenario)
         } else if scenario.dawnScreen {
           DemoDawnScreen(app: app, scenario: scenario)
         } else if scenario.isHome {

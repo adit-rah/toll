@@ -37,6 +37,7 @@
         var name = name
         for suffix in [
           unpriced, pulledSuffix, pullingSuffix, arrivingSuffix, doneSuffix, finishingSuffix,
+          blackSuffix,
         ]
         where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
