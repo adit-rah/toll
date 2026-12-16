@@ -57,7 +57,7 @@ struct SleepTimesCard: View {
       } trailing: {
         Toggle(Copy.Setup.differentOnWeekends, isOn: $draft.weekendsDiffer)
           .labelsHidden()
-          .tint(TollColor.accent)
+          .tint(TollColor.accentFill)
       }
       if draft.weekendsDiffer {
         TimeRow(

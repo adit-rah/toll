@@ -53,7 +53,7 @@ struct TimingRow: View {
       } trailing: {
         Toggle(Copy.Timing.row, isOn: $on)
           .labelsHidden()
-          .tint(TollColor.accent)
+          .tint(TollColor.accentFill)
       }
     }
   }

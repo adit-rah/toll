@@ -64,8 +64,9 @@ public enum TollColor {
   public static let warnSoft = tint(light: 0xA3241C, dark: 0xEE9E74, night: 0xFD8168, alpha: 0.12)
   /// Text and glyphs on small amber ink (a dot, a pip): warm paper rather than white.
   public static let onAccent = dynamic(light: 0xF6F4EF, dark: 0x1C1408)
-  /// A filled amber area: the main button, the night's bar on the strip, a chosen chip. The amber
-  /// itself by day; at night a dark amber panel, since a lit amber area would light the room.
+  /// A filled amber area: the main button, the night's bar on the strip, a chosen chip, a switch
+  /// that is on. The amber itself by day; at night a dark amber panel, since a lit amber area
+  /// would light the room.
   public static let accentFill = dynamic(
     light: 0x744C0B, dark: 0xE9B96E, night: 0x3A2A16, lightContrast: 0x5E3D09,
     darkContrast: 0xF2CD91)

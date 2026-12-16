@@ -118,7 +118,7 @@ struct SwitchRow: View {
         Toggle(isOn: $isOn) { words }
       }
     }
-    .tint(TollColor.accent)
+    .tint(TollColor.accentFill)
     .disabled(locked)
     .padding(.vertical, 8)
     .frame(minHeight: RowSize.regular.minHeight)

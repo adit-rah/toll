@@ -42,5 +42,33 @@ extension View {
   public func tollPalette(night: Bool, scheme: ColorScheme?) -> some View {
     environment(\.night, night)
       .preferredColorScheme(night ? .dark : scheme)
+      .background {
+        NightScene(night: night).allowsHitTesting(false).accessibilityHidden(true)
+      }
+  }
+}
+
+/// Sets the trait on the window's scene as well: each sheet, popover and alert is its own UIKit
+/// controller, which takes its traits from the scene rather than from the view that presents it.
+private struct NightScene: UIViewRepresentable {
+  let night: Bool
+
+  func makeUIView(context: Context) -> NightSceneView { NightSceneView() }
+
+  func updateUIView(_ view: NightSceneView, context: Context) { view.night = night }
+}
+
+final class NightSceneView: UIView {
+  var night = false {
+    didSet { if night != oldValue { apply() } }
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    apply()
+  }
+
+  private func apply() {
+    window?.windowScene?.traitOverrides[NightTrait.self] = night
   }
 }
