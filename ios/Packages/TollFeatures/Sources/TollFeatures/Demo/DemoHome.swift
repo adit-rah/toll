@@ -64,7 +64,7 @@
         case .purchaseRestoreNone:
           PurchaseSheet(model: app, home: home, outcome: .nothingToRestore)
         case .purchaseDone: PurchaseSheet(model: app, home: home, outcome: .purchased)
-        case .purchaseMonthly: PurchaseSheet(model: app, home: home, selected: .monthly)
+        case .purchaseLegacy: PurchaseSheet(model: app, home: home, selected: .legacy)
         case .purchaseSubscriber: PurchaseSheet(model: app, home: home)
         case .purchaseDoneBeside:
           PurchaseSheet(model: app, home: home, outcome: .purchased, boughtBesideMonthly: true)
