@@ -174,7 +174,8 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `off.keepDays` · `off.kept` | 14 · 30: ended turn offs kept this many days for the nights' dots and records, at most this many (D141) |
 | `clock.launchRepeatSeconds` | 5 s: opened this soon after launching, Dusk doesn't wake the engine a second time (D158) |
 | `price` | Set in App Store Connect only (D34, D163): Legacy Edition $24.99, Monthly $4.99 a month; the app shows StoreKit's and holds no price of its own |
-| `subscription.checkGraceDays` | 7: past the end StoreKit last gave, Monthly keeps nights locking this long while Dusk can't check, then Dusk is Off until it hears again (D163) |
+| `subscription.checkGraceDays` | 7: past the end StoreKit last gave, a renewing Monthly keeps nights locking this long while Dusk can't check, then Dusk is Off until it hears again; a cancelled one ends at its date (D163) |
+| `subscription.noticeHours` | 24: the notice that opening Dusk checks the subscription comes this long before that grace runs out (D163) |
 
 ## 11. Tests
 

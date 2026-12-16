@@ -113,12 +113,17 @@ flowchart TD
   reading -->|"billing retry, grace over"| retry[("billingRetry: not entitled")]
   reading -->|"expired (cancelled and run out, not renewed)"| expired[("expired: not entitled")]
   reading -->|"revoked (refunded)"| revoked[("revoked: not entitled, no end kept, so a lock lifts at once (D130)")]
-  reading -->|"no answer, or nothing where a copy is kept"| kept[("the copy kept stays: StoreKit not answering ends nothing")]
+  reading -->|"no answer"| kept[("the copy kept stays: StoreKit not answering ends nothing")]
+  reading -->|"no Monthly transaction on this Apple Account"| expired
   active --> wake{"Every reconcile (any process), by trusted time:<br/>now before until + 7 days (subscription.checkGraceDays)?"}
   grace --> wake
   kept --> wake
   wake -->|"yes"| nightsLock["Nights lock as usual; Tonight, Your sleep, the heads-up as for any paid night<br/>render: settings-monthly"]
-  wake -->|"no: nothing newer from StoreKit"| unchecked[("Subscription.ended = until + 7 days; schedules stopped (D130);<br/>a night begun before it runs to its end (D141)")]
+  wake -->|"no: nothing newer from StoreKit, and it renews"| unchecked[("Subscription.ended = until + 7 days; schedules stopped (D130);<br/>a night begun before it runs to its end (D141)")]
+  wake -->|"no: cancelled, so it ended at until, no grace"| expired
+  active -.->|"a day before until + 7 days, renewing, notifications allowed"| notice["Notification: 'Open Dusk to check your subscription'<br/>render: none"]
+  notice -->|"tap, or any open"| read
+  bgRefresh(["Background app refresh, as iOS allows, at most every 12 hours"]) -.-> store
   unchecked --> lapseUnchecked["Tonight: Dusk is off; 'Dusk hasn't been able to check your subscription since Dec 10.'; Check again<br/>render: home-unchecked"]
   lapseUnchecked -->|"Check again (or any launch or foreground)"| read
   grace --> billingNote["Tonight's band, by day only: 'Apple couldn't renew your subscription; Dusk stays on until Dec 20.' Manage subscription<br/>render: home-billing"]
@@ -129,7 +134,7 @@ flowchart TD
   expired --> lapseEnded["Tonight: Dusk is off; 'Your Monthly subscription ended.' (this morning: 'ended this morning.');<br/>Turn Dusk back on over both prices by day<br/>render: home-lapsed"]
   revoked --> lapseEnded
   lapseEnded -->|"Turn Dusk back on"| choice["The purchase sheet: the choice"]
-  learned(["The app learns it ended while the kept copy still let nights lock"]) -.-> learnedEnd[("Subscription.ended = now: a night begun on the kept copy runs to its end (D141)")]
+  learned(["The app learns it ended"]) -.-> learnedEnd[("Subscription.ended: now if the kept copy still let nights lock, else its own end or lapse,<br/>never earlier; a night begun on the kept copy runs to its end (D141)")]
 
   classDef system stroke-dasharray: 5 3
   class store,manage2 system
@@ -140,9 +145,10 @@ flowchart TD
 **Settings** (`PlanSnapshot`, `render: settings`, `settings-monthly`, `settings-both`): the free nights' row (Keep it by day), "Legacy Edition · Every night, for good", or "Monthly" with "Renews Jan 15", "Ends Jan 15", "Apple couldn't renew it; on until Dec 20", "Apple couldn't renew it", "Not checked since Dec 1" or "Ended Dec 1" (Keep it by day once over). A subscriber also has "Legacy Edition · $24.99 once ›" by day, which opens the choice with the warning, and "Manage subscription" while Apple may charge for Monthly; with both, "Monthly still renews Jan 15" under it. Restore stays until Legacy Edition is found.
 
 ## Doubts
-- **Nothing tells a subscriber who never opens Dusk that it couldn't check.** The app reads StoreKit at every launch, a relaunch in the background by a region event included, so with home set and Always the copy is refreshed most days without opening Dusk. Without home, a subscriber who doesn't open Dusk for a week past the renewal date finds the night unlocked, opens Dusk, and it's straight back on. The extensions don't ask StoreKit (D163; device row 613 checks whether the monitor could).
+- **A subscriber who never opens Dusk.** The app reads StoreKit at every launch, a relaunch in the background by a region event included, and in a background app refresh as iOS allows; a day before the grace runs out, a notification says opening Dusk checks it. With notifications off and iOS running no refresh, a subscriber without home who doesn't open Dusk for a week past the renewal date finds the night unlocked, opens Dusk, and it's straight back on. The extensions don't ask StoreKit (D163; device row 613, #302).
 - **An approved Ask to Buy reaches Dusk only while it runs** (`Transaction.updates`) or at the next launch or foreground. Until then the night stays Off: with the free nights over, no schedule wakes the monitor (D130), so a night can stay unlocked after approval if Dusk isn't opened. Intended (#141): the pending sheet asks the person to come back.
 - **A refund while Dusk stays closed** keeps blocking until the next launch or foreground: the extensions read `trial.purchased` and `trial.subscription` from the state file, and only the app asks StoreKit.
-- **Setting the clock back** past Monthly's date makes it entitled again until the clock comes back, as setting it back can regain the last free night: only StoreKit can say the real date, and the extensions can't ask. A self-control tool's own person gains nothing by it.
+- **Setting the clock back** doesn't revive a lapsed Monthly: the latest trusted time seen is kept with it (`Subscription.seen`) until StoreKit gives a fresh status. A clock set far forward across a restart holds it off until the app next reads StoreKit.
+- **Turning renewal back on without opening Dusk** after cancelling: Dusk ends at the date it last knew, and opening it turns it straight back on.
 - **The free nights after the trial on Your sleep** ("Your free nights"): `sleep-after-trial`.
 - **The Off state's name in code:** `home-paused` is the render id for Off after the free nights, and night records call it `dusk.paused` (see `data.md`). Both predate D74's rename; the pause itself is `door` in code.

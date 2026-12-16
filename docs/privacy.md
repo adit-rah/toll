@@ -51,7 +51,7 @@ When your iPhone is backed up, to iCloud or to a computer, the backup includes D
 
 ## Purchases
 
-The purchase and the monthly subscription go through Apple, and so does managing or cancelling the subscription. We receive no payment details and nothing that identifies you. Dusk keeps, on your iPhone, whether you bought it and when your subscription renews, so it knows whether to lock at night; this is read from Apple's StoreKit on your iPhone and never sent anywhere.
+The purchase and the monthly subscription go through Apple, and so does managing or cancelling the subscription. We receive no payment details and nothing that identifies you. Dusk keeps, on your iPhone, whether you bought it and when your subscription renews, so it knows whether to lock at night; this is read from Apple's StoreKit on your iPhone, when you open Dusk and now and then in the background as iOS allows, and never sent anywhere.
 
 ## Location and maps
 

@@ -39,7 +39,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,591 characters as pasted after D131, D136, D137, D141, D146, D153 and D163, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,587 characters as pasted after D131, D136, D137, D141, D146, D153 and D163, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, account, server or data collected. Beyond StoreKit, its only requests are MapKit's tiles and place search.
 >
@@ -54,7 +54,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 8. Ready says "From now until …". Done.
 > 9. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: 10 minutes after a 60-second wait, 3 a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
-> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details, no charge when they end; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's schedule, pause and Dawn, not Screen Time. Test: "Buy it now" (Welcome) or "Keep it" (Settings), then "Subscribe" (terms shown) or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain).
+> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: "Buy it now" (Welcome) or "Keep it" (Settings), then "Subscribe" or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
 >
 > **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
 >
@@ -81,6 +81,7 @@ Every entitlement and Info.plist key in `ios/Config/` has a sentence above, in t
 | HealthKit, read only | `App.entitlements` (`com.apple.developer.healthkit`), `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` (nothing is written) | HealthKit |
 | Location, While Using and Always | `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription` | Location |
 | Background audio | `UIBackgroundModes` `audio` | Background audio |
+| Background app refresh (D163: re-reads StoreKit so a renewal reaches the state with Dusk unopened) | `UIBackgroundModes` `fetch`, `BGTaskSchedulerPermittedIdentifiers` (`com.advan.toll.store-refresh`) | Purchase |
 | Export compliance | `ITSAppUsesNonExemptEncryption` false | Encryption |
 | In-App Purchase | App ID capability; no entitlement key | Purchase |
 | Keychain and iCloud Keychain (the free nights' start; the night ledger, D143) | none needed (the app's own access group) | Purchase |
