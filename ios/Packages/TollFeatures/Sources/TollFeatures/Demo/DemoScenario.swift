@@ -224,6 +224,20 @@
     case purchaseRestoreUnanswered = "purchase-restore-unanswered"
     case settingsRestoreUnanswered = "settings-restore-unanswered"
     case purchaseDone = "purchase-done"
+    /// The choice (D163, `DemoPlans`): Monthly chosen; a subscriber buying Legacy Edition, warned
+    /// that Monthly stays on, and its bought page; Settings subscribed, and with both; Tonight in
+    /// Apple's billing grace, and Off once Monthly ended, in billing retry and unchecked.
+    case purchaseMonthly = "purchase-monthly"
+    case purchaseSubscriber = "purchase-subscriber"
+    case purchaseDoneBeside = "purchase-done-beside"
+    case settingsMonthly = "settings-monthly"
+    case settingsBoth = "settings-both"
+    case homeBilling = "home-billing"
+    case homeLapsed = "home-lapsed"
+    case homeBillingOff = "home-billing-off"
+    case homeUnchecked = "home-unchecked"
+    /// Welcome's "Buy it now": the choice over Welcome (D163).
+    case welcomeBuy = "welcome-buy"
     case blocks
     /// Blocks on a weekday at 11 am, Study on (#89).
     case blocksDay = "blocks-day"
@@ -320,7 +334,7 @@
       let around: [SetupModel.Step] = [.fit, .sleep, .around]
       switch self {
       case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought, .welcomeBuyPending,
-        .welcomeBuyUnanswered:
+        .welcomeBuyUnanswered, .welcomeBuy:
         return []
       case .fit: return [.fit]
       case .sleepFound, .sleepFoundWeekends, .sleepAsk, .sleepNone: return [.fit, .sleep]
@@ -421,7 +435,7 @@
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
         .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked,
-        .settingsTurnOffSkips, .settingsKeepNightsOff:
+        .settingsTurnOffSkips, .settingsKeepNightsOff, .settingsMonthly, .settingsBoth:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]

@@ -8,6 +8,9 @@ import SwiftUI
 public struct SheetPage<Content: View, Actions: View>: View {
   let height: CGFloat
   let overhang: CGFloat
+  /// False when the content fits itself to the room (`ViewThatFits`, with a scrolling last
+  /// choice), so nothing at rest sits cut under the actions.
+  let scrolls: Bool
   let content: Content
   let actions: Actions
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -15,23 +18,29 @@ public struct SheetPage<Content: View, Actions: View>: View {
   /// `height` is the board's: 844 minus the sheet's `top`. `overhang` is how far the last action
   /// reaches below the main button's line: 16 for a quiet link, 8 for a footnote.
   public init(
-    height: CGFloat, overhang: CGFloat = 0, @ViewBuilder content: () -> Content,
-    @ViewBuilder actions: () -> Actions
+    height: CGFloat, overhang: CGFloat = 0, scrolls: Bool = true,
+    @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions
   ) {
     self.height = height
     self.overhang = overhang
+    self.scrolls = scrolls
     self.content = content()
     self.actions = actions()
   }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ScrollView {
+      if scrolls {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 0) { content }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+      } else {
         VStack(alignment: .leading, spacing: 0) { content }
-          .frame(maxWidth: .infinity, alignment: .topLeading)
-          .padding(.bottom, 24)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       }
-      .scrollBounceBehavior(.basedOnSize)
       VStack(alignment: .leading, spacing: 0) { actions }.padding(.top, 8)
     }
     .tollGutter()

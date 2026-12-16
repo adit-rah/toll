@@ -32,6 +32,8 @@ public struct TonightBand: Equatable, Sendable {
     case missedNight
     /// The night's apps can't be read back on this phone (D133).
     case appsLost
+    /// Apple couldn't renew Monthly and keeps it on while it retries (D163): Manage subscription.
+    case billing
     case card(TonightCard)
     /// The answer to the heads-up offer's "Turn on" (#160), once: it's on and when it comes, or
     /// iOS's prompt was refused and only iOS Settings can allow it.
@@ -69,7 +71,8 @@ public struct TonightBand: Equatable, Sendable {
 
     public var kind: Kind {
       switch self {
-      case .screenTimeOff, .readOnly, .recovered, .missedNight, .appsLost, .location: .problem
+      case .screenTimeOff, .readOnly, .recovered, .missedNight, .appsLost, .billing, .location:
+        .problem
       case .card(let card): card.kind
       case .headsUpOn, .headsUpDenied, .dawnOn, .notNowNote: .setup
       case .flow: .flow
@@ -89,6 +92,9 @@ public struct TonightBand: Equatable, Sendable {
     public var recovered = false
     public var missedNight = false
     public var appsLost = false
+    /// Monthly in Apple's billing grace (D163), said only while a price may show (`Selling`): a
+    /// payment isn't asked about at night or while anything is locked.
+    public var billing = false
     public var location = false
     /// The next lock, bed minus the gap (D76); nil with no night to come.
     public var nextLock: Date?
@@ -169,6 +175,7 @@ public struct TonightBand: Equatable, Sendable {
     if facts.recovered { return .recovered }
     if facts.missedNight { return .missedNight }
     if facts.appsLost { return .appsLost }
+    if facts.billing { return .billing }
     if facts.location { return .location }
     // In the place of the card it follows, whatever the time: that card was there a moment ago.
     if facts.notNowNote { return .notNowNote }

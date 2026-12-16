@@ -38,10 +38,6 @@ extension Copy {
     public static func night(_ night: Int, of nights: Int) -> String {
       "Night \(night) of \(nights)"
     }
-    public static let purchased = "Purchased"
-    public static let purchasedDetail = "Every night, for good"
-    /// The link to the purchase: its price, or what it does until StoreKit has said the price.
-    public static func once(_ price: String?) -> String { price.map { "\($0) once" } ?? keepIt }
     public static let app = "App"
     public static let testingOnly = "Testing only · removed before launch"
     public static let keepIt = Purchase.keep

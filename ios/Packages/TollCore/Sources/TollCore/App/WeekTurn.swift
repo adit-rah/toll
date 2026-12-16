@@ -41,12 +41,12 @@ public enum WeekTurn {
       calendar: calendar, config: config)
   }
 
-  /// The notice that nights off now use free nights (D146), handed to iOS with them for the same
-  /// reason.
+  /// The notice that nights off now use free nights (D146), and Monthly's before its grace runs
+  /// out (D163), handed to iOS with them for the same reason.
   public static func notices(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) -> [LocalNotice] {
-    SkipRules.notices(state, permission: .allowed, now: now, calendar: calendar, config: config)
+    LocalNotice.all(state, permission: .allowed, now: now, calendar: calendar, config: config)
   }
 
   /// Dawn's reminders, handed to iOS with the heads-ups above: replacing the plan replaces every

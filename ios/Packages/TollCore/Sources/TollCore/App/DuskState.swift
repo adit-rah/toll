@@ -14,8 +14,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// from Settings, `offs` (D141); 12 when the free nights' skips ran out was said,
   /// `trial.warned` (D146); 13 the night's rules on the days its sleep starts, a bed after
   /// midnight the day after its evening (D151); 14 the places' renewal due since Always was given,
-  /// `runtime.alwaysSince` (D153).
-  public static let schema = 14
+  /// `runtime.alwaysSince` (D153); 15 Monthly as the app last heard it, `trial.subscription`
+  /// (D163).
+  public static let schema = 15
   /// The oldest schema that may write over a file this build writes. A build below it reads the
   /// file and never writes it, so nothing it can't hold is lost. Raise it to `schema` when a build
   /// starts writing something an older one would misread, or drop to harm: a new enum case, or a
@@ -23,8 +24,8 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// 4: a build from before #144 would drop the buffer after sleep, and end the night at wake.
   /// 5 only while personal timing has something to keep, 6 while Dawn does, 9 while a block's
   /// pauses aren't the defaults, 10 while a block keeps apps open, 11 while Dusk is off, 13 while
-  /// the night has a bed after midnight on some nights, 14 while the places' renewal is due
-  /// (`reader`).
+  /// the night has a bed after midnight on some nights, 14 while the places' renewal is due, 15
+  /// while Monthly is kept (`reader`).
   public static let minReader = 4
 
   /// The `minReader` this state is written with. A build from before #155 would drop personal
@@ -32,6 +33,9 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// from before D123 would drop Dawn's switches, and Start dawn and the reminder with them. A file
   /// with nothing in either loses nothing, so a downgrade still saves for everyone else.
   public var reader: Int {
+    // A build before D163 would drop Monthly and switch a paying subscriber off after the free
+    // nights, and write over the copy the extensions go by.
+    if trial.subscription != nil { return 15 }
     // A build before D153 would drop the renewal due and take iOS's stale answers about places:
     // a morning "away" could lift a night locked at home. Only for the moments it's due.
     if runtime.alwaysSince != nil { return 14 }
@@ -192,7 +196,7 @@ public struct DuskState: Codable, Hashable, Sendable {
 public struct TrialState: Codable, Hashable, Sendable {
   /// From the Keychain, so a reinstall does not start a new trial.
   public var start: Date?
-  /// Mirrors the App Store's answer, so extensions can read it.
+  /// Legacy Edition (D163), as the App Store last answered, so extensions can read it.
   public var purchased = false
   public var entitled = true
   /// The nights the free nights skipped because Dusk was off (D141), by Gregorian day,
@@ -208,8 +212,12 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// When the notice that the skips had run out was due (D146): it's said once, ever.
   public var warned: Date?
 
-  /// Free nights started, not bought and not over.
-  public var counting: Bool { !purchased && start != nil && ended == nil }
+  /// Monthly as the app last heard it from StoreKit (D163); nil when this Apple Account never
+  /// subscribed. `purchased` stays Legacy Edition's alone.
+  public var subscription: Subscription?
+
+  /// Free nights started, not bought, not subscribed and not over.
+  public var counting: Bool { !purchased && !subscribed && start != nil && ended == nil }
 
   public init() {}
 }

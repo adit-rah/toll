@@ -19,7 +19,7 @@ struct SellingTests {
     run(&s, date(2026, 11, 17, 23))
     #expect(!s.isBlocking)
     let night = snapshot(s, date(2026, 11, 17, 23))
-    #expect(night.hero == .off(endedToday: false))
+    #expect(night.hero == .off(.freeNights(today: false)))
     #expect(!night.sells)
     #expect(!Selling.allowed(s, now: date(2026, 11, 18, 6, 30), calendar: london))
     #expect(Selling.allowed(s, now: date(2026, 11, 18, 7, 30), calendar: london))

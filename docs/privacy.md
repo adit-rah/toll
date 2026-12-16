@@ -1,12 +1,12 @@
 # Privacy policy
 
-Last updated: 14 December 2026.
+Last updated: 15 December 2026.
 
 This policy is published on Dusk's website, at /privacy/.
 
 **Dusk collects no data.** Dusk has no servers, and nothing you do in the app is sent to us. There are no accounts, no analytics and no crash reporting, and there is no third-party code in the app. Its App Store privacy label is "Data Not Collected".
 
-Apart from Apple's own services, nothing leaves your iPhone. The one you meet inside Dusk is Apple Maps: when you look at a map or search for a place, the map and the search come from Apple (see "Location and maps"). The purchase, iCloud Keychain and your iPhone's backups are Apple's too, and each is described below.
+Apart from Apple's own services, nothing leaves your iPhone. The one you meet inside Dusk is Apple Maps: when you look at a map or search for a place, the map and the search come from Apple (see "Location and maps"). The purchase and the subscription, iCloud Keychain and your iPhone's backups are Apple's too, and each is described below.
 
 ## What stays on your iPhone
 
@@ -51,7 +51,7 @@ When your iPhone is backed up, to iCloud or to a computer, the backup includes D
 
 ## Purchases
 
-The one-time purchase goes through Apple. We receive no payment details and nothing that identifies you.
+The purchase and the monthly subscription go through Apple, and so does managing or cancelling the subscription. We receive no payment details and nothing that identifies you. Dusk keeps, on your iPhone, whether you bought it and when your subscription renews, so it knows whether to lock at night; this is read from Apple's StoreKit on your iPhone, when you open Dusk and now and then in the background as iOS allows, and never sent anywhere.
 
 ## Location and maps
 

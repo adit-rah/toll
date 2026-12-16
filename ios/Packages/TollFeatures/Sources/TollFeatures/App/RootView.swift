@@ -94,7 +94,7 @@ struct LiveHome: View {
       // into is the one its Ready drew (D156).
       TimelineView(.everyMinute) { _ in
         HomeView(
-          home: snapshot(model.now), price: model.price,
+          home: snapshot(model.now), prices: model.prices,
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.
@@ -104,6 +104,8 @@ struct LiveHome: View {
           },
           lockAgain: { model.lockDoor() },
           openPurchase: { buying = true },
+          manageSubscription: { Task { await model.manageSubscriptions() } },
+          checkStore: { Task { await model.checkStore() } },
           fixLocation: model.fixLocation,
           asksAlways: model.asksAlways,
           turnOnScreenTime: { Task { await model.turnOnScreenTime() } },

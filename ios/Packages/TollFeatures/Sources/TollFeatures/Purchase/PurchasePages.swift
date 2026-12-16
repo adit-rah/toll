@@ -3,22 +3,27 @@ import TollCore
 import TollUI
 
 /// Where a purchase or a restore lands (`PurchasePage`, D122): on the purchase sheet in the offer's
-/// place, and over Welcome after "Buy it now" (D133). Each says what happened, with its button on
-/// "Keep it"'s line over a link or the link's room (#135).
+/// place, from Tonight, Settings or Welcome's "Buy it now" (D133), for either way to pay (D163).
+/// Each says what happened, with its button on the main button's line over a link or the link's
+/// room (#135).
 struct PurchasePageView: View {
   let page: PurchasePage
-  /// The offer's height on the purchase sheet; the board's 374 over Welcome.
+  /// The offer's height on the purchase sheet.
   let height: CGFloat
   /// Ask to Buy's line, which depends on where the free nights are.
   let pendingLine: String
   /// The free nights' segments after buying, all filled.
   let nights: Int
   let working: Bool
+  /// Legacy Edition just bought with Monthly still renewing (D163): the bought page says so, with
+  /// Manage subscription in the link's room.
+  var monthlyStillOn = false
   let buy: () -> Void
   let restore: () -> Void
+  var manage: () -> Void = {}
   /// Done, OK and Not now.
   let close: () -> Void
-  /// "No purchase found"'s OK: the offer again on the purchase sheet; over Welcome, `close`.
+  /// "No purchase found"'s OK: the offer again; over Welcome, `close`.
   let back: () -> Void
 
   var body: some View {
@@ -26,11 +31,16 @@ struct PurchasePageView: View {
     case .purchased:
       OutcomeSheet(
         symbol: .purchased, tint: TollColor.accent, title: Copy.Purchase.doneTitle,
-        line: Copy.Purchase.doneLine, nights: nights, height: height,
-        overhang: PurchaseSheet.linkOverhang
+        line: monthlyStillOn ? Copy.Purchase.monthlyStillOn : Copy.Purchase.doneLine,
+        nights: nights, height: height, overhang: PurchaseSheet.linkOverhang
       ) {
         PrimaryButton(Copy.Purchase.done, action: close)
-        LinkRoom(type: .smallQuiet)
+        if monthlyStillOn {
+          QuietButton(Copy.Plans.manage, tone: .accent, type: .smallQuiet, action: manage)
+            .frame(maxWidth: .infinity)
+        } else {
+          LinkRoom(type: .smallQuiet)
+        }
       }
     case .pending:
       OutcomeSheet(

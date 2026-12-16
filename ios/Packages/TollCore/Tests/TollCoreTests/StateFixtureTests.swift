@@ -12,9 +12,10 @@ struct StateFixtureTests {
     "v1", "v2-01-blocks", "v2-02-door-app", "v2-03-screen-time", "v2-04-only-at-place",
     "v2-05-pause", "v2-06-cards", "v2-07-heads-up", "v2-08-gap", "v2-09-helpers",
     "v2-10-last-night", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13",
+    "v14",
   ]
   /// The current format; a new schema adds its own and moves this one into `past`.
-  static let newest = "v14"
+  static let newest = "v15"
   /// A past shape under a newer label: a build from before #140 writes back the `schema` it read,
   /// so after a downgrade its own shape says 3. It has no `minReader`.
   static let relabelled = [
@@ -103,8 +104,8 @@ struct StateFixtureTests {
       #expect(state.blocks.map(\.keptOpen) == Self.full().blocks.map(\.keptOpen))
       #expect(state.blocks.map(\.keptOpenCount) == [0, 1])
       #expect(state.helpers.silent)
-      // 14 while the places' renewal is due (D153).
-      #expect(state.minReader == (Self.since(name, "v14") ? 14 : 10))
+      // 14 while the places' renewal is due (D153), 15 while Monthly is kept (D163).
+      #expect(state.minReader == (Self.since(name, "v15") ? 15 : Self.since(name, "v14") ? 14 : 10))
     } else {
       #expect(state.blocks.allSatisfy { $0.keptOpen == nil && $0.keptOpenCount == 0 })
       #expect(!state.helpers.silent)
@@ -117,7 +118,9 @@ struct StateFixtureTests {
       #expect(state.door?.block == BlockID("sleep"))
       #expect(state.doorAskedFor == BlockID("sleep"))
       #expect(
-        state.minReader == (Self.since(name, "v14") ? 14 : Self.since(name, "v10") ? 10 : 9))
+        state.minReader
+          == (Self.since(name, "v15")
+            ? 15 : Self.since(name, "v14") ? 14 : Self.since(name, "v10") ? 10 : 9))
     } else {
       // From before D136: every block the three a week, 60 s and 10 min it had, the shared pool
       // the night's, and a pause under way still lifting every block until it ends.
@@ -161,6 +164,9 @@ struct StateFixtureTests {
     } else {
       #expect(state.offs.isEmpty)
     }
+    // Monthly as the app last heard it (D163); Legacy Edition keeps `purchased`.
+    #expect(
+      state.trial.subscription == (Self.since(name, "v15") ? Self.full().trial.subscription : nil))
     // The places' renewal due since Always was given (D153).
     #expect(
       state.runtime.alwaysSince
@@ -210,7 +216,7 @@ struct StateFixtureTests {
     return []
   }
 
-  /// A state with every field set, as `v14.json` holds it.
+  /// A state with every field set, as `v15.json` holds it.
   static func full() -> DuskState {
     var state = setUp()
     state.places.append(libraryPlace)
@@ -288,6 +294,10 @@ struct StateFixtureTests {
     state.trial.ended = date(2026, 11, 24, 7)
     state.trial.warned = date(2026, 11, 23, 12)
     state.runtime.alwaysSince = date(2026, 11, 17, 22)
+    state.trial.subscription = Subscription(
+      status: .expired, until: date(2026, 12, 15, 9), renews: false,
+      ended: date(2026, 12, 15, 9), seen: date(2026, 12, 15, 10), seenBoot: "boot",
+      signed: date(2026, 12, 15, 8))
     state.offs = [
       DuskOff(
         since: date(2026, 11, 14, 15), until: date(2026, 11, 15, 7, 15),

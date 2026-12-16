@@ -12,8 +12,8 @@ The checks run in this order (`HomeSnapshot.hero`, then the Screen Time override
 
 ```mermaid
 flowchart TD
-  open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, or bought?"}
-  entitled -->|"no"| off["power at 64 pt: Dusk is off, this morning or since; Turn Dusk back on (grey, the state's row),<br/>$9.99 once, for good under it outside the night's lock hours (D161)<br/>render: home-paused, home-paused-night"]
+  open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, Legacy Edition, or Monthly letting nights lock (D163)?"}
+  entitled -->|"no"| off["power at 64 pt: Dusk is off, and why in one sentence (HomeSnapshot.Lapse, D163): the free nights ended or Monthly ended,<br/>Turn Dusk back on (grey) over '$24.99 once, or $4.99 a month' outside the night's lock hours (D161);<br/>Apple couldn't renew Monthly, Manage subscription; Dusk couldn't check Monthly, Check again<br/>render: home-paused, home-paused-night, home-lapsed, home-billing-off, home-unchecked"]
   entitled -->|"yes"| turnedOff{"Turned off in Settings, and its end not passed (D141)?"}
   turnedOff -->|"yes"| turnedOffState["power at 64 pt: Dusk is off; Back on tomorrow at 7:15 am, Back on Wednesday, Dec 16 at 7:15 am,<br/>or Until you turn it on; once the free nights' skips are used up, "Nights off now use your free nights. N left." (D146);<br/>Turn on (grey, the state's row); last night's card still floats in the morning<br/>render: home-off-week, home-off-indefinite, home-off-skips-used"]
   turnedOffState -->|"Turn on"| turnOnCmd[(".turnOn: at once; a night in its hours locks from now (D141)")]
@@ -111,11 +111,11 @@ From 60 minutes before the lock (`TollConfig.band.nightMinutes`) until the night
 
 ```mermaid
 flowchart TD
-  band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then a night that didn't lock, then apps that can't be read back on this phone (D133), then location"}
-  problem -->|"yes: the first"| problemCard["Its note, one sentence (D161); Screen Time's only while the state says Dusk is off,<br/>since otherwise the state says it, and then no card at all<br/>render: home-read-only, home-recovered, home-morning-missed, home-apps-lost, home-location, home-location-off"]
+  band(["Tonight's band: Tonight appears, every minute, or after any change"]) --> problem{"A problem?<br/>Screen Time off, then a build that can't save,<br/>then a night without its apps, then a night that didn't lock, then apps that can't be read back on this phone (D133),<br/>then Monthly in Apple's billing grace, by day only (D163), then location"}
+  problem -->|"yes: the first"| problemCard["Its note, one sentence (D161); Screen Time's only while the state says Dusk is off,<br/>since otherwise the state says it, and then no card at all<br/>render: home-read-only, home-recovered, home-morning-missed, home-apps-lost, home-billing, home-location, home-location-off"]
   problem -->|"no"| notNowCheck{"Not now just tapped on an offer or a flow? (memory, D137)"}
   notNowCheck -->|"yes"| notNowNote["gear · You can find it in Settings later., in the card's place;<br/>said to VoiceOver; fades after 6 s (with VoiceOver, stays until Tonight is left)<br/>render: home-not-now"]
-  notNowCheck -->|"no"| entitled{"Free nights left, or bought?"}
+  notNowCheck -->|"no"| entitled{"Free nights left, or paid for?"}
   notNowNote --> review
   entitled -->|"no"| noCard(["No card"])
   entitled -->|"yes"| gap{"In the gap: the night locked, before bed,<br/>helpers on, Before bed's card not answered?"}

@@ -38,7 +38,7 @@
         openPurchase: {}
       ) {
         HomeView(
-          home: home, price: app.price, locationFact: locationFact(app.location),
+          home: home, prices: app.prices, locationFact: locationFact(app.location),
           openSettings: {}, openDoor: { _ in },
           openPurchase: { buying = true }, fixLocation: {}, asksAlways: app.asksAlways,
           snippet: scenario.snippet,
@@ -64,6 +64,10 @@
         case .purchaseRestoreNone:
           PurchaseSheet(model: app, home: home, outcome: .nothingToRestore)
         case .purchaseDone: PurchaseSheet(model: app, home: home, outcome: .purchased)
+        case .purchaseMonthly: PurchaseSheet(model: app, home: home, selected: .monthly)
+        case .purchaseSubscriber: PurchaseSheet(model: app, home: home)
+        case .purchaseDoneBeside:
+          PurchaseSheet(model: app, home: home, outcome: .purchased, boughtBesideMonthly: true)
         case .purchaseRestoreUnanswered:
           PurchaseSheet(model: app, home: home, outcome: .restoreUnanswered)
         case .settingsRestoreUnanswered:

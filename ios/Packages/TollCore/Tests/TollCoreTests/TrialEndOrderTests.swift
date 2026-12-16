@@ -47,7 +47,7 @@ struct TrialEndOrderTests {
     #expect(!s.trial.entitled)
     #expect(Flows.nightsEnded(s, now: morning, calendar: london) == 7)
     let tonight = home(s, morning)
-    #expect(tonight.hero == .off(endedToday: true))
+    #expect(tonight.hero == .off(.freeNights(today: true)))
     #expect(tonight.band.isEmpty)
     #expect(tonight.lastNight == nil)
     // Not the next day either while it stays unbought.
@@ -58,7 +58,7 @@ struct TrialEndOrderTests {
     var s = state
     let morning = date(2026, 11, 24, 8, 10)
     run(&s, morning)
-    #expect(apply(.purchased(true), &s, date(2026, 11, 24, 8, 12)) == nil)
+    #expect(apply(boughtLegacy, &s, date(2026, 11, 24, 8, 12)) == nil)
     let after = date(2026, 11, 24, 8, 15)
     run(&s, after)
     #expect(s.trial.entitled)
@@ -77,7 +77,7 @@ struct TrialEndOrderTests {
     var s = state
     run(&s, date(2026, 11, 26, 15))
     #expect(Flows.due(s, now: date(2026, 11, 26, 15), calendar: london) == nil)
-    #expect(apply(.purchased(true), &s, date(2026, 11, 26, 15, 1)) == nil)
+    #expect(apply(boughtLegacy, &s, date(2026, 11, 26, 15, 1)) == nil)
     run(&s, date(2026, 11, 26, 15, 1))
     #expect(
       Flows.due(s, now: date(2026, 11, 26, 15, 2), calendar: london, history: healthNights())?.id

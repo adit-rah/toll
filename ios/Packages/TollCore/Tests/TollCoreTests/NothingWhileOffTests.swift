@@ -41,7 +41,7 @@ struct NothingWhileOffTests {
   @Test func thePurchaseBringsThemBack() {
     var s = trial()
     run(&s, date(2026, 11, 24, 9), .launch)
-    #expect(apply(.purchased(true), &s, date(2026, 11, 24, 10)) == nil)
+    #expect(apply(boughtLegacy, &s, date(2026, 11, 24, 10)) == nil)
     let effects = run(&s, date(2026, 11, 24, 10), .entitlement)
     #expect(effects.windows == [usual])
     #expect(effects.places == [homePlace])

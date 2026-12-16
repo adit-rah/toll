@@ -8,7 +8,7 @@ import TollUI
 /// here decides anything.
 struct HomeView: View {
   let home: HomeSnapshot
-  let price: String?
+  let prices: StorePrices
   var locationFact = Copy.Setup.whileUsingFact
   let openSettings: () -> Void
   /// The pause sheet for this block (D136): the night's from the hero, a day block's from its
@@ -17,6 +17,10 @@ struct HomeView: View {
   /// While a pause is open, from the hero or a day block's line (the sheet can be swiped away).
   var lockAgain: () -> Void = {}
   let openPurchase: () -> Void
+  /// Apple's sheet for Monthly: Off in billing retry, and the band's billing note (D163).
+  var manageSubscription: () -> Void = {}
+  /// Off because Dusk couldn't check Monthly: StoreKit asked again (D163).
+  var checkStore: () -> Void = {}
   let fixLocation: () -> Void
   /// While Using and Always never asked (D153): the location note asks in Dusk.
   var asksAlways = false
@@ -172,7 +176,8 @@ struct HomeView: View {
       setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
       openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
       inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn,
-      turnOn: turnOn, turnOnScreenTime: turnOnScreenTime, turnBackOn: openPurchase, price: price,
+      turnOn: turnOn, turnOnScreenTime: turnOnScreenTime, turnBackOn: openPurchase,
+      manageSubscription: manageSubscription, checkAgain: checkStore, prices: prices,
       sells: home.sells, offNote: home.offNote, part: part)
   }
 
@@ -224,7 +229,8 @@ struct HomeView: View {
         putAwayLastNight: putAwayLastNight, openSky: openSky, openFlow: openFlow,
         notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
-        openNotificationSettings: openNotificationSettings, faded: faded)
+        openNotificationSettings: openNotificationSettings,
+        manageSubscription: manageSubscription, faded: faded)
     )
     // Design §2.5: a card fades in place; nothing else moves.
     .animation(Motion.stateChange, value: home.band)

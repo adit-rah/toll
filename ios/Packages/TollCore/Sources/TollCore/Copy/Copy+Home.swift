@@ -12,7 +12,7 @@ extension Copy {
     }
     public static let lastNightPill = "Last free night tonight"
     /// What a tap on the free nights pill does, for VoiceOver (D75).
-    public static let pillHint = "Shows your free nights and the price"
+    public static let pillHint = "Shows your free nights and the prices"
 
     public static let tonight = "Tonight"
     public static let today = "Today"
@@ -76,10 +76,6 @@ extension Copy {
     public static let notBlocking = "Nothing locked"
     public static let trialEnded = "Your free nights ended."
     public static let trialEndedToday = "Your free nights ended this morning."
-    /// "Every night after" read as a charge each night.
-    public static func onceEveryNight(_ price: String?) -> String {
-      "\(capitalized(priceOnce(price))), for good"
-    }
     public static let noBlockSpoken = "no block"
     /// A night that was due and didn't lock, and one that locked without Health's sleep (D138):
     /// what happened, never whose doing.

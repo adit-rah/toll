@@ -68,9 +68,12 @@ struct WelcomeView: View {
       if scrolls {
         VStack(alignment: .leading, spacing: 0) {
           promise()
-          OfferCard(offer: offer, price: model.app.price, nights: model.app.config.trial.nights)
-            .keepsSkyClear()
-            .padding(.top, 24)
+          OfferCard(
+            offer: offer, prices: model.app.prices, subscribed: subscribed,
+            nights: model.app.config.trial.nights
+          )
+          .keepsSkyClear()
+          .padding(.top, 24)
           links(offer).frame(maxWidth: .infinity).padding(.top, 16)
         }
         .padding(.top, TollSpacing.barHeight)
@@ -92,19 +95,23 @@ struct WelcomeView: View {
         main(offer)
       } else {
         VStack(spacing: 0) {
-          OfferCard(offer: offer, price: model.app.price, nights: model.app.config.trial.nights)
-            .keepsSkyClear()
-            .padding(.bottom, 16)
+          OfferCard(
+            offer: offer, prices: model.app.prices, subscribed: subscribed,
+            nights: model.app.config.trial.nights
+          )
+          .keepsSkyClear()
+          .padding(.bottom, 16)
           actions(offer)
         }
       }
     }
     .sheet(
-      isPresented: Binding(
-        get: { model.buyPage != nil }, set: { if !$0 { model.buyPage = nil } }),
+      isPresented: Binding(get: { model.buying }, set: { model.buying = $0 }),
       onDismiss: { model.boughtOrNot() }
     ) {
-      if let page = model.buyPage { WelcomeBuySheet(model: model, page: page) }
+      PurchaseSheet(
+        model: model.app, home: nil, overWelcome: true, outcome: model.buyPage,
+        answered: { model.buyAnswered = true })
     }
     .sheet(
       isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })
@@ -114,6 +121,9 @@ struct WelcomeView: View {
       }
     }
   }
+
+  /// Paid by Monthly, not Legacy Edition: the card says Subscribed.
+  private var subscribed: Bool { !model.app.state.trial.purchased }
 
   private func promise(picture: Bool = true) -> some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -150,11 +160,9 @@ struct WelcomeView: View {
       // after saying any answer but bought (D133). Once bought, its room stays, so a restore found
       // here moves nothing (#135).
       if offer != .purchased {
-        QuietButton(Copy.Fit.buyNow(model.app.price)) {
-          Task { await model.buyNow() }
-        }
-        .disabled(model.buying || restoring)
-        .keepsSkyClear()
+        QuietButton(Copy.Fit.buyNow) { model.buyNow() }
+          .disabled(model.buying || restoring)
+          .keepsSkyClear()
       } else {
         LinkRoom()
       }
@@ -185,27 +193,27 @@ extension Trial.Offer {
   }
 }
 
-/// "7 nights free · Then $9.99 once. No subscription. No account.", or what this phone or Apple
-/// ID already used or bought (#46, D78). The price is StoreKit's, nil until it answers.
+/// "7 nights free · Then $24.99 once, or $4.99 a month.", or what this phone or Apple ID already
+/// used, bought or subscribed to (#46, D78, D163). The prices are StoreKit's, nil until it answers.
 private struct OfferCard: View {
   let offer: Trial.Offer
-  let price: String?
+  let prices: StorePrices
+  /// Paid by Monthly rather than Legacy Edition (D163).
+  let subscribed: Bool
   let nights: Int
 
   private var title: String {
     switch offer {
     case .fresh, .running: Copy.Setup.offerTitle(nights: nights)
     case .used: Copy.Setup.offerUsedTitle
-    case .purchased: Copy.Setup.offerPurchasedTitle
+    case .purchased: subscribed ? Copy.Setup.offerSubscribedTitle : Copy.Setup.offerPurchasedTitle
     }
   }
 
   private var detail: String {
     switch offer {
-    case .fresh, .running: Copy.Setup.offerDetail(price: price)
-    case .used(let ended):
-      Copy.Setup.offerUsedDetail(
-        ended.formatted(.dateTime.month(.abbreviated).day()), price: price)
+    case .fresh, .running: Copy.Setup.offerDetail(prices)
+    case .used(let ended): Copy.Setup.offerUsedDetail(Copy.Plans.day(ended), prices)
     case .purchased: Copy.Setup.offerPurchasedDetail
     }
   }

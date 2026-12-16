@@ -23,10 +23,12 @@ final class SetupModel {
   /// The home step's map and fix (D153), and its answer once given.
   let homeModel: SetHomeModel
   var homeAnswer: HomeAnswer?
-  /// Welcome's "Buy it now": waiting for the App Store sheet.
+  /// Welcome's "Buy it now": the choice of Legacy Edition or Monthly over Welcome (D163).
   var buying = false
-  /// "Buy it now" that didn't go through, said over Welcome before setup goes on (D133).
+  /// The choice opened on one of its pages, for demos of an answer over Welcome (D133).
   var buyPage: PurchasePage?
+  /// The App Store answered something on the choice over Welcome: closing it goes on to setup.
+  var buyAnswered = false
   /// Where the progress is kept; nil in demos, which keep nothing.
   @ObservationIgnored private let file: SetupDraftFile?
 
@@ -52,7 +54,8 @@ final class SetupModel {
   /// What Welcome and Ready can promise this phone (#46).
   func offer(now: Date, calendar: Calendar = .current) -> Trial.Offer {
     Trial.offer(
-      start: trialStart, purchased: app.state.trial.purchased, now: now, sleep: draft.schedule,
+      start: trialStart, purchased: app.state.trial.paid(at: now, config: app.config), now: now,
+      sleep: draft.schedule,
       calendar: calendar, config: app.config)
   }
 
@@ -60,18 +63,19 @@ final class SetupModel {
 
   // MARK: Welcome
 
-  /// "Buy it now": the App Store's sheet. Bought or closed, setup goes on (#144); any other answer
-  /// is said over Welcome first, and setup goes on when its page is closed (D133).
-  func buyNow() async {
+  /// "Buy it now": the choice of Legacy Edition or Monthly (D163). Bought, setup goes on (#144);
+  /// any other answer is said on the sheet first, and setup goes on when it's closed (D133).
+  /// Closed with nothing asked of the App Store, Welcome stays.
+  func buyNow() {
+    buyAnswered = false
     buying = true
-    defer { buying = false }
-    buyPage = PurchasePage.welcome(await app.buy())
-    if buyPage == nil { go(.fit) }
   }
 
-  /// The page over Welcome was closed: on to setup, once.
+  /// The choice over Welcome was closed: on to setup, once, if the App Store was asked.
   func boughtOrNot() {
-    if path.isEmpty { go(.fit) }
+    buyPage = nil
+    if buyAnswered, path.isEmpty { go(.fit) }
+    buyAnswered = false
   }
 
   // MARK: Fit Dusk to your sleep

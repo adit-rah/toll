@@ -19,7 +19,7 @@
       return [StoreNote(at: now.addingTimeInterval(-60), problem: StoreProblem(stage: .lookup))]
     }
 
-    /// "Buy it now" that didn't go through, over Welcome (D133).
+    /// "Buy it now" that didn't go through, over Welcome (D133), on the choice's sheet (D163).
     var welcomeBuyPage: PurchasePage? {
       switch self {
       case .welcomeBuyPending: .pending
@@ -41,8 +41,8 @@
     }
   }
 
-  /// The price as StoreKit would answer it, since the simulator has no App Store; any scenario named
-  /// with `-no-price` after it opens as the app is before StoreKit answers (D34).
+  /// The prices as StoreKit would answer them, since the simulator has no App Store; any scenario
+  /// named with `-no-price` after it opens as the app is before StoreKit answers (D34).
   extension DemoScenario {
     static let unpriced = "-no-price"
 
@@ -99,8 +99,11 @@
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(arrivingSuffix) == true
     }
 
-    static var storePrice: String? {
-      UserDefaults.standard.string(forKey: "TollDemo")?.contains(unpriced) == true ? nil : "$9.99"
+    /// App Store Connect's prices for the two (D163), as StoreKit would give them.
+    static var storePrices: StorePrices {
+      UserDefaults.standard.string(forKey: "TollDemo")?.contains(unpriced) == true
+        ? StorePrices()
+        : StorePrices(legacy: "$24.99", monthly: "$4.99", period: .month)
     }
   }
 

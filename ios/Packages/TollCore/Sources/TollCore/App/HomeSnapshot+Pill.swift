@@ -18,9 +18,10 @@ extension HomeSnapshot {
     public var opens = true
   }
 
-  /// The free night it is, whatever is locked (D137); the snapshot says whether it opens.
+  /// The free night it is, whatever is locked (D137); the snapshot says whether it opens. None
+  /// once paid for, bought or subscribed (D163).
   static func pill(_ state: DuskState, now: Date, calendar: Calendar, config: TollConfig) -> Pill? {
-    guard !state.trial.purchased, let start = state.trial.start,
+    guard !state.trial.paid(at: now, config: config), let start = state.trial.start,
       let night = Trial.night(
         since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: calendar,
         config: config, off: state.offs, skipped: state.trial.skipped)

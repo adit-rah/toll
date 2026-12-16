@@ -31,10 +31,13 @@ struct HomeHero: View {
   var turnOn: (() -> Void)?
   /// Screen Time off for Dusk: iOS's prompt, or iOS Settings once it was refused (#284).
   var turnOnScreenTime: (() -> Void)?
-  /// After the free nights: the purchase sheet, with the price under the button when it may show
-  /// (`sells`, D133).
+  /// Off with nothing paid for (D163): the choice, with both prices under the button when they
+  /// may show (`sells`, D133); Manage subscription when Apple couldn't renew Monthly; Check again
+  /// when Dusk couldn't check it.
   var turnBackOn: (() -> Void)?
-  var price: String?
+  var manageSubscription: (() -> Void)?
+  var checkAgain: (() -> Void)?
+  var prices = StorePrices()
   var sells = true
   /// Turned off, once the free nights' skips are used up (D146): a quiet line under the state.
   var offNote: String?
@@ -168,27 +171,26 @@ struct HomeHero: View {
         .accessibilityLabel(Copy.Home.turnOnScreenTime)
         .padding(.top, 18)
       }
-      if case .off = hero, let turnBackOn {
-        VStack(spacing: 8) {
-          PrimaryButton(Copy.Home.turnBackOn, tone: .neutral, action: turnBackOn)
-            .accessibilityValue(sells ? Copy.Home.onceEveryNight(price) : "")
-          if sells {
-            Text(Copy.Home.onceEveryNight(price))
-              .tollType(.detail, TollColor.label2)
-              .fixedSize(horizontal: false, vertical: true)
-              .accessibilityHidden(true)
-          }
-        }
-        .padding(.top, 18)
+      if case .off(let lapse) = hero, let action = offAction {
+        OffButton(lapse: lapse, action: action, prices: prices, sells: sells).padding(.top, 18)
       }
     }
     .padding(.top, hasRow ? 6 : 0)
   }
 
+  private var offAction: (() -> Void)? {
+    guard case .off(let lapse) = hero else { return nil }
+    switch lapse {
+    case .freeNights, .monthly: return turnBackOn
+    case .billing: return manageSubscription
+    case .unchecked: return checkAgain
+    }
+  }
+
   private var hasRow: Bool {
     let setsNight = if case .noBlocks = hero { setNight != nil } else { false }
     let screenTime = if case .screenTimeOff = hero { turnOnScreenTime != nil } else { false }
-    let backOn = if case .off = hero { turnBackOn != nil } else { false }
+    let backOn = offAction != nil
     return (showsPauses && supply != nil) || openHelpers != nil || openDawn != nil || setsNight
       || (hero.offersTurnOn && turnOn != nil) || screenTime || backOn
   }
@@ -250,59 +252,6 @@ struct HomeHero: View {
     switch hero {
     case .blocked, .paused: true
     default: false
-    }
-  }
-
-  private var state: (symbol: TollSymbol, tone: StateLine.Tone) {
-    switch hero {
-    case .tonight: (.later, .neutral)
-    case .blocked: (.blocked, .accent)
-    case .paused: (.unlock, .neutral)
-    case .away: (.away, .neutral)
-    case .off, .turnedOff: (.off, .neutral)
-    case .screenTimeOff: (.broken, .warn)
-    case .noBlocks: (.sleep, .neutral)
-    }
-  }
-
-  private var offSymbol: TollSymbol? {
-    switch hero {
-    case .off, .turnedOff: .off
-    case .screenTimeOff: .broken
-    default: nil
-    }
-  }
-
-  /// Where the night runs, before the line: home or anywhere before it starts; while locked, only
-  /// home, since the line then says "You're home". Away and paused keep their lines bare, so the
-  /// words stay where they were (D105).
-  private var placeSymbol: TollSymbol? {
-    switch hero {
-    case .tonight: place.map { $0 == .home ? .home : .anywhere }
-    case .blocked: place == .home ? .home : nil
-    default: nil
-    }
-  }
-
-  private var time: Date? {
-    switch hero {
-    case .tonight(let start, _): start
-    case .blocked(let until, _): until
-    case .paused(let until, _): until
-    case .away(let end): end
-    case .off, .turnedOff, .screenTimeOff, .noBlocks: nil
-    }
-  }
-
-  private var detail: String {
-    switch hero {
-    case .tonight(_, let detail), .blocked(_, let detail): detail
-    case .paused(_, let nightEnd): Copy.Home.thenLockedUntil(Copy.time(nightEnd))
-    case .away: Copy.Home.locksWhenHome
-    case .off(let today): today ? Copy.Home.trialEndedToday : Copy.Home.trialEnded
-    case .turnedOff(_, let detail): detail
-    case .screenTimeOff: Copy.Home.screenTimeOffDetail
-    case .noBlocks: ""
     }
   }
 }

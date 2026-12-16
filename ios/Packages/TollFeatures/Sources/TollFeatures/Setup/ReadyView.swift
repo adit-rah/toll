@@ -105,8 +105,8 @@ struct ReadyView: View {
     let day = { (date: Date) in date.formatted(.dateTime.month(.abbreviated).day()) }
     switch model.offer(now: now) {
     case .fresh(let end?), .running(let end):
-      return Copy.Setup.freeUntil(day(end), price: model.app.price)
-    case .used: return Copy.Setup.freeNightsEnded(price: model.app.price)
+      return Copy.Setup.freeUntil(day(end), model.app.prices)
+    case .used: return Copy.Setup.freeNightsEnded
     case .fresh(nil), .purchased: return nil
     }
   }

@@ -14,7 +14,7 @@ extension Engine {
   static func activeOccurrences(_ state: DuskState, now: Date, calendar: Calendar)
     -> [BlockID: Date]
   {
-    let freeUntil = state.trial.entitled ? nil : state.trial.ended ?? .distantPast
+    let freeUntil = state.trial.entitled ? nil : state.trial.accessEnded ?? .distantPast
     guard state.offs.inForce == nil else { return [:] }
     var active: [BlockID: Date] = [:]
     for block in state.lockBlocks where block.isOn && isAtPlace(block, state, now: now) {
