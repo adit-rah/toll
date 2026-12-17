@@ -189,7 +189,7 @@ extension Font.Weight {
 /// the rest of the hero off screen.
 public struct HeroTime: View {
   let date: Date
-  var color = TollColor.label
+  var color = TollColor.hero
   var suffixColor = TollColor.label2
 
   public init(_ date: Date) {

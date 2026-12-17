@@ -83,7 +83,7 @@ struct SkyHeader: View {
                     typeSize.isAccessibilitySize ? .sheet : .popover
                   )
                   .presentationDetents([.medium])
-                  .presentationBackground(TollColor.surface)
+                  .presentationBackground(TollColor.sheet)
               })
           }
         )

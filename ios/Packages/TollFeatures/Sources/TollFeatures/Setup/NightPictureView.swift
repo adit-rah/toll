@@ -92,7 +92,7 @@ struct NightStrip: View {
       RoundedRectangle(cornerRadius: 3)
         .stroke(TollColor.label3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
     case .on, .upcoming:
-      HatchedBar(fill: TollColor.accent, stripes: TollColor.surface, radius: 3)
+      HatchedBar(fill: TollColor.accentFill, stripes: TollColor.surface, radius: 3)
     }
   }
 
@@ -100,12 +100,12 @@ struct NightStrip: View {
     let shape = RoundedRectangle(cornerRadius: 5)
     switch strip.phase {
     case .on, .upcoming:
-      shape.fill(TollColor.accent)
+      shape.fill(TollColor.accentFill)
         .overlay {
           if width >= 22 {
             Image(symbol: .sleep).unredacted()
               .font(.system(size: 9, weight: .bold))
-              .foregroundStyle(TollColor.onAccent)
+              .foregroundStyle(TollColor.onAccentFill)
           }
         }
     case .off:

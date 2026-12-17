@@ -15,13 +15,13 @@ struct TonightSkyArt: View {
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
-    let palette = TonightSkyColor.palette(light, dark: scheme == .dark)
+    let palette = TonightSkyColor.palette(sky, light: light, dark: scheme == .dark)
     let held = clear.map { $0.offsetBy(dx: 0, dy: statusBar) }
     GeometryReader { proxy in
       ZStack(alignment: .topLeading) {
         TonightSkyGround(
-          palette: palette, dark: scheme == .dark, screen: screen, statusBar: statusBar,
-          clear: clear)
+          palette: palette, dust: scheme == .dark && !sky.black, screen: screen,
+          statusBar: statusBar, clear: clear)
         if !palette.clouds.isEmpty && sky.nebula {
           TonightNebulaView(clouds: palette.clouds, size: proxy.size, screen: screen, moves: moves)
             .mask { TonightNebulaMask(clear: held) }
@@ -35,10 +35,11 @@ struct TonightSkyArt: View {
 }
 
 /// The gradient, holding before Your sky's horizon and giving way to the page, and in Dark Your
-/// sky's dust where it lies on Your sleep (its top 45%), kept from text and faded with the sky.
+/// sky's dust where it lies on Your sleep (its top 45%), kept from text and faded with the sky. The
+/// black night sky (D166) has no dust.
 private struct TonightSkyGround: View {
   let palette: TonightSkyColor.Palette
-  let dark: Bool
+  let dust: Bool
   let screen: CGFloat
   let statusBar: CGFloat
   let clear: [CGRect]
@@ -55,7 +56,7 @@ private struct TonightSkyGround: View {
         Path(CGRect(origin: .zero, size: size)),
         with: .linearGradient(
           Gradient(stops: stops), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-      guard dark else { return }
+      guard dust else { return }
       let field = CGSize(width: size.width, height: screen * 0.45)
       let boxes = clear.map {
         TonightSky.Box(

@@ -352,6 +352,9 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var tonightNebulaDrift = 8.0
     public var tonightNebulaPeriod = 80.0
     public var tonightNebulaFrameRate = 10.0
+    /// Tonight's sky inside the night's hours, under the Night palette (D166): false keeps the
+    /// hour's warm sky behind Night's words; true is true black with the stars alone.
+    public var tonightBlackAtNight = false
     /// Pulling Tonight or Your sleep past the top (D154): the space above the sky has a far and a
     /// near layer of stars, which come down at these shares of the pull (the sky's edge comes down
     /// at the whole of it), from a field this many points tall, with this many stars in each.

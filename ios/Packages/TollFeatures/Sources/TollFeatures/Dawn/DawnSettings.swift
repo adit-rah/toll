@@ -36,7 +36,7 @@ struct DawnSettingsView: View {
             CardRow(Copy.Dawn.toggle, detail: Copy.Dawn.toggleDetail, size: .list) {
               IconTile(.dawn, accent: false)
             } trailing: {
-              Toggle(Copy.Dawn.toggle, isOn: on).labelsHidden().tint(TollColor.accent)
+              Toggle(Copy.Dawn.toggle, isOn: on).labelsHidden().tint(TollColor.accentFill)
             }
             if model.state.dawn.on { reminder }
             NavigationLink(value: HomeRoute.dawnPreview) {
@@ -81,7 +81,7 @@ struct DawnSettingsView: View {
       CardRow(Copy.Dawn.remind, detail: bed.map(Copy.Dawn.remindDetail), size: .list) {
         IconTile(.dawnReminder, accent: false)
       } trailing: {
-        Toggle(Copy.Dawn.remind, isOn: remind).labelsHidden().tint(TollColor.accent)
+        Toggle(Copy.Dawn.remind, isOn: remind).labelsHidden().tint(TollColor.accentFill)
       }
     }
   }

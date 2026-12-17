@@ -18,7 +18,7 @@ struct KeepNightsRow: View {
             detail: keeping ? Copy.Settings.keepNightsOn : Copy.Settings.keepNightsOff)
         }
       }
-      .tint(TollColor.accent)
+      .tint(TollColor.accentFill)
       .padding(.vertical, 8)
       .frame(minHeight: 60)
     }

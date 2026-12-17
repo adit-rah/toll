@@ -163,7 +163,7 @@ private struct HoursCard: View {
       HStack(alignment: .bottom, spacing: 6) {
         ForEach(Array(insights.byHour.enumerated()), id: \.offset) { _, count in
           RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(count == top && count > 0 ? TollColor.accent : TollColor.bar)
+            .fill(count == top && count > 0 ? TollColor.accentFill : TollColor.bar)
             .frame(height: max(5, 48 * CGFloat(count) / CGFloat(top)))
             .frame(maxWidth: .infinity)
         }

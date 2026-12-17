@@ -45,6 +45,15 @@ public enum TonightSkyColor {
     dark ? night(light) : paper(light)
   }
 
+  /// Inside the night's hours, when chosen (`TonightSky.black`, D166): true black, so the sky's
+  /// pixels are off and only the stars are lit.
+  public static let black = Palette(stops: [stop(0x000000, 0)], clouds: [])
+
+  /// The sky to draw: black when `sky` says so, else the hour's in the appearance.
+  public static func palette(_ sky: TonightSky, light: TonightSky.Light, dark: Bool) -> Palette {
+    sky.black ? black : palette(light, dark: dark)
+  }
+
   /// Warm stops at the heights Your sleep's sky has its own (its sky is 45% of the screen): a
   /// near-black warm top, a deep middle and a held colour no brighter than the blue one it
   /// replaced. Evening leans ember, night plum, morning rose-brown; the day a dim warm grey-brown.

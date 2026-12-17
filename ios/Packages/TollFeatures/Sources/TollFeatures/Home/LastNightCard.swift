@@ -114,7 +114,7 @@ private struct NightBar: View {
           if morning.outcome == .ran {
             shape.fill(TollColor.surfaceRaised)
             ForEach(Array(morning.ran.enumerated()), id: \.offset) { _, span in
-              shape.fill(TollColor.accent)
+              shape.fill(TollColor.accentFill)
                 .frame(width: max(4, width * (span.end - span.start)))
                 .offset(x: width * span.start)
             }

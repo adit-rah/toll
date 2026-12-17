@@ -11,7 +11,8 @@ Dusk has no server, but it is built like it has one: a domain that knows nothing
       │
  Ports          TollCore/Ports    Protocols the application needs done: store, shield, schedules, log, regions, purchases.
       ▲
- Adapters       TollScreenTime    ManagedSettings, DeviceActivity, FamilyControls (shared with extensions)
+ Adapters       TollScreenTime    ManagedSettings, DeviceActivity, FamilyControls, and the block screen's
+                                  colours and picture (UIKit drawing, D166); shared with extensions
                 TollData          CoreLocation, StoreKit, Keychain (app only)
                 TollCore/Persist  The App Group state file and transition log
       ▲

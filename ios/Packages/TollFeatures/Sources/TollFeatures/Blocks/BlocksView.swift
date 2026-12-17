@@ -152,6 +152,13 @@ private struct LimitRow<Meter: View>: View {
           .accessibilityHidden(true)
         Text(title).tollType(.rowTitle, TollColor.label)
         Spacer(minLength: 8)
+        // At the limit, the count carries the warning's glyph too, never its colour alone (D166).
+        if full {
+          Image(symbol: .broken).unredacted()
+            .tollGlyph(12, weight: .semibold)
+            .foregroundStyle(TollColor.warn)
+            .accessibilityHidden(true)
+        }
         Text(value).tollType(.action, full ? TollColor.warn : TollColor.label2)
       }
       meter

@@ -46,8 +46,8 @@ public struct SheetPage<Content: View, Actions: View>: View {
     .tollGutter()
     .padding(.top, 37)
     .padding(.bottom, bottom)
-    .background(TollColor.surface)
-    .presentationBackground(TollColor.surface)
+    .background(TollColor.sheet)
+    .presentationBackground(TollColor.sheet)
     .presentationDragIndicator(.visible)
     .presentationDetents(detents)
   }

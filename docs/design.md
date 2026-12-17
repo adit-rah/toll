@@ -63,41 +63,80 @@ The canvas's tokens (sticky note s4), dark first (decisions D36). Light mode is 
 
 - **No large bright area in either appearance.** Nothing in the app's own palette is pure white: light mode is warm paper, page and cards near 80% relative luminance, sheets and buttons included. Dark is a warm near-black.
 - **Cards are no brighter than the page.** In light, `surface` sits a step darker than `bg` (1.07:1) and cards are edged with a one-pixel `separator` hairline (`tollSurface`), so tone and a line, not glare, set them apart. Setup's cards still draw `surface` alone, by tone only, until they move to `tollSurface`. Sheets and popovers are `surface` without a line; the system draws their edge. In dark, cards are a step lighter, with the same hairline. Tiles and tracks are one step further (`surfaceRaised`).
-- **Text stays strong.** Body text (`label`) is 11:1 or more on every surface and tint; secondary text (`label2`), often small, 7:1 or more on the page, cards and tiles in light and 6.5:1 in dark, and 5.3:1 or more on a tint (D139). Increase Contrast takes text and the accent further (the second value in a cell). The measured ratios are in the contrast table below.
+- **Text stays strong.** Body text (`label`) is 11:1 or more on every surface and tint; secondary text (`label2`), often small, 7:1 or more on the page, cards and tiles in light and 8.9:1 in dark, and 6.6:1 or more on a tint (D139, D166). Increase Contrast takes text and the accent further (the second value in a cell). The measured ratios are in the contrast table below.
 - **`label3` is for marks, never words** someone needs to read: chevrons, empty pips, outlines, dashed slots, a glyph beside a word. It is 3:1 or more on `bg` and `surface`. Disabled titles, footnotes and headers use `label2`. No word is drawn in it, Your sky's names included (D139).
-- **Apple's chrome keeps Apple's colours:** the glass tab bar and back button, switches, alerts. The one exception is the segmented control's chosen segment, white by default, which takes `chosen`.
-- **The block screen** (`ios/ShieldConfig/ShieldIcon.swift`) is drawn by iOS from colours we pass, and iOS 26 keeps only some (D127). Ours: the title in `label`, the subtitle in `label2`, the picture's tile in `accentSoft`. iOS's: the page (#222222, whatever we pass) and the second button's grey capsule. "Never mind" is a capsule in `#8A5D1E`, a deeper amber, because iOS draws its label white whatever colour is passed: white on it is 5.7:1, and the `#F6F4EF` we pass 5.2:1 (white on `accent` was 1.8:1). "Use a pause" is `label2`'s increased-contrast `#C2BEB6`, 5.6:1 on iOS's capsule.
+- **Apple's chrome keeps Apple's colours:** the glass tab bar and back button, switches (tinted `accentFill`), alerts. The one exception is the segmented control's chosen segment, white by default, which takes `chosen`.
+- **The block screen** (`TollScreenTime/ShieldIcon.swift`) is drawn by iOS from colours we pass, and iOS 26 keeps only some (D127). It is always Night, at any hour (D166), and nothing we fill on it is brighter than 3% of white. Ours: the title in Night's `label` `#E8CCA5` (10.3:1 on iOS's page), the subtitle in Night's `label2` `#CCB290` (7.8:1), the picture's tile in Night's amber panel `#3A2A16` and its moon and dots in Night's amber (6.4:1 and 6.8:1 on the tile). "Never mind" is Night's main button, the panel `#3A2A16`; iOS draws its label white whatever colour is passed (13.8:1 on it), and Night's `#EEBF7C` is passed in case iOS honours it (8.1:1). "Use a pause" is Night's `label` `#E8CCA5`, 6.7:1 on iOS's capsule. iOS's: the page (#222222, 1.6% of white, whatever we pass), the second button's grey capsule (about #40403F, 5.1%) and "Never mind"'s white label.
+- **Night** (D166): from the night's lock starting to its end, the buffers included (the night's lock hours, the same ones `Selling` uses for the night), every token takes its Night value, whatever the appearance, through one trait set at the app's root (`NightTrait`, TollCore's `Palette` says when); iOS's chrome is dark then. True black, warm amber words, and nothing filled brighter than 3% of white: a night screen averages at most 2% of white. The Night table is below.
 - **The launch screen is the dark page** (`LaunchBackground`), since the app opens dark by default, and the app asks iOS for the reading white point (`UIWhitePointAdaptivityStyleReading`), so True Tone adapts it as it does a reading app.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
 | `bg` | `#131210` | `#EDEAE4` | Page |
-| `surface` | `#1C1A17` | `#E6E3DC` | Cards, rows, sheets |
+| `surface` | `#1C1A17` | `#E6E3DC` | Cards, rows |
+| `sheet` | `#1C1A17` | `#E6E3DC` | Sheets and popovers: `surface` by day, a step up at night (D166) |
 | `surfaceRaised` | `#25231F` | `#DAD6CE` | Icon tiles, tracks, the Apple tile, disabled and neutral buttons |
 | `separator` | `#2D2B27` | `#CFCAC0` | Hairlines, between rows and around cards |
 | `bar` | `#35332E` | `#C6C1B6` | Chart bars, dashed empty slots |
 | `chosen` | `#45423D` | `#EDEAE4` | The chosen segment of Apple's segmented control (`TollChrome`), never white |
 | `label` | `#EEECE6` · `#F7F5F0` | `#1A1C20` · `#0E0F11` | Text: 14.7:1 (dark) and 13.3:1 (light) on `surface` |
-| `label2` | `#AAA69E` · `#C2BEB6` | `#3E4146` · `#2E3034` | Secondary text: 7.2:1 and 8.0:1 on `surface` (light was `#4F5258`, 6.1:1, until D139) |
+| `hero` | `#EEECE6` · `#F7F5F0` | `#1A1C20` · `#0E0F11` | Tonight's big time: `label` by day, Night's second text at night (D166) |
+| `label2` | `#CAC2B6` · `#E2DBD1` | `#3E4146` · `#2E3034` | Secondary text: 9.8:1 and 8.0:1 on `surface` (dark was `#AAA69E`, Lc 54 on the page, until D166; light was `#4F5258`, 6.1:1, until D139) |
 | `label3` | `#77736B` · `#8E8A83` | `#72757B` · `#5B5E64` | Marks: 3.7:1 and 3.6:1 on `surface` |
-| `accent` | `#E9B96E` · `#F2CD91` | `#744C0B` · `#5E3D09` | The one accent: main buttons, links, what is on. 5.9:1 on the light `surface`, 4.8:1 on its `accentSoft` |
+| `accent` | `#E9B96E` · `#F2CD91` | `#744C0B` · `#5E3D09` | The one accent, as ink: links, glyphs, what is on. 5.9:1 on the light `surface`, 4.8:1 on its `accentSoft` |
 | `accentSoft` | accent @ 14% | accent @ 14% | Leading tiles, "on" backgrounds |
-| `onAccent` | `#1C1408` | `#F6F4EF` | Text on the accent: 10.1:1 and 6.9:1 |
+| `onAccent` | `#1C1408` | `#F6F4EF` | Text on small amber ink (a dot): 10.1:1 and 6.9:1 |
+| `accentFill` · `onAccentFill` | `accent` · `onAccent` | `accent` · `onAccent` | A filled amber area and its words: the main button, the night's bar on the strip, a chosen chip, the night picture, a switch's tint (D166) |
+| `neutralFill` · `onNeutralFill` | `label2` · `bg` | `label2` · `bg` | Another block's bar on the strip, and its glyph (D166) |
 | `ok` | `#86C9A9` · `#A3D9BF` | `#1F5C42` · `#174A35` | A number going the right way: 9.0:1 and 6.1:1 on `surface` (light was `#256B4D`, 4.4:1 on a tile, until D139) |
-| `warn` · `warnSoft` | `#EE9E74` · `#F4B693`, @ 12% | `#8C3F1F` · `#7E381B`, @ 12% | Over a limit; deleting. 4.8:1 on the light `warnSoft` |
+| `warn` · `warnSoft` | `#EE9E74` · `#F4B693`, @ 12% | `#A3241C` · `#861A14`, @ 12% | Over a limit; deleting. Always with its glyph and words: for deutan vision it and the light `accent` look alike (D166). 4.8:1 on the light `warnSoft` (light was `#8C3F1F` until D166) |
 
-**Contrast** (WCAG 2 ratios, dark · light, computed from the values above; tints over `surface`). Every word is 4.5:1 or more; `label3` is for marks, at 3:1 on the page and cards. Re-run the numbers when a token changes, and look at every screen that uses it.
+**Contrast** (WCAG 2 ratio / APCA Lc, dark · light, computed from the values above; tints over `surface`; APCA-W3 0.0.98G-4g, its sign dropped). Every word is 4.5:1 or more; `label3` is for marks, at 3:1 on the page and cards. Re-run the numbers when a token changes, and look at every screen that uses it. APCA targets (D166): text 1 Lc 90 or more, text 2 70 or more, text 3 55 or more, the accent and status colours 60 or more.
 
 | Text | `bg` | `surface` | `surfaceRaised` | `accentSoft` | `warnSoft` |
 |---|---|---|---|---|---|
-| `label` | 15.8 · 14.2 | 14.7 · 13.3 | 13.3 · 11.8 | 11.0 · 10.9 | 11.8 · 11.2 |
-| `label2` | 7.7 · 8.5 | 7.2 · 8.0 | 6.5 · 7.1 | 5.3 · 6.6 | 5.7 · 6.7 |
-| `accent` | 10.4 · 6.3 | 9.6 · 5.9 | 8.7 · 5.2 | 7.2 · 4.8 | 7.7 · 4.9 |
-| `ok` | 9.8 · 6.6 | 9.0 · 6.1 | 8.2 · 5.4 | 6.7 · 5.0 | 7.3 · 5.2 |
-| `warn` | 8.7 · 6.1 | 8.1 · 5.8 | 7.3 · 5.1 | 6.0 · 4.7 | 6.5 · 4.8 |
-| `label3` (marks) | 4.0 · 3.8 | 3.7 · 3.6 | 3.3 · 3.2 | 2.7 · 3.0 | 3.0 · 3.0 |
+| `label` | 15.8 / 95 · 14.2 / 92 | 14.7 / 94 · 13.3 / 88 | 13.3 / 93 · 11.8 / 80 | 11.0 / 90 · 10.9 / 76 | 11.8 / 91 · 11.0 / 76 |
+| `label2` | 10.6 / 70 · 8.5 / 82 | 9.8 / 69 · 8.0 / 77 | 8.9 / 68 · 7.1 / 70 | 7.3 / 65 · 6.6 / 66 | 7.9 / 66 · 6.6 / 66 |
+| `accent` | 10.4 / 69 · 6.3 / 74 | 9.6 / 68 · 5.9 / 70 | 8.7 / 67 · 5.2 / 62 | 7.2 / 64 · 4.8 / 58 | 7.7 / 65 · 4.9 / 58 |
+| `ok` | 9.8 / 65 · 6.6 / 75 | 9.0 / 64 · 6.1 / 71 | 8.2 / 63 · 5.4 / 63 | 6.7 / 60 · 5.0 / 59 | 7.3 / 62 · 5.1 / 60 |
+| `warn` | 8.7 / 60 · 6.2 / 72 | 8.1 / 59 · 5.8 / 68 | 7.3 / 58 · 5.1 / 61 | 6.0 / 55 · 4.8 / 56 | 6.5 / 56 · 4.8 / 57 |
+| `label3` (marks) | 4.0 / 28 · 3.8 / 60 | 3.7 / 28 · 3.6 / 56 | 3.3 / 26 · 3.2 / 48 | 2.7 / 23 · 3.0 / 44 | 3.0 / 25 · 3.0 / 45 |
 
-With Increase Contrast: `label` 14.4 · 13.2 or more, `label2` 7.0 · 8.5 or more, `accent` 8.6 · 6.3, `ok` 8.2 · 6.5, `warn` 7.4 · 5.4 (the lowest of the five backgrounds). `onAccent` on `accent`: 10.1 · 6.9. The sky's names are measured on the sky, below.
+Short of the APCA targets (#307): light `label` on cards, tiles and tints (Lc 76 to 88); dark `label2` off the page (65 to 69) and light `label2` on tints (66); the light `accent` and `warn` on tiles' tints (56 to 58), light `ok` on `accentSoft` (59); dark `warn` off the page (55 to 59). `label3` is for marks, so its Lc is shown but has no text target.
+
+With Increase Contrast, the lowest of the five backgrounds: `label` 11.4 / 95 · 12.0 / 76, `label2` 9.1 / 79 · 8.3 / 70, `accent` 8.3 / 73 · 6.1 / 63, `ok` 7.9 / 70 · 6.4 / 64, `warn` 7.1 / 65 · 6.1 / 62. `onAccent` on `accent`: 10.1 / 69 · 6.9 / 84. The sky's names are measured on the sky, below.
+
+**Night** (D166), from the night's lock to its end, whatever the appearance. One value a token, with Increase Contrast's after a dot where it has one. Filled areas stay at 3% of white or less:
+
+| Token | Night | Luminance | Use |
+|---|---|---|---|
+| `bg` | `#000000` | 0% | The page: the screen's pixels off |
+| `surface` | `#100E0B` | 0.5% | Cards and rows |
+| `sheet` | `#191612` | 0.8% | Sheets and popovers |
+| `surfaceRaised` | `#221D17` | 1.3% | Tiles, tracks, neutral and disabled buttons |
+| `bar` · `chosen` | `#2C2620` · `#362E25` | 2.0% · 2.9% | Chart bars, the grabber · the chosen segment |
+| `separator` | `#5F5341` | a line | Hairlines |
+| `label` | `#E8CCA5` · `#F9E0BB` | | Text 1 |
+| `label2` · `hero` | `#CCB290` · `#DEC8A6` | | Text 2, and Tonight's big time |
+| `label3` | `#AD977A` · `#C2AE91` | | Text 3: marks, and words of 20 pt and up only, never something needed at night |
+| `accent` · `accentSoft` | `#EBA14B`, @ 14% | | Amber ink |
+| `accentFill` · `onAccentFill` | `#3A2A16` · `#EEBF7C` | 2.6% | The main button (a dark amber panel, no edge), a switch that is on, and every filled amber area, with its words |
+| `neutralFill` · `onNeutralFill` | `#332D26` · `#CCB290` | 2.7% | Another block's bar on the strip, and its glyph |
+| `ok` · `warn` · `warnSoft` | `#79C6B5` · `#FD8168`, @ 12% | | Always with their glyph and words. #305's warning yellow `#E1C466` (Lc 72 on the page) has no use yet |
+| `onAccent` | `#1C1408` | | On small amber ink |
+
+Night's contrast (WCAG 2 ratio / APCA Lc; tints over `surface`). Targets: text 1 Lc 75 to 80, text 2 60 to 65, text 3 45 to 50, accent and status 54 or more; WCAG 7:1 or more for text 1 and 2, 4.5:1 for the rest.
+
+| Text | `bg` | `surface` | `sheet` | `surfaceRaised` | `accentSoft` | `warnSoft` |
+|---|---|---|---|---|---|---|
+| `label` | 13.6 / 78 | 12.5 / 78 | 11.7 / 77 | 10.8 / 76 | 9.9 / 75 | 10.6 / 76 |
+| `label2`, `hero` | 10.3 / 63 | 9.5 / 63 | 8.9 / 62 | 8.2 / 61 | 7.5 / 60 | 8.0 / 61 |
+| `label3` | 7.5 / 48 | 6.9 / 48 | 6.4 / 47 | 6.0 / 46 | 5.5 / 45 | 5.8 / 46 |
+| `accent` | 9.7 / 60 | 8.9 / 60 | 8.4 / 59 | 7.7 / 58 | 7.1 / 57 | 7.6 / 58 |
+| `ok` | 10.6 / 64 | 9.7 / 64 | 9.1 / 63 | 8.4 / 62 | 7.7 / 61 | 8.2 / 62 |
+| `warn` | 8.5 / 54 | 7.8 / 54 | 7.3 / 53 | 6.8 / 52 | 6.2 / 51 | 6.6 / 52 |
+
+`onAccentFill` on `accentFill`: 8.1 / 68. `onNeutralFill` on `neutralFill` (a glyph): 6.7 / 58. Increase Contrast: `label` 12.0 / 87 or more, `label2` 9.4 / 72, `label3` 7.1 / 57. `warn` is short of Lc 54 off the page, by 1 to 3 (#307).
 
 Your sky (D79) is the same night in both appearances; only the land under it follows light or dark. Your sleep opens onto it: full bleed under the status bar, about the top 45% of the screen at every text size, "Your sleep" set on it in the sky's `text`, and "N nights locked" with its moon on the land just under it. Its colours are `SkyColor` (`TollUI/Tokens/SkyColors.swift`):
 
@@ -132,6 +171,7 @@ Tonight's sky (D144, D145) is a deep warm dusk, plum to ember, made from the app
 - **Stars** (`TonightSky`): round points 0.8 to 1.6 pt in radius at 45% to 85% opacity in all, about one in ten a quarter larger with a very soft glow (3.5 radii, 22% at its centre). By day in Dark, the first six at a quarter of their light; none in Light. Your sky's dust (`SkyDust`) lies where it does on Your sleep, in Dark. None under the status bar, none within 10 pt of a word or control Tonight marks (`keepsSkyClear`), and they fade with the sky into the page. Your sky's stars, drawn whole with a halo and joined by lines, stay clearly the brightest (in the renders at 100 nights, Tonight's brightest pixel is 174 of 255, Your sky's 239).
 - **Nebula** (D145, quieter since the founder's 11 Dec): one small soft cloud of a deeper ember or plum, high on the right (centred 74% across and 11% down, radius 26% of the width), well above the state; behind the stars, over the gradient. At its heart it is about 1.05 times the sky's luminance around it, and it shows (1% brighter or more) over about 7% of the sky: a faint tint seen when looked for. It thins to nothing around each word and control (a soft hole 22 pt beyond each, blurred), so its colour never sits behind text, and fades with the sky. It drifts (§2.5) in Dark; Light's sky is a still wash.
 - **Text on it** (WCAG 2, the least favourable sky pixel 2 to 8 pt around each line of the state, at 1 to 100 nights, whatever the nebula's place): `label` 14.6:1 dark and 12.8:1 light or more, `label2` 7.1:1 and 7.7:1, `accent` 9.6:1 and 5.7:1, `label3` marks 3.7:1 and 3.5:1 (warm, 11 Dec). So every word keeps §2.3's floors; dark `label2` is closest, at the evening's held ember; in light, the accent drops from the page's 6.3:1 toward a tile's.
+- **Inside the night's hours** (D166) Tonight's words are Night's and the page under the sky is black. Two skies, for the founder to choose (`sky.tonightBlackAtNight`): (a) the hour's warm night sky as above, giving way to the black page, Night's words on its brightest held colours measuring `label` 11.3:1 (Lc 77), `label2` 8.6:1 (61), `accent` 8.1:1 (59) or more; (b) true black with the stars alone, no gradient, dust or nebula. (a) is drawn until the founder chooses.
 - **Gone** with Increase Contrast or Reduce Transparency, and hidden from VoiceOver. While Dusk is off there is no nebula; the gradient, dust and stars stay.
 - **Also behind Dusk's first screen and Ready** (D156, D165; Welcome until D165): the first screen on the evening at any hour, with a first sky's stars; Ready on the sky Tonight opens with after Done. Same layer, same rules; their words, higher on the screen than Tonight's state, measure `label` 14.7:1 dark and 12.6:1 light or more, `label2` 7.1:1 and 7.5:1.
 
@@ -141,16 +181,16 @@ Dawn (D123) is a sunrise on a screen that is the room's only light, the same in 
 |---|---|---|
 | `night` | `#000000` | The dark part: true black, so an OLED screen's pixels are off (not the page's near-black) |
 | `ember` · `amber` · `daylight` | `#6E160A` · `#E88A2C` · `#FFEBCC` | The rise's stops by warmth 0, 0.5 and 1 (`DawnColor.light(_:)` mixes between them): deep red, amber, warm white |
-| `dim` | `#A0705C` | Words after a tap, on black: 5:1, read without lighting the room. During the rise they sit on a patch of `night` at 85% |
+| `dim` | `#C08770` | Words after a tap, on black: 6.9:1 (Lc 45), read without lighting the room (`#A0705C`, 5:1, until D166). During the rise they sit on a patch of `night` at 85% |
 | `ink` | `#3A2414` | The morning's time and Done on `daylight`: 12:1 |
 
 - **The glow** rises from the bottom edge, solid to half its height and fading to nothing at its edge, while the whole screen takes the colour late (the rise's share to the fourth power), so its top stays dark while the glow climbs and the end is `daylight` edge to edge. The colour stays deep red for the first minutes and is amber two thirds of the way in (`dawn.warmthCurve`). Reduce Motion draws the colour evenly over the whole screen instead.
 
-All text ≥ 4.5:1 in both; Increase Contrast takes text and the accent further. The sky keeps its own values, so its names stay 4.5:1 on every light, before a tap as after (D89, D139). Appearance: Dark (default) · Light · Match iPhone, in Settings.
+All text ≥ 4.5:1 in all three palettes; Increase Contrast takes text and the accent further. The sky keeps its own values, so its names stay 4.5:1 on every light, before a tap as after (D89, D139). Appearance: Dark (default) · Light · Match iPhone, in Settings.
 
 ### 2.4 Shape and depth
 
-Radii: card 18 (maps too), button 27 (a capsule at its 54 pt; taller at the accessibility sizes, it keeps 27 so its words clear the ends, D160), field 12, chart bar 6; tiles 8/10/11/12/13 by size (`TileSize`). The main button is the only control made a capsule for iOS 26. Small controls are rounded boxes, never capsules, where a capsule's ends would take a larger share of what they cover (the founder, D160, D162): 44 pt ones at `chip` 10 (the home and place sizes, the pause's choices, Dawn's Hold to leave, the sleep times' time buttons), the quiet buttons and the free nights' pill, about 30 pt, at `tag` 8 (Pause, Lock again, Before bed, "Lying awake?", Start Dawn), Appearance's track at 9 and its chosen segment at 7. Large buttons are capsules: the main button and Dawn's Done. The purchase's two options (D163) are cards, at the card's 18 pt, with a 1 pt `separator` edge, 2 pt `accent` when chosen. Labels drawn on the map and thin bars (the capacity bars, Health's line) aren't controls and keep their round ends. A shape nested close to its container's corner takes a concentric radius; one well inside it keeps its fixed radius (D160). No shadows; surface tiers carry depth. Apple's own controls (sheets, wheels, segmented control, back button, alerts, the block screen) keep Apple's shape; we match colour and content.
+Radii: card 18 (maps too), button 27 (a capsule at its 54 pt; taller at the accessibility sizes, it keeps 27 so its words clear the ends, D160), field 12, chart bar 6; tiles 8/10/11/12/13 by size (`TileSize`). The main button is the only control made a capsule for iOS 26. Small controls are rounded boxes, never capsules, where a capsule's ends would take a larger share of what they cover (the founder, D160, D162): 44 pt ones at `chip` 10 (the home and place sizes, the pause's choices, Dawn's Hold to leave, the sleep times' time buttons), the quiet buttons and the free nights' pill, about 30 pt, at `tag` 8 (Pause, Lock again, Before bed, "Lying awake?", Start Dawn), Appearance's track at 9 and its chosen segment at 7. Large buttons are capsules: the main button and Dawn's Done. The purchase's two options (D163) are cards, at the card's 18 pt, with a 1 pt `separator` edge, 2 pt `accent` when chosen. Labels drawn on the map and thin bars (the capacity bars, Health's line) aren't controls and keep their round ends. A shape nested close to its container's corner takes a concentric radius; one well inside it keeps its fixed radius (D160). No shadows; surface tiers carry depth. At night (D166) the tiers are the black page, cards a step up (`#100E0B`), sheets and popovers a step further (`sheet`, `#191612`), and tiles above them (`#221D17`), each no brighter than 1.3% of white; the main button is a dark amber panel (`accentFill`, `#3A2A16`) with light amber words, drawn without an edge, and every filled amber area takes the same panel. Apple's own controls (sheets, wheels, segmented control, back button, alerts, the block screen) keep Apple's shape; we match colour and content.
 
 ### 2.5 Motion and haptics
 
@@ -191,6 +231,7 @@ Motion explains where things came from and where they went. It never celebrates,
 | Dawn: See it (Settings) | The same rise, compressed into 15 seconds, then the screen goes back with the system push. |
 | Settings | System list and pushes. |
 | Block screen (system) | None of ours; Apple animates the shield. |
+| The Night palette comes or goes (the lock's start or end, D166) | None. At the minute it changes the screen is drawn in the other palette, in place; nothing moves. |
 
 Haptics: `.light` when the door's wait starts and when it ends; `.warning` before something that cannot be undone; `.selection` on picker changes; `.success` when a purchase or a restore is confirmed by the App Store, Dusk's one significant completion, and never for Ask to Buy waiting, "No purchase found", a refusal or no answer (D157, `PurchaseOutcome.succeeded`, `RestoreOutcome.succeeded`); and breathing without sound's swell, which the person chose and which is the breath itself, not feedback (D140, TollData's `BreathFeel`). Nothing else. Each one follows something the person did with Dusk in front.
 
@@ -238,7 +279,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 
 ## 3. Buttons
 
-- `PrimaryButton`: full width, 54 pt, 16 pt corners, 17 semibold. Tones: `accent` (one per screen), `neutral` (`surfaceRaised`, `label`: "Choose again", "Cancel" while waiting), `warn` (`warnSoft`, `warn`: "Delete block" in its sheet). Disabled: `surfaceRaised` with a `label3` title.
+- `PrimaryButton`: full width, 54 pt, 16 pt corners, 17 semibold. Tones: `accent` (one per screen; `accentFill` with `onAccentFill`, a dark amber panel at night, D166), `neutral` (`surfaceRaised`, `label`: "Choose again", "Cancel" while waiting), `warn` (`warnSoft`, `warn`: "Delete block" in its sheet). Disabled: `surfaceRaised` with a `label3` title.
 - `QuietButton`: text only, 44 pt hit area, 15 medium in `label2` ("Not now", "Cancel", "Restore purchase"); accent links are 15 semibold.
 - `DestructiveQuiet`: trash symbol and text in `warn`, 15 semibold: "Delete block".
 

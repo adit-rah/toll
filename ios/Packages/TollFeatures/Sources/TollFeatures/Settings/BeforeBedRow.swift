@@ -140,7 +140,7 @@ struct SleepSettingsView: View {
       Toggle(isOn: $helpers) {
         RowText(title: Copy.Helpers.setting, detail: Copy.Helpers.settingDetail)
       }
-      .tint(TollColor.accent)
+      .tint(TollColor.accentFill)
       .padding(.vertical, 8)
       .frame(minHeight: 54)
       if helpers { breathRow }
