@@ -92,7 +92,7 @@ public enum TonightSkyColor {
     case .hour: return hour(light)
     case .sun: return sun(light)
     }
-    switch light {
+    return switch light {
     case .day:
       Palette(stops: [stop(0xEEDFCF, 0), stop(0xEFE6DC, 0.385)], clouds: [])
     case .evening:
