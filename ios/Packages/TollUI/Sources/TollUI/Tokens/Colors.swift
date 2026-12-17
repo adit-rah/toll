@@ -69,9 +69,10 @@ public enum TollColor {
   /// Text and glyphs on small amber ink (a dot, a pip): warm paper rather than white.
   public static let onAccent = dynamic(light: 0xF6F4EF, dark: 0x1C1408)
   /// A filled amber area: the main button, the night's bar on the strip, a chosen chip, a switch
-  /// that is on. A honey amber by day, Dark's in light too, so the main button is not the
-  /// screen's darkest mass (D167); at night a dark amber panel, since a lit amber area would light
-  /// the room. Its edge against the light page is 1.8:1: its words carry it, as on Night's panel.
+  /// that is on. The amber itself by day, in light a honey a step deeper than Dark's, so the main
+  /// button is not the screen's darkest mass (D167); at night a dark amber panel, since a lit
+  /// amber area would light the room. Its edge against the light page is 1.8:1: its words carry
+  /// it, as on Night's panel.
   public static let accentFill = dynamic(
     light: 0xE2A854, dark: 0xE9B96E, night: 0x3A2A16, darkContrast: 0xF2CD91)
   /// Words and glyphs on `accentFill`: dark on the honey (8.6:1 in light), 8.1:1 on the night's
