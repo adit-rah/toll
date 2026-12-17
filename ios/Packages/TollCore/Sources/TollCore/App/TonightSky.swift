@@ -1,7 +1,7 @@
 import Foundation
 
 /// The sky behind Tonight (D144): by evening, night and morning, Your sky's night with a
-/// field of background stars; by day, a pale sky (Dark keeps a faint few). Light is a wash. It isn't Your sky: no
+/// field of background stars; by day, a pale sky (Dark keeps a faint few). Light has none (D167). It isn't Your sky: no
 /// constellations, no lines, no names. The stars grow with each night the lock ran (Your sky's
 /// count) and level off, and like Your sky they only add (D79): a night lit never takes a star away
 /// or dims one. They stay below Your sky's stars, drawn whole, and nothing here moves.
@@ -112,7 +112,7 @@ public struct TonightSky: Equatable, Sendable {
   /// so the night stays still from the lock's start to its end; a time away locks nothing.
   static func locked(_ state: DuskState) -> Bool { state.isBlocking }
 
-  /// The stars a sky in this light and appearance shows: none in Light, which is a wash; by day
+  /// The stars a sky in this light and appearance shows: none in Light, which has no sky; by day
   /// in Dark, the faint few.
   public func stars(in light: Light, dark: Bool) -> [Star] {
     guard dark else { return [] }

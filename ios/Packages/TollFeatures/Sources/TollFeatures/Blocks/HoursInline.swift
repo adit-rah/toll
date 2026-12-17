@@ -94,6 +94,10 @@ private struct DayChips: View {
               on ? TollColor.accentFill : TollColor.surfaceRaised,
               in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
+            .overlay(
+              RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(on ? TollColor.accentFillEdge : .clear)
+            )
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
