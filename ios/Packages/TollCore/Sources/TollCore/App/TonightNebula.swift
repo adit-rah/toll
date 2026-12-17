@@ -25,7 +25,7 @@ public enum TonightNebula {
     return sky.tonightNebulaDrift * rate * (1 + 0.6 * 0.77)
   }
 
-  /// Whether the clouds move now: only in Dark (Light's sky is a still wash), only while Tonight
+  /// Whether the clouds move now: only in Dark (Light has no sky, D167), only while Tonight
   /// is on screen, and never with Reduce Motion, Low Power Mode, while Dusk is off, or while a lock
   /// is on (D155): in bed the one motion on Tonight that isn't an answer to a touch holds still.
   public static func moves(

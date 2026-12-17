@@ -115,8 +115,9 @@ struct DoorBar: View {
     GeometryReader { proxy in
       ZStack(alignment: .leading) {
         RoundedRectangle(cornerRadius: 4).fill(TollColor.surfaceRaised)
-        // A filled area: the dark amber panel at night, edged in the amber so it still reads
-        // (D166); by day the edge is the fill's own colour.
+        // A filled area edged in amber ink, so its progress reads on the track: around the honey
+        // in light (D167), the dark amber panel at night (D166); in dark the edge is the fill's
+        // own colour.
         RoundedRectangle(cornerRadius: 4).fill(TollColor.accentFill)
           .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(TollColor.accent, lineWidth: 1))
           .frame(width: proxy.size.width * min(1, max(0, fraction)))

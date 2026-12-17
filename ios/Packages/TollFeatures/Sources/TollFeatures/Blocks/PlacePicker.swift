@@ -174,7 +174,11 @@ struct PlacePicker: View {
           .frame(maxWidth: .infinity, minHeight: 36)
           .background(
             selected ? TollColor.accentFill : TollColor.surface,
-            in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous))
+            in: RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous)
+          )
+          .overlay(
+            RoundedRectangle(cornerRadius: TollRadius.chip, style: .continuous)
+              .strokeBorder(selected ? TollColor.accentFillEdge : .clear))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

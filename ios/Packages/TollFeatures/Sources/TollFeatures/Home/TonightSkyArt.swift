@@ -7,6 +7,7 @@ import TollUI
 /// from just under the status bar.
 struct TonightSkyArt: View {
   let sky: TonightSky
+  let palette: TonightSkyColor.Palette
   let light: TonightSky.Light
   let screen: CGFloat
   let statusBar: CGFloat
@@ -15,7 +16,6 @@ struct TonightSkyArt: View {
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
-    let palette = TonightSkyColor.palette(sky, light: light, dark: scheme == .dark)
     let held = clear.map { $0.offsetBy(dx: 0, dy: statusBar) }
     GeometryReader { proxy in
       ZStack(alignment: .topLeading) {

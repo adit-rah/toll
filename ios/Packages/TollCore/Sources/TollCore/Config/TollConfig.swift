@@ -331,7 +331,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var morningFromHour = 5
     /// Tonight's sky (D144) is a day sky from this hour until the evening's.
     public var tonightDayFromHour = 8
-    /// Its background stars as nights are lit (in Dark; Light is a wash): from the first count and
+    /// Its background stars as nights are lit (in Dark; Light has no sky): from the first count and
     /// opacity to the second, about 95% of the way by three times `tonightGrowthNights`, then
     /// level. Each star's radius is between the two radii; `tonightGlowShare` of them are a little
     /// larger with a soft glow. Your sky's stars, drawn whole with a halo, stay the brightest.

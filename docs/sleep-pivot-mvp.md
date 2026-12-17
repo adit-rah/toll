@@ -161,7 +161,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `band.lastNightHours` | 5: last night's row stays this long after a night that ended after noon, as a 7 am wake keeps it until noon (D140) |
 | `blocks.maxKeptOpen` | 10: apps and sites one block keeps open inside its categories, apart from the 40 (D140) |
 | `helpers.swellIntensity` · `helpers.swellSharpness` | 0.5 · 0.1: breathing without sound's swell at its top, soft and low (D140) |
-| `sky.tonightDayFromHour` | 8: Tonight's sky is a day sky from this hour until `sky.eveningFromHour` (D144); Light's is a wash with no stars at any hour |
+| `sky.tonightDayFromHour` | 8: Tonight's sky is a day sky from this hour until `sky.eveningFromHour` (D144); Light has no sky at any hour (D167) |
 | `sky.tonightStarsFrom` · `sky.tonightStarsUpTo` | 25 · 60: Tonight's background stars, from the first night to about 100 nights lit (D144) |
 | `sky.tonightBrightnessFrom` · `sky.tonightBrightnessUpTo` | 0.45 · 0.85: their opacity over the same nights, each star a share of it |
 | `sky.tonightGrowthNights` | 33: about 95% of the growth by three times this many nights lit |
