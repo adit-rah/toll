@@ -36,6 +36,8 @@ struct TonightSkyLayer: ViewModifier {
         Group {
           if contrast != .increased && !reduceTransparency {
             GeometryReader { proxy in
+              let palette = TonightSkyColor.palette(
+                sky, light: light ?? sky.light, dark: scheme == .dark)
               TonightSkyArt(
                 sky: sky, light: light ?? sky.light, screen: screen, statusBar: statusBar,
                 clear: anchors.map { proxy[$0] },
@@ -44,14 +46,11 @@ struct TonightSkyLayer: ViewModifier {
                   onScreen: appeared && scenePhase == .active, reduceMotion: reduceMotion,
                   lowPower: lowPower)
               )
-              .frame(width: proxy.size.width, height: screen * Self.share)
+              .frame(width: proxy.size.width, height: screen * (palette.reach ?? Self.share))
               .offset(y: -statusBar)
               // The gap a pull opens, above the sky's edge: its own top colour, its stars in Dark.
               PulledSkyAbove(
-                colour: TonightSkyColor.palette(
-                  sky, light: light ?? sky.light, dark: scheme == .dark
-                )
-                .stops.first?.colour ?? TollColor.bg,
+                colour: palette.stops.first?.colour ?? TollColor.bg,
                 star: scheme == .dark ? TonightSkyColor.star : nil, pull: pull, demo: demoPull,
                 top: statusBar
               )

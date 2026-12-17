@@ -48,10 +48,12 @@ private struct TonightSkyGround: View {
     Canvas { context, size in
       let share = size.height / max(1, screen)
       var stops = palette.stops.map { Gradient.Stop(color: $0.colour, location: $0.at / share) }
-      if let last = palette.stops.last {
-        stops.append(.init(color: last.colour, location: TonightSkyColor.holdsTo / share))
+      if palette.reach == nil {
+        if let last = palette.stops.last {
+          stops.append(.init(color: last.colour, location: TonightSkyColor.holdsTo / share))
+        }
+        stops.append(.init(color: TollColor.bg, location: 1))
       }
-      stops.append(.init(color: TollColor.bg, location: 1))
       context.fill(
         Path(CGRect(origin: .zero, size: size)),
         with: .linearGradient(

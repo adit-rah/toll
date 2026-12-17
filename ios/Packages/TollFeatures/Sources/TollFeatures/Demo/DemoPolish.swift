@@ -1,6 +1,7 @@
 #if DEBUG
   import Foundation
   import TollCore
+  import TollUI
 
   /// States no scenario showed (#129, #141): a pause used past its regret time, Tonight with the
   /// wait running and its sheet swiped away, a held change to "Only when I'm home", the night locked
@@ -35,7 +36,8 @@
         // purchase sheet's bought page, not the sheet with Done tapped (D161).
         if DemoScenario(rawValue: name) != nil { return name }
         var name = name
-        for suffix in [
+        // A Light direction (spike) is named last, so it comes off first.
+        for suffix in LightLook.suffixes + [
           unpriced, pulledSuffix, pullingSuffix, arrivingSuffix, doneSuffix, finishingSuffix,
           blackSuffix,
         ]

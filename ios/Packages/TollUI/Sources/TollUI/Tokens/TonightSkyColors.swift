@@ -31,6 +31,9 @@ public enum TonightSkyColor {
   public struct Palette: Sendable {
     public let stops: [Stop]
     public let clouds: [Cloud]
+    /// Spike: a sky that runs to the screen's foot, its stops all its own, in place of holding
+    /// its last stop and giving way to the page (`LightLook.sun`).
+    public var reach: CGFloat? = nil
   }
 
   /// The gradient holds its last stop to here, then gives way to the page by `TonightSkyLayer`'s
@@ -83,6 +86,12 @@ public enum TonightSkyColor {
   /// A pale peach or amber wash at every hour, darkened only as far as `label2` keeps 7:1, and the
   /// amber glow low and still at dusk and in the morning.
   private static func paper(_ light: TonightSky.Light) -> Palette {
+    switch LightLook.current {
+    case .today: break
+    case .paper: return Palette(stops: [Stop(colour: TollColor.bg, at: 0)], clouds: [])
+    case .hour: return hour(light)
+    case .sun: return sun(light)
+    }
     switch light {
     case .day:
       Palette(stops: [stop(0xEEDFCF, 0), stop(0xEFE6DC, 0.385)], clouds: [])
@@ -97,6 +106,39 @@ public enum TonightSkyColor {
         stops: [stop(0xEFDCC8, 0), stop(0xEFE4D8, 0.385)],
         clouds: [cloud(0xE9B96E, 0.5, 0.52, 0.8, 0.1, 0)])
     }
+  }
+
+  /// Spike B: as light as the page at the top, near its hue, keyed to the hour and eased into the
+  /// page by where the sky holds: daylight a touch clearer, the evening a trace of honey, the hour
+  /// before the lock a touch dimmer, the morning pale gold. No glow, so nothing behind the words.
+  private static func hour(_ light: TonightSky.Light) -> Palette {
+    let top: (UInt32, UInt32, UInt32) =
+      switch light {
+      case .day: (0xEFEDE9, 0xEEECE7, 0xEDEBE5)
+      case .evening: (0xF3E8D9, 0xF0E9DE, 0xEEEAE2)
+      case .night: (0xEBE6DF, 0xECE8E1, 0xEDE9E3)
+      case .morning: (0xF2ECE1, 0xF0EBE2, 0xEEEAE3)
+      }
+    return Palette(
+      stops: [stop(top.0, 0), stop(top.1, 0.18), stop(top.2, 0.34), stop(0xEDEAE4, 0.45)],
+      clouds: [])
+  }
+
+  /// Spike C: the page overhead, and in the evening, the hour before the lock and the morning a
+  /// warm light rising from the screen's foot behind the strip, a little lighter than the page.
+  private static func sun(_ light: TonightSky.Light) -> Palette {
+    let low: (UInt32, UInt32, UInt32)
+    switch light {
+    case .day: return Palette(stops: [Stop(colour: TollColor.bg, at: 0)], clouds: [])
+    case .evening: low = (0xF2EADF, 0xF8EBD8, 0xFDEBD2)
+    case .night: low = (0xF0E9E1, 0xF4E8DD, 0xF6E8DA)
+    case .morning: low = (0xF0EBE2, 0xF4EDDE, 0xF7EEDC)
+    }
+    return Palette(
+      stops: [
+        Stop(colour: TollColor.bg, at: 0), Stop(colour: TollColor.bg, at: 0.52),
+        stop(low.0, 0.7), stop(low.1, 0.86), stop(low.2, 1),
+      ], clouds: [], reach: 1)
   }
 
   private static func stop(_ hex: UInt32, _ at: CGFloat) -> Stop {
