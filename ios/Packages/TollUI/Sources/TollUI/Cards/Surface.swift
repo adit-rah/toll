@@ -88,11 +88,11 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
         startPoint: UnitPoint(x: 0.5 + (tiltSource?.x ?? 0) * 0.2, y: 0),
         endPoint: .bottom)
     }
-    let topAlpha: Double = elevation == .elevated ? 0.48 : elevation == .control ? 0.44 : 0.38
+    let topAlpha: Double = elevation == .elevated ? 0.18 : elevation == .control ? 0.16 : 0.14
     return LinearGradient(
       stops: [
         .init(color: Color(red: 0.99, green: 0.98, blue: 0.96).opacity(topAlpha), location: 0),
-        .init(color: .clear, location: 0.34),
+        .init(color: .clear, location: 0.24),
       ],
       startPoint: UnitPoint(x: 0.5 + (tiltSource?.x ?? 0) * 0.18, y: 0),
       endPoint: .bottom)
@@ -134,7 +134,7 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
     return shape.strokeBorder(
       LinearGradient(
         stops: [
-          .init(color: Color(red: 0.99, green: 0.98, blue: 0.95).opacity(0.88), location: 0),
+          .init(color: Color(red: 0.99, green: 0.98, blue: 0.95).opacity(0.58), location: 0),
           .init(color: TollColor.separator, location: 0.48),
           .init(color: Color(red: 0.72, green: 0.69, blue: 0.63), location: 1),
         ],

@@ -82,9 +82,11 @@ float ease(float edge0, float edge1, float x) {
   float2 glowCenter = float2(0.5f + tilt.x * 0.05f, h * 0.78f);
   float2 gd = (uv - glowCenter) / float2(0.92f, max(0.20f, h * 0.56f));
   float glow = exp(-dot(gd, gd) * 2.4f) * (1.0f - ease(h * 0.90f, 1.0f, uv.y));
-  rgb += float3(horizonGlow.rgb) * float(horizonGlow.a) * glow;
+  rgb += float3(horizonGlow.rgb) * glow;
 
-  rgb += tpdfDither(position) * (ditherStrength / 255.0f);
+  float ditherMask =
+    (1.0f - ease(0.92f, 1.0f, uv.y)) * ease(0.0f, 0.015f, max(rgb.r, max(rgb.g, rgb.b)));
+  rgb += tpdfDither(position) * (ditherStrength / 255.0f) * ditherMask;
   return half4(half3(clamp(rgb, 0.0f, 1.0f)) * color.a, color.a);
 }
 
@@ -142,7 +144,7 @@ float ease(float edge0, float edge1, float x) {
   float2 dd = (uv - domeCenter) / float2(0.86f, max(0.18f, glowReach));
   float dome = pow(max(0.0f, 1.0f - length(dd)), 1.65f);
   float rim = exp(-pow((1.0f - uv.y) / 0.14f, 2.0f)) * (0.65f + 0.35f * exp(-pow((uv.x - 0.5f) / 0.55f, 2.0f)));
-  rgb += float3(glowColor.rgb) * float(glowColor.a) * (dome + rim * 0.22f);
+  rgb += float3(glowColor.rgb) * (dome + rim * 0.22f);
 
   // Volumetric Milky Way band faded smoothly from the top edge so overscroll has no seam.
   if (atmosphereFadeIn >= 0.0f) {
@@ -165,7 +167,7 @@ float ease(float edge0, float edge1, float x) {
     rgb += float3(dustColor.rgb) * mw;
   }
 
-  rgb += tpdfDither(position) * (ditherStrength / 255.0f);
+  rgb += tpdfDither(position) * (ditherStrength / 255.0f) * ease(0.0f, 0.02f, uv.y);
   return half4(half3(clamp(rgb, 0.0f, 1.0f)) * color.a, color.a);
 }
 
@@ -191,7 +193,7 @@ float ease(float edge0, float edge1, float x) {
     return half4(half3(clamp(mc + d, 0.0f, 1.0f) * a), half(a));
   }
 
-  float aa = ease(1.015f, 1.0f - 1.3f / rad, r);
+  float aa = 1.0f - ease(1.0f - 1.3f / rad, 1.015f, r);
   float z = sqrt(max(0.0f, 1.0f - min(1.0f, dot(p, p))));
   float3 n = float3(p.x, p.y, z);
 
@@ -249,7 +251,7 @@ float ease(float edge0, float edge1, float x) {
   if (reduceMotion > 0.5f) {
     rgb = baseColor * p;
   } else {
-    float vertical = ease(p * 1.18f + 0.06f, 0.0f, 1.0f - uv.y);
+    float vertical = 1.0f - ease(0.0f, p * 1.18f + 0.06f, 1.0f - uv.y);
     float2 sunCenter = float2(0.5f, 1.18f - p * 0.44f);
     float2 sd = (uv - sunCenter) / float2(0.78f, max(0.28f, 0.45f + p * 0.55f));
     float corona = exp(-dot(sd, sd) * 2.1f) * clamp(p * 1.4f, 0.0f, 1.0f);
@@ -261,13 +263,18 @@ float ease(float edge0, float edge1, float x) {
     rgb = mix(rgb, baseColor, ease(0.78f, 1.0f, p));
   }
 
-  rgb += tpdfDither(position) * (1.35f / 255.0f);
+  float ditherMask = ease(0.0f, 0.015f, max(rgb.r, max(rgb.g, rgb.b)));
+  rgb += tpdfDither(position) * (1.35f / 255.0f) * ditherMask;
   return half4(half3(clamp(rgb, 0.0f, 1.0f)) * color.a, color.a);
 }
 
 /// Imperceptibly fine archival paper cellulose grain for sunlit Light mode surfaces.
 [[stitchable]] half4 duskPaperGrain(float2 position, half4 color, float strength) {
-  float n = (ign(position) - 0.5f) * strength;
-  float3 rgb = clamp(float3(color.rgb) + n, 0.0f, 1.0f);
-  return half4(half3(rgb) * color.a, color.a);
+  if (color.a <= 0.0h) {
+    return color;
+  }
+  float a = float(color.a);
+  float n = (ign(position) - 0.5f) * strength * a;
+  float3 rgb = clamp(float3(color.rgb) + n, 0.0f, a);
+  return half4(half3(rgb), color.a);
 }
