@@ -62,7 +62,7 @@ private struct TonightSkyShaderGround: View {
       let s0 = palette.stops.first?.colour ?? TollColor.bg
       let s1 = palette.stops.count > 1 ? palette.stops[1].colour : s0
       let s2 = palette.stops.last?.colour ?? s1
-      let tilt = CGPoint(x: tiltSource.x, y: tiltSource.y)
+      let tilt = CGPoint(x: tiltSource?.x ?? 0, y: tiltSource?.y ?? 0)
       Canvas { context, canvasSize in
         var stops = palette.stops.map { Gradient.Stop(color: $0.colour, location: $0.at / share) }
         if let last = palette.stops.last {
@@ -118,8 +118,8 @@ private struct TonightDustLayer: View {
       }
     }
     .offset(
-      x: parallax ? CGFloat(tiltSource.x * 1.5) : 0,
-      y: parallax ? CGFloat(tiltSource.y * 1.0) : 0)
+      x: parallax ? CGFloat((tiltSource?.x ?? 0) * 1.5) : 0,
+      y: parallax ? CGFloat((tiltSource?.y ?? 0) * 1.0) : 0)
   }
 }
 
@@ -136,7 +136,7 @@ private struct TonightNebulaView: View {
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !moves)) { context in
       let seconds = clock.seconds(at: context.date)
-      let tilt = CGPoint(x: tiltSource.x, y: tiltSource.y)
+      let tilt = CGPoint(x: tiltSource?.x ?? 0, y: tiltSource?.y ?? 0)
       Rectangle()
         .fill(.white)
         .frame(width: size.width, height: size.height)

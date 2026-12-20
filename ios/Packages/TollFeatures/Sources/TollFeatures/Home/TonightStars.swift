@@ -70,8 +70,8 @@ struct TonightStars: View {
       }
     }
     .offset(
-      x: parallax ? CGFloat(tiltSource.x * 4.0) : 0,
-      y: parallax ? CGFloat(tiltSource.y * 2.5) : 0)
+      x: parallax ? CGFloat((tiltSource?.x ?? 0) * 4.0) : 0,
+      y: parallax ? CGFloat((tiltSource?.y ?? 0) * 2.5) : 0)
   }
 
   /// Subtle deterministic temperature variation: cool ivory, warm cream, faint gold.

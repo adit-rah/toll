@@ -18,7 +18,7 @@ struct SkyBackdrop: View {
     let palette = SkyColor.palette(light)
     GeometryReader { proxy in
       let size = proxy.size
-      let tilt = CGPoint(x: tiltSource.x, y: tiltSource.y)
+      let tilt = CGPoint(x: tiltSource?.x ?? 0, y: tiltSource?.y ?? 0)
       ZStack {
         Canvas { context, canvasSize in
           let whole = Path(CGRect(origin: .zero, size: canvasSize))

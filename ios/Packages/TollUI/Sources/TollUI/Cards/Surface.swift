@@ -85,7 +85,7 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
           .init(color: Color(red: 0.96, green: 0.91, blue: 0.84).opacity(topAlpha), location: 0),
           .init(color: .clear, location: 0.42),
         ],
-        startPoint: UnitPoint(x: 0.5 + tiltSource.x * 0.2, y: 0),
+        startPoint: UnitPoint(x: 0.5 + (tiltSource?.x ?? 0) * 0.2, y: 0),
         endPoint: .bottom)
     }
     let topAlpha: Double = elevation == .elevated ? 0.48 : elevation == .control ? 0.44 : 0.38
@@ -94,14 +94,14 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
         .init(color: Color(red: 0.99, green: 0.98, blue: 0.96).opacity(topAlpha), location: 0),
         .init(color: .clear, location: 0.34),
       ],
-      startPoint: UnitPoint(x: 0.5 + tiltSource.x * 0.18, y: 0),
+      startPoint: UnitPoint(x: 0.5 + (tiltSource?.x ?? 0) * 0.18, y: 0),
       endPoint: .bottom)
   }
 
   private func bevel(shape: S, high: Bool, dark: Bool) -> some View {
     let width = 1 / scale
-    let start = UnitPoint(x: 0.5 + (isNight ? 0 : tiltSource.x * 0.25), y: 0)
-    let end = UnitPoint(x: 0.5 - (isNight ? 0 : tiltSource.x * 0.25), y: 1)
+    let start = UnitPoint(x: 0.5 + (isNight ? 0 : (tiltSource?.x ?? 0) * 0.25), y: 0)
+    let end = UnitPoint(x: 0.5 - (isNight ? 0 : (tiltSource?.x ?? 0) * 0.25), y: 1)
 
     if isNight {
       return shape.strokeBorder(

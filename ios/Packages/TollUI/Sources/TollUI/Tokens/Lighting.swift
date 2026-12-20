@@ -23,9 +23,9 @@ public final class TiltLightSource {
 }
 
 extension EnvironmentValues {
-  /// Live subtle tilt vector injected once at the app root; stays at zero in Night mode, Low Power
+  /// Live subtle tilt vector injected once at the app root; stays nil/zero in Night mode, Low Power
   /// Mode, Reduce Motion, and demo launches.
-  @Entry public var tiltSource: TiltLightSource = .still
+  @Entry public var tiltSource: TiltLightSource? = nil
 }
 
 extension View {
