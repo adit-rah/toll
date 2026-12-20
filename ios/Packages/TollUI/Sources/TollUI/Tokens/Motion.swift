@@ -22,6 +22,8 @@ public enum Motion {
   public static var movement: Animation { .smooth(duration: Duration.movement) }
   public static var firstAppearance: Animation { .smooth(duration: Duration.firstAppearance) }
   public static var progressFill: Animation { .smooth(duration: Duration.progressFill) }
+  public static var tactile: Animation { .snappy(duration: 0.18, extraBounce: 0) }
+  public static var gentle: Animation { .smooth(duration: 0.35) }
 
   /// Content that arrives as its container grows (last night's card): it fades in once the card
   /// has grown for 100 ms, so the words never sit outside it.

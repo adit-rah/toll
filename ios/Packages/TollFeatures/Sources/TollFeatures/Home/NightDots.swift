@@ -46,19 +46,21 @@ struct NightDots: View {
 private struct NightDot: View {
   let dot: HomeSnapshot.Bar.Dot
   private static let side: CGFloat = 24
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     switch dot {
     case .ran:
-      Circle().fill(TollColor.accent).frame(width: Self.side, height: Self.side)
+      filledDot
     case .ranWithoutSleep:
-      Circle().fill(TollColor.accent)
+      filledDot
         .overlay {
           Image(symbol: .noHealthSleep).unredacted()
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(TollColor.onAccent)
         }
-        .frame(width: Self.side, height: Self.side)
     case .hollow(let mark):
       Circle()
         .strokeBorder(TollColor.label3, lineWidth: 1.5)
@@ -76,6 +78,22 @@ private struct NightDot: View {
         .strokeBorder(TollColor.bar, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
         .frame(width: Self.side, height: Self.side)
     }
+  }
+
+  private var filledDot: some View {
+    let glow = !isNight && scheme == .dark && contrast != .increased
+    return Circle()
+      .fill(TollColor.accent)
+      .overlay {
+        if !isNight && contrast != .increased {
+          Circle().fill(
+            RadialGradient(
+              colors: [Color.white.opacity(0.28), .clear],
+              center: UnitPoint(x: 0.35, y: 0.28), startRadius: 0, endRadius: Self.side * 0.6))
+        }
+      }
+      .shadow(color: glow ? TollColor.accent.opacity(0.28) : .clear, radius: 6, y: 1)
+      .frame(width: Self.side, height: Self.side)
   }
 
   private func symbol(_ mark: HomeSnapshot.Bar.Mark) -> TollSymbol {

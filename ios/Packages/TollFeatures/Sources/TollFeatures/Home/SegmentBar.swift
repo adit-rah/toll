@@ -56,12 +56,26 @@ struct SegmentBar: View {
     return (before, after)
   }
 
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
+
   private func bar(glyph showsGlyph: Bool) -> some View {
     let shape = RoundedRectangle(cornerRadius: segment.isNight ? 6 : 4, style: .continuous)
+    let activeNight = segment.isNight && segment.phase == .on && !isNight && contrast != .increased
     return GeometryReader { proxy in
       ZStack {
         switch segment.phase {
-        case .on: shape.fill(segment.isNight ? TollColor.accentFill : TollColor.neutralFill)
+        case .on:
+          shape.fill(segment.isNight ? TollColor.accentFill : TollColor.neutralFill)
+            .overlay {
+              if activeNight {
+                shape.fill(
+                  LinearGradient(
+                    colors: [Color.white.opacity(0.24), .clear],
+                    startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.55)))
+              }
+            }
+            .shadow(color: activeNight ? TollColor.accent.opacity(0.28) : .clear, radius: 8, y: 1)
         case .later:
           shape.fill(segment.isNight ? TollColor.accentSoft : TollColor.bg)
             .overlay(

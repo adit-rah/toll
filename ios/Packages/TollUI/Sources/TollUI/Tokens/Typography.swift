@@ -30,19 +30,19 @@ public struct TollType: Sendable, Equatable {
 
   /// Welcome's title: 40/47 semibold.
   public static let display = TollType(
-    size: 40, lineHeight: 47, weight: .semibold, style: .largeTitle)
+    size: 40, lineHeight: 47, weight: .semibold, style: .largeTitle, tracking: -0.9)
   /// Setup titles: 32/38 semibold, 28 pt under the bar.
   public static let setupTitle = TollType(
-    size: 32, lineHeight: 38, weight: .semibold, style: .largeTitle)
+    size: 32, lineHeight: 38, weight: .semibold, style: .largeTitle, tracking: -0.6)
   /// Pushed screens' titles: 30/35 semibold, 8 pt under the bar.
   public static let screenTitle = TollType(
-    size: 30, lineHeight: 35, weight: .semibold, style: .largeTitle)
+    size: 30, lineHeight: 35, weight: .semibold, style: .largeTitle, tracking: -0.5)
   /// Sheet titles: 24/28 semibold.
   public static let sheetTitle = TollType(
-    size: 24, lineHeight: 28, weight: .semibold, style: .title2)
+    size: 24, lineHeight: 28, weight: .semibold, style: .title2, tracking: -0.35)
   /// The numbers in This week and Your free nights: 22/28 semibold.
   public static let stat = TollType(
-    size: 22, lineHeight: 28, weight: .semibold, style: .title2, tabular: true)
+    size: 22, lineHeight: 28, weight: .semibold, style: .title2, tracking: -0.3, tabular: true)
   /// Welcome's line under the title: 18/26.
   public static let lead = TollType(size: 18, lineHeight: 26, weight: .regular, style: .body)
   /// Buttons: 17 semibold.
@@ -93,7 +93,7 @@ public struct TollType: Sendable, Equatable {
     size: 11, lineHeight: 14, weight: .semibold, style: .caption2, tracking: 0.8, uppercase: true)
   /// Home's big time: 64/70 semibold, tabular. Capped at AX2 by `HeroTime`.
   public static let hero = TollType(
-    size: 64, lineHeight: 70, weight: .semibold, style: .largeTitle, tabular: true)
+    size: 64, lineHeight: 70, weight: .semibold, style: .largeTitle, tracking: -1.8, tabular: true)
   /// The am/pm beside the big time: 24 medium.
   public static let heroSuffix = TollType(
     size: 24, lineHeight: 28, weight: .medium, style: .largeTitle)
@@ -213,10 +213,14 @@ private struct HeroTimeBody: View {
   let date: Date
   let color: Color
   let suffixColor: Color
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     let parts = HeroTimeParts(date: date)
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
+    let depthShadow = !isNight && scheme == .dark && contrast != .increased
+    HStack(alignment: .firstTextBaseline, spacing: 4) {
       Text(parts.time)
         .tollType(.hero, color)
         .lineLimit(1)
@@ -227,6 +231,7 @@ private struct HeroTimeBody: View {
         Text(suffix).tollType(.heroSuffix, suffixColor)
       }
     }
+    .shadow(color: depthShadow ? .black.opacity(0.32) : .clear, radius: 10, y: 2)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Copy.time(date))
   }

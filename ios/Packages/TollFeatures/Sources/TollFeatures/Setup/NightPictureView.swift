@@ -48,14 +48,21 @@ struct NightStrip: View {
 
   static let height: CGFloat = 14
   static let notch: CGFloat = 2
+  @Environment(\.night) private var isNight
+  @Environment(\.displayScale) private var displayScale
 
   var body: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 6) {
       GeometryReader { proxy in
         let width = proxy.size.width
         let x = { (fraction: Double) in width * fraction }
         ZStack(alignment: .topLeading) {
-          RoundedRectangle(cornerRadius: 5).fill(TollColor.surfaceRaised)
+          RoundedRectangle(cornerRadius: 5, style: .continuous)
+            .fill(TollColor.surfaceRaised)
+            .overlay(
+              RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .strokeBorder(
+                  TollColor.separator.opacity(isNight ? 0.5 : 0.7), lineWidth: 1 / displayScale))
             .frame(height: Self.height)
           if let lock = strip.lock, lock < strip.start {
             buffer
@@ -97,10 +104,18 @@ struct NightStrip: View {
   }
 
   @ViewBuilder private func night(width: CGFloat) -> some View {
-    let shape = RoundedRectangle(cornerRadius: 5)
+    let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
     switch strip.phase {
     case .on, .upcoming:
       shape.fill(TollColor.accentFill)
+        .overlay {
+          if !isNight {
+            shape.fill(
+              LinearGradient(
+                colors: [Color.white.opacity(0.24), .clear],
+                startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.6)))
+          }
+        }
         .overlay {
           if width >= 22 {
             Image(symbol: .sleep).unredacted()
@@ -121,40 +136,48 @@ struct NightStrip: View {
       Rectangle().fill(TollColor.label2)
         .frame(width: 1, height: Self.height + 8)
         .offset(x: x - 0.5, y: -6)
+      Circle().fill(TollColor.label2)
+        .frame(width: 3.5, height: 3.5)
+        .offset(x: x - 1.75, y: -7.5)
       HStack(spacing: 3) {
         Image(symbol: symbol).unredacted().font(.system(size: 9, weight: .semibold))
         Text(time).monospacedDigit()
       }
       .tollType(.micro, TollColor.label2)
       .fixedSize()
-      .position(x: min(max(x, 34), width - 34), y: -14)
+      .position(x: min(max(x, 34), width - 34), y: -15)
     }
   }
 }
 
-/// The strip's hours, evenly spaced ("6 pm  10 pm  2 am  6 am  10 am" on the boards' night), the ends
-/// held to its edges, in the phone's format.
+/// The strip's hours, evenly spaced with crisp tick marks above each label.
 private struct EvenHourLabels: View {
   let hours: [String]
 
   var body: some View {
     GeometryReader { proxy in
       let width = proxy.size.width
-      ZStack {
+      ZStack(alignment: .topLeading) {
         ForEach(hours.indices, id: \.self) { index in
+          let frac = CGFloat(index) / CGFloat(max(1, hours.count - 1))
+          let x = width * frac
+          Rectangle()
+            .fill(TollColor.label3.opacity(0.65))
+            .frame(width: 1, height: 4)
+            .position(x: index == 0 ? 0.5 : (index == hours.count - 1 ? width - 0.5 : x), y: 2)
           let label = Text(hours[index]).fixedSize()
           if index == 0 {
-            label.frame(maxWidth: .infinity, alignment: .leading)
+            label.frame(maxWidth: .infinity, alignment: .leading).offset(y: 6)
           } else if index == hours.count - 1 {
-            label.frame(maxWidth: .infinity, alignment: .trailing)
+            label.frame(maxWidth: .infinity, alignment: .trailing).offset(y: 6)
           } else {
-            label.position(x: width * CGFloat(index) / CGFloat(hours.count - 1), y: 7)
+            label.position(x: x, y: 13)
           }
         }
       }
-      .frame(width: width, height: 14)
+      .frame(width: width, height: 20)
     }
-    .frame(height: 14)
+    .frame(height: 20)
     .tollType(.micro, TollColor.label2)
   }
 }

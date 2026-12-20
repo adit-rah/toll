@@ -50,7 +50,7 @@ struct SkyScene: View {
           drawing: drawing, layout: layout, star: newestStar, lines: newestLines,
           linesShown: newestLinesShown, bright: bright)
         if horizon > 0 {
-          SkyHorizon(land: land)
+          SkyHorizon(land: land, light: light)
             .frame(width: size.width, height: horizon)
             .offset(y: size.height - horizon)
         }

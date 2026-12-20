@@ -2,9 +2,10 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Tonight's sky drawn: the hour's gradient with Your sky's dust, the nebula over it, then the
-/// stars. In the sky's own points, from the top of the screen; `clear` comes in Tonight's points,
-/// from just under the status bar.
+/// Tonight's sky drawn: the GPU-rendered twilight gradient with IGN dithering and curved horizon
+/// scatter, organic domain-warped FBM wisps masked around text, Your sky's dust, and optical stars.
+/// In the sky's own points, from the top of the screen; `clear` comes in Tonight's points, from just
+/// under the status bar.
 struct TonightSkyArt: View {
   let sky: TonightSky
   let palette: TonightSkyColor.Palette
@@ -14,19 +15,30 @@ struct TonightSkyArt: View {
   let clear: [CGRect]
   let moves: Bool
   @Environment(\.colorScheme) private var scheme
+  @Environment(\.night) private var isNight
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let held = clear.map { $0.offsetBy(dx: 0, dy: statusBar) }
     GeometryReader { proxy in
       ZStack(alignment: .topLeading) {
-        TonightSkyGround(
-          palette: palette, dust: scheme == .dark && !sky.black, screen: screen,
-          statusBar: statusBar, clear: clear)
-        if !palette.clouds.isEmpty && sky.nebula {
-          TonightNebulaView(clouds: palette.clouds, size: proxy.size, screen: screen, moves: moves)
-            .mask { TonightNebulaMask(clear: held) }
+        if sky.black {
+          Color.black
+        } else {
+          TonightSkyShaderGround(palette: palette, screen: screen)
+          if !palette.clouds.isEmpty && sky.nebula, let cloud = palette.clouds.first {
+            TonightNebulaView(cloud: cloud, size: proxy.size, moves: moves)
+              .mask { TonightNebulaMask(clear: held) }
+          }
+          if scheme == .dark {
+            TonightDustLayer(
+              screen: screen, statusBar: statusBar, clear: clear,
+              parallax: !isNight && !reduceMotion)
+          }
         }
-        TonightStars(sky: sky, light: light, statusBar: statusBar, clear: clear)
+        TonightStars(
+          sky: sky, light: light, statusBar: statusBar, clear: clear,
+          parallax: !isNight && !reduceMotion && !sky.black)
       }
     }
     .allowsHitTesting(false)
@@ -34,29 +46,55 @@ struct TonightSkyArt: View {
   }
 }
 
-/// The gradient, holding before Your sky's horizon and giving way to the page, and in Dark Your
-/// sky's dust where it lies on Your sleep (its top 45%), kept from text and faded with the sky. The
-/// black night sky (D166) has no dust.
-private struct TonightSkyGround: View {
+/// Tonight's twilight gradient rendered via Metal with smooth Hermite easing, curved horizon
+/// scatter, and TPDF Interleaved Gradient Noise dithering to eliminate 8-bit OLED banding. A plain
+/// `Canvas` gradient sits beneath as a fallback for software renderers.
+private struct TonightSkyShaderGround: View {
   let palette: TonightSkyColor.Palette
-  let dust: Bool
+  let screen: CGFloat
+  @Environment(\.tiltSource) private var tiltSource
+
+  var body: some View {
+    GeometryReader { proxy in
+      let size = proxy.size
+      let share = size.height / max(1, screen)
+      let holdsAt = min(1, TonightSkyColor.holdsTo / max(0.01, share))
+      let s0 = palette.stops.first?.colour ?? TollColor.bg
+      let s1 = palette.stops.count > 1 ? palette.stops[1].colour : s0
+      let s2 = palette.stops.last?.colour ?? s1
+      let tilt = CGPoint(x: tiltSource.x, y: tiltSource.y)
+      Canvas { context, canvasSize in
+        var stops = palette.stops.map { Gradient.Stop(color: $0.colour, location: $0.at / share) }
+        if let last = palette.stops.last {
+          stops.append(.init(color: last.colour, location: holdsAt))
+        }
+        stops.append(.init(color: TollColor.bg, location: 1))
+        context.fill(
+          Path(CGRect(origin: .zero, size: canvasSize)),
+          with: .linearGradient(
+            Gradient(stops: stops), startPoint: .zero,
+            endPoint: CGPoint(x: 0, y: canvasSize.height)))
+      }
+      .colorEffect(
+        DuskShader.tonightSky(
+          size: size, holdsTo: holdsAt, tilt: tilt, ditherStrength: 1.0,
+          stop0: s0, stop1: s1, stop2: s2, background: TollColor.bg,
+          horizonGlow: palette.horizonGlow))
+    }
+  }
+}
+
+/// Your sky's faint dust motes positioned over Tonight's upper 45%, kept clear of text and faded
+/// seamlessly into the page background.
+private struct TonightDustLayer: View {
   let screen: CGFloat
   let statusBar: CGFloat
   let clear: [CGRect]
+  let parallax: Bool
+  @Environment(\.tiltSource) private var tiltSource
 
   var body: some View {
     Canvas { context, size in
-      let share = size.height / max(1, screen)
-      var stops = palette.stops.map { Gradient.Stop(color: $0.colour, location: $0.at / share) }
-      if let last = palette.stops.last {
-        stops.append(.init(color: last.colour, location: TonightSkyColor.holdsTo / share))
-      }
-      stops.append(.init(color: TollColor.bg, location: 1))
-      context.fill(
-        Path(CGRect(origin: .zero, size: size)),
-        with: .linearGradient(
-          Gradient(stops: stops), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-      guard dust else { return }
       let field = CGSize(width: size.width, height: screen * 0.45)
       let boxes = clear.map {
         TonightSky.Box(
@@ -79,49 +117,35 @@ private struct TonightSkyGround: View {
               mote.brightness * TonightStars.fade(point.y / size.height))))
       }
     }
+    .offset(
+      x: parallax ? CGFloat(tiltSource.x * 1.5) : 0,
+      y: parallax ? CGFloat(tiltSource.y * 1.0) : 0)
   }
 }
 
-/// The nebula (D145): a few soft clouds drawn once each and moved, not redrawn, at a low frame
-/// rate while `moves`; otherwise the timeline is paused and they hold where they are. Their own
-/// clock stands while they hold, so Tonight redrawn every minute through a lock (D155) doesn't
-/// nudge them, and they go on from there when they move again.
+/// Organic domain-warped FBM twilight wisps driven by Metal at 20 fps while `moves`. When paused
+/// (locked, Night, Reduce Motion, Low Power Mode, off-screen), the clock freezes cleanly so redraws
+/// never nudge the cloud.
 private struct TonightNebulaView: View {
-  let clouds: [TonightSkyColor.Cloud]
+  let cloud: TonightSkyColor.Cloud
   let size: CGSize
-  let screen: CGFloat
   let moves: Bool
   @State private var clock = TonightNebula.Clock()
+  @Environment(\.tiltSource) private var tiltSource
 
   var body: some View {
-    let config = TollConfig.defaults
-    TimelineView(
-      .animation(minimumInterval: 1 / config.sky.tonightNebulaFrameRate, paused: !moves)
-    ) { context in
+    TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !moves)) { context in
       let seconds = clock.seconds(at: context.date)
-      ZStack(alignment: .topLeading) {
-        ForEach(clouds.indices, id: \.self) { index in
-          let cloud = clouds[index]
-          let drift = TonightNebula.drift(seconds: seconds, phase: cloud.phase, config: config)
-          let r = cloud.radius * size.width
-          Circle()
-            .fill(
-              RadialGradient(
-                colors: [
-                  cloud.colour.opacity(cloud.opacity), cloud.colour.opacity(cloud.opacity * 0.4),
-                  cloud.colour.opacity(0),
-                ], center: .center, startRadius: 0, endRadius: r)
-            )
-            .frame(width: r * 2, height: r * 2)
-            .drawingGroup()
-            .offset(
-              x: cloud.x * size.width - r + CGFloat(drift.x),
-              y: cloud.y * screen - r + CGFloat(drift.y))
-        }
-      }
-      .frame(width: size.width, height: size.height, alignment: .topLeading)
+      let tilt = CGPoint(x: tiltSource.x, y: tiltSource.y)
+      Rectangle()
+        .fill(.white)
+        .frame(width: size.width, height: size.height)
+        .colorEffect(
+          DuskShader.tonightNebula(
+            size: size, time: seconds, tilt: tilt, strength: Float(cloud.opacity),
+            color: cloud.colour))
     }
-    .onChange(of: moves, initial: true) { _, moves in clock.set(moving: moves, at: .now) }
+    .onChange(of: moves, initial: true) { _, moving in clock.set(moving: moving, at: .now) }
   }
 }
 

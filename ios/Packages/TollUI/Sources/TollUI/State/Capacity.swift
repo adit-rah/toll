@@ -6,6 +6,8 @@ import SwiftUI
 public struct CapacityBar: View {
   let used: Int
   let max: Int
+  @Environment(\.night) private var isNight
+  @Environment(\.displayScale) private var displayScale
 
   public init(used: Int, of max: Int) {
     self.used = used
@@ -17,9 +19,21 @@ public struct CapacityBar: View {
     let over = used > max
     GeometryReader { proxy in
       ZStack(alignment: .leading) {
-        Capsule().fill(TollColor.bar)
+        Capsule()
+          .fill(TollColor.bar)
+          .overlay(
+            Capsule().strokeBorder(
+              TollColor.separator.opacity(isNight ? 0.45 : 0.7), lineWidth: 1 / displayScale))
         Capsule()
           .fill(over ? TollColor.warn : TollColor.accent)
+          .overlay {
+            if !isNight {
+              Capsule().fill(
+                LinearGradient(
+                  colors: [Color.white.opacity(0.24), .clear],
+                  startPoint: .top, endPoint: .bottom))
+            }
+          }
           .frame(width: proxy.size.width * fraction)
       }
     }

@@ -53,7 +53,7 @@ struct SkySetupPage<Content: View, Bar: View>: View {
           .modifier(layer)
       }
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .toolbar(.hidden, for: .navigationBar)
   }
 }

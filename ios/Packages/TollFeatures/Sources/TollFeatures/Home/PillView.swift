@@ -62,7 +62,8 @@ struct PillView: View {
     .frame(minHeight: 30)
     .tollSurface(
       RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous),
-      fill: last ? TollColor.accentSoft : TollColor.surface
+      fill: last ? TollColor.accentSoft : TollColor.surface,
+      elevation: .control
     )
     .frame(minHeight: TollSpacing.minTapTarget)
     .contentShape(Rectangle())

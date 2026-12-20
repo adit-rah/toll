@@ -65,7 +65,7 @@ struct InsightsView: View {
             }
           }
           .tollGutter()
-          .padding(.bottom, 32)
+          .padding(.bottom, 44)
         }
         .offset(y: demoPull)
       }
@@ -87,7 +87,7 @@ struct InsightsView: View {
       .scrollEdgeEffectHidden(!skyGone, for: .top)
       .ignoresSafeArea(.container, edges: .top)
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollPushed(Copy.Tabs.sleep)
     // The bar is see-through over the night, with light text over it in both appearances.
     .toolbarBackground(skyGone ? TollColor.bg : Color.clear, for: .navigationBar)
@@ -160,15 +160,25 @@ private struct HoursCard: View {
   var body: some View {
     InsightCard(title: Copy.Insights.when) {
       let top = max(1, insights.byHour.max() ?? 1)
-      HStack(alignment: .bottom, spacing: 6) {
-        ForEach(Array(insights.byHour.enumerated()), id: \.offset) { _, count in
-          RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(count == top && count > 0 ? TollColor.accentFill : TollColor.bar)
-            .frame(height: max(5, 48 * CGFloat(count) / CGFloat(top)))
-            .frame(maxWidth: .infinity)
+      VStack(spacing: 0) {
+        HStack(alignment: .bottom, spacing: 6) {
+          ForEach(Array(insights.byHour.enumerated()), id: \.offset) { _, count in
+            let peak = count == top && count > 0
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+              .fill(
+                LinearGradient(
+                  colors: peak
+                    ? [TollColor.accentFill, TollColor.accentFill.opacity(0.65)]
+                    : [TollColor.bar, TollColor.bar.opacity(0.55)],
+                  startPoint: .top, endPoint: .bottom)
+              )
+              .frame(height: max(5, 48 * CGFloat(count) / CGFloat(top)))
+              .frame(maxWidth: .infinity)
+          }
         }
+        .frame(height: 48, alignment: .bottom)
+        Hairline()
       }
-      .frame(height: 48, alignment: .bottom)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
         Copy.Insights.chartSpoken(

@@ -156,9 +156,9 @@ struct SettingsView: View {
           .padding(.top, 20)
       }
       .tollGutter()
-      .padding(.bottom, 32)
+      .padding(.bottom, 44)
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollPushed(Copy.Settings.title)
     .sheet(isPresented: $explaining) {
       HowItWorks(
