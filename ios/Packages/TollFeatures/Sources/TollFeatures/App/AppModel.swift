@@ -70,8 +70,9 @@ public final class AppModel {
   public internal(set) var keepsNights: Bool?
   /// The state file is a newer build's, which this one only reads (`DuskState.minReader`).
   public private(set) var readOnly = false
-  /// Low Power Mode is on: Tonight's nebula holds still (D145).
+  /// Low Power Mode is on: Tonight's sky holds still (D145, D169).
   public private(set) var lowPower = false
+  @ObservationIgnored private var logReader = TransitionLogReader()
 
   public init() {
     // Read now, so Home's first frame doesn't claim Screen Time is off (#45).
@@ -224,7 +225,7 @@ public final class AppModel {
     state = outcome.state
     lastError = outcome.error
     // The whole log: a week of Sleep nights must survive many windows and taps (#44).
-    log = TransitionLog().read()
+    log = logReader.read()
     if watchingPlaces {
       let places = outcome.effects.places
       Task { await PlaceMonitor.shared.sync(places) }

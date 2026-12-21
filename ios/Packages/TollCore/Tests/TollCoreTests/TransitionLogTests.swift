@@ -29,6 +29,30 @@ struct TransitionLogTests {
     #expect(log.read(limit: .max).count == TransitionLog.maxLines)
   }
 
+  @Test func theReaderFollowsWhatIsAddedAndTrimmed() throws {
+    let log = TransitionLog(url: freshURL())
+    var reader = TransitionLogReader(url: log.url)
+    #expect(reader.read().isEmpty)
+    for minute in 1...3 {
+      log.append(line(minute))
+      #expect(reader.read() == log.read())
+    }
+    // Another process adds two between reads.
+    log.append(line(4))
+    log.append(line(5))
+    #expect(reader.read() == log.read())
+    #expect(reader.read() == log.read())
+
+    for _ in 0..<TransitionLog.maxLines { log.append(line(6)) }
+    #expect(reader.read() == log.read())
+    log.trim()
+    #expect(reader.read() == log.read())
+
+    try FileManager.default.removeItem(at: log.url)
+    log.append(line(7))
+    #expect(reader.read() == [line(7)])
+  }
+
   @Test func storeRoundTrips() {
     let store = DuskStore(url: freshURL())
     store.update { $0.blocks = [sleepBlock()] }

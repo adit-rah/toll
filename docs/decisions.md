@@ -1793,5 +1793,6 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **Cost.** Each layer is drawn once and moved. The nebula, which D168 worked out again 20 times a second, is drawn once too and moved 10 times a second, as D145 says; its wisps no longer change shape. The sensor runs only while the stars may move, needs no permission, and nothing from it is kept.
 - **Also fixed from D168.** Dawn's words on their dark panel are 5.9:1 against full light, 4.6:1 while held (3.8 and 2.4 before). Trends join only neighbouring nights. A star keeps its colour when the words around it change.
 - **Wording.** Lines that were vague or dramatic say the fact instead (`docs/copy-pass.md`).
+- **The app decodes only new log lines.** It read all of the log, up to 2,000 lines, on the main thread after every command (25 ms on a test machine, 4.5 ms now, `TransitionLogReader`).
 - **The activity log's row** shows only in test builds (`StoreEnvironment`), never in the App Store's. Whether to remove it is still #208's.
 - **Layers.** Rule in TollCore, `SkyTilt`, tested in `SkyTiltTests`; the sensor in TollData, `DeviceTilt`; the view, `TiltedLayer`. **Not seen on a phone yet:** the simulator has no motion sensor. Device rows 639 to 642.
