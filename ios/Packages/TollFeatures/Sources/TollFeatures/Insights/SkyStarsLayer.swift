@@ -2,12 +2,9 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// Your sky's lit stars (D79): sized by real magnitude with a soft halo, tinted by their real B–V,
-/// joined by thin lines that stop short of each disc, and the names of completed figures set beside
-/// them like a chart. Lines are faint, and names as faint as their light allows while legible
-/// (D139); a figure a tap brought forward (`SkyFocus`) is drawn bright over its faint self and
-/// crossfades in 200 ms (design §2.5). The newest star and its lines are drawn apart
-/// (`SkyNewest`), so they can arrive once. Nothing here moves on its own.
+/// Your sky's lit stars (D79): two-zone optical PSF stars tinted by their real B–V index, delicate
+/// 4-point diffraction glints on 1st-magnitude stars, softly tapered constellation lines (with a
+/// faint luminous bloom when tapped), and legible spaced-capital names.
 struct SkyStarsLayer: View {
   let drawing: Sky.Drawing
   let layout: SkyLayout
@@ -22,44 +19,65 @@ struct SkyStarsLayer: View {
   var body: some View {
     ZStack {
       Canvas { context, size in
-        draw(nil, line: SkyColor.line, name: SkyColor.palette(light).name, in: &context, size: size)
+        draw(
+          nil, line: SkyColor.line, name: SkyColor.palette(light).name, bloom: false,
+          in: &context, size: size)
       }
-      // One layer per figure, so each brightens or fades on its own.
       ForEach(figures, id: \.self) { figure in
         Canvas { context, size in
           draw(
-            figure, line: SkyColor.lineBright, name: SkyColor.nameBright, in: &context, size: size)
+            figure, line: SkyColor.lineBright, name: SkyColor.nameBright, bloom: true,
+            in: &context, size: size)
         }
         .opacity(bright.contains(figure) ? 1 : 0)
       }
       Canvas { context, _ in
         let style = SkyStarStyle(layout: layout)
         for (index, star) in drawing.stars.enumerated() where index != drawing.newest {
-          style.draw(star, colour: SkyColor.star(bv: star.bv), in: &context)
+          let tint = StarColour.tint(bv: star.bv, amount: 0.48)
+          let colour = Color(red: tint.red, green: tint.green, blue: tint.blue)
+          style.draw(star, colour: colour, in: &context, glint: star.magnitude <= 1.1)
         }
       }
     }
     .animation(Motion.stateChange, value: bright)
   }
 
-  /// The figures with a line or a name to brighten, in the drawing's order.
   private var figures: [Constellation] {
     var seen = Set<Constellation>()
     return (drawing.lines.map(\.constellation) + drawing.names.map(\.constellation))
       .filter { seen.insert($0).inserted }
   }
 
-  /// The lines and names of one figure, or of every figure when `figure` is nil.
   private func draw(
-    _ figure: Constellation?, line lineColour: Color, name nameColour: Color,
+    _ figure: Constellation?, line lineColour: Color, name nameColour: Color, bloom: Bool,
     in context: inout GraphicsContext, size: CGSize
   ) {
     let style = SkyStarStyle(layout: layout)
     for line in drawing.lines
     where !touchesNewest(line) && (figure == nil || line.constellation == figure) {
-      if let path = style.line(drawing.stars[line.from], drawing.stars[line.to]) {
-        context.stroke(path, with: .color(lineColour), lineWidth: style.lineWidth)
+      let a = drawing.stars[line.from]
+      let b = drawing.stars[line.to]
+      guard let endpoints = style.endpoints(a, b) else { continue }
+      var path = Path()
+      path.move(to: endpoints.0)
+      path.addLine(to: endpoints.1)
+      if bloom {
+        context.drawLayer { layer in
+          layer.addFilter(.blur(radius: 1.5))
+          layer.stroke(path, with: .color(lineColour.opacity(0.24)), lineWidth: style.lineWidth * 4)
+        }
       }
+      // Softly tapered gradient stroke: faintest near star gaps, clearest mid-span.
+      context.stroke(
+        path,
+        with: .linearGradient(
+          Gradient(stops: [
+            .init(color: lineColour.opacity(0.55), location: 0),
+            .init(color: lineColour, location: 0.5),
+            .init(color: lineColour.opacity(0.55), location: 1),
+          ]), startPoint: endpoints.0, endPoint: endpoints.1),
+        lineWidth: style.lineWidth)
     }
     guard names else { return }
     for (name, spot) in spots(style: style, in: context, size: size)
@@ -68,9 +86,11 @@ struct SkyStarsLayer: View {
         let bar = CGRect(x: spot.minX, y: spot.midY - 2.5, width: spot.width, height: 5)
         context.fill(Path(roundedRect: bar, cornerRadius: 2.5), with: .color(nameColour))
       } else {
-        context.draw(
-          context.resolve(text(name, colour: nameColour)),
-          at: CGPoint(x: spot.midX, y: spot.midY), anchor: .center)
+        let resolved = context.resolve(text(name, colour: nameColour))
+        context.drawLayer { layer in
+          layer.addFilter(.shadow(color: .black.opacity(0.60), radius: 2.5))
+          layer.draw(resolved, at: CGPoint(x: spot.midX, y: spot.midY), anchor: .center)
+        }
       }
     }
   }
@@ -86,11 +106,6 @@ struct SkyStarsLayer: View {
       .foregroundStyle(colour)
   }
 
-  /// Where each name sits: small, spaced capitals 8 pt past the figure's edge star, inside the sky
-  /// and above the land. A name takes its clearer side, else the other; where both would cover a
-  /// name already set or a lit star, it is left off, as a chart declutters (VoiceOver still hears
-  /// every name). Faint and bright place alike, so a bright name lands on its faint self. Wordless
-  /// renders draw a bar the name's size instead (design §5).
   private func spots(style: SkyStarStyle, in context: GraphicsContext, size: CGSize)
     -> [(Sky.Name, CGRect)]
   {
@@ -125,8 +140,6 @@ struct SkyStarsLayer: View {
 struct SkyStarStyle {
   let layout: SkyLayout
 
-  /// Sizes are set for the whole sky about 313 points wide; closer in, they grow more slowly than
-  /// the sky does, as a nearer look would show them.
   var grow: CGFloat { min(1.5, max(0.75, CGFloat((layout.scale / 313).squareRoot()))) }
   var lineWidth: CGFloat { 0.7 * grow }
 
@@ -134,14 +147,12 @@ struct SkyStarStyle {
     CGPoint(x: layout.x(star.x), y: layout.y(star.y))
   }
 
-  /// Brighter stars are larger, a little more each pass past the table.
   func radius(_ star: Sky.Star) -> CGFloat {
     let base = min(2.6, max(0.75, 2.05 - 0.3 * CGFloat(star.magnitude)))
     return base * grow * min(1.45, 1 + 0.15 * CGFloat(star.times - 1))
   }
 
-  /// A line between two stars that stops short of each disc; nil when they are too close for one.
-  func line(_ a: Sky.Star, _ b: Sky.Star) -> Path? {
+  func endpoints(_ a: Sky.Star, _ b: Sky.Star) -> (CGPoint, CGPoint)? {
     let pa = point(a)
     let pb = point(b)
     let length = hypot(pb.x - pa.x, pb.y - pa.y)
@@ -150,42 +161,84 @@ struct SkyStarStyle {
     guard length > gapA + gapB else { return nil }
     let ux = (pb.x - pa.x) / length
     let uy = (pb.y - pa.y) / length
+    return (
+      CGPoint(x: pa.x + ux * gapA, y: pa.y + uy * gapA),
+      CGPoint(x: pb.x - ux * gapB, y: pb.y - uy * gapB)
+    )
+  }
+
+  func line(_ a: Sky.Star, _ b: Sky.Star) -> Path? {
+    guard let ends = endpoints(a, b) else { return nil }
     var path = Path()
-    path.move(to: CGPoint(x: pa.x + ux * gapA, y: pa.y + uy * gapA))
-    path.addLine(to: CGPoint(x: pb.x - ux * gapB, y: pb.y - uy * gapB))
+    path.move(to: ends.0)
+    path.addLine(to: ends.1)
     return path
   }
 
-  /// A soft halo (a radial gradient of the star's own colour), then its disc.
-  func draw(_ star: Sky.Star, colour: Color, in context: inout GraphicsContext, glow: CGFloat = 0.3)
-  {
+  /// Two-zone optical PSF halo, crisp star disc, bright core pinpoint, and optional 4-point
+  /// diffraction cross for bright stars.
+  func draw(
+    _ star: Sky.Star, colour: Color, in context: inout GraphicsContext, glow: CGFloat = 0.34,
+    glint: Bool = false
+  ) {
     let centre = point(star)
     let r = radius(star)
-    let halo = r * 4.2
+    let halo = r * 4.8
     context.fill(
       Path(
         ellipseIn: CGRect(x: centre.x - halo, y: centre.y - halo, width: halo * 2, height: halo * 2)
       ),
       with: .radialGradient(
-        Gradient(colors: [colour.opacity(glow), colour.opacity(0)]), center: centre,
-        startRadius: r * 0.5, endRadius: halo))
+        Gradient(stops: [
+          .init(color: colour.opacity(glow), location: 0),
+          .init(color: colour.opacity(glow * 0.34), location: 0.36),
+          .init(color: colour.opacity(0), location: 1),
+        ]), center: centre, startRadius: r * 0.25, endRadius: halo))
+    if glint {
+      let span = r * 5.2
+      drawSpike(in: &context, at: centre, span: span, horizontal: true, colour: colour)
+      drawSpike(in: &context, at: centre, span: span, horizontal: false, colour: colour)
+    }
     context.fill(
       Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: r * 2, height: r * 2)),
       with: .color(colour))
+    let core = r * 0.48
+    context.fill(
+      Path(
+        ellipseIn: CGRect(
+          x: centre.x - core, y: centre.y - core, width: core * 2, height: core * 2)),
+      with: .color(Color.white.opacity(0.68)))
+  }
+
+  private func drawSpike(
+    in context: inout GraphicsContext, at c: CGPoint, span: CGFloat, horizontal: Bool,
+    colour: Color
+  ) {
+    let start = horizontal ? CGPoint(x: c.x - span, y: c.y) : CGPoint(x: c.x, y: c.y - span)
+    let end = horizontal ? CGPoint(x: c.x + span, y: c.y) : CGPoint(x: c.x, y: c.y + span)
+    var line = Path()
+    line.move(to: start)
+    line.addLine(to: end)
+    context.stroke(
+      line,
+      with: .linearGradient(
+        Gradient(stops: [
+          .init(color: .clear, location: 0),
+          .init(color: colour.opacity(0.28), location: 0.5),
+          .init(color: .clear, location: 1),
+        ]), startPoint: start, endPoint: end),
+      lineWidth: 0.65 * grow)
   }
 }
 
-/// The newest star in the accent with its glow, and the lines it adds. It arrives once (design
-/// §2.5): the star brightens from nothing over 450 ms, then each new line draws from the star it
-/// joins over 450 ms; with Reduce Motion both crossfade in 200 ms. The owner drives `star` and
-/// `lines` (0 to 1) and `linesShown`.
+/// The newest star in the accent with its optical glow and diffraction glint, and the lines it
+/// adds.
 struct SkyNewest: View {
   let drawing: Sky.Drawing
   let layout: SkyLayout
   var star: CGFloat = 1
   var lines: CGFloat = 1
   var linesShown: CGFloat = 1
-  /// The figures a tap brought forward (`SkyFocus`); the new lines brighten with theirs.
   var bright: Set<Constellation> = []
 
   var body: some View {
@@ -196,7 +249,6 @@ struct SkyNewest: View {
         ForEach(Array(drawing.lines.enumerated()), id: \.offset) { _, line in
           if line.from == newest || line.to == newest {
             let other = drawing.stars[line.from == newest ? line.to : line.from]
-            // From the star it joins toward the new one, so the trim draws outward to it.
             let segment = Segment(path: style.line(other, mark)).trim(from: 0, to: lines)
             ZStack {
               segment.stroke(SkyColor.line, lineWidth: style.lineWidth)
@@ -209,9 +261,8 @@ struct SkyNewest: View {
         }
         Canvas { context, _ in
           var bright = mark
-          // Never too faint to find, whatever its magnitude.
           bright.magnitude = min(bright.magnitude, 1.2)
-          style.draw(bright, colour: SkyColor.newest, in: &context, glow: 0.55)
+          style.draw(bright, colour: SkyColor.newest, in: &context, glow: 0.58, glint: true)
         }
         .opacity(star)
       }

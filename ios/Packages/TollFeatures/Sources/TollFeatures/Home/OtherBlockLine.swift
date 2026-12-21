@@ -76,9 +76,10 @@ struct OtherBlockLine: View {
       .tollType(.smallQuiet, TollColor.label2)
       .padding(.horizontal, 12)
       .frame(minHeight: 32)
-      .background(
-        TollColor.surfaceRaised,
-        in: RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous)
+      .tollSurface(
+        RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous),
+        fill: TollColor.surfaceRaised,
+        elevation: .control
       )
       .frame(minHeight: TollSpacing.minTapTarget)
       .contentShape(Rectangle())

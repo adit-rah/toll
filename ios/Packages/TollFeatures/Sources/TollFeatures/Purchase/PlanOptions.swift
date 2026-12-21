@@ -28,8 +28,11 @@ private struct PlanOptionRow: View {
   let chosen: Bool
   let choose: () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous)
     Button(action: choose) {
       HStack(alignment: .top, spacing: 12) {
         Image(symbol: mark).unredacted()
@@ -56,18 +59,25 @@ private struct PlanOptionRow: View {
       .padding(.vertical, 14)
       .padding(.horizontal, TollSpacing.cardPadding)
       .frame(maxWidth: .infinity, minHeight: TollSpacing.minTapTarget, alignment: .leading)
-      .background(
-        TollColor.surfaceRaised,
-        in: RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous)
-      )
+      .background {
+        shape.fill(TollColor.surfaceRaised)
+        if chosen && contrast != .increased {
+          shape.fill(
+            RadialGradient(
+              colors: [TollColor.accent.opacity(isNight ? 0.04 : 0.09), .clear],
+              center: .topLeading, startRadius: 0, endRadius: 220))
+        }
+      }
       .overlay(
-        RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous)
-          .strokeBorder(chosen ? TollColor.accent : TollColor.separator, lineWidth: chosen ? 2 : 1)
+        shape.strokeBorder(
+          chosen ? TollColor.accent : TollColor.separator, lineWidth: chosen ? 2 : 1)
       )
-      .contentShape(RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous))
+      .contentShape(shape)
+      .animation(Motion.tactile, value: chosen)
     }
     .buttonStyle(.tollPressable)
     .disabled(option.current)
+    .tollHaptic(.selection, trigger: chosen)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(chosen ? [.isSelected] : [])
   }

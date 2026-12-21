@@ -19,6 +19,7 @@ struct LandmarkLine: View {
     layout {
       // The same renderer as Your sleep and the shared picture, in the picture's dusk light. The
       // moon keeps to the top right corner, and the shape keeps clear of it.
+      let plate = RoundedRectangle(cornerRadius: TollRadius.field, style: .continuous)
       SkyScene(
         drawing: landmark.shape, light: .evening, moon: landmark.moon,
         moonInset: wide ? CGSize(width: 22, height: 22) : CGSize(width: 11, height: 11),
@@ -28,7 +29,15 @@ struct LandmarkLine: View {
           : EdgeInsets(top: 18, leading: 8, bottom: 8, trailing: 8),
         names: false, atmosphere: wide
       )
-      .clipShape(RoundedRectangle(cornerRadius: TollRadius.field, style: .continuous))
+      .clipShape(plate)
+      .overlay {
+        plate.strokeBorder(
+          LinearGradient(
+            colors: [TollColor.accent.opacity(0.32), TollColor.separator.opacity(0.55)],
+            startPoint: .top, endPoint: .bottom),
+          lineWidth: 0.75)
+      }
+      .shadow(color: .black.opacity(0.28), radius: 6, y: 2)
       .accessibilityHidden(true)
       .frame(
         width: typeSize.isAccessibilitySize ? nil : min(tile, 84),

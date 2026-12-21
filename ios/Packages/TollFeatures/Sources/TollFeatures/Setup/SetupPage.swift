@@ -64,7 +64,7 @@ struct SetupPage<Content: View, Actions: View>: View {
       .padding(.bottom, 24)
     }
     .scrollBounceBehavior(.basedOnSize)
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollBottomBar(endsWithLink: endsWithLink) {
       VStack(spacing: 0) { actions }
     }

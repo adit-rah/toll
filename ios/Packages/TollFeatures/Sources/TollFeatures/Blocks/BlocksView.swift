@@ -19,7 +19,7 @@ struct BlocksView: View {
           .frame(minHeight: proxy.size.height, alignment: .top)
       }
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollPushed(Copy.Blocks.title)
   }
 
@@ -45,7 +45,7 @@ struct BlocksView: View {
         .padding(.top, TollSpacing.underCard)
     }
     .tollGutter()
-    .padding(.bottom, 30)
+    .padding(.bottom, 44)
   }
 }
 

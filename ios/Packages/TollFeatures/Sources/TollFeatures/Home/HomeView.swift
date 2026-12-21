@@ -104,7 +104,7 @@ struct HomeView: View {
         pull.value = now
       }
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .onAppear { lastNightOpen = lastNightStartsOpen }
     .onDisappear {
       lastNightOpen = false

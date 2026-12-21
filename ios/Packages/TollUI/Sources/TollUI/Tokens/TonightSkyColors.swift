@@ -31,6 +31,7 @@ public enum TonightSkyColor {
   public struct Palette: Sendable {
     public let stops: [Stop]
     public let clouds: [Cloud]
+    public let horizonGlow: Color
   }
 
   /// The gradient holds its last stop to here, then gives way to the page by `TonightSkyLayer`'s
@@ -43,7 +44,10 @@ public enum TonightSkyColor {
 
   /// Inside the night's hours, when chosen (`TonightSky.black`, D166): true black, so the sky's
   /// pixels are off and only the stars are lit.
-  public static let black = Palette(stops: [stop(0x000000, 0)], clouds: [])
+  public static let black = Palette(
+    stops: [stop(0x000000, 0), stop(0x000000, 0.22), stop(0x000000, 0.45)],
+    clouds: [],
+    horizonGlow: .clear)
 
   /// The sky to draw: none in Light; black when `sky` says so, else the hour's. The night's hours,
   /// where black can be chosen, are always drawn dark (D166).
@@ -55,26 +59,29 @@ public enum TonightSkyColor {
   /// Warm stops at the heights Your sleep's sky has its own (its sky is 45% of the screen): a
   /// near-black warm top, a deep middle and a held colour no brighter than the blue one it
   /// replaced. Evening leans ember, night plum, morning rose-brown; the day a dim warm grey-brown.
-  /// One small cloud of a deeper ember or plum high on the right, well above the state, about 5%
-  /// brighter than the sky at its heart and fading out by about 7% of the sky (founder, 11 Dec).
+  /// Soft horizon scatter sits subtly beneath the hero without affecting text contrast.
   private static func night(_ light: TonightSky.Light) -> Palette {
     switch light {
     case .day:
       Palette(
-        stops: [stop(0x1D1814, 0), stop(0x171310, 0.385)],
-        clouds: [cloud(0x3A2C20, 0.74, 0.11, 0.26, 0.2, 0)])
+        stops: [stop(0x1D1814, 0), stop(0x1A1512, 0.2), stop(0x171310, 0.385)],
+        clouds: [cloud(0x3A2C20, 0.74, 0.14, 0.30, 0.22, 0)],
+        horizonGlow: SkyColor.hex(0x3A2C20).opacity(0.14))
     case .evening:
       Palette(
         stops: [stop(0x0B0606, 0), stop(0x1A0D10, 0.189), stop(0x2A1410, 0.333)],
-        clouds: [cloud(0x5A2618, 0.74, 0.11, 0.26, 0.17, 0)])
+        clouds: [cloud(0x7A321C, 0.73, 0.15, 0.32, 0.24, 0)],
+        horizonGlow: SkyColor.hex(0xD98548).opacity(0.16))
     case .night:
       Palette(
         stops: [stop(0x08060A, 0), stop(0x150C16, 0.225), stop(0x20121C, 0.45)],
-        clouds: [cloud(0x44203A, 0.74, 0.11, 0.26, 0.21, 0)])
+        clouds: [cloud(0x5E284C, 0.73, 0.15, 0.32, 0.26, 0)],
+        horizonGlow: SkyColor.hex(0x5B2E4E).opacity(0.14))
     case .morning:
       Palette(
         stops: [stop(0x0A0707, 0), stop(0x181012, 0.203), stop(0x241614, 0.36)],
-        clouds: [cloud(0x4E2A20, 0.74, 0.11, 0.26, 0.17, 0)])
+        clouds: [cloud(0x6E3828, 0.73, 0.15, 0.32, 0.22, 0)],
+        horizonGlow: SkyColor.hex(0xC98C72).opacity(0.16))
     }
   }
 

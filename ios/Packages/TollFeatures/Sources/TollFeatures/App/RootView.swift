@@ -1,12 +1,15 @@
 import SwiftUI
 import TollCore
+import TollData
 import TollUI
 import UIKit
 
 /// The one window: setup until it is finished, then Home.
 public struct RootView: View {
   let model: AppModel
+  @State private var tiltSource = TiltLightSource()
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage(Appearance.key) private var appearance = Appearance.standard
 
   public init(model: AppModel) {
@@ -18,7 +21,17 @@ public struct RootView: View {
     // Night's palette from the lock's start to its end (D166), checked each minute so it comes
     // and goes with Dusk open; TollCore decides when.
     TimelineView(.everyMinute) { context in
-      content.tollPalette(night: night(at: context.date), scheme: scheme)
+      let isNight = night(at: context.date)
+      content
+        .environment(\.tiltSource, tiltSource)
+        .tollPalette(night: isNight, scheme: scheme)
+        .task(id: tiltKey(isNight: isNight)) {
+          let active = shouldTrackTilt(isNight: isNight)
+          let source = tiltSource
+          DeviceTilt.shared.setActive(active) { x, y in
+            source.update(x: x, y: y)
+          }
+        }
     }
     .onChange(of: scenePhase, initial: true) { _, phase in
       if phase == .active { model.foreground() }
@@ -29,6 +42,15 @@ public struct RootView: View {
         model.notNowNote = false
       }
     }
+  }
+
+  private func tiltKey(isNight: Bool) -> Bool { shouldTrackTilt(isNight: isNight) }
+
+  private func shouldTrackTilt(isNight: Bool) -> Bool {
+    #if DEBUG
+      if DemoScenario.current != nil { return false }
+    #endif
+    return !isNight && !model.lowPower && !reduceMotion && scenePhase == .active
   }
 
   private func night(at now: Date) -> Bool {
@@ -59,13 +81,17 @@ public struct RootView: View {
   }
 
   /// Setup until Done, then the tabs. Ready and the first Tonight stand on the same sky, so the
-  /// swap at once changes only the words on it (D156).
-  @ViewBuilder private var live: some View {
-    if model.state.setupFinishedAt == nil {
-      SetupFlow(app: model)
-    } else {
-      LiveHome(model: model)
+  /// crossfade changes only the words on it (D156, #294).
+  private var live: some View {
+    let finished = model.state.setupFinishedAt != nil
+    return ZStack {
+      if finished {
+        LiveHome(model: model).transition(.opacity)
+      } else {
+        SetupFlow(app: model).transition(.opacity)
+      }
     }
+    .animation(Motion.firstAppearance, value: finished)
   }
 }
 

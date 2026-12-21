@@ -31,6 +31,9 @@ public struct IconTile: View {
   let size: TileSize
   let isAccent: Bool
   @ScaledMetric(relativeTo: .callout) private var scale: CGFloat = 1
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.night) private var isNight
+  @Environment(\.displayScale) private var displayScale
 
   public init(_ symbol: TollSymbol, size: TileSize = .row, accent: Bool = true) {
     self.symbol = symbol
@@ -40,15 +43,35 @@ public struct IconTile: View {
 
   public var body: some View {
     let grow = min(scale, 1.5)
+    let shape = RoundedRectangle(cornerRadius: size.radius * grow, style: .continuous)
     Image(symbol: symbol).unredacted()
       .font(.system(size: size.symbol * grow, weight: .medium))
       .foregroundStyle(isAccent ? TollColor.accent : TollColor.label2)
       .frame(width: size.side * grow, height: size.side * grow)
-      .background(
-        isAccent ? TollColor.accentSoft : TollColor.surfaceRaised,
-        in: RoundedRectangle(cornerRadius: size.radius * grow, style: .continuous)
-      )
+      .background(isAccent ? TollColor.accentSoft : TollColor.surfaceRaised, in: shape)
+      .overlay {
+        shape.strokeBorder(rim, lineWidth: 1 / displayScale)
+      }
       .accessibilityHidden(true)
+  }
+
+  private var rim: LinearGradient {
+    if isNight {
+      return LinearGradient(
+        colors: [
+          (isAccent ? TollColor.accent : TollColor.separator).opacity(isAccent ? 0.24 : 0.5),
+          .clear,
+        ],
+        startPoint: .top, endPoint: .bottom)
+    }
+    let dark = scheme == .dark
+    let top: Color =
+      isAccent
+      ? TollColor.accent.opacity(dark ? 0.34 : 0.28)
+      : Color.white.opacity(dark ? 0.14 : 0.72)
+    let bottom: Color =
+      dark ? Color.black.opacity(0.32) : TollColor.separator.opacity(0.55)
+    return LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
   }
 }
 

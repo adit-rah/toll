@@ -26,6 +26,9 @@ struct ReadyView: View {
           calendar: .current)
         {
           NightPictureView(picture: night)
+            .padding(.vertical, 16)
+            .padding(.horizontal, TollSpacing.cardPadding)
+            .tollSurface(elevation: .elevated)
             .accessibilityHidden(scrolls)
             .keepsSkyClear()
             .padding(.top, 28)
