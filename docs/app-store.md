@@ -4,7 +4,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Listing
 
-- **Subtitle (30):** Your nights, phone-free *(assumed, #132: it is the title of Dusk's first screen (Welcome until D165), so the listing and the first screen say the same thing; the alternative is "Buy back your sleep", the toll's line from before the pause replaced the door, D67)*
+- **Subtitle (30):** Lock distracting apps at night *(D170: 30 characters; says what Dusk does. "Your nights, phone-free" promised more than the chosen apps)*
 - **Promotional text (170):** Dawn: leave Dusk open on the charger, and the screen stays dark, then brightens before you wake. 7 nights free, then buy it once or monthly. *(D163: 159 characters; Dawn leads, and promotional text can change without a review)*
 - **Description:**
 
@@ -19,7 +19,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > • Dawn, if you like: start it at night and leave Dusk open on the charger. The screen stays black, then brightens from deep red to warm white over the 30 minutes before you wake. It makes no sound, so keep your alarm set. Not on iPhone 11 or SE, whose screens can't go fully dark.
   > • Each morning, last night in plain facts. Each night the apps stayed locked adds a star to your sky.
   >
-  > 7 nights free, with nothing charged when they end. Then Legacy Edition, bought once, or Monthly, which renews each month until you cancel. Without Legacy Edition or Monthly, nothing is locked. No account.
+  > 7 nights free, with nothing charged when they end. Then Lifetime, bought once, or Monthly, which renews each month until you cancel. Without Lifetime or Monthly, nothing is locked. No account.
   >
   > Monthly is charged to your Apple Account and renews automatically each month at the price shown in the App Store until you cancel it. Cancel at least a day before it renews, in Settings › Apple Account › Subscriptions. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · Privacy Policy: https://dusk.alders.dev/privacy/
   >
@@ -33,9 +33,9 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 - **Privacy label:** Data Not Collected. The trial start date and the night ledger in iCloud Keychain (decisions D78, D143) don't change it: Apple holds them end-to-end encrypted on the person's behalf, and the developer never receives them. The ledger holds only Dusk's own facts about each night (whether the lock ran, its times and minutes, reaches and pauses), nothing from Apple Health, so no health information goes to iCloud (guideline 5.1.3); the person can erase it from Settings (D147). Sleep read from Apple Health (#144) doesn't change it either: it stays on the device. Nor does Dawn (D123): the battery level, charging state, thermal state and model identifier are read on the phone and never sent. Your sky's image goes only where the person sends it with the share sheet. Apple Maps doesn't change it (D131): the map's tiles and the words typed to search for a place go to Apple's own service to answer that request, and neither the developer nor any partner of the developer receives them, so in App Store Connect's sense nothing is collected. The privacy manifests (`PrivacyInfo.xcprivacy` in each target's folder) say the same: no tracking, no collected data.
 - **Prices** are named only in App Store Connect, never in the listing's words or the app's: the App Store shows each in-app purchase's price beside the listing, and the app shows StoreKit's (`displayPrice`, and Monthly's `subscriptionPeriod`). A new price or a sale there needs no update here or in the app (D34, D163).
 - **In-app purchases (D163):**
-  - `com.advan.toll.full`, non-consumable. Display name "Legacy Edition". Description: "Keeps apps locking every night after the free nights, for good." Family Sharing off.
+  - `com.advan.toll.full`, non-consumable. Display name "Lifetime". Description: "Keeps apps locking every night after the free nights, for good." Family Sharing off.
   - `com.advan.toll.monthly`, auto-renewable, 1 month, the only product in the subscription group "Dusk". Display name "Monthly". Description: "Keeps apps locking every night after the free nights, renewing each month until cancelled." No introductory offer or free trial; Family Sharing off; Billing Grace Period on.
-- **Subscription disclosure (guideline 3.1.2):** in the app, beside the Subscribe button, the name, price, length and that it renews until cancelled, and under the choice the full terms with Terms of Use and Privacy Policy links (`Copy.Purchase.terms`, D163); on setup's deal, the same choice and terms right above Start my 7 free nights and the chosen option's own button, Subscribe or Buy Legacy Edition (D165); in the listing, the description's second-last paragraph above, with both links. In App Store Connect, the Terms of Use (EULA) link goes in the description, as above, or the License Agreement field, and the Privacy Policy URL in App Privacy (#299).
+- **Subscription disclosure (guideline 3.1.2):** in the app, beside the Subscribe button, the name, price, length and that it renews until cancelled, and under the choice the full terms with Terms of Use and Privacy Policy links (`Copy.Purchase.terms`, D163); on setup's deal, the same choice and terms right above Start my 7 free nights and the chosen option's own button, Subscribe or Buy Lifetime (D165); in the listing, the description's second-last paragraph above, with both links. In App Store Connect, the Terms of Use (EULA) link goes in the description, as above, or the License Agreement field, and the Privacy Policy URL in App Privacy (#299).
 
 ## Review notes
 
@@ -54,7 +54,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 8. Ready says "From now until …". Done.
 > 9. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: 10 minutes after a 60-second wait, 3 a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
-> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: step 1's "Subscribe", or Settings' "Keep Dusk" then "Subscribe" or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
+> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Lifetime (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: step 1's "Subscribe", or Settings' "Keep Dusk" then "Subscribe" or "Buy Lifetime". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
 >
 > **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
 >

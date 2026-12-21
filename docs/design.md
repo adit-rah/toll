@@ -255,7 +255,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | Sleep, a night · the night's end (waking) | `moon` · `sun.max` |
 | The buffer after waking (#144) · apps open again, where the lock ends, and Settings' What stays open at night (D140) · Apple Health, also its row in Settings (D140) | `sun.haze` · `lock.open` · `heart.text.square` |
 | Personal timing (#171): its offer, its switch in Settings › Sleep, and Tonight's line when this week's start isn't the person's own | `arrow.left.and.right` |
-| A "Never mind" tap ("You chose sleep") · a personal best | `iphone.slash` · `arrow.up.to.line` |
+| A "Never mind" tap ("You closed a locked app") · a personal best | `iphone.slash` · `arrow.up.to.line` |
 | The heads-up before the night (the one notification, D68) | `bell` |
 | Dawn (D123): its offer, Start dawn, Settings › Dawn, last night's line · its reminder at bed · See it | `sunrise` · `bell.badge` · `play` |
 | Dawn's start sheet: charging · unplugged with enough · too low to start · the phone kept awake, facing the person · no sound, the person's own alarm (wake's glyph, D134) · other apps' notifications kept off | `battery.100percent.bolt` · `battery.75percent` · `battery.25percent` · `iphone` · `alarm` · `bell.slash` |

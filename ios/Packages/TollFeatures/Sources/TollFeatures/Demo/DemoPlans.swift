@@ -3,7 +3,7 @@
   import TollCore
 
   /// D163's states: the free nights long over, with Monthly on, in Apple's billing grace, retrying,
-  /// ended or unchecked, and with Legacy Edition beside it.
+  /// ended or unchecked, and with Lifetime beside it.
   extension DemoFixture {
     mutating func plans(_ scenario: DemoScenario, now: Date) {
       let day: TimeInterval = 86_400

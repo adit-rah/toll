@@ -71,7 +71,7 @@ flowchart TD
   week -->|"the free nights over, not bought"| freeNights["Your free nights: one row of seven<br/>render: sleep-after-trial"]
   thisWeek --> best{"This week beats every earlier week?"}
   best -->|"yes"| bestCard["N nights this week · Your most in a week<br/>render: sleep-best"]
-  merge --> ranges["Over time: 7 days, 30 days, All time; hours locked;<br/>when you chose sleep, by hour, if any taps<br/>render: insights"]
+  merge --> ranges["Over time: 7 days, 30 days, All time; hours locked;<br/>when you closed a locked app, by hour, if any taps<br/>render: insights"]
   ranges -->|"segmented control"| ranges
 
   tonightMorning["Last night's card on Tonight on a landmark: the completed shape under last night's moon,<br/>30 nights. Orion is in your sky., Share<br/>render: home-morning-landmark"]

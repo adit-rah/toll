@@ -196,7 +196,7 @@ public struct DuskState: Codable, Hashable, Sendable {
 public struct TrialState: Codable, Hashable, Sendable {
   /// From the Keychain, so a reinstall does not start a new trial.
   public var start: Date?
-  /// Legacy Edition (D163), as the App Store last answered, so extensions can read it.
+  /// Lifetime (D163), as the App Store last answered, so extensions can read it.
   public var purchased = false
   public var entitled = true
   /// The nights the free nights skipped because Dusk was off (D141), by Gregorian day,
@@ -213,7 +213,7 @@ public struct TrialState: Codable, Hashable, Sendable {
   public var warned: Date?
 
   /// Monthly as the app last heard it from StoreKit (D163); nil when this Apple Account never
-  /// subscribed. `purchased` stays Legacy Edition's alone.
+  /// subscribed. `purchased` stays Lifetime's alone.
   public var subscription: Subscription?
 
   /// Free nights started, not bought, not subscribed and not over.

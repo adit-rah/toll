@@ -1796,3 +1796,8 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **The app decodes only new log lines.** It read all of the log, up to 2,000 lines, on the main thread after every command (25 ms on a test machine, 4.5 ms now, `TransitionLogReader`).
 - **The activity log's row** shows only in test builds (`StoreEnvironment`), never in the App Store's. Whether to remove it is still #208's.
 - **Layers.** Rule in TollCore, `SkyTilt`, tested in `SkyTiltTests`; the sensor in TollData, `DeviceTilt`; the view, `TiltedLayer`. **Not seen on a phone yet:** the simulator has no motion sensor. Device rows 639 to 642.
+
+**D170. Three names that say what they mean** (2026-12-21, the founder agreed to each; amends D59's, D69's, D163's and the 24 Nov words).
+- **"Lifetime"**, was "Legacy Edition", which reads as an old version. The product id `com.advan.toll.full` stays; its display name in App Store Connect must match (#299).
+- **"You closed a locked app 3 times"**, was "You chose sleep over a locked app 3 times". Dusk knows the app was closed, not what the person did next.
+- **"Apps lock at night, so you can sleep." and "You choose the apps and the hours."** on the first screen, were "Your nights, phone-free." and "The apps that keep you up stop opening at night." Only the chosen apps lock, so the night isn't phone-free. The store subtitle is "Lock distracting apps at night".

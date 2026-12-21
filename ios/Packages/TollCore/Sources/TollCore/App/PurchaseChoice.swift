@@ -1,6 +1,6 @@
 import Foundation
 
-/// The choice wherever Dusk sells (D163): Legacy Edition and Monthly, each at StoreKit's price,
+/// The choice wherever Dusk sells (D163): Lifetime and Monthly, each at StoreKit's price,
 /// one main button for the one chosen. Nothing is sold at night or while anything is locked
 /// (`Selling`), for either.
 public struct PurchaseChoice: Equatable, Sendable {
@@ -20,12 +20,12 @@ public struct PurchaseChoice: Equatable, Sendable {
 
   public var options: [Option]
   public var selected: StoreProduct
-  /// Monthly will charge again: buying Legacy Edition doesn't cancel it, so the sheet says so
+  /// Monthly will charge again: buying Lifetime doesn't cancel it, so the sheet says so
   /// before the purchase and after it, with Manage subscription.
   public var monthlyStaysOn: Bool
 
   /// Monthly first and chosen unless asked otherwise (D164); with Monthly the person's own, it
-  /// can't be chosen again, and Legacy Edition is the one to buy.
+  /// can't be chosen again, and Lifetime is the one to buy.
   public init(trial: TrialState, prices: StorePrices, selected: StoreProduct? = nil) {
     let current = trial.subscription?.charges == true
     monthlyStaysOn = current
@@ -49,6 +49,6 @@ public struct PurchaseChoice: Equatable, Sendable {
 
   public var button: String { Copy.Purchase.buy(selected) }
 
-  /// The warning shows while Legacy Edition is the one chosen and Monthly would go on.
+  /// The warning shows while Lifetime is the one chosen and Monthly would go on.
   public var warns: Bool { monthlyStaysOn && selected == .legacy }
 }

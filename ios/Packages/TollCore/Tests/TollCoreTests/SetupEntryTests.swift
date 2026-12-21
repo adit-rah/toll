@@ -102,7 +102,7 @@ struct SetupEntryTests {
     #expect(entry(trial: ended).next == .deal(.fresh))
     #expect(entry(start: phone(usedStart), trial: ended).next == .deal(.used))
     // Apple stopped access while it retries: Monthly is still the person's, so the choice offers
-    // Legacy Edition with the warning that Monthly keeps renewing (D163).
+    // Lifetime with the warning that Monthly keeps renewing (D163).
     let retry = monthly(.billingRetry, until: date(2026, 12, 10, 9))
     #expect(entry(start: phone(usedStart), trial: retry).next == .deal(.used))
     #expect(PurchaseChoice(trial: retry, prices: StorePrices()).warns)

@@ -1,6 +1,6 @@
 # The free nights, their end, and paying
 
-**What it's for:** 7 nights free, then a choice of two (D163): **Legacy Edition**, bought once, or **Monthly**, renewing until cancelled. The free nights need no payment details and nothing is charged when they end; Dusk turns off until the person chooses. The app states only the prices StoreKit gives (`displayPrice`, and Monthly's `subscriptionPeriod` for "a month"), so a price or a sale set in App Store Connect needs no update; until StoreKit answers, the words say "One purchase" and "Renews each month", with no number. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked or in the night's hours. When the free nights end, or Monthly lapses, Dusk is Off until paid for; buying, subscribing, restoring, renewing or an Ask to Buy approval turns it back on.
+**What it's for:** 7 nights free, then a choice of two (D163): **Lifetime**, bought once, or **Monthly**, renewing until cancelled. The free nights need no payment details and nothing is charged when they end; Dusk turns off until the person chooses. The app states only the prices StoreKit gives (`displayPrice`, and Monthly's `subscriptionPeriod` for "a month"), so a price or a sale set in App Store Connect needs no update; until StoreKit answers, the words say "One purchase" and "Renews each month", with no number. The free nights' start is kept in the phone's Keychain and in iCloud Keychain, so deleting the app or moving to a new phone on the same Apple ID doesn't start them again. Nothing is sold while anything is blocked or in the night's hours. When the free nights end, or Monthly lapses, Dusk is Off until paid for; buying, subscribing, restoring, renewing or an Ask to Buy approval turns it back on.
 
 **Implements:** P-1 to P-4 as amended by D163 and D164 (Monthly first and chosen), D141 (up to 7 nights off skipped, decided by trusted time, their end stored, never lifting a block part way), D7 (the deal stated in full), D23 (entitlement worked out at every wake), D33 (selling only when nothing blocks), D34 (prices only from StoreKit), D50 (setup promises only what's left), D74 (Off, not "Paused"), D78 and D82 (both Keychain copies, earliest wins; the nights back to 7 on 2026-11-30), D84 (the sheet hides zeros), D87 (outcomes keep the offer's height), D130 (Off runs nothing: no schedule, no place watched), D133 (Not now on the offer; the price waits out the night), D157 (the success haptic, only when confirmed), D161 (Off's one sentence and one button), D163 (the two options, being entitled, the grace after Monthly's date, the billing note, the warning before paying twice).
 
@@ -38,15 +38,15 @@ The pill shows every free night (D137), but opens nothing while any block is on,
 
 ```mermaid
 flowchart TD
-  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0 (while nothing is paid for);<br/>Monthly · $4.99 a month · Renews until you cancel (first and chosen, D164) and Legacy Edition · $24.99 once · One payment, no renewal;<br/>the subscription's terms, Terms of Use ↗, Privacy Policy ↗; No account, No servers, Without Legacy Edition or Monthly, nothing is locked (one footnote);<br/>beside the button 'Legacy Edition, $24.99 once.' or 'Monthly, $4.99 a month, renews until you cancel.';<br/>Buy Legacy Edition or Subscribe; Restore purchase · Not now (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-legacy, purchase-no-price"]
+  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0 (while nothing is paid for);<br/>Monthly · $4.99 a month · Renews until you cancel (first and chosen, D164) and Lifetime · $24.99 once · One payment, no renewal;<br/>the subscription's terms, Terms of Use ↗, Privacy Policy ↗; No account, No servers, Without Lifetime or Monthly, nothing is locked (one footnote);<br/>beside the button 'Lifetime, $24.99 once.' or 'Monthly, $4.99 a month, renews until you cancel.';<br/>Buy Lifetime or Subscribe; Restore purchase · Not now (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-legacy, purchase-no-price"]
   sheet -->|"an option: the tick and the edge move to it, the button and the line beside it change, nothing moves"| sheet
   sheet -->|"Not now, or a swipe"| closed
   sheet -->|"Terms of Use, Privacy Policy"| web{{"Safari: Apple's licence agreement, Dusk's privacy page"}}
-  sheet -->|"Buy Legacy Edition / Subscribe"| lookup{{"App Store: the product (its price first, if the sheet has none)"}}
+  sheet -->|"Buy Lifetime / Subscribe"| lookup{{"App Store: the product (its price first, if the sheet has none)"}}
   lookup -.->|"given"| payment{{"App Store payment sheet"}}
   lookup -.->|"nothing, or an error: offline, or not set up in App Store Connect"| unanswered["The App Store didn't answer: Try again, Not now<br/>render: purchase-unanswered"]
   payment -.->|"cancelled"| sheet
-  payment -.->|"bought or subscribed and verified: the success haptic (D157)"| bought[("StoreKit read again, the new transaction added;<br/>state.json: trial.purchased (Legacy Edition) or trial.subscription (Monthly); reconcile: entitled")]
+  payment -.->|"bought or subscribed and verified: the success haptic (D157)"| bought[("StoreKit read again, the new transaction added;<br/>state.json: trial.purchased (Lifetime) or trial.subscription (Monthly); reconcile: entitled")]
   payment -.->|"Ask to Buy: waiting for a parent"| pending["Waiting for approval<br/>render: purchase-pending"]
   payment -.->|"no network"| unanswered
   payment -.->|"refused"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
@@ -64,7 +64,7 @@ flowchart TD
   bought --> doneSheet["Purchase complete: Dusk will keep locking your apps at night; all segments filled; Done<br/>render: purchase-done"]
   doneSheet -->|"Done"| closed
   sheet -->|"Restore purchase"| sync{{"App Store sync (may ask for the Apple Account)"}}
-  sync -.->|"Legacy Edition, or Monthly letting nights lock, whatever the sync said: the success haptic (D157)"| bought
+  sync -.->|"Lifetime, or Monthly letting nights lock, whatever the sync said: the success haptic (D157)"| bought
   sync -.->|"answered: none"| restoreNone["No purchase found: If you bought or subscribed with another Apple Account, sign in with that one in Settings. OK<br/>render: purchase-restore-none"]
   sync -.->|"sign-in closed"| sheet
   sync -.->|"no answer: offline, or StoreKit's error; none on the phone"| restoreUnanswered["The App Store didn't answer: Check you're online, then try again.<br/>Try again, Not now<br/>render: purchase-restore-unanswered"]
@@ -73,15 +73,15 @@ flowchart TD
   restoreUnanswered -.-> storeLog
   restoreNone -->|"OK"| sheet
 
-  subscriber["With Monthly renewing (or retrying): Monthly marked 'Yours now', not choosable; Legacy Edition chosen;<br/>'Monthly keeps renewing after this purchase until you cancel it.' with Manage subscription<br/>render: purchase-subscriber"]
-  subscriber -->|"Buy Legacy Edition"| lookup
+  subscriber["With Monthly renewing (or retrying): Monthly marked 'Yours now', not choosable; Lifetime chosen;<br/>'Monthly keeps renewing after this purchase until you cancel it.' with Manage subscription<br/>render: purchase-subscriber"]
+  subscriber -->|"Buy Lifetime"| lookup
   subscriber -->|"Manage subscription"| manage{{"Apple's subscription sheet (AppStore.showManageSubscriptions)"}}
-  bought -.->|"Legacy Edition bought with Monthly still renewing"| beside["Purchase complete: 'Monthly still renews until you cancel it.'; Done; Manage subscription<br/>render: purchase-done-beside"]
+  bought -.->|"Lifetime bought with Monthly still renewing"| beside["Purchase complete: 'Monthly still renews until you cancel it.'; Done; Manage subscription<br/>render: purchase-done-beside"]
   beside -->|"Manage subscription"| manage
   beside -->|"Done"| closed
   manage -.->|"closed"| reread[("StoreKit read again; state.json follows")]
 
-  settingsRestore["Settings: Restore purchase (until Legacy Edition is found)<br/>render: settings"]
+  settingsRestore["Settings: Restore purchase (until Lifetime is found)<br/>render: settings"]
   settingsRestore -->|"tap"| sync2{{"App Store sync"}}
   sync2 -.->|"found: the success haptic (D157)"| restored["Settings: Purchase restored. or Monthly restored. (row stays this visit)<br/>render: none"]
   sync2 -.->|"answered: none"| restoreNoneSmall["No purchase found: OK (374 pt)<br/>render: none"]
@@ -94,13 +94,13 @@ flowchart TD
   class lookup,payment,sync,sync2,manage,web system
 ```
 
-Setup's deal (D165), after Dusk, shows the same choice (`PlanOptions`, `PurchaseChoice`: its order and default) and the same terms (`PurchaseTerms`), above Start my 7 free nights, then the chosen option's own button (Subscribe or Buy Legacy Edition) and Restore purchase. That button buys the option chosen straight away: bought, setup goes on; Apple's sheet closed, the deal stays; any other answer opens this sheet on its page over the deal (`overDeal`), whose Ask to Buy line follows what the deal said of the free nights (`Copy.Purchase.pending`), and setup goes on when it closes. Its Restore purchase is the same restore, with Settings' small sheets; see [onboarding.md](onboarding.md).
+Setup's deal (D165), after Dusk, shows the same choice (`PlanOptions`, `PurchaseChoice`: its order and default) and the same terms (`PurchaseTerms`), above Start my 7 free nights, then the chosen option's own button (Subscribe or Buy Lifetime) and Restore purchase. That button buys the option chosen straight away: bought, setup goes on; Apple's sheet closed, the deal stays; any other answer opens this sheet on its page over the deal (`overDeal`), whose Ask to Buy line follows what the deal said of the free nights (`Copy.Purchase.pending`), and setup goes on when it closes. Its Restore purchase is the same restore, with Settings' small sheets; see [onboarding.md](onboarding.md).
 
 **The success haptic** (D157) plays once when the App Store confirms a purchase, a subscription or a restore, from `AppModel.buy` and `restore`, whichever sheet asked: `PurchaseOutcome.succeeded` and `RestoreOutcome.succeeded` (`StoreAnswerTests`). Never on Ask to Buy waiting, a refusal, no answer, an unverified transaction or "No purchase found", and never for a purchase or renewal that arrives on its own (an Ask to Buy approval, another phone, a renewal), which may come at night.
 
-**Which restore page** is `RestoreOutcome` (`StoreAnswerTests`): something StoreKit holds now (Legacy Edition, or Monthly letting nights lock, `StoreReading.found`, never the copy kept from before) is restored even if the sync failed; otherwise "No purchase found" only when the App Store answered, and "The App Store didn't answer" when the sync failed. Closing the App Store's sign-in changes nothing, as closing Apple's payment sheet doesn't (#201).
+**Which restore page** is `RestoreOutcome` (`StoreAnswerTests`): something StoreKit holds now (Lifetime, or Monthly letting nights lock, `StoreReading.found`, never the copy kept from before) is restored even if the sync failed; otherwise "No purchase found" only when the App Store answered, and "The App Store didn't answer" when the sync failed. Closing the App Store's sign-in changes nothing, as closing Apple's payment sheet doesn't (#201).
 
-Every outcome's button sits on the main button's line (#135): the terms are in the scrolling content, and an outcome with one button keeps the restore link's room under it, empty (`LinkRoom`), or Manage subscription in it after Legacy Edition is bought beside Monthly. There is no spinner while the App Store answers: a spinner loops, which design §2.5 never allows; the button dims until Apple's sheet appears (#129).
+Every outcome's button sits on the main button's line (#135): the terms are in the scrolling content, and an outcome with one button keeps the restore link's room under it, empty (`LinkRoom`), or Manage subscription in it after Lifetime is bought beside Monthly. There is no spinner while the App Store answers: a spinner loops, which design §2.5 never allows; the button dims until Apple's sheet appears (#129).
 
 ## Monthly over time
 
@@ -142,7 +142,7 @@ flowchart TD
 
 **The morning Monthly lapses** is the free nights' end again (`MonthlyLapseOrderTests`): Off and its one button, no card, no last night's row, no one-time flow; renewed that morning, last night's row comes back.
 
-**Settings** (`PlanSnapshot`, `render: settings`, `settings-monthly`, `settings-both`): the free nights' row (Keep Dusk by day), "Legacy Edition · One payment, no renewal", or "Monthly" with "Renews Jan 15", "Ends Jan 15", "Apple couldn't renew it; on until Dec 20", "Apple couldn't renew it", "Not checked since Dec 1" or "Ended Dec 1" (Keep Dusk by day once over). A subscriber also has "Legacy Edition · $24.99 once ›" by day, which opens the choice with the warning, and "Manage subscription" while Apple may charge for Monthly; with both, "Monthly still renews Jan 15" under it. Restore stays until Legacy Edition is found.
+**Settings** (`PlanSnapshot`, `render: settings`, `settings-monthly`, `settings-both`): the free nights' row (Keep Dusk by day), "Lifetime · One payment, no renewal", or "Monthly" with "Renews Jan 15", "Ends Jan 15", "Apple couldn't renew it; on until Dec 20", "Apple couldn't renew it", "Not checked since Dec 1" or "Ended Dec 1" (Keep Dusk by day once over). A subscriber also has "Lifetime · $24.99 once ›" by day, which opens the choice with the warning, and "Manage subscription" while Apple may charge for Monthly; with both, "Monthly still renews Jan 15" under it. Restore stays until Lifetime is found.
 
 ## Doubts
 - **A subscriber who never opens Dusk.** The app reads StoreKit at every launch, a relaunch in the background by a region event included, and in a background app refresh as iOS allows; a day before the grace runs out, a notification says opening Dusk checks it. With notifications off and iOS running no refresh, a subscriber without home who doesn't open Dusk for a week past the renewal date finds the night unlocked, opens Dusk, and it's straight back on. The extensions don't ask StoreKit (D163; device row 613, #302).

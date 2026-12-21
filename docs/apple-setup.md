@@ -19,7 +19,7 @@ If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-code
 
 ## 2. App Store Connect
 
-- In-app purchases (D163, set up in #299): Legacy Edition, the non-consumable `com.advan.toll.full`, and Monthly, the auto-renewable `com.advan.toll.monthly` (1 month) in the subscription group "Dusk", with no introductory offer, Family Sharing off for both and Billing Grace Period on. Prices are the founders' to set in App Store Connect; the app shows the App Store's localized prices. Display names and descriptions are in `docs/app-store.md`. The free nights need no product (decisions D7). The Paid Apps agreement, tax and banking must be active for the subscription.
+- In-app purchases (D163, set up in #299): Lifetime, the non-consumable `com.advan.toll.full`, and Monthly, the auto-renewable `com.advan.toll.monthly` (1 month) in the subscription group "Dusk", with no introductory offer, Family Sharing off for both and Billing Grace Period on. Prices are the founders' to set in App Store Connect; the app shows the App Store's localized prices. Display names and descriptions are in `docs/app-store.md`. The free nights need no product (decisions D7). The Paid Apps agreement, tax and banking must be active for the subscription.
 - Agreements: the Paid Apps agreement, with tax and banking, must be active before the in-app purchase can be bought, even in TestFlight's sandbox.
 - Privacy label: Data Not Collected (MVP spec §9). Reading Health on the device doesn't change it (`docs/app-store.md`).
 - A privacy policy URL is required, and with HealthKit the policy must say what Health data is read and that it stays on the device (`docs/privacy.md`).

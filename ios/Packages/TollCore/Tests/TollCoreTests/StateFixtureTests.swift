@@ -164,7 +164,7 @@ struct StateFixtureTests {
     } else {
       #expect(state.offs.isEmpty)
     }
-    // Monthly as the app last heard it (D163); Legacy Edition keeps `purchased`.
+    // Monthly as the app last heard it (D163); Lifetime keeps `purchased`.
     #expect(
       state.trial.subscription == (Self.since(name, "v15") ? Self.full().trial.subscription : nil))
     // The places' renewal due since Always was given (D153).

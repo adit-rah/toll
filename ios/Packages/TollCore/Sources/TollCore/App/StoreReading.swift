@@ -67,7 +67,7 @@ public struct StoreReading: Sendable, Equatable {
   public var entitlements: [Entitlement]
   public var monthly: Monthly
   /// Products whose latest transaction StoreKit reports refunded or revoked
-  /// (`Transaction.latest(for:)` with a `revocationDate`). Only this lowers Legacy Edition: an
+  /// (`Transaction.latest(for:)` with a `revocationDate`). Only this lowers Lifetime: an
   /// empty list of entitlements is no answer.
   public var refunded: Set<String>
 
@@ -84,13 +84,13 @@ public struct StoreReading: Sendable, Equatable {
     if !entitlements.contains(bought) { entitlements.append(bought) }
   }
 
-  /// Legacy Edition: bought and not revoked. Refunded ones aren't current entitlements, or carry
+  /// Lifetime: bought and not revoked. Refunded ones aren't current entitlements, or carry
   /// their revocation.
   public var legacy: Bool {
     entitlements.contains { $0.product == StoreProduct.legacy.rawValue && !$0.revoked }
   }
 
-  /// Legacy Edition as Dusk keeps it: found now, or kept from before unless StoreKit says it was
+  /// Lifetime as Dusk keeps it: found now, or kept from before unless StoreKit says it was
   /// refunded. StoreKit's lists coming back empty (not synced yet, another moment's hiccup) never
   /// switches off a buyer.
   public func keepsLegacy(_ before: Bool) -> Bool {
@@ -176,7 +176,7 @@ public struct StoreReading: Sendable, Equatable {
     }
   }
 
-  /// Something to restore: Legacy Edition, or Monthly letting nights lock now, by this answer
+  /// Something to restore: Lifetime, or Monthly letting nights lock now, by this answer
   /// alone (a kept copy doesn't count as found).
   public func found(now: Date, config: TollConfig) -> Bool {
     legacy || subscription(previous: nil, now: now)?.entitles(at: now, config: config) == true

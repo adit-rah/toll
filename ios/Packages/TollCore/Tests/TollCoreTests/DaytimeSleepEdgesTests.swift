@@ -39,7 +39,7 @@ struct DaytimeSleepEdgesTests {
     let home = HomeSnapshot(state: state, log: log, now: date(2026, 11, 19, 1), calendar: london)
     let last = try #require(home.lastNight)
     #expect(last.lockedMinutes == 8 * 60)
-    #expect(last.putDown == "You chose sleep over a locked app 2 times")
+    #expect(last.putDown == "You closed a locked app 2 times")
   }
 
   /// And a night that didn't lock is still said at 1 am, though the one before ran past noon.

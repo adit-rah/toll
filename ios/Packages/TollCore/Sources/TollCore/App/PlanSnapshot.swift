@@ -11,7 +11,7 @@ public struct PlanSnapshot: Equatable, Sendable {
   }
 
   public var have: Have
-  /// Legacy Edition's or Monthly's row; nil for the free nights, which have their own.
+  /// Lifetime's or Monthly's row; nil for the free nights, which have their own.
   public var title: String?
   public var detail: String?
   /// The row's link to the choice: nothing paid for (the free nights, Off, Monthly over), while a
@@ -20,11 +20,11 @@ public struct PlanSnapshot: Equatable, Sendable {
   /// Manage subscription (`AppStore.showManageSubscriptions`): while Apple may still charge for
   /// Monthly, or it's on.
   public var manage: Bool
-  /// Under Manage subscription beside Legacy Edition: Monthly still renews (D163).
+  /// Under Manage subscription beside Lifetime: Monthly still renews (D163).
   public var manageDetail: String?
-  /// A subscriber's way to Legacy Edition, its price as the detail, while a price may show.
+  /// A subscriber's way to Lifetime, its price as the detail, while a price may show.
   public var legacy: String?
-  /// Restore stays until Legacy Edition is found; a subscriber may still have it elsewhere.
+  /// Restore stays until Lifetime is found; a subscriber may still have it elsewhere.
   public var restore: Bool
 
   public init(

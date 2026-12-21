@@ -134,7 +134,7 @@ extension Copy {
     }
     /// "Never mind" taps, about the person rather than the app's work (D65), in the founder's words.
     public static func putDownLabel(_ n: Int) -> String {
-      n == 1 ? "time you chose sleep" : "times you chose sleep"
+      n == 1 ? "time you closed a locked app" : "times you closed a locked app"
     }
 
     public static let blocks = "Blocks"

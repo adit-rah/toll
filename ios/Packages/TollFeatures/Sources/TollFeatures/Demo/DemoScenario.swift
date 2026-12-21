@@ -224,7 +224,7 @@
     case purchaseRestoreUnanswered = "purchase-restore-unanswered"
     case settingsRestoreUnanswered = "settings-restore-unanswered"
     case purchaseDone = "purchase-done"
-    /// The choice (D163, `DemoPlans`): Legacy Edition chosen (Monthly is the default, D164); a subscriber buying Legacy Edition, warned
+    /// The choice (D163, `DemoPlans`): Lifetime chosen (Monthly is the default, D164); a subscriber buying Lifetime, warned
     /// that Monthly stays on, and its bought page; Settings subscribed, and with both; Tonight in
     /// Apple's billing grace, and Off once Monthly ended, in billing retry and unchecked.
     case purchaseLegacy = "purchase-legacy"
@@ -277,7 +277,7 @@
     case settingsScreenTimeOff = "settings-screen-time-off"
     case settingsLog = "settings-log"
     /// Dusk for someone coming back (D165): free nights started on this phone 3 days ago, and
-    /// Legacy Edition bought. Both read Continue.
+    /// Lifetime bought. Both read Continue.
     case welcomeRunning = "welcome-running"
     case welcomeBought = "welcome-bought"
     /// The deal (D165), opened by Dusk's button: fresh (`deal-no-price` before StoreKit answers),

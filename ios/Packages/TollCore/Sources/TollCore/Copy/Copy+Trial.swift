@@ -35,7 +35,7 @@ extension Copy {
     }
     public static let termsOfUse = "Terms of Use"
     public static let privacyPolicy = "Privacy Policy"
-    /// Before buying Legacy Edition with Monthly on, and after (D163): nobody pays twice without
+    /// Before buying Lifetime with Monthly on, and after (D163): nobody pays twice without
     /// knowing.
     public static let monthlyStaysOn =
       "\(Plans.monthly) keeps renewing after this purchase until you cancel it."
@@ -47,7 +47,7 @@ extension Copy {
     /// What either keeps and what happens without: one footnote, so the offer fits its sheet
     /// with the terms whole (D163).
     public static let footnote =
-      "No account. No servers. We never see your data. Without Legacy Edition or Monthly, nothing is locked, and everything you set up stays."
+      "No account. No servers. We never see your data. Without Lifetime or Monthly, nothing is locked, and everything you set up stays."
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
     public static let doneTitle = "Purchase complete"

@@ -124,3 +124,6 @@ The founder's review of Tonight (24 Nov 2026): an eyebrow must say what the big 
 | Your sleep, no Health data (`Trends.healthEmpty`) | Apple Health has no sleep here; a watch adds it if Dusk's access is on. | No sleep found in Apple Health; a watch adds it if Dusk has access. | "Here" was unclear. |
 | Pause, lock again (`Door.regretBefore`) | Lock again before 11:43 pm and you keep the pause. | Lock again before 11:43 pm to get this pause back. | "Keep the pause" could mean stay paused. |
 | Turn off, free nights (`TurnOff.freeNights`) | Up to 7 nights while it's off don't count toward your free nights. | Up to 7 nights off won't use your free nights. | Shorter. |
+| The one purchase (`Plans.legacy`, D170) | Legacy Edition | Lifetime | "Legacy" reads as an old version. |
+| "Never mind" taps (`Morning.putDown`, `Home.putDownLabel`, `Insights.when`, D170) | You chose sleep over a locked app 3 times | You closed a locked app 3 times | Dusk knows the app was closed, not what came next. |
+| First screen (`Setup.welcomeTitle`, `welcomeLine`, D170) | Your nights, phone-free. · The apps that keep you up stop opening at night. | Apps lock at night, so you can sleep. · You choose the apps and the hours. | Only the chosen apps lock. |

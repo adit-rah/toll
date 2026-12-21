@@ -75,7 +75,7 @@ func run(
     &state, wall: wall, monotonic: monotonic ?? boot(wall), calendar: calendar, cause: cause)
 }
 
-/// Legacy Edition bought, as StoreKit reports it (D163).
+/// Lifetime bought, as StoreKit reports it (D163).
 let boughtLegacy = Command.store(
   StoreReading(entitlements: [.init(product: StoreProduct.legacy.rawValue)]))
 

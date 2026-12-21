@@ -3,7 +3,7 @@ import Testing
 
 @testable import TollCore
 
-/// D163: being entitled. Legacy Edition bought and not revoked, or Monthly active, in Apple's
+/// D163: being entitled. Lifetime bought and not revoked, or Monthly active, in Apple's
 /// billing grace, or kept within the grace after its date. Revoked, refunded, upgraded-away and
 /// expired transactions don't count. StoreKit's adapter only reports; these rules decide.
 struct SubscriptionTests {
@@ -110,7 +110,7 @@ struct SubscriptionTests {
         .subscription(previous: kept, now: now)?.seen == nil)
   }
 
-  /// Legacy Edition is lowered only by a refund StoreKit reports: empty lists are no answer (N1).
+  /// Lifetime is lowered only by a refund StoreKit reports: empty lists are no answer (N1).
   @Test func onlyARefundLowersLegacyEdition() {
     var s = setUp()
     s.trial.purchased = true
@@ -138,7 +138,7 @@ struct SubscriptionTests {
     #expect(!trial.subscribed)
   }
 
-  /// The command keeps both: Legacy Edition in `purchased`, as before, Monthly beside it.
+  /// The command keeps both: Lifetime in `purchased`, as before, Monthly beside it.
   @Test func theStoreCommandKeepsBoth() {
     var s = setUp()
     s.trial.start = date(2026, 11, 1, 12)
@@ -150,7 +150,7 @@ struct SubscriptionTests {
     #expect(s.trial.subscription?.status == .active)
     run(&s, now)
     #expect(s.trial.entitled)
-    // Monthly refunded leaves Legacy Edition.
+    // Monthly refunded leaves Lifetime.
     #expect(
       apply(.store(reading([.init(product: legacyID)], status(.revoked, expires: nil))), &s, now)
         == nil)

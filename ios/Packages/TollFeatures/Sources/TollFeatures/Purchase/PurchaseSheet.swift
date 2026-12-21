@@ -3,7 +3,7 @@ import TollCore
 import TollUI
 
 /// The purchase (the canvas's Purchase sheet and its outcomes, `PurchasePageView`): what the free
-/// nights did, the choice of Legacy Edition or Monthly at StoreKit's prices (D163), what both
+/// nights did, the choice of Lifetime or Monthly at StoreKit's prices (D163), what both
 /// keep, the subscription's terms, and a plain Not now (D133). Opens from the free nights' pill,
 /// Tonight's Turn Dusk back on and Settings (D33); over setup's deal it opens only on a page, to
 /// say an answer to Buy now (D165). Closing Apple's payment sheet changes nothing here.
@@ -20,7 +20,7 @@ struct PurchaseSheet: View {
   @State private var working = false
   @State private var outcome: PurchasePage?
   @State private var selected: StoreProduct?
-  /// Legacy Edition bought here with Monthly still renewing: the bought page says so (D163).
+  /// Lifetime bought here with Monthly still renewing: the bought page says so (D163).
   @State private var boughtBesideMonthly = false
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The offer's height, kept by its outcomes: buying or restoring swaps the content in place and the
@@ -49,7 +49,7 @@ struct PurchaseSheet: View {
     PurchaseChoice(trial: model.state.trial, prices: model.prices, selected: selected)
   }
 
-  /// The free nights' facts, while nothing is paid for: a subscriber buying Legacy Edition has
+  /// The free nights' facts, while nothing is paid for: a subscriber buying Lifetime has
   /// nothing to count.
   private var freeNights: TollCore.FreeNights? {
     model.state.trial.paid(at: model.now, config: model.config) ? nil : home?.freeNights
@@ -145,7 +145,7 @@ struct PurchaseSheet: View {
         .padding(.top, freeNights == nil ? 0 : 8)
       if stats { PurchaseStats(free: freeNights) }
       PlanOptions(choice: choice, current: current) { selected = $0 }.padding(.top, 22)
-      // Before buying Legacy Edition with Monthly on: it doesn't cancel Monthly (D163).
+      // Before buying Lifetime with Monthly on: it doesn't cancel Monthly (D163).
       if choice.warns {
         MonthlyStaysOnNote { Task { await model.manageSubscriptions() } }.padding(.top, 12)
       }

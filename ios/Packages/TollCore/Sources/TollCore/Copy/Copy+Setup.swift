@@ -40,8 +40,8 @@ extension Copy {
 
     /// Onboarding's rule (D152): each screen one idea, a title that says it, and at most one short
     /// sentence under it. What isn't needed to decide on a screen lives in Settings or comes later.
-    public static let welcomeTitle = "Your nights, phone-free."
-    public static let welcomeLine = "The apps that keep you up stop opening at night."
+    public static let welcomeTitle = "Apps lock at night, so you can sleep."
+    public static let welcomeLine = "You choose the apps and the hours."
     /// Dusk's one button (D165): someone new, and someone coming back (`SetupEntry.returning`).
     public static let getStarted = "Get started"
     /// The deal's main button when the free nights are used (D165).

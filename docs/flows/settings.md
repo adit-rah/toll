@@ -53,13 +53,13 @@ flowchart TD
   settings -->|"Appearance: Dark is the default; Dark, Light, Match phone"| appearance[("UserDefaults: appearance (this phone)")]
   settings --> bought{"What the person has (PlanSnapshot, D163)"}
   bought -->|"nothing paid for"| freeNights["Free nights · Night 5 of 7, and Keep Dusk;<br/>no Keep Dusk while anything blocks or in the night's lock hours (D133)<br/>render: settings"]
-  freeNights -->|"Keep Dusk"| purchase["The purchase sheet: Legacy Edition or Monthly, see purchase.md<br/>render: purchase"]
-  bought -->|"Legacy Edition"| purchased(["Legacy Edition · One payment, no renewal (reports only)"])
+  freeNights -->|"Keep Dusk"| purchase["The purchase sheet: Lifetime or Monthly, see purchase.md<br/>render: purchase"]
+  bought -->|"Lifetime"| purchased(["Lifetime · One payment, no renewal (reports only)"])
   bought -->|"Monthly"| monthlyRow["Monthly · Renews Jan 15, Ends Jan 15, Apple couldn't renew it (; on until Dec 20),<br/>Not checked since Dec 1, or Ended Dec 1 with Keep Dusk by day<br/>render: settings-monthly"]
   monthlyRow -->|"Keep Dusk, once it ended"| purchase
-  monthlyRow -.->|"Apple may still charge, by day"| legacyRow["Legacy Edition · $24.99 once ›<br/>render: settings-monthly"]
+  monthlyRow -.->|"Apple may still charge, by day"| legacyRow["Lifetime · $24.99 once ›<br/>render: settings-monthly"]
   legacyRow -->|"tap"| purchase
-  monthlyRow -.->|"Apple may still charge, or it's on"| manageRow["Manage subscription (beside Legacy Edition: Monthly still renews Jan 15)<br/>render: settings-monthly, settings-both"]
+  monthlyRow -.->|"Apple may still charge, or it's on"| manageRow["Manage subscription (beside Lifetime: Monthly still renews Jan 15)<br/>render: settings-monthly, settings-both"]
   purchased -.->|"Monthly still renewing"| manageRow
   manageRow -->|"tap"| manageSheet{{"Apple's subscription sheet; StoreKit read again as it closes"}}
   settings --> keepRead{"Keep a copy of your nights (D147): the Keychain answered?"}
@@ -68,7 +68,7 @@ flowchart TD
   keepRead -->|"off"| keepOff["Keep a copy of your nights, off · Only on this iPhone, and deleted with Dusk<br/>render: settings-keep-nights-off (scroll down)"]
   keepOn -->|"switch off"| keepStop[("Keychain nights.keep: 0+ on this phone, then 0 in iCloud, the mark cleared once iCloud has it;<br/>every nights.year item erased from both; nothing written or brought back while off;<br/>another iPhone erases its own when Dusk next opens there")]
   keepOff -->|"switch on"| keepStart[("Keychain nights.keep: 1+ on this phone, then 1 in iCloud, the mark cleared once iCloud has it;<br/>the recording now starts a fresh copy from this phone's night log")]
-  settings -->|"Restore purchase (gone once Legacy Edition is found)"| restore(["See purchase.md: Purchase restored. or Monthly restored., No purchase found, or The App Store didn't answer"])
+  settings -->|"Restore purchase (gone once Lifetime is found)"| restore(["See purchase.md: Purchase restored. or Monthly restored., No purchase found, or The App Store didn't answer"])
 
   settings -->|"What stays open at night · Calls, alarms and apps you didn't choose"| staysOpen["What stays open sheet: calls, alarms and Emergency SOS at any hour; apps not chosen stay open;<br/>each block's apps kept open inside its categories, in iOS's rows, or how to keep one; Done (D140)<br/>render: settings-stays-open"]
   settings -->|"How it works"| how["How it works sheet: the night, home, the buffers' weekly rule (#127), the pause, other blocks, what a locked app shows and that the first nights may be harder (D152);<br/>every number from the config (#52); Done<br/>render: settings-how-it-works"]
