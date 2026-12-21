@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 15 December 2026.
+Last updated: 21 December 2026.
 
 This policy is published on Dusk's website, at /privacy/.
 
