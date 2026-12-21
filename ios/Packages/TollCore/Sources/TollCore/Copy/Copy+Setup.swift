@@ -123,7 +123,7 @@ extension Copy {
 
     public static let alwaysTitle = "Choose Always"
     public static let alwaysLine =
-      "Location is set to While Using. With Always, your night starts only when you're home. Without it, your night starts and ends at its set times, wherever you are."
+      "With Always, apps lock only when you're home. With While Using, they lock at your set times wherever you are."
     public static let alwaysHeader = "Allow location access"
     public static let alwaysOptions = ["Never", "Ask Next Time", "While Using the App"]
     public static let alwaysChoice = "Always"

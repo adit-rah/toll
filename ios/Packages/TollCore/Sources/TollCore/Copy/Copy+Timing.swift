@@ -15,7 +15,7 @@ extension Copy {
     /// Its sheet.
     public static let title = "Learn what helps your sleep"
     public static let line =
-      "\(name) can try a slightly different start some weeks and compare how you slept, from Apple Health. It all stays on this phone."
+      "Some weeks \(name) locks apps a little earlier or later, then compares your sleep in Apple Health. The data stays on this phone."
     public static func moves(_ minutes: Int) -> String {
       "Some weeks, apps lock up to \(minutes) min earlier or later"
     }

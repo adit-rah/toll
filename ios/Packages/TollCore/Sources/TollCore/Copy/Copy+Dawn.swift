@@ -11,7 +11,7 @@ extension Copy {
       "Leave Dusk open on the charger. The screen stays dark, then brightens over the \(minutes) minutes before \(end). It makes no sound, so keep your alarm set."
     }
     public static let isOn = "Dawn is on"
-    public static let isOnDetail = "Tap Start dawn at night."
+    public static let isOnDetail = "Each night, tap Start dawn."
 
     /// Tonight's quiet capsule, during the night's hours.
     public static let start = "Start dawn"
@@ -72,9 +72,9 @@ extension Copy {
     public static func remindDetail(_ bed: String) -> String { "A notification at \(bed)" }
     public static let remindDenied = "Notifications are off for Dusk in iOS Settings"
     public static let seeIt = "See it"
-    public static func seeItDetail(seconds: Int) -> String { "The rise in \(seconds) seconds" }
+    public static func seeItDetail(seconds: Int) -> String { "A \(seconds)-second preview" }
     public static let plugInNote =
-      "Dusk stays open all night, so plug in your phone and leave it facing you. It won't lock by itself while Dawn is on screen. Dawn makes no sound, so keep your own alarm set."
+      "Keep your phone plugged in and facing you, with Dusk open all night. Dawn makes no sound, so keep your own alarm set."
     public static let lcd = "This iPhone's screen can't go fully dark, so Dawn is off."
 
     /// The reminder at bed.

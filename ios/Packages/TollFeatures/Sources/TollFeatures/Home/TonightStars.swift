@@ -12,9 +12,9 @@ struct TonightStars: View {
   let statusBar: CGFloat
   /// Tonight's words and controls, in points from just under the status bar.
   let clear: [CGRect]
-  var parallax = false
+  /// The few glowing stars, or all the others: each is a layer of its own depth (D169).
+  let glowing: Bool
   @Environment(\.colorScheme) private var scheme
-  @Environment(\.tiltSource) private var tiltSource
 
   /// Where the sky reaches its middle colour, and where its stars end, as shares of its height.
   static let middle: CGFloat = 0.55
@@ -26,7 +26,11 @@ struct TonightStars: View {
   }
 
   var body: some View {
-    Canvas { context, size in
+    // Room each side, so a layer the tilt moves never shows its edge.
+    let room = CGFloat(TollConfig.defaults.sky.tonightTiltDust)
+    Canvas { context, canvas in
+      context.translateBy(x: room, y: 0)
+      let size = CGSize(width: canvas.width - room * 2, height: canvas.height)
       let field = CGSize(width: size.width, height: size.height * Self.starsEnd - statusBar)
       let boxes = clear.map {
         TonightSky.Box(
@@ -34,17 +38,17 @@ struct TonightStars: View {
           height: Double($0.height))
       }
       let stars = sky.stars(in: light, dark: scheme == .dark)
-      for (index, star) in TonightSky.clear(
-        stars, width: Double(field.width), height: Double(field.height), of: boxes
-      ).enumerated() {
+      for star in TonightSky.clear(
+        stars, width: Double(field.width), height: Double(field.height), of: boxes)
+      where star.glow == glowing {
         let point = CGPoint(
           x: CGFloat(star.x) * field.width, y: statusBar + CGFloat(star.y) * field.height)
         let r = CGFloat(star.radius)
         let opacity = star.brightness * Self.fade(point.y / size.height)
-        let colour = Self.tint(for: index)
+        let colour = Self.tint(for: star)
         if star.glow {
           // Two-zone PSF halo plus a delicate 4-point diffraction glint.
-          let halo = r * 4.4
+          let halo = r * CGFloat(TonightSky.haloReach)
           context.fill(
             Path(
               ellipseIn: CGRect(
@@ -69,14 +73,13 @@ struct TonightStars: View {
           with: .color(Color.white.opacity(opacity * 0.55)))
       }
     }
-    .offset(
-      x: parallax ? CGFloat((tiltSource?.x ?? 0) * 4.0) : 0,
-      y: parallax ? CGFloat((tiltSource?.y ?? 0) * 2.5) : 0)
+    .padding(.horizontal, -room)
   }
 
-  /// Subtle deterministic temperature variation: cool ivory, warm cream, faint gold.
-  private static func tint(for index: Int) -> Color {
-    switch index % 5 {
+  /// A slightly cooler or warmer white, set by the star's own place: its position in the list
+  /// changes as words come and go, and would change its colour.
+  private static func tint(for star: TonightSky.Star) -> Color {
+    switch Int((star.x * 9973).rounded()) % 5 {
     case 0: Color(red: 0.90, green: 0.92, blue: 0.98)
     case 2: Color(red: 0.97, green: 0.90, blue: 0.78)
     case 4: Color(red: 0.99, green: 0.87, blue: 0.71)

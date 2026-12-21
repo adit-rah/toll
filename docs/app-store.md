@@ -11,7 +11,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
   > At night, the apps that keep you up stop opening. Everything else works.
   >
   > • Fit Dusk to your sleep. It can read when you usually fall asleep and wake from Apple Health, or you set the times yourself.
-  > • Apps lock a while before you fall asleep and stay locked a while after you wake: 30 and 15 minutes to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
+  > • Apps lock 30 minutes before you fall asleep and stay locked 15 minutes after you wake, to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
   > • Pick the apps and sites that keep you up. Everything else stays open. Lock a whole category and keep one app in it open, like a ride or messaging app.
   > • Need a break? A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none. Other blocks have their own.
   > • Only when you're home, if you like: set home once, and your night starts when you get there.
@@ -39,7 +39,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,599 characters as pasted after D131, D136, D137, D141, D146, D153, D163 and D165, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,599 characters as pasted after D131, D136, D137, D141, D146, D153, D163 and D165, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep Dusk at 3,600 or fewer; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, account, server or data collected. Beyond StoreKit, its only requests are MapKit's tiles and place search.
 >
@@ -54,7 +54,7 @@ Paste everything in the quote into App Store Connect's notes, without the bold. 
 > 8. Ready says "From now until …". Done.
 > 9. Open that app: "Locked until …", with "Never mind" and "Use a pause", which opens Dusk's pause: 10 minutes after a 60-second wait, 3 a week by default. Nothing else ends a night early: "Turn Dusk off" (Settings) waits until nothing is locked.
 >
-> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: step 1's "Subscribe", or Settings' "Keep it" then "Subscribe" or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
+> **Purchase (3.1.1, 3.1.2, 4.10).** 7 free nights, no payment details or charge; then Legacy Edition (com.advan.toll.full, once) or Monthly (com.advan.toll.monthly, renewing), or nothing locks. It pays for Dusk's features, not Screen Time. Test: step 1's "Subscribe", or Settings' "Keep Dusk" then "Subscribe" or "Buy Legacy Edition". Settings: "Manage subscription", "Restore purchase". A reinstall keeps the free nights (Keychain). Background fetch only re-reads StoreKit.
 >
 > **Family Controls.** Individual authorization (.individual) for the person's own phone. Four extensions: a DeviceActivity monitor starts and ends nights with the app closed; a shield configuration and shield action draw the block screen and handle its buttons; a DeviceActivity report shows screen time after bed in the app, which never receives the number. They share one on-device state file (App Group).
 >

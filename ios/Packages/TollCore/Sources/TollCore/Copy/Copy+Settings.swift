@@ -39,7 +39,7 @@ extension Copy {
       "Night \(night) of \(nights)"
     }
     public static let app = "App"
-    public static let testingOnly = "Testing only · removed before launch"
+    public static let testingOnly = "Shown only in test builds"
     public static let keepIt = Purchase.keep
     public static let restore = Purchase.restore
     public static let restored = "Purchase restored."
@@ -101,7 +101,7 @@ extension Copy {
       let step =
         config.gap.step == config.after.step ? "\(config.gap.step) min" : "a step"
       return
-        "Apps lock a while before you fall asleep and stay locked a while after you wake. Set to grow with you, each can change every \(day) at noon: \(step) longer after a week with few pauses in it, \(step) shorter after one with \(config.gap.hardPauses) or more."
+        "Apps lock before you fall asleep and stay locked after you wake. If you let these times grow, they can change every \(day) at noon: \(step) longer after a week with few pauses, \(step) shorter after a week with \(config.gap.hardPauses) or more."
     }
 
     static func wait(_ seconds: Int) -> String {

@@ -47,7 +47,7 @@ flowchart TD
   soonerCard -.->|"the insight stops holding (PersonState.shown falls away)"| learning
   merge --> source{"Health's sleep on 3 or more of the last 7 nights?"}
   source -->|"yes"| healthMeasures["Night by night: Asleep by, Time asleep, How steady, Reaching for your phone;<br/>From Apple Health, on this phone (D135)<br/>render: sleep-health-improving, sleep-health-flat, sleep-health-noisy"]
-  source -->|"no, Health chosen"| healthEmpty["Dusk's stand-ins: Phone down by, Nights locked, How steady, Reaching for your phone;<br/>Apple Health has no sleep here; a watch adds it if Dusk's access is on. (D133, D161)<br/>render: sleep-health-empty"]
+  source -->|"no, Health chosen"| healthEmpty["Dusk's stand-ins: Phone down by, Nights locked, How steady, Reaching for your phone;<br/>No sleep found in Apple Health; a watch adds it if Dusk has access. (D133, D161)<br/>render: sleep-health-empty"]
   source -->|"no, Health not chosen"| duskMeasures["The same stand-ins; From Dusk's own nights, not measured sleep. (D161);<br/>Add your sleep from Apple Health<br/>render: sleep-dusk"]
   duskMeasures -->|"Add your sleep from Apple Health"| healthSheet{{"iOS: Health's read access, sleep only"}}
   healthSheet -.->|"whatever iOS answers"| healthChosen[("state.json: health = true; recent records corrected")]

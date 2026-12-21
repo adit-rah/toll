@@ -122,7 +122,7 @@ extension Copy {
     public static let fromDusk = "From \(Copy.name)'s own nights, not measured sleep."
     /// iOS can't say whether access was refused, so both causes are named (D133).
     public static let healthEmpty =
-      "Apple Health has no sleep here; a watch adds it if \(Copy.name)'s access is on."
+      "No sleep found in Apple Health; a watch adds it if \(Copy.name) has access."
     /// Your sleep's quiet way to Health for people who didn't choose it.
     public static let addHealth = "Add your sleep from Apple Health"
     /// Before any measure has nights enough.

@@ -23,11 +23,11 @@ flowchart TD
   offNight -->|"Turn Dusk back on"| sheet
   offState -->|"Turn Dusk back on"| sheet
   notEntitled --> sleepFrozen["Your sleep: Your free nights, one row of seven dots<br/>render: sleep-after-trial"]
-  settingsRow["Settings: Free nights · Night 5 of 7 and Keep it;<br/>no Keep it while anything blocks or in the night's lock hours (Selling)<br/>render: settings"]
-  settingsRow -->|"Keep it"| sheet
+  settingsRow["Settings: Free nights · Night 5 of 7 and Keep Dusk;<br/>no Keep Dusk while anything blocks or in the night's lock hours (Selling)<br/>render: settings"]
+  settingsRow -->|"Keep Dusk"| sheet
 ```
 
-The pill shows every free night (D137), but opens nothing while any block is on, while away, or in the night's lock hours: there it's a plain label with no chevron (D33, D75, D133); with no night there's no pill, nor once anything is paid for (a subscriber in the free nights has none, D163). Settings' Keep it and the prices under Off's Turn Dusk back on follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
+The pill shows every free night (D137), but opens nothing while any block is on, while away, or in the night's lock hours: there it's a plain label with no chevron (D33, D75, D133); with no night there's no pill, nor once anything is paid for (a subscriber in the free nights has none, D163). Settings' Keep Dusk and the prices under Off's Turn Dusk back on follow the same rule (`Selling`), and the way to the sheet stays. Off also stops the heads-up ([heads-up.md](heads-up.md)), the Tonight cards ([tonight.md](tonight.md)) and every one-time flow (`Flows.calm`).
 
 **The morning the free nights end** is also the first week's: one thing at a time (`TrialEndOrderTests`).
 1. Unbought: Off and "Turn Dusk back on" only. No card, no last night's row, no one-time flow; Your sleep keeps the 7 nights' sky and dots.
@@ -38,7 +38,7 @@ The pill shows every free night (D137), but opens nothing while any block is on,
 
 ```mermaid
 flowchart TD
-  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0 (while nothing is paid for);<br/>Monthly · $4.99 a month · Renews until you cancel (first and chosen, D164) and Legacy Edition · $24.99 once · Every night, for good;<br/>the subscription's terms, Terms of Use ↗, Privacy Policy ↗; No account, No servers, Without Legacy Edition or Monthly, nothing is locked (one footnote);<br/>beside the button 'Legacy Edition, $24.99 once.' or 'Monthly, $4.99 a month, renews until you cancel.';<br/>Buy Legacy Edition or Subscribe; Restore purchase · Not now (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-legacy, purchase-no-price"]
+  sheet["The purchase sheet: free nights as segments, the nights locked and taps if above 0 (while nothing is paid for);<br/>Monthly · $4.99 a month · Renews until you cancel (first and chosen, D164) and Legacy Edition · $24.99 once · One payment, no renewal;<br/>the subscription's terms, Terms of Use ↗, Privacy Policy ↗; No account, No servers, Without Legacy Edition or Monthly, nothing is locked (one footnote);<br/>beside the button 'Legacy Edition, $24.99 once.' or 'Monthly, $4.99 a month, renews until you cancel.';<br/>Buy Legacy Edition or Subscribe; Restore purchase · Not now (at accessibility sizes Restore scrolls with the terms)<br/>render: purchase, purchase-legacy, purchase-no-price"]
   sheet -->|"an option: the tick and the edge move to it, the button and the line beside it change, nothing moves"| sheet
   sheet -->|"Not now, or a swipe"| closed
   sheet -->|"Terms of Use, Privacy Policy"| web{{"Safari: Apple's licence agreement, Dusk's privacy page"}}
@@ -50,7 +50,7 @@ flowchart TD
   payment -.->|"Ask to Buy: waiting for a parent"| pending["Waiting for approval<br/>render: purchase-pending"]
   payment -.->|"no network"| unanswered
   payment -.->|"refused"| failed["The purchase didn't go through: Try again, Not now<br/>render: purchase-failed"]
-  payment -.->|"bought, but the transaction couldn't be verified"| unconfirmed["The purchase couldn't be confirmed: If you were charged, restore the purchase, which never charges.<br/>Restore purchase, Not now<br/>render: purchase-unconfirmed"]
+  payment -.->|"bought, but the transaction couldn't be verified"| unconfirmed["The purchase couldn't be confirmed: If you were charged, restore the purchase, which is free.<br/>Restore purchase, Not now<br/>render: purchase-unconfirmed"]
   unconfirmed -->|"Restore purchase"| sync
   unconfirmed -->|"Not now"| closed
   unconfirmed -.-> storeLog
@@ -61,7 +61,7 @@ flowchart TD
   unanswered -.-> storeLog[("store.jsonl: StoreKit's words, the latest 20<br/>Settings' activity log, testing only")]
   failed -.-> storeLog
   pending -->|"OK"| closed
-  bought --> doneSheet["Every night is yours: Dusk keeps locking your apps every night; all segments filled; Done<br/>render: purchase-done"]
+  bought --> doneSheet["Purchase complete: Dusk will keep locking your apps at night; all segments filled; Done<br/>render: purchase-done"]
   doneSheet -->|"Done"| closed
   sheet -->|"Restore purchase"| sync{{"App Store sync (may ask for the Apple Account)"}}
   sync -.->|"Legacy Edition, or Monthly letting nights lock, whatever the sync said: the success haptic (D157)"| bought
@@ -76,7 +76,7 @@ flowchart TD
   subscriber["With Monthly renewing (or retrying): Monthly marked 'Yours now', not choosable; Legacy Edition chosen;<br/>'Monthly keeps renewing after this purchase until you cancel it.' with Manage subscription<br/>render: purchase-subscriber"]
   subscriber -->|"Buy Legacy Edition"| lookup
   subscriber -->|"Manage subscription"| manage{{"Apple's subscription sheet (AppStore.showManageSubscriptions)"}}
-  bought -.->|"Legacy Edition bought with Monthly still renewing"| beside["Every night is yours: 'Monthly still renews until you cancel it.'; Done; Manage subscription<br/>render: purchase-done-beside"]
+  bought -.->|"Legacy Edition bought with Monthly still renewing"| beside["Purchase complete: 'Monthly still renews until you cancel it.'; Done; Manage subscription<br/>render: purchase-done-beside"]
   beside -->|"Manage subscription"| manage
   beside -->|"Done"| closed
   manage -.->|"closed"| reread[("StoreKit read again; state.json follows")]
@@ -142,7 +142,7 @@ flowchart TD
 
 **The morning Monthly lapses** is the free nights' end again (`MonthlyLapseOrderTests`): Off and its one button, no card, no last night's row, no one-time flow; renewed that morning, last night's row comes back.
 
-**Settings** (`PlanSnapshot`, `render: settings`, `settings-monthly`, `settings-both`): the free nights' row (Keep it by day), "Legacy Edition · Every night, for good", or "Monthly" with "Renews Jan 15", "Ends Jan 15", "Apple couldn't renew it; on until Dec 20", "Apple couldn't renew it", "Not checked since Dec 1" or "Ended Dec 1" (Keep it by day once over). A subscriber also has "Legacy Edition · $24.99 once ›" by day, which opens the choice with the warning, and "Manage subscription" while Apple may charge for Monthly; with both, "Monthly still renews Jan 15" under it. Restore stays until Legacy Edition is found.
+**Settings** (`PlanSnapshot`, `render: settings`, `settings-monthly`, `settings-both`): the free nights' row (Keep Dusk by day), "Legacy Edition · One payment, no renewal", or "Monthly" with "Renews Jan 15", "Ends Jan 15", "Apple couldn't renew it; on until Dec 20", "Apple couldn't renew it", "Not checked since Dec 1" or "Ended Dec 1" (Keep Dusk by day once over). A subscriber also has "Legacy Edition · $24.99 once ›" by day, which opens the choice with the warning, and "Manage subscription" while Apple may charge for Monthly; with both, "Monthly still renews Jan 15" under it. Restore stays until Legacy Edition is found.
 
 ## Doubts
 - **A subscriber who never opens Dusk.** The app reads StoreKit at every launch, a relaunch in the background by a region event included, and in a background app refresh as iOS allows; a day before the grace runs out, a notification says opening Dusk checks it. With notifications off and iOS running no refresh, a subscriber without home who doesn't open Dusk for a week past the renewal date finds the night unlocked, opens Dusk, and it's straight back on. The extensions don't ask StoreKit (D163; device row 613, #302).

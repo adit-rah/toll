@@ -23,7 +23,7 @@ flowchart TD
   settings --> healthRow(["Apple Health · Sleep only, read and never written · On or Off as chosen (reports only, D140)<br/>render: settings"])
 
   settings -->|"Only when I'm home · On, Off, or On/Off from 7:00 am"| setHome["The home map sheet, see set-home.md<br/>render: set-home-set, or set-home from settings-anywhere"]
-  settings -->|"Sleep · 10:30 pm – 7:00 am · 30 min before · 15 min after"| sleepScreen["Sleep (pushed): the night drawn lock · sleep · open;<br/>Fall asleep and Wake up, Different on weekends (Fri and Sat nights, whichever side of midnight sleep starts, D151);<br/>a row each for Before sleep and After waking, each opening its sheet (render: settings-sleep-after): Grows with you (Grows to at most 60), Fixed or None, and only the minutes it needs;<br/>the week's row when there's something to say (D135): This week, apps lock … min before sleep · the week's nights · why · Can grow to … from Mon …, if this week is calm;<br/>Something to do before sleep, the breathing tone's length;<br/>Learn what helps your sleep (personal timing, #171);<br/>the tab bar hides and Save is pinned in its place, as in the block editor (#186)<br/>render: settings-sleep"]
+  settings -->|"Sleep · 10:30 pm – 7:00 am · 30 min before · 15 min after"| sleepScreen["Sleep (pushed): the night drawn lock · sleep · open;<br/>Fall asleep and Wake up, Different on weekends (Fri and Sat nights, whichever side of midnight sleep starts, D151);<br/>a row each for Before sleep and After waking, each opening its sheet (render: settings-sleep-after): Grows over time (Grows to at most 60), Fixed or None, and only the minutes it needs;<br/>the week's row when there's something to say (D135): This week, apps lock … min before sleep · the week's nights · why · Can grow to … from Mon …, if this week has few pauses;<br/>Something to do before sleep, the breathing tone's length;<br/>Learn what helps your sleep (personal timing, #171);<br/>the tab bar hides and Save is pinned in its place, as in the block editor (#186)<br/>render: settings-sleep"]
   sleepScreen --> timingRow{"Health chosen?"}
   timingRow -->|"no"| timingHealth["Learn what helps your sleep · Needs your sleep from Apple Health · Use Apple Health<br/>render: settings-sleep"]
   timingHealth -->|"Use Apple Health"| hkTiming{{"iOS: Health access sheet (read: Sleep only)"}}
@@ -52,11 +52,11 @@ flowchart TD
   turnOffOn -->|"Turn on"| turnOnCmd[(".turnOn: at once")]
   settings -->|"Appearance: Dark is the default; Dark, Light, Match phone"| appearance[("UserDefaults: appearance (this phone)")]
   settings --> bought{"What the person has (PlanSnapshot, D163)"}
-  bought -->|"nothing paid for"| freeNights["Free nights · Night 5 of 7, and Keep it;<br/>no Keep it while anything blocks or in the night's lock hours (D133)<br/>render: settings"]
-  freeNights -->|"Keep it"| purchase["The purchase sheet: Legacy Edition or Monthly, see purchase.md<br/>render: purchase"]
-  bought -->|"Legacy Edition"| purchased(["Legacy Edition · Every night, for good (reports only)"])
-  bought -->|"Monthly"| monthlyRow["Monthly · Renews Jan 15, Ends Jan 15, Apple couldn't renew it (; on until Dec 20),<br/>Not checked since Dec 1, or Ended Dec 1 with Keep it by day<br/>render: settings-monthly"]
-  monthlyRow -->|"Keep it, once it ended"| purchase
+  bought -->|"nothing paid for"| freeNights["Free nights · Night 5 of 7, and Keep Dusk;<br/>no Keep Dusk while anything blocks or in the night's lock hours (D133)<br/>render: settings"]
+  freeNights -->|"Keep Dusk"| purchase["The purchase sheet: Legacy Edition or Monthly, see purchase.md<br/>render: purchase"]
+  bought -->|"Legacy Edition"| purchased(["Legacy Edition · One payment, no renewal (reports only)"])
+  bought -->|"Monthly"| monthlyRow["Monthly · Renews Jan 15, Ends Jan 15, Apple couldn't renew it (; on until Dec 20),<br/>Not checked since Dec 1, or Ended Dec 1 with Keep Dusk by day<br/>render: settings-monthly"]
+  monthlyRow -->|"Keep Dusk, once it ended"| purchase
   monthlyRow -.->|"Apple may still charge, by day"| legacyRow["Legacy Edition · $24.99 once ›<br/>render: settings-monthly"]
   legacyRow -->|"tap"| purchase
   monthlyRow -.->|"Apple may still charge, or it's on"| manageRow["Manage subscription (beside Legacy Edition: Monthly still renews Jan 15)<br/>render: settings-monthly, settings-both"]
@@ -75,14 +75,14 @@ flowchart TD
   settings -->|"Sleep help"| sleepHelp["Sleep help sheet: Dusk isn't a treatment for insomnia or any other sleep disorder;<br/>a doctor and CBT-I if trouble sleeping keeps coming back; awake in bed, get up in dim light<br/>and go back when sleepy; Done (D134)<br/>render: settings-sleep-help"]
   settings -->|"Privacy (when a link is set)"| privacy{{"Safari: the privacy page"}}
   settings -->|"Contact (when an address is set)"| mail{{"Mail"}}
-  settings -->|"Activity log · testing only"| log["Activity log: version, Share night records, every transition,<br/>and each purchase or restore that didn't finish, in StoreKit's words<br/>render: settings-log"]
+  settings -->|"Activity log · test builds only"| log["Activity log: version, Share night records, every transition,<br/>and each purchase or restore that didn't finish, in StoreKit's words<br/>render: settings-log"]
   log -->|"Share night records"| shareSheet{{"iOS share sheet: nights.jsonl"}}
 
   classDef system stroke-dasharray: 5 3
   class fcPrompt,iosSettingsSt,iosSettingsLoc,iosSettingsN,privacy,mail,shareSheet,hkTiming system
 ```
 
-In Settings › Sleep, each buffer's sheet marks its default under "Grows with you": "Default: 30 min, growing to 60" before sleep, 15 to 30 after waking (D140); its rows read times in full, "10:30 pm – 7:00 am".
+In Settings › Sleep, each buffer's sheet marks its default under "Grows over time": "Default: 30 min, growing to 60" before sleep, 15 to 30 after waking (D140); its rows read times in full, "10:30 pm – 7:00 am".
 
 ## Doubts
 - **Apple Health's row only reports** what was chosen: iOS never says whether reading was allowed (D133), and its own Health app is where the access is changed, which no link reaches.

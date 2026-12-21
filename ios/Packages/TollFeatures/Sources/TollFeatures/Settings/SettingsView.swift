@@ -21,6 +21,8 @@ struct SettingsView: View {
   @State private var settingHome = false
   /// What stays open at night (D140).
   @State private var showingOpen = false
+  /// The activity log's row: never in the App Store's build (#208).
+  @State private var testing = false
   @AppStorage(Appearance.key) private var appearance = Appearance.standard
 
   var body: some View {
@@ -140,14 +142,16 @@ struct SettingsView: View {
               }
               .buttonStyle(.plain)
             }
-            NavigationLink(value: HomeRoute.log) {
-              SettingsRow(
-                Copy.Settings.log, detail: Copy.Settings.testingOnly, glyph: true, symbol: .log
-              ) {
-                Chevron()
+            if testing {
+              NavigationLink(value: HomeRoute.log) {
+                SettingsRow(
+                  Copy.Settings.log, detail: Copy.Settings.testingOnly, glyph: true, symbol: .log
+                ) {
+                  Chevron()
+                }
               }
+              .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
           }
         }
         Text(Copy.Settings.versionLine(AppLinks.version))
@@ -160,6 +164,7 @@ struct SettingsView: View {
     }
     .tollPaperCanvas()
     .tollPushed(Copy.Settings.title)
+    .task { testing = await StoreEnvironment.isTesting() }
     .sheet(isPresented: $explaining) {
       HowItWorks(
         config: model.config,

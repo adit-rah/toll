@@ -12,7 +12,7 @@ The first App Store release. Version and date: to be set when it is submitted.
 
 Dusk locks the apps you choose at night, so you sleep. Everything else works.
 - Fit Dusk to your sleep: it can read when you usually fall asleep and wake from Apple Health, or you set the times yourself.
-- Apps lock a while before you fall asleep and stay locked a while after you wake: 30 and 15 minutes to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
+- Apps lock 30 minutes before you fall asleep and stay locked 15 minutes after you wake, to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
 - Pick the apps and sites that keep you up. Lock a whole category and keep one app in it open.
 - A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none.
 - Other blocks, for study, work or the gym, on their own hours, each with its own pauses.

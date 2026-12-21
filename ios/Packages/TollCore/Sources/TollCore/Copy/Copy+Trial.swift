@@ -5,9 +5,9 @@ extension Copy {
   /// Edition or Monthly (D163), what both keep, the subscription's terms.
   public enum Purchase {
     public static let eyebrow = "Your free nights"
-    public static let title = "Keep your nights."
+    public static let title = "Keep \(name)"
     /// The way to the choice, from Settings' free nights.
-    public static let keep = "Keep it"
+    public static let keep = "Keep \(name)"
     /// The main button, by the option chosen.
     public static func buy(_ product: StoreProduct) -> String {
       product == .legacy ? "Buy \(Plans.legacy)" : "Subscribe"
@@ -50,8 +50,8 @@ extension Copy {
       "No account. No servers. We never see your data. Without Legacy Edition or Monthly, nothing is locked, and everything you set up stays."
 
     /// After buying (#77; founders, 21 Nov), and under it what happens now (#129).
-    public static let doneTitle = "Every night is yours"
-    public static let doneLine = "\(name) keeps locking your apps every night."
+    public static let doneTitle = "Purchase complete"
+    public static let doneLine = "\(name) will keep locking your apps at night."
     public static let done = "Done"
     public static let pendingTitle = "Waiting for approval"
     /// During the trial nothing is off yet (#48). One sentence each, as on onboarding (D152).
@@ -85,7 +85,7 @@ extension Copy {
     /// and restoring never charges.
     public static let unconfirmedTitle = "The purchase couldn't be confirmed"
     public static let unconfirmedBody =
-      "If you were charged, restore the purchase, which never charges."
+      "If you were charged, restore the purchase, which is free."
     /// A restore the App Store didn't answer (#201). A restore never charges, so this says only
     /// what to do.
     public static let restoreUnansweredBody = "Check you're online, then try again."

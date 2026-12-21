@@ -170,11 +170,16 @@ public struct TonightSky: Equatable, Sendable {
     return result
   }
 
+  /// Points kept clear between a star's disc and a word, and how many of its radii a glowing star's
+  /// light reaches.
+  public static let clearMargin = 10.0
+  public static let haloReach = 4.4
+
   /// The stars left once those behind text are taken out: a star whose disc comes within `margin`
   /// points of a box isn't drawn, so every word keeps the contrast it has on the plain sky.
   /// `width` and `height` are the star field's, in the boxes' points.
   public static func clear(
-    _ stars: [Star], width: Double, height: Double, of boxes: [Box], margin: Double = 10
+    _ stars: [Star], width: Double, height: Double, of boxes: [Box], margin: Double = clearMargin
   ) -> [Star] {
     stars.filter { star in
       let x = star.x * width

@@ -80,7 +80,7 @@ extension Copy {
 
     // MARK: Settings (D163): what the person has.
 
-    public static let legacyDetail = "Every night, for good"
+    public static let legacyDetail = "One payment, no renewal"
     public static func renews(_ day: String) -> String { "Renews \(day)" }
     public static func ends(_ day: String) -> String { "Ends \(day)" }
     public static func endedOn(_ day: String) -> String { "Ended \(day)" }

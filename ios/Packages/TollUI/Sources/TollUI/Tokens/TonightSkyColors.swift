@@ -16,14 +16,12 @@ public enum TonightSkyColor {
     public let at: CGFloat
   }
 
-  /// A soft cloud of colour behind the stars: where its centre sits (a share of the screen's width
-  /// across and of its height down), its radius (a share of the width), its opacity at the centre,
-  /// and its place in the drift's loop (`TonightNebula`).
-  public struct Cloud: Sendable {
+  /// A soft cloud of colour behind the stars: where its centre sits (shares of the sky's width and
+  /// height), its strength at the centre, and its place in the drift's loop (`TonightNebula`).
+  public struct Cloud: Sendable, Equatable {
     public let colour: Color
     public let x: CGFloat
     public let y: CGFloat
-    public let radius: CGFloat
     public let opacity: Double
     public let phase: Double
   }
@@ -65,22 +63,22 @@ public enum TonightSkyColor {
     case .day:
       Palette(
         stops: [stop(0x1D1814, 0), stop(0x1A1512, 0.2), stop(0x171310, 0.385)],
-        clouds: [cloud(0x3A2C20, 0.74, 0.14, 0.30, 0.22, 0)],
+        clouds: [cloud(0x3A2C20, 0.73, 0.16, 0.22, 0)],
         horizonGlow: SkyColor.hex(0x3A2C20).opacity(0.14))
     case .evening:
       Palette(
         stops: [stop(0x0B0606, 0), stop(0x1A0D10, 0.189), stop(0x2A1410, 0.333)],
-        clouds: [cloud(0x7A321C, 0.73, 0.15, 0.32, 0.24, 0)],
+        clouds: [cloud(0x7A321C, 0.73, 0.16, 0.24, 0)],
         horizonGlow: SkyColor.hex(0xD98548).opacity(0.16))
     case .night:
       Palette(
         stops: [stop(0x08060A, 0), stop(0x150C16, 0.225), stop(0x20121C, 0.45)],
-        clouds: [cloud(0x5E284C, 0.73, 0.15, 0.32, 0.26, 0)],
+        clouds: [cloud(0x5E284C, 0.73, 0.16, 0.26, 0)],
         horizonGlow: SkyColor.hex(0x5B2E4E).opacity(0.14))
     case .morning:
       Palette(
         stops: [stop(0x0A0707, 0), stop(0x181012, 0.203), stop(0x241614, 0.36)],
-        clouds: [cloud(0x6E3828, 0.73, 0.15, 0.32, 0.22, 0)],
+        clouds: [cloud(0x6E3828, 0.73, 0.16, 0.22, 0)],
         horizonGlow: SkyColor.hex(0xC98C72).opacity(0.16))
     }
   }
@@ -90,9 +88,8 @@ public enum TonightSkyColor {
   }
 
   private static func cloud(
-    _ hex: UInt32, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ opacity: Double,
-    _ phase: Double
+    _ hex: UInt32, _ x: CGFloat, _ y: CGFloat, _ opacity: Double, _ phase: Double
   ) -> Cloud {
-    Cloud(colour: SkyColor.hex(hex), x: x, y: y, radius: radius, opacity: opacity, phase: phase)
+    Cloud(colour: SkyColor.hex(hex), x: x, y: y, opacity: opacity, phase: phase)
   }
 }

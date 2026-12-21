@@ -48,9 +48,9 @@ extension Copy {
     /// Each side's sheet: what it does, and for after waking what it's for, claimed no more
     /// strongly than that.
     public static let beforeSheet =
-      "Apps lock this long before you fall asleep, and longer after a week with few pauses."
+      "Apps lock this long before you fall asleep. After a week with few pauses, this gets longer."
     public static let afterSheet =
-      "Apps stay locked this long after you wake, and longer after a week with few pauses."
+      "Apps stay locked this long after you wake. After a week with few pauses, this gets longer."
     public static let done = "Done"
     /// A buffer's row: tonight's minutes and what it grows to, or none.
     public static func grows(_ minutes: Int, to target: Int) -> String {

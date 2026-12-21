@@ -24,14 +24,14 @@ flowchart TD
   judge -->|"anything else, or a fixed gap"| hold(["No change; no card"])
   changed -.->|"the same wake, Dusk open or not"| moved{{"DeviceActivity: the lock's schedule moves to tonight's new start;<br/>from the monitor, the heads-ups go to iOS again at their new times (heads-up.md)"}}
   changed --> weekCard{"Still Monday's night (until Tuesday noon),<br/>nothing blocking, no warning, free nights not over?"}
-  weekCard -->|"yes"| gapWeek["Tonight: This week, apps lock 30 min before sleep (the lock's minutes, a held start included);<br/>Mon 14 Dec – Sun 20 Dec · 10:00 pm tonight · Up from 15 after a calm week (an ease: no reason);<br/>with a start held: … · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 …<br/>(when both sides changed, one line names both · Keep last week's)<br/>render: home-gap-week, home-gap-week-timing"]
-  gapWeek -->|"Keep 15 every night (only after a rise)"| keepFixed[("state.json: that side fixed at last week's number; the rule won't grow it until Grows with you (D135)")]
+  weekCard -->|"yes"| gapWeek["Tonight: This week, apps lock 30 min before sleep (the lock's minutes, a held start included);<br/>Mon 14 Dec – Sun 20 Dec · 10:00 pm tonight · Up from 15 after a week with few pauses (an ease: no reason);<br/>with a start held: … · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 …<br/>(when both sides changed, one line names both · Keep last week's)<br/>render: home-gap-week, home-gap-week-timing"]
+  gapWeek -->|"Keep 15 every night (only after a rise)"| keepFixed[("state.json: that side fixed at last week's number; the rule won't grow it until Grows over time (D135)")]
   keepFixed --> setGap
   gapWeek -->|"OK"| seen[("state.json: both sides' changes seen; dismissedCards gets timingWeek")]
   changed -.->|"the heads-up, if on (heads-up.md)"| headsUpMoved["Apps lock in 20 min · 9:45 pm – 7:00 am · 45 min before sleep, was 30"]
 
   settings["Settings: Sleep row<br/>render: settings"]
-  settings -->|"tap"| sheet["Settings › Sleep: the hours; each side Grows with you (tonight, grows to at most 60) or Fixed 0–90 / 0–60 min;<br/>the week's row when there's something to say: This week, apps lock … · the week's nights · why · Can grow to 45 min from Mon 21 Dec, if this week is calm;<br/>the helpers' switch and the breath's length<br/>render: settings-sleep, settings-sleep-timing-on"]
+  settings -->|"tap"| sheet["Settings › Sleep: the hours; each side Grows over time (tonight, grows to at most 60) or Fixed 0–90 / 0–60 min;<br/>the week's row when there's something to say: This week, apps lock … · the week's nights · why · Can grow to 45 min from Mon 21 Dec, if this week has few pauses;<br/>the helpers' switch and the breath's length<br/>render: settings-sleep, settings-sleep-timing-on"]
   sheet -->|"Back"| unchanged(["Nothing changes"])
   sheet -->|"Save"| setGap
   sheet -->|"Save"| helpersNow[("state.json: targets, helpers on or off, breath minutes; at once")]
@@ -105,7 +105,7 @@ flowchart TD
   breathePage --> logged
   wordsPage --> logged
   breathePage -.->|"the tone: AVAudioEngine, keeps playing when locked, fades at the end;<br/>a call, an alarm or headphones out stop it"| tone{{"iOS audio session"}}
-  breathePage -->|"Without sound (D140)"| feltPage["Breathe, without sound: keep Dusk open and rest the phone face down on you;<br/>a slow swell each in-breath, It ends at …, Stop, Use the tone<br/>render: before-bed-breathe-silent"]
+  breathePage -->|"Without sound (D140)"| feltPage["Breathe, without sound: keep Dusk open and rest the phone face down on you;<br/>a slow swell each in-breath, The vibration ends at …, Stop, Use the tone<br/>render: before-bed-breathe-silent"]
   feltPage -->|"Use the tone"| breathePage
   feltPage --> kept[("state.json: helpers.silent, so the next breath starts the same way")]
   feltPage -.->|"Core Haptics while Dusk is in front; the screen kept awake;<br/>leaving Dusk ends it"| haptics{{"iOS haptic engine"}}
@@ -133,7 +133,7 @@ Breathing without sound (D140) is the same breath and minutes as the tone, felt 
 
 ## Doubts
 - **Helpers after bed** (D138): the entry is Tonight's quiet capsule, in the before-bed capsule's place, rather than the pause sheet a blocked app leads to, which is about the pause. Someone has to open Dusk to find it. Opening one writes the helper's log line, as before bed; the night record's private `helper` takes only one opened before bed, so its meaning for the sleep model doesn't change.
-- **Keep fixes** (D135): "Keep 15 every night" puts last week's number back as a fixed buffer, so the next calm week doesn't grow it back. Growing comes back only from Settings › Sleep.
+- **Keep fixes** (D135): "Keep 15 every night" puts last week's number back as a fixed buffer, so the next week with few pauses doesn't grow it back. Growing comes back only from Settings › Sleep.
 - **Notice without opening Dusk** is the heads-up's "was" clause only; with the heads-up off, a change is said in the app, from the turn (D135).
 - **Monday's card can be missed.** It shows only between Monday noon and Tuesday noon, and only while nothing blocks, so a person who opens Dusk only inside a long Study block that day never sees it; the change still applies. That matches D76's "this week's gap" but isn't stated anywhere.
 - **The offer to older installs** has no "seen" flag beyond `offered`; "Turn on" and "Not now" both clear it (`GapRules.set` clears it too), so changing the gap in Settings also removes the offer. Matches the code; D83 doesn't say.

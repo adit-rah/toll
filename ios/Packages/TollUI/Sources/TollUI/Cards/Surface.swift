@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Physical elevation of a surface for directional specular bevels and ambient occlusion.
+/// How far a surface stands off the page: it sets the strength of its edge light and shadow.
 public enum SurfaceElevation: Sendable {
   /// Standard grouped content cards.
   case card
@@ -8,14 +8,11 @@ public enum SurfaceElevation: Sendable {
   case elevated
   /// Small floating controls (pills, quiet action tags) harmonizing with iOS 26 chrome.
   case control
-  /// Inset wells or tracks: no outer drop shadow, subtle inner grounding only.
-  case recessed
 }
 
 extension View {
-  /// A card's ground with physically grounded lighting: directional overhead specular rim bevel,
-  /// subtle top surface sheen, and soft ambient occlusion contact shadows (strictly zero shadow or
-  /// bright catchlights in Night mode, D166).
+  /// A card's ground, lit from above: a lighter top edge, a faint sheen and a soft shadow (D168).
+  /// Flat at night, where nothing may glow (D166), and with Increase Contrast.
   public func tollSurface<S: InsettableShape>(
     _ shape: S, fill: Color = TollColor.surface, elevation: SurfaceElevation = .card
   ) -> some View {
@@ -40,7 +37,6 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.night) private var isNight
   @Environment(\.colorSchemeContrast) private var contrast
-  @Environment(\.tiltSource) private var tiltSource
 
   func body(content: Content) -> some View {
     let high = contrast == .increased
@@ -55,17 +51,9 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
     let base = shape.fill(fill)
     if isNight {
       base
-    } else if elevation == .recessed {
-      base.overlay {
-        if !high {
-          shape.fill(
-            LinearGradient(
-              colors: [Color.black.opacity(dark ? 0.24 : 0.05), .clear],
-              startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)))
-        }
-      }
     } else {
-      let shadowed = base
+      let shadowed =
+        base
         .modifier(SurfaceShadow(elevation: elevation, dark: dark, enabled: !high))
       if high {
         shadowed
@@ -85,8 +73,7 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
           .init(color: Color(red: 0.96, green: 0.91, blue: 0.84).opacity(topAlpha), location: 0),
           .init(color: .clear, location: 0.42),
         ],
-        startPoint: UnitPoint(x: 0.5 + (tiltSource?.x ?? 0) * 0.2, y: 0),
-        endPoint: .bottom)
+        startPoint: .top, endPoint: .bottom)
     }
     let topAlpha: Double = elevation == .elevated ? 0.18 : elevation == .control ? 0.16 : 0.14
     return LinearGradient(
@@ -94,15 +81,11 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
         .init(color: Color(red: 0.99, green: 0.98, blue: 0.96).opacity(topAlpha), location: 0),
         .init(color: .clear, location: 0.24),
       ],
-      startPoint: UnitPoint(x: 0.5 + (tiltSource?.x ?? 0) * 0.18, y: 0),
-      endPoint: .bottom)
+      startPoint: .top, endPoint: .bottom)
   }
 
   private func bevel(shape: S, high: Bool, dark: Bool) -> some View {
     let width = 1 / scale
-    let start = UnitPoint(x: 0.5 + (isNight ? 0 : (tiltSource?.x ?? 0) * 0.25), y: 0)
-    let end = UnitPoint(x: 0.5 - (isNight ? 0 : (tiltSource?.x ?? 0) * 0.25), y: 1)
-
     if isNight {
       return shape.strokeBorder(
         LinearGradient(
@@ -118,9 +101,7 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
         lineWidth: width)
     }
     if dark {
-      let topAlpha: Double =
-        elevation == .recessed
-        ? 0.04 : (elevation == .control || elevation == .elevated ? 0.22 : 0.16)
+      let topAlpha: Double = elevation == .card ? 0.16 : 0.22
       return shape.strokeBorder(
         LinearGradient(
           stops: [
@@ -128,7 +109,7 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
             .init(color: TollColor.separator, location: 0.45),
             .init(color: Color(red: 0.04, green: 0.04, blue: 0.03).opacity(0.65), location: 1),
           ],
-          startPoint: start, endPoint: end),
+          startPoint: .top, endPoint: .bottom),
         lineWidth: width)
     }
     return shape.strokeBorder(
@@ -138,7 +119,7 @@ private struct SurfaceGround<S: InsettableShape>: ViewModifier {
           .init(color: TollColor.separator, location: 0.48),
           .init(color: Color(red: 0.72, green: 0.69, blue: 0.63), location: 1),
         ],
-        startPoint: start, endPoint: end),
+        startPoint: .top, endPoint: .bottom),
       lineWidth: width)
   }
 }
@@ -156,7 +137,7 @@ private struct SurfaceShadow: ViewModifier {
         switch elevation {
         case .elevated: (0.30, 18, 8)
         case .control: (0.20, 6, 2)
-        case .card, .recessed: (0.24, 12, 5)
+        case .card: (0.24, 12, 5)
         }
       content
         .shadow(color: .black.opacity(0.38), radius: 2, y: 1)
@@ -167,7 +148,7 @@ private struct SurfaceShadow: ViewModifier {
         switch elevation {
         case .elevated: (0.068, 14, 6)
         case .control: (0.045, 5, 2)
-        case .card, .recessed: (0.055, 10, 4)
+        case .card: (0.055, 10, 4)
         }
       content
         .shadow(color: umber.opacity(0.07), radius: 1.5, y: 1)

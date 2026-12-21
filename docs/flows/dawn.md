@@ -18,7 +18,7 @@ flowchart TD
   offer -->|"Not now: final"| putAway[("state.json: dismissedCards gets dawn")]
   putAway --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   offer -->|"Turn on"| dawnOn[("state.json: dawn.on")]
-  dawnOn --> answer["In the card's place, once, the sunrise tile amber with a tick: Dawn is on. Tap Start dawn at night.; no button<br/>render: home-dawn-on"]
+  dawnOn --> answer["In the card's place, once, the sunrise tile amber with a tick: Dawn is on. Each night, tap Start dawn.; no button<br/>render: home-dawn-on"]
   answer -->|"after band.fadeSeconds (6 s) it fades; with VoiceOver, once Tonight is left; or the app goes to the background (D137)"| gone(["Gone: held in memory only"])
 
   settingsRow["Settings: Dawn · On, Off, or Not on this iPhone<br/>render: settings"]
