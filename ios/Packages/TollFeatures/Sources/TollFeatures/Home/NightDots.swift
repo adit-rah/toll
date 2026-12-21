@@ -49,6 +49,7 @@ private struct NightDot: View {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.night) private var isNight
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.displayScale) private var scale
 
   var body: some View {
     switch dot {
@@ -81,15 +82,24 @@ private struct NightDot: View {
   }
 
   private var filledDot: some View {
-    let glow = !isNight && scheme == .dark && contrast != .increased
+    let dark = scheme == .dark
+    let glow = !isNight && dark && contrast != .increased
     return Circle()
       .fill(TollColor.accent)
       .overlay {
         if !isNight && contrast != .increased {
           Circle().fill(
-            RadialGradient(
-              colors: [Color.white.opacity(0.28), .clear],
-              center: UnitPoint(x: 0.35, y: 0.28), startRadius: 0, endRadius: Self.side * 0.6))
+            LinearGradient(
+              stops: [
+                .init(color: Color.white.opacity(dark ? 0.22 : 0.12), location: 0),
+                .init(color: .clear, location: 0.55),
+              ],
+              startPoint: .top, endPoint: .bottom))
+          Circle().strokeBorder(
+            LinearGradient(
+              colors: [Color.white.opacity(dark ? 0.20 : 0.14), .clear],
+              startPoint: .top, endPoint: .bottom),
+            lineWidth: 1 / scale)
         }
       }
       .shadow(color: glow ? TollColor.accent.opacity(0.28) : .clear, radius: 6, y: 1)

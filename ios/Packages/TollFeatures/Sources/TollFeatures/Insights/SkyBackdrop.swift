@@ -205,6 +205,15 @@ struct SkyMoon: View {
     let box = CGSize(width: side, height: side)
     Canvas { context, size in
       let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+      let whole = CGRect(origin: .zero, size: size)
+      context.fill(
+        Path(whole),
+        with: .radialGradient(
+          Gradient(stops: [
+            .init(color: SkyColor.moon.opacity(0.06 + 0.12 * moon.fraction), location: 0),
+            .init(color: SkyColor.moon.opacity(0.015 + 0.03 * moon.fraction), location: 0.45),
+            .init(color: SkyColor.moon.opacity(0.001), location: 1),
+          ]), center: centre, startRadius: radius * 0.85, endRadius: side * 0.5))
       let disc = CGRect(
         x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2)
       context.fill(Path(ellipseIn: disc), with: .color(SkyColor.moon.opacity(0.1)))

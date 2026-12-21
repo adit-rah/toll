@@ -183,8 +183,14 @@ float ease(float edge0, float edge1, float x) {
   float maxR = (min(size.x, size.y) * 0.5f) / rad;
   float edgeFade = 1.0f - ease(maxR * 0.72f, maxR, r);
 
-  float corona = (exp(-max(0.0f, r - 1.0f) * 1.65f) * (0.075f + 0.15f * fraction)
-    + exp(-max(0.0f, r - 1.0f) * 0.65f) * (0.025f + 0.045f * fraction)) * edgeFade;
+  float side = litOnRight > 0.5f ? 1.0f : -1.0f;
+  float cosP = clamp(terminator, -1.0f, 1.0f);
+  float sinP = sqrt(max(0.0f, 1.0f - cosP * cosP));
+  float3 L = normalize(float3(side * sinP, -0.10f, -cosP));
+
+  float litBias = 0.65f + 0.35f * ease(-0.5f, 0.85f, dot(normalize(p + float2(1e-5f)), L.xy));
+  float corona = (exp(-max(0.0f, r - 1.0f) * 1.75f) * (0.055f + 0.12f * fraction)
+    + exp(-max(0.0f, r - 1.0f) * 0.72f) * (0.018f + 0.035f * fraction)) * edgeFade * litBias;
   float3 mc = float3(moonColor.rgb);
 
   if (r >= 1.02f) {
@@ -196,11 +202,6 @@ float ease(float edge0, float edge1, float x) {
   float aa = 1.0f - ease(1.0f - 1.3f / rad, 1.015f, r);
   float z = sqrt(max(0.0f, 1.0f - min(1.0f, dot(p, p))));
   float3 n = float3(p.x, p.y, z);
-
-  float side = litOnRight > 0.5f ? 1.0f : -1.0f;
-  float cosP = clamp(terminator, -1.0f, 1.0f);
-  float sinP = sqrt(max(0.0f, 1.0f - cosP * cosP));
-  float3 L = normalize(float3(side * sinP, -0.10f, -cosP));
 
   float rawDot = dot(n, L);
   float ndotl = max(0.0f, rawDot);
