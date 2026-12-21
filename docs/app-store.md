@@ -39,7 +39,7 @@ Dusk stands for the product name, not chosen yet (spec header). Copy rules from 
 
 ## Review notes
 
-Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,599 characters as pasted after D131, D136, D137, D141, D146, D153, D163 and D165, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep Dusk at 3,600 or fewer; what the reviewer can see in the app stays out.)*
+Paste everything in the quote into App Store Connect's notes, without the bold. No sign-in is needed. *(#213: 3,589 characters as pasted after D131, D136, D137, D141, D146, D153, D163 and D165, newlines included, of the field's 4,000, counted on the quote's text without its `> ` and bold markers. Keep it at 3,600 or fewer; what the reviewer can see in the app stays out.)*
 
 > Dusk is a personal self-control tool for sleep. A person locks the apps they choose on their own iPhone at night and at other hours they set, with Screen Time's individual authorization. No parental or remote control, account, server or data collected. Beyond StoreKit, its only requests are MapKit's tiles and place search.
 >
