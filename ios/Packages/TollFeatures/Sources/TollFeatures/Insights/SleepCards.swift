@@ -46,7 +46,8 @@ struct LockRecordCard: View {
         Text(record.value).tollType(.stat, TollColor.label)
         Text(record.detail).tollType(.detail, TollColor.label2)
         if !record.lines.isEmpty {
-          VStack(alignment: .leading, spacing: 2) {
+          // At the largest sizes each line wraps, and the space is what tells one from the next.
+          VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 14 : 2) {
             ForEach(record.lines, id: \.self) { Text($0).tollType(.body, TollColor.label) }
           }
           .padding(.top, 8)
