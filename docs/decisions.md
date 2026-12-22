@@ -1825,3 +1825,14 @@ Radius: Apple says regions below 100–500 m are unreliable. `home.radiusMeters`
 - **"Lifetime"**, was "Legacy Edition", which reads as an old version. The product id `com.advan.toll.full` stays; its display name in App Store Connect must match (#299).
 - **"You closed a locked app 3 times"**, was "You chose sleep over a locked app 3 times". Dusk knows the app was closed, not what the person did next.
 - **"Apps lock at night, so you can sleep." and "You choose the apps and the hours."** on the first screen, were "Your nights, phone-free." and "The apps that keep you up stop opening at night." Only the chosen apps lock, so the night isn't phone-free. The store subtitle is "Lock distracting apps at night".
+
+**D171. Your sleep says how many nights locked on time** (2026-12-22, #313, the founder approved the rules; amends D130's `MissedNight`, and #87's Nights locked).
+- **Why.** "Nights locked, 6 of 7" counted a night away against the total, though Dusk did what it was asked, and nothing said whether a lock was on time.
+- **The rule** (`LockRule`, from the transition log as each night ends). A lock is due at its planned start, or when apps could first lock after that: an arrival home, or Screen Time access or the purchase coming back.
+  - On time: within 5 minutes, or 10 after an arrival *(config, `record`; starting values, to be checked on real nights)*. Late: after that. Didn't lock: apps could have locked for longer than that, and never did.
+  - Not counted: away, Screen Time off, Dusk off, or a night already under way at setup.
+  - Can't tell: the log has no word of where the phone was, or found it home with no arrival; the lock began with an edit to the hours; or another time zone's hours held it (D148). Dusk never guesses, for itself or against.
+- **An arrival is when iOS told Dusk.** iOS can take minutes to notice someone is home, and the log can't see that wait, so "10 minutes after arriving" doesn't include it.
+- **One rule for both screens.** Tonight's "Last night didn't lock" reads the same outcome. It now also covers a night the person came home to, or was home for before going out, that never locked.
+- **The card** (`LockRecord`, under the week): "Locked on time", "26 of 28", the last 30 nights, then what the count leaves out: nights that didn't lock, locked late, or can't be told. It shows with or without Health, and not until a night was due. It replaces the Nights locked measure and "Locked 6 of the last 7 nights", with their part of the trend reference: whether Dusk works isn't a change in the person.
+- **Kept** as `dusk.outcome` in the night record. A record from before has its plan, so a lock on time is read from it; one after its time, or none, is "can't tell". So are nights brought back from the Keychain (D143), which keep no plan.

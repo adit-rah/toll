@@ -278,7 +278,7 @@ SF Symbols, monochrome, outline. **One symbol per concept, one concept per symbo
 | Last night's folded row opens (upward) · the open card folds back (down to its row). A chevron points the way what it opens goes: Blocks' folded group points down, and turns up once open (#110) | `chevron.up` · `chevron.down` |
 | Share Your sky's picture (landmark mornings only, D79); the testing log's night records | `square.and.arrow.up` |
 | Settings' App and Help rows (#168): appearance · the free nights (beside their segments) · restore · how it works · sleep help (D134) · contact · the activity log | `circle.lefthalf.filled` · `gift` · `arrow.clockwise` · `questionmark.circle` · `stethoscope` · `envelope` · `list.bullet.rectangle` |
-| Your sleep's measures (#88): asleep (Health's sleep, falling asleep) · time asleep · how steady · reaching for a locked app. Dusk's stand-ins keep `iphone.slash` (phone down by) and `lock` (nights locked) | `zzz` · `bed.double` · `metronome` · `hand.tap` |
+| Your sleep's measures (#88): asleep (Health's sleep, falling asleep) · time asleep · how steady · reaching for a locked app. Dusk's stand-in keeps `iphone.slash` (phone down by); its record keeps `lock` (Locked on time, D171) | `zzz` · `bed.double` · `metronome` · `hand.tap` |
 | The nights' dots (D138): a night that was due and didn't lock (in a hollow dot) · a night that locked with no sleep in Apple Health (cut out of the filled dot, in `onAccent`) | `lock.slash` · `heart.slash` |
 | A change against the person's own first nights: the way the measure improves (with `ok`) · the other way · about the same | `arrow.up.right` · `arrow.down.right` · `equal` |
 

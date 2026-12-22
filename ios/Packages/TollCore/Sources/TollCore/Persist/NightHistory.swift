@@ -33,7 +33,35 @@ extension NightRecordLine {
       lastReach: time(dusk?["last_reach"]), reaches: record["block_screens"] as? Int,
       pauses: record["unlocks_used"] as? Int, restored: isRestored(record))
     past.off = dusk?["paused"] as? Bool == true && !past.ran
+    past.outcome = outcome(record, past: past, time: time)
     return past
+  }
+}
+
+extension NightRecordLine {
+  /// Whether the lock came when it was due, as recorded. A record from before that was kept (#313)
+  /// has its plan, so a lock on time can be read from it, but not whether one after that was late
+  /// or one that never came was due: those can't be told. A night brought back has no plan.
+  private static func outcome(
+    _ record: [String: Any], past: PastNight, time: (Any?) -> Date?
+  ) -> LockOutcome {
+    let dusk = record["dusk"] as? [String: Any]
+    if let raw = dusk?["outcome"] as? String { return LockOutcome(rawValue: raw) ?? .unknown }
+    guard past.ran else {
+      let chosen =
+        past.off || record["away_all_night"] as? Bool == true
+        || dusk?["screen_time_off"] as? Bool == true
+      return chosen ? .notDue : .unknown
+    }
+    let rules = TollConfig.defaults.record
+    guard let start = past.start, let bed = time(record["planned_bedtime"]) else { return .unknown }
+    let lead = max(
+      0, (record["gap_min"] as? Int ?? 0) - (record["action_offset_min"] as? Int ?? 0))
+    let late = start.timeIntervalSince(bed.addingTimeInterval(-TimeInterval(lead * 60)))
+    if late <= TimeInterval(rules.lateMinutes * 60) { return .onTime }
+    let arrival = time(record["home_arrival"]).map { start.timeIntervalSince($0) }
+    return arrival.map { $0 >= 0 && $0 <= TimeInterval(rules.arrivalMinutes * 60) } == true
+      ? .onTime : .unknown
   }
 }
 

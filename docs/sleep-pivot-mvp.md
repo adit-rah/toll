@@ -170,6 +170,7 @@ On device only. App Group defaults for state; a small append-only log file; Keyc
 | `sky.overscrollField` · `sky.overscrollFarStars` · `sky.overscrollNearStars` | 480 pt · 90 · 40: that space's star field (D154) |
 | `sky.tonightNebulaDrift` · `sky.tonightNebulaPeriod` · `sky.tonightNebulaFrameRate` | 8 pt · 80 s · 10: Tonight's nebula drifts at most this far, once round in this long, moved this many times a second (D145) |
 | `sky.tonightTiltDust` · `sky.tonightTiltFaint` · `sky.tonightTiltBright` | 6 · 4 · 2 pt: how far a tilt of the phone moves the dust, the faint stars and the glowing stars, at most (D169) |
+| `record.lateMinutes` · `record.arrivalMinutes` · `record.nights` | 5 · 10 · 30: a lock this late is still on time, this long after an arrival home too, counted over this many nights (D171) |
 | `sky.tonightTiltReach` · `sky.tonightTiltFollowSeconds` · `sky.tonightTiltRestSeconds` · `sky.tonightTiltRate` | 0.35 of gravity (about 20°) · 0.2 s · 4 s · 30: the tilt that gets about three quarters of the way, how fast the stars follow, how fast they settle back, and readings a second (D169) |
 | `sky.tonightDayStars` · `sky.tonightDayBrightness` | 6 · 0.25: by day in Dark, the first few stars, faint |
 | `flows.offers` | 1: "Not now" on a one-time flow is final, as on every offer (D137) |

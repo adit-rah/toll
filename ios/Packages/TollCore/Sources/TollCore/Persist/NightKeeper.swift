@@ -30,7 +30,7 @@ public struct NightKeeper: Sendable {
       log: transitions.read(limit: .max), sleep: sleep, gap: state.gap, after: state.after,
       timing: state.timing, since: state.setupFinishedAt,
       now: now, calendar: calendar, regret: TimeInterval(config.door.regretSeconds),
-      off: state.offs)
+      off: state.offs, location: state.location, record: config.record)
     guard let added = nights.record(ended, calendar: calendar, model: model, by: .app) else {
       return nil
     }
@@ -54,7 +54,8 @@ public struct NightKeeper: Sendable {
       log: log.lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
       since: since, now: now,
       calendar: calendar,
-      regret: TimeInterval(config.door.regretSeconds), off: state.offs
+      regret: TimeInterval(config.door.regretSeconds), off: state.offs,
+      location: state.location, record: config.record
     ).filter { night in
       guard let reach else { return true }
       let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: night.night)

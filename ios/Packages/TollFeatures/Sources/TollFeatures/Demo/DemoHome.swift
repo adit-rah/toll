@@ -52,6 +52,7 @@
         .sheet(isPresented: $buying) { PurchaseSheet(model: app, home: home) }
       }
       .environment(\.skyDemoFocus, scenario.skyFocus)
+      .environment(\.sleepDemoScroll, DemoScenario.scrolled)
       // Health's ask shows as it would; in a demo it does nothing.
       .environment(\.askHealth, {})
       .sheet(isPresented: .constant(scenario.presentsSheet)) {

@@ -87,4 +87,6 @@ private struct SkyAboveLayer: View, Equatable {
 extension EnvironmentValues {
   /// Demo renders open pulled this far past the top, to show the space above the sky (D154).
   @Entry var skyDemoPull: CGFloat = 0
+  /// Demo renders open Your sleep scrolled this far down (`DemoScenario.scrolled`).
+  @Entry var sleepDemoScroll: CGFloat?
 }

@@ -67,7 +67,6 @@ struct SleepTrendsTests {
     let firstLevel = SleepTrends.Band(low: 705, high: 705)
     #expect(asleepBy.chart.first == firstLevel)
     #expect(asleepBy.spoken.hasPrefix("Asleep by: 11:15"))
-    #expect(asleepBy.context == "Locked 7 of the last 7 nights")
   }
 
   /// A shift smaller than the floor, or one lost in the person's own noise, is "about the same".
@@ -176,15 +175,11 @@ struct SleepTrendsTests {
     }
     let dusk = trends(nights, health: false)
     #expect(dusk.source == .dusk)
-    #expect(dusk.measures.map(\.kind) == [.phoneDown, .nightsLocked, .phoneSteadiness, .reaches])
-    let standIns = dusk.measures.prefix(3).allSatisfy { $0.standIn }
+    #expect(dusk.measures.map(\.kind) == [.phoneDown, .phoneSteadiness, .reaches])
+    let standIns = dusk.measures.prefix(2).allSatisfy { $0.standIn }
     #expect(standIns)
     let down = try #require(measure(dusk, .phoneDown))
     #expect(down.change?.line == "40 min earlier than your first 7 nights")
-    let locked = try #require(measure(dusk, .nightsLocked))
-    #expect(locked.value == "6 of 7")
-    #expect(locked.detail == "The last 7 nights")
-    #expect(locked.change?.way == .steady)
     #expect(trends(nights, health: true).source == .healthEmpty)
   }
 

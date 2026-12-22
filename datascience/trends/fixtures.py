@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .rule import Rule, level_measure, locked_measure, spread_measure
+from .rule import Rule, level_measure, spread_measure
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "fixtures" / "trends.json"
@@ -70,7 +70,6 @@ def named() -> list[dict]:
         },
         {"name": "a usual time that moved in the first nights isn't steadier", "kind": "steady", "nights": weeks([720, 660, 660, 660, 660]), "now": 35},
         {"name": "a usual time that moves week to week isn't less steady", "kind": "steady", "nights": weeks([700, 700, 760, 700, 760, 700]), "now": 42},
-        {"name": "nights locked: one more", "kind": "locked", "nights": [[d, 0.0 if d in (2, 4, 5) else 1.0] for d in range(14)], "now": 14},
     ]
 
 
@@ -78,7 +77,7 @@ def random_cases(count: int, seed: int) -> list[dict]:
     gen = np.random.default_rng(seed)
     cases = []
     for i in range(count):
-        kind = ["level", "level", "steady", "locked"][i % 4]
+        kind = ["level", "level", "steady"][i % 3]
         start = int(gen.integers(0, 7))
         n = int(gen.integers(3, 120))
         core = float(gen.choice([10, 25, 60]))
@@ -89,8 +88,6 @@ def random_cases(count: int, seed: int) -> list[dict]:
         values[shift_at:] += float(gen.choice([0, -20, -45, 30]))
         if kind == "steady":
             values[shift_at:] = 700 + (values[shift_at:] - 700) * float(gen.choice([0.3, 1, 2]))
-        if kind == "locked":
-            values = (gen.random(n) < float(gen.choice([0.5, 0.9]))).astype(float)
         keep = gen.random(n) >= float(gen.choice([0, 0.1, 0.3]))
         nights = [[start + d, round(float(v), 1)] for d, v in enumerate(values) if keep[d]]
         now = start + int(gen.integers(2, n + 10))
@@ -102,8 +99,6 @@ def expected(case: dict, rule: Rule) -> dict | None:
     series = [(int(d), float(v)) for d, v in case["nights"]]
     if case["kind"] == "steady":
         return spread_measure(series, case["now"], rule)
-    if case["kind"] == "locked":
-        return locked_measure(series, case["now"], rule)
     return level_measure(series, case["now"], case["floor"], case["lower"], rule)
 
 

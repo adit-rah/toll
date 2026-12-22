@@ -243,8 +243,6 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var floorMinutes = 15.0
     /// For reaches a night.
     public var floorReaches = 0.5
-    /// For nights locked out of seven.
-    public var floorNights = 2.0
     /// How steady a time is takes longer to know (weeks, not days), so it reads two weeks.
     public var steadyNights = 14
     public var minSteady = 7
@@ -255,6 +253,17 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var steadyAround = 3
     /// Each measure's chart: the last this many nights.
     public var chartNights = 14
+  }
+
+  /// Which locks were on time, and the nights Your sleep counts them over (`LockRule`, #313).
+  /// Starting values, to be checked against real nights: iOS wakes the monitor late.
+  public struct Record: Codable, Sendable, Equatable {
+    public init() {}
+    /// A lock this many minutes after it was due is still on time.
+    public var lateMinutes = 5
+    /// After an arrival home past the start: the lock follows the place, not a schedule.
+    public var arrivalMinutes = 10
+    public var nights = 30
   }
 
   /// The buffers' targets (`BufferSuggestion`, #145). A new person gets the recommended baseline
@@ -541,6 +550,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var after = After()
   public var health = Health()
   public var trends = Trends()
+  public var record = Record()
   public var suggestion = Suggestion()
   public var timing = Timing()
   public var sky = Sky()

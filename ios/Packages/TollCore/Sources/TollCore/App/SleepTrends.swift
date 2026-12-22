@@ -9,13 +9,13 @@ import Foundation
 public struct SleepTrends: Equatable, Sendable {
   public enum Kind: String, Sendable, CaseIterable {
     case asleepBy, timeAsleep, steadiness, reaches
-    /// Dusk's own stand-ins when Health has no sleep: the last reach for a locked app, how steady
-    /// that is, and the nights the lock ran.
-    case phoneDown, phoneSteadiness, nightsLocked
+    /// Dusk's own stand-ins when Health has no sleep: the last reach for a locked app, and how
+    /// steady that is.
+    case phoneDown, phoneSteadiness
   }
 
   /// Which way a change went, against the way this measure improves: earlier, longer, steadier,
-  /// fewer reaches, more nights locked.
+  /// fewer reaches.
   public enum Way: Equatable, Sendable {
     case toward, away, steady
   }
@@ -52,20 +52,20 @@ public struct SleepTrends: Equatable, Sendable {
 
   public struct Measure: Equatable, Sendable, Identifiable {
     public var kind: Kind
-    /// "11:20 pm", "7 h 35 m", "± 20 min", "1.4", "6 of 7".
+    /// "11:20 pm", "7 h 35 m", "± 20 min", "1.4".
     public var value: String
     /// What the value is: "Average, last 7 nights".
     public var detail: String
     /// Nil until there are first nights and enough recent ones to compare.
     public var change: Change?
-    /// Dusk's counts beside it: "Locked 6 of the last 7 nights", "2 pauses in the last 7 nights".
+    /// Dusk's count beside it: "2 pauses in the last 7 nights".
     public var context: String?
     public var chart: Chart
     public var spoken: String
     public var id: Kind { kind }
 
     /// A stand-in from Dusk's own nights, not measured sleep.
-    public var standIn: Bool { [.phoneDown, .phoneSteadiness, .nightsLocked].contains(kind) }
+    public var standIn: Bool { [.phoneDown, .phoneSteadiness].contains(kind) }
   }
 
   /// What the section says about where its numbers come from.
@@ -108,7 +108,6 @@ public struct SleepTrends: Equatable, Sendable {
       }
       measures += [
         reader.mean(.phoneDown, reach, lowerIsBetter: true, floor: rules.floorMinutes),
-        reader.nightsLocked(),
         reader.spread(.phoneSteadiness, reach),
       ].compactMap { $0 }
     }
@@ -120,9 +119,6 @@ public struct SleepTrends: Equatable, Sendable {
     {
       measure.context = reader.pausesLine()
       measures.append(measure)
-    }
-    if source == .health, let first = measures.firstIndex(where: { $0.kind == .asleepBy }) {
-      measures[first].context = reader.lockedLine()
     }
     self.measures = measures
   }
@@ -214,46 +210,6 @@ struct Reader {
         series, style: .times, first: firstBand,
         recent: .init(low: middle - now, high: middle + now), columns: rules.steadyNights),
       spoken: Copy.Trends.spoken(kind, value: value, detail: detail, change: change?.line))
-  }
-
-  /// The nights the lock ran, of the last seven, against the first seven: counts, not a sample, so
-  /// only the floor applies. Judged on the same week as the others.
-  func nightsLocked() -> SleepTrends.Measure? {
-    let series = series { $0.ran ? 1 : 0 }.sorted { $0.night < $1.night }
-    let recent = series.filter { isRecent($0.night) }
-    guard recent.count >= rules.minShow else { return nil }
-    let ran = Int(recent.map(\.value).reduce(0, +))
-    let first = Array(series.prefix(rules.baselineNights))
-    let judged = monday(of: anchor)
-    let from = day(-7, from: judged)
-    let later = series.filter {
-      $0.night >= from && $0.night < judged && $0.night > (first.last?.night ?? .distantFuture)
-    }
-    var change: SleepTrends.Change?
-    if first.count == rules.baselineNights, later.count >= rules.minRecent {
-      // Out of seven either way, so a week with six nights recorded compares too.
-      let d =
-        (Stats.mean(later.map(\.value)) - Stats.mean(first.map(\.value)))
-        * Double(rules.baselineNights)
-      let way: SleepTrends.Way =
-        abs(d) < rules.floorNights ? .steady : d > 0 ? .toward : .away
-      change = .init(
-        way: way, line: Copy.Trends.change(.nightsLocked, by: d, way: way, first: first.count),
-        by: d)
-    }
-    let value = Copy.Trends.of(ran, recent.count)
-    let detail = Copy.Trends.detail(.nightsLocked, nights: recent.count)
-    return SleepTrends.Measure(
-      kind: .nightsLocked, value: value, detail: detail, change: change,
-      chart: chart(series, style: .bars, first: nil, recent: nil),
-      spoken: Copy.Trends.spoken(.nightsLocked, value: value, detail: detail, change: change?.line))
-  }
-
-  /// "Locked 6 of the last 7 nights": what Dusk did, beside the sleep it's for.
-  func lockedLine() -> String? {
-    let recent = past.filter { isRecent($0.night) }
-    guard !recent.isEmpty else { return nil }
-    return Copy.Trends.locked(recent.filter(\.ran).count, of: recent.count)
   }
 
   /// "2 pauses in the last 7 nights", from records that kept them.
