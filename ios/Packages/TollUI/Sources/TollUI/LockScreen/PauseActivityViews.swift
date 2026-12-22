@@ -105,8 +105,8 @@ public struct PauseCountdown: View {
   }
 }
 
-/// Tonight's warm sky behind the activity (D145): its colours for the hour the pause is in, by
-/// the Lock Screen's appearance, so the page's own text colours keep their contrast on it.
+/// Tonight's warm sky behind the activity in Dark (D145), its colours for the hour the pause is in.
+/// Light has no sky (D167): the activity is on the page's own colour there.
 public struct PauseActivityBackground: View {
   let pause: PauseActivity
   @Environment(\.colorScheme) private var scheme
@@ -116,20 +116,26 @@ public struct PauseActivityBackground: View {
   }
 
   public var body: some View {
-    let palette = TonightSkyColor.palette(
-      TonightSky.Light(at: pause.opensAt, calendar: .current), dark: scheme == .dark)
-    let top = palette.stops.map(\.at).max() ?? 1
-    LinearGradient(
-      stops: palette.stops.map {
-        Gradient.Stop(color: $0.colour, location: top > 0 ? $0.at / top : 0)
-      },
-      startPoint: .top, endPoint: .bottom)
+    if let stops = Self.stops(pause, dark: scheme == .dark) {
+      let top = stops.map(\.at).max() ?? 1
+      LinearGradient(
+        stops: stops.map {
+          Gradient.Stop(color: $0.colour, location: top > 0 ? $0.at / top : 0)
+        },
+        startPoint: .top, endPoint: .bottom)
+    } else {
+      TollColor.bg
+    }
   }
 
   /// The sky's lowest colour: iOS's tint behind the activity, where the gradient doesn't reach.
   public static func tint(_ pause: PauseActivity, dark: Bool) -> Color {
-    TonightSkyColor.palette(
-      TonightSky.Light(at: pause.opensAt, calendar: .current), dark: dark
-    ).stops.last?.colour ?? TollColor.bg
+    stops(pause, dark: dark)?.last?.colour ?? TollColor.bg
+  }
+
+  /// The hour's colours, never the night's black: that is for the app's own screen (D166).
+  private static func stops(_ pause: PauseActivity, dark: Bool) -> [TonightSkyColor.Stop]? {
+    let light = TonightSky.Light(at: pause.opensAt, calendar: .current)
+    return TonightSkyColor.hour(light, dark: dark)?.stops
   }
 }

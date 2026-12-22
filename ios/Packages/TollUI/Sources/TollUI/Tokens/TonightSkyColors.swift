@@ -50,8 +50,12 @@ public enum TonightSkyColor {
   /// The sky to draw: none in Light; black when `sky` says so, else the hour's. The night's hours,
   /// where black can be chosen, are always drawn dark (D166).
   public static func palette(_ sky: TonightSky, light: TonightSky.Light, dark: Bool) -> Palette? {
-    guard dark else { return nil }
-    return sky.black ? black : night(light)
+    dark && sky.black ? black : hour(light, dark: dark)
+  }
+
+  /// The hour's own colours, whatever the night's palette: the pause on the Lock Screen (D159).
+  public static func hour(_ light: TonightSky.Light, dark: Bool) -> Palette? {
+    dark ? night(light) : nil
   }
 
   /// Warm stops at the heights Your sleep's sky has its own (its sky is 45% of the screen): a
