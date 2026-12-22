@@ -16,7 +16,7 @@
       switch self {
       case .sleepHealthImproving, .homeMorningAsleep, .homeMorningAsleepOpen, .sleepInsightSooner:
         .improving
-      case .sleepHealthFlat, .sleepInsightLater, .sleepLearning, .sleepNightsMarked,
+      case .sleepHealthFlat, .sleepRecord, .sleepInsightLater, .sleepLearning, .sleepNightsMarked,
         .homeMorningMarked:
         .flat
       case .sleepHealthNoisy: .noisy
@@ -38,6 +38,12 @@
       guard let story = scenario.sleepStory, let nights = scenario.sleepNights else { return }
       state.health = story != .dusk
       history = (1...nights).reversed().compactMap { Self.night($0, of: nights, story, now: now) }
+      guard scenario == .sleepRecord else { return }
+      history[12].outcome = .late
+      history[17].outcome = .missed
+      history[17].ran = false
+      history[3].outcome = .unknown
+      history[4].outcome = .unknown
     }
 
     /// A fixed wobble, so renders are the same every time.
@@ -87,10 +93,12 @@
           onset: start, wake: start.addingTimeInterval(length * 60), minutes: Int(length))
       // The last reach for a locked app comes a little before sleep.
       let reach = reaches > 0 ? eleven.addingTimeInterval((onset - 12) * 60) : nil
-      return PastNight(
+      var past = PastNight(
         night: calendar.startOfDay(for: day), ran: true, start: lock,
         end: lock.addingTimeInterval(9.25 * 3600), locked: 9.25 * 3600, taps: [], slept: slept,
         lastReach: reach, reaches: reaches, pauses: back % 9 == 4 ? 1 : 0)
+      past.outcome = .onTime
+      return past
     }
   }
 #endif

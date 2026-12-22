@@ -75,6 +75,7 @@ public enum NightRecordLine {
       "dusk": [
         "by": by.rawValue,
         "ran": facts.ran,
+        "outcome": facts.outcome.rawValue,
         "stops": facts.stops,
         "door_asks": facts.doorAsks,
         "last_reach": time(facts.lastReach),

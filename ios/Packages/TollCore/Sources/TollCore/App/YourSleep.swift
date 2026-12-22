@@ -32,6 +32,8 @@ public struct YourSleep: Equatable, Sendable {
   /// The person's improvement, the tab's lead under the sky (#87, #88): the four measures, each
   /// against their own first nights.
   public var trends: SleepTrends
+  /// How many of the nights apps were due to lock did, on time (#313); nil with none due.
+  public var record: LockRecord?
   /// The sleep model's insight, beside the measures (#189); nil until it shows.
   public var finding: Finding?
   /// With personal timing on and no insight yet: "Still learning what helps your sleep…".
@@ -48,7 +50,8 @@ public struct YourSleep: Equatable, Sendable {
     let lines = log.sorted { $0.at < $1.at }
     past = PastNight.merged(
       history: history, state: state, log: lines, now: now, calendar: calendar,
-      regret: TimeInterval(config.door.regretSeconds))
+      regret: TimeInterval(config.door.regretSeconds), record: config.record)
+    record = LockRecord(nights: past, now: now, calendar: calendar, config: config)
     hours = InsightsSnapshot.NightHours(sleep?.schedule)
     plan = sleep.flatMap {
       NightPicture(

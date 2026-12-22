@@ -99,14 +99,6 @@ struct TrendParityTests {
       }
       #expect(recent.count == expected.nights, "\(fixture.name)")
       switch fixture.kind {
-      case "locked":
-        let past = fixture.nights.map { PastNight(night: night(Int($0[0])), ran: $0[1] > 0) }
-        let measure = Reader(
-          past: past, anchor: night(fixture.now), calendar: london, rules: rules,
-          weekday: TollConfig.defaults.unlocks.refillWeekday
-        ).nightsLocked()
-        #expect(measure?.change.map { way($0.way) } == expected.change?.way, "\(fixture.name)")
-        #expect(close(measure?.change?.by, expected.change?.d), "\(fixture.name)")
       case "steady":
         let value = Stats.trimmed(reader.deviations(recent), rules.trim)
         #expect(close(value, expected.value), "\(fixture.name)")
@@ -144,7 +136,6 @@ struct TrendParityTests {
     #expect(rule["min_recent"]?.number == Double(t.minRecent))
     #expect(rule["floor_minutes"]?.number == t.floorMinutes)
     #expect(rule["floor_reaches"]?.number == t.floorReaches)
-    #expect(rule["floor_nights"]?.number == t.floorNights)
     #expect(rule["steady"]?.number == Double(t.steadyNights))
     #expect(rule["min_steady"]?.number == Double(t.minSteady))
     #expect(rule["min_steady_recent"]?.number == Double(t.minSteadyRecent))

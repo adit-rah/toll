@@ -149,6 +149,8 @@
     case sleepHealthNoisy = "sleep-health-noisy"
     case sleepDusk = "sleep-dusk"
     case sleepFew = "sleep-few"
+    /// Dusk's own record with a missed night, a late one and two it can't tell (#313).
+    case sleepRecord = "sleep-record"
     /// Apple Health chosen, with no sleep in it: no watch, or its access turned off (#284).
     case sleepHealthEmpty = "sleep-health-empty"
     case homeMorningAsleep = "home-morning-asleep"

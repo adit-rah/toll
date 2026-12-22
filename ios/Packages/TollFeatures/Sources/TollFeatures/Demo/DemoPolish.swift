@@ -42,8 +42,21 @@
         where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
         }
+        if let at = name.range(of: scrolledSuffix, options: .regularExpression) {
+          name.removeSubrange(at)
+        }
         return name
       }
+    }
+
+    /// `-at1200`: Your sleep opens scrolled that many points down, since the runner often refuses
+    /// swipes.
+    static let scrolledSuffix = "-at[0-9]+$"
+    static var scrolled: CGFloat? {
+      guard let name = UserDefaults.standard.string(forKey: "TollDemo"),
+        let at = name.range(of: scrolledSuffix, options: .regularExpression)
+      else { return nil }
+      return Double(name[at].dropFirst(3)).map { CGFloat($0) }
     }
 
     /// Any scenario named with `-pulled` after it opens pulled 160 pt past the top, showing the

@@ -14,7 +14,6 @@ extension Copy {
       case .steadiness, .phoneSteadiness: "How steady"
       case .reaches: "Reaching for your phone"
       case .phoneDown: "Phone down by"
-      case .nightsLocked: "Nights locked"
       }
     }
 
@@ -32,7 +31,6 @@ extension Copy {
       case .timeAsleep: return length(minutes: Int((value / 5).rounded() * 5))
       case .reaches: return perNight(value)
       case .steadiness, .phoneSteadiness: return spread(value)
-      case .nightsLocked: return String(Int(value))
       }
     }
 
@@ -43,7 +41,6 @@ extension Copy {
     }
 
     static func spread(_ minutes: Double) -> String { "± \(Int(minutes.rounded())) min" }
-    static func of(_ n: Int, _ total: Int) -> String { "\(n) of \(total)" }
 
     /// What the value is, and over how many nights.
     static func detail(_ kind: SleepTrends.Kind, nights n: Int) -> String {
@@ -54,7 +51,6 @@ extension Copy {
       case .reaches: "Times a night, last \(n) nights"
       case .phoneDown: "Your last reach for a locked app, on average, last \(n) nights"
       case .phoneSteadiness: "Around your usual last reach, last \(n) nights"
-      case .nightsLocked: "The last \(n) nights"
       }
     }
 
@@ -72,9 +68,6 @@ extension Copy {
         return "\(shortLength(minutes)) \(d > 0 ? "more" : "less") \(than)"
       case .reaches:
         return "\(perNight(abs(d))) \(d < 0 ? "fewer" : "more") a night \(than)"
-      case .nightsLocked:
-        let n = Int(abs(d).rounded())
-        return "\(n) \(d > 0 ? "more" : "fewer") \(than)"
       case .steadiness, .phoneSteadiness:
         return ""
       }
@@ -91,10 +84,6 @@ extension Copy {
 
     static func shortLength(_ minutes: Int) -> String {
       minutes < 60 ? "\(minutes) min" : Copy.length(minutes: minutes)
-    }
-
-    static func locked(_ n: Int, of total: Int) -> String {
-      "Locked \(n) of the last \(total) nights"
     }
 
     static func pauses(_ n: Int, nights: Int) -> String {

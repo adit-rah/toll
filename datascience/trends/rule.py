@@ -51,7 +51,6 @@ class Rule:
     min_recent: int = 5
     floor_minutes: float = 15.0
     floor_reaches: float = 0.5
-    floor_nights: float = 2.0
     steady: int = 14
     min_steady: int = 7
     min_steady_recent: int = 10
@@ -320,22 +319,3 @@ def spread_measure(series: Series, now: int, rule: Rule = Rule()) -> dict | None
         "first_middle": median(first) if look else None,
         "change": None if look is None else {"way": look.way, "d": look.d, "look": look.look, "first": rule.steady},
     }
-
-
-def locked_measure(ran: Series, now: int, rule: Rule = Rule()) -> dict | None:
-    """Nights locked of the last seven, against the first seven: counts, so only the floor applies.
-    Judged on the same week as the others."""
-    values = recent(ran, now, rule.recent)
-    if len(values) < rule.min_show:
-        return None
-    ordered = sorted(ran)
-    first = ordered[: rule.baseline]
-    change = None
-    if len(first) == rule.baseline:
-        monday = judged_monday(now)
-        later = [v for n, v in ordered if monday - 7 <= n < monday and n > first[-1][0]]
-        if len(later) >= rule.min_recent:
-            d = (sum(later) / len(later) - sum(v for _, v in first) / len(first)) * rule.baseline
-            w = STEADY if abs(d) < rule.floor_nights else TOWARD if d > 0 else AWAY
-            change = {"way": w, "d": d, "first": rule.baseline}
-    return {"value": sum(values), "nights": len(values), "change": change}

@@ -636,5 +636,8 @@ On the **iPhone 11**, the oldest iPhone iOS 26.5 runs on (A13, 60 Hz, so 16.7 ms
 | 640 | Row 639 with Reduce Motion on; in Low Power Mode; with a lock on; with Dusk off; in Light; then on another tab (D169) | The stars hold still in each. When the lock starts with Dusk open they ease back once, with no jump | | |
 | 641 | Row 639 for 60 s, Time Profiler and Animation Hitches (D169) | Dusk's average under 5% CPU and a hitch ratio under 5 ms/s, as rows 557 and 559 | | |
 | 642 | Settings in the TestFlight build, then in the App Store build once there is one (#208, D169) | Activity log is there in TestFlight and not in the App Store's | | |
+| 643 | A week of ordinary nights at home, then Your sleep › Locked on time and the activity log (D171) | The count matches the log's lock times against the planned ones. Note each night's delay in minutes: `record.lateMinutes` is 5 | | |
+| 644 | Come home an hour after the lock's planned start (D171) | The night counts as on time. Note the minutes from the door to the lock: the log can't see how long iOS took to notice | | |
+| 645 | A night away; a night with Screen Time access off; a night with Dusk turned off (D171) | None is in Locked on time's count, and none is listed under it | | |
 
 Also note: which system apps (Phone, Messages, Maps, Clock, Settings, Safari) stay open without being on the list, and whether websites in Safari are blocked.

@@ -20,6 +20,7 @@ struct InsightsView: View {
   /// sky's space above (`SkyPull`), so a pull doesn't build the ranges again each frame.
   @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
+  @Environment(\.sleepDemoScroll) private var demoScroll
   /// Before the first night, the one thing to do here: add Health's sleep, if it wasn't chosen.
   @Environment(\.askHealth) private var askHealth
 
@@ -83,6 +84,7 @@ struct InsightsView: View {
       }
       .scrollPosition($position)
       .onChange(of: toSky) { position.scrollTo(edge: .top) }
+      .task { if let demoScroll { position.scrollTo(y: demoScroll) } }
       // No edge effect over the night; the bar's own colour takes over once the sky has gone.
       .scrollEdgeEffectHidden(!skyGone, for: .top)
       .ignoresSafeArea(.container, edges: .top)
@@ -106,6 +108,9 @@ struct InsightsView: View {
     AfterBedRow().padding(.top, 12)
     SectionHeader(sleep.weekTitle).padding(.top, 28)
     WeekDotsCard(sleep: sleep).padding(.top, TollSpacing.headerToCard)
+    if let record = sleep.record {
+      LockRecordCard(record: record).padding(.top, 12)
+    }
     if let best = sleep.best {
       BestCard(best: best).padding(.top, 12)
     }

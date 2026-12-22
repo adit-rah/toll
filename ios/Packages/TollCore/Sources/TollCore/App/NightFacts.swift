@@ -56,6 +56,9 @@ public struct NightFacts: Equatable, Sendable {
   public var waits = 0
   public var waitsCancelled = 0
 
+  /// Whether the lock came when it was due (#313).
+  public var outcome = LockOutcome.unknown
+
   public var ran: Bool { blockStart != nil }
 
   /// Every Sleep night from setup that has ended by `now`, oldest first. `sleep` is the block as
@@ -67,7 +70,8 @@ public struct NightFacts: Equatable, Sendable {
     log: [Transition], sleep: Block, gap: Gap = Gap(), after: Gap = Gap(),
     timing: Timing = Timing(), since setup: Date?, now: Date, calendar: Calendar,
     regret: TimeInterval = 120, sweep: TimeInterval = TollConfig.defaults.sweep.reach,
-    off: [DuskOff] = []
+    off: [DuskOff] = [], location: LocationMode = .places,
+    record: TollConfig.Record = TollConfig.defaults.record
   ) -> [NightFacts] {
     func isSleep(_ line: Transition) -> Bool {
       if line.screenTime == false { return false }
@@ -83,8 +87,10 @@ public struct NightFacts: Equatable, Sendable {
       log: lines, sleep: sleep, gap: gap, after: after, timing: timing, since: setup, now: now,
       calendar: calendar, sweep: sweep)
     let byNight = Dictionary(grouping: lines, by: { keys.key($0.at) })
+    let rule = LockRule(
+      lines: lines, sleep: sleep, location: location, off: off, setup: setup, record: record)
     var nights: [NightFacts] = []
-    for plan in plans {
+    for (index, plan) in plans.enumerated() {
       // A lock held past its planned end after a change of time zone ends where its lines do,
       // and its night isn't over while it's on (D148).
       let lock = keys.lock(of: plan.day)
@@ -167,6 +173,9 @@ public struct NightFacts: Equatable, Sendable {
       // A missed end-of-night wake still stops counting at the night's end.
       if let since = lockedSince { facts.locked += max(0, end.timeIntervalSince(since)) }
       if facts.ran { facts.away = false }
+      facts.outcome = rule.outcome(
+        plannedStart: plan.plannedStart, end: end, blockStart: facts.blockStart,
+        next: plans.indices.contains(index + 1) ? plans[index + 1].plannedStart : nil)
       nights.append(facts)
     }
     return nights
