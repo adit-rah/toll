@@ -62,7 +62,8 @@ struct NightStrip: View {
             .overlay(
               RoundedRectangle(cornerRadius: 5, style: .continuous)
                 .strokeBorder(
-                  TollColor.separator.opacity(isNight ? 0.5 : 0.7), lineWidth: 1 / displayScale))
+                  TollColor.separator.opacity(isNight ? 0.5 : 0.7), lineWidth: 1 / displayScale)
+            )
             .frame(height: Self.height)
           if let lock = strip.lock, lock < strip.start {
             buffer

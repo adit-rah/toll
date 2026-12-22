@@ -114,13 +114,13 @@ extension Copy {
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
-      "\(name) couldn't read its settings, so it kept your night without its apps."
+      "\(name) couldn't read its settings and lost your app list, but kept your hours."
     /// The night's apps can't be read back on this phone, as after a restore to a new one (D133).
     public static let appsLostCard = "\(name) can't read your night's apps on this iPhone."
     public static let chooseApps = Setup.chooseApps
-    /// A TestFlight build older than the one that last wrote the state file (#140).
+    /// A build older than the one that last wrote the state file (#140).
     public static let readOnlyCard =
-      "This version of \(name) can't save changes until it's updated in TestFlight."
+      "\(name) can't save changes until you update it."
     /// Last night was due and didn't lock, and nothing the person did says why: Dusk's failure,
     /// and opening it set the schedules up again (D130). No blame, no "missed".
     public static let missedNightCard = "Last night didn't lock, and \(name) has set it up again."
@@ -134,7 +134,7 @@ extension Copy {
     }
     /// "Never mind" taps, about the person rather than the app's work (D65), in the founder's words.
     public static func putDownLabel(_ n: Int) -> String {
-      n == 1 ? "time you chose sleep" : "times you chose sleep"
+      n == 1 ? "time you closed a locked app" : "times you closed a locked app"
     }
 
     public static let blocks = "Blocks"

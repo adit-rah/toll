@@ -17,12 +17,11 @@ extension Copy {
       return breaks.count == 1
         ? "Apps open from \(first.0) to \(first.1)" : "Apps open \(breaks.count) times in the night"
     }
-    /// The "Never mind" taps on the block screen: each time a locked app was opened and left
-    /// (the founder's "You chose sleep", 24 Nov 2026).
+    /// The "Never mind" taps on the block screen: each time a locked app was opened and left.
     public static func putDown(_ n: Int) -> String {
       n == 1
-        ? "You chose sleep over a locked app once"
-        : "You chose sleep over a locked app \(n) times"
+        ? "You closed a locked app once"
+        : "You closed a locked app \(n) times"
     }
     public static let away = "Away from home, so nothing locked"
     public static let noScreenTime = "Screen Time was off, so nothing locked"

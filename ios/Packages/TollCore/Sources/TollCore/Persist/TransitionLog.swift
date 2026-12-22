@@ -49,3 +49,36 @@ public struct TransitionLog: Sendable {
     (CoordinatedFile.read(url) ?? Data()).split(separator: 0x0A).map { Data($0) }
   }
 }
+
+/// The log for a process that reads it often: the app reads it after every command, on the main
+/// thread, so only lines added since the last read are decoded.
+public struct TransitionLogReader: Sendable {
+  private let url: URL
+  private var seen = Data()
+  private var lines: [Transition] = []
+
+  public init(url: URL = TransitionLog().url) {
+    self.url = url
+  }
+
+  /// Newest first, as `TransitionLog.read`.
+  public mutating func read() -> [Transition] {
+    let data = CoordinatedFile.read(url) ?? Data()
+    // Trimmed or replaced since: from the start again.
+    if !data.starts(with: seen) {
+      seen = Data()
+      lines = []
+    }
+    let added = data.dropFirst(seen.count)
+    // A line still without its end is left for the next read.
+    if let end = added.lastIndex(of: 0x0A) {
+      let decoder = DuskStore.decoder
+      lines += added[...end].split(separator: 0x0A).compactMap {
+        try? decoder.decode(Transition.self, from: Data($0))
+      }
+      seen = Data(data[...end])
+      lines = lines.suffix(TransitionLog.maxLines)
+    }
+    return lines.reversed()
+  }
+}

@@ -33,8 +33,10 @@ struct DayStrip: View {
             .fill(TollColor.surfaceRaised)
             .overlay(
               RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .strokeBorder(TollColor.separator.opacity(isNight ? 0.55 : 0.75),
-                              lineWidth: 1 / displayScale))
+                .strokeBorder(
+                  TollColor.separator.opacity(isNight ? 0.55 : 0.75),
+                  lineWidth: 1 / displayScale)
+            )
             .frame(width: width, height: 8)
             .offset(y: (Self.nightHeight - 8) / 2)
             .accessibilityElement(children: .ignore)

@@ -153,7 +153,7 @@ private struct InsightCard<Content: View>: View {
   }
 }
 
-/// When you chose sleep, by hour of the night's own hours (48 pt at most), the busiest in amber.
+/// When you closed a locked app, by hour of the night's own hours (48 pt at most), the busiest in amber.
 private struct HoursCard: View {
   let insights: InsightsSnapshot
 

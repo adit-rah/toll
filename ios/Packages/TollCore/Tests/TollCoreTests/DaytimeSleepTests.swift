@@ -55,7 +55,7 @@ struct DaytimeSleepTests {
     #expect(last.ran == [.init(start: 0, end: 1)])
     #expect(last.lockedMinutes == 8 * 60)
     #expect(plain(last.headline) == "Apps locked from 8:00 am to 4:00 pm")
-    #expect(last.putDown == "You chose sleep over a locked app 2 times")
+    #expect(last.putDown == "You closed a locked app 2 times")
     // Its row floats for as long after its end as a 7 am wake's does until noon.
     #expect(after.lastNightCard)
     let evening = HomeSnapshot(

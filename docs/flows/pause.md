@@ -50,7 +50,7 @@ flowchart TD
   waiting -->|"Cancel"| cancelled[("state.json: the pause removed; nothing spent")]
   cancelled --> tonightLocked
   waiting -.->|"the wait ends: the monitor's 'door' start, or the sheet's own timer"| opens[("reconcile: one of that block's pauses spent; its store cleared, the others kept;<br/>the night's counted in the gap's week if asked before bed")]
-  opens --> openPause["10:00 left: Apps locked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm and you keep the pause;<br/>VoiceOver hears 'Study paused. Apps locked during Study are open until 11:51 am.', sheet up or not (D139)<br/>render: door-open"]
+  opens --> openPause["10:00 left: Apps locked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm to get this pause back;<br/>VoiceOver hears 'Study paused. Apps locked during Study are open until 11:51 am.', sheet up or not (D139)<br/>render: door-open"]
   openPause -->|"Lock again, within 2 min"| returned[("state.json: the pause ends and goes back to its block")]
   openPause -.->|"2 minutes pass"| usedPause["This pause is used. Locking ends it early. Lock again<br/>render: door-open-used"]
   usedPause -->|"Lock again"| ended[("state.json: the pause ends")]

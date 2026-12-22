@@ -34,9 +34,10 @@ struct SkyPoster: View {
             TollColor.separator.opacity(0.45),
             .clear,
           ],
-          startPoint: .leading, endPoint: .trailing)
-          .frame(height: 1)
-          .padding(.bottom, 18)
+          startPoint: .leading, endPoint: .trailing
+        )
+        .frame(height: 1)
+        .padding(.bottom, 18)
         HStack(spacing: 10) {
           Image(symbol: .sleep).font(.system(size: 20, weight: .medium))
             .foregroundStyle(TollColor.accent)

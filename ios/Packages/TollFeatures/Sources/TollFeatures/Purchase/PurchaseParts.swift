@@ -88,7 +88,7 @@ struct PurchaseTerms: View {
   }
 }
 
-/// Before buying Legacy Edition with Monthly on, on the purchase sheet and setup's deal: it
+/// Before buying Lifetime with Monthly on, on the purchase sheet and setup's deal: it
 /// doesn't cancel Monthly, so nobody pays twice without knowing (D163).
 struct MonthlyStaysOnNote: View {
   let manage: () -> Void

@@ -55,7 +55,7 @@ public struct Morning: Equatable, Sendable {
   public var headline: String
   /// Under the bar when it has a break: "Apps open from 12:40 am to 12:50 am". Nil without one.
   public var openLine: String?
-  /// "You chose sleep over a locked app 3 times": the "Never mind" taps while the night's block
+  /// "You closed a locked app 3 times": the "Never mind" taps while the night's block
   /// was on (D46). Nil at zero, since nothing new means nothing shown.
   public var putDown: String?
   /// The headline, the bar and its breaks in words, for VoiceOver.

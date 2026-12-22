@@ -1,71 +1,58 @@
 #if os(iOS)
   import CoreMotion
   import Foundation
-  import Observation
+  import TollCore
 
-  /// Subtle filtered device tilt for specular bevels and sky micro-parallax. Only runs when active
-  /// (never in Night mode, Low Power Mode, Reduce Motion, background, or demos). Uses device motion
-  /// fusion only, which requires no motion permission prompt.
+  /// Which way the phone is held, for the depth in Tonight's sky (D169). The sensor runs only while
+  /// someone is reading it, needs no permission, and nothing it says is kept.
   @MainActor
-  @Observable
   public final class DeviceTilt {
     public static let shared = DeviceTilt()
 
-    public private(set) var x: Double = 0
-    public private(set) var y: Double = 0
+    public struct Sample: Sendable {
+      public let reading: SkyTilt.Reading
+      /// Seconds on the sensor's own clock.
+      public let time: TimeInterval
+    }
 
-    @ObservationIgnored private let manager = CMMotionManager()
-    @ObservationIgnored private var running = false
-    /// Comfortable handheld viewing angle (~42 degrees).
-    private static let neutralPitch: Double = 0.73
-    private static let smoothing: Double = 0.16
+    /// One for the app, as Apple asks.
+    private let manager = CMMotionManager()
+    private var readers: [UUID: AsyncStream<Sample>.Continuation] = [:]
 
     private init() {}
 
-    public func setActive(
-      _ active: Bool, sink: @escaping @MainActor @Sendable (Double, Double) -> Void
-    ) {
-      guard active else {
-        stop(sink: sink)
-        return
+    /// Readings until the caller's task ends. None where there is no sensor, as in the simulator.
+    public func samples(perSecond rate: Double) -> AsyncStream<Sample> {
+      let (stream, reader) = AsyncStream.makeStream(
+        of: Sample.self, bufferingPolicy: .bufferingNewest(1))
+      guard manager.isDeviceMotionAvailable else {
+        reader.finish()
+        return stream
       }
-      guard !running, manager.isDeviceMotionAvailable else { return }
-      running = true
-      manager.deviceMotionUpdateInterval = 1.0 / 30.0
+      let id = UUID()
+      readers[id] = reader
+      reader.onTermination = { _ in
+        Task { @MainActor in DeviceTilt.shared.remove(id) }
+      }
+      if readers.count == 1 { start(rate) }
+      return stream
+    }
+
+    private func start(_ rate: Double) {
+      manager.deviceMotionUpdateInterval = 1 / rate
       manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
         guard let motion else { return }
-        let roll = motion.attitude.roll
-        let pitch = motion.attitude.pitch
+        let sample = Sample(
+          reading: .init(right: motion.gravity.x, out: motion.gravity.z), time: motion.timestamp)
         MainActor.assumeIsolated {
-          self?.ingest(roll: roll, pitch: pitch, sink: sink)
+          self?.readers.values.forEach { $0.yield(sample) }
         }
       }
     }
 
-    public func stop(sink: (@MainActor @Sendable (Double, Double) -> Void)? = nil) {
-      if running {
-        manager.stopDeviceMotionUpdates()
-        running = false
-      }
-      if x != 0 || y != 0 {
-        x = 0
-        y = 0
-      }
-      sink?(0, 0)
-    }
-
-    private func ingest(
-      roll: Double, pitch: Double, sink: @escaping @MainActor @Sendable (Double, Double) -> Void
-    ) {
-      guard running else { return }
-      let targetX = max(-1, min(1, roll / 0.55))
-      let targetY = max(-1, min(1, (pitch - Self.neutralPitch) / 0.55))
-      let nx = x + (targetX - x) * Self.smoothing
-      let ny = y + (targetY - y) * Self.smoothing
-      guard abs(nx - x) > 0.002 || abs(ny - y) > 0.002 else { return }
-      x = nx
-      y = ny
-      sink(nx, ny)
+    private func remove(_ id: UUID) {
+      readers[id] = nil
+      if readers.isEmpty { manager.stopDeviceMotionUpdates() }
     }
   }
 #endif

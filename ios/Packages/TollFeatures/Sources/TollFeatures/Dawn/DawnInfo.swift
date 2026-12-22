@@ -33,7 +33,8 @@ struct DawnInfo: View {
         .padding(.vertical, 18)
         .background {
           if rising {
-            card.fill(DawnColor.night.opacity(0.76))
+            // Dark enough for 4.5:1 on the words over full light, held or not.
+            card.fill(DawnColor.night.opacity(0.9))
               .shadow(color: DawnColor.night.opacity(0.55), radius: 22, y: 6)
           }
         }
@@ -78,10 +79,10 @@ struct DawnInfo: View {
       .frame(minHeight: TollSpacing.minTapTarget)
       .background {
         GeometryReader { proxy in
-          shape.fill(DawnColor.dim.opacity(holding == nil ? 0.06 : 0.12))
+          shape.fill(DawnColor.dim.opacity(0.06))
           if holding != nil {
             Rectangle()
-              .fill(DawnColor.dim.opacity(0.24))
+              .fill(DawnColor.dim.opacity(0.11))
               .frame(width: proxy.size.width * min(1, elapsed / Double(holdSeconds)))
               .animation(.linear(duration: 1.0), value: left)
           }

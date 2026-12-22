@@ -6,7 +6,7 @@ import TollCore
   import UIKit
 #endif
 
-/// Legacy Edition and Monthly (D163, P-4). StoreKit is the only network the app uses (spec §2).
+/// Lifetime and Monthly (D163, P-4). StoreKit is the only network the app uses (spec §2).
 /// This adapter only reports what StoreKit said (`StoreReading`, `PurchaseOutcome`); TollCore
 /// decides what it lets lock and what the person is told.
 public enum Purchase {
@@ -58,7 +58,7 @@ public enum Purchase {
     }
   }
 
-  /// Every verified current entitlement, Monthly's status, and whether Legacy Edition's latest
+  /// Every verified current entitlement, Monthly's status, and whether Lifetime's latest
   /// transaction was refunded. Unverified transactions are left out: they prove nothing.
   public static func read() async -> StoreReading {
     var entitlements: [StoreReading.Entitlement] = []
@@ -69,7 +69,7 @@ public enum Purchase {
       entitlements: entitlements, monthly: await monthly(), refunded: await refunded())
   }
 
-  /// Legacy Edition refunded or revoked, by its latest verified transaction: the only answer that
+  /// Lifetime refunded or revoked, by its latest verified transaction: the only answer that
   /// lowers it (D163). Refunded current entitlements simply vanish from the list.
   private static func refunded() async -> Set<String> {
     let id = StoreProduct.legacy.rawValue

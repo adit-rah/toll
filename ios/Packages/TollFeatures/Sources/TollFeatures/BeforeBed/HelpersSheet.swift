@@ -192,7 +192,8 @@ private struct HelperPage<Actions: View>: View {
                   TollColor.accent.opacity(isNight ? 0.02 : 0.06),
                   .clear,
                 ],
-                center: .center, startRadius: 8, endRadius: 56))
+                center: .center, startRadius: 8, endRadius: 56)
+            )
             .frame(width: 112, height: 112)
             .padding(-32)
             .allowsHitTesting(false)

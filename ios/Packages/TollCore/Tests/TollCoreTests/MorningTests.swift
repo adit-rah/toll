@@ -51,7 +51,7 @@ struct MorningTests {
     #expect(last.gaps.isEmpty)
     #expect(last.from.hasPrefix("10:30") || last.from.hasPrefix("22:30"))
     #expect(last.to.hasPrefix("7:00") || last.to.hasPrefix("07:00"))
-    #expect(last.putDown == "You chose sleep over a locked app 3 times")
+    #expect(last.putDown == "You closed a locked app 3 times")
     #expect(last.eyebrow == "Last night")
     #expect(plain(last.headline) == "Apps locked from 10:30 pm to 7:00 am")
     #expect(last.openLine == nil)
@@ -121,7 +121,7 @@ struct MorningTests {
     #expect(morning.putDown == nil)
     #expect(
       home(date(2026, 11, 17, 9), night(taps: 1)).lastNight?.putDown
-        == "You chose sleep over a locked app once")
+        == "You closed a locked app once")
   }
 
   /// "Unlock in Dusk" isn't putting it down (D46).
@@ -250,11 +250,8 @@ struct MorningTests {
       "great", "well done", "nice", "good", "bad", "streak", "missed", "fail", "!", "sleep", "%",
       " of ",
     ]
-    // "Sleep" is banned as the block's name (D68); "You chose sleep" is the founder's phrase for a
-    // "Never mind" tap, so it's the one line that may say it.
-    let choseSleep = Set([1, 3, 23].map(Copy.Morning.putDown))
     for line in lines {
-      for word in banned where !(word == "sleep" && choseSleep.contains(line)) {
+      for word in banned {
         #expect(!line.lowercased().contains(word), "\(line)")
       }
     }

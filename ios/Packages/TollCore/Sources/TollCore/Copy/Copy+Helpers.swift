@@ -25,7 +25,7 @@ extension Copy {
     }
     public static let breatheDetail = "A soft tone, with the screen off"
     /// Breathing without sound (D140): the choice's line once it's chosen.
-    public static let breatheSilentDetail = "Felt, not heard, with Dusk open"
+    public static let breatheSilentDetail = "Vibration only, with Dusk open"
     public static let words = "Try this in bed"
     public static let wordsDetail = "A word game, eyes closed"
 
@@ -40,8 +40,8 @@ extension Copy {
     /// Breathing without sound (D140): a slow swell in the hand each in-breath, while Dusk is
     /// open; the page's link switches between the two, and the choice is kept.
     public static let breatheSilentBody =
-      "Keep Dusk open and rest the phone face down on you. Breathe in as it swells, out as it goes still."
-    public static func feltUntil(_ time: String) -> String { "It ends at \(time)" }
+      "Keep Dusk open and rest the phone face down on you. Breathe in as the vibration builds, out when it stops."
+    public static func feltUntil(_ time: String) -> String { "The vibration ends at \(time)" }
     public static let stopFelt = "Stop"
     public static let withoutSound = "Without sound"
     public static let withTone = "Use the tone"

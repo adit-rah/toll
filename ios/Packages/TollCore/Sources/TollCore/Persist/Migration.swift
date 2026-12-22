@@ -291,7 +291,7 @@ extension Migration {
 
 extension Migration {
   /// 14 to 15 (D163): `trial.subscription`, Monthly as the app last heard it. A file from before
-  /// it has none: Legacy Edition, `trial.purchased`, keeps its key and meaning.
+  /// it has none: Lifetime, `trial.purchased`, keeps its key and meaning.
   @Sendable static func v14to15(_ old: [String: Any]) -> [String: Any] {
     var new = old
     new["schema"] = 15

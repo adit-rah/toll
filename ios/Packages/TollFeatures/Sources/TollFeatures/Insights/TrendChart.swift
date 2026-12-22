@@ -4,7 +4,7 @@ import TollUI
 
 /// A measure's last two weeks, one column a night, oldest at the left: a dot for a time (earlier
 /// higher, as a day reads down) or a bar for an amount. Quiet guide hairlines, a smooth connecting
-/// line for times, vertical gradient bars for amounts, a fine dashed baseline for the first nights,
+/// line for times on neighbouring nights, vertical gradient bars for amounts, a fine dashed baseline for the first nights,
 /// and a subtle tinted recent-week reference so trends read at a glance without stark rules.
 struct TrendChart: View {
   let chart: SleepTrends.Chart
@@ -59,8 +59,8 @@ struct TrendChart: View {
       guard let value else { return nil }
       return (col, CGPoint(x: step * (CGFloat(col) + 0.5), y: scale.y(value)))
     }
-    // Delicate connecting line across consecutive readings, shifting to accent for recent nights.
-    for pair in zip(points, points.dropFirst()) {
+    // Only neighbouring nights are joined: a line across a night without a value would claim one.
+    for pair in zip(points, points.dropFirst()) where pair.1.column == pair.0.column + 1 {
       var seg = Path()
       seg.move(to: pair.0.point)
       let midX = (pair.0.point.x + pair.1.point.x) * 0.5

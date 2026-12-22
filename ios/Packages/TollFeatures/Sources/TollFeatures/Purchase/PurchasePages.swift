@@ -15,7 +15,7 @@ struct PurchasePageView: View {
   /// The free nights' segments after buying, all filled.
   let nights: Int
   let working: Bool
-  /// Legacy Edition just bought with Monthly still renewing (D163): the bought page says so, with
+  /// Lifetime just bought with Monthly still renewing (D163): the bought page says so, with
   /// Manage subscription in the link's room.
   var monthlyStillOn = false
   let buy: () -> Void

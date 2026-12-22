@@ -4,7 +4,7 @@ extension Copy {
   /// Dusk's two ways to pay (D163), by the names App Store Connect gives them. Every price is
   /// StoreKit's (`StorePrices`), never written here; until it answers, words stand in its place.
   public enum Plans {
-    public static let legacy = "Legacy Edition"
+    public static let legacy = "Lifetime"
     public static let monthly = "Monthly"
 
     public static func title(_ product: StoreProduct) -> String {
@@ -80,7 +80,7 @@ extension Copy {
 
     // MARK: Settings (D163): what the person has.
 
-    public static let legacyDetail = "Every night, for good"
+    public static let legacyDetail = "One payment, no renewal"
     public static func renews(_ day: String) -> String { "Renews \(day)" }
     public static func ends(_ day: String) -> String { "Ends \(day)" }
     public static func endedOn(_ day: String) -> String { "Ended \(day)" }
@@ -89,7 +89,7 @@ extension Copy {
       "Apple couldn't renew it; on until \(day)"
     }
     public static func notChecked(_ day: String) -> String { "Not checked since \(day)" }
-    /// Under Manage subscription, beside Legacy Edition: paying twice is never a surprise.
+    /// Under Manage subscription, beside Lifetime: paying twice is never a surprise.
     public static func stillRenews(_ day: String?) -> String {
       day.map { "Monthly still renews \($0)" } ?? "Monthly still renews"
     }

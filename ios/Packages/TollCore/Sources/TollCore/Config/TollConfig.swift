@@ -352,6 +352,18 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var tonightNebulaDrift = 8.0
     public var tonightNebulaPeriod = 80.0
     public var tonightNebulaFrameRate = 10.0
+    /// Tonight's stars answer a tilt of the phone (D169), each layer moving at most this many points:
+    /// the dust, farthest, most, and the few glowing stars, nearest, least.
+    public var tonightTiltDust = 6.0
+    public var tonightTiltFaint = 4.0
+    public var tonightTiltBright = 2.0
+    /// How large a tilt gets about three quarters of the way there, as a share of gravity (0.35 is
+    /// about 20 degrees); how long the stars take to follow it, and to settle back once the phone is
+    /// held still; and how many times a second it's read.
+    public var tonightTiltReach = 0.35
+    public var tonightTiltFollowSeconds = 0.2
+    public var tonightTiltRestSeconds = 4.0
+    public var tonightTiltRate = 30.0
     /// Tonight's sky inside the night's hours, under the Night palette (D166): false keeps the
     /// hour's warm sky behind Night's words; true is true black with the stars alone.
     public var tonightBlackAtNight = false

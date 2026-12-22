@@ -12,13 +12,11 @@ struct SkyBackdrop: View {
   /// The dust and the band fade in over this many points from the top, so the sky's top edge is
   /// its plain top colour and meets the space a pull opens above it without a seam (D154).
   var atmosphereFadeIn: CGFloat = 0
-  @Environment(\.tiltSource) private var tiltSource
 
   var body: some View {
     let palette = SkyColor.palette(light)
     GeometryReader { proxy in
       let size = proxy.size
-      let tilt = CGPoint(x: tiltSource?.x ?? 0, y: tiltSource?.y ?? 0)
       ZStack {
         Canvas { context, canvasSize in
           let whole = Path(CGRect(origin: .zero, size: canvasSize))
@@ -33,7 +31,7 @@ struct SkyBackdrop: View {
           DuskShader.yourSky(
             size: size, glowReach: palette.glowReach,
             atmosphereFadeIn: atmosphere ? atmosphereFadeIn : -1,
-            tilt: tilt, ditherStrength: 1.0,
+            ditherStrength: 1.0,
             stop0: palette.stops[0].color,
             stop1: palette.stops[min(1, palette.stops.count - 1)].color,
             stop2: palette.stops[min(2, palette.stops.count - 1)].color,
@@ -223,7 +221,8 @@ struct SkyMoon: View {
     .colorEffect(
       DuskShader.moon(
         size: box, radius: radius, terminator: moon.terminator, litOnRight: moon.litOnRight,
-        fraction: moon.fraction, color: SkyColor.moon))
+        fraction: moon.fraction, color: SkyColor.moon)
+    )
     .accessibilityHidden(true)
   }
 

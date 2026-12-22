@@ -15,7 +15,7 @@ extension Copy {
     /// read as all time off the phone, and Study's hours aren't sleep.
     public static let hoursLabel = "locked at night"
     public static func hours(_ hours: Int) -> String { unit(hours, "h") }
-    public static let when = "When you chose sleep"
+    public static let when = "When you closed a locked app"
     public static func mostAt(_ hour: String) -> String { "Most at \(hour)" }
     /// The chart for VoiceOver: what it counts, the peak and the total.
     public static func chartSpoken(peak: String?, total: Int) -> String {

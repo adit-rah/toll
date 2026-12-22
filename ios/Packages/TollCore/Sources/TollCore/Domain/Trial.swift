@@ -140,7 +140,7 @@ public enum Trial {
       to: start)
   }
 
-  /// Legacy Edition, Monthly while it lets nights lock (D163), or a free night left.
+  /// Lifetime, Monthly while it lets nights lock (D163), or a free night left.
   public static func isEntitled(
     _ state: DuskState, now: Date, calendar: Calendar, config: TollConfig
   ) -> Bool {

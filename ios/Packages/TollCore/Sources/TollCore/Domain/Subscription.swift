@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dusk's two ways to pay (D163): Legacy Edition, bought once, and Monthly, renewing until
+/// Dusk's two ways to pay (D163): Lifetime, bought once, and Monthly, renewing until
 /// cancelled. Their prices are set in App Store Connect only (D34); the app shows StoreKit's.
 public enum StoreProduct: String, CaseIterable, Sendable, Hashable {
   /// Non-consumable: the one purchase from before D163, renamed. Its buyers keep it.
@@ -116,7 +116,7 @@ public struct Subscription: Codable, Hashable, Sendable {
 }
 
 extension TrialState {
-  /// Paid now: Legacy Edition, or Monthly letting nights lock (D163).
+  /// Paid now: Lifetime, or Monthly letting nights lock (D163).
   public func paid(at now: Date, config: TollConfig) -> Bool {
     purchased || subscription?.entitles(at: now, config: config) == true
   }

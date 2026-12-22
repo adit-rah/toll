@@ -76,7 +76,8 @@ struct GapScreensTests {
     let card = try #require(home.gapCard)
     #expect(card.title == "This week, apps lock 30 min before sleep")
     #expect(
-      plain(card.detail)?.hasSuffix("· 10:00 pm tonight · Up from 15 after a calm week") == true)
+      plain(card.detail)?.hasSuffix("· 10:00 pm tonight · Up from 15 after a week with few pauses")
+        == true)
     #expect(card.action == "Keep 15 every night")
     #expect(card.dismiss == "OK")
     // Quiet while the night is on, and gone after Tuesday noon.
@@ -155,9 +156,9 @@ struct GapScreensTests {
 
   @Test func beforeBedSaysNowAndNext() {
     var state = installed()
-    #expect(BeforeBed(state: state).detail == "Grows with you · now 15 min · next 30")
+    #expect(BeforeBed(state: state).detail == "Grows over time · now 15 min · next 30")
     state.gap.minutes = 60
-    #expect(BeforeBed(state: state).detail == "Grows with you · now 60 min")
+    #expect(BeforeBed(state: state).detail == "Grows over time · now 60 min")
     #expect(apply(.gap(.fixed(45)), &state, date(2026, 11, 17, 12)) == nil)
     #expect(BeforeBed(state: state).detail == "Fixed · 45 min")
     #expect(apply(.gap(.fixed(0)), &state, date(2026, 11, 17, 12)) == nil)

@@ -3,7 +3,7 @@ import TollCore
 import TollData
 import TollUI
 
-/// Legacy Edition and Monthly (D163): what StoreKit says goes into the state through one command,
+/// Lifetime and Monthly (D163): what StoreKit says goes into the state through one command,
 /// and only when it changes something.
 extension AppModel {
   /// At every launch, a relaunch by a region event too: Monthly renews without Dusk opening, and

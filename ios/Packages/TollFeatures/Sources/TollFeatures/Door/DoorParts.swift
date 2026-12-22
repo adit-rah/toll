@@ -138,7 +138,8 @@ struct DoorBar: View {
           }
           .overlay(
             RoundedRectangle(cornerRadius: 4, style: .continuous)
-              .strokeBorder(TollColor.accent, lineWidth: 1))
+              .strokeBorder(TollColor.accent, lineWidth: 1)
+          )
           .frame(width: width * min(1, max(0, fraction)))
         if let tick {
           let tx = width * min(1, max(0, tick))

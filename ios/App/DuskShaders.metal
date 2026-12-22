@@ -54,7 +54,7 @@ float ease(float edge0, float edge1, float x) {
 /// Tonight's sky gradient and curved twilight horizon scatter, with IGN/TPDF dithering so dark
 /// amber-to-plum transitions stay velvety on OLED panels.
 [[stitchable]] half4 duskTonightSky(
-  float2 position, half4 color, float2 size, float holdsTo, float2 tilt,
+  float2 position, half4 color, float2 size, float holdsTo,
   float ditherStrength, half4 stop0, half4 stop1, half4 stop2, half4 bgColor, half4 horizonGlow
 ) {
   float2 uv = position / max(size, float2(1.0f));
@@ -79,7 +79,7 @@ float ease(float edge0, float edge1, float x) {
   }
 
   // Subtle curved atmospheric horizon scatter sitting softly beneath the hero area.
-  float2 glowCenter = float2(0.5f + tilt.x * 0.05f, h * 0.78f);
+  float2 glowCenter = float2(0.5f, h * 0.78f);
   float2 gd = (uv - glowCenter) / float2(0.92f, max(0.20f, h * 0.56f));
   float glow = exp(-dot(gd, gd) * 2.4f) * (1.0f - ease(h * 0.90f, 1.0f, uv.y));
   rgb += float3(horizonGlow.rgb) * glow;
@@ -90,27 +90,25 @@ float ease(float edge0, float edge1, float x) {
   return half4(half3(clamp(rgb, 0.0f, 1.0f)) * color.a, color.a);
 }
 
-/// Organic domain-warped FBM twilight wisps masked around Tonight's text boxes so contrast floors
-/// stay untouched.
+/// Tonight's nebula: one still cloud. The view draws it once and moves it, so its noise isn't worked
+/// out again each frame. `inset` is the room the view leaves around the sky for that move.
 [[stitchable]] half4 duskTonightNebula(
-  float2 position, half4 color, float2 size, float time, float2 tilt, float strength,
+  float2 position, half4 color, float2 size, float inset, float2 center, float strength,
   half4 nebulaColor
 ) {
   if (strength <= 0.001f) {
     return half4(0.0h);
   }
-  float2 uv = position / max(size, float2(1.0f));
-  float2 center = float2(0.73f, 0.16f) + tilt * float2(0.025f, 0.015f);
+  float2 uv = (position - inset) / max(size, float2(1.0f));
   float2 rel = (uv - center) / float2(0.36f, 0.21f);
   float envelope = exp(-dot(rel, rel) * 1.45f) * (1.0f - ease(0.42f, 0.68f, uv.y));
   if (envelope <= 0.004f) {
     return half4(0.0h);
   }
 
-  float t = time * 0.018f;
-  float2 p = uv * float2(3.4f, 4.2f) + float2(t, -t * 0.65f);
+  float2 p = uv * float2(3.4f, 4.2f);
   float2 warp = float2(fbm(p), fbm(p + float2(5.2f, 1.3f)));
-  float wisps = fbm(p + warp * 1.15f - float2(t * 0.5f, t * 0.3f));
+  float wisps = fbm(p + warp * 1.15f);
   float density = ease(0.28f, 0.85f, wisps) * envelope;
   float alpha = clamp(density * strength, 0.0f, 1.0f) * float(color.a);
   float3 rgb = float3(nebulaColor.rgb) + tpdfDither(position) * (0.4f / 255.0f);
@@ -121,7 +119,7 @@ float ease(float edge0, float edge1, float x) {
 /// dark dust absorption rifts.
 [[stitchable]] half4 duskYourSky(
   float2 position, half4 color, float2 size, float glowReach, float atmosphereFadeIn,
-  float2 tilt, float ditherStrength, half4 stop0, half4 stop1, half4 stop2, half4 stop3,
+  float ditherStrength, half4 stop0, half4 stop1, half4 stop2, half4 stop3,
   half4 glowColor, half4 dustColor
 ) {
   float2 uv = position / max(size, float2(1.0f));
@@ -140,7 +138,7 @@ float ease(float edge0, float edge1, float x) {
   }
 
   // Curved twilight horizon glow dome plus soft airglow rim near the ridges.
-  float2 domeCenter = float2(0.5f + tilt.x * 0.06f, 1.04f);
+  float2 domeCenter = float2(0.5f, 1.04f);
   float2 dd = (uv - domeCenter) / float2(0.86f, max(0.18f, glowReach));
   float dome = pow(max(0.0f, 1.0f - length(dd)), 1.65f);
   float rim = exp(-pow((1.0f - uv.y) / 0.14f, 2.0f)) * (0.65f + 0.35f * exp(-pow((uv.x - 0.5f) / 0.55f, 2.0f)));
@@ -156,7 +154,7 @@ float ease(float edge0, float edge1, float x) {
     float2 ab = b - a;
     float along = clamp(dot(uv - a, ab) / max(dot(ab, ab), 1e-4f), 0.0f, 1.0f);
     float dist = length(uv - (a + ab * along));
-    float2 mp = uv * float2(4.5f, 3.6f) + float2(tilt.x * 0.04f, tilt.y * 0.02f);
+    float2 mp = uv * float2(4.5f, 3.6f);
     float2 mwarp = float2(fbm(mp), fbm(mp + float2(3.7f, 7.1f)));
     float cloud = fbm(mp * 1.15f + mwarp * 0.85f);
     float rift = fbm(mp * 1.9f + float2(8.3f, 2.1f) + mwarp * 0.4f);

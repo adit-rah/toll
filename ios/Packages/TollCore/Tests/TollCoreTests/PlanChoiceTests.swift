@@ -23,7 +23,7 @@ struct PlanChoiceTests {
   @Test func bothOptionsWithStoreKitsPrices() {
     let choice = PurchaseChoice(trial: trial(), prices: prices)
     #expect(choice.options.map(\.product) == [.monthly, .legacy])
-    #expect(choice.options.map(\.title) == ["Monthly", "Legacy Edition"])
+    #expect(choice.options.map(\.title) == ["Monthly", "Lifetime"])
     #expect(choice.options.map(\.price) == ["$4.99 a month", "$24.99 once"])
     #expect(choice.options.map(\.amount) == ["$4.99", "$24.99"])
     #expect(choice.options.map(\.unit) == ["a month", "once"])
@@ -32,7 +32,7 @@ struct PlanChoiceTests {
     #expect(!choice.warns)
     var legacy = choice
     legacy.choose(.legacy)
-    #expect(legacy.button == "Buy Legacy Edition")
+    #expect(legacy.button == "Buy Lifetime")
   }
 
   @Test func beforeStoreKitAnswersWordsStandInForPrices() {
@@ -46,7 +46,7 @@ struct PlanChoiceTests {
     #expect(!Copy.Purchase.summary(.monthly, StorePrices()).contains("$"))
   }
 
-  /// Monthly on: it can't be chosen again, Legacy Edition is, and the sheet warns before buying.
+  /// Monthly on: it can't be chosen again, Lifetime is, and the sheet warns before buying.
   @Test func aSubscriberIsWarnedBeforeBuyingLegacyEdition() {
     let on = Subscription(status: .active, until: date(2027, 1, 15, 9))
     var choice = PurchaseChoice(trial: trial(on), prices: prices, selected: .monthly)
@@ -74,7 +74,7 @@ struct PlanChoiceTests {
     {
       #expect(terms.contains(words), "\(words)")
     }
-    #expect(Copy.Purchase.summary(.legacy, prices) == "Legacy Edition, $24.99 once.")
+    #expect(Copy.Purchase.summary(.legacy, prices) == "Lifetime, $24.99 once.")
     #expect(Copy.Plans.per(.init(value: 3, unit: .month)) == "every 3 months")
   }
 
@@ -134,7 +134,7 @@ struct PlanChoiceTests {
 
     let bought = plan(trial(legacy: true))
     #expect(bought.have == .legacy)
-    #expect(bought.title == "Legacy Edition")
+    #expect(bought.title == "Lifetime")
     #expect(!bought.offers && !bought.manage && !bought.restore)
 
     let on = Subscription(status: .active, until: date(2027, 1, 15, 9))
@@ -143,14 +143,14 @@ struct PlanChoiceTests {
     #expect(monthly.detail == "Renews Jan 15")
     #expect(monthly.manage)
     #expect(!monthly.offers)
-    #expect(monthly.legacy == "$24.99 once", "a subscriber's way to Legacy Edition")
+    #expect(monthly.legacy == "$24.99 once", "a subscriber's way to Lifetime")
 
     var cancelled = on
     cancelled.renews = false
     #expect(plan(trial(cancelled)).detail == "Ends Jan 15")
   }
 
-  /// Bought Legacy Edition with Monthly still renewing: said under Manage subscription.
+  /// Bought Lifetime with Monthly still renewing: said under Manage subscription.
   @Test func bothAtOnceIsSaid() {
     let on = Subscription(status: .active, until: date(2027, 1, 15, 9))
     let both = plan(trial(on, legacy: true))

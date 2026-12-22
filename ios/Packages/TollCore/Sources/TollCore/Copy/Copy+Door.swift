@@ -101,7 +101,7 @@ extension Copy {
     /// D-4: said here and nowhere else. A time, not a second countdown beside the big one; the
     /// bar's tick marks the same moment (#129).
     public static func regretBefore(_ time: String) -> String {
-      "Lock again before \(time) and you keep the pause."
+      "Lock again before \(time) to get this pause back."
     }
     public static let lockAgain = "Lock again"
     /// Over "Lock again" once the regret window is over: the button now ends a pause that's spent.

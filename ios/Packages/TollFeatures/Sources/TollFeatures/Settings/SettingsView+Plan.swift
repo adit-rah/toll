@@ -3,7 +3,7 @@ import TollCore
 import TollUI
 
 /// Settings' rows about paying (D163, `PlanSnapshot`): what the person has, a subscriber's way to
-/// Legacy Edition, Manage subscription, and Restore. Built inline in the App card, so the card draws
+/// Lifetime, Manage subscription, and Restore. Built inline in the App card, so the card draws
 /// a hairline only between rows that are there.
 extension SettingsView {
   @ViewBuilder func planRows(_ plan: PlanSnapshot) -> some View {
@@ -22,7 +22,7 @@ extension SettingsView {
         plan.title ?? "", detail: plan.detail, symbol: plan.have == .legacy ? .purchased : .monthly
       ) { if plan.offers { keepIt } }
     }
-    // A subscriber's way to Legacy Edition: the choice, which warns that Monthly stays on.
+    // A subscriber's way to Lifetime: the choice, which warns that Monthly stays on.
     if let price = plan.legacy {
       Button(action: openPurchase) {
         SettingsRow(Copy.Plans.legacy, detail: price, glyph: true, symbol: .purchased) { Chevron() }
@@ -50,7 +50,7 @@ extension SettingsView {
     .tollType(.link, TollColor.accent)
   }
 
-  /// An action, not a place: no chevron. Gone once Legacy Edition is found, except to say it
+  /// An action, not a place: no chevron. Gone once Lifetime is found, except to say it
   /// worked; a subscriber may still have it on another Apple Account.
   @ViewBuilder var restoreRow: some View {
     if model.plan(now: model.now).restore || restored != nil {

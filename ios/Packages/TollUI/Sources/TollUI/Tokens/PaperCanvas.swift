@@ -1,37 +1,8 @@
-import Observation
 import SwiftUI
 
-/// Reference-type tilt light vector so 30 Hz gyroscopic updates only re-evaluate the leaf sky and
-/// rim-highlight views that read `x` or `y`, never the whole view tree.
-@MainActor
-@Observable
-public final class TiltLightSource {
-  public var x: Double = 0
-  public var y: Double = 0
-
-  public static let still = TiltLightSource()
-
-  public init(x: Double = 0, y: Double = 0) {
-    self.x = x
-    self.y = y
-  }
-
-  public func update(x: Double, y: Double) {
-    self.x = x
-    self.y = y
-  }
-}
-
-extension EnvironmentValues {
-  /// Live subtle tilt vector injected once at the app root; stays nil/zero in Night mode, Low Power
-  /// Mode, Reduce Motion, and demo launches.
-  @Entry public var tiltSource: TiltLightSource? = nil
-}
-
 extension View {
-  /// Tactile sunlit archival paper ground for Light mode (D167): an ultra-subtle overhead sheen and
-  /// fine cellulose grain with zero muddy wash. Plain `TollColor.bg` in Dark, Night, or Increase
-  /// Contrast.
+  /// The page's ground. In Light, paper (D167): a faint grain, a little lighter at the top. In Dark,
+  /// Night or Increase Contrast, plain `TollColor.bg`.
   public func tollPaperCanvas() -> some View {
     background { PaperCanvasGround() }
   }

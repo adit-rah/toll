@@ -49,7 +49,7 @@ struct WeekLockTests {
     #expect(card.title == "This week, apps lock 45 min before sleep")
     #expect(
       plain(card.detail)
-        == "Mon, Nov 23 – Sun, Nov 29 · 9:45 pm tonight · Up from 30 after a calm week")
+        == "Mon, Nov 23 – Sun, Nov 29 · 9:45 pm tonight · Up from 30 after a week with few pauses")
     #expect(card.action == "Keep 30 every night")
   }
 
@@ -65,7 +65,7 @@ struct WeekLockTests {
     #expect(card.title == "This week, apps lock 75 min before sleep")
     #expect(
       plain(card.detail)
-        == "Mon, Nov 23 – Sun, Nov 29 · 9:15 pm tonight · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 after a calm week"
+        == "Mon, Nov 23 – Sun, Nov 29 · 9:15 pm tonight · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 after a week with few pauses"
     )
   }
 
@@ -170,7 +170,8 @@ struct WeekLockTests {
     #expect(row.title == "This week, apps lock 30 min before sleep")
     #expect(
       row.detail
-        == "Mon, Nov 16 – Sun, Nov 22 · Can grow to 45 min from Mon, Nov 23, if this week is calm")
+        == "Mon, Nov 16 – Sun, Nov 22 · Can grow to 45 min from Mon, Nov 23, if this week has few pauses"
+    )
   }
 
   @Test func settingsSaysTheWeeksChangeAndStart() throws {
@@ -180,7 +181,7 @@ struct WeekLockTests {
     #expect(row.title == "This week, apps lock 75 min before sleep")
     #expect(
       row.detail
-        == "Mon, Nov 23 – Sun, Nov 29 · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 after a calm week · Can grow to 60 min from Mon, Nov 30, if this week is calm"
+        == "Mon, Nov 23 – Sun, Nov 29 · 30 min earlier than your own time, to learn what helps · Your own time is 45 min before sleep, up from 30 after a week with few pauses · Can grow to 60 min from Mon, Nov 30, if this week has few pauses"
     )
   }
 
@@ -191,7 +192,8 @@ struct WeekLockTests {
     run(&state, date(2026, 11, 16, 15))
     let row = try #require(
       WeekLock(settings: state, now: date(2026, 11, 18, 15), calendar: Self.us))
-    #expect(row.detail.hasSuffix("Can grow to 45 min from Mon, Nov 30, after 2 calm weeks"))
+    #expect(
+      row.detail.hasSuffix("Can grow to 45 min from Mon, Nov 30, after 2 weeks with few pauses"))
   }
 
   @Test func nothingToSayWhenNothingChangesByItself() {

@@ -4,7 +4,7 @@ import TollUI
 
 /// Last night, to review (D65, #103): what the card is about, a sentence that says what the bar
 /// shows, the night as a moon → sun bar filled where apps were locked with a break where they were
-/// open, "You chose sleep over a locked app 3 times" when there were any, and the last seven nights
+/// open, "You closed a locked app 3 times" when there were any, and the last seven nights
 /// as dots under their title. The strip's start opens it all day; each morning Tonight's band holds
 /// it folded to one row (`LastNightBand`), with the same details when it opens.
 struct LastNightCard: View {

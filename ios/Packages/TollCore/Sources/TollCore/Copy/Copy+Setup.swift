@@ -40,8 +40,8 @@ extension Copy {
 
     /// Onboarding's rule (D152): each screen one idea, a title that says it, and at most one short
     /// sentence under it. What isn't needed to decide on a screen lives in Settings or comes later.
-    public static let welcomeTitle = "Your nights, phone-free."
-    public static let welcomeLine = "The apps that keep you up stop opening at night."
+    public static let welcomeTitle = "Apps lock at night, so you can sleep."
+    public static let welcomeLine = "You choose the apps and the hours."
     /// Dusk's one button (D165): someone new, and someone coming back (`SetupEntry.returning`).
     public static let getStarted = "Get started"
     /// The deal's main button when the free nights are used (D165).
@@ -123,7 +123,7 @@ extension Copy {
 
     public static let alwaysTitle = "Choose Always"
     public static let alwaysLine =
-      "Location is set to While Using. With Always, your night starts only when you're home. Without it, your night starts and ends at its set times, wherever you are."
+      "With Always, apps lock only when you're home. With While Using, they lock at your set times wherever you are."
     public static let alwaysHeader = "Allow location access"
     public static let alwaysOptions = ["Never", "Ask Next Time", "While Using the App"]
     public static let alwaysChoice = "Always"

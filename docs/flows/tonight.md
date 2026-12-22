@@ -12,7 +12,7 @@ The checks run in this order (`HomeSnapshot.hero`, then the Screen Time override
 
 ```mermaid
 flowchart TD
-  open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, Legacy Edition, or Monthly letting nights lock (D163)?"}
+  open(["Tonight appears, every minute, or after any change"]) --> entitled{"Free nights left, Lifetime, or Monthly letting nights lock (D163)?"}
   entitled -->|"no"| off["power at 64 pt: Dusk is off, and why in one sentence (HomeSnapshot.Lapse, D163): the free nights ended or Monthly ended,<br/>Turn Dusk back on (grey) over '$24.99 once, or $4.99 a month' outside the night's lock hours (D161);<br/>Apple couldn't renew Monthly, Manage subscription; Dusk couldn't check Monthly, Check again<br/>render: home-paused, home-paused-night, home-lapsed, home-billing-off, home-unchecked"]
   entitled -->|"yes"| turnedOff{"Turned off in Settings, and its end not passed (D141)?"}
   turnedOff -->|"yes"| turnedOffState["power at 64 pt: Dusk is off; Back on tomorrow at 7:15 am, Back on Wednesday, Dec 16 at 7:15 am,<br/>or Until you turn it on; once the free nights' skips are used up, "Nights off now use your free nights. N left." (D146);<br/>Turn on (grey, the state's row); last night's card still floats in the morning<br/>render: home-off-week, home-off-indefinite, home-off-skips-used"]
@@ -73,7 +73,7 @@ flowchart TD
   row --> starCheck{"The first night the lock ran, or a landmark,<br/>its star still new (Morning.newStar)?"}
   starCheck -->|"yes"| rowStar["star beside the chevron: brightens over 450 ms the first time it's shown anywhere<br/>(UserDefaults dusk.sky.seen, shared with Your sleep), else simply there<br/>render: home-morning-card, home-morning-landmark"]
   rowStar -->|"tap the star"| yourSky(["Your sleep, at the sky: the star already there<br/>(your-sleep.md)"])
-  row -->|"tap the row"| card["The card, grown up from its row: Last night, OK, chevron down;<br/>Apps locked from … to …; the bar, a pause's break marked with the pause glyph; Apps open from … to …;<br/>You chose sleep over a locked app N times; Last 7 nights, a night that didn't lock with lock.slash and one<br/>with no sleep in Apple Health with heart.slash, each said under the dots when shown (D138)<br/>render: home-morning-open, home-morning-marked"]
+  row -->|"tap the row"| card["The card, grown up from its row: Last night, OK, chevron down;<br/>Apps locked from … to …; the bar, a pause's break marked with the pause glyph; Apps open from … to …;<br/>You closed a locked app N times; Last 7 nights, a night that didn't lock with lock.slash and one<br/>with no sleep in Apple Health with heart.slash, each said under the dots when shown (D138)<br/>render: home-morning-open, home-morning-marked"]
   card -->|"tap its header"| row
   card --> sleepCheck{"Health's sleep for the night?"}
   sleepCheck -->|"yes"| asleepCard["Led by Asleep 11:20 pm – 6:55 am · 7 h 35 m, drawn as a line under the lock;<br/>Apps locked from … to … under the bar; a footnote: From Apple Health, on this phone (D135)<br/>render: home-morning-asleep-open"]
