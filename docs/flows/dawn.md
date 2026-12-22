@@ -6,6 +6,8 @@
 
 **Code:** `TollCore/Domain/Dawn.swift` (`Dawn`, `DawnRun`, `DawnChange`, `DawnPower`, `DawnHeat`), `Domain/DawnLight.swift` (the light at any instant, See it's, and `handBack`: the brightness handed back, D134), `Domain/DawnUpright.swift` (the words' turn for how the phone stands), `App/DawnRules.swift` (`DawnNight`: when Start dawn shows, when Start is allowed, the stop rules, the record, last night's line), `App/DawnSheet.swift` (the start sheet's words), `App/DawnReminder.swift` (the reminder's plan), `App/HomeSnapshot+Dawn.swift` (`DawnContext`), `TonightCard.dawn`, `TonightBand.Item.dawnOn`, `Copy+Dawn.swift`, `TollConfig.dawn`; `TollData/Dawn/DawnDevice.swift` (the one adapter: brightness, Auto-Lock, battery, heat, the phone's model), `TollData/Notifications/NotificationTaps.swift` (the reminder's tap); `TollFeatures/Dawn/` (`DawnPresenter`: sheet then screen; `DawnStartSheet`; `DawnSession`: the screen's clock, checks and record; `DawnView`, `DawnInfo`, `DawnGlow`; `DawnSettings`: the row and Settings › Dawn; `DawnPreview`: See it), `App/AppModel+Dawn.swift`; `TollUI/Tokens/DawnColors.swift`.
 
+Dawn keeps its own colours (`DawnColor`) whatever the palette; its words after a tap are `#C08770` since D166. The screens under it, and its start sheet, are drawn in the Night palette until the lock ends (D166, `render: dawn-start`, `dawn-tapped`).
+
 ## Turning it on, once
 
 ```mermaid
@@ -16,7 +18,7 @@ flowchart TD
   offer -->|"Not now: final"| putAway[("state.json: dismissedCards gets dawn")]
   putAway --> notNowNote["In the card's place: gear · You can find it in Settings later.<br/>fades on its own (D137, tonight.md)<br/>render: home-not-now"]
   offer -->|"Turn on"| dawnOn[("state.json: dawn.on")]
-  dawnOn --> answer["In the card's place, once, the sunrise tile amber with a tick: Dawn is on. Tap Start dawn at night.; no button<br/>render: home-dawn-on"]
+  dawnOn --> answer["In the card's place, once, the sunrise tile amber with a tick: Dawn is on. Each night, tap Start dawn.; no button<br/>render: home-dawn-on"]
   answer -->|"after band.fadeSeconds (6 s) it fades; with VoiceOver, once Tonight is left; or the app goes to the background (D137)"| gone(["Gone: held in memory only"])
 
   settingsRow["Settings: Dawn · On, Off, or Not on this iPhone<br/>render: settings"]

@@ -32,6 +32,8 @@ public struct TonightBand: Equatable, Sendable {
     case missedNight
     /// The night's apps can't be read back on this phone (D133).
     case appsLost
+    /// Apple couldn't renew Monthly and keeps it on while it retries (D163): Manage subscription.
+    case billing
     case card(TonightCard)
     /// The answer to the heads-up offer's "Turn on" (#160), once: it's on and when it comes, or
     /// iOS's prompt was refused and only iOS Settings can allow it.
@@ -55,9 +57,22 @@ public struct TonightBand: Equatable, Sendable {
       }
     }
 
+    /// An offer waits for room (D161): where it and last night's row don't both fit above the strip
+    /// (a small screen, a long offer), the row shows and the offer comes back once the row has
+    /// gone, rather than pushing the strip off the screen. A problem, the night's own card and an
+    /// answer to a tap never wait.
+    public var waitsForRoom: Bool {
+      switch self {
+      case .card(let card): card.kind == .setup
+      case .flow: true
+      default: false
+      }
+    }
+
     public var kind: Kind {
       switch self {
-      case .screenTimeOff, .readOnly, .recovered, .missedNight, .appsLost, .location: .problem
+      case .screenTimeOff, .readOnly, .recovered, .missedNight, .appsLost, .billing, .location:
+        .problem
       case .card(let card): card.kind
       case .headsUpOn, .headsUpDenied, .dawnOn, .notNowNote: .setup
       case .flow: .flow
@@ -70,10 +85,16 @@ public struct TonightBand: Equatable, Sendable {
   /// The band adds only when each kind may show and which wins.
   public struct Facts: Equatable, Sendable {
     public var screenTimeOff = false
+    /// The state already says Screen Time is off, with its Turn on (#284): no card says it again,
+    /// and nothing else floats while nothing can lock.
+    public var screenTimeOffInState = false
     public var readOnly = false
     public var recovered = false
     public var missedNight = false
     public var appsLost = false
+    /// Monthly in Apple's billing grace (D163), said only while a price may show (`Selling`): a
+    /// payment isn't asked about at night or while anything is locked.
+    public var billing = false
     public var location = false
     /// The next lock, bed minus the gap (D76); nil with no night to come.
     public var nextLock: Date?
@@ -149,11 +170,12 @@ public struct TonightBand: Equatable, Sendable {
   /// The one card, by kind. A calm time has no night, nothing locked, and isn't the hour before
   /// the lock.
   static func card(_ facts: Facts, calm: Bool) -> Item? {
-    if facts.screenTimeOff { return .screenTimeOff }
+    if facts.screenTimeOff { return facts.screenTimeOffInState ? nil : .screenTimeOff }
     if facts.readOnly { return .readOnly }
     if facts.recovered { return .recovered }
     if facts.missedNight { return .missedNight }
     if facts.appsLost { return .appsLost }
+    if facts.billing { return .billing }
     if facts.location { return .location }
     // In the place of the card it follows, whatever the time: that card was there a moment ago.
     if facts.notNowNote { return .notNowNote }

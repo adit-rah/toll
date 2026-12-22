@@ -8,7 +8,7 @@ import TollUI
 /// here decides anything.
 struct HomeView: View {
   let home: HomeSnapshot
-  let price: String?
+  let prices: StorePrices
   var locationFact = Copy.Setup.whileUsingFact
   let openSettings: () -> Void
   /// The pause sheet for this block (D136): the night's from the hero, a day block's from its
@@ -17,6 +17,10 @@ struct HomeView: View {
   /// While a pause is open, from the hero or a day block's line (the sheet can be swiped away).
   var lockAgain: () -> Void = {}
   let openPurchase: () -> Void
+  /// Apple's sheet for Monthly: Off in billing retry, and the band's billing note (D163).
+  var manageSubscription: () -> Void = {}
+  /// Off because Dusk couldn't check Monthly: StoreKit asked again (D163).
+  var checkStore: () -> Void = {}
   let fixLocation: () -> Void
   /// While Using and Always never asked (D153): the location note asks in Dusk.
   var asksAlways = false
@@ -26,7 +30,7 @@ struct HomeView: View {
   /// The Tonight card's link and its "Not now" (#102).
   var openCard: (TonightCard) -> Void = { _ in }
   var dismissCard: (TonightCard) -> Void = { _ in }
-  /// Before bed's helpers, from the capsule in the gap (D80) or in bed (D138).
+  /// Before bed's helpers, from the quiet button in the gap (D80) or in bed (D138).
   var openHelpers: () -> Void = {}
   /// Dawn's start sheet, from Start dawn in the night's hours (D123).
   var openDawn: () -> Void = {}
@@ -100,7 +104,7 @@ struct HomeView: View {
         pull.value = now
       }
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .onAppear { lastNightOpen = lastNightStartsOpen }
     .onDisappear {
       lastNightOpen = false
@@ -172,19 +176,17 @@ struct HomeView: View {
       setNight: home.setNight.map { night -> () -> Void in { openBlock(night) } },
       openHelpers: home.untilBed == nil && !home.helpersInBed ? nil : openHelpers,
       inBed: home.helpersInBed, openDawn: home.startDawn == nil ? nil : openDawn,
-      turnOn: turnOn, offNote: home.offNote, part: part)
+      turnOn: turnOn, turnOnScreenTime: turnOnScreenTime, turnBackOn: openPurchase,
+      manageSubscription: manageSubscription, checkAgain: checkStore, prices: prices,
+      sells: home.sells, offNote: home.offNote, part: part)
   }
 
   /// What hangs under the state and comes and goes with the time of night: the pauses and the
-  /// capsules, the purchase card once Off, the line about another block. Placed after the words,
+  /// quiet buttons, the purchase card once Off, the line about another block. Placed after the words,
   /// so none of it moves the time (D137).
   private var heroRow: some View {
     VStack(spacing: 0) {
       hero(.row)
-      if case .off = home.hero {
-        OffCard(price: price, sells: home.sells, open: openPurchase).keepsSkyClear()
-          .padding(.top, 18)
-      }
       if let other = home.otherBlock {
         OtherBlockLine(line: other, openDoor: { openDoor(other.block) }, lockAgain: lockAgain)
           .keepsSkyClear()
@@ -227,7 +229,8 @@ struct HomeView: View {
         putAwayLastNight: putAwayLastNight, openSky: openSky, openFlow: openFlow,
         notNowFlow: notNowFlow,
         flowShown: flowShown, headsUpSeen: headsUpSeen,
-        openNotificationSettings: openNotificationSettings, faded: faded)
+        openNotificationSettings: openNotificationSettings,
+        manageSubscription: manageSubscription, faded: faded)
     )
     // Design §2.5: a card fades in place; nothing else moves.
     .animation(Motion.stateChange, value: home.band)

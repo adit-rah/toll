@@ -1,7 +1,7 @@
 import Foundation
 
 /// The sky behind Tonight (D144): by evening, night and morning, Your sky's night with a
-/// field of background stars; by day, a pale sky (Dark keeps a faint few). Light is a wash. It isn't Your sky: no
+/// field of background stars; by day, a pale sky (Dark keeps a faint few). Light has none (D167). It isn't Your sky: no
 /// constellations, no lines, no names. The stars grow with each night the lock ran (Your sky's
 /// count) and level off, and like Your sky they only add (D79): a night lit never takes a star away
 /// or dims one. They stay below Your sky's stars, drawn whole, and nothing here moves.
@@ -70,6 +70,9 @@ public struct TonightSky: Equatable, Sendable {
   /// Whether a lock is on (D155): any block, from its start to its end, through a pause. The
   /// nebula holds still then, since Tonight is the screen glanced at in bed.
   public var locked = false
+  /// Inside the night's hours with `sky.tonightBlackAtNight` on (D166): true black with the stars
+  /// alone, no gradient, dust or nebula.
+  public var black = false
 
   public init(nights: Int = 0, light: Light = .night, config: TollConfig = .defaults) {
     let nights = max(0, nights)
@@ -101,13 +104,15 @@ public struct TonightSky: Equatable, Sendable {
       nights: ran.count, light: Light(at: now, calendar: calendar, config: config), config: config)
     nebula = !off
     locked = Self.locked(state)
+    black =
+      config.sky.tonightBlackAtNight && Palette.at(state, now: now, calendar: calendar) == .night
   }
 
   /// A lock is on while any block is on (D155). A pause keeps its block on until the block ends,
   /// so the night stays still from the lock's start to its end; a time away locks nothing.
   static func locked(_ state: DuskState) -> Bool { state.isBlocking }
 
-  /// The stars a sky in this light and appearance shows: none in Light, which is a wash; by day
+  /// The stars a sky in this light and appearance shows: none in Light, which has no sky; by day
   /// in Dark, the faint few.
   public func stars(in light: Light, dark: Bool) -> [Star] {
     guard dark else { return [] }
@@ -165,11 +170,16 @@ public struct TonightSky: Equatable, Sendable {
     return result
   }
 
+  /// Points kept clear between a star's disc and a word, and how many of its radii a glowing star's
+  /// light reaches.
+  public static let clearMargin = 10.0
+  public static let haloReach = 4.4
+
   /// The stars left once those behind text are taken out: a star whose disc comes within `margin`
   /// points of a box isn't drawn, so every word keeps the contrast it has on the plain sky.
   /// `width` and `height` are the star field's, in the boxes' points.
   public static func clear(
-    _ stars: [Star], width: Double, height: Double, of boxes: [Box], margin: Double = 10
+    _ stars: [Star], width: Double, height: Double, of boxes: [Box], margin: Double = clearMargin
   ) -> [Star] {
     stars.filter { star in
       let x = star.x * width

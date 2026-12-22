@@ -55,7 +55,7 @@ Every string changed by the plain-language and naming pass (D65, D68, D70), with
 
 These had no caller. They were deleted so the scan and the next pass read only what's on screen:
 - **`Copy.Trial`:** "Seven nights.", "Blocked at home: N nights", "Block screen came up: N times", "Pauses used: N", "Keep it — $9.99 once", and its restore, pending and failed lines. The purchase sheet replaced them.
-- **`Copy.offer`:** "Seven nights free. Then $9.99 once, or it switches off. No subscription."
+- **`Copy.offer`:** "Seven nights free. Then $9.99 once, or it switches off." and its line about subscriptions, which D163 retired with every other such line.
 - **`Purchase.unlocksUsedLabel`:** "pauses used".
 
 ## Not words
@@ -71,7 +71,6 @@ These had no caller. They were deleted so the scan and the next pass read only w
 - **"Night 3 of 7 free"** (pill), **"Night 5 of 7"** (Settings): where you are in the free week, not a shortfall.
 - **"N nights last week"** on a new week: a fact about your own past, not set against this week.
 - **"Your most in a week"**: shown only when this week beats every earlier week (D69). It's a fact, not praise.
-- **"Every night is yours"** (after buying): the founders' words (D59).
 
 ## Tonight says what its times mean (D75)
 
@@ -105,3 +104,26 @@ The founder's review of Tonight (24 Nov 2026): an eyebrow must say what the big 
 | Back button from Tonight (`Home.backTitle`) | Home | Tonight | "Home" is also the place. |
 | The pill, VoiceOver hint (`Home.pillHint`) | (none) | Shows your free week and the price | The pill now opens the purchase sheet. |
 | The strip and its snippet (`Copy.Strip`) | Tonight, 10:30 pm to 7:00 am | Your night, 10:30 pm – 7:00 am, 4 apps, Home, Tonight · Edit | Each segment is a button with its snippet. |
+
+## Say the fact (D169)
+
+| Where | Before | After | Why |
+|---|---|---|---|
+| Tonight, a build too old to save (`Home.readOnlyCard`) | This version of Dusk can't save changes until it's updated in TestFlight. | Dusk can't save changes until you update it. | Customers don't have TestFlight. |
+| Purchase sheet's title and Settings' button (`Purchase.title`, `keep`) | Keep your nights. · Keep it | Keep Dusk | Names what is bought. |
+| After buying (`Purchase.doneTitle`, `doneLine`) | Every night is yours · Dusk keeps locking your apps every night. | Purchase complete · Dusk will keep locking your apps at night. | Says what happened. Replaces the founders' words (D59). |
+| Legacy Edition (`Plans.legacyDetail`) | Every night, for good | One payment, no renewal | What sets it apart from Monthly. |
+| Not confirmed (`Purchase.unconfirmedBody`) | If you were charged, restore the purchase, which never charges. | If you were charged, restore the purchase, which is free. | "Which never charges" was a second way to say free. |
+| Growing times (`Gap.grows`, `upFrom`, `canGrow`) | Grows with you · a calm week | Grows over time · a week with few pauses | "Calm" didn't say what is counted. |
+| How it works (`Settings.aroundSleep`) | Apps lock a while before … Set to grow with you, each can change … | Apps lock before … If you let these times grow, they can change … | Shorter; no "a while". |
+| Breathing without sound (`Helpers`) | Felt, not heard, with Dusk open · as it swells, out as it goes still · It ends at … | Vibration only, with Dusk open · as the vibration builds, out when it stops · The vibration ends at … | Says what "it" is. |
+| Dawn (`isOnDetail`, `plugInNote`, `seeItDetail`) | Tap Start dawn at night. · Dusk stays open all night, so plug in … · The rise in 15 seconds | Each night, tap Start dawn. · Keep your phone plugged in and facing you, with Dusk open all night. … · A 15-second preview | It has to be started each night. Three sentences became two. |
+| Personal timing (`Timing.line`) | Dusk can try a slightly different start some weeks and compare how you slept … | Some weeks Dusk locks apps a little earlier or later, then compares your sleep in Apple Health. … | "Start" of what. |
+| Choose Always (`Setup.alwaysLine`) | … Without it, your night starts and ends at its set times … | With Always, apps lock only when you're home. With While Using, they lock at your set times wherever you are. | One sentence for each choice. |
+| Settings lost (`Home.recoveredCard`) | … so it kept your night without its apps. | … and lost your app list, but kept your hours. | Says what was lost. |
+| Your sleep, no Health data (`Trends.healthEmpty`) | Apple Health has no sleep here; a watch adds it if Dusk's access is on. | No sleep found in Apple Health; a watch adds it if Dusk has access. | "Here" was unclear. |
+| Pause, lock again (`Door.regretBefore`) | Lock again before 11:43 pm and you keep the pause. | Lock again before 11:43 pm to get this pause back. | "Keep the pause" could mean stay paused. |
+| Turn off, free nights (`TurnOff.freeNights`) | Up to 7 nights while it's off don't count toward your free nights. | Up to 7 nights off won't use your free nights. | Shorter. |
+| The one purchase (`Plans.legacy`, D170) | Legacy Edition | Lifetime | "Legacy" reads as an old version. |
+| "Never mind" taps (`Morning.putDown`, `Home.putDownLabel`, `Insights.when`, D170) | You chose sleep over a locked app 3 times | You closed a locked app 3 times | Dusk knows the app was closed, not what came next. |
+| First screen (`Setup.welcomeTitle`, `welcomeLine`, D170) | Your nights, phone-free. · The apps that keep you up stop opening at night. | Apps lock at night, so you can sleep. · You choose the apps and the hours. | Only the chosen apps lock. |

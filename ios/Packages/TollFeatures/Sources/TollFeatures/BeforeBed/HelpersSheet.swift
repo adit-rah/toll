@@ -177,10 +177,30 @@ private struct HelperPage<Actions: View>: View {
   var note: (String, TollSymbol)?
   let height: CGFloat
   @ViewBuilder let actions: Actions
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     SheetPage(height: height, overhang: 16) {
-      IconTile(.helper(helper), size: .sheet, accent: false)
+      ZStack {
+        if helper == .breathe && contrast != .increased {
+          Circle()
+            .fill(
+              RadialGradient(
+                colors: [
+                  TollColor.accent.opacity(isNight ? 0.06 : 0.22),
+                  TollColor.accent.opacity(isNight ? 0.02 : 0.06),
+                  .clear,
+                ],
+                center: .center, startRadius: 8, endRadius: 56)
+            )
+            .frame(width: 112, height: 112)
+            .padding(-32)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        IconTile(.helper(helper), size: .sheet, accent: helper == .breathe)
+      }
       SheetTitle(title).padding(.top, 18)
       ForEach(lines, id: \.self) { SheetBody($0) }
       if let note { Footnote(note.0, symbol: note.1).padding(.top, 14) }

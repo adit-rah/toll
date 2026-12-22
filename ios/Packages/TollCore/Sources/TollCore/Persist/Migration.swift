@@ -96,7 +96,7 @@ extension Migration {
     Step(from: 5, run: v5to6), Step(from: 6, run: v6to7), Step(from: 7, run: v7to8),
     Step(from: 8, run: v8to9), Step(from: 9, run: v9to10),
     Step(from: 10, run: v10to11), Step(from: 11, run: v11to12), Step(from: 12, run: v12to13),
-    Step(from: 13, run: v13to14),
+    Step(from: 13, run: v13to14), Step(from: 14, run: v14to15),
   ]
 
   /// Every step from `schema` to the current one, in order.
@@ -285,6 +285,16 @@ extension Migration {
   @Sendable static func v13to14(_ old: [String: Any]) -> [String: Any] {
     var new = old
     new["schema"] = 14
+    return new
+  }
+}
+
+extension Migration {
+  /// 14 to 15 (D163): `trial.subscription`, Monthly as the app last heard it. A file from before
+  /// it has none: Lifetime, `trial.purchased`, keeps its key and meaning.
+  @Sendable static func v14to15(_ old: [String: Any]) -> [String: Any] {
+    var new = old
+    new["schema"] = 15
     return new
   }
 }

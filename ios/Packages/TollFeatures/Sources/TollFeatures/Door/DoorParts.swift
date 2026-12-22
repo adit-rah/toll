@@ -110,23 +110,53 @@ struct UnlockPips: View {
 struct DoorBar: View {
   let fraction: Double
   var tick: Double?
+  @Environment(\.night) private var isNight
+  @Environment(\.displayScale) private var displayScale
 
   var body: some View {
     GeometryReader { proxy in
+      let width = proxy.size.width
       ZStack(alignment: .leading) {
-        RoundedRectangle(cornerRadius: 4).fill(TollColor.surfaceRaised)
-        RoundedRectangle(cornerRadius: 4).fill(TollColor.accent)
-          .frame(width: proxy.size.width * min(1, max(0, fraction)))
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+          .fill(TollColor.surfaceRaised)
+          .overlay(
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+              .strokeBorder(
+                TollColor.separator.opacity(isNight ? 0.5 : 0.75), lineWidth: 1 / displayScale))
+        // A filled area edged in amber ink, so its progress reads on the track: around the honey
+        // in light (D167), the dark amber panel at night (D166).
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+          .fill(TollColor.accentFill)
+          .overlay {
+            if !isNight {
+              RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(
+                  LinearGradient(
+                    colors: [Color.white.opacity(0.24), .clear],
+                    startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.6)))
+            }
+          }
+          .overlay(
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+              .strokeBorder(TollColor.accent, lineWidth: 1)
+          )
+          .frame(width: width * min(1, max(0, fraction)))
         if let tick {
-          Rectangle().fill(TollColor.label)
-            .frame(width: 2, height: 14)
-            .offset(x: proxy.size.width * min(1, max(0, tick)) - 1)
+          let tx = width * min(1, max(0, tick))
+          ZStack(alignment: .top) {
+            Rectangle().fill(TollColor.label)
+              .frame(width: 2, height: 14)
+            Circle().fill(TollColor.label)
+              .frame(width: 4.5, height: 4.5)
+              .offset(y: -2.25)
+          }
+          .offset(x: tx - 2.25)
         }
       }
       .frame(height: 8)
       .frame(maxHeight: .infinity)
     }
-    .frame(height: 14)
+    .frame(height: 16)
     .accessibilityHidden(true)
   }
 }

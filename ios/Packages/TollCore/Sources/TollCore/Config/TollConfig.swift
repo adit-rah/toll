@@ -109,6 +109,21 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var nights = 7
   }
 
+  /// Monthly (D163).
+  public struct Subscription: Codable, Sendable, Equatable {
+    public init() {}
+    /// Past the end StoreKit last gave, Monthly keeps nights locking this many days more while
+    /// Dusk hasn't heard from StoreKit since. A renewal lands without Dusk opening and the
+    /// extensions can't ask, so a paying subscriber is never switched off on an old copy; a week
+    /// covers a phone offline over a trip, and bounds what a subscription that did end can run on
+    /// unopened. Opening Dusk checks, and a renewal turns it straight back on.
+    public var checkGraceDays = 7
+    /// The notice that opening Dusk checks the subscription comes at this hour the day before that
+    /// grace runs out, while it renews and Dusk hasn't heard of a renewal (D163); never inside a
+    /// night's hours.
+    public var noticeHour = 12
+  }
+
   /// Dusk's own record of each night in the Keychain (D143), one item a year.
   public struct Ledger: Codable, Sendable, Equatable {
     public init() {}
@@ -316,7 +331,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var morningFromHour = 5
     /// Tonight's sky (D144) is a day sky from this hour until the evening's.
     public var tonightDayFromHour = 8
-    /// Its background stars as nights are lit (in Dark; Light is a wash): from the first count and
+    /// Its background stars as nights are lit (in Dark; Light has no sky): from the first count and
     /// opacity to the second, about 95% of the way by three times `tonightGrowthNights`, then
     /// level. Each star's radius is between the two radii; `tonightGlowShare` of them are a little
     /// larger with a soft glow. Your sky's stars, drawn whole with a halo, stay the brightest.
@@ -337,6 +352,21 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var tonightNebulaDrift = 8.0
     public var tonightNebulaPeriod = 80.0
     public var tonightNebulaFrameRate = 10.0
+    /// Tonight's stars answer a tilt of the phone (D169), each layer moving at most this many points:
+    /// the dust, farthest, most, and the few glowing stars, nearest, least.
+    public var tonightTiltDust = 6.0
+    public var tonightTiltFaint = 4.0
+    public var tonightTiltBright = 2.0
+    /// How large a tilt gets about three quarters of the way there, as a share of gravity (0.35 is
+    /// about 20 degrees); how long the stars take to follow it, and to settle back once the phone is
+    /// held still; and how many times a second it's read.
+    public var tonightTiltReach = 0.35
+    public var tonightTiltFollowSeconds = 0.2
+    public var tonightTiltRestSeconds = 4.0
+    public var tonightTiltRate = 30.0
+    /// Tonight's sky inside the night's hours, under the Night palette (D166): false keeps the
+    /// hour's warm sky behind Night's words; true is true black with the stars alone.
+    public var tonightBlackAtNight = false
     /// Pulling Tonight or Your sleep past the top (D154): the space above the sky has a far and a
     /// near layer of stars, which come down at these shares of the pull (the sky's edge comes down
     /// at the whole of it), from a field this many points tall, with this many stars in each.
@@ -503,6 +533,7 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var door = Door()
   public var unlocks = Unlocks()
   public var trial = Trial()
+  public var subscription = Subscription()
   public var ledger = Ledger()
   public var blocks = Blocks()
   public var headsUp = HeadsUp()

@@ -57,7 +57,7 @@ struct SleepTimesCard: View {
       } trailing: {
         Toggle(Copy.Setup.differentOnWeekends, isOn: $draft.weekendsDiffer)
           .labelsHidden()
-          .tint(TollColor.accent)
+          .tint(TollColor.accentFill)
       }
       if draft.weekendsDiffer {
         TimeRow(
@@ -95,7 +95,7 @@ struct TimeRow: View {
   }
 }
 
-/// The time in a 44 pt capsule; a tap opens Apple's time wheel in a popover. Apple's compact
+/// The time in a 44 pt rounded box; a tap opens Apple's time wheel in a popover. Apple's compact
 /// picker it replaces was 36 pt tall and read to VoiceOver as "Time Picker", with its title said
 /// twice on the group around it (D139); this reads as the title and the time.
 private struct TimeButton: View {

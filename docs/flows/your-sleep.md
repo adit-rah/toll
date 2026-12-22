@@ -21,7 +21,7 @@ flowchart TD
   record --> merge["Nights: the records, plus the log's nights not recorded yet; a record wins"]
   tab(["The Your sleep tab (star glyph, D155), or last night's star on Tonight's row, which opens it at the sky<br/>render: insights"]) --> merge
   merge --> anyRan{"Any night the lock ran?"}
-  anyRan -->|"no"| emptySky["Your sky, empty: dust, the Milky Way, the moon, the land;<br/>Your first star comes with your first locked night.<br/>render: sleep-sky-0"]
+  anyRan -->|"no"| emptySky["Your sky, empty: dust, the Milky Way, the moon, the land;<br/>Your first star comes with your first locked night.<br/>Before any night has ended (YourSleep.beforeFirstNight), only Add your sleep from Apple Health (if Health wasn't chosen)<br/>and the night as planned follow: no measures, week or ranges, each of which would be empty (D161)<br/>render: sleep-sky-0"]
   anyRan -->|"yes"| sky["Your sky: one star per night locked, completed figures named;<br/>N nights locked on the land;<br/>VoiceOver: Your sky. 23 nights locked. The Big Dipper, Cassiopeia and the Little Dipper complete; Orion has 4 stars so far. Past 4 figures, counted: 14 constellations complete. (D157)<br/>render: sleep-sky-5, sleep-sky-30, sleep-sky-100"]
   sky --> light{"The phone's hour when the tab opens?"}
   light -->|"from 4 pm"| evening(["Evening light<br/>render: sleep-sky-evening"])
@@ -47,8 +47,8 @@ flowchart TD
   soonerCard -.->|"the insight stops holding (PersonState.shown falls away)"| learning
   merge --> source{"Health's sleep on 3 or more of the last 7 nights?"}
   source -->|"yes"| healthMeasures["Night by night: Asleep by, Time asleep, How steady, Reaching for your phone;<br/>From Apple Health, on this phone (D135)<br/>render: sleep-health-improving, sleep-health-flat, sleep-health-noisy"]
-  source -->|"no, Health chosen"| healthEmpty["Dusk's stand-ins: Phone down by, Nights locked, How steady, Reaching for your phone;<br/>Health has no sleep for these nights. A watch or sleep app adds it;<br/>if Dusk's access is off, turn it on in the Health app. (D133)<br/>render: none"]
-  source -->|"no, Health not chosen"| duskMeasures["The same stand-ins; From Dusk's own nights, not measured sleep;<br/>Add your sleep from Apple Health<br/>render: sleep-dusk"]
+  source -->|"no, Health chosen"| healthEmpty["Dusk's stand-ins: Phone down by, Nights locked, How steady, Reaching for your phone;<br/>No sleep found in Apple Health; a watch adds it if Dusk has access. (D133, D161)<br/>render: sleep-health-empty"]
+  source -->|"no, Health not chosen"| duskMeasures["The same stand-ins; From Dusk's own nights, not measured sleep. (D161);<br/>Add your sleep from Apple Health<br/>render: sleep-dusk"]
   duskMeasures -->|"Add your sleep from Apple Health"| healthSheet{{"iOS: Health's read access, sleep only"}}
   healthSheet -.->|"whatever iOS answers"| healthChosen[("state.json: health = true; recent records corrected")]
   healthMeasures --> enough{"For each measure: 3 or more values in the last 7 nights<br/>(How steady: 7 in the last 14)?"}
@@ -71,7 +71,7 @@ flowchart TD
   week -->|"the free nights over, not bought"| freeNights["Your free nights: one row of seven<br/>render: sleep-after-trial"]
   thisWeek --> best{"This week beats every earlier week?"}
   best -->|"yes"| bestCard["N nights this week · Your most in a week<br/>render: sleep-best"]
-  merge --> ranges["Over time: 7 days, 30 days, All time; hours locked;<br/>when you chose sleep, by hour, if any taps<br/>render: insights"]
+  merge --> ranges["Over time: 7 days, 30 days, All time; hours locked;<br/>when you closed a locked app, by hour, if any taps<br/>render: insights"]
   ranges -->|"segmented control"| ranges
 
   tonightMorning["Last night's card on Tonight on a landmark: the completed shape under last night's moon,<br/>30 nights. Orion is in your sky., Share<br/>render: home-morning-landmark"]

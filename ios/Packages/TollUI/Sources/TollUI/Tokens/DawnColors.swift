@@ -10,9 +10,9 @@ public enum DawnColor {
   public static let ember = light(0)
   public static let amber = light(0.5)
   public static let daylight = light(1)
-  /// Words on the dark screen after a tap: a dim warm grey, 5:1 on black, read without lighting
-  /// the room.
-  public static let dim = rgb(0xA0, 0x70, 0x5C)
+  /// Words on the dark screen after a tap: a dim warm rose, 6.9:1 on black (D166), read without
+  /// lighting the room.
+  public static let dim = rgb(0xC0, 0x87, 0x70)
   /// Words in the morning's full light: 12:1 on `daylight`.
   public static let ink = rgb(0x3A, 0x24, 0x14)
 

@@ -46,19 +46,22 @@ struct NightDots: View {
 private struct NightDot: View {
   let dot: HomeSnapshot.Bar.Dot
   private static let side: CGFloat = 24
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.displayScale) private var scale
 
   var body: some View {
     switch dot {
     case .ran:
-      Circle().fill(TollColor.accent).frame(width: Self.side, height: Self.side)
+      filledDot
     case .ranWithoutSleep:
-      Circle().fill(TollColor.accent)
+      filledDot
         .overlay {
           Image(symbol: .noHealthSleep).unredacted()
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(TollColor.onAccent)
         }
-        .frame(width: Self.side, height: Self.side)
     case .hollow(let mark):
       Circle()
         .strokeBorder(TollColor.label3, lineWidth: 1.5)
@@ -76,6 +79,31 @@ private struct NightDot: View {
         .strokeBorder(TollColor.bar, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
         .frame(width: Self.side, height: Self.side)
     }
+  }
+
+  private var filledDot: some View {
+    let dark = scheme == .dark
+    let glow = !isNight && dark && contrast != .increased
+    return Circle()
+      .fill(TollColor.accent)
+      .overlay {
+        if !isNight && contrast != .increased {
+          Circle().fill(
+            LinearGradient(
+              stops: [
+                .init(color: Color.white.opacity(dark ? 0.22 : 0.12), location: 0),
+                .init(color: .clear, location: 0.55),
+              ],
+              startPoint: .top, endPoint: .bottom))
+          Circle().strokeBorder(
+            LinearGradient(
+              colors: [Color.white.opacity(dark ? 0.20 : 0.14), .clear],
+              startPoint: .top, endPoint: .bottom),
+            lineWidth: 1 / scale)
+        }
+      }
+      .shadow(color: glow ? TollColor.accent.opacity(0.28) : .clear, radius: 6, y: 1)
+      .frame(width: Self.side, height: Self.side)
   }
 
   private func symbol(_ mark: HomeSnapshot.Bar.Mark) -> TollSymbol {

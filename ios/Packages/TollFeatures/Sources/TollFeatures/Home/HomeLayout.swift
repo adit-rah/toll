@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What each of Tonight's parts is to `HomeLayout`.
 enum HomeRole: Sendable {
-  /// `row`: what hangs under the state's words (the pauses, the capsules, another block's line).
+  /// `row`: what hangs under the state's words (the pauses, the quiet buttons, another block's line).
   case bar, hero, row, note, strip
 }
 
@@ -21,7 +21,7 @@ struct HomeNoteKeepsToStripKey: LayoutValueKey {
 /// Tonight's composition below accessibility sizes (D64, D75): the bar at the top, the state a
 /// little above centre and the strip at the bottom, laid out as if there were no card. The state is
 /// placed by its words alone, as if its row weren't there, and the row hangs under them, so a
-/// capsule coming or going never moves the big time (D137). A card or
+/// quiet button coming or going never moves the big time (D137). A card or
 /// note then floats in the room left over, so its coming and going never moves the state: first
 /// just above the strip, then under the bar, and only when neither has room, after the state, where
 /// the screen scrolls. A layout rather than measured state, so the first frame is already right.

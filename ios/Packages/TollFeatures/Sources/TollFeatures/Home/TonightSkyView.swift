@@ -8,8 +8,8 @@ import TollUI
 /// §2.5), and holds still while a lock is on (D155), with Reduce Motion, in Low Power Mode, while
 /// Dusk is off, and whenever Tonight isn't on screen (`TonightNebula.moves`). Its light is the one Tonight opened with,
 /// kept until it appears again or the app comes back, so the sky never changes hour while
-/// someone looks at it. Hidden from VoiceOver, and gone with Increase Contrast or Reduce
-/// Transparency, where the words stand on the plain page.
+/// someone looks at it. Hidden from VoiceOver. None in Light (D167), and gone with Increase
+/// Contrast or Reduce Transparency: the words stand on the plain page.
 struct TonightSkyLayer: ViewModifier {
   let sky: TonightSky
   /// The whole screen's height, status bar and tab bar included, and the status bar's.
@@ -34,11 +34,14 @@ struct TonightSkyLayer: ViewModifier {
     content
       .backgroundPreferenceValue(TonightSkyClearKey.self) { anchors in
         Group {
-          if contrast != .increased && !reduceTransparency {
+          if contrast != .increased && !reduceTransparency,
+            let palette = TonightSkyColor.palette(
+              sky, light: light ?? sky.light, dark: scheme == .dark)
+          {
             GeometryReader { proxy in
               TonightSkyArt(
-                sky: sky, light: light ?? sky.light, screen: screen, statusBar: statusBar,
-                clear: anchors.map { proxy[$0] },
+                sky: sky, palette: palette, light: light ?? sky.light, screen: screen,
+                statusBar: statusBar, clear: anchors.map { proxy[$0] },
                 moves: TonightNebula.moves(
                   sky: sky, dark: scheme == .dark,
                   onScreen: appeared && scenePhase == .active, reduceMotion: reduceMotion,
@@ -46,12 +49,10 @@ struct TonightSkyLayer: ViewModifier {
               )
               .frame(width: proxy.size.width, height: screen * Self.share)
               .offset(y: -statusBar)
-              // The gap a pull opens, above the sky's edge: its own top colour, its stars in Dark.
+              // The gap a pull opens, above the sky's edge: its own top colour, with its stars.
               PulledSkyAbove(
-                colour: TonightSkyColor.palette(light ?? sky.light, dark: scheme == .dark)
-                  .stops.first?.colour ?? TollColor.bg,
-                star: scheme == .dark ? TonightSkyColor.star : nil, pull: pull, demo: demoPull,
-                top: statusBar
+                colour: palette.stops.first?.colour ?? TollColor.bg, star: TonightSkyColor.star,
+                pull: pull, demo: demoPull, top: statusBar
               )
               .frame(width: proxy.size.width)
             }

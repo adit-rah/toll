@@ -75,6 +75,10 @@ func run(
     &state, wall: wall, monotonic: monotonic ?? boot(wall), calendar: calendar, cause: cause)
 }
 
+/// Lifetime bought, as StoreKit reports it (D163).
+let boughtLegacy = Command.store(
+  StoreReading(entitlements: [.init(product: StoreProduct.legacy.rawValue)]))
+
 func apply(_ command: Command, _ state: inout DuskState, _ now: Date) -> CommandError? {
   Engine.apply(command, to: &state, now: now, calendar: london)
 }

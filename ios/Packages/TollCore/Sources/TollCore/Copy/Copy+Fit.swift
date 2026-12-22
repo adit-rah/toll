@@ -5,11 +5,8 @@ extension Copy {
   /// time around sleep, the one-time flow for people already using Dusk, and Settings › Sleep.
   /// Sleep is when they fall asleep, never "bed" (D74 bans "bedtime").
   public enum Fit {
-    /// Welcome, under the free nights: the whole purchase, quieter (#144).
+    /// The deal's main button (D165): the free nights start at Ready's Done.
     public static func start(nights: Int) -> String { "Start my \(nights) free nights" }
-    public static func buyNow(_ price: String?) -> String {
-      price.map { "Buy it now\(middleDot)\($0)" } ?? "Buy it now"
-    }
 
     public static let title = "Fit \(name) to your sleep"
     /// What Health is used for and where it stays, in the step's one line (D152). That nothing is
@@ -51,9 +48,9 @@ extension Copy {
     /// Each side's sheet: what it does, and for after waking what it's for, claimed no more
     /// strongly than that.
     public static let beforeSheet =
-      "Apps lock this long before you fall asleep, and longer after a week with few pauses."
+      "Apps lock this long before you fall asleep. After a week with few pauses, this gets longer."
     public static let afterSheet =
-      "Apps stay locked this long after you wake, and longer after a week with few pauses."
+      "Apps stay locked this long after you wake. After a week with few pauses, this gets longer."
     public static let done = "Done"
     /// A buffer's row: tonight's minutes and what it grows to, or none.
     public static func grows(_ minutes: Int, to target: Int) -> String {

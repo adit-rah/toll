@@ -17,12 +17,11 @@ extension Copy {
       return breaks.count == 1
         ? "Apps open from \(first.0) to \(first.1)" : "Apps open \(breaks.count) times in the night"
     }
-    /// The "Never mind" taps on the block screen: each time a locked app was opened and left
-    /// (the founder's "You chose sleep", 24 Nov 2026).
+    /// The "Never mind" taps on the block screen: each time a locked app was opened and left.
     public static func putDown(_ n: Int) -> String {
       n == 1
-        ? "You chose sleep over a locked app once"
-        : "You chose sleep over a locked app \(n) times"
+        ? "You closed a locked app once"
+        : "You closed a locked app \(n) times"
     }
     public static let away = "Away from home, so nothing locked"
     public static let noScreenTime = "Screen Time was off, so nothing locked"
@@ -72,7 +71,7 @@ extension Copy {
     public static let seeHowYouSlept = "See how you slept"
     public static let fromHealth = "From Apple Health, on this phone"
     /// The same morning, when Health had nothing for the night.
-    public static let healthEmpty = "Health has no sleep for last night. A watch adds it."
+    public static let healthEmpty = "Apple Health has no sleep for last night; a watch adds it."
     /// The folded card's state and what a double-tap does.
     public static let folded = "Collapsed"
     public static let unfolded = "Expanded"

@@ -30,18 +30,20 @@ extension Copy {
     /// The next lock, so the card's minutes and the time agree (D135): "10:00 pm tonight".
     public static func tonightAt(_ time: String) -> String { "\(time) tonight" }
     /// Why it grew. An ease gives no reason (D65).
-    public static func upFrom(_ minutes: Int) -> String { "Up from \(minutes) after a calm week" }
+    public static func upFrom(_ minutes: Int) -> String {
+      "Up from \(minutes) after a week with few pauses"
+    }
     public static func upFromBoth(_ before: Int, _ after: Int) -> String {
-      "Up from \(before) and \(after) after a calm week"
+      "Up from \(before) and \(after) after a week with few pauses"
     }
     /// With a week's start held, the title's minutes are the lock's, so the buffer is named as the
     /// person's own time.
     public static func ownTime(_ minutes: Int, upFrom: Int?) -> String {
       let own = "Your own time is \(minutes) min before sleep"
-      return upFrom.map { "\(own), up from \($0) after a calm week" } ?? own
+      return upFrom.map { "\(own), up from \($0) after a week with few pauses" } ?? own
     }
     public static func afterUpFrom(_ minutes: Int) -> String {
-      "After waking, up from \(minutes) after a calm week"
+      "After waking, up from \(minutes) after a week with few pauses"
     }
     /// Keeping last week's number fixes it: the rule won't grow it back (D135).
     public static func keep(_ minutes: Int) -> String { "Keep \(minutes) every night" }
@@ -58,8 +60,8 @@ extension Copy {
     public static let turnOn = Home.turnOn
 
     /// Settings › Sleep, each side.
-    public static let grows = "Grows with you"
-    /// Beside "Grows with you" in Settings' sheets: it's the default, and where it starts (D140).
+    public static let grows = "Grows over time"
+    /// Beside "Grows over time" in Settings' sheets: it's the default, and where it starts (D140).
     public static func growsDefault(_ start: Int, to target: Int) -> String {
       "Default: \(start) min, growing to \(target)"
     }
@@ -69,7 +71,7 @@ extension Copy {
     public static func fixedDetail(_ minutes: Int) -> String {
       minutes == 0 ? "None" : "\(fixed)\(middleDot)\(minutes) min"
     }
-    /// "Grows with you · now 30 min · next 45".
+    /// "Grows over time · now 30 min · next 45".
     public static func growsDetail(_ minutes: Int, next: Int?) -> String {
       ([grows, now(minutes)] + [next.map(Self.next)].compactMap { $0 })
         .joined(separator: middleDot)
@@ -78,8 +80,8 @@ extension Copy {
     /// Settings › Sleep's row for the week (D135): the change still to come, if the weeks go well.
     public static func canGrow(_ minutes: Int, from day: String, weeks: Int) -> String {
       weeks == 1
-        ? "Can grow to \(minutes) min from \(day), if this week is calm"
-        : "Can grow to \(minutes) min from \(day), after \(weeks) calm weeks"
+        ? "Can grow to \(minutes) min from \(day), if this week has few pauses"
+        : "Can grow to \(minutes) min from \(day), after \(weeks) weeks with few pauses"
     }
 
     public static let fixedOption = "The same every night"

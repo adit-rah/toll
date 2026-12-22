@@ -14,7 +14,7 @@
         || (scenario.isDoor && !scenario.isDay) || scenario == .homePauseOpen
         || scenario == .sleepSkyNight || scenario == .sleepSky100Night
         || scenario.dawnNightScene || scenario == .homePausedNight || scenario == .homeAwake
-        || scenario == .settingsTurnOffLocked
+        || scenario == .settingsTurnOffLocked || scenario == .shield
       // Dawn's rise and its morning (D123), today.
       if let at = scenario.dawnTime {
         return calendar.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: today)

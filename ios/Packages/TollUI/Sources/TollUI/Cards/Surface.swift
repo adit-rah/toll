@@ -1,28 +1,158 @@
 import SwiftUI
 
+/// How far a surface stands off the page: it sets the strength of its edge light and shadow.
+public enum SurfaceElevation: Sendable {
+  /// Standard grouped content cards.
+  case card
+  /// Higher floating sheets, popovers, and featured hero plates.
+  case elevated
+  /// Small floating controls (pills, quiet action tags) harmonizing with iOS 26 chrome.
+  case control
+}
+
 extension View {
-  /// A card's ground: `surface`, edged with a one-pixel `separator`. In light the card is no
-  /// brighter than the page, so the hairline, not glare, sets it apart (design §2.3).
-  public func tollSurface<S: InsettableShape>(_ shape: S, fill: Color = TollColor.surface)
-    -> some View
-  {
-    modifier(SurfaceGround(shape: shape, fill: fill))
+  /// A card's ground, lit from above: a lighter top edge, a faint sheen and a soft shadow (D168).
+  /// Flat at night, where nothing may glow (D166), and with Increase Contrast.
+  public func tollSurface<S: InsettableShape>(
+    _ shape: S, fill: Color = TollColor.surface, elevation: SurfaceElevation = .card
+  ) -> some View {
+    modifier(SurfaceGround(shape: shape, fill: fill, elevation: elevation))
   }
 
   /// The card's shape at the canvas's radius.
-  public func tollSurface(fill: Color = TollColor.surface) -> some View {
-    tollSurface(RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous), fill: fill)
+  public func tollSurface(
+    fill: Color = TollColor.surface, elevation: SurfaceElevation = .card
+  ) -> some View {
+    tollSurface(
+      RoundedRectangle(cornerRadius: TollRadius.card, style: .continuous), fill: fill,
+      elevation: elevation)
   }
 }
 
 private struct SurfaceGround<S: InsettableShape>: ViewModifier {
   let shape: S
   let fill: Color
+  let elevation: SurfaceElevation
   @Environment(\.displayScale) private var scale
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.night) private var isNight
+  @Environment(\.colorSchemeContrast) private var contrast
 
   func body(content: Content) -> some View {
+    let high = contrast == .increased
+    let dark = scheme == .dark
     content
-      .background(fill, in: shape)
-      .overlay(shape.strokeBorder(TollColor.separator, lineWidth: 1 / scale))
+      .background { background(shape: shape, high: high, dark: dark) }
+      .overlay { bevel(shape: shape, high: high, dark: dark) }
+  }
+
+  @ViewBuilder
+  private func background(shape: S, high: Bool, dark: Bool) -> some View {
+    let base = shape.fill(fill)
+    if isNight {
+      base
+    } else {
+      let shadowed =
+        base
+        .modifier(SurfaceShadow(elevation: elevation, dark: dark, enabled: !high))
+      if high {
+        shadowed
+      } else {
+        shadowed.overlay {
+          shape.fill(sheen(dark: dark))
+        }
+      }
+    }
+  }
+
+  private func sheen(dark: Bool) -> LinearGradient {
+    if dark {
+      let topAlpha: Double = elevation == .elevated ? 0.04 : elevation == .control ? 0.036 : 0.028
+      return LinearGradient(
+        stops: [
+          .init(color: Color(red: 0.96, green: 0.91, blue: 0.84).opacity(topAlpha), location: 0),
+          .init(color: .clear, location: 0.42),
+        ],
+        startPoint: .top, endPoint: .bottom)
+    }
+    let topAlpha: Double = elevation == .elevated ? 0.18 : elevation == .control ? 0.16 : 0.14
+    return LinearGradient(
+      stops: [
+        .init(color: Color(red: 0.99, green: 0.98, blue: 0.96).opacity(topAlpha), location: 0),
+        .init(color: .clear, location: 0.24),
+      ],
+      startPoint: .top, endPoint: .bottom)
+  }
+
+  private func bevel(shape: S, high: Bool, dark: Bool) -> some View {
+    let width = 1 / scale
+    if isNight {
+      return shape.strokeBorder(
+        LinearGradient(
+          colors: [TollColor.separator.opacity(0.85), TollColor.separator.opacity(0.45)],
+          startPoint: .top, endPoint: .bottom),
+        lineWidth: width)
+    }
+    if high {
+      return shape.strokeBorder(
+        LinearGradient(
+          colors: [TollColor.separator, TollColor.separator],
+          startPoint: .top, endPoint: .bottom),
+        lineWidth: width)
+    }
+    if dark {
+      let topAlpha: Double = elevation == .card ? 0.16 : 0.22
+      return shape.strokeBorder(
+        LinearGradient(
+          stops: [
+            .init(color: Color(red: 0.95, green: 0.90, blue: 0.83).opacity(topAlpha), location: 0),
+            .init(color: TollColor.separator, location: 0.45),
+            .init(color: Color(red: 0.04, green: 0.04, blue: 0.03).opacity(0.65), location: 1),
+          ],
+          startPoint: .top, endPoint: .bottom),
+        lineWidth: width)
+    }
+    return shape.strokeBorder(
+      LinearGradient(
+        stops: [
+          .init(color: Color(red: 0.99, green: 0.98, blue: 0.95).opacity(0.58), location: 0),
+          .init(color: TollColor.separator, location: 0.48),
+          .init(color: Color(red: 0.72, green: 0.69, blue: 0.63), location: 1),
+        ],
+        startPoint: .top, endPoint: .bottom),
+      lineWidth: width)
+  }
+}
+
+private struct SurfaceShadow: ViewModifier {
+  let elevation: SurfaceElevation
+  let dark: Bool
+  let enabled: Bool
+
+  func body(content: Content) -> some View {
+    if !enabled {
+      content
+    } else if dark {
+      let ambient: (Double, CGFloat, CGFloat) =
+        switch elevation {
+        case .elevated: (0.30, 18, 8)
+        case .control: (0.20, 6, 2)
+        case .card: (0.24, 12, 5)
+        }
+      content
+        .shadow(color: .black.opacity(0.38), radius: 2, y: 1)
+        .shadow(color: .black.opacity(ambient.0), radius: ambient.1, y: ambient.2)
+    } else {
+      let umber = Color(red: 0.20, green: 0.15, blue: 0.09)
+      let ambient: (Double, CGFloat, CGFloat) =
+        switch elevation {
+        case .elevated: (0.068, 14, 6)
+        case .control: (0.045, 5, 2)
+        case .card: (0.055, 10, 4)
+        }
+      content
+        .shadow(color: umber.opacity(0.07), radius: 1.5, y: 1)
+        .shadow(color: umber.opacity(ambient.0), radius: ambient.1, y: ambient.2)
+    }
   }
 }

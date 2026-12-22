@@ -1,64 +1,5 @@
 import SwiftUI
 
-/// The canvas's 54 pt button, 16 pt corners, 17 pt semibold. One main button per screen.
-public struct PrimaryButtonStyle: ButtonStyle {
-  public enum Tone: Sendable {
-    /// Amber: the screen's main action.
-    case accent
-    /// `surfaceRaised` with `label` text: a second, equal choice ("Choose again").
-    case neutral
-    /// The warn colour on its 12% tint: "Delete block" in its sheet.
-    case warn
-  }
-
-  let tone: Tone
-
-  public init(tone: Tone = .accent) {
-    self.tone = tone
-  }
-
-  public func makeBody(configuration: Configuration) -> some View {
-    PrimaryButtonBody(label: configuration.label, isPressed: configuration.isPressed, tone: tone)
-  }
-}
-
-private struct PrimaryButtonBody<Label: View>: View {
-  let label: Label
-  let isPressed: Bool
-  let tone: PrimaryButtonStyle.Tone
-  @Environment(\.isEnabled) private var isEnabled
-
-  var body: some View {
-    let shape = RoundedRectangle(cornerRadius: TollRadius.button, style: .continuous)
-    label
-      .tollType(.button, isEnabled ? foreground : TollColor.label2)
-      .lineLimit(2)
-      .multilineTextAlignment(.center)
-      .padding(.horizontal, 16)
-      .padding(.vertical, 8)
-      .frame(maxWidth: .infinity, minHeight: 54)
-      .background(isEnabled ? background : TollColor.surfaceRaised, in: shape)
-      .opacity(isPressed ? 0.85 : 1)
-      .contentShape(shape)
-  }
-
-  private var foreground: Color {
-    switch tone {
-    case .accent: TollColor.onAccent
-    case .neutral: TollColor.label
-    case .warn: TollColor.warn
-    }
-  }
-
-  private var background: Color {
-    switch tone {
-    case .accent: TollColor.accent
-    case .neutral: TollColor.surfaceRaised
-    case .warn: TollColor.warnSoft
-    }
-  }
-}
-
 /// Text only, with a 44 pt hit area: "Cancel", "Not now", "Restore purchase", "Delete block".
 public struct QuietButtonStyle: ButtonStyle {
   public enum Tone: Sendable {
@@ -228,13 +169,26 @@ public struct SettingsLink: View {
   private static let reach = (TollSpacing.minTapTarget - 28) / 2
 }
 
-/// A tappable shape drawn by its own view (the free-week pill, the strip's segments): it dims while
-/// pressed, like a quiet button, so a tap visibly lands (D75). No motion: the change is immediate.
+/// A tappable shape drawn by its own view (the free-week pill, the strip's segments): it dims and
+/// subtly compresses while pressed so a tap visibly lands (D75). Reduce Motion drops the scale.
 public struct PressableStyle: ButtonStyle {
   public init() {}
 
   public func makeBody(configuration: Configuration) -> some View {
-    configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
+    PressableBody(label: configuration.label, isPressed: configuration.isPressed)
+  }
+}
+
+private struct PressableBody<Label: View>: View {
+  let label: Label
+  let isPressed: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    label
+      .opacity(isPressed ? 0.72 : 1)
+      .scaleEffect(reduceMotion ? 1 : (isPressed ? 0.985 : 1))
+      .animation(Motion.tactile, value: isPressed)
   }
 }
 

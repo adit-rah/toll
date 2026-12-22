@@ -79,6 +79,8 @@
     /// Off inside the night's hours: the card without its price (D133).
     case homePausedNight = "home-paused-night"
     case homeLocation = "home-location"
+    /// Location turned off after home was set: the night keeps its set times (#284).
+    case homeLocationOff = "home-location-off"
     case homeScreenTimeOff = "home-screen-time-off"
     /// The night came back from its record without its apps (#140).
     case homeRecovered = "home-recovered"
@@ -147,6 +149,8 @@
     case sleepHealthNoisy = "sleep-health-noisy"
     case sleepDusk = "sleep-dusk"
     case sleepFew = "sleep-few"
+    /// Apple Health chosen, with no sleep in it: no watch, or its access turned off (#284).
+    case sleepHealthEmpty = "sleep-health-empty"
     case homeMorningAsleep = "home-morning-asleep"
     case homeMorningAsleepOpen = "home-morning-asleep-open"
     case homeMorningAskOpen = "home-morning-ask-open"
@@ -224,6 +228,18 @@
     case purchaseRestoreUnanswered = "purchase-restore-unanswered"
     case settingsRestoreUnanswered = "settings-restore-unanswered"
     case purchaseDone = "purchase-done"
+    /// The choice (D163, `DemoPlans`): Lifetime chosen (Monthly is the default, D164); a subscriber buying Lifetime, warned
+    /// that Monthly stays on, and its bought page; Settings subscribed, and with both; Tonight in
+    /// Apple's billing grace, and Off once Monthly ended, in billing retry and unchecked.
+    case purchaseLegacy = "purchase-legacy"
+    case purchaseSubscriber = "purchase-subscriber"
+    case purchaseDoneBeside = "purchase-done-beside"
+    case settingsMonthly = "settings-monthly"
+    case settingsBoth = "settings-both"
+    case homeBilling = "home-billing"
+    case homeLapsed = "home-lapsed"
+    case homeBillingOff = "home-billing-off"
+    case homeUnchecked = "home-unchecked"
     case blocks
     /// Blocks on a weekday at 11 am, Study on (#89).
     case blocksDay = "blocks-day"
@@ -264,12 +280,17 @@
     case sleepAfterTrial = "sleep-after-trial"
     case settingsScreenTimeOff = "settings-screen-time-off"
     case settingsLog = "settings-log"
+    /// Dusk for someone coming back (D165): free nights started on this phone 3 days ago, and
+    /// Lifetime bought. Both read Continue.
     case welcomeRunning = "welcome-running"
-    case welcomeUsed = "welcome-used"
     case welcomeBought = "welcome-bought"
-    /// "Buy it now" that didn't go through, said over Welcome (D133).
-    case welcomeBuyPending = "welcome-buy-pending"
-    case welcomeBuyUnanswered = "welcome-buy-unanswered"
+    /// The deal (D165), opened by Dusk's button: fresh (`deal-no-price` before StoreKit answers),
+    /// with the free nights used 30 days ago, and Buy now answered with Ask to Buy waiting and with
+    /// no answer, said on the purchase sheet's page over the deal (D133).
+    case deal
+    case dealUsed = "deal-used"
+    case dealBuyPending = "deal-buy-pending"
+    case dealBuyUnanswered = "deal-buy-unanswered"
     /// Dawn (D123, `DemoDawn`): its offer and answer, Start dawn locked and in the gap, last
     /// night's stopped line, Settings › Dawn and on an LCD phone, See it, the start sheet charging,
     /// unplugged and too low, and the Dawn screen dark, tapped, 10 and 20 minutes into the rise,
@@ -310,28 +331,14 @@
     case homeSky100Night = "home-sky-100-night"
     /// The morning light (5:40 am), at 30 nights (D145).
     case homeSky30Morning = "home-sky-30-morning"
+    /// The block screen at 11:40 pm with the night locked, as iOS 26 lays it out (`DemoShield`,
+    /// D166): the simulator can't show the real one.
+    case shield
 
     static var current: DemoScenario? { named.flatMap(Self.init(rawValue:)) }
 
     /// `-TollWordless YES`: the wordless test's renders (docs/design.md §5).
     static var wordless: Bool { UserDefaults.standard.bool(forKey: "TollWordless") }
-
-    var setupPath: [SetupModel.Step]? {
-      let around: [SetupModel.Step] = [.fit, .sleep, .around]
-      switch self {
-      case .welcome, .welcomeRunning, .welcomeUsed, .welcomeBought, .welcomeBuyPending,
-        .welcomeBuyUnanswered:
-        return []
-      case .fit: return [.fit]
-      case .sleepFound, .sleepFoundWeekends, .sleepAsk, .sleepNone: return [.fit, .sleep]
-      case .around, .aroundOff, .aroundBefore: return around
-      case .screenTime, .screenTimeAllowed, .screenTimeDenied: return around + [.screenTime]
-      case .blocklist: return around + [.screenTime, .blocklist]
-      case .setupHome, .setupHomeOff: return around + [.screenTime, .blocklist, .home]
-      case .ready, .readyHealth: return around + [.screenTime, .blocklist, .home, .ready]
-      default: return nil
-      }
-    }
 
     /// The set-home sheet's screens under the map.
     var setHomePath: [SetHomeModel.Step]? {
@@ -371,7 +378,7 @@
       case .setHome, .setHomeLocation, .setHomeAlways, .homeLocation, .setHomeSet,
         .settingsWhileUsing, .homeMorningLocation, .setupHome:
         .whileUsing
-      case .setHomeOff, .setupHomeOff: .denied
+      case .setHomeOff, .setupHomeOff, .homeLocationOff: .denied
       case .setHomeLocationOff: .approximate
       case .homeAnywhere, .homeCard, .homeMorningCard, .homeMorningCardOpen, .settingsAnywhere,
         .homeBlockedAnywhere, .setHomeAsk:
@@ -421,7 +428,7 @@
       case .settings, .settingsAnywhere, .settingsHeadsUpDenied, .settingsWhileUsing,
         .settingsScreenTimeOff, .settingsHowItWorks, .settingsSleepHelp,
         .settingsRestoreUnanswered, .settingsStaysOpen, .settingsTurnOff, .settingsTurnOffLocked,
-        .settingsTurnOffSkips, .settingsKeepNightsOff:
+        .settingsTurnOffSkips, .settingsKeepNightsOff, .settingsMonthly, .settingsBoth:
         [.settings]
       case .settingsSleep, .settingsSleepAfter, .settingsSleepTimingOff, .settingsSleepTimingOn:
         [.settings, .sleep]
@@ -458,8 +465,11 @@
 
     var body: some View {
       Group {
-        if let path = scenario.setupPath {
+        if let path = scenario.setupPath, app.state.setupFinishedAt == nil {
           DemoSetup(app: app, path: path)
+        } else if scenario.setupPath != nil {
+          // Done on a setup demo goes on into the tabs, on the state it made, as the app does (D156).
+          LiveHome(model: app)
         } else if scenario == .skyShare, let landmark = DemoClock.poster() {
           SkyPoster(landmark: landmark)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -467,6 +477,8 @@
             .ignoresSafeArea()
         } else if scenario == .lockScreen || scenario == .lockScreenEnded {
           DemoLockScreen(scenario: scenario)
+        } else if scenario == .shield {
+          DemoShield(app: app, scenario: scenario)
         } else if scenario.dawnScreen {
           DemoDawnScreen(app: app, scenario: scenario)
         } else if scenario.isHome {

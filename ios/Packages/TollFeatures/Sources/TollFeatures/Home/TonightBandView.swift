@@ -22,20 +22,7 @@ struct TonightBandView: View {
   var body: some View {
     Group {
       if growsUp {
-        // The card sits over a hidden copy of the folded row and the row lies over both, so the
-        // card keeps its place while hidden and the open card grows over its room. Offered less
-        // room than it would like (#162), only the open card gives way: it scrolls inside.
-        ZStack(alignment: .bottom) {
-          VStack(spacing: Self.between) {
-            card(hidden: lastNightOpen && night != nil)
-            if let night {
-              LastNightBand(night: night, open: .constant(false), live: false, putAway: {})
-                .hidden()
-            }
-          }
-          .fixedSize(horizontal: false, vertical: true)
-          lastNight
-        }
+        floating
       } else {
         VStack(spacing: Self.between) {
           if !(lastNightOpen && night != nil) { card(hidden: false) }
@@ -44,6 +31,38 @@ struct TonightBandView: View {
       }
     }
     .accessibilityElement(children: .contain)
+  }
+
+  /// The card sits over a hidden copy of the folded row and the row lies over both, so the card
+  /// keeps its place while hidden and the open card grows over its room. Offered less room than it
+  /// would like (#162), only the open card gives way: it scrolls inside.
+  private var floating: some View {
+    ZStack(alignment: .bottom) {
+      if let night, home.band.card?.waitsForRoom == true {
+        // An offer that doesn't fit above the strip with the folded row waits for the row to go
+        // (D161): the layout offers only the room there, and this takes the first that fits.
+        // Measured folded, so opening the row never sends the card away; it fades as before.
+        ViewThatFits(in: .vertical) {
+          room
+          folded(night)
+        }
+      } else {
+        room
+      }
+      lastNight
+    }
+  }
+
+  private var room: some View {
+    VStack(spacing: Self.between) {
+      card(hidden: lastNightOpen && night != nil)
+      if let night { folded(night) }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func folded(_ night: Morning) -> some View {
+    LastNightBand(night: night, open: .constant(false), live: false, putAway: {}).hidden()
   }
 
   @ViewBuilder private func card(hidden: Bool) -> some View {
@@ -106,6 +125,17 @@ struct TonightBandView: View {
     case .appsLost:
       NoteCard(Copy.Home.appsLostCard, symbol: .apps, severity: .degraded) {
         SettingsLink(Copy.Home.chooseApps, action: actions.chooseNightApps)
+      }
+    // Apple couldn't renew Monthly and keeps it on (D163): Apple's own sheet, inside Dusk, so a
+    // plain link without the glyph for leaving.
+    case .billing:
+      NoteCard(
+        Copy.Plans.billingCard(until: Copy.Plans.day(home.billingUntil ?? Date())),
+        symbol: .billing, severity: .degraded
+      ) {
+        Button(Copy.Plans.manage, action: actions.manageSubscription)
+          .buttonStyle(QuietButtonStyle(tone: .accent, type: .link))
+          .frame(minHeight: TollSpacing.minTapTarget)
       }
     // While Using before iOS has asked for Always (D153): the one prompt, from here, in Dusk;
     // after it, only iOS Settings can change it.
@@ -198,6 +228,8 @@ struct TonightBandActions {
   /// The heads-up refused by iOS (#160, D133): "Turn off" puts it away; iOS Settings allows it.
   var headsUpSeen: () -> Void = {}
   var openNotificationSettings: () -> Void = {}
+  /// Apple's sheet for Monthly, from the billing note (D163).
+  var manageSubscription: () -> Void = {}
   /// A confirmation or the note after "Not now" has faded, or Tonight was left while VoiceOver
   /// kept it (D137): it's done.
   var faded: (TonightBand.Item) -> Void = { _ in }

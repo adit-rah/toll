@@ -19,7 +19,7 @@ extension AppModel {
 
   /// Setup's Done: the night, home as answered on its step (D153), the buffers, the free nights.
   func finishSetup(sleep: Block, home: HomeAnswer, fit: Fit? = nil) {
-    let trialStart = TrialClock().begin(now: Date())
+    let trialStart = TrialClock().begin(now: now)
     send(
       .edit,
       [
@@ -178,61 +178,5 @@ extension AppModel {
   func turnOnScreenTime() async {
     await requestScreenTime()
     if screenTime != .approved { openSystemSettings() }
-  }
-
-  // MARK: Purchase
-
-  func setPurchased(_ purchased: Bool) {
-    guard purchased != state.trial.purchased else { return }
-    send(.entitlement, [.purchased(purchased)])
-  }
-
-  /// Opened before the App Store gave a price (D34), the price is asked for again first: it shows
-  /// before Apple's sheet does, and a second empty answer is said as one rather than as a payment
-  /// problem.
-  func buy() async -> PurchaseOutcome {
-    if price == nil {
-      switch await Purchase.price() {
-      case .success(let found): price = found
-      case .failure(let problem):
-        note(problem)
-        return .problem(problem)
-      }
-    }
-    let outcome = await Purchase.buy()
-    if outcome.succeeded { Haptics.success() }
-    switch outcome {
-    case .purchased: setPurchased(true)
-    case .problem(let problem): note(problem)
-    case .cancelled, .pending: break
-    }
-    return outcome
-  }
-
-  func restore() async -> RestoreOutcome {
-    let (found, sync) = await Purchase.restore()
-    if case .failed(let problem) = sync { note(problem) }
-    setPurchased(found)
-    let outcome = RestoreOutcome(found: found, sync: sync)
-    if outcome.succeeded { Haptics.success() }
-    return outcome
-  }
-
-  /// Testing only: StoreKit's words into the activity log, on this phone alone.
-  private func note(_ problem: StoreProblem) {
-    #if DEBUG
-      if DemoScenario.current != nil { return }
-    #endif
-    let log = StoreLog()
-    log.append(StoreNote(at: Date(), problem: problem))
-    storeNotes = log.read()
-  }
-
-  /// "Night 5 of 7 free." during the trial; nil once purchased or over (D33).
-  func trialNight(now: Date) -> Int? {
-    guard !state.trial.purchased, let start = state.trial.start else { return nil }
-    return Trial.night(
-      since: start, now: now, sleep: state.sleepBlock?.schedule, calendar: .current, config: config,
-      off: state.offs, skipped: state.trial.skipped)
   }
 }

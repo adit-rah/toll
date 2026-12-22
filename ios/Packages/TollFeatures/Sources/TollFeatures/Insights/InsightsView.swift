@@ -20,6 +20,8 @@ struct InsightsView: View {
   /// sky's space above (`SkyPull`), so a pull doesn't build the ranges again each frame.
   @State private var pull = SkyPull()
   @Environment(\.skyDemoPull) private var demoPull
+  /// Before the first night, the one thing to do here: add Health's sleep, if it wasn't chosen.
+  @Environment(\.askHealth) private var askHealth
 
   var body: some View {
     let insights = InsightsSnapshot(
@@ -40,18 +42,12 @@ struct InsightsView: View {
               SectionHeader(Copy.Timing.foundTitle).padding(.top, 28)
               FindingCard(finding: finding).padding(.top, TollSpacing.headerToCard)
             }
-            // The person's improvement leads (#85, #88); what Dusk did follows as context.
-            SleepTrendsSection(trends: sleep.trends).padding(.top, 28)
-            // Still learning is not a result, so it stays quiet, under the measures.
-            if let learning = sleep.learning {
-              Footnote(learning, symbol: .timing).padding(.top, 12)
-            }
-            // Apple's own count, after the measures it must never outshout (#65).
-            AfterBedRow().padding(.top, 12)
-            SectionHeader(sleep.weekTitle).padding(.top, 28)
-            WeekDotsCard(sleep: sleep).padding(.top, TollSpacing.headerToCard)
-            if let best = sleep.best {
-              BestCard(best: best).padding(.top, 12)
+            // Before the first night the sky's one line is the status, and the night as planned is
+            // what comes next; the measures, the week and the ranges would each be empty (#284).
+            if !sleep.beforeFirstNight {
+              measures
+            } else if sleep.trends.source == .dusk, let askHealth {
+              HealthLink(title: Copy.Trends.addHealth, action: askHealth).padding(.top, 20)
             }
             // The night as it's planned, three parts: before sleep, sleep, after waking (#144).
             if let plan = sleep.plan {
@@ -63,11 +59,13 @@ struct InsightsView: View {
                 .padding(.top, TollSpacing.headerToCard)
             }
             // Design §2.5: a new range changes only its own numbers and chart, never the sky.
-            VStack(alignment: .leading, spacing: 0) { ranges(insights) }
-              .animation(Motion.stateChange, value: range)
+            if !sleep.beforeFirstNight {
+              VStack(alignment: .leading, spacing: 0) { ranges(insights) }
+                .animation(Motion.stateChange, value: range)
+            }
           }
           .tollGutter()
-          .padding(.bottom, 32)
+          .padding(.bottom, 44)
         }
         .offset(y: demoPull)
       }
@@ -89,12 +87,28 @@ struct InsightsView: View {
       .scrollEdgeEffectHidden(!skyGone, for: .top)
       .ignoresSafeArea(.container, edges: .top)
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollPushed(Copy.Tabs.sleep)
     // The bar is see-through over the night, with light text over it in both appearances.
     .toolbarBackground(skyGone ? TollColor.bg : Color.clear, for: .navigationBar)
     .toolbarBackground(.visible, for: .navigationBar)
     .toolbarColorScheme(skyGone ? nil : .dark, for: .navigationBar)
+  }
+
+  @ViewBuilder private var measures: some View {
+    // The person's improvement leads (#85, #88); what Dusk did follows as context.
+    SleepTrendsSection(trends: sleep.trends).padding(.top, 28)
+    // Still learning is not a result, so it stays quiet, under the measures.
+    if let learning = sleep.learning {
+      Footnote(learning, symbol: .timing).padding(.top, 12)
+    }
+    // Apple's own count, after the measures it must never outshout (#65).
+    AfterBedRow().padding(.top, 12)
+    SectionHeader(sleep.weekTitle).padding(.top, 28)
+    WeekDotsCard(sleep: sleep).padding(.top, TollSpacing.headerToCard)
+    if let best = sleep.best {
+      BestCard(best: best).padding(.top, 12)
+    }
   }
 
   @ViewBuilder private func ranges(_ insights: InsightsSnapshot) -> some View {
@@ -139,22 +153,32 @@ private struct InsightCard<Content: View>: View {
   }
 }
 
-/// When you chose sleep, by hour of the night's own hours (48 pt at most), the busiest in amber.
+/// When you closed a locked app, by hour of the night's own hours (48 pt at most), the busiest in amber.
 private struct HoursCard: View {
   let insights: InsightsSnapshot
 
   var body: some View {
     InsightCard(title: Copy.Insights.when) {
       let top = max(1, insights.byHour.max() ?? 1)
-      HStack(alignment: .bottom, spacing: 6) {
-        ForEach(Array(insights.byHour.enumerated()), id: \.offset) { _, count in
-          RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(count == top && count > 0 ? TollColor.accent : TollColor.bar)
-            .frame(height: max(5, 48 * CGFloat(count) / CGFloat(top)))
-            .frame(maxWidth: .infinity)
+      VStack(spacing: 0) {
+        HStack(alignment: .bottom, spacing: 6) {
+          ForEach(Array(insights.byHour.enumerated()), id: \.offset) { _, count in
+            let peak = count == top && count > 0
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+              .fill(
+                LinearGradient(
+                  colors: peak
+                    ? [TollColor.accentFill, TollColor.accentFill.opacity(0.65)]
+                    : [TollColor.bar, TollColor.bar.opacity(0.55)],
+                  startPoint: .top, endPoint: .bottom)
+              )
+              .frame(height: max(5, 48 * CGFloat(count) / CGFloat(top)))
+              .frame(maxWidth: .infinity)
+          }
         }
+        .frame(height: 48, alignment: .bottom)
+        Hairline()
       }
-      .frame(height: 48, alignment: .bottom)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
         Copy.Insights.chartSpoken(

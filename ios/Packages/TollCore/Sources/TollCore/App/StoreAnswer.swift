@@ -86,8 +86,8 @@ extension RestoreOutcome {
   public var succeeded: Bool { self == .restored }
 }
 
-/// The page a purchase or a restore lands on (D122). The purchase sheet shows each over its offer;
-/// Welcome's "Buy it now" shows the same pages, smaller, before setup goes on (D133).
+/// The page a purchase or a restore lands on (D122), for either way to pay (D163). The purchase
+/// sheet shows each over its offer, from Welcome's "Buy it now" too, before setup goes on (D133).
 public enum PurchasePage: Sendable, Equatable, Hashable {
   /// Bought or restored: something appears, instead of the sheet just closing (#77).
   case purchased

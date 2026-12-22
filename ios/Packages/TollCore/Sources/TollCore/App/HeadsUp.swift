@@ -138,13 +138,14 @@ public struct HeadsUp: Hashable, Sendable {
     return result
   }
 
-  /// Whether a night starting then will block: bought, or one of the free nights (P-2). Nights are
-  /// counted by their ends, so a free night is one that starts before the free nights' last end.
+  /// Whether a night starting then will block: bought, Monthly letting nights lock then (D163), or
+  /// one of the free nights (P-2). Nights are counted by their ends, so a free night is one that
+  /// starts before the free nights' last end.
   static func entitled(
     _ trial: TrialState, at start: Date, schedule: WeeklySchedule, calendar: Calendar,
     config: TollConfig, off: [DuskOff] = []
   ) -> Bool {
-    if trial.purchased { return true }
+    if trial.paid(at: start, config: config) { return true }
     guard let since = trial.start else { return trial.entitled }
     return Trial.night(
       since: since, now: start, sleep: schedule, calendar: calendar, config: config, off: off,

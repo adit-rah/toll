@@ -161,6 +161,10 @@ struct TonightBandTests {
       $0.setup = .home
     }
     #expect(band(all, 15) == [.screenTimeOff])
+    // The state says it, with its Turn on: no card repeats it, and nothing else floats (#284).
+    all.screenTimeOffInState = true
+    #expect(band(all, 15) == [])
+    all.screenTimeOffInState = false
     all.screenTimeOff = false
     #expect(band(all, 15) == [.readOnly])
     all.readOnly = false
@@ -310,5 +314,22 @@ struct TonightBandTests {
       state: state, log: [], now: date(2026, 11, 17, 15), calendar: london, flow: "fit")
     #expect(flow.band.items == [.flow("fit")])
     #expect(flow.card == nil)
+  }
+
+  /// Where an item and last night's row don't both fit above the strip, only an offer waits for
+  /// the row to go (D161): a problem, the night's card and an answer to a tap stay.
+  @Test func onlyOffersWaitForRoom() {
+    #expect(TonightBand.Item.card(.home).waitsForRoom)
+    #expect(TonightBand.Item.card(.headsUp).waitsForRoom)
+    #expect(TonightBand.Item.card(.dawn).waitsForRoom)
+    #expect(TonightBand.Item.card(.gapOffer).waitsForRoom)
+    #expect(TonightBand.Item.flow("fit").waitsForRoom)
+    for item in [
+      TonightBand.Item.screenTimeOff, .readOnly, .recovered, .location, .missedNight, .appsLost,
+      .card(.gapWeek), .card(.timingWeek), .card(.beforeBed), .headsUpOn, .headsUpDenied, .dawnOn,
+      .notNowNote, .lastNight,
+    ] {
+      #expect(!item.waitsForRoom, "\(item)")
+    }
   }
 }

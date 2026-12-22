@@ -19,7 +19,7 @@ struct TonightSkyTests {
   }
 
   /// Dark shows the nights' field, and by day its first few, faint;
-  /// Light is a wash with no stars.
+  /// Light has no sky, so no stars (D167).
   @Test func whichStarsShow() {
     let sky = TonightSky(nights: 30)
     for light in [TonightSky.Light.evening, .night, .morning] {

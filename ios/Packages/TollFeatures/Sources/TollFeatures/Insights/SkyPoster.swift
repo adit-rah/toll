@@ -2,10 +2,10 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// The picture a landmark shares (D79), a 1080 × 1920 poster made on the phone: the sky full bleed
-/// in the evening's dusk light with its moon and named figures, the land, "30 nights locked", the
-/// night's date small and a small wordmark. Nothing else. Always over dark land, so every copy of
-/// it is the same picture.
+/// The picture a landmark shares (D79), a 1080 × 1920 astronomical print made on the phone: the
+/// upgraded sky full bleed in evening dusk light with subtle celestial coordinate arcs, moon,
+/// named constellations, horizon, editorial footer hairline, count, date, and wide-tracked Dusk
+/// wordmark. Always over dark land so every copy is identical.
 struct SkyPoster: View {
   let landmark: Sky.Landmark
 
@@ -16,13 +16,28 @@ struct SkyPoster: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      SkyScene(
-        drawing: landmark.sky, light: .evening, moon: landmark.moon,
-        moonInset: CGSize(width: 48, height: 64), moonRadius: 12,
-        field: EdgeInsets(top: 96, leading: 24, bottom: 70, trailing: 24), horizon: 72
-      )
+      ZStack {
+        SkyScene(
+          drawing: landmark.sky, light: .evening, moon: landmark.moon,
+          moonInset: CGSize(width: 48, height: 64), moonRadius: 12,
+          field: EdgeInsets(top: 96, leading: 24, bottom: 70, trailing: 24), horizon: 72
+        )
+        CelestialArcs()
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
       .frame(height: 470)
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 0) {
+        LinearGradient(
+          colors: [
+            TollColor.accent.opacity(0.28),
+            TollColor.separator.opacity(0.45),
+            .clear,
+          ],
+          startPoint: .leading, endPoint: .trailing
+        )
+        .frame(height: 1)
+        .padding(.bottom, 18)
         HStack(spacing: 10) {
           Image(symbol: .sleep).font(.system(size: 20, weight: .medium))
             .foregroundStyle(TollColor.accent)
@@ -30,10 +45,15 @@ struct SkyPoster: View {
         }
         if let date = landmark.date {
           Text(date).tollType(.detail, TollColor.label2)
+            .padding(.top, 6)
         }
         Spacer(minLength: 0)
-        // Through the type system like every line, so the wordless test draws it as a bar (#137).
-        Text(Copy.Sky.wordmark).tollType(Self.wordmark, TollColor.label2)
+        HStack(spacing: 8) {
+          Image(symbol: .sleep)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(TollColor.accent.opacity(0.85))
+          Text(Copy.Sky.wordmark).tollType(Self.wordmark, TollColor.label2)
+        }
       }
       .padding(.horizontal, 28)
       .padding(.top, 4)
@@ -43,6 +63,22 @@ struct SkyPoster: View {
     .background(TollColor.bg)
     .environment(\.colorScheme, .dark)
     .environment(\.dynamicTypeSize, .large)
+  }
+}
+
+/// Two whisper-faint declination arcs across the upper sky, evoking an observatory star chart.
+private struct CelestialArcs: View {
+  var body: some View {
+    Canvas { context, size in
+      let center = CGPoint(x: size.width * 0.5, y: size.height * 1.42)
+      let color = SkyColor.dust.opacity(0.07)
+      for factor in [1.18, 1.34] as [CGFloat] {
+        let radius = size.height * factor
+        let rect = CGRect(
+          x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        context.stroke(Path(ellipseIn: rect), with: .color(color), lineWidth: 0.5)
+      }
+    }
   }
 }
 

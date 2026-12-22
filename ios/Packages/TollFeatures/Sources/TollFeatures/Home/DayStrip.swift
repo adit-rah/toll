@@ -14,19 +14,29 @@ struct DayStrip: View {
   var initial: String?
   @State private var selected: Int?
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.night) private var isNight
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.displayScale) private var displayScale
 
   static let nightHeight: CGFloat = 24
   static let dayHeight: CGFloat = 14
 
   var body: some View {
-    VStack(spacing: 10) {
+    VStack(spacing: 6) {
       GeometryReader { proxy in
         let width = proxy.size.width
         let targets = timeline.targets(
           minimum: width > 0 ? TollSpacing.minTapTarget / width : 1)
         ZStack(alignment: .topLeading) {
-          // The whole track says the night in one sentence, read before the parts (D157).
-          RoundedRectangle(cornerRadius: 4).fill(TollColor.surfaceRaised)
+          // Recessed chronometer track with hairline edge.
+          RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(TollColor.surfaceRaised)
+            .overlay(
+              RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(
+                  TollColor.separator.opacity(isNight ? 0.55 : 0.75),
+                  lineWidth: 1 / displayScale)
+            )
             .frame(width: width, height: 8)
             .offset(y: (Self.nightHeight - 8) / 2)
             .accessibilityElement(children: .ignore)
@@ -60,7 +70,7 @@ struct DayStrip: View {
         }
       }
       .frame(height: Self.nightHeight)
-      .padding(.top, 26)
+      .padding(.top, 28)
       HourMarks(hours: timeline.hours)
     }
     .tollChartTypeLimit()
@@ -68,18 +78,24 @@ struct DayStrip: View {
   }
 
   private func now(_ width: CGFloat) -> some View {
-    ZStack(alignment: .topLeading) {
+    let glow = !isNight && scheme == .dark
+    let x = width * timeline.now
+    return ZStack(alignment: .topLeading) {
       RoundedRectangle(cornerRadius: 1)
         .fill(TollColor.label)
-        .frame(width: 2, height: Self.nightHeight + 12)
-        .offset(x: width * timeline.now - 1, y: -6)
+        .frame(width: 2, height: Self.nightHeight + 10)
+        .shadow(color: glow ? TollColor.label.opacity(0.35) : .clear, radius: 4)
+        .offset(x: x - 1, y: -5)
+      Circle()
+        .fill(TollColor.label)
+        .frame(width: 5, height: 5)
+        .shadow(color: glow ? TollColor.label.opacity(0.45) : .clear, radius: 4)
+        .offset(x: x - 2.5, y: -8)
       Text(Copy.Home.now)
         .tollType(TollType(size: 11, lineHeight: 14, weight: .semibold, style: .caption2))
         .foregroundStyle(TollColor.label)
         .fixedSize()
-        // Positioned, not offset by an alignment guide: a guide widens the stack and shifts the
-        // track off the hour labels.
-        .position(x: min(max(width * timeline.now, 14), width - 14), y: -17)
+        .position(x: min(max(x, 14), width - 14), y: -19)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(timeline.nowLabel)
@@ -114,7 +130,7 @@ struct DayStrip: View {
       }
       .presentationCompactAdaptation(typeSize.isAccessibilitySize ? .sheet : .popover)
       .presentationDetents([.medium, .large])
-      .presentationBackground(TollColor.surface)
+      .presentationBackground(TollColor.sheet)
     }
     .offset(x: width * target.start, y: (Self.nightHeight - TollSpacing.minTapTarget) / 2)
   }
@@ -129,7 +145,7 @@ private struct StripTargetStyle: ButtonStyle {
   }
 }
 
-/// Every six hours on the clock, each label centred on its hour.
+/// Every six hours on the clock, with crisp calibration tick marks centred above each label.
 private struct HourMarks: View {
   let hours: [DayTimeline.Hour]
 
@@ -137,12 +153,17 @@ private struct HourMarks: View {
     GeometryReader { proxy in
       ZStack(alignment: .topLeading) {
         ForEach(hours.indices, id: \.self) { index in
+          let x = proxy.size.width * hours[index].at
+          Rectangle()
+            .fill(TollColor.label3.opacity(0.7))
+            .frame(width: 1, height: 4)
+            .position(x: x, y: 2)
           Text(hours[index].label).fixedSize()
-            .position(x: proxy.size.width * hours[index].at, y: 7)
+            .position(x: x, y: 13)
         }
       }
     }
-    .frame(height: 14)
+    .frame(height: 20)
     .tollType(.micro, TollColor.label2)
     .accessibilityHidden(true)
   }

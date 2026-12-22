@@ -12,7 +12,7 @@ The first App Store release. Version and date: to be set when it is submitted.
 
 Dusk locks the apps you choose at night, so you sleep. Everything else works.
 - Fit Dusk to your sleep: it can read when you usually fall asleep and wake from Apple Health, or you set the times yourself.
-- Apps lock a while before you fall asleep and stay locked a while after you wake: 30 and 15 minutes to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
+- Apps lock 30 minutes before you fall asleep and stay locked 15 minutes after you wake, to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
 - Pick the apps and sites that keep you up. Lock a whole category and keep one app in it open.
 - A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none.
 - Other blocks, for study, work or the gym, on their own hours, each with its own pauses.
@@ -23,7 +23,7 @@ Dusk locks the apps you choose at night, so you sleep. Everything else works.
 - Each morning, last night in plain facts, and a star in your sky for each night the apps stayed locked.
 - Turn Dusk off for tonight, for a week, or until you turn it on.
 - Your nights and your sky come back after you delete and reinstall Dusk, unless you turn that off in Settings.
-- 7 nights free. Then one purchase, or it switches off. No subscription. No account. Nothing leaves your iPhone except through Apple's own services.
+- 7 nights free, with nothing charged when they end. Then Lifetime, bought once, or Monthly, which renews until you cancel; without either, it switches off. Settings says which you have and opens Manage subscription. No account. Nothing leaves your iPhone except through Apple's own services.
 
 ## TestFlight builds before the first release
 

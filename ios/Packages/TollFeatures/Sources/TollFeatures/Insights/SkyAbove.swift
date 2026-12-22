@@ -6,10 +6,10 @@ import TollUI
 /// going on above its edge, its own top colour, with two layers of stars that come down at their
 /// own depths (`Overscroll`), so the space above has depth. Exactly the gap's size: nothing is
 /// drawn while nothing is pulled, and each layer is drawn once and only moved while pulling.
-/// Hidden from VoiceOver. `star` nil leaves the stars out (Light's Tonight is a wash).
+/// Hidden from VoiceOver. In Light, Tonight has no sky, so a pull there opens only the page (D167).
 struct SkyAbove: View {
   let colour: Color
-  let star: Color?
+  let star: Color
   let pull: CGFloat
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -18,15 +18,13 @@ struct SkyAbove: View {
       GeometryReader { proxy in
         ZStack(alignment: .topLeading) {
           colour
-          if let star {
-            ForEach([false, true], id: \.self) { near in
-              SkyAboveLayer(near: near, colour: star, width: proxy.size.width)
-                .equatable()
-                .offset(
-                  y: CGFloat(
-                    Overscroll.shift(pull: Double(pull), near: near, reduceMotion: reduceMotion)
-                      - TollConfig.defaults.sky.overscrollField))
-            }
+          ForEach([false, true], id: \.self) { near in
+            SkyAboveLayer(near: near, colour: star, width: proxy.size.width)
+              .equatable()
+              .offset(
+                y: CGFloat(
+                  Overscroll.shift(pull: Double(pull), near: near, reduceMotion: reduceMotion)
+                    - TollConfig.defaults.sky.overscrollField))
           }
         }
       }
@@ -51,7 +49,7 @@ final class SkyPull {
 /// `SkyAbove` at the pull, moved up by it from `top`: the one view a pull updates.
 struct PulledSkyAbove: View {
   let colour: Color
-  let star: Color?
+  let star: Color
   let pull: SkyPull
   /// Demo renders open pulled this far (`skyDemoPull`).
   var demo: CGFloat = 0

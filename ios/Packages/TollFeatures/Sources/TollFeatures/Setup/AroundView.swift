@@ -127,7 +127,7 @@ struct MinutesBar: View {
   static func scale(width: CGFloat) -> CGFloat { width / (16 * 60) }
 
   var body: some View {
-    HatchedBar(fill: TollColor.accent, stripes: TollColor.surface, radius: 3)
+    HatchedBar(fill: TollColor.accentFill, stripes: TollColor.surface, radius: 3)
       .frame(width: max(0, CGFloat(minutes) * scale), height: NightStrip.height)
       .opacity(minutes > 0 ? 1 : 0)
       .accessibilityHidden(true)

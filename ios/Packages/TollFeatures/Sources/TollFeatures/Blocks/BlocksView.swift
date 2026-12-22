@@ -19,7 +19,7 @@ struct BlocksView: View {
           .frame(minHeight: proxy.size.height, alignment: .top)
       }
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollPushed(Copy.Blocks.title)
   }
 
@@ -45,7 +45,7 @@ struct BlocksView: View {
         .padding(.top, TollSpacing.underCard)
     }
     .tollGutter()
-    .padding(.bottom, 30)
+    .padding(.bottom, 44)
   }
 }
 
@@ -152,6 +152,13 @@ private struct LimitRow<Meter: View>: View {
           .accessibilityHidden(true)
         Text(title).tollType(.rowTitle, TollColor.label)
         Spacer(minLength: 8)
+        // At the limit, the count carries the warning's glyph too, never its colour alone (D166).
+        if full {
+          Image(symbol: .broken).unredacted()
+            .tollGlyph(12, weight: .semibold)
+            .foregroundStyle(TollColor.warn)
+            .accessibilityHidden(true)
+        }
         Text(value).tollType(.action, full ? TollColor.warn : TollColor.label2)
       }
       meter

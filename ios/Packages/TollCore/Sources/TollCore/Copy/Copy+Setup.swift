@@ -3,12 +3,11 @@ import Foundation
 extension Copy {
   /// The working name (decisions D35); every line that says it reads it from here.
   public static let name = "Dusk"
-  /// "$9.99 once": every price on screen is the App Store's localized one and never written here,
-  /// so a price set in App Store Connect needs no update (D34). Nil until StoreKit answers, and the
-  /// line says "one purchase" instead.
-  static func priceOnce(_ price: String?) -> String { price.map { "\($0) once" } ?? "one purchase" }
   static func capitalized(_ line: String) -> String {
     line.prefix(1).uppercased() + line.dropFirst()
+  }
+  static func uncapitalized(_ line: String) -> String {
+    line.prefix(1).lowercased() + line.dropFirst()
   }
 
   /// Hours and minutes of a window: "8 h 30 m".
@@ -41,23 +40,12 @@ extension Copy {
 
     /// Onboarding's rule (D152): each screen one idea, a title that says it, and at most one short
     /// sentence under it. What isn't needed to decide on a screen lives in Settings or comes later.
-    public static let welcomeTitle = "Your nights, phone-free."
-    public static let welcomeLine = "The apps that keep you up stop opening at night."
-    public static func offerTitle(nights: Int) -> String { "\(nights) nights free" }
-    /// Spec §7's deal. "No account" is on the purchase sheet's list (D152).
-    public static func offerDetail(price: String?) -> String {
-      "Then \(priceOnce(price)). No subscription."
-    }
-
-    /// When this phone's or Apple ID's free nights are used, or bought (#46, D78).
+    public static let welcomeTitle = "Apps lock at night, so you can sleep."
+    public static let welcomeLine = "You choose the apps and the hours."
+    /// Dusk's one button (D165): someone new, and someone coming back (`SetupEntry.returning`).
+    public static let getStarted = "Get started"
+    /// The deal's main button when the free nights are used (D165).
     public static let setUp = "Set up \(name)"
-    public static let offerUsedTitle = "Free nights used"
-    public static func offerUsedDetail(_ day: String, price: String?) -> String {
-      "Ended \(day). \(capitalized(priceOnce(price))), no subscription."
-    }
-    public static let offerPurchasedTitle = "Purchased"
-    public static let offerPurchasedDetail = "Every night is yours."
-    public static let restore = "Already bought it? Restore"
 
     public static let weeknights = "Weeknights"
     public static let weekendNights = "Fri and Sat nights"
@@ -135,21 +123,21 @@ extension Copy {
 
     public static let alwaysTitle = "Choose Always"
     public static let alwaysLine =
-      "Location is set to While Using. With Always, your night starts only when you're home. Without it, your night starts and ends at its set times, wherever you are."
+      "With Always, apps lock only when you're home. With While Using, they lock at your set times wherever you are."
     public static let alwaysHeader = "Allow location access"
     public static let alwaysOptions = ["Never", "Ask Next Time", "While Using the App"]
     public static let alwaysChoice = "Always"
     public static let alwaysPath = "In Settings: \(name) › Location › Always."
     public static let alwaysLater = "Not now. Use the set times."
 
-    /// About the night: onboarding and Tonight don't mention other blocks (D68).
+    /// About the night: onboarding and Tonight don't mention other blocks (D68). Each fact is one
+    /// sentence, in the words setup's home step uses (D153, #284).
     public static let locationOffTitle = "Your night keeps its set times"
     public static let whileUsingFact =
-      "Location is set to While Using. Your night starts and ends at its set times, wherever you are."
+      "Location is set to While Using, so apps lock at your set times wherever you are."
     public static let approximateFact =
-      "Precise Location is off. Your night starts and ends at its set times, wherever you are."
-    public static let deniedFact =
-      "Location is off. Your night starts and ends at its set times, wherever you are."
+      "Precise Location is off, so apps lock at your set times wherever you are."
+    public static let deniedFact = homeStepOff
     public static let changeInSettings = "Change in Settings"
 
     public static let blockTitle = "What keeps you up?"
@@ -179,14 +167,11 @@ extension Copy {
       if sites > 0 { parts.append(sites == 1 ? "1 site" : "\(sites) sites") }
       return parts.joined(separator: middleDot)
     }
-    /// Welcome already said when they ended (D152).
-    public static func freeNightsEnded(price: String?) -> String {
-      let purchase = price.map { "\($0) purchase" } ?? "purchase"
-      return "Nothing is locked until the \(purchase)."
-    }
+    /// The deal already said when they ended, and the prices (D165); Ready says it again.
+    public static let freeNightsEnded = "Nothing is locked until you buy \(name) or subscribe."
     /// What happens without buying is on the purchase sheet and the morning they end (D152).
-    public static func freeUntil(_ day: String, price: String?) -> String {
-      "Free until the morning of \(day), then \(priceOnce(price))."
+    public static func freeUntil(_ day: String, _ prices: StorePrices) -> String {
+      "Free until the morning of \(day), then \(uncapitalized(Plans.both(prices)))."
     }
   }
 }

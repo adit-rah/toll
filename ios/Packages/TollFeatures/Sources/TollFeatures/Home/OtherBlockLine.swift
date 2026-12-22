@@ -4,16 +4,16 @@ import TollUI
 
 /// Tonight's one line about another block, only while one is on (D68, #89): a lock and the block's
 /// kind before "Study on until 5:00 pm", in grey under the night's state, then that block's own
-/// pauses as dots and its own quiet "Pause" capsule (D136). While its pause is open the pause glyph
+/// pauses as dots and its own quiet "Pause" quiet button (D136). While its pause is open the pause glyph
 /// leads, "Study paused until 11:10 am", and "Lock again" takes Pause's place. At 0 left the
-/// capsule is absent, not dimmed.
+/// quiet button is absent, not dimmed.
 struct OtherBlockLine: View {
   let line: HomeSnapshot.OtherBlock
   let openDoor: () -> Void
   let lockAgain: () -> Void
 
   var body: some View {
-    // One line where it fits; the words, then the dots and the capsule, where it doesn't.
+    // One line where it fits; the words, then the dots and the quiet button, where it doesn't.
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 12) {
         words
@@ -53,17 +53,17 @@ struct OtherBlockLine: View {
       }
       switch line.action {
       case .pause:
-        capsule(Copy.Home.pause, symbol: .unlock, action: openDoor)
+        quietButton(Copy.Home.pause, symbol: .unlock, action: openDoor)
           .accessibilityLabel(Copy.Home.pauseSpoken)
       case .lockAgain:
-        capsule(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
+        quietButton(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
       case nil:
         EmptyView()
       }
     }
   }
 
-  private func capsule(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
+  private func quietButton(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
     -> some View
   {
     Button(action: action) {
@@ -76,7 +76,11 @@ struct OtherBlockLine: View {
       .tollType(.smallQuiet, TollColor.label2)
       .padding(.horizontal, 12)
       .frame(minHeight: 32)
-      .background(TollColor.surfaceRaised, in: Capsule())
+      .tollSurface(
+        RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous),
+        fill: TollColor.surfaceRaised,
+        elevation: .control
+      )
       .frame(minHeight: TollSpacing.minTapTarget)
       .contentShape(Rectangle())
     }

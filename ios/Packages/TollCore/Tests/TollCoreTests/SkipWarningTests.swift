@@ -35,8 +35,8 @@ struct SkipWarningTests {
       SkipRules.sheetLine(length, s, now: noon, calendar: london)
     }
     run(&s, noon)
-    #expect(line(.tonight) == "Up to 7 nights while it's off don't count toward your free nights.")
-    #expect(line(.week) == "Up to 7 nights while it's off don't count toward your free nights.")
+    #expect(line(.tonight) == "Up to 7 nights off won't use your free nights.")
+    #expect(line(.week) == "Up to 7 nights off won't use your free nights.")
     #expect(
       line(.untilOn)
         == "7 more nights off don't count. After that, nights off use your free nights.")
@@ -44,7 +44,7 @@ struct SkipWarningTests {
     noon = date(2026, 11, 26, 12)
     s.trial.skipped = skipped(4)
     #expect(SkipRules.left(s, now: noon, calendar: london) == 3)
-    #expect(line(.tonight) == "Up to 3 nights while it's off don't count toward your free nights.")
+    #expect(line(.tonight) == "Up to 3 nights off won't use your free nights.")
     #expect(
       line(.week) == "3 more nights off don't count. After that, nights off use your free nights.")
     s.trial.skipped = skipped(6)
@@ -65,7 +65,7 @@ struct SkipWarningTests {
     _ = apply(.turnOff(.untilOn), &s, date(2026, 11, 26, 12))
     let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 26, 13), calendar: london)
     // Seven skipped, and the nights of the 23rd to the 25th used: four left.
-    #expect(home.offNote == "Nights off now use your free nights. 4\u{00A0}left.")
+    #expect(home.offNote == "Nights off now use your free nights: 4\u{00A0}left.")
     var some = state()
     some.trial.skipped = skipped(5)
     run(&some, date(2026, 11, 26, 12))

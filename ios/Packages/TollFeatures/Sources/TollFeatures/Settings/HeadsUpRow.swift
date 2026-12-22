@@ -30,7 +30,7 @@ struct HeadsUpRow: View {
             detail: Copy.HeadsUp.rowDetail(minutes: model.config.headsUp.leadMinutes))
         }
       }
-      .tint(TollColor.accent)
+      .tint(TollColor.accentFill)
       .padding(.vertical, 8)
       .frame(minHeight: 60)
     }

@@ -17,7 +17,7 @@ struct StripSnippet: View {
       ScrollView { content }
     }
     .frame(minWidth: 260, idealWidth: 290, maxWidth: 340)
-    .background(TollColor.surface)
+    .background(TollColor.sheet)
   }
 
   private var content: some View {

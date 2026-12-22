@@ -15,17 +15,27 @@ public struct RootView: View {
   }
 
   public var body: some View {
-    content
-      .preferredColorScheme(scheme)
-      .onChange(of: scenePhase, initial: true) { _, phase in
-        if phase == .active { model.foreground() }
-        // Confirmations and the note after "Not now" show once (#160, D137).
-        if phase == .background {
-          model.headsUpTurnedOn = false
-          model.dawnTurnedOn = false
-          model.notNowNote = false
-        }
+    // Night's palette from the lock's start to its end (D166), checked each minute so it comes
+    // and goes with Dusk open; TollCore decides when.
+    TimelineView(.everyMinute) { context in
+      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    }
+    .onChange(of: scenePhase, initial: true) { _, phase in
+      if phase == .active { model.foreground() }
+      // Confirmations and the note after "Not now" show once (#160, D137).
+      if phase == .background {
+        model.headsUpTurnedOn = false
+        model.dawnTurnedOn = false
+        model.notNowNote = false
       }
+    }
+  }
+
+  private func night(at now: Date) -> Bool {
+    #if DEBUG
+      if let demo = DemoScenario.current { return demo.night }
+    #endif
+    return Palette.at(model.state, now: now, calendar: .current) == .night
   }
 
   /// Demo launches follow the simulator, so renders show both appearances (docs/renders.md).
@@ -48,12 +58,18 @@ public struct RootView: View {
     #endif
   }
 
-  @ViewBuilder private var live: some View {
-    if model.state.setupFinishedAt == nil {
-      SetupFlow(app: model)
-    } else {
-      LiveHome(model: model)
+  /// Setup until Done, then the tabs. Ready and the first Tonight stand on the same sky, so the
+  /// crossfade changes only the words on it (D156, #294).
+  private var live: some View {
+    let finished = model.state.setupFinishedAt != nil
+    return ZStack {
+      if finished {
+        LiveHome(model: model).transition(.opacity)
+      } else {
+        SetupFlow(app: model).transition(.opacity)
+      }
     }
+    .animation(Motion.firstAppearance, value: finished)
   }
 }
 
@@ -88,9 +104,11 @@ struct LiveHome: View {
       tab: $tab, tonightPath: $path, blocksPath: $blocksPath, model: model,
       openPurchase: { buying = true }, toSky: toSky
     ) {
-      TimelineView(.everyMinute) { context in
+      // Each minute, on the model's clock: a demo's is pinned, so the Tonight a setup demo goes on
+      // into is the one its Ready drew (D156).
+      TimelineView(.everyMinute) { _ in
         HomeView(
-          home: snapshot(context.date), price: model.price,
+          home: snapshot(model.now), prices: model.prices,
           locationFact: locationFact(model.location),
           openSettings: { path.append(.settings) },
           // The sheet can be swiped away during a pause, so Tonight's capsule brings it back.
@@ -100,6 +118,8 @@ struct LiveHome: View {
           },
           lockAgain: { model.lockDoor() },
           openPurchase: { buying = true },
+          manageSubscription: { Task { await model.manageSubscriptions() } },
+          checkStore: { Task { await model.checkStore() } },
           fixLocation: model.fixLocation,
           asksAlways: model.asksAlways,
           turnOnScreenTime: { Task { await model.turnOnScreenTime() } },

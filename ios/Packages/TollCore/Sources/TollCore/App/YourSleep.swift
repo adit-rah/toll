@@ -36,6 +36,9 @@ public struct YourSleep: Equatable, Sendable {
   public var finding: Finding?
   /// With personal timing on and no insight yet: "Still learning what helps your sleep…".
   public var learning: String?
+  /// No night has ended since setup (#284): the empty sky says the one thing that's true, so the
+  /// measures, the week and the ranges, each empty, aren't shown under it.
+  public var beforeFirstNight: Bool { past.isEmpty }
 
   public init(
     state: DuskState, log: [Transition], history: [PastNight], now: Date, calendar: Calendar,
@@ -78,11 +81,12 @@ public struct YourSleep: Equatable, Sendable {
     lastWeek = nil
     best = nil
 
-    if !state.trial.entitled,
+    // After the trial the free nights stand still instead of running down to blanks (#48); once
+    // Monthly has been had, the weeks since are what's worth showing (D163).
+    if !state.trial.entitled, state.trial.subscription == nil,
       let free = FreeNights(
         state: state, log: log, now: now, calendar: calendar, config: config)
     {
-      // After the trial the free nights stands still instead of running down to blanks (#48).
       weekTitle = Copy.Purchase.eyebrow
       dots = free.bars
       return

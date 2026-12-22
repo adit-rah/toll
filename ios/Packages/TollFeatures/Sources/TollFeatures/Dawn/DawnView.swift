@@ -114,7 +114,8 @@ private struct DawnMorning: View {
           .tollType(.button, DawnColor.ink)
           .padding(.horizontal, 28)
           .frame(minHeight: 54)
-          .overlay(Capsule().strokeBorder(DawnColor.ink.opacity(0.35), lineWidth: 1.5))
+          .background(DawnColor.ink.opacity(0.08), in: Capsule())
+          .overlay(Capsule().strokeBorder(DawnColor.ink.opacity(0.32), lineWidth: 1.25))
           .contentShape(Capsule())
       }
       .buttonStyle(.tollPressable)

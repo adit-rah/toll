@@ -23,16 +23,26 @@ struct HomeHero: View {
   var setNight: (() -> Void)?
   /// In the gap before bed: the helpers' sheet (D80); after bed, the same for someone lying awake.
   var openHelpers: (() -> Void)?
-  /// After bed until wake (D138): the capsule asks "Lying awake?" in the same place.
+  /// After bed until wake (D138): the quiet button asks "Lying awake?" in the same place.
   var inBed = false
   /// In the night's hours with Dawn on: its start sheet (D123).
   var openDawn: (() -> Void)?
   /// Turned off from Settings (D141): on again at once.
   var turnOn: (() -> Void)?
+  /// Screen Time off for Dusk: iOS's prompt, or iOS Settings once it was refused (#284).
+  var turnOnScreenTime: (() -> Void)?
+  /// Off with nothing paid for (D163): the choice, with both prices under the button when they
+  /// may show (`sells`, D133); Manage subscription when Apple couldn't renew Monthly; Check again
+  /// when Dusk couldn't check it.
+  var turnBackOn: (() -> Void)?
+  var manageSubscription: (() -> Void)?
+  var checkAgain: (() -> Void)?
+  var prices = StorePrices()
+  var sells = true
   /// Turned off, once the free nights' skips are used up (D146): a quiet line under the state.
   var offNote: String?
   /// The state's words, or the row under them. Tonight places the words by themselves and hangs the
-  /// row below, so a capsule coming or going never moves the big time (D137).
+  /// row below, so a quiet button coming or going never moves the big time (D137).
   var part = Part.state
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -115,7 +125,7 @@ struct HomeHero: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  /// Under the words, 6 pt below them as one stack had it: the pauses, then the capsules.
+  /// Under the words, 6 pt below them as one stack had it: the pauses, then the quiet buttons.
   private var row: some View {
     VStack(spacing: 6) {
       // A night that allows none shows no dots and no Pause (D136).
@@ -125,7 +135,7 @@ struct HomeHero: View {
       // Under the pauses, the same quiet shape: findable, not inviting (D61, D80). Never above the
       // time, and in bed the same place and glyph, so nothing moves at bed (D138).
       if let openHelpers {
-        capsule(
+        quietButton(
           inBed ? Copy.Helpers.inBedCapsule : Copy.Helpers.capsule, symbol: .beforeBed,
           action: openHelpers
         )
@@ -133,7 +143,7 @@ struct HomeHero: View {
       }
       // The same quiet shape again, last: Dawn is something to start, not the state (D123).
       if let openDawn {
-        capsule(Copy.Dawn.start, symbol: .dawn, action: openDawn)
+        quietButton(Copy.Dawn.start, symbol: .dawn, action: openDawn)
           .accessibilityHint(Copy.Dawn.startHint)
       }
       if case .noBlocks = hero, let setNight {
@@ -146,21 +156,50 @@ struct HomeHero: View {
           .accessibilityHint(Copy.TurnOff.turnOnHint)
           .padding(.top, 18)
       }
+      // Every state where nothing locks ends the same way: the one way back, in the same grey
+      // button under its line (#284).
+      if case .screenTimeOff = hero, let turnOnScreenTime {
+        PrimaryButton(tone: .neutral, action: turnOnScreenTime) {
+          HStack(spacing: 6) {
+            Text(Copy.Home.turnOn)
+            // It may leave for iOS Settings, as every way there says (design §2.6).
+            Image(symbol: .openSettings).unredacted()
+              .tollGlyph(13, weight: .semibold)
+              .accessibilityHidden(true)
+          }
+        }
+        .accessibilityLabel(Copy.Home.turnOnScreenTime)
+        .padding(.top, 18)
+      }
+      if case .off(let lapse) = hero, let action = offAction {
+        OffButton(lapse: lapse, action: action, prices: prices, sells: sells).padding(.top, 18)
+      }
     }
     .padding(.top, hasRow ? 6 : 0)
   }
 
+  private var offAction: (() -> Void)? {
+    guard case .off(let lapse) = hero else { return nil }
+    switch lapse {
+    case .freeNights, .monthly: return turnBackOn
+    case .billing: return manageSubscription
+    case .unchecked: return checkAgain
+    }
+  }
+
   private var hasRow: Bool {
     let setsNight = if case .noBlocks = hero { setNight != nil } else { false }
+    let screenTime = if case .screenTimeOff = hero { turnOnScreenTime != nil } else { false }
+    let backOn = offAction != nil
     return (showsPauses && supply != nil) || openHelpers != nil || openDawn != nil || setsNight
-      || (hero.offersTurnOn && turnOn != nil)
+      || (hero.offersTurnOn && turnOn != nil) || screenTime || backOn
   }
 
   /// The pause is the escape hatch: findable, not inviting (D61, D67). The week's pauses as dots with
-  /// their count and week beside them, and a small grey capsule, not an amber button across the
+  /// their count and week beside them, and a small grey quiet button, not an amber button across the
   /// screen: "Pause" while locked, "Lock again" while a pause is open.
   private func pauses(_ supply: HomeSnapshot.Supply) -> some View {
-    // Side by side; stacked at larger sizes so the capsule never squeezes.
+    // Side by side; stacked at larger sizes so the quiet button never squeezes.
     let layout =
       typeSize > .large
       ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
@@ -176,17 +215,17 @@ struct HomeHero: View {
           .accessibilityHidden(true)
       }
       if case .blocked = hero, let openDoor {
-        capsule(Copy.Home.pause, symbol: .unlock, action: openDoor)
+        quietButton(Copy.Home.pause, symbol: .unlock, action: openDoor)
           .accessibilityLabel(Copy.Home.pauseSpoken)
       }
       if case .paused = hero, let lockAgain {
-        capsule(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
+        quietButton(Copy.Home.lockAgain, symbol: .blocked, action: lockAgain)
       }
     }
     .padding(.top, 2)
   }
 
-  private func capsule(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
+  private func quietButton(_ title: String, symbol: TollSymbol, action: @escaping () -> Void)
     -> some View
   {
     Button(action: action) {
@@ -199,7 +238,11 @@ struct HomeHero: View {
       .tollType(.smallQuiet, TollColor.label2)
       .padding(.horizontal, 12)
       .frame(minHeight: 32)
-      .background(TollColor.surfaceRaised, in: Capsule())
+      .tollSurface(
+        RoundedRectangle(cornerRadius: TollRadius.tag, style: .continuous),
+        fill: TollColor.surfaceRaised,
+        elevation: .control
+      )
       .frame(minHeight: TollSpacing.minTapTarget)
       .contentShape(Rectangle())
     }
@@ -210,59 +253,6 @@ struct HomeHero: View {
     switch hero {
     case .blocked, .paused: true
     default: false
-    }
-  }
-
-  private var state: (symbol: TollSymbol, tone: StateLine.Tone) {
-    switch hero {
-    case .tonight: (.later, .neutral)
-    case .blocked: (.blocked, .accent)
-    case .paused: (.unlock, .neutral)
-    case .away: (.away, .neutral)
-    case .off, .turnedOff: (.off, .neutral)
-    case .screenTimeOff: (.broken, .warn)
-    case .noBlocks: (.sleep, .neutral)
-    }
-  }
-
-  private var offSymbol: TollSymbol? {
-    switch hero {
-    case .off, .turnedOff: .off
-    case .screenTimeOff: .broken
-    default: nil
-    }
-  }
-
-  /// Where the night runs, before the line: home or anywhere before it starts; while locked, only
-  /// home, since the line then says "You're home". Away and paused keep their lines bare, so the
-  /// words stay where they were (D105).
-  private var placeSymbol: TollSymbol? {
-    switch hero {
-    case .tonight: place.map { $0 == .home ? .home : .anywhere }
-    case .blocked: place == .home ? .home : nil
-    default: nil
-    }
-  }
-
-  private var time: Date? {
-    switch hero {
-    case .tonight(let start, _): start
-    case .blocked(let until, _): until
-    case .paused(let until, _): until
-    case .away(let end): end
-    case .off, .turnedOff, .screenTimeOff, .noBlocks: nil
-    }
-  }
-
-  private var detail: String {
-    switch hero {
-    case .tonight(_, let detail), .blocked(_, let detail): detail
-    case .paused(_, let nightEnd): Copy.Home.thenLockedUntil(Copy.time(nightEnd))
-    case .away: Copy.Home.locksWhenHome
-    case .off(let today): today ? Copy.Home.trialEndedToday : Copy.Home.trialEnded
-    case .turnedOff(_, let detail): detail
-    case .screenTimeOff: Copy.Home.screenTimeOffDetail
-    case .noBlocks: ""
     }
   }
 }

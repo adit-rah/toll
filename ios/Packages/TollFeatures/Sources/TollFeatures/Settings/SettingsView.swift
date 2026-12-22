@@ -13,14 +13,16 @@ struct SettingsView: View {
   /// Sleep help's sheet (D134).
   @State private var helping = false
   /// A restore that found nothing, or got no answer (#201): its sheet is up.
-  @State private var restoreAnswer: RestoreOutcome?
-  @State private var restoring = false
-  /// Restored on this visit: the row stays to say so (`Copy.Settings.restored`).
-  @State private var restored = false
+  @State var restoreAnswer: RestoreOutcome?
+  @State var restoring = false
+  /// Restored on this visit: the row stays to say so, naming what was found (D163).
+  @State var restored: StoreProduct?
   /// "Only when I'm home" (D68): the same flow as Tonight's card, here for good.
   @State private var settingHome = false
   /// What stays open at night (D140).
   @State private var showingOpen = false
+  /// The activity log's row: never in the App Store's build (#208).
+  @State private var testing = false
   @AppStorage(Appearance.key) private var appearance = Appearance.standard
 
   var body: some View {
@@ -91,21 +93,10 @@ struct SettingsView: View {
             // Not a row at all when hidden, so the card draws no hairline for it (D141).
             if model.turnOffRow != .hidden { TurnOffRow(model: model) }
             AppearanceRow(selection: $appearance)
-            freeNights
+            planRows(model.plan(now: model.now))
             // Not a row until the Keychain answers, so the card draws no hairline for it (D147).
             if model.keepsNights != nil { KeepNightsRow(model: model) }
-            // An action, not a place: no chevron. Gone once bought, except to say it worked.
-            if !model.state.trial.purchased || restored {
-              Button {
-                Task { await restore() }
-              } label: {
-                SettingsRow(
-                  Copy.Settings.restore, detail: restored ? Copy.Settings.restored : nil,
-                  symbol: restored ? .purchased : .restore)
-              }
-              .buttonStyle(.plain)
-              .disabled(restoring || restored)
-            }
+            restoreRow
           }
         }
         SettingsSection(Copy.Settings.help) {
@@ -151,14 +142,16 @@ struct SettingsView: View {
               }
               .buttonStyle(.plain)
             }
-            NavigationLink(value: HomeRoute.log) {
-              SettingsRow(
-                Copy.Settings.log, detail: Copy.Settings.testingOnly, glyph: true, symbol: .log
-              ) {
-                Chevron()
+            if testing {
+              NavigationLink(value: HomeRoute.log) {
+                SettingsRow(
+                  Copy.Settings.log, detail: Copy.Settings.testingOnly, glyph: true, symbol: .log
+                ) {
+                  Chevron()
+                }
               }
+              .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
           }
         }
         Text(Copy.Settings.versionLine(AppLinks.version))
@@ -167,10 +160,11 @@ struct SettingsView: View {
           .padding(.top, 20)
       }
       .tollGutter()
-      .padding(.bottom, 32)
+      .padding(.bottom, 44)
     }
-    .background(TollColor.bg)
+    .tollPaperCanvas()
     .tollPushed(Copy.Settings.title)
+    .task { testing = await StoreEnvironment.isTesting() }
     .sheet(isPresented: $explaining) {
       HowItWorks(
         config: model.config,
@@ -183,37 +177,11 @@ struct SettingsView: View {
     ) {
       if let restoreAnswer {
         RestoreSheet(outcome: restoreAnswer, restore: { await model.restore() }) {
-          restored = true
+          restored = model.state.trial.purchased ? .legacy : .monthly
         }
       }
     }
     .sheet(isPresented: $settingHome) { SetHomeFlow(app: model) { settingHome = false } }
-  }
-
-  @ViewBuilder private var freeNights: some View {
-    if model.state.trial.purchased {
-      SettingsRow(
-        Copy.Settings.purchased, detail: Copy.Settings.purchasedDetail, symbol: .purchased)
-    } else {
-      // The free nights as their segments, as on Tonight's pill (#168): all used once they end.
-      let nights = model.config.trial.nights
-      let night = model.trialNight(now: Date())
-      FreeNightsRow(
-        detail: night.map { Copy.Settings.night($0, of: nights) },
-        used: night.map { $0 - 1 } ?? (model.state.trial.entitled ? 0 : nights), total: nights,
-        tonight: night.map { $0 - 1 }
-      ) {
-        // The price waits out the night and anything blocked; the count stays (D133).
-        if Selling.allowed(model.state, now: Date(), calendar: .current) {
-          Button(action: openPurchase) {
-            Text(Copy.Settings.once(model.price))
-              .frame(minHeight: TollSpacing.minTapTarget)
-              .contentShape(Rectangle())
-          }
-          .tollType(.link, TollColor.accent)
-        }
-      }
-    }
   }
 
   /// With home set and location short of Always, location is why home doesn't work, so the row
@@ -267,16 +235,6 @@ struct SettingsView: View {
     else { return Copy.Settings.notYet }
     return Copy.Settings.lastNightSpan(
       day: Copy.shortWeekday(night.night), Copy.time(start), Copy.time(end))
-  }
-
-  private func restore() async {
-    restoring = true
-    defer { restoring = false }
-    switch await model.restore() {
-    case .restored: restored = true
-    case .cancelled: break
-    case let answer: restoreAnswer = answer
-    }
   }
 }
 

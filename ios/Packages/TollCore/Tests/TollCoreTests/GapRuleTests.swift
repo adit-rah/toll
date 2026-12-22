@@ -260,7 +260,7 @@ struct GapRuleTests {
   }
 
   /// Keep stops growing until the person turns it back on (D135): a calm week after it changes
-  /// nothing, and "Grows with you" grows again.
+  /// nothing, and "Grows over time" grows again.
   @Test func keepGoesBackToLastWeeksGapAndStopsGrowing() {
     var state = installed()
     nights(&state, from: 16, count: 5)

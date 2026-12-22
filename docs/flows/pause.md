@@ -6,10 +6,12 @@
 
 **Code:** `TollCore/App/DoorRules.swift`, `Domain/Door.swift` (`Door`, `UnlockSupply`), `Domain/Pauses.swift` (`Block.Pauses`), `App/DuskState+Pauses.swift` (`supply`, `pausesLeft`, `isPaused`, `shownBlock`), `App/ShieldLocks.swift` (`blocksLocking`, `shieldBlock`, `lockTime`, `reconciled`, `PauseAsk`), `App/PauseChoice.swift`, `App/ShieldText.swift`; `ios/ShieldAction/ShieldActionExtension.swift`, `ios/ShieldConfig/ShieldConfigurationExtension.swift`, `ios/Monitor/DeviceActivityMonitorExtension.swift`; `TollScreenTime/ShieldAdapter.swift` (a store a block), `ScheduleAdapter.swift` (`startDoor`); `TollFeatures/Door/DoorSheet.swift`, `DoorParts.swift`, `DoorChoice.swift`; `AppModel+Intents.swift` (`showsDoor`, `doorPending`, `askDoor`, `startDoor`, `cancelDoor`, `lockDoor`, `dismissDoor`); `RootView.LiveHome` (the sheet, and what VoiceOver hears as the pause moves on: `App/PauseAnnouncement.swift`). The Lock Screen (D159): `TollCore/App/PauseActivity.swift`, `App/LockScreenLine.swift` (`LockScreenTimeline`), `TollLockScreen`, `TollData/LockScreen/LockScreenAdapter.swift`, `AppModel+LockScreen.swift`, `TollUI/LockScreen/`, `ios/Widgets/`.
 
+Inside the night's hours the pause's sheet opens in the Night palette (D166): black under the sheet, the sheet a step up, the main button a dark amber panel (`render: door-choosing`, `door-open`).
+
 ```mermaid
 flowchart TD
   shieldRead{"ShieldConfig reads state.json, coordinated or as it lies (D127): readable? which block's shield is up?"}
-  shieldRead -.->|"a block on: Locked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause<br/>render: none (device only)"}}
+  shieldRead -.->|"a block on: Locked until …, why, that block's N of M pauses left"| shieldScreen{{"The block screen: Never mind, Use a pause, always in Night's words (D166)<br/>render: shield (a stand-in; device only)"}}
   shieldRead -.->|"that block allows none: … No pauses for this block., no second button"| shieldScreen
   shieldRead -.->|"read, nothing on: Locked, This app is locked., the night's count"| shieldScreen
   shieldRead -.->|"unreadable: Locked, This app is locked., no count, no dots"| shieldScreen
@@ -48,7 +50,7 @@ flowchart TD
   waiting -->|"Cancel"| cancelled[("state.json: the pause removed; nothing spent")]
   cancelled --> tonightLocked
   waiting -.->|"the wait ends: the monitor's 'door' start, or the sheet's own timer"| opens[("reconcile: one of that block's pauses spent; its store cleared, the others kept;<br/>the night's counted in the gap's week if asked before bed")]
-  opens --> openPause["10:00 left: Apps locked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm and you keep the pause;<br/>VoiceOver hears 'Study paused. Apps locked during Study are open until 11:51 am.', sheet up or not (D139)<br/>render: door-open"]
+  opens --> openPause["10:00 left: Apps locked during Study are open until then. Other blocks stay on.; Lock again before 11:43 pm to get this pause back;<br/>VoiceOver hears 'Study paused. Apps locked during Study are open until 11:51 am.', sheet up or not (D139)<br/>render: door-open"]
   openPause -->|"Lock again, within 2 min"| returned[("state.json: the pause ends and goes back to its block")]
   openPause -.->|"2 minutes pass"| usedPause["This pause is used. Locking ends it early. Lock again<br/>render: door-open-used"]
   usedPause -->|"Lock again"| ended[("state.json: the pause ends")]

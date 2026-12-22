@@ -12,7 +12,7 @@ extension Copy {
     }
     public static let lastNightPill = "Last free night tonight"
     /// What a tap on the free nights pill does, for VoiceOver (D75).
-    public static let pillHint = "Shows your free nights and the price"
+    public static let pillHint = "Shows your free nights and the prices"
 
     public static let tonight = "Tonight"
     public static let today = "Today"
@@ -76,10 +76,6 @@ extension Copy {
     public static let notBlocking = "Nothing locked"
     public static let trialEnded = "Your free nights ended."
     public static let trialEndedToday = "Your free nights ended this morning."
-    /// "Every night after" read as a charge each night.
-    public static func onceEveryNight(_ price: String?) -> String {
-      "\(capitalized(priceOnce(price))), for good"
-    }
     public static let noBlockSpoken = "no block"
     /// A night that was due and didn't lock, and one that locked without Health's sleep (D138):
     /// what happened, never whose doing.
@@ -110,21 +106,24 @@ extension Copy {
     public static let screenTimeOffEyebrow = "Screen Time is off"
     /// The card above says how to turn it on; the hero says only what's true tonight.
     public static let screenTimeOffDetail = "Nothing locks tonight"
-    public static let screenTimeOffCard = "Screen Time is off for Dusk. Nothing can be locked."
+    /// Only when the state says something else (Dusk off): with the state saying it, the state's
+    /// Turn on is the way back (#284).
+    public static let screenTimeOffCard = "Screen Time is off for \(name), so nothing can lock."
+    /// The state's Turn on, for VoiceOver.
+    public static let turnOnScreenTime = "Turn on Screen Time"
     public static let turnOn = "Turn on"
     /// The night came back from its record without its apps (#140).
     public static let recoveredCard =
-      "Dusk couldn't read its settings and kept your night. Choose your apps again."
+      "\(name) couldn't read its settings and lost your app list, but kept your hours."
     /// The night's apps can't be read back on this phone, as after a restore to a new one (D133).
-    public static let appsLostCard =
-      "\(name) can't read your night's apps on this phone. Choose them again."
+    public static let appsLostCard = "\(name) can't read your night's apps on this iPhone."
     public static let chooseApps = Setup.chooseApps
-    /// A TestFlight build older than the one that last wrote the state file (#140).
+    /// A build older than the one that last wrote the state file (#140).
     public static let readOnlyCard =
-      "This version of Dusk can't save changes. Update it in TestFlight."
+      "\(name) can't save changes until you update it."
     /// Last night was due and didn't lock, and nothing the person did says why: Dusk's failure,
     /// and opening it set the schedules up again (D130). No blame, no "missed".
-    public static let missedNightCard = "Last night didn't lock. Dusk has set it up again."
+    public static let missedNightCard = "Last night didn't lock, and \(name) has set it up again."
 
     public static let thisWeek = "This week"
     public static let seeAll = "See all"
@@ -135,7 +134,7 @@ extension Copy {
     }
     /// "Never mind" taps, about the person rather than the app's work (D65), in the founder's words.
     public static func putDownLabel(_ n: Int) -> String {
-      n == 1 ? "time you chose sleep" : "times you chose sleep"
+      n == 1 ? "time you closed a locked app" : "times you closed a locked app"
     }
 
     public static let blocks = "Blocks"

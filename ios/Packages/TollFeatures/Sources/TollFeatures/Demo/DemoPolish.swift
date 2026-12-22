@@ -5,7 +5,7 @@
   /// States no scenario showed (#129, #141): a pause used past its regret time, Tonight with the
   /// wait running and its sheet swiped away, a held change to "Only when I'm home", the night locked
   /// with home not set, Your sleep after the free nights, Settings with Screen Time off and its
-  /// activity log, and Welcome's other offers.
+  /// activity log.
   extension DemoScenario {
     /// Locked like `home-blocked`, for the states built on it.
     var blockedToo: Bool {
@@ -19,38 +19,26 @@
       return [StoreNote(at: now.addingTimeInterval(-60), problem: StoreProblem(stage: .lookup))]
     }
 
-    /// "Buy it now" that didn't go through, over Welcome (D133).
-    var welcomeBuyPage: PurchasePage? {
-      switch self {
-      case .welcomeBuyPending: .pending
-      case .welcomeBuyUnanswered: .unanswered
-      default: nil
-      }
-    }
-
     /// Settings' "Keep a copy of your nights" (D147): on, as by default, except where turned off.
     var keepsNights: Bool { self != .settingsKeepNightsOff }
-
-    /// Welcome's offer from a trial start kept in the Keychain (P-4): days before now.
-    var trialStartedDaysAgo: Int? {
-      switch self {
-      case .welcomeRunning: 3
-      case .welcomeUsed: 30
-      default: nil
-      }
-    }
   }
 
-  /// The price as StoreKit would answer it, since the simulator has no App Store; any scenario named
-  /// with `-no-price` after it opens as the app is before StoreKit answers (D34).
+  /// The prices as StoreKit would answer them, since the simulator has no App Store; any scenario
+  /// named with `-no-price` after it opens as the app is before StoreKit answers (D34).
   extension DemoScenario {
     static let unpriced = "-no-price"
 
     /// The scenario's own name, without `-no-price`.
     static var named: String? {
       UserDefaults.standard.string(forKey: "TollDemo").map { name in
+        // A scenario whose own name ends like a suffix is that scenario: `purchase-done` is the
+        // purchase sheet's bought page, not the sheet with Done tapped (D161).
+        if DemoScenario(rawValue: name) != nil { return name }
         var name = name
-        for suffix in [unpriced, pulledSuffix, pullingSuffix, arrivingSuffix]
+        for suffix in [
+          unpriced, pulledSuffix, pullingSuffix, arrivingSuffix, doneSuffix, finishingSuffix,
+          blackSuffix,
+        ]
         where name.hasSuffix(suffix) {
           name = String(name.dropLast(suffix.count))
         }
@@ -72,6 +60,21 @@
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(pullingSuffix) == true
     }
 
+    /// `-done` after a setup scenario: its Done already tapped, so the first Tonight after Ready shows
+    /// (D156). A tap on Done reaches the same, for a film.
+    static let doneSuffix = "-done"
+    static var done: Bool {
+      guard let name = UserDefaults.standard.string(forKey: "TollDemo") else { return false }
+      return name.hasSuffix(doneSuffix) && DemoScenario(rawValue: name) == nil
+    }
+
+    /// `-finishing`: Done is tapped in the app 20 s after the screen opens, once the runner is filming, for a film of Done going
+    /// into Tonight when the runner can't tap (D156).
+    static let finishingSuffix = "-finishing"
+    static var finishing: Bool {
+      UserDefaults.standard.string(forKey: "TollDemo")?.hasSuffix(finishingSuffix) == true
+    }
+
     /// `-arriving`: last night's star on the row arrives again every few seconds, for films, since
     /// it arrives as the app opens, before the runner records (D155).
     static let arrivingSuffix = "-arriving"
@@ -79,8 +82,11 @@
       UserDefaults.standard.string(forKey: "TollDemo")?.contains(arrivingSuffix) == true
     }
 
-    static var storePrice: String? {
-      UserDefaults.standard.string(forKey: "TollDemo")?.contains(unpriced) == true ? nil : "$9.99"
+    /// App Store Connect's prices for the two (D163), as StoreKit would give them.
+    static var storePrices: StorePrices {
+      UserDefaults.standard.string(forKey: "TollDemo")?.contains(unpriced) == true
+        ? StorePrices()
+        : StorePrices(legacy: "$24.99", monthly: "$4.99", period: .month)
     }
   }
 

@@ -15,7 +15,7 @@ public struct TollSymbol: Hashable, Sendable {
   public static let sleep = TollSymbol("moon")
   /// The night's end, opposite the moon at its start (D68: moon start – end sun).
   public static let sun = TollSymbol("sun.max")
-  /// A "Never mind" tap: "You chose sleep 3 times" (#103).
+  /// A "Never mind" tap: "You closed a locked app 3 times" (#103).
   public static let phoneDown = TollSymbol("iphone.slash")
   /// A personal best, against the person's own past (D65).
   public static let best = TollSymbol("arrow.up.to.line")
@@ -125,6 +125,15 @@ public struct TollSymbol: Hashable, Sendable {
   public static let notFound = TollSymbol("magnifyingglass")
   /// A purchase that couldn't be confirmed (#202): the purchased seal without its tick.
   public static let unconfirmed = TollSymbol("seal")
+  /// One of the purchase's options, chosen or not (D163): a tick in the ring, never colour alone.
+  public static let chosen = TollSymbol("checkmark.circle")
+  public static let notChosen = TollSymbol("circle")
+  /// Monthly (D163): it renews. Lifetime is `purchased`.
+  public static let monthly = TollSymbol("repeat")
+  /// Manage subscription: Apple's sheet for Monthly's payment and renewal (D163).
+  public static let subscription = TollSymbol("creditcard")
+  /// Apple couldn't renew Monthly (D163): the card with its warning.
+  public static let billing = TollSymbol("creditcard.trianglebadge.exclamationmark")
   /// Anything that leaves for iOS Settings.
   public static let openSettings = TollSymbol("arrow.up.forward.app")
   public static let privacy = TollSymbol("hand.raised")

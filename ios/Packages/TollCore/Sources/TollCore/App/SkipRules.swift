@@ -1,20 +1,34 @@
 import Foundation
 
-/// A notification Dusk hands iOS beside the heads-ups (D146): an identifier, a time and its words.
+/// A notification Dusk hands iOS beside the heads-ups: nights off now using free nights (D146),
+/// and Monthly not checked as its grace runs out (D163). An identifier, a time and its words.
 public struct LocalNotice: Hashable, Sendable {
-  /// Pending notifications are named with this and the time in seconds since 1970.
+  /// Pending notifications are named with their kind's prefix and the time in seconds since 1970.
   public static let prefix = "skips-"
 
   public var at: Date
   public var title: String
   public var body: String
+  public var kind: String
 
-  public var identifier: String { Self.prefix + String(Int(at.timeIntervalSince1970)) }
+  public var identifier: String { kind + String(Int(at.timeIntervalSince1970)) }
 
-  public init(at: Date, title: String, body: String) {
+  public init(at: Date, title: String, body: String, kind: String = LocalNotice.prefix) {
     self.at = at
     self.title = title
     self.body = body
+    self.kind = kind
+  }
+
+  /// Every notice due to iOS beside the heads-ups, from the app and from the monitor's weekly
+  /// replan alike, since handing iOS a plan replaces everything pending.
+  public static func all(
+    _ state: DuskState, permission: NotificationPermission, now: Date, calendar: Calendar,
+    config: TollConfig = .defaults
+  ) -> [LocalNotice] {
+    SkipRules.notices(state, permission: permission, now: now, calendar: calendar, config: config)
+      + SubscriptionNotice.notices(
+        state, permission: permission, now: now, calendar: calendar, config: config)
   }
 }
 
