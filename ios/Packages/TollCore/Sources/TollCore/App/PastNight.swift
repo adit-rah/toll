@@ -28,6 +28,8 @@ public struct PastNight: Equatable, Sendable {
   /// by this phone: it counts in Your sleep and the sky, but not as this phone's first night, and
   /// not as sleep the model learned from.
   public var restored = false
+  /// Whether the lock came when it was due (#313).
+  public var outcome = LockOutcome.unknown
 
   /// One night's sleep as Health measured it: when it began and ended, and the minutes asleep.
   public struct Slept: Equatable, Sendable {
@@ -67,6 +69,7 @@ public struct PastNight: Equatable, Sendable {
       taps: facts.taps, lastReach: facts.lastReach, reaches: facts.stops + facts.doorAsks,
       pauses: facts.unlocksUsed)
     off = facts.paused && !facts.ran
+    outcome = facts.outcome
   }
 
   /// How long the block kept the night's apps locked.
@@ -82,7 +85,7 @@ public struct PastNight: Equatable, Sendable {
   /// the start of its oldest night; the log fills in taps an older record didn't keep.
   public static func merged(
     history: [PastNight], state: DuskState, log: [Transition], now: Date, calendar: Calendar,
-    regret: TimeInterval = 120
+    regret: TimeInterval = 120, record: TollConfig.Record = TollConfig.defaults.record
   ) -> [PastNight] {
     var byNight = Dictionary(
       history.map { ($0.night, $0) }, uniquingKeysWith: { first, _ in first })
@@ -92,11 +95,16 @@ public struct PastNight: Equatable, Sendable {
       let since = max(setup, lines.first.map { $0.at.addingTimeInterval(-86_400) } ?? setup)
       for facts in NightFacts.ended(
         log: lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
-        since: since, now: now, calendar: calendar, regret: regret, off: state.offs)
+        since: since, now: now, calendar: calendar, regret: regret, off: state.offs,
+        location: state.location, record: record)
       {
         guard var recorded = byNight[facts.night], recorded.ran || !facts.ran else {
           byNight[facts.night] = PastNight(facts)
           continue
+        }
+        // A night recorded by a build that kept no outcome, still in the log.
+        if recorded.outcome == .unknown, recorded.ran == facts.ran {
+          recorded.outcome = facts.outcome
         }
         if recorded.taps == nil, recorded.ran == facts.ran { recorded.taps = facts.taps }
         byNight[facts.night] = recorded

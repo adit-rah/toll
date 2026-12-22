@@ -4,7 +4,7 @@ import Foundation
 /// Screen Time off, not after the free nights (D130). That's Dusk's own failure: schedules iOS
 /// dropped, or a wake that couldn't read the state. Opening Dusk checks the schedules and puts back
 /// any that are missing, so Tonight says it didn't lock and that it's set up again, from the night's
-/// end until the next night starts. A night the person chose not to have still shows nothing (D69).
+/// end until the next night starts. `LockRule` decides, so Your sleep's record says the same. A night the person chose not to have still shows nothing (D69).
 enum MissedNight {
   static func check(
     _ state: DuskState, log: [Transition], now: Date, calendar: Calendar,
@@ -20,31 +20,11 @@ enum MissedNight {
       let night = NightFacts.ended(
         log: lines, sleep: sleep, gap: state.gap, after: state.after, timing: state.timing,
         since: max(setup, now.addingTimeInterval(-36 * 3600)), now: now, calendar: calendar,
-        regret: TimeInterval(config.door.regretSeconds), off: state.offs
+        regret: TimeInterval(config.door.regretSeconds), off: state.offs,
+        location: state.location, record: config.record
       ).last,
-      night.plannedStart >= setup, now.timeIntervalSince(night.plannedEnd) < 24 * 3600,
-      !night.ran, !night.away, !night.screenTimeOff, !night.paused,
-      // Locked since its hours began, after them by this zone's clock: it locked by another
-      // zone's hours (D148), and its lines key to the next night here.
-      !lines.contains(where: {
-        $0.at >= night.plannedStart && $0.active?.contains(sleep.id) == true
-      })
+      night.plannedStart >= setup, now.timeIntervalSince(night.plannedEnd) < 24 * 3600
     else { return false }
-    return couldLock(sleep, state, lines: lines, at: night.plannedStart)
-  }
-
-  /// Whether the night could lock as it began, by the last line before it. The log must reach back
-  /// that far: setup's own line is there from the start. Only at home does a night at home lock:
-  /// the last line before the night that knew says where the phone was. Without one, it can't say,
-  /// so it says nothing.
-  static func couldLock(_ sleep: Block, _ state: DuskState, lines: [Transition], at start: Date)
-    -> Bool
-  {
-    let before = lines.filter { $0.at <= start }
-    // What held going into the night holds through it: Dusk Off, or Screen Time off, logs no line
-    // of its own then, so the night has none to say why (D130).
-    guard let last = before.last, last.entitled, last.screenTime != false else { return false }
-    guard sleep.place != nil, state.location == .places else { return true }
-    return before.last { $0.home != nil }?.home == true
+    return night.outcome == .missed
   }
 }

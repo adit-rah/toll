@@ -106,6 +106,9 @@ struct InsightsView: View {
     AfterBedRow().padding(.top, 12)
     SectionHeader(sleep.weekTitle).padding(.top, 28)
     WeekDotsCard(sleep: sleep).padding(.top, TollSpacing.headerToCard)
+    if let record = sleep.record {
+      LockRecordCard(record: record).padding(.top, 12)
+    }
     if let best = sleep.best {
       BestCard(best: best).padding(.top, 12)
     }

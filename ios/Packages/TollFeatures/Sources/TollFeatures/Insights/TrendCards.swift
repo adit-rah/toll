@@ -85,8 +85,7 @@ struct TrendCard: View {
     .accessibilityLabel([measure.spoken, measure.context].compactMap { $0 }.joined(separator: " "))
   }
 
-  /// One glyph per measure (design §2.6); Dusk's stand-ins keep the sign of what they stand for
-  /// where it's theirs: the phone put down, the nights locked.
+  /// One glyph per measure (design §2.6); Dusk's stand-in keeps its own sign: the phone put down.
   static func symbol(_ kind: SleepTrends.Kind) -> TollSymbol {
     switch kind {
     case .asleepBy: .asleep
@@ -94,7 +93,6 @@ struct TrendCard: View {
     case .steadiness, .phoneSteadiness: .steady
     case .reaches: .reach
     case .phoneDown: .phoneDown
-    case .nightsLocked: .blocked
     }
   }
 }
