@@ -80,7 +80,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, evening, nights, setup, health, night, friendsList, settings, startNote, erasing,
+    plan, messages, evening, nights, setup, health, night, friendsList, settings, startNote,
+    erasing,
     eraseReady, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
