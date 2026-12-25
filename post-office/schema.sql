@@ -57,3 +57,16 @@ CREATE TABLE IF NOT EXISTS closed (
   hash TEXT PRIMARY KEY,
   week INTEGER NOT NULL
 ) WITHOUT ROWID;
+-- Calls taken and turned away each day, by everyone together: the ceiling, and what the watch reads.
+CREATE TABLE IF NOT EXISTS meter (
+  day    INTEGER PRIMARY KEY,
+  taken  INTEGER NOT NULL,
+  turned INTEGER NOT NULL
+);
+-- The watch's own: what it saw at its last look, and when it last sent each alarm.
+CREATE TABLE IF NOT EXISTS watched (
+  what   TEXT PRIMARY KEY,
+  at     INTEGER NOT NULL,
+  taken  INTEGER NOT NULL,
+  turned INTEGER NOT NULL
+) WITHOUT ROWID;

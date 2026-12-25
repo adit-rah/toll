@@ -1,5 +1,6 @@
 import BackgroundTasks
 import Next
+import StartDevice
 import TollData
 import UIKit
 
@@ -20,7 +21,8 @@ public final class TollAppDelegate: NSObject, UIApplicationDelegate {
       stopNamed: {
         await PlaceMonitor.shared.stopWatching($0)
         return true
-      })
+      },
+      lock: .here)
     return true
   }
 

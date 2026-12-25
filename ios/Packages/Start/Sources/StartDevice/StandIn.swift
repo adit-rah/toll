@@ -4,9 +4,7 @@ import Start
 
 /// What the screens get for a part on the list. Nothing here is kept or sent.
 enum StandIn {
-  static func lock() -> any LockPart { StandInLock(People.losesTrack) }
-
-  /// The made-up person's, to go with their lock.
+  /// A made-up person's, for a lock that stands in.
   static func plan() -> any PlanPart { StandInPlan(People.losesTrack) }
 
   static func messages() -> MessageParts {
