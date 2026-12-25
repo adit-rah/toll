@@ -166,6 +166,8 @@ struct Writer {
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Asks Apple Health to read, and writes nothing.
+    "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
     features + "App/AppDelegate.swift", features + "App/AppModel+Upgrades.swift",

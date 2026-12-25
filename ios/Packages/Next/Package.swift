@@ -19,6 +19,7 @@ let package = Package(
     .package(path: "../TryPages"),
     .package(path: "../Stage"),
     .package(path: "../SavedFiles"),
+    .package(path: "../SleepRecord"),
     .package(path: "../Start"),
     .package(path: "../Windows"),
     .package(path: "../Messages"),
@@ -61,6 +62,8 @@ let package = Package(
         .product(name: "WidgetViews", package: "Widgets"),
         .product(name: "WidgetsDevice", package: "Widgets"),
         "NextDevice",
+        .product(name: "SleepRecord", package: "SleepRecord"),
+        .product(name: "SleepRecordDevice", package: "SleepRecord"),
       ]),
     // What a render needs of iPhone: a file it's told by, and a log line.
     .target(name: "NextDevice"),
