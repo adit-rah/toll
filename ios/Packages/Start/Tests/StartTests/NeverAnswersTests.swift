@@ -54,8 +54,8 @@ private let limit = Duration.seconds(5)
     }
   }
 
-  /// The one thing that's waited for: what's being erased is never read or begun again meanwhile.
-  @Test func aDeletionUnderWayIsWaitedFor() async {
+  /// What's being erased is never read or begun again meanwhile, however long it takes.
+  @Test func nothingBeginsWhileADeletionIsUnderWay() async {
     let phone = StuckStart(at: nil, Phone(erasing: [.files]), deletionSticks: true)
     let starter = Starter(phone)
     let start = Task { await starter.start(at: now, in: calendar) }
@@ -63,8 +63,10 @@ private let limit = Duration.seconds(5)
     #expect(phone.pretend.phone.began == nil && !phone.pretend.asked.contains("lock"))
     #expect(early?.maySetUp != true)
     phone.answer()
-    _ = await start.value
+    // The start has answered already, so it's what comes next that waits for the end of it.
+    _ = await starter.rest(at: now, in: calendar)
     #expect(phone.pretend.phone.erasing.isEmpty)
+    #expect(phone.pretend.asked.filter { $0 == "deletion" }.count == 1)
   }
 
   /// Apps are still opened by hand meanwhile, and it's finished once, not twice.
