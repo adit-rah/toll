@@ -84,6 +84,12 @@ def test():
         "let n = Int.random(in: 0..<3)": "rolls dice",
         "let c = Color.red": "chooses a color",
         "func f() { withAnimation { } }": "chooses a color",
+        "import Foundation; import SwiftUI": "may not import SwiftUI",
+        'let s = "\\(Date())"': "asks the clock",
+        "let d = Date(timeIntervalSinceNow: 0)": "asks the clock",
+        "let make: () -> Date = Date.init": "asks the clock",
+        "let d = try Data(contentsOf: url)": "talks to the network",
+        "@_spi( SafetyCheck ) import Foundation": "approves a message",
     }
     fine = 'import Foundation\n// a note about Date() and Color.red\nlet s = "import SwiftUI Date()"\nlet d = Date(timeIntervalSince1970: 0)\n'
     failed = 0
@@ -102,6 +108,14 @@ def test():
         (Path(folder) / "New/Package.swift").touch()
         ok = any("say what it may import" in g for g in faults(Path(folder)))
         print("ok:" if ok else "FAILED:", "a package nobody described")
+        failed += not ok
+    with tempfile.TemporaryDirectory() as folder:
+        sources = Path(folder) / "Promises/Sources"
+        sources.mkdir(parents=True)
+        (sources.parent / "Package.swift").touch()
+        (sources / "A.swift").write_text("import SwiftUI\n")
+        ok = faults(Path(folder)) != []
+        print("ok:" if ok else "FAILED:", "a file straight in Sources")
         failed += not ok
     return failed
 
