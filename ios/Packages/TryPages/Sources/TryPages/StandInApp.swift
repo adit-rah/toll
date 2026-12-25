@@ -2,6 +2,7 @@ import Alarm
 import Foundation
 import Promises
 import StandIns
+import TellUsPages
 
 /// The app with every part standing in. What's done to it stays done until it's let go.
 @MainActor public final class StandInApp {
@@ -97,6 +98,7 @@ import StandIns
       friendsNow: friends.now(at: now))
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
+    snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
     if isNew {

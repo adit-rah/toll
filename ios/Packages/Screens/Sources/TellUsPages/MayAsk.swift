@@ -60,3 +60,10 @@ enum Numbers {
   /// An email link holds no more than a few pages.
   static let longestText = 2000
 }
+
+extension Snapshot {
+  func clock(_ date: Date) -> TimeOfDay {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+  }
+}
