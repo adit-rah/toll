@@ -1,0 +1,208 @@
+Friends.Circle.Extra can be chosen
+Friends.Circle.Extra can be none
+Friends.Circle.Extra can be owed
+Friends.Circle.Place can be elsewhere
+Friends.Circle.Place can be here
+Friends.Circle.Place can be looking
+Friends.Circle.Place can be off
+Friends.Circle.Wish can be look
+Friends.Circle.Wish can be none
+Friends.Circle.Wish can be startFresh
+Friends.Circle.Wish can be useMine
+Friends.Unread can be fields([String: Unread])
+Friends.Unread can be flag(Bool)
+Friends.Unread can be large(UInt64)
+Friends.Unread can be list([Unread])
+Friends.Unread can be nothing
+Friends.Unread can be number(Double)
+Friends.Unread can be text(String)
+Friends.Unread can be whole(Int64)
+Promises.Goodnight can be byItself
+Promises.Goodnight can be never
+Promises.Goodnight can be whenITap
+Promises.Note can be bigDay
+Promises.Note can be goToBed
+Promises.Note can be goodMorning
+Promises.Note can be goodnight
+Promises.Note can be sleepIn
+Promises.Note can be talkTomorrow
+Promises.NoteContent can be gift(WindowID, receipt: Data, again: Bool?)
+Promises.NoteContent can be goesOutAt(TimeOfDay?)
+Promises.NoteContent can be gotGift(Data)
+Promises.NoteContent can be hello(Hello)
+Promises.NoteContent can be lend(WindowID, night: Night)
+Promises.NoteContent can be said(Note, night: Night)
+Promises.NoteContent can be takeDown
+Promises.NoteContent can be timeZone(String?)
+Promises.NoteContent can be turnInAnswer(yes: Bool, at: Date, night: Night)
+Promises.NoteContent can be turnInAsk(at: Date, night: Night)
+Promises.NoteContent can be window(WindowLook)
+Promises.ShowFirst can be mostInTouch
+Promises.ShowFirst can be myOrder([UUID])
+Promises.WindowLook.Frame can be blue
+Promises.WindowLook.Frame can be green
+Promises.WindowLook.Frame can be night
+Promises.WindowLook.Frame can be red
+Promises.WindowLook.Frame can be white
+Promises.WindowLook.Frame can be wood
+Promises.WindowLook.Shape can be arch
+Promises.WindowLook.Shape can be panes
+Promises.WindowLook.Shape can be plain
+Promises.WindowLook.Shape can be round
+schema: whole number
+value.answered[].link.answer: text
+value.answered[].link.box.number: text
+value.answered[].link.box.publicKey: text
+value.answered[].link.look.frame: text
+value.answered[].link.look.shape: text
+value.answered[].link.look.window: text
+value.answered[].link.pass.secret: text
+value.answered[].link.timeZone: text
+value.answered[].notBefore: number
+value.asked[].answer: text
+value.asked[].isOver: yes or no
+value.asked[].link: text
+value.asked[].made.day: whole number
+value.asked[].made.month: whole number
+value.asked[].made.year: whole number
+value.asked[].name: text
+value.asked[].pass.secret: text
+value.box.number: text
+value.box.publicKey: text
+value.checksAll: yes or no
+value.extra: text
+value.given[].again: number
+value.given[].friend: text
+value.given[].receipt: text
+value.given[].wait: whole number
+value.given[].window: text
+value.hasLostLeft: yes or no
+value.left[]: text
+value.letters[].box.number: text
+value.letters[].box.publicKey: text
+value.letters[].content.said._0: text
+value.letters[].content.said.night.day: whole number
+value.letters[].content.said.night.month: whole number
+value.letters[].content.said.night.year: whole number
+value.letters[].notAfter: number
+value.letters[].pass.secret: text
+value.mustClose: yes or no
+value.opened[]: text
+value.people[].box.number: text
+value.people[].box.publicKey: text
+value.people[].bringsWindowOn.day: whole number
+value.people[].bringsWindowOn.month: whole number
+value.people[].bringsWindowOn.year: whole number
+value.people[].changesOn.day: whole number
+value.people[].changesOn.month: whole number
+value.people[].changesOn.year: whole number
+value.people[].goToBed.day: whole number
+value.people[].goToBed.month: whole number
+value.people[].goToBed.year: whole number
+value.people[].goToBedIsDone: yes or no
+value.people[].goodnight.day: whole number
+value.people[].goodnight.month: whole number
+value.people[].goodnight.year: whole number
+value.people[].isGone: yes or no
+value.people[].isNew: yes or no
+value.people[].isPinned: yes or no
+value.people[].isQuiet: yes or no
+value.people[].isSure: yes or no
+value.people[].mayTellMe: yes or no
+value.people[].mustCheck: yes or no
+value.people[].myPass.secret: text
+value.people[].name: text
+value.people[].next.goesOutAt.minutes: whole number
+value.people[].next.look.frame: text
+value.people[].next.look.shape: text
+value.people[].next.look.window: text
+value.people[].next.timeZone: text
+value.people[].notes[].night.day: whole number
+value.people[].notes[].night.month: whole number
+value.people[].notes[].night.year: whole number
+value.people[].notes[].note: text
+value.people[].notes[].order: whole number
+value.people[].notes[].zone: text
+value.people[].orders.look: whole number
+value.people[].owesHello: yes or no
+value.people[].reads: whole number
+value.people[].remembered: text
+value.people[].seen.goesOutAt.minutes: whole number
+value.people[].seen.look.frame: text
+value.people[].seen.look.shape: text
+value.people[].seen.look.window: text
+value.people[].seen.timeZone: text
+value.people[].sent[].night.day: whole number
+value.people[].sent[].night.month: whole number
+value.people[].sent[].night.year: whole number
+value.people[].sent[].note: text
+value.people[].sent[].order: whole number
+value.people[].sent[].zone: text
+value.people[].since.day: whole number
+value.people[].since.month: whole number
+value.people[].since.year: whole number
+value.people[].swaps[].count: whole number
+value.people[].swaps[].night.day: whole number
+value.people[].swaps[].night.month: whole number
+value.people[].swaps[].night.year: whole number
+value.people[].theirPass.secret: text
+value.people[].told.goesOutAt.minutes: whole number
+value.people[].told.look.frame: text
+value.people[].told.look.shape: text
+value.people[].told.look.window: text
+value.people[].told.timeZone: text
+value.place: text
+value.presents[].friend: text
+value.presents[].id: text
+value.presents[].isPutAway: yes or no
+value.presents[].night.day: whole number
+value.presents[].night.month: whole number
+value.presents[].night.year: whole number
+value.presents[].receipt: text
+value.presents[].window: text
+value.returning[].hello.answering: text
+value.returning[].hello.box.number: text
+value.returning[].hello.box.publicKey: text
+value.returning[].hello.look.frame: text
+value.returning[].hello.look.shape: text
+value.returning[].hello.look.window: text
+value.returning[].hello.pass.secret: text
+value.returning[].hello.timeZone: text
+value.returning[].id: text
+value.returning[].linkPass.secret: text
+value.returning[].name: text
+value.settings.goesOutAt.minutes: whole number
+value.settings.goodnight: text
+value.settings.look.frame: text
+value.settings.look.shape: text
+value.settings.look.window: text
+value.settings.mayTellMe: yes or no
+value.settings.sharesTimeZone: yes or no
+value.settings.showFirst.myOrder._0[]: text
+value.toDrop[].number: text
+value.toDrop[].publicKey: text
+value.toEnd[].secret: text
+value.toRefuse[].secret: text
+value.turnIns.agreed.at: number
+value.turnIns.agreed.friend: text
+value.turnIns.agreed.night.day: whole number
+value.turnIns.agreed.night.month: whole number
+value.turnIns.agreed.night.year: whole number
+value.turnIns.mine[].at: number
+value.turnIns.mine[].friend: text
+value.turnIns.mine[].night.day: whole number
+value.turnIns.mine[].night.month: whole number
+value.turnIns.mine[].night.year: whole number
+value.turnIns.refused[].at: number
+value.turnIns.refused[].friend: text
+value.turnIns.refused[].night.day: whole number
+value.turnIns.refused[].night.month: whole number
+value.turnIns.refused[].night.year: whole number
+value.turnIns.theirs[].at: number
+value.turnIns.theirs[].friend: text
+value.turnIns.theirs[].night.day: whole number
+value.turnIns.theirs[].night.month: whole number
+value.turnIns.theirs[].night.year: whole number
+value.unanswered.one: text
+value.unread.letters[].later: whole number
+value.wish: text

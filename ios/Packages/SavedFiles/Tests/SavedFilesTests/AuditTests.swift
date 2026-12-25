@@ -74,7 +74,9 @@ struct AuditTests {
       Saved(SavedFile("diary.json", holds: "", writer: .app, kept: .untilDeleted), .kept))
     #expect(audit.faults() == ["nothing writes kept/diary.json"])
     var gone = try Self.audit()
-    gone.sources.removeAll { $0.path.hasSuffix("/PlanFile.swift") }
+    gone.sources.removeAll {
+      $0.path.hasSuffix("/PlanFile.swift") || $0.path.hasSuffix("/GatedPlan.swift")
+    }
     #expect(gone.faults().contains("nothing writes kept/plan.json"))
   }
 

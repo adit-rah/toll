@@ -184,6 +184,10 @@ public protocol StartingPhone: Sendable {
   func openEverything() async
   /// `DeleteEverything.start`. Someone asked for it, and said yes.
   func deleteEverything(at now: Date) async -> EraseResult?
+  /// How it ended has been read.
+  func deletionRead(at now: Date) async
+  /// Someone asked to try again: files that had stopped the app are read once more.
+  func readAgain() async
   /// The parts handed out until now write nothing from here on.
   func letGo() async
   /// The times and rules a new iPhone starts with, from its backup.
@@ -209,4 +213,9 @@ public protocol StartingPhone: Sendable {
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)?
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts?
   func friends() async -> FriendParts?
+}
+
+extension StartingPhone {
+  /// A phone that never tells how deleting ended has nothing to note.
+  public func deletionRead(at now: Date) async {}
 }
