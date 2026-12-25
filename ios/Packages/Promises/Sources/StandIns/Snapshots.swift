@@ -22,7 +22,7 @@ extension Snapshot {
       facts: .standIn(person, at: now),
       sky: .toronto, friends: StandInFriends.some(person.friends),
       myLook: .init(window: .rooftops, shape: .panes, frame: .white),
-      allowed: allowed)
+      allowed: allowed, would: { lock.would($0, at: now) })
   }
 }
 

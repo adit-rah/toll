@@ -49,6 +49,17 @@ extension TonightSheets {
       ?? window.lowerBound
   }
 
+  /// No later time is left tonight: why, in the lock's own terms.
+  private static func nothingLeft(_ id: PageID, _ now: Snapshot, _ words: TonightWords) -> Page {
+    var why = words.lockTimeHasPassed
+    if let window = laterWindow(now),
+      case .refused(let no, _) = now.answer(.lockLater(window.lowerBound))
+    {
+      why = words.refusal(no)
+    }
+    return said(id, words.tooLateToMove, why, words)
+  }
+
   static func later(_ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.lockLater, now, words) { return no }
     guard let span = now.lock.span else { return said(.lockLater, words.notLocked, nil, words) }
@@ -61,7 +72,7 @@ extension TonightSheets {
       let detail = words.appsLockAt(now.clock(time))
       return Choice(String(minutes), words.later(minutes), detail: detail)
     }
-    if laterWindow(now) != nil {
+    if let window = laterWindow(now), now.after(.lockLater(window.lowerBound)) != nil {
       choices.append(Choice("choose", words.chooseATime, detail: words.upToTwoHours))
     }
     if let skipped = now.after(.skipTonight) {
@@ -70,6 +81,7 @@ extension TonightSheets {
       }
       choices.append(Choice("skip", words.shared.skipTonight, detail: until))
     }
+    if choices.isEmpty { return nothingLeft(.lockLater, now, words) }
     return Page(
       .lockLater, .above, wayOut: .close, title: words.laterQuestion,
       parts: [.choices(id: "later", choices, chosen: [], many: false)])
@@ -77,8 +89,8 @@ extension TonightSheets {
 
   static func laterTime(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.lockLaterTime, now, words) { return no }
-    guard let window = laterWindow(now) else {
-      return said(.lockLaterTime, words.laterQuestion, nil, words)
+    guard let window = laterWindow(now), now.after(.lockLater(window.lowerBound)) != nil else {
+      return nothingLeft(.lockLaterTime, now, words)
     }
     let chosen = chosenTime(state, window, now)
     let time = now.calendar.dateComponents([.hour, .minute], from: chosen)
