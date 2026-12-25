@@ -20,6 +20,8 @@ extension Circle {
       toRefuse += asked.filter { $0.answer == id && !$0.isOver }.map(\.pass)
       asked.removeAll { $0.answer == id }
     case .letBack(let id, let yes): return letBack(id, yes, tonight, newPass)
+    // Nobody is ever in `toCheck` yet.
+    case .keep: return false
     case .sawHung(let id): return edit(id) { $0.isNew = false }
     case .choseWindow: extra = .chosen
     case .nameThem(let id, let name): return edit(id) { $0.name = Self.tidy(name) }
@@ -40,7 +42,7 @@ extension Circle {
         by: Hours.nextMidnight(now, calendar))
     case .give(let window, let receipt, let id):
       return write(
-        .gift(window, receipt: receipt), to: id, at: now, calendar,
+        .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
         by: now.addingTimeInterval(Numbers.daysToGo * 86400))
     case .doneWithPresent(let id): presents.removeAll { $0.id == id }
 

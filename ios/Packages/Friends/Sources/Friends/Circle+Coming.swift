@@ -14,7 +14,7 @@ extension Circle {
     guard let n = index(key: received.sender), !people[n].isGone, !people[n].isQuiet else { return }
     let id = people[n].id
     switch received.content {
-    case .hello: break
+    case .hello, .gotGift: break
     case .said(let note, let night):
       take(note, night, received.order, from: n, at: now, tonight, calendar)
     case .turnInAsk(let at, _):
@@ -31,7 +31,7 @@ extension Circle {
       // Named for what it is, so the same one sent twice is one.
       let name = "\(id) \(window.rawValue) \(night.year)-\(night.month)-\(night.day)"
       present(Gift(id: name, friend: id, window: window, receipt: nil, night: tonight))
-    case .gift(let window, let receipt):
+    case .gift(let window, let receipt, _):
       // The same receipt is the same gift, however often it comes. It ends in its signature.
       let name = "gift \(receipt.suffix(32).base64EncodedString())"
       present(Gift(id: name, friend: id, window: window, receipt: receipt, night: tonight))

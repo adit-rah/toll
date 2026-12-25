@@ -103,7 +103,7 @@ extension Made {
 
   /// Nothing outside can fill it in, so it's read from what it would have written.
   static func inbox() throws -> Inbox {
-    let note = Received(id: "one", sender: bytes, content: .hello(hello), order: 5)
+    let note = Received(id: "one", sender: bytes, content: .hello(hello), order: 5, reads: 2)
     let noteText = String(decoding: try JSONEncoder().encode(note), as: UTF8.self)
     let text = """
       {"seen": {"one": 4}, "answered": {"one": "AQID"}, "toErase": ["one"],

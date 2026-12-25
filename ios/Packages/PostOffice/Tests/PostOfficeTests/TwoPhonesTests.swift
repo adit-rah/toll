@@ -21,7 +21,7 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
   return Note.allCases.map { .said($0, night: night) } + [
     .turnInAsk(at: at, night: night), .turnInAnswer(yes: true, at: at, night: night),
     .turnInAnswer(yes: false, at: at, night: night), .lend(window, night: night),
-    .gift(window, receipt: Data(repeating: 7, count: 5000)),
+    .gift(window, receipt: Data(repeating: 7, count: 5000), again: false),
     .window(WindowLook(window: window, shape: .round, frame: .wood)), .timeZone("Europe/Paris"),
     .goesOutAt(TimeOfDay(23, 10)), .takeDown,
   ]

@@ -27,7 +27,7 @@ let everyKind: [NoteContent] =
     .turnInAnswer(yes: true, at: noon + 3600, night: night),
     .turnInAnswer(yes: false, at: noon + 3600, night: night),
     .lend(look.window, night: night),
-    .gift(look.window, receipt: Data((0..<6000).map { UInt8($0 % 251) })),
+    .gift(look.window, receipt: Data((0..<6000).map { UInt8($0 % 251) }), again: false),
     .window(look),
     .timeZone("Europe/Paris"),
     .timeZone(nil),
@@ -252,7 +252,7 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
   named.window = WindowID(rawValue: typed)
   for content: NoteContent in [
     .timeZone(typed), .window(named), .lend(named.window, night: night),
-    .gift(named.window, receipt: Data()),
+    .gift(named.window, receipt: Data(), again: false),
     .hello(.init(box: box, pass: pass, look: look, timeZone: typed)),
     .hello(.init(box: box, pass: pass, look: named, timeZone: nil)),
   ] {

@@ -5,6 +5,9 @@ public protocol LockPart: Sendable {
   func status(at now: Date) -> LockStatus
   /// The answer says what happened, so a page never guesses.
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer
+  /// What `send` would answer now, and the status after it. It changes nothing, so a page can say what a
+  /// button does before anyone presses it. iPhone can still refuse when it's really sent.
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer
   /// Newest last.
   func nights() -> [NightRecord]
   func usual() -> UsualHours?

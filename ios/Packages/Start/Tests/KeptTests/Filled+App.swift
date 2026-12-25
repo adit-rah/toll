@@ -122,6 +122,7 @@ enum Made {
 
   static let settings = SettingsCopy(
     usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
+  static let homeOrder = HomeOrder(order: [.tasks, .test], hidden: [.thisWeek])
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
   static let upkeep = Upkeep.Note(
