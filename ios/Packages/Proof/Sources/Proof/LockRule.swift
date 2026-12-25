@@ -44,6 +44,8 @@ private struct Truth {
   /// A time with no day means the next one of its kind, so a lock within a day may be given by time.
   private var nextIsWithinADay = false
   private let noTimerToLockAgain: Bool
+  /// Tonight's lock was skipped and the skip can be taken back: offering that names tonight's time.
+  private var isSkipped = false
 
   init(_ status: LockStatus, at now: Date) {
     switch status.state {
@@ -52,6 +54,7 @@ private struct Truth {
     case .notSetUp, .broken, .away: (areShut, nothingComes) = (false, true)
     case .skipped:
       (areShut, nothingComes, laterDayComes) = (false, true, true)
+      isSkipped = true
       nextIsWithinADay = status.span.map { $0.lock.timeIntervalSince(now) < 86_400 } ?? false
     case .paused(_, let until): (areShut, nothingComes, laterDayComes) = (false, true, until != nil)
     }
@@ -95,6 +98,7 @@ private struct Truth {
     if text.contains(/\b(no|not|would|skip|skipped|usual|if|were due|never)\b|n’t\b/) {
       return false
     }
+    if isSkipped, text.contains(/\bafter all\b/) { return false }
     if nextIsWithinADay, !text.contains(/\btonight\b/) { return false }
     let day = /\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/
     return !(laterDayComes && text.contains(day))

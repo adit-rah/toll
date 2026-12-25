@@ -146,4 +146,12 @@ struct LockRuleTests {
       #expect(!claims("11:10 pm to 7:00 am", on: "made-up.lock", state).isEmpty)
     }
   }
+
+  @Test func aSkipMayBeTakenBackByNameAndOnlyASkip() {
+    let offer = "Lock at 11:10 pm after all"
+    #expect(!wrong(words(offer), .skipped))
+    #expect(wrong(words(offer), .away))
+    #expect(wrong(words(offer), .paused(.chosen, until: nil)))
+    #expect(wrong(words("Apps lock tonight at 11:10 pm"), .skipped))
+  }
 }
