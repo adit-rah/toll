@@ -136,7 +136,7 @@
           // Under a way out, the small button is up in its bar.
           header(
             centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
-            corner: page.wayOut == nil ? arranged.corner : nil)
+            corner: page.wayOut == nil || closing != nil ? arranged.corner : nil)
           blocks(arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil)
         }
         .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }

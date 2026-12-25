@@ -7,7 +7,7 @@
   /// iPhone's own wheel, for a time or for a day.
   struct WheelView: View {
     enum Value {
-      case time(TimeOfDay)
+      case time(TimeOfDay, within: TimeLimits?)
       case day(Date, from: Date)
     }
 
@@ -16,16 +16,31 @@
     let value: Value
     let context: Context
 
-    private var calendar: Calendar { context.now.calendar }
+    /// Counts the times the wheel was spun past a limit, so it's built again where it stopped.
+    @State private var stops = 0
+
+    /// A wheel of times is about the clock and not about a day, so it's read where no hour is skipped.
+    private var calendar: Calendar {
+      var calendar = context.now.calendar
+      if case .time = value { calendar.timeZone = WheelTime.zone }
+      return calendar
+    }
 
     private var date: Date {
       switch value {
-      case .time(let time):
-        calendar.date(
-          bySettingHour: time.hour, minute: time.minute, second: 0, of: context.now.now)
-          ?? context.now.now
+      case .time(let time, let limits): WheelTime.date(limits?.nearest(time) ?? time)
       case .day(let day, _): day
       }
+    }
+
+    private var limits: TimeLimits? {
+      if case .time(_, let limits) = value { limits } else { nil }
+    }
+
+    /// The page holds what the wheel shows, also after a limit has moved past it.
+    private func keep() {
+      guard case .time(let time, let limits?) = value, limits.nearest(time) != time else { return }
+      context.send(.time(id, limits.nearest(time)))
     }
 
     private var picked: Binding<Date> {
@@ -33,8 +48,10 @@
         get: { date },
         set: { new in
           if case .time = value {
-            let parts = calendar.dateComponents([.hour, .minute], from: new)
-            context.send(.time(id, TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)))
+            let spun = WheelTime.time(new)
+            let kept = limits?.nearest(spun) ?? spun
+            if kept != spun { stops += 1 }
+            context.send(.time(id, kept))
           } else {
             context.send(.day(id, new))
           }
@@ -43,6 +60,8 @@
 
     var body: some View {
       wheel
+        .id(stops)
+        .onChange(of: limits, initial: true) { keep() }
         .labelsHidden()
         .environment(\.calendar, calendar)
         .environment(\.timeZone, calendar.timeZone)

@@ -9,16 +9,17 @@
   extension StageView {
     func send(_ input: PageInput) {
       if input != .leftAlone { touches += 1 }
+      if let id = Controls.id(of: input), justChanged.contains(id) { return }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
-      guard let token = underway.start(input, at: Date()),
+      guard let token = underway.start(input, at: ContinuousClock.now),
         let steps = journey?.tap(input, fresh)
       else { return }
       Task {
         var mine = turn
         for step in steps {
           // Someone has gone elsewhere since. A late step mustn't pull them back.
-          guard turn == mine else { break }
+          if step.onlyShows, turn != mine { continue }
           switch step {
           case .go, .back, .close:
             run(step)
@@ -42,6 +43,20 @@
       case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
       case .fade: withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
       case .send, .ask, .call, .text, .openLink, .share: break
+      }
+    }
+
+    /// The same page holds other things now, such as Tonight as it locks.
+    func holdChanged(from before: Controls?, to after: Controls?) {
+      guard let before, let after else { return }
+      let changed = after.changed(since: before)
+      if changed.isEmpty { return }
+      justChanged = changed
+      changes += 1
+      let mine = changes
+      Task {
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if mine == changes { justChanged = [] }
       }
     }
 

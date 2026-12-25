@@ -37,6 +37,8 @@ public enum StageNumbers {
 
   /// A page that has just arrived ignores taps for this long.
   public static let deafOnArrival = 0.3
+  /// The end of the id of the tap that's never held back once it's on a page.
+  public static let urgent = "urgent"
   /// Past this many points, letting go locks.
   public static let dragToLock = 80.0
 

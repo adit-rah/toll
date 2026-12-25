@@ -39,6 +39,7 @@ public enum Block: Sendable, Equatable {
     guard case .part(let part) = self else { return false }
     switch part {
     case .choices, .button, .undo, .shapes, .frameColors: return true
+    case .warning(_, _, let action): return action != nil
     case .rows(let rows), .group(_, let rows): return rows.contains { $0.isTappable }
     default: return false
     }
