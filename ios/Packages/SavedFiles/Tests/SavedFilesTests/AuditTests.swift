@@ -110,11 +110,14 @@ struct AuditTests {
     #expect(audit.faults().contains("nothing writes \(name)"))
   }
 
-  @Test func theWaitForGiftsEndsWithTheirName() throws {
+  /// Gifts are written now, so there's no wait left: with the code that writes them gone, it's a fault.
+  @Test func givenWindowsHaveAWriter() throws {
     var audit = try Self.audit()
-    audit.sources.append(
-      try Scan.source("Packages/New/Sources/New/A.swift", "let n = \"window-gift.\\(id)\"\n"))
-    #expect(audit.faults() == ["nothing writes iCloudKeychain/window-gift."])
+    #expect(audit.faults() == [])
+    audit.sources.removeAll {
+      $0.path == "Packages/Shop/Sources/ShopStore/CloudKeychain.swift"
+    }
+    #expect(audit.faults().contains("nothing writes iCloudKeychain/window-gift."))
   }
 
   @Test func aCommentOrASentenceIsNoWrite() throws {
