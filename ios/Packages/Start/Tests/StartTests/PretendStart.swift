@@ -239,6 +239,7 @@ struct PretendLock: StartingLock {
   func look(at now: Date) async { _ = phone.ask("look \(Int(now.timeIntervalSince1970))") }
 
   func status(at now: Date) -> LockStatus { rest.status(at: now) }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { rest.would(command, at: now) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     if case .setUsual(let hours) = command { phone.change { $0.restored = hours } }
     return await rest.send(command, at: now)

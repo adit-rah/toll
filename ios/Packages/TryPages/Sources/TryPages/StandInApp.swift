@@ -94,7 +94,7 @@ import StandIns
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
-      friendsNow: friends.now(at: now))
+      friendsNow: friends.now(at: now), would: { [lock] in lock.would($0, at: now) })
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
     if let slept { report(slept, in: &snapshot) }

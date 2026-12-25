@@ -16,11 +16,13 @@ struct SameAsTheStandInTests {
     let tonight: Changed?
     let waiting: Waiting?
     let left: Int?
+    let next: NextLock?
     let refusal: LockAnswer.Refusal?
 
     var description: String {
       let hours = span.map { "\($0.lock.ISO8601Format())..\($0.unlock.ISO8601Format())" }
       return "\(state) \(hours ?? "-") \(tonight.map { "\($0)" } ?? "-") "
+        + "next \(next.map { "\($0.starts.ISO8601Format())..\($0.ends.ISO8601Format())" } ?? "-") "
         + "\(waiting.map { "\($0)" } ?? "-") \(left ?? -1) \(refusal.map { "\($0)" } ?? "")"
     }
 
@@ -30,6 +32,7 @@ struct SameAsTheStandInTests {
       tonight = status.tonight
       waiting = status.waiting
       left = status.unlocksLeft
+      next = status.next
       self.refusal = refusal
     }
   }
@@ -72,9 +75,11 @@ struct SameAsTheStandInTests {
         ? .setUsual(UsualHours(every: .init(lock: lock, unlock: unlock)))
         : commands[Int.random(in: 0..<commands.count, using: &dice)]
       let a = Seen(real.status, real.send(command)?.refusal)
+      let would = standIn.would(command, at: real.now)
       let b = Seen(
         standIn.status(at: real.now), (await standIn.send(command, at: real.now)).refusal)
       let (c, d) = (Seen(real.status, nil), Seen(standIn.status(at: real.now), nil))
+      #expect(would.refusal == b.refusal && Seen(would.status, nil) == d)
       let said = "\(command)".prefix(60)
       told.append("\(real.now.ISO8601Format()) \(said)\n  lock:     \(c)\n  stand-in: \(d)")
       guard a == b, c == d else {

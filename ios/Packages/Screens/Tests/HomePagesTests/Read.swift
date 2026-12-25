@@ -65,5 +65,6 @@ func snapshot(_ lock: StandInLock, _ now: Snapshot) -> Snapshot {
   var now = now
   now.lock = lock.status(at: now.now)
   now.usual = lock.usual()
+  now.would = { [at = now.now] in lock.would($0, at: at) }
   return now
 }

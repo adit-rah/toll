@@ -72,6 +72,7 @@ extension TonightWords {
   func stayUnlockedUntil(_ day: String, _ at: String) -> String {
     "Your apps stay unlocked until \(day) at \(at)."
   }
+  var nothingElseLocks: String { "Nothing else is set to lock." }
   func alarmRings(_ at: String) -> String { "Your alarm still rings at \(at)." }
   var keepTonight: Phrase { "Keep tonight’s lock".phrase }
 }

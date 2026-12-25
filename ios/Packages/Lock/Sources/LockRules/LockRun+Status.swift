@@ -19,7 +19,9 @@ extension LockRun {
       if access != .allowed { book.access = access }
       // The end it will keep, also before the first look after a flight.
       book.follow(to: calendar)
-      return book.status(at: now, in: calendar, isShut: phone.isShut())
+      var status = book.status(at: now, in: calendar, isShut: phone.isShut())
+      if status.canTellNext { status.next = book.nextLock(after: now, in: calendar) }
+      return status
     }
     switch phone.peek() {
     case .book(let book, _): return says(book)

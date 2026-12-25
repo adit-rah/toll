@@ -61,6 +61,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   package var nights: [NightRecord] = []
   var recorded: Night?
   var timers = TimerBook()
+  /// Ends of the ways out that a look has already taken in, so none opens apps twice.
+  var wayOuts: [Date] = []
   var faults: [LockFault] = []
   /// The phone this was written on. A backup can bring it to another one.
   var phone: String?

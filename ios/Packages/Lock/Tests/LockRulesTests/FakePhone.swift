@@ -137,6 +137,13 @@ class FakePhone: LockPhone {
     return true
   }
 
+  func setAside() -> Bool {
+    guard isAlive(), saved == .unreadable else { return false }
+    (data, saved, hadOne) = (nil, .nothing, true)
+    return true
+  }
+  func isOldShut() -> Bool { oldShut }
+
   func runningTimers() -> [String] { Array(timers.keys) }
 
   func start(_ timer: LockTimer) -> Bool {

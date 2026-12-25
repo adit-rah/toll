@@ -124,7 +124,7 @@ extension Saved {
   /// How the lock's own timers begin.
   public static let lockTimers = [
     "night.", "day.", "check.", "daycheck.", "end.", "tonight.", "relock.", "wait.", "midday",
-    "retry.",
+    "retry.", "wayout.",
   ]
   /// What holds its apps shut: `lock`, `lock.1` and on. iPhone can't say which there are, so clearing
   /// them goes through every number the lock may use. iPhone allows 50 names in all.

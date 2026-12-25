@@ -80,6 +80,8 @@ public enum TonightSheets: Feature {
     -> [PageStep]
   {
     guard !state.justSent(now) else { return [.close] }
+    // Things changed since the page was drawn: it stays, and says what's so now.
+    if case .refused = now.answer(command) { return [] }
     state.sentAt = now.now
     return [.send(.lock(command)), .close]
   }
