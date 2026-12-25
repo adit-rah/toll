@@ -24,6 +24,7 @@ import Testing
     }
     let plan = Self.says(.firstPlan, state, at: .init(18, 20))
     #expect(!plan.contains { $0.contains("apps lock") }, "\(plan)")
+    #expect(!plan.contains { $0.contains("before the lock") }, "\(plan)")
     let late = Self.says(.pastLock, state, at: .init(1, 14))
     #expect(!late.contains { $0.contains("your lock time") }, "\(late)")
   }
@@ -43,5 +44,24 @@ import Testing
     }
     #expect(drawn(.notSetUp(.times)) && drawn(.paused(.chosen, until: nil)))
     #expect(!drawn(.open) && !drawn(.skipped))
+  }
+
+  /// The button is offered while the lock is held back, so it has to do what it says then too.
+  @Test(arguments: [
+    LockCommand.pause(.ill, until: nil), .pause(.away, until: .distantFuture), .skipTonight,
+  ])
+  func lockNowLocksForAsLongAsItSaysWhileHeldBack(_ held: LockCommand) async throws {
+    let phone = await AgainTests.phone()
+    _ = await phone.lock.send(held, at: phone.now)
+    phone.go(8, 1, 14)
+    phone.lock.opened(at: phone.now)
+    phone.page = .pastLock
+    phone.state = Setup.start(.pastLock, phone.snapshot)
+    #expect(phone.drawn.main?.label.text == "Lock now until 7:00\u{a0}am", "\(phone.drawn.says)")
+    #expect(!phone.snapshot.lock.isLocked)
+    await phone.tap("lock-now")
+    #expect(phone.snapshot.lock.isLocked)
+    let unlock = try #require(phone.snapshot.lock.span?.unlock)
+    #expect(phone.snapshot.clock(unlock) == TimeOfDay(7))
   }
 }

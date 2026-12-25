@@ -48,13 +48,14 @@ extension SetupWords {
   }
 
   /// Why a line is in the plan: their own answer, or what it's counted from.
-  func why(_ line: PlanLine) -> Phrase? {
+  /// `hasLock` when one comes, so that a line can say how long before it.
+  func why(_ line: PlanLine, hasLock: Bool = true) -> Phrase? {
     if line.byHand || line.reason == .theyChose { return nil }
     switch (line.kind, line.reason) {
     case (.goOutside, _): return "Soon after you wake up".phrase
     case (.freeTime, _): return "Your only free time".phrase
     case (.reminder, _): return "You lose track of time".phrase
-    case (_, .beforeLock(let minutes)): return beforeTheLock(minutes)
+    case (_, .beforeLock(let minutes)): return hasLock ? beforeTheLock(minutes) : nil
     default: return nil
     }
   }

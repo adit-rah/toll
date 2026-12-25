@@ -80,7 +80,7 @@ extension Setup {
     guard let plan = now.plan, let times = LockTimes(now) else {
       return nothingFound(.firstPlan, step: 6, state, now)
     }
-    let around = around(plan, state, times)
+    let around = around(plan, state, times, now)
     let list: [Part] = around.isEmpty ? [] : [.heading(words.aroundIt), .rows(around)]
     if let why = inTheWay(now) {
       return Page(
@@ -119,7 +119,10 @@ extension Setup {
   }
 
   /// Every line but the lock, from waking, each with its switch. One that's off stays where it was.
-  private static func around(_ plan: Plan, _ state: State, _ times: LockTimes) -> [Row] {
+  private static func around(_ plan: Plan, _ state: State, _ times: LockTimes, _ now: Snapshot)
+    -> [Row]
+  {
+    let hasLock = canLock(now) && !isOff(now)
     let own: (PlanLineKind) -> Bool = { $0 != .lock && $0 != .unlock }
     let off = Set(state.off.map(\.kind))
     let gone = plan.leftOut.filter { $0.why == .theyRemovedIt && !off.contains($0.kind) }
@@ -136,7 +139,7 @@ extension Setup {
         // Each night has its own, and this is one of them.
         line.kind.rawValue,
         time: times.byDay == nil ? line.time.map { Phrase(Format.time($0)) } : nil,
-        words.name(of: line.kind), detail: words.why(line), end: .toggle(isOn))
+        words.name(of: line.kind), detail: words.why(line, hasLock: hasLock), end: .toggle(isOn))
     }
   }
 
