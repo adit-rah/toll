@@ -76,7 +76,10 @@ extension Setup {
   static func owed(_ kept: inout SetupKept, _ now: Snapshot) -> [PageStep] {
     guard hears(now) else { return [] }
     let late = [kept.untold, kept.halfway?.untold].compactMap { $0 }.filter { $0.night < now.night }
-    if !late.isEmpty { (kept.untold, kept.halfway?.untold) = (nil, nil) }
+    if !late.isEmpty {
+      kept.untold = nil
+      kept.halfway?.untold = nil
+    }
     return late.flatMap(\.steps) + owedWithoutPlan(&kept, now)
   }
 
