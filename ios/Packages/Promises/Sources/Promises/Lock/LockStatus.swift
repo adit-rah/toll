@@ -17,11 +17,16 @@ public struct LockStatus: Codable, Sendable, Equatable {
   public let daytime: [DaytimeOn]
   /// Something saved during the lock that starts when apps unlock: new times, or a pause.
   public let waiting: Waiting?
+  /// Apps are open for a while and iPhone refused the timer that locks them again, as "It's urgent"
+  /// may be. They lock when the phone next asks, so nothing may promise a time.
+  public let hasNoTimerToLock: Bool
 
   public init(
     _ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int,
-    tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil
+    tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil,
+    hasNoTimerToLock: Bool = false
   ) {
+    self.hasNoTimerToLock = hasNoTimerToLock
     self.tonight = tonight
     self.daytime = daytime
     self.waiting = waiting
@@ -94,7 +99,11 @@ public enum LockState: Codable, Sendable, Equatable {
   case unlocked(UnlockKind, locksAgain: Date)
 
   public enum Missing: String, Codable, Sendable { case access, apps, times }
-  public enum Fault: String, Codable, Sendable { case accessOff, appsGone, timersRefused }
+  public enum Fault: String, Codable, Sendable {
+    case accessOff, appsGone, timersRefused
+    /// The lock can't use its own files, so it can't know what to lock or when.
+    case filesUnusable
+  }
 }
 
 public struct Locked: Codable, Sendable, Equatable {

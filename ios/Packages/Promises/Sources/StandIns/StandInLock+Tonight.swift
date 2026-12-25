@@ -7,7 +7,7 @@ extension StandInLock {
     _ command: LockCommand, _ kept: inout Kept, _ next: (night: Night, span: Span)?, at now: Date
   ) -> LockAnswer.Refusal? {
     guard kept.isSetUp else { return .notSetUp }
-    if case .undo = command { return undo(&kept, next, at: now) }
+    if case .undo(let from) = command { return undo(&kept, next, from: from, at: now) }
     guard next?.span.contains(now) != true else { return .alreadyLocked }
     guard let target = tonight(kept, next, at: now) else { return .notSetUp }
     let night = target.night
@@ -34,6 +34,7 @@ extension StandInLock {
         span: Span(lock: date, unlock: usual.unlock), why: .turnIn(with: friend))
     case .tonight(let span):
       guard span.lock > now else { return .tooLate }
+      guard span.minutes >= 15 else { return .tooShort }
       guard span.minutes <= 14 * 60 else { return .tooLong }
       kept.nights[self.night(of: span, kept)] = Tonight(span: span, why: .planned)
     case .skipTonight: kept.nights[night] = Tonight(span: usual, why: .skipped)
@@ -70,13 +71,13 @@ extension StandInLock {
     return next
   }
 
-  private func undo(_ kept: inout Kept, _ next: (night: Night, span: Span)?, at now: Date)
-    -> LockAnswer.Refusal?
-  {
+  private func undo(
+    _ kept: inout Kept, _ next: (night: Night, span: Span)?, from: Doorway, at now: Date
+  ) -> LockAnswer.Refusal? {
     guard let next, let tonight = kept.nights[next.night], let until = tonight.undoUntil else {
       return .nothingToUndo
     }
-    guard now < until else { return .tooLate }
+    guard now < until.addingTimeInterval(from == .widget ? 290 : 0) else { return .tooLate }
     let usual = tonight.before?.why == .skipped ? nil : tonight.before?.span
     if tonight.before == nil, let own = usualSpan(kept, next.night), own.lock <= now {
       return .nothingToUndo

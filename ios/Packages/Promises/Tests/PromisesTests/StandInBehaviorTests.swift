@@ -46,7 +46,7 @@ struct StandInBehaviorTests {
     let lock = StandInLock(person)
     let tap = try at(person, 23, 20)
     _ = await lock.send(.lockNow(from: .app), at: tap)
-    let answer = await lock.send(.undo, at: tap.addingTimeInterval(3600))
+    let answer = await lock.send(.undo(from: .app), at: tap.addingTimeInterval(3600))
     #expect(answer.status.isLocked)
   }
 
@@ -143,7 +143,8 @@ struct StandInBehaviorTests {
     for _ in 0..<2000 {
       now += Double(Int.random(in: 1...240, using: &dice)) * 60
       let commands: [LockCommand] = [
-        .lockNow(from: .app), .undo, .lockLater(now + 1800), .turnIn(now + 900, with: UUID()),
+        .lockNow(from: .app), .undo(from: .app), .lockLater(now + 1800),
+        .turnIn(now + 900, with: UUID()),
         .skipTonight, .useUsualTonight, .unlock(.urgent), .unlock(.fiveMinutes), .keepLocked,
         .lockAgain, .imUp, .pause(.chosen, until: now + 86_400), .resume,
       ]
@@ -190,7 +191,7 @@ struct StandInBehaviorTests {
           unlock: .init(minutes: 6 * 60 + 10 * Int.random(in: 0..<24, using: &dice))))
       let shown = status.span ?? Span(lock: now + 3600, unlock: now + 9 * 3600)
       let commands: [LockCommand] = [
-        .lockNow(from: .app), .undo, .lockLater(shown.lock + 1800),
+        .lockNow(from: .app), .undo(from: .app), .lockLater(shown.lock + 1800),
         .turnIn(shown.lock - 900, with: UUID()),
         .tonight(Span(lock: shown.lock - 900, unlock: shown.unlock - 1800)),
         .skipTonight, .useUsualTonight, .unlock(.urgent), .unlock(.fiveMinutes), .lockAgain,
@@ -362,5 +363,57 @@ struct WhatIsAskedForAndSaid {
     #expect(Facts.standIn(person, at: now).value(.fallsAsleepInDay, at: now) == nil)
     person.sleepyByDay = true
     #expect(Facts.standIn(person, at: now).value(.fallsAsleepInDay, at: now) == true)
+  }
+}
+
+struct WhatTheRealLockAlsoDoes {
+  private let night = Night(year: 2026, month: 12, day: 23)
+
+  private func at(_ hour: Int, _ minute: Int = 0) -> Date {
+    night.date(at: .init(hour, minute), in: People.losesTrack.calendar) ?? .distantPast
+  }
+
+  @Test func anEarlyLockEndsAfterTheWaitAndCanBeCalledOff() async {
+    let lock = StandInLock(People.losesTrack)
+    _ = await lock.send(.lockNow(from: .app), at: at(21))
+    let asked = await lock.send(.endEarlyLock, at: at(21, 30))
+    #expect(asked.status.state == .waiting(opens: at(21, 31)))
+    _ = await lock.send(.keepLocked, at: at(21, 30))
+    #expect(lock.status(at: at(21, 32)).isLocked)
+    _ = await lock.send(.endEarlyLock, at: at(21, 40))
+    #expect(lock.status(at: at(21, 41)).state == .open)
+    #expect(lock.status(at: at(23, 30)).isLocked)
+  }
+
+  @Test func aLateTapOnUndoCountsOnlyFromAWidget() async {
+    let lock = StandInLock(People.losesTrack)
+    _ = await lock.send(.lockNow(from: .app), at: at(21))
+    let late = await lock.send(.undo(from: .app), at: at(21, 3))
+    #expect(late == .refused(.tooLate, late.status))
+    #expect(await lock.send(.undo(from: .widget), at: at(21, 3)).status.state == .open)
+  }
+
+  @Test func appsChosenDuringALockStartWhenItEnds() async {
+    let lock = StandInLock(People.losesTrack)
+    let now = await lock.send(.choose(AppChoice(count: 3)), at: at(20))
+    #expect(now.status.apps == 3)
+    let during = await lock.send(.choose(AppChoice(count: 1)), at: at(23, 30))
+    #expect(during == .fromMorning(during.status) && during.status.apps == 3)
+    #expect(lock.status(at: at(12).addingTimeInterval(86_400)).apps == 1)
+  }
+
+  @Test func urgentOpensWithNoTimerAndSaysSo() async {
+    let lock = StandInLock(People.losesTrack)
+    lock.refuseTimers(true)
+    let five = await lock.send(.unlock(.fiveMinutes), at: at(23, 30))
+    #expect(five == .refused(.timerRefused, five.status))
+    #expect(await lock.send(.unlock(.urgent), at: at(23, 30)).status.hasNoTimerToLock)
+  }
+
+  @Test func underFifteenMinutesIsTooShort() async {
+    let lock = StandInLock(People.losesTrack)
+    let short = Span(lock: at(21), unlock: at(21, 10))
+    let answer = await lock.send(.tonight(short), at: at(20))
+    #expect(answer == .refused(.tooShort, answer.status))
   }
 }
