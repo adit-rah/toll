@@ -27,9 +27,12 @@ private final class Contacts: AskingPhone {
     await help.pick(SomeoneToCall(name: "Robin", number: "555-0142"))
     return true
   }
-  func call(_ number: String) async { calls.withLock { $0.append(number) } }
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool {
+    calls.withLock { $0.append(number) }
+    return true
+  }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
   func share(_ shared: Shared) async {}
 }
 

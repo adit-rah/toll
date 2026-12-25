@@ -91,9 +91,9 @@ private struct AskingFromApp: AskingPhone {
     }
   }
 
-  func call(_ number: String) async { await phone.call(number) }
-  func text(_ number: String) async { await phone.text(number) }
-  func open(_ link: URL) async { await phone.open(link) }
+  func call(_ number: String) async -> Bool { await phone.call(number) }
+  func text(_ number: String) async -> Bool { await phone.text(number) }
+  func open(_ link: URL) async -> Bool { await phone.open(link) }
   func share(_ shared: Shared) async { await phone.share(shared) }
 }
 
@@ -133,7 +133,8 @@ private struct AskingFromApp: AskingPhone {
 
   private func choose(_ contact: CNContact, _ number: String?) {
     let name = CNContactFormatter.string(from: contact, style: .fullName) ?? number ?? ""
-    finish(number.map { SomeoneToCall(name: name, number: $0) })
+    // Without a number they're still handed on, and the page says so.
+    finish(SomeoneToCall(name: name, number: number ?? ""))
   }
 
   func contactPickerDidCancel(_ picker: CNContactPickerViewController) { finish(nil) }

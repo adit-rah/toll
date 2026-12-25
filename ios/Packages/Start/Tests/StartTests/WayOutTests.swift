@@ -12,9 +12,12 @@ private final class Calls: AskingPhone {
   private let numbers = Mutex([String]())
   var made: [String] { numbers.withLock { $0 } }
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
-  func call(_ number: String) async { numbers.withLock { $0.append(number) } }
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool {
+    numbers.withLock { $0.append(number) }
+    return true
+  }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
   func share(_ shared: Shared) async {}
 }
 

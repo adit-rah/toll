@@ -14,9 +14,9 @@ private let utc: Calendar = {
 
 private struct NobodyToAsk: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
-  func call(_ number: String) async {}
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
   func share(_ shared: Shared) async {}
 }
 
