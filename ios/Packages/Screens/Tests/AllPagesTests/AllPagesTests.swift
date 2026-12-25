@@ -16,7 +16,6 @@ import Testing
     "free-time",
     "tasks",
     "tell-us",
-    "why-lastCoffee",
     "facts-from",
     "help-with-sleep",
     "something-changed",
