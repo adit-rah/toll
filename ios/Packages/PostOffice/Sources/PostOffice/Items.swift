@@ -34,6 +34,7 @@ struct Link: Codable, Sendable {
 extension Post {
   private static let keysName = "post.keys."
   private static let offName = "post.off."
+  private static let closingName = "post.closing."
   private static let removedName = "post.removed."
   private static let friendName = "post.friend."
   private static let linkName = "post.link."
@@ -75,8 +76,25 @@ extension Post {
 
   // MARK: off
 
+  /// Off everywhere, or being turned off from this iPhone and the server not yet told.
   func isOff(_ number: String) throws(PostError) -> Bool {
-    do { return try keys.read(Self.offName + number) != nil } catch { throw .offline }
+    let mine = try closingName(number)
+    do { return try keys.read(Self.offName + number) != nil || keys.read(mine) != nil } catch {
+      throw .offline
+    }
+  }
+
+  /// Named for this iPhone, so it means nothing on another that iCloud brings it to.
+  private func closingName(_ number: String) throws(PostError) -> String {
+    Self.closingName + (try device().id) + "." + number
+  }
+
+  func startClosing(_ number: String) throws(PostError) {
+    try put(true, closingName(number))
+  }
+
+  func stopClosing(_ number: String) throws(PostError) {
+    try erase(closingName(number))
   }
 
   func isOff(_ state: BoxState) throws(PostError) -> Bool { try isOff(number(of: state)) }

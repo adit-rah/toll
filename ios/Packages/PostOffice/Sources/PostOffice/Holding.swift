@@ -48,17 +48,20 @@ extension Post {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     guard let state = try load() else { return }
-    // Turned off from the iPhone that holds it, or moved there first. Out of reach, it's written
-    // down and told later.
-    guard try holds(state) else { throw .movedAway }
+    // Turned off from the iPhone that holds it, or moved there first: from any other, only what's
+    // on that iPhone goes. Out of reach, it's written down and told later.
+    guard try holds(state) else {
+      try forget()
+      throw .movedAway
+    }
     do throws(PostError) {
       try await confirmHeld()
     } catch .movedAway {
       throw .movedAway
     } catch {}
     // Written down first: from here nothing more leaves this phone.
-    for number in try madeKeys().keys { try turnOff(number) }
-    try turnOff(number(of: state))
+    for number in try madeKeys().keys { try startClosing(number) }
+    try startClosing(number(of: state))
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     try forget()
@@ -85,14 +88,22 @@ extension Post {
     }
   }
 
+  /// Only once the server has closed it are the other iPhones told it's off: one that's been moved
+  /// from must not turn off the one that holds the box.
   private func close(_ box: BoxState, take: Bool = false) async throws(PostError) {
+    let number = try number(of: box)
     do {
       var fields: [String: Any] = ["key": try ownerKey(of: box).urlSafe]
       if take { fields["take"] = true }
       try await signed("/close", box, fields, also: [404])
     } catch .refused {
+    } catch .movedAway {
+      try stopClosing(number)
+      throw .movedAway
     }
-    try forgetBox(number(of: box))
+    try turnOff(number)
+    try stopClosing(number)
+    try forgetBox(number)
   }
 
   /// Starting fresh on this iPhone closes the older box, if its keys ever turn up.
@@ -102,7 +113,7 @@ extension Post {
     guard let current = try load(), let made = all[try number(of: current)], made.maker == me
     else { return }
     for (number, older) in all where older.made < made.made {
-      try turnOff(number)
+      try startClosing(number)
       try await close(BoxState(keys: older.keys, holder: me), take: true)
     }
   }

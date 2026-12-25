@@ -72,3 +72,12 @@ test("starting fresh closes the older box from the new iPhone, and leaves no mar
   assert.equal((await sam.signed("/close", { holder: now, take: true })).status, 204);
   assert.deepEqual([server.dump().boxes, server.dump().holders, server.dump().cancelled], [[], [], []]);
 });
+
+test("a move names the people removed apart from the links that are over", async () => {
+  const { server, now, gone, open } = await moved();
+  const link = random(32);
+  const day = Math.floor(server.clock.now / 86400) + 7;
+  await open(mark(), 0, { take: true, spent: { [hash(link)]: day } });
+  const said = (await (await open(now, 0, { take: true })).json()) as { cancelled: string[]; spent: object };
+  assert.deepEqual([said.cancelled, said.spent], [[hash(gone)], { [hash(link)]: day }]);
+});

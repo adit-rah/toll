@@ -21,6 +21,7 @@ private final class Holders: Wire {
   private struct State {
     var marks: [String: String] = [:]
     var cancelled: [String: Set<String>] = [:]
+    var spent: [String: [String: Int]] = [:]
     var down = false
   }
   let boxes = ManyBoxes()
@@ -39,6 +40,7 @@ private final class Holders: Wire {
     var passes: [String]
     var version: Int
     var cancelled: [String]
+    var spent: [String: Int]
   }
 
   func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
@@ -50,15 +52,18 @@ private final class Holders: Wire {
         if !take, let mark = state.marks[asked.box], mark != asked.holder { return true }
         if let holder = asked.holder { state.marks[asked.box] = holder }
         state.cancelled[asked.box, default: []].formUnion(asked.cancelled ?? [])
-        state.cancelled[asked.box, default: []].formUnion((asked.spent ?? [:]).keys)
+        state.spent[asked.box, default: [:]].merge(asked.spent ?? [:]) { first, _ in first }
         return false
       }
       if held { return Answer(status: 409, body: Data(#"{"error":"elsewhere"}"#.utf8)) }
       if path == "/open", take, let box = boxes.box(asked.box) {
-        let gone = state.withLock { $0.cancelled[asked.box, default: []] }
+        let (gone, links) = state.withLock {
+          ($0.cancelled[asked.box, default: []], $0.spent[asked.box, default: [:]])
+        }
         let all = Everything(
-          passes: box.passes.filter { !gone.contains($0) }, version: box.version,
-          cancelled: Array(gone))
+          passes: box.passes.filter { !gone.contains($0) && links[$0] == nil },
+          version: box.version,
+          cancelled: Array(gone), spent: links)
         return Answer(status: 200, body: try JSONEncoder().encode(all))
       }
     }

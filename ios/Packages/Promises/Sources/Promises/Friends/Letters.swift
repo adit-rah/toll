@@ -19,8 +19,9 @@ public protocol LettersPart: Sendable {
   /// Whether this pass has been cancelled, here or on another of their iPhones. A friend whose pass
   /// is must be taken off the list, and letting them back makes a new one.
   func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool
-  /// Friends is off, on every one of their iPhones: erases the box and everything waiting. At any
-  /// hour.
+  /// Friends is off: erases the box and everything waiting. At any hour. On an iPhone that doesn't
+  /// hold it, only what's on that iPhone goes and it throws `movedAway`: say so, and that it's turned
+  /// off on the other one. "Delete everything" there stops at that.
   func closeBox() async throws(PostError)
   /// Apple's second address, for widget refreshes. Kept until this phone holds a box.
   func deliverWidgets(to token: Data) async throws(PostError)

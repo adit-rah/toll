@@ -39,7 +39,8 @@ closed box.
 made for this box alone; no friend ever sees it. A signed call with any other mark changes nothing and
 is handed nothing: it's answered 409 `elsewhere`, and only once the signature is right. Moving is
 something a person does ("Use Friends on this iPhone?"): `/open` with `take` gives the box its new
-holder, drops the old iPhone's addresses, and answers with the box's passes and everything cancelled.
+holder, drops the old iPhone's addresses, and answers with the box's passes, the people's passes that
+are cancelled, and apart from those the links' passes that are.
 What the server says is gone is gone, however old that iPhone's copy is. A pass it has never heard of
 stays. Every waiting link ends. `take` on `/close` is for starting fresh: it closes the older box.
 
@@ -163,7 +164,19 @@ hides network addresses (Oblivious HTTP), which is a second server.
 | Moved | the same, or `movedAway`, on an iPhone that had it | "Friends has moved to your other iPhone." Nothing old is shown as if it were new, and nothing is sent. **Use Friends on this iPhone?** |
 | Off | `closeBox` was called | As not set up |
 
-An iPhone that hasn't heard it was moved from says Here until the server next answers it.
+Turning Friends off goes through the holder check like everything else. On an iPhone it has moved from,
+only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen says to turn it off on
+the iPhone that holds it. "Delete everything" there deletes only what's on that iPhone. The other
+iPhones are told it's off only once the server has closed it.
+
+Limits, each with a test that marks it:
+
+- An iPhone that hasn't heard it was moved from says Here until the server next answers it. If it
+  writes its copy of the box last, the new one can say Held elsewhere; **Use Friends on this iPhone?**
+  puts it right.
+- If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
+- An answer the old iPhone had taken and not finished with when Friends moved doesn't come to the new
+  one. It comes back only if Friends moves back.
 
 ## The night
 

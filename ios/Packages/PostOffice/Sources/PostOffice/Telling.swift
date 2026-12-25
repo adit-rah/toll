@@ -79,12 +79,18 @@ extension Post {
         var version: Int?
         var passes: [String]?
         var cancelled: [String]?
+        /// Links' passes that are gone, each with its link's last day.
+        var spent: [String: Int]?
       }
       let answer = try? JSONDecoder().decode(Said.self, from: reply.body)
-      let dead = (answer?.cancelled ?? []).filter(wanted.contains)
+      let gone = (answer?.cancelled ?? []) + (answer?.spent ?? [:]).keys
+      let dead = gone.filter(wanted.contains)
       let linkEnds = Dictionary(
         try links(state).values.map { ($0.pass, $0.ends) }, uniquingKeysWith: max)
-      for hash in dead { try remove(hash, from: state, ends: linkEnds[hash], heard: true) }
+      for hash in dead {
+        let ends = answer?.spent?[hash] ?? linkEnds[hash]
+        try remove(hash, from: state, ends: ends, heard: true)
+      }
       if reply.status == 409 {
         guard let version = answer?.version, let passes = answer?.passes,
           There(passes: passes, version: version).isPlausible
@@ -101,7 +107,9 @@ extension Post {
       if take, let version = answer?.version, let passes = answer?.passes,
         There(passes: passes, version: version).isPlausible
       {
-        for hash in answer?.cancelled ?? [] { try remove(hash, from: state, heard: true) }
+        for hash in gone {
+          try remove(hash, from: state, ends: answer?.spent?[hash], heard: true)
+        }
         state.passes = passes
         state.version = version
         try save(state)

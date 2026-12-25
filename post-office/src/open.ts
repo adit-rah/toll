@@ -121,20 +121,20 @@ export async function open(call: Call): Promise<Response> {
   if (moving) return Response.json(await everything(call, number));
   // Named back, so a phone with an old list learns who it no longer has.
   const found = await env.DB.prepare(
-    "SELECT hash FROM cancelled WHERE box = ? AND hash IN (SELECT value FROM json_each(?))",
+    "SELECT hash, ends FROM cancelled WHERE box = ? AND hash IN (SELECT value FROM json_each(?))",
   )
     .bind(number, passes ?? "[]")
-    .all<{ hash: string }>();
-  const gone = found.results.map((row) => row.hash);
+    .all<Gone>();
+  const gone = apart(found.results);
   if (!results[4]!.results.length) {
     const there = await env.DB.prepare("SELECT passes, version FROM boxes WHERE number = ?")
       .bind(number)
       .first<{ passes: string; version: number }>();
     if (!there) throw boxGone();
     const state = { version: there.version, passes: JSON.parse(there.passes) };
-    throw new Refusal(409, "old", gone.length ? { ...state, cancelled: gone } : state);
+    throw new Refusal(409, "old", { ...state, ...gone });
   }
-  if (gone.length) return Response.json({ cancelled: gone });
+  if (found.results.length) return Response.json(gone);
   return new Response(null, { status: 204 });
 }
 
@@ -144,6 +144,21 @@ async function everything({ env }: Call, number: string) {
     .bind(number)
     .first<{ passes: string; version: number }>();
   if (!box) throw boxGone();
-  const gone = await env.DB.prepare("SELECT hash FROM cancelled WHERE box = ?").bind(number).all<{ hash: string }>();
-  return { passes: JSON.parse(box.passes), version: box.version, cancelled: gone.results.map((row) => row.hash) };
+  const gone = await env.DB.prepare("SELECT hash, ends FROM cancelled WHERE box = ?").bind(number).all<Gone>();
+  return { passes: JSON.parse(box.passes), version: box.version, ...apart(gone.results) };
+}
+
+interface Gone {
+  hash: string;
+  ends: number | null;
+}
+
+/** People removed, and links' passes, each with its link's last day: a phone must not take one for the other. */
+function apart(gone: Gone[]) {
+  const people = gone.filter((row) => row.ends === null).map((row) => row.hash);
+  const links = gone.filter((row) => row.ends !== null).map((row) => [row.hash, row.ends]);
+  return {
+    ...(people.length ? { cancelled: people } : {}),
+    ...(links.length ? { spent: Object.fromEntries(links) } : {}),
+  };
 }
