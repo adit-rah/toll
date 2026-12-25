@@ -57,7 +57,7 @@ extension Post {
   private func use() async throws(PostError) -> Bool {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load(), !state.closing else { return false }
+    guard var state = try load(), try !isOff(state) else { return false }
     try takeOver(&state)
     // What can't be told now is told later.
     _ = try? await tell()
@@ -86,7 +86,7 @@ extension Post {
     letters: for var letter in outbox.letters {
       while letter.gone < letter.parts {
         // Friends may be off, turned off on this iPhone or another, or while the last was going.
-        guard let state = try load(), !state.closing else {
+        guard let state = try load(), try !isOff(state) else {
           try forget()
           return dropped
         }
@@ -135,7 +135,7 @@ extension Post {
           dropped.insert(letter.id)
           letter.gone = letter.parts
         }
-        guard try load()?.closing == false else { continue }
+        guard try isOn() else { continue }
         try keep(letter, in: &outbox)
       }
       outbox.letters.removeAll { $0.id == letter.id && letter.gone >= letter.parts }
@@ -143,12 +143,17 @@ extension Post {
     }
     if outbox.letters.isEmpty { outbox.failingSince = nil }
     // Nothing is written back once Friends is off.
-    guard try load()?.closing == false else {
+    guard try isOn() else {
       try forget()
       return dropped
     }
     try save(outbox)
     return dropped
+  }
+
+  private func isOn() throws(PostError) -> Bool {
+    guard let state = try load() else { return false }
+    return try !isOff(state)
   }
 
   private func keep(_ letter: Outbox.Letter, in outbox: inout Outbox) throws(PostError) {

@@ -104,11 +104,18 @@ public actor StandInLetters: LettersPart {
 
   public func refuse(_ pass: WritePass) async throws(PostError) {
     guard box != nil else { throw .boxGone }
-    passes.remove(pass)
-    cancelled.insert(pass)
-    invitations = invitations.filter { $0.value != pass }
-    untold.append((pass, false))
-    try await tell()
+    // A person's removal ends every link still waiting.
+    var gone = [pass]
+    if !invitations.values.contains(pass) { gone += invitations.values }
+    for pass in gone {
+      passes.remove(pass)
+      cancelled.insert(pass)
+      untold.removeAll { $0.pass == pass }
+    }
+    invitations = invitations.filter { !gone.contains($0.value) }
+    // Ahead of anything waiting for the morning: a removal goes at any hour.
+    untold = gone.map { ($0, false) } + untold
+    do { try await tell() } catch .notNow {}
   }
 
   private func tell() async throws(PostError) {
@@ -170,7 +177,15 @@ public actor StandInLetters: LettersPart {
     } catch {
       if unread.isEmpty, error != .notNow { throw error }
     }
+    drop(allBut: friends)
     return unread
+  }
+
+  /// What's held from anyone who isn't a friend and hasn't said hello here is forgotten.
+  private func drop(allBut friends: Set<Data>) {
+    let welcome = Set(
+      unread.compactMap { if case .hello = $0.content { $0.sender } else { nil } })
+    unread.removeAll { !friends.contains($0.sender) && !welcome.contains($0.sender) }
   }
 
   private func take(_ note: SealedNote, friends: Set<Data>) async {

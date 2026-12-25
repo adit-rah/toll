@@ -17,6 +17,8 @@ public enum Numbers {
   /// an answer, so there's always room for real friends.
   public static let mostPasses = 40
   public static let mostInvitations = 20
+  /// Days an invitation link is good for.
+  public static let linkDays = 7
   /// Cancelled passes one call can name (`cancelledAtOnce` at the server).
   public static let cancelledAtOnce = 90
   /// Notes one pass may bring in any hour and any day, as the server counts (`notesAnHour`,

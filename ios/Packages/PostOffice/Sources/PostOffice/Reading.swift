@@ -9,10 +9,10 @@ extension Post {
   /// waiting at the server, and `read` takes it. Nil leaves the notification's own words, and so does a
   /// gift, which comes in pieces.
   public func peek(_ note: Data, friends: Set<Data>) throws(PostError) -> Received? {
-    guard let state = try load(), !state.closing else { return nil }
+    guard let state = try load(), try !isOff(state) else { return nil }
     var inbox = try loadInbox()
     let opened = try? Sealer(state.keys).open(SealedNote(bytes: note, shows: true))
-    let invited = Set(state.invitations.keys)
+    let invited = try invited(state)
     return opened.flatMap { inbox.take($0, friends: friends, invited: invited, at: now()) }
   }
 
@@ -22,23 +22,33 @@ extension Post {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     guard let state = try load() else { return [] }
-    if state.closing {
+    if try isOff(state) {
       try await finishClosing()
       return []
     }
-    var inbox = try loadInbox()
-    guard try holds(state) else { return inbox.unread }
+    guard try holds(state) else { return try unread(state, friends) }
     do {
-      try await tell()
-      // Read again: telling may have learned of a link that's cancelled.
-      let cancelled = try cancelled().all
-      let invited = Set(
-        (try load()?.invitations ?? [:]).filter { !cancelled.contains($0.value) }.keys)
-      let sealer = Sealer(state.keys)
-      for _ in 0..<Numbers.mostBatches {
-        let (notes, more) = try await fetch(have: inbox.toErase)
+      // What can't be told is no reason to leave notes waiting.
+      var told = false
+      do { told = try await tell() } catch {}
+      for turn in 0..<Numbers.mostBatches {
+        var inbox = try loadInbox()
+        guard let batch = try await fetch(have: inbox.toErase) else { break }
+        if turn == 0 {
+          do {
+            if let there = batch.there {
+              _ = try await learn(there)
+            } else if !told {
+              _ = try await tell(anyway: true)
+            }
+          } catch {}
+        }
+        // Read again: telling may have learned of a removal.
+        guard let state = try load(), try !isOff(state) else { return [] }
+        let sealer = Sealer(state.keys)
+        let invited = try invited(state)
         inbox.toErase = []
-        for note in notes {
+        for note in batch.notes {
           let hash = Digest.of(note)
           if let opened = try? sealer.open(SealedNote(bytes: note, shows: false)) {
             inbox.take(opened, friends: friends, invited: invited, hash: hash, at: now())
@@ -47,16 +57,25 @@ extension Post {
           }
         }
         // Pieces still waiting for the rest stay at the server, unless they're in the way of more.
-        if inbox.toErase.isEmpty, more { inbox.toErase = notes.map { Digest.of($0) } }
+        if inbox.toErase.isEmpty, batch.more { inbox.toErase = batch.notes.map { Digest.of($0) } }
         try save(inbox)
         if inbox.toErase.isEmpty { break }
       }
     } catch {
       // What was saved before is still handed over, and in the night that's all there is.
-      let saved = try loadInbox().unread
+      let saved = try unread(state, friends)
       if saved.isEmpty, error != .notNow { throw error }
       return saved
     }
+    return try unread(state, friends)
+  }
+
+  /// What's saved and not `done`, without what was kept from someone since removed.
+  private func unread(_ state: BoxState, _ friends: Set<Data>) throws(PostError) -> [Received] {
+    var inbox = try loadInbox()
+    let before = inbox
+    inbox.drop(allBut: friends, voided: try voided(state))
+    if inbox != before { try save(inbox) }
     return inbox.unread
   }
 

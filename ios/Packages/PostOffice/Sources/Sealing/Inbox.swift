@@ -35,6 +35,19 @@ public struct Inbox: Codable, Sendable, Equatable {
     held.removeAll { ids.contains($0.note.id) }
   }
 
+  /// Forgets what's held from anyone who isn't a friend and hasn't a hello here that could make them
+  /// one. `voided` are the links ended by a removal.
+  public mutating func drop(allBut friends: Set<Data>, voided: Set<String>) {
+    let welcome = Set(
+      held.compactMap { held -> Data? in
+        guard case .hello(let hello) = held.note.content,
+          !voided.contains(hello.answering ?? "")
+        else { return nil }
+        return held.note.sender
+      })
+    held.removeAll { !friends.contains($0.note.sender) && !welcome.contains($0.note.sender) }
+  }
+
   /// `friends` are the public keys of friends, and `invited` the secrets of links waiting for an
   /// answer. Anyone else is heard only when their hello carries one of those, and what they send after
   /// it is kept too: the friends part may not have taken the hello in yet. `hash` names the note as

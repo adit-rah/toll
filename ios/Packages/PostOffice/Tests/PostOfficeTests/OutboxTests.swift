@@ -39,7 +39,8 @@ func nothingIsAskedOfTheServerBetweenMidnightAndFive(at now: Date, may: Bool) as
   moment(3, 14, 0, 0), moment(3, 14, 1, 59), moment(3, 14, 3, 0), moment(3, 14, 4, 59),
   moment(11, 7, 0, 0), moment(11, 7, 1, 30), moment(11, 7, 1, 30) + 3600, moment(11, 7, 4, 59),
 ])
-func openingTheAppInTheNightLeavesNoTraceButClosingGoesAtOnce(at night: Date) async throws {
+func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night: Date) async throws
+{
   let (server, phone) = try await ready()
   let address = try await phone.post.openBox(deliverTo: Data([9]))
   let before = server.asked.count
@@ -51,13 +52,17 @@ func openingTheAppInTheNightLeavesNoTraceButClosingGoesAtOnce(at night: Date) as
   #expect(try await phone.post.openBox(deliverTo: nil) == address)
   await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: Data([8])) }
   await #expect(throws: PostError.notNow) { try await phone.post.allow(pass) }
-  await #expect(throws: PostError.notNow) { try await phone.post.refuse(pass) }
   await #expect(throws: PostError.notNow) { try await phone.post.deliverWidgets(to: Data([7])) }
   let sent = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: night + 86400)
   #expect(sent == .waiting)
   #expect(server.asked.count == before)
+  // A removal and turning Friends off are all that go.
+  try await phone.post.refuse(pass)
+  #expect(server.paths.dropFirst(before) == ["/open"])
+  #expect(server.asked.last?.fields.contains("\"passes\":[]") == true)
+  #expect(server.asked.last?.fields.contains("alert") == false)
   try await phone.post.closeBox()
-  #expect(server.paths.dropFirst(before) == ["/close"])
+  #expect(server.paths.dropFirst(before) == ["/open", "/close"])
 }
 
 @Test func whatChangedInTheNightIsToldInTheMorning() async throws {

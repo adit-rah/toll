@@ -19,13 +19,14 @@ Each is a `POST` with a JSON body, so no box number is ever in an address.
 
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
-| `/open` | `box`, `key`, `version`, `alert`, `widget`, `passes`, `cancelled` (both hashes), `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` never works again |
+| `/open` | `box`, `key`, `version`, `alert`, `widget`, `passes`, `cancelled`, `spent`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again |
 | `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Answers 204 either way |
-| `/collect` | `box`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, and says if there's more |
+| `/collect` | `box`, `key`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, says if there's more, and gives the box's pass hashes and version |
 | `/close` | `box`, `key`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
 
 The signature (Ed25519, in a `signature` header) covers the path, a new line and the body. A stamp more
-than 5 minutes off is refused with the server's time, and the phone tries again with it.
+than 5 minutes off is refused with the server's time, and the phone tries again with it. Whoever can't
+sign is answered 403 whether the box is there or gone.
 
 A box's number is a hash of its owner's signing key, so no one else can ever claim it, erased or not.
 
@@ -34,15 +35,23 @@ answer (409) gives the version and pass hashes that are there; the phone says it
 once. So a late copy of a call, or a phone with an old list, brings back no cancelled pass and no
 closed box.
 
-**Removing someone is for good.** A removal names the pass in `cancelled`, and counts whatever the
-version. The server never takes a cancelled pass for that box again: it leaves it out of any later
-list and says so, and the phone takes the person off its own. Letting them back makes a new pass. They
-are never told.
+**Removing someone is for good**, and happens at once, at any hour. It names the pass in `cancelled`,
+and counts whatever the version. The server never takes a cancelled pass for that box again: it
+leaves it out of any later list and says so. Letting them back makes a new pass. Removing a person
+also ends every link still waiting, since they may hold one. They are never told. A link's own pass,
+cancelled, goes in `spent` with the day the link ends, and is forgotten that day.
+
+**What the phones keep** is in iCloud Keychain, one item for each friend, removal, waiting link, box's
+keys, and for Friends being off. iCloud brings two iPhones' items together, so neither undoes the
+other, and a removal or turning off wins. Keys that arrive late join the ones made meanwhile, and the
+older box is the one used. `/collect` gives the box's passes, so a phone sees when its list and the
+server's differ and says what's missing.
 
 **What's kept about a removal:** only a hash of the cancelled pass, which is a random number that holds
 no name and nothing about the person. It's kept as long as your box is, and for 400 days after the box
-is gone, at most 500 of them, the oldest dropped. That a box was closed is kept as a hash of its number
-for 400 days.
+is gone, at most 500 of them. Those the box never had are dropped first, then the oldest. A link's is
+kept until the link's last day, at most 100. That a box was closed is kept as a hash of its number for
+400 days.
 
 **One iPhone holds the box:** the one last used for friends. The others fetch and send nothing until
 they're used.
@@ -81,7 +90,8 @@ at most. `have` names notes by a hash of their sealed bytes.
 5. For each pass used in the last day: how many notes it brought in each hour. So, how often and at what
    hours one unnamed friend writes to a box. If one pass was used, the box's recent notes are its.
 6. A hash of each closed box's number, and the week. Someone who already has a number can learn it closed.
-7. For each box that has removed anyone: a hash of each cancelled pass and the week. So how many.
+7. For each box that has cancelled a pass: a hash of each, the week, whether the box had it, and for a
+   link's the day the link ends. So how many were removed.
 
 Nothing in it says which box belongs to the person writing.
 
@@ -90,7 +100,7 @@ the paid plan, which is the one to be used (7 on the free one). So "erased" mean
 someone with the account. In that window they can see:
 
 8. When each note arrived and was erased, to the second, so when a box's owner opens the app (never
-   between midnight and 5:00 am their time: the phone asks nothing then, except closing).
+   between midnight and 5:00 am their time: the phone asks nothing then, except to remove someone or close the box).
 9. Closed boxes and collected notes (still sealed).
 10. New friendships, probably: a new box appears, a note reaches another box, and both boxes' passes
    change within a minute or so. This links two numbers.
@@ -126,15 +136,26 @@ hides network addresses (Oblivious HTTP), which is a second server.
 - Times are no finer than needed. There's no delivered, seen or online.
 - `/leave` answers 204 to every well-made note: kept, over a limit, on a cancelled pass, or for a box
   that's closed or erased. A sender never learns that they were removed, or when their friend came by.
-  How long the answer takes can still differ by a few milliseconds. Apple is asked after it's gone.
+  Each takes the same trips to the database. How long the answer takes can still differ a little.
+  Apple is asked after the answer has gone.
 - Each push carries the note's hash as Apple's collapse id, so a repeat shows once.
 
 ## The night
 
 A phone asks nothing of the server between midnight and 5:00 am by its own clock: a note arriving then,
-or a trace of the phone here, would say someone was awake. The one exception is closing the box, which a
-person asked for. The phone's side keeps to it in the one place that reaches the server, so nothing built
-on top can forget. The server doesn't check, since it would need each phone's time zone.
+or a trace of the phone here, would say someone was awake. The exceptions are what no friend can see
+and shouldn't wait: removing or blocking someone, and closing the box. On the phone a removal counts from the tap. What's held from someone removed is
+thrown away, and nothing new from them is taken.
+
+## Words for the privacy page
+
+For when Friends is in the app:
+
+> When you remove a friend, the server keeps a scrambled form (a hash) of the random number that let
+> them write to you, so it can never be used again. It holds no name and nothing about them. It's kept
+> while you use Friends, and for 400 days after your mailbox is erased for not being used. Turning
+> Friends off erases it, and keeps only a scrambled form of your mailbox number for 400 days. Your
+> friends list, who you removed and your mailbox's keys are kept in your iCloud Keychain.
 
 ## Other things to know
 

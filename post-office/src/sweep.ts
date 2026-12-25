@@ -23,6 +23,7 @@ export async function sweep(env: Env, now: number): Promise<void> {
     env.DB.prepare("DELETE FROM closed WHERE week <= ?").bind(week - weeksRemembered),
     env.DB.prepare("DELETE FROM cancelled WHERE week <= ? AND box NOT IN (SELECT number FROM boxes)")
       .bind(week - weeksRemembered),
+    env.DB.prepare("DELETE FROM cancelled WHERE ends <= ?").bind(day),
     env.DB.prepare("DELETE FROM counts WHERE hour < ?").bind(Math.floor(now / 3600) - 24),
   ]);
   // Many at a time, whatever their number: one run may only ask the database so often.

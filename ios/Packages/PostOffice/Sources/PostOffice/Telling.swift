@@ -7,72 +7,105 @@ extension Post {
   var today: Int { Sealer.day(now()) }
 
   /// Writes a change down, then tells the server. A second change waits its turn.
-  func change(_ edit: (inout BoxState) throws(PostError) -> Void) async throws(PostError) {
+  func change(_ edit: (BoxState) throws(PostError) -> Void) async throws(PostError) {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load(), !state.closing else { throw .boxGone }
+    guard var state = try load(), try !isOff(state) else { throw .boxGone }
     try takeOver(&state)
-    try edit(&state)
-    try save(state)
-    try await tell()
+    try edit(state)
+    _ = try await tell()
   }
 
-  /// Says what the server hasn't heard, if anything. If the box has changed since this phone last
-  /// knew it, the server says what's there, and what's still to be said is said again on top, once.
-  func tell() async throws(PostError) {
+  /// Takes the server's word for what it has, then says what's missing or shouldn't be there.
+  func learn(_ there: There) async throws(PostError) -> Bool {
+    guard there.isPlausible, var state = try load() else { throw .offline }
+    state.passes = there.passes
+    state.version = there.version
+    try save(state)
+    return try await tell()
+  }
+
+  /// Says what the server hasn't heard, if anything, or everything if `anyway`. If the box has
+  /// changed since this phone last knew it, the server says what's there, and it's said again on top,
+  /// once. In the night only removals go. True if something was said.
+  func tell(anyway: Bool = false) async throws(PostError) -> Bool {
+    var anyway = anyway
+    var said = false
     for _ in 0..<2 {
-      guard var state = try load(), !state.closing, try holds(state) else { return }
+      guard var state = try load(), try !isOff(state), try holds(state) else { return said }
       var mine = try device()
-      let cancelled = try cancelled()
+      let removals = try removals()
+      // A link that has ended by itself needs no telling.
+      let standing = removals.filter { $0.value.ends.map { $0 > today } ?? true }
+      let unheard = standing.filter { !$0.value.heard }
+      let allowed = Array(try allowed(state).prefix(Numbers.mostPasses))
       guard
-        state.version == 0 || !state.pending.isEmpty || !cancelled.unheard.isEmpty || mine.untold
-      else { return }
-      let wanted = state.allowed(without: cancelled.all)
-      // A box being made again is told of every cancelling, the unheard ones first.
-      let again = state.version == 0 ? cancelled.all.subtracting(cancelled.unheard) : []
-      let saying = Array((cancelled.unheard + again).prefix(Numbers.cancelledAtOnce))
+        anyway || state.version == 0 || Set(allowed) != Set(state.passes) || !unheard.isEmpty
+          || mine.untold
+      else { return said }
+      let urgent = !mayGoNow && !unheard.isEmpty && state.version != 0
+      let wanted = urgent ? state.passes.filter { removals[$0] == nil } : allowed
+      // A box being made again is told of every removal, the unheard ones first.
+      let again = state.version == 0 ? standing.filter { $0.value.heard } : [:]
+      let saying = unheard.keys.sorted() + again.keys.sorted()
+      let people = Array(
+        saying.filter { removals[$0]?.ends == nil }.prefix(Numbers.cancelledAtOnce))
+      // Both lists together stay within what one request may hold.
+      let spent = saying.filter { removals[$0]?.ends != nil }
+        .prefix(Numbers.cancelledAtOnce - people.count)
       var fields: [String: Any] = [
         "key": try ownerKey(of: state).urlSafe, "version": state.version, "passes": wanted,
       ]
-      if !saying.isEmpty { fields["cancelled"] = saying }
-      fields["alert"] = mine.alert?.hex
-      fields["widget"] = mine.widget?.hex
-      let reply = try await signed("/open", state, fields, also: [409])
+      if !people.isEmpty { fields["cancelled"] = people }
+      if !spent.isEmpty {
+        fields["spent"] = Dictionary(
+          uniqueKeysWithValues: spent.map { ($0, removals[$0]?.ends ?? 0) })
+      }
+      if !urgent {
+        fields["alert"] = mine.alert?.hex
+        fields["widget"] = mine.widget?.hex
+      }
+      let reply = try await signed("/open", state, fields, also: [409], urgent: urgent)
       struct Said: Decodable {
         var version: Int?
         var passes: [String]?
         var cancelled: [String]?
       }
-      let said = try? JSONDecoder().decode(Said.self, from: reply.body)
-      let dead = (said?.cancelled ?? []).filter(wanted.contains)
-      for hash in dead { try cancel(hash, heard: true) }
+      let answer = try? JSONDecoder().decode(Said.self, from: reply.body)
+      let dead = (answer?.cancelled ?? []).filter(wanted.contains)
+      let linkEnds = Dictionary(
+        try links(state).values.map { ($0.pass, $0.ends) }, uniquingKeysWith: max)
+      for hash in dead { try remove(hash, ends: linkEnds[hash], heard: true) }
       if reply.status == 409 {
-        guard let version = said?.version, let there = said?.passes,
-          version > 0, version < 1_000_000_000, there.count <= Numbers.mostPasses
+        guard let version = answer?.version, let passes = answer?.passes,
+          There(passes: passes, version: version).isPlausible
         else { throw .offline }
         state.version = version
-        state.passes = there
+        state.passes = passes
         try save(state)
+        said = true
+        anyway = false
         continue
       }
-      for hash in saying { try cancel(hash, heard: true) }
+      for hash in people + spent { try remove(hash, heard: true) }
       state.passes = wanted.filter { !dead.contains($0) }
-      state.pending = []
-      state.invitations = state.invitations.filter { !dead.contains($0.value) }
       state.version += 1
       try save(state)
-      mine.untold = false
-      try save(mine)
-      return
+      if !urgent {
+        mine.untold = false
+        try save(mine)
+      }
+      return true
     }
     throw .offline
   }
 
   /// Statuses in `also` come back to the caller; any other refusal is thrown.
   @discardableResult
-  func signed(_ path: String, _ state: BoxState, _ fields: [String: Any], also: Set<Int> = [])
-    async throws(PostError) -> Answer
-  {
+  func signed(
+    _ path: String, _ state: BoxState, _ fields: [String: Any], also: Set<Int> = [],
+    urgent: Bool = false
+  ) async throws(PostError) -> Answer {
     let number: String
     do { number = try state.number } catch { throw .offline }
     for correction in [true, false] {
@@ -86,7 +119,7 @@ extension Post {
       } catch {
         throw .offline
       }
-      let reply = try await ask(path, body, signature: signature)
+      let reply = try await ask(path, body, signature: signature, urgent: urgent)
       struct Stale: Decodable { let now: Double }
       if reply.status == 401, correction,
         let stale = try? JSONDecoder().decode(Stale.self, from: reply.body),
@@ -96,6 +129,8 @@ extension Post {
         ahead = stale.now - now().timeIntervalSince1970
         continue
       }
+      // Closed, here or from another of this person's iPhones: off for all of them.
+      if reply.status == 410 { try turnOff(number) }
       if !also.contains(reply.status) { _ = try read(reply) }
       return reply
     }
@@ -112,17 +147,21 @@ extension Post {
   var mayGoNow: Bool { Self.mayGo(at: now(), in: calendar()) }
 
   /// The one way to the server. Tries again when nothing comes back or the server fails; a refusal is
-  /// never tried again. In the night it asks nothing but to close the box, which a person asked for.
-  func ask(_ path: String, _ body: Data, signature: String?, needsBox: Bool = false)
-    async throws(PostError) -> Answer
-  {
+  /// never tried again. In the night it asks only what a person asked for that no friend can see:
+  /// to close the box, or, when `urgent`, to cancel a pass.
+  func ask(
+    _ path: String, _ body: Data, signature: String?, needsBox: Bool = false, urgent: Bool = false
+  ) async throws(PostError) -> Answer {
     var waits = Numbers.retryAfter[...]
     while true {
       // Looked at before every try: a retry can cross midnight, or Friends being turned off.
       if path != "/close" {
-        if !mayGoNow { throw .notNow }
-        let state = try load()
-        if state?.closing == true || (needsBox && state == nil) { throw .boxGone }
+        if !urgent, !mayGoNow { throw .notNow }
+        if let state = try load() {
+          if try isOff(state) { throw .boxGone }
+        } else if needsBox {
+          throw .boxGone
+        }
       }
       if let reply = try? await wire.post(path, body: body, signature: signature),
         reply.status < 500

@@ -1,7 +1,7 @@
 // The call that makes a box and says who may write to it.
-import { cancelledAtOnce, mostCancelled, mostPasses } from "./limits.ts";
+import { cancelledAtOnce, mostCancelled, mostLinkDays, mostLinks, mostPasses } from "./limits.ts";
 import { mayOpen } from "./newboxes.ts";
-import { Refusal, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, deviceToken, text, hashed, numberOf, signedBy, find, week, type Call } from "./call.ts";
+import { Refusal, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, deviceToken, text, hashed, numberOf, signedBy, find, week, type Call, type Fields } from "./call.ts";
 
 /**
  * Makes a box, or changes one: which passes may write to it, and where to deliver. `version` names
@@ -9,7 +9,8 @@ import { Refusal, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, deviceT
  * what's there now, so a late copy of a call, or a phone that's behind, undoes nothing.
  *
  * `cancelled` is the exception: it counts whatever the version, and for good. A pass named there is
- * never taken for this box again, and `passes` that hold one are kept without it.
+ * never taken for this box again, and `passes` that hold one are kept without it. `spent` is the same
+ * for the passes of links, each with the day its link ends: those are remembered only until then.
  */
 export async function open(call: Call): Promise<Response> {
   const { fields, env, world, request } = call;
@@ -19,10 +20,21 @@ export async function open(call: Call): Promise<Response> {
   const widget = fields.widget == null ? null : text(fields.widget, deviceToken);
   const version = fields.version;
   if (typeof version !== "number" || !Number.isSafeInteger(version) || version < 0) throw notANote();
-  let cancelled: string | null = null;
+  let cancelled: string[] = [];
   if (fields.cancelled != null) {
     if (!Array.isArray(fields.cancelled) || fields.cancelled.length > cancelledAtOnce) throw notANote();
-    cancelled = JSON.stringify(fields.cancelled.map((pass) => text(pass, thirtyTwoBytes)));
+    cancelled = fields.cancelled.map((pass) => text(pass, thirtyTwoBytes));
+  }
+  const today = Math.floor(world.now() / 86400);
+  const spent: [string, number][] = [];
+  if (fields.spent != null) {
+    if (typeof fields.spent !== "object" || Array.isArray(fields.spent)) throw notANote();
+    const links = Object.entries(fields.spent as Fields);
+    if (links.length > cancelledAtOnce) throw notANote();
+    for (const [pass, ends] of links) {
+      if (typeof ends !== "number" || !Number.isSafeInteger(ends)) throw notANote();
+      if (ends > today) spent.push([text(pass, thirtyTwoBytes), Math.min(ends, today + mostLinkDays)]);
+    }
   }
   let passes: string | null = null;
   if (fields.passes != null) {
@@ -40,16 +52,22 @@ export async function open(call: Call): Promise<Response> {
   }
   if (!old && !(await mayOpen(env, request, world.now()))) throw new Refusal(429, "tooMany");
 
-  const today = Math.floor(world.now() / 86400);
+  // Each of the two lists has its own room, so links never push a person out.
+  const room = (which: string, order: string, most: number) =>
+    env.DB.prepare(
+      `DELETE FROM cancelled WHERE box = ? AND ${which} AND hash NOT IN
+       (SELECT hash FROM cancelled WHERE box = ? AND ${which} ORDER BY ${order} LIMIT ?)`,
+    ).bind(number, number, most);
   const results = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO cancelled (box, hash, week) SELECT ?, value, ? FROM json_each(?) WHERE true
+      `INSERT INTO cancelled (box, hash, week, was, ends)
+       SELECT ?, said.value ->> 0, ?, EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) AS held
+                                             WHERE number = ? AND held.value = said.value ->> 0), said.value ->> 1
+       FROM json_each(?) AS said WHERE true
        ON CONFLICT (box, hash) DO NOTHING`,
-    ).bind(number, week(world.now()), cancelled ?? "[]"),
-    env.DB.prepare(
-      `DELETE FROM cancelled WHERE box = ? AND hash NOT IN
-       (SELECT hash FROM cancelled WHERE box = ? ORDER BY rowid DESC LIMIT ?)`,
-    ).bind(number, number, mostCancelled),
+    ).bind(number, week(world.now()), number, JSON.stringify([...cancelled.map((pass) => [pass, null]), ...spent])),
+    room("ends IS NULL", "was DESC, rowid DESC", mostCancelled),
+    room("ends IS NOT NULL", "rowid DESC", mostLinks),
     // A new box has to say its passes. One that isn't new keeps what a call leaves out.
     env.DB.prepare(
       `INSERT INTO boxes (number, key, alert, widget, passes, version, week, bare)
@@ -89,7 +107,7 @@ export async function open(call: Call): Promise<Response> {
     .bind(number, passes ?? "[]")
     .all<{ hash: string }>();
   const gone = found.results.map((row) => row.hash);
-  if (!results[2]!.results.length) {
+  if (!results[3]!.results.length) {
     const there = await env.DB.prepare("SELECT passes, version FROM boxes WHERE number = ?")
       .bind(number)
       .first<{ passes: string; version: number }>();

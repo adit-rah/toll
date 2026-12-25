@@ -2,7 +2,7 @@ import Foundation
 
 /// What friends' phones say to each other, over `PostPart`: sealed, kept until it can go, and kept
 /// until the friends part has it. Nothing is asked of the server between midnight and 5:00 am by this
-/// phone's clock, except to close the box.
+/// phone's clock, except to close the box or cancel a pass.
 public protocol LettersPart: Sendable {
   /// The person is using friends on this phone: makes a box if there's none, and takes it over from
   /// their other iPhones, which then fetch and send nothing. Nothing talks to a server before this.
@@ -14,18 +14,23 @@ public protocol LettersPart: Sendable {
   /// Whether this pass has been cancelled, here or on another of their iPhones. A friend whose pass
   /// is must be taken off the list, and letting them back makes a new one.
   func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool
-  /// Friends is off: erases the box and everything waiting. At any hour.
+  /// Friends is off, on every one of their iPhones: erases the box and everything waiting. At any
+  /// hour.
   func closeBox() async throws(PostError)
   /// Apple's second address, for widget refreshes. Kept until this phone holds a box.
   func deliverWidgets(to token: Data) async throws(PostError)
   /// Makes a link to send to someone. Its pass and its own one-time secret are kept here, so that the
-  /// hello answering it is believed. Cancel `pass` with `refuse` after the first answer, or in 7 days.
+  /// hello answering it is believed. Cancel `pass` with `refuse` after the first answer. The link
+  /// ends by itself in 7 days.
   /// Refused with `tooMany` while 20 links wait for an answer.
   func invite(look: WindowLook, timeZone: String?) async throws(PostError)
     -> Invitation
   /// Lets whoever holds the pass write here. Kept, and told later if it can't be told now. A box
   /// takes 40 passes, invitations included; one more is refused with `tooMany`.
   func allow(_ pass: WritePass) async throws(PostError)
+  /// Removes or blocks someone: their pass is cancelled for good, at any hour, and every link still
+  /// waiting ends with it. Cancelling a link's own pass ends only that link. Take their key out of
+  /// `friends` too: what's held from them is then thrown away.
   func refuse(_ pass: WritePass) async throws(PostError)
 
   /// Sends something to one friend, or keeps it to send later. After `notAfter` it's dropped instead.

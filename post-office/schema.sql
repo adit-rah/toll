@@ -34,12 +34,15 @@ CREATE TABLE IF NOT EXISTS sent (
   expires INTEGER NOT NULL,
   PRIMARY KEY (box, hash)
 ) WITHOUT ROWID;
--- The hash of every pass its owner cancelled: none is ever good again for that box. Kept while the box
--- is there and 400 days after, at most 500 a box, the oldest dropped.
+-- The hash of every pass its owner cancelled: none is ever good again for that box. A person's is kept
+-- while the box is there and 400 days after, at most 500 a box; a link's until the link would have
+-- ended by itself.
 CREATE TABLE IF NOT EXISTS cancelled (
   box  TEXT NOT NULL,
   hash TEXT NOT NULL,
   week INTEGER NOT NULL,      -- when it was cancelled, or when the box was erased
+  was  INTEGER NOT NULL,      -- 1 if the box had it: those are the last to be dropped
+  ends INTEGER,               -- a link's pass: the day the link ends. Null for a person's
   PRIMARY KEY (box, hash)
 );
 -- A hash of each closed box's number, for 400 days, so an old copy of a call can't bring it back.

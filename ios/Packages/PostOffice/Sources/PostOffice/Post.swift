@@ -47,9 +47,9 @@ public actor Post: PostPart, LettersPart {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     var state = try load()
-    if state?.closing == true {
+    if let old = state, try isOff(old) {
       try await finishClosing()
-      state = nil
+      state = try load()
     }
     var mine = try device()
     if let token, token != mine.alert {
@@ -57,17 +57,20 @@ public actor Post: PostPart, LettersPart {
       mine.untold = true
       try save(mine)
     }
-    var box = state ?? BoxState(keys: PhoneKeys(), holder: mine.id)
+    let made = state == nil ? PhoneKeys() : nil
+    if let made { try keep(made) }
+    var box: BoxState
+    if let state { box = state } else { box = BoxState(keys: made ?? PhoneKeys(), holder: mine.id) }
     if state == nil { try save(box) }
     try takeOver(&box)
-    try await tell()
+    _ = try await tell()
     return try address(of: box)
   }
 
   public func keysAreHere() async -> Bool { (try? load()) != nil }
 
   public func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
-    try cancelled().all.contains(Digest.of(pass.secret))
+    try removals()[Digest.of(pass.secret)] != nil
   }
 
   /// Apple's second address, for widget refreshes.
@@ -79,27 +82,34 @@ public actor Post: PostPart, LettersPart {
     mine.widget = token
     mine.untold = true
     try save(mine)
-    try await tell()
+    _ = try await tell()
   }
 
   public func allow(_ pass: WritePass) async throws(PostError) {
     let hash = Digest.of(pass.secret)
     try await change { (state) throws(PostError) in
-      let cancelled = try self.cancelled().all
-      let allowed = state.allowed(without: cancelled)
-      guard !cancelled.contains(hash), !allowed.contains(hash) else { return }
+      let allowed = try self.allowed(state)
+      guard try self.removals()[hash] == nil, !allowed.contains(hash) else { return }
       guard allowed.count < Numbers.mostPasses else { throw .tooMany }
-      state.pending.append(hash)
+      try self.addFriend(hash, to: state)
     }
   }
 
-  /// Cancels a pass, for good. Offline, the server hears as soon as it can be reached.
+  /// Cancels a pass, for good, and at any hour. It counts here at once; offline, the server hears as
+  /// soon as it can be reached. A person's pass takes every link still waiting with it, since whoever
+  /// was removed may hold one. A link's own pass takes only that link.
   public func refuse(_ pass: WritePass) async throws(PostError) {
     let hash = Digest.of(pass.secret)
-    try await change { (state) throws(PostError) in
-      try self.cancel(hash, heard: false)
-      state.invitations = state.invitations.filter { $0.value != hash }
-      state.pending.removeAll { $0 == hash }
+    do {
+      try await change { (state) throws(PostError) in
+        let links = try self.links(state).values
+        let own = links.first { $0.pass == hash }
+        try self.remove(hash, ends: own?.ends)
+        guard own == nil else { return }
+        for link in links { try self.remove(link.pass, ends: link.ends, voided: true) }
+      }
+    } catch .notNow {
+      // Nothing of the box has reached the server, so nobody can write to it.
     }
   }
 
@@ -107,65 +117,63 @@ public actor Post: PostPart, LettersPart {
     let pass = WritePass(secret: randomBytes(32).urlSafe)
     let hash = Digest.of(pass.secret)
     let answer = randomBytes(16).urlSafe
+    let ends = today + Numbers.linkDays
     do {
       try await change { (state) throws(PostError) in
-        guard state.invitations.count < Numbers.mostInvitations,
-          state.allowed(without: try self.cancelled().all).count < Numbers.mostPasses
+        guard try self.invited(state).count < Numbers.mostInvitations,
+          try self.allowed(state).count < Numbers.mostPasses
         else { throw .tooMany }
-        state.pending.append(hash)
-        state.invitations[answer] = hash
+        try self.add(Link(pass: hash, ends: ends), answer: answer, to: state)
+        try self.addFriend(hash, to: state)
       }
     } catch {
       // A link that wasn't given out is cancelled, in case the server did take its pass.
-      try await forgetInvitation(answer, hash)
+      try remove(hash, ends: ends)
       throw error
     }
     guard let box = try box() else { throw .boxGone }
     return Invitation(look: look, box: box, pass: pass, timeZone: timeZone, answer: answer)
   }
 
-  private func forgetInvitation(_ answer: String, _ hash: String) async throws(PostError) {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
-    guard var state = try load(), state.invitations[answer] != nil else { return }
-    try cancel(hash, heard: false)
-    state.pending.removeAll { $0 == hash }
-    state.invitations[answer] = nil
-    try save(state)
-  }
-
   /// The box's address, if there is one. No network.
   public func box() throws(PostError) -> BoxAddress? {
-    guard let state = try load(), !state.closing else { return nil }
+    guard let state = try load(), try !isOff(state) else { return nil }
     return try address(of: state)
   }
 
   public func closeBox() async throws(PostError) {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load() else { return }
-    state.closing = true
-    state.passes = []
-    state.pending = []
-    state.invitations = [:]
+    guard let state = try load() else { return }
     // Written down first: from here nothing more leaves this phone.
-    try save(state)
+    for number in try madeKeys().keys { try turnOff(number) }
+    try turnOff(number(of: state))
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     try forget()
     try await finishClosing()
   }
 
-  /// A server that says the box isn't there, or isn't this phone's, has nothing left to close.
+  /// Closes every box that's off. A server that says one isn't there, or isn't this phone's, has
+  /// nothing left to close.
   func finishClosing() async throws(PostError) {
-    guard let state = try load() else { return }
-    do {
-      let ownerKey = try ownerKey(of: state)
-      try await signed("/close", state, ["key": ownerKey.urlSafe], also: [404])
-    } catch .refused {
+    var closing: [String: PhoneKeys] = [:]
+    for (number, box) in try madeKeys() where try isOff(number) { closing[number] = box.keys }
+    let stored: BoxState?
+    do { stored = try keys.load(BoxState.self, Self.boxName) } catch { throw .offline }
+    if let stored, try isOff(stored) { closing[try number(of: stored)] = stored.keys }
+    for (number, made) in closing {
+      let box = BoxState(keys: made, holder: "")
+      do {
+        let ownerKey = try ownerKey(of: box)
+        try await signed("/close", box, ["key": ownerKey.urlSafe], also: [404])
+      } catch .refused {
+      }
+      try forgetBox(number)
     }
-    try forgetCancelled()
-    do { try keys.write(nil, to: Self.boxName) } catch { throw .notSaved }
+    if let stored, try isOff(stored) {
+      do { try keys.write(nil, to: Self.boxName) } catch { throw .notSaved }
+    }
   }
 
   // MARK: notes
@@ -193,17 +201,21 @@ public actor Post: PostPart, LettersPart {
     defer { leaveTurn(.owner) }
     // No box, no connection.
     guard let state = try load() else { throw .boxGone }
-    if state.closing {
+    if try isOff(state) {
       try await finishClosing()
       throw .boxGone
     }
     guard try holds(state) else { return [] }
-    try await tell()
+    _ = try await tell()
     var all: [Data] = []
     var have: [String] = []
     for _ in 0..<Numbers.mostBatches {
       let batch: [Data]
-      do { batch = try await fetch(have: have).notes } catch {
+      do {
+        let got = try await fetch(have: have)
+        if all.isEmpty, let there = got?.there { _ = try await learn(there) }
+        batch = got?.notes ?? []
+      } catch {
         // What's in hand is handed over; the server still has it too.
         if all.isEmpty { throw error }
         break
@@ -217,27 +229,51 @@ public actor Post: PostPart, LettersPart {
   }
 
   /// One batch of what's waiting. The server erases what `have` names and hands over the rest, and
-  /// says whether there's `more` behind it.
-  func fetch(have: [String]) async throws(PostError) -> (notes: [Data], more: Bool) {
+  /// says whether there's `more` behind it and what passes it has. Nil if the box had gone and was
+  /// made again.
+  func fetch(have: [String]) async throws(PostError) -> Batch? {
     guard var state = try load() else { throw .boxGone }
     let data: Data
     do {
-      data = try await signed("/collect", state, ["have": have]).body
+      let ownerKey = try ownerKey(of: state)
+      data = try await signed("/collect", state, ["key": ownerKey.urlSafe, "have": have]).body
     } catch .boxGone {
       // Erased after long away, or with no pass: made again. One that was closed stays closed, and
       // the server says so.
       state.version = 0
       try save(state)
-      try await tell()
-      return ([], false)
+      _ = try await tell()
+      return nil
     }
     struct Waiting: Decodable {
       let notes: [String]
       let more: Bool?
+      let passes: [String]?
+      let version: Int?
     }
     guard let waiting = try? JSONDecoder().decode(Waiting.self, from: data) else { throw .offline }
     // One at a time: a note that can't be read loses only itself.
     let notes = waiting.notes.prefix(Numbers.notesAtOnce).compactMap { Data(urlSafe: $0) }
-    return (notes, waiting.more == true)
+    var there: There?
+    if let passes = waiting.passes, let version = waiting.version {
+      there = There(passes: passes, version: version)
+    }
+    return Batch(notes: notes, more: waiting.more == true, there: there)
   }
+}
+
+/// The server's box, as it says it is.
+struct There {
+  var passes: [String]
+  var version: Int
+
+  var isPlausible: Bool {
+    version > 0 && version < 1_000_000_000 && passes.count <= Numbers.mostPasses
+  }
+}
+
+struct Batch {
+  var notes: [Data]
+  var more: Bool
+  var there: There?
 }

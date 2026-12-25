@@ -16,6 +16,9 @@ export const weeksRemembered = 58;
 /** Cancelled passes kept for a box, and how many one call can name. */
 export const mostCancelled = 500;
 export const cancelledAtOnce = 90;
+/** Days a link is good for, with one to spare, and how many cancelled links' passes a box keeps. */
+export const mostLinkDays = 8;
+export const mostLinks = 100;
 /** Days a box with no pass is kept: nobody can write to it. */
 export const daysWithoutPass = 7;
 /** New boxes from one network address in an hour, and in all. Boxes already open aren't counted out. */

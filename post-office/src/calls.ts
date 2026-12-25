@@ -46,46 +46,46 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   }
   if (bytes.length !== noteLength || typeof fields.shows !== "boolean") throw notANote();
 
-  const done = new Response(null, { status: 204 });
+  // Every well-made note takes the same trips to the database, kept or not, so the time the answer
+  // takes says as little as the answer.
   const box = await find(env, number);
-  if (!box) return done;
   const hash = await hashed(pass);
   const named = await hashed(bytes);
-  // The same bytes again is a phone trying again after losing the answer. Collected or not.
-  if (await env.DB.prepare("SELECT 1 AS yes FROM sent WHERE box = ? AND hash = ?").bind(number, named).first()) {
-    return done;
-  }
-
   const now = world.now();
   const hour = Math.floor(now / 3600);
   // Rolling, so neither limit starts afresh at midnight: this hour and the last, and the last 24.
   const since = "(SELECT COALESCE(SUM(n), 0) FROM counts WHERE box = ? AND pass = ? AND hour >= ?)";
+  // The same bytes again is a phone trying again after losing the answer. Collected or not.
   const counted = await env.DB.prepare(
     `INSERT INTO counts (box, pass, hour, n) SELECT ?, ?, ?, 1
-     WHERE ${holdsPass} AND ${since} < ? AND ${since} < ?
+     WHERE ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
+       AND ${since} < ? AND ${since} < ?
      ON CONFLICT (box, pass, hour) DO UPDATE SET n = n + 1
      RETURNING n`,
   )
-    .bind(number, hash, hour, number, hash, number, hash, hour - 1, notesAnHour, number, hash, hour - 24, notesADay)
+    .bind(number, hash, hour, number, hash, number, named, number, hash, hour - 1, notesAnHour,
+      number, hash, hour - 24, notesADay)
     .first();
-  if (!counted) return done;
 
   const expires = Math.floor((now + noteLife) / noteLifeStep) * noteLifeStep;
+  const within = counted ? 1 : 0;
   // Both together, and only with the pass still good: the box may have closed since the first look.
   const [kept] = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO notes (box, hash, note, seq, expires)
        SELECT ?, ?, ?, COALESCE((SELECT MAX(seq) FROM notes WHERE box = ?), 0) + 1, ?
-       WHERE ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
+       WHERE ? AND ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
        RETURNING 1 AS yes`,
-    ).bind(number, named, note, number, expires, number, hash, number, named),
+    ).bind(number, named, note, number, expires, within, number, hash, number, named),
     env.DB.prepare(
-      `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ${holdsPass} ON CONFLICT DO NOTHING`,
-    ).bind(number, named, expires, number, hash),
+      `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ? AND ${holdsPass} ON CONFLICT DO NOTHING`,
+    ).bind(number, named, expires, within, number, hash),
   ]);
   // After the answer, so how long Apple takes says nothing to the sender.
-  if (kept!.results.length) context.waitUntil(deliver(env, world, number, box, fields.shows, note, named, expires));
-  return done;
+  if (box && kept!.results.length) {
+    context.waitUntil(deliver(env, world, number, box, fields.shows, note, named, expires));
+  }
+  return new Response(null, { status: 204 });
 }
 
 async function deliver(
@@ -105,17 +105,33 @@ async function deliver(
 }
 
 /**
+ * Who's asking is settled by the signature before anything is said, so whoever can't sign hears the
+ * same whether the box is there or not. The phone sends its key, which the number comes from, because
+ * a box that's gone has none here to check against.
+ */
+async function owner(call: Call): Promise<string> {
+  const number = text(call.fields.box, boxNumber);
+  const given = call.fields.key == null ? null : text(call.fields.key, thirtyTwoBytes);
+  const key = given ?? (await find(call.env, number))?.key;
+  if (key === undefined || (await numberOf(key)) !== number) throw refused();
+  await signedBy(key, call);
+  return number;
+}
+
+/**
  * Erases the notes the owner says it has saved, then hands over what's waiting without erasing it: an
  * answer lost on the way loses nothing. A note nobody says they have ends by itself within 48 hours.
+ * It says what passes the box has, so a phone notices a box another of its owner's phones remade.
  */
 async function collect(call: Call): Promise<Response> {
   const { fields, env, world } = call;
-  const number = text(fields.box, boxNumber);
   if (!Array.isArray(fields.have) || fields.have.length > notesAtOnce) throw notANote();
   const have = fields.have.map((hash) => text(hash, thirtyTwoBytes));
-  const box = await find(env, number);
+  const number = await owner(call);
+  const box = await env.DB.prepare("SELECT passes, version FROM boxes WHERE number = ?")
+    .bind(number)
+    .first<{ passes: string; version: number }>();
   if (!box) throw boxGone();
-  await signedBy(box.key, call);
   const now = world.now();
   await env.DB.prepare("UPDATE boxes SET week = ? WHERE number = ? AND week <> ?").bind(week(now), number, week(now)).run();
   if (have.length) {
@@ -126,27 +142,26 @@ async function collect(call: Call): Promise<Response> {
     .bind(number, now, notesAtOnce + 1)
     .all<{ note: string }>();
   const notes = waiting.results.map((row) => row.note);
-  return Response.json({ notes: notes.slice(0, notesAtOnce), more: notes.length > notesAtOnce });
+  return Response.json({
+    notes: notes.slice(0, notesAtOnce),
+    more: notes.length > notesAtOnce,
+    passes: JSON.parse(box.passes),
+    version: box.version,
+  });
 }
 
+/** A box that was never heard of is closed too: an open may still be on its way. */
 async function close(call: Call): Promise<Response> {
-  const { fields, env, world } = call;
-  const number = text(fields.box, boxNumber);
-  const box = await find(env, number);
-  // A box that was never heard of is closed too, if its owner says so: an open may still be on its way.
-  const key = box?.key ?? (fields.key == null ? null : text(fields.key, thirtyTwoBytes));
-  if (key) {
-    if (!box && (await numberOf(key)) !== number) throw refused();
-    await signedBy(key, call);
-    await env.DB.batch([
-      ...erase(env, week(world.now()), "?", number),
+  const { env, world } = call;
+  const number = await owner(call);
+  await env.DB.batch([
+    ...erase(env, week(world.now()), "?", number),
     // The closed mark keeps the whole box from coming back, so its passes needn't be remembered.
     env.DB.prepare("DELETE FROM cancelled WHERE box = ?").bind(number),
-      env.DB.prepare("INSERT INTO closed (hash, week) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(
-        await hashed(number),
-        week(world.now()),
-      ),
-    ]);
-  }
+    env.DB.prepare("INSERT INTO closed (hash, week) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(
+      await hashed(number),
+      week(world.now()),
+    ),
+  ]);
   return new Response(null, { status: 204 });
 }

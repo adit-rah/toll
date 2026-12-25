@@ -106,7 +106,9 @@ export function phone(server: Office) {
       }),
     );
   const signed = (path: string, fields: object, signer: KeyObject = keys.privateKey) => {
-    const body = JSON.stringify({ box, stamp: server.clock.now, ...fields });
+    // As the phone does, a call that only reads or closes says whose key signed it.
+    const own = path === "/open" ? {} : { key };
+    const body = JSON.stringify({ box, stamp: server.clock.now, ...own, ...fields });
     return post(path, body, sign(null, Buffer.from(`${path}\n${body}`), signer).toString("base64"));
   };
   return {

@@ -62,7 +62,7 @@ public actor StandInPostOffice {
 }
 
 /// One phone's side of it. Like the real one, it asks nothing between midnight and 5:00 am by its
-/// clock but to close the box. The clock is noon on a fixed day unless a test turns it.
+/// clock but to close the box or cancel a pass. The clock is noon on a fixed day unless a test turns it.
 public actor StandInPost: PostPart {
   private let office: StandInPostOffice
   private var box: BoxAddress?
@@ -118,9 +118,7 @@ public actor StandInPost: PostPart {
     try await office.set(pass, true, in: box)
   }
   public func refuse(_ pass: WritePass) async throws(PostError) {
-    let box = try mine()
-    try byDay()
-    try await office.set(pass, false, in: box)
+    try await office.set(pass, false, in: try mine())
   }
   public func closeBox() async throws(PostError) {
     if let box { try await office.close(box) }
