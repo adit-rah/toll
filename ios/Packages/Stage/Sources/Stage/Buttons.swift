@@ -52,7 +52,7 @@
         case .outline, .main:
           Outline(color: context.palette.secondButtonLine.color, corner: corner)
         case .delete: Outline(color: Colors.delete.color, corner: corner)
-        case .words: EmptyView()
+        case .words, .link: EmptyView()
         }
       }
     }
