@@ -72,9 +72,11 @@ struct HelpTests {
   @Test func withNothingToOpenNothingChanges() throws {
     let lived = try Lived.setUp()
     lived.use(to: try lived.date(7, 20))
-    let before = lived.book
+    // Beside one whose lock was only looked at.
+    let other = Lived(copying: lived)
+    other.send(.keepLocked)
     #expect(lived.send(.unlockForHelp)?.refusal == nil)
-    #expect(lived.status.state == .open && lived.book == before)
+    #expect(lived.status.state == .open && lived.book == other.book)
     lived.send(.lockNow(from: .app))
     #expect(lived.isShut)
   }
