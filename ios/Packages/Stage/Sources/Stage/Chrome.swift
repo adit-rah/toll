@@ -5,10 +5,12 @@
   import SwiftUI
   import Words
 
-  /// Back or Close, top left, and which page of how many.
+  /// Back or Close, top left, which page of how many, and a page's small button at the right.
   struct WayOutBar: View {
     let way: Page.WayOut
     let step: Phrase?
+    var corner: PageButton?
+    let context: Context
     let ink: Color
     let leave: () -> Void
 
@@ -30,9 +32,34 @@
         }
         if let step { Say(step, .small) }
         Spacer(minLength: 0)
+        if let corner {
+          PageButtonView(button: corner, context: context, flush: true)
+            .fixedSize()
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
       }
       .foregroundStyle(ink)
       .padding(.horizontal, Metrics.margin)
+    }
+  }
+
+  /// Black until the next touch.
+  struct BlackOver: View {
+    let back: () -> Void
+
+    var body: some View {
+      let words = StageWords().tapToBringBack
+      Button(action: back) {
+        ZStack(alignment: .bottom) {
+          Colors.awakePage.color.ignoresSafeArea()
+          Say(words, .small)
+            .foregroundStyle(Colors.awakeOutline.color)
+            .padding(.bottom, 40)
+        }
+      }
+      .buttonStyle(.plain)
+      .transition(.opacity)
+      .accessibilityLabel(words.voice)
     }
   }
 
