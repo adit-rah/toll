@@ -40,7 +40,10 @@ import UIKit
   /// The first page is there. Called off when it goes, or the app does.
   func firstPageStays() async {
     try? await Task.sleep(for: .seconds(OpeningWatch.stays))
-    if !Task.isCancelled { opening?.stayed() }
+    guard !Task.isCancelled, let opening else { return }
+    opening.stayed()
+    // Not in the task of the page, which is called off when it goes.
+    Task(priority: .utility) { await NextLaunch.tidy(at: Date()) }
   }
 
   /// Coming to the front and leaving it, which a hung app never hears.

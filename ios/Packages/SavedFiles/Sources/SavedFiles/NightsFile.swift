@@ -3,7 +3,7 @@ import Promises
 
 /// The file all nights are in. Only the app opens it.
 public struct NightsFile: Sendable {
-  private let store: SavedStore<AllNights>
+  let store: SavedStore<AllNights>
 
   public init?(kept: URL, disk: any Disk = PhoneDisk()) {
     let format = Format(new: AllNights(), sense: { $0.leaveOutTheImpossible() })

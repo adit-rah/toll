@@ -14,7 +14,7 @@ public enum Answers<Value: Sendable & Equatable>: Sendable, Equatable {
 
 /// What the pages of one part keep for themselves, in a file of its own. `Value` is that part's.
 public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
-  private let store: SavedStore<Value>
+  let store: SavedStore<Value>
 
   /// `saved` is `.setup` or `.health`.
   public init?(_ saved: Saved, kept: URL, disk: any Disk = PhoneDisk()) {

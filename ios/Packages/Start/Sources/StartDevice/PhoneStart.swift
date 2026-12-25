@@ -26,11 +26,20 @@
     private let places: EraseOnPhone.Places
 
     private let appLock: AppLock
+    private let tidying: Mutex<Upkeep?>
 
     public init(places: EraseOnPhone.Places, lock: AppLock) {
       appLock = lock
       folders = Folders.onPhone(isApp: true)
       self.places = places
+      tidying = Mutex(folders.flatMap { .onPhone($0, lock: lock) })
+    }
+
+    /// What can wait, once the first page has been there for a while. Called again it does nothing until
+    /// the next day.
+    public func tidy(at now: Date) async {
+      guard let upkeep = tidying.withLock({ $0 }) else { return }
+      await BitLonger.during({ await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
     }
 
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }
@@ -60,6 +69,8 @@
     }
 
     public func letGo() async {
+      // First, so that no job puts back something that's being deleted.
+      await tidying.withLock { $0 }?.stop()
       gate.withLock {
         $0.shut()
         $0 = Gate()
@@ -145,7 +156,8 @@
       guard keeps else { return StandIn.messages() }
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
-      guard let folders, let store = SavedStore<History>(.messages, in: folders.kept),
+      guard let folders,
+        let store = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History
