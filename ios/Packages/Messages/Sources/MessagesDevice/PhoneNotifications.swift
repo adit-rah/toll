@@ -27,10 +27,11 @@
       content.sound = planned.sound ? .default : nil
       content.interruptionLevel = planned.passive ? .passive : .active
       var info: [String: Any] = [Self.messageKey: message.id]
-      let commands = message.buttons.compactMap { try? JSONEncoder().encode($0.command) }
+      let buttons = message.buttons + (planned.fewer.map { [$0] } ?? [])
+      let commands = buttons.compactMap { try? JSONEncoder().encode($0.command) }
       if !commands.isEmpty {
         info[Self.commandsKey] = commands
-        content.categoryIdentifier = await category(for: message)
+        content.categoryIdentifier = await category(for: message.id, buttons)
       }
       content.userInfo = info
 
@@ -59,9 +60,9 @@
     }
 
     /// The buttons shown when a notification is held. Others' categories are kept.
-    private func category(for message: Message) async -> String {
-      let id = Planned.prefix + message.id
-      let actions = message.buttons.enumerated().map { index, button in
+    private func category(for message: Message.ID, _ buttons: [Message.Button]) async -> String {
+      let id = Planned.prefix + message
+      let actions = buttons.enumerated().map { index, button in
         UNNotificationAction(identifier: "\(index)", title: button.label.text, options: [])
       }
       var all = await centre.notificationCategories().filter { $0.identifier != id }

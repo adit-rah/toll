@@ -71,6 +71,7 @@ struct Words: Sendable {
   func seeThem(_ at: String) -> String { "You’ll see them at \(at)." }
   var writeThem: String { "Write them" }
   var notTonight: String { "Not tonight" }
+  static let sendFewer = "Send fewer"
   var notNow: String { "Not now" }
 
   // MARK: Cards

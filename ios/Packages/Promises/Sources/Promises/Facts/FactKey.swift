@@ -36,6 +36,11 @@ extension FactKey where Value == TimeOfDay {
   public static var awakeWeekend: Self { .init("awake.weekend") }
 }
 
+extension FactKey where Value == Bool {
+  /// From the health question. The plan gives it; the driving warning reads it.
+  public static var fallsAsleepInDay: Self { .init("health.sleepyByDay") }
+}
+
 extension FactKey where Value == Int {
   /// Minutes asleep last night. It ends that evening.
   public static var lastNightMinutes: Self { .init("lastNight.minutes") }

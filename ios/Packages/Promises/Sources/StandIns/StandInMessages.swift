@@ -2,12 +2,15 @@ import Foundation
 @_spi(SafetyCheck) import Promises
 import Synchronization
 
-/// Says one thing: when apps lock, or until when they're locked.
-public struct StandInMessages: MessagePart {
+/// Says one thing: when apps lock, or until when they're locked. It keeps the answers it's given, and
+/// after "Send fewer" it's quiet.
+public final class StandInMessages: MessagePart {
+  private let kept = Mutex<[MessageAnswer]>([])
   public init() {}
+  public var answers: [MessageAnswer] { kept.withLock { $0 } }
 
   public func message(for snapshot: Snapshot) -> ApprovedMessage? {
-    guard let span = snapshot.lock.span else { return nil }
+    guard let span = snapshot.lock.span, !answers.contains(.fewer) else { return nil }
     let locked = snapshot.lock.isLocked
     let time = locked ? span.unlock : span.lock
     let parts = snapshot.calendar.dateComponents([.hour, .minute], from: time)
@@ -23,7 +26,9 @@ public struct StandInMessages: MessagePart {
     return StandInSafety().check(message, for: snapshot.situation, at: snapshot.now)
   }
   public func question(for snapshot: Snapshot) -> ApprovedMessage? { nil }
-  public func answered(_ id: Message.ID, _ answer: MessageAnswer, at now: Date) async {}
+  public func answered(_ id: Message.ID, _ answer: MessageAnswer, at now: Date) async {
+    kept.withLock { $0.append(answer) }
+  }
 }
 
 /// Approves everything, except that "Just the lock" hears about the lock and nothing else.
