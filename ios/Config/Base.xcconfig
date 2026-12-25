@@ -11,6 +11,8 @@ APP_HOME_NAME = Toll
 APP_SHIELD_CONFIG_NAME = TollShieldConfig
 APP_SHIELD_ACTION_NAME = TollShieldAction
 APP_MONITOR_NAME = TollMonitor
+// The name over the widgets in the gallery.
+APP_WIDGETS_NAME = $(APP_HOME_NAME)
 
 // For the store listing and, later, Settings. The policy page is docs/privacy.md, published on the
 // website (docs/site.md); `//` in a URL needs the `$()` trick because xcconfig treats it as a comment.

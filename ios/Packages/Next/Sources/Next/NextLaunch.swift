@@ -1,9 +1,12 @@
 import Foundation
 import PhoneTestDevice
+import Promises
 import SavedFilesDevice
 import StandIns
 import Start
 import StartDevice
+import WidgetRules
+import WidgetsDevice
 
 /// What the new app does as it starts, before anything is on screen.
 @MainActor
@@ -23,7 +26,22 @@ public enum NextLaunch {
     let phone = PhoneStart(places: places, lock: lock)
     self.phone = phone
     starter = Starter(phone)
+    // A widget's button starts the app behind and waits for this.
+    WidgetButtons.handle { command, now in await carryOut(command, at: now) }
     Task { await parts() }
+  }
+
+  /// A widget's button, through the same doors as the app's own. The lock is asked as soon as the
+  /// start has it, whatever else is still being read.
+  private static func carryOut(_ command: AppCommand, at now: Date) async -> Tapper.Done {
+    if case .lock(let asked) = command, let lock = await parts()?.lock {
+      let answer = await lock.send(asked, at: now)
+      return Tapper.Done(answer: answer, status: answer.status)
+    }
+    guard let host = host(clock: { now }) else { return Tapper.Done() }
+    await host.refresh()
+    _ = await host.carryOut(.send(command))
+    return Tapper.Done(status: await parts()?.lock?.status(at: now))
   }
 
   /// What the real pages run on. Nil before `resume`.
