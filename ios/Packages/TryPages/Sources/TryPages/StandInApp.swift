@@ -90,30 +90,8 @@ import StandIns
       snapshot.myLook = nil
       snapshot.friendsNow = FriendsNow()
     }
-    stand(&snapshot.friendsNow)
+    standing?.stand(&snapshot.friendsNow, at: now)
     return snapshot
-  }
-
-  private func stand(_ friends: inout FriendsNow) {
-    switch standing {
-    case .offline: friends.isOffline = true
-    case .elsewhere: friends.place = .elsewhere
-    case .looking:
-      friends.place = .looking
-      friends.friends = []
-    case .joining:
-      guard let link = URL(string: "https://example.com/sea/arch/wood#made-up") else { return }
-      friends.joining = .window(
-        link,
-        FriendWindow(
-          look: .init(window: .openSea, shape: .arch, frame: .wood), hour: .evening, lightIsOn: true
-        )
-      )
-    case .hung:
-      friends.justHung = friends.friends.first.map { [$0.id] } ?? []
-      friends.mayChooseWindow = true
-    case nil: break
-    }
   }
 
   /// iPhone says yes to everything. Nothing is called, texted, opened or shared.
