@@ -161,6 +161,19 @@ struct BareWayOutTests {
     #expect(lived.isShut && lived.book.note?.urgent == 1, "\(lived.book.note?.urgent ?? -1)")
   }
 
+  /// The clock is set back before anything looked. It's 5 minutes from that look then, not half an hour.
+  @Test(arguments: [-1800.0, -90, 120]) func theClockMovesMeanwhile(step: Double) throws {
+    let (lived, phone) = try locked()
+    let end = try #require(open(lived, phone))
+    lived.now += 60 + step
+    lived.ask(nil)
+    #expect(!lived.isShut && lived.broken() == nil)
+    let left = min(end, lived.now + 300)
+    #expect(lived.status.state == .unlocked(.urgent, locksAgain: left))
+    lived.use(to: left + 60)
+    #expect(lived.isShut && lived.book.note?.urgent == 1)
+  }
+
   /// Two taps a moment apart are one, and later ones start the 5 minutes again.
   @Test(arguments: [(5.0, 1), (200, 2)]) func tappedTwice(apart: Double, times: Int) throws {
     let (lived, phone) = try locked()

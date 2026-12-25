@@ -39,7 +39,9 @@ extension LockBook {
   }
 
   /// Taken once, also when the timer couldn't be stopped after.
-  mutating func takeWayOut(until end: Date, id: UUID, at now: Date) {
+  mutating func takeWayOut(until told: Date, id: UUID, at now: Date) {
+    // Later than any that began by now: the clock was set back since.
+    let end = min(told, now + LockNumbers.unlocked)
     let opens = end - LockNumbers.unlocked
     // The lock's own "It's urgent" came through after all, at the same tap.
     if let open = unlock, open.isOpen, open.kind == .urgent,
