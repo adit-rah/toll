@@ -23,6 +23,17 @@ extension Saved {
       "all-nights.json",
       holds: "Every night: when apps locked and unlocked, and how often you unlocked them",
       writer: .app, kept: .untilDeleted), .kept)
+  /// Out of backups: on a new iPhone no apps are chosen, so setup isn't finished there.
+  public static let setup = Saved(
+    SavedFile(
+      "setup.json",
+      holds: "How far you are in setup, and your answers: what keeps you up and when you sleep",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
+  public static let health = Saved(
+    SavedFile(
+      "health.json",
+      holds: "That you were asked what happens to you at night, and never what you answered",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
   /// So a new iPhone starts with the same times. The only new file in a backup.
   public static let settings = Saved(
     SavedFile(
@@ -51,7 +62,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, settings, startNote, erasing, eraseReady, whichPhone,
+    plan, messages, nights, setup, health, settings, startNote, erasing, eraseReady, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

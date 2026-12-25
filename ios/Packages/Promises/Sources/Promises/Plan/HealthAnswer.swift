@@ -1,7 +1,9 @@
-/// The rows of the health question, as the ids its answer is told with:
-/// `.told(question: "health", answers:)` carries the ticked ones, `["no"]` for "None of these", or
-/// `["skip"]`. That's the only way in. The plan then gives `healthAnswer()`, and the fact
-/// `fallsAsleepInDay` when `sleepyByDay` was ticked.
+/// The signs someone may tick, told with `.told(question: "healthSigns", answers:)`: every ticked
+/// one, or none. Each telling replaces the last. The fact `fallsAsleepInDay` is true while
+/// `sleepyByDay` is ticked, and false once it's unticked. No sign changes `healthAnswer()`.
+///
+/// The health check before a test is another question, told as "health": `["yes"]`, `["no"]` for
+/// "None of these", or `["skip"]`. Neither one answers the other.
 public enum HealthSign: String, Codable, Sendable, CaseIterable {
   case gasping, stopsBreathing, restlessLegs, sleepyByDay, snores
 }
@@ -11,7 +13,7 @@ public enum HealthSign: String, Codable, Sendable, CaseIterable {
 public enum HealthAnswer: String, Codable, Sendable {
   case notAsked, clear, careful
 
-  /// From what they tapped. Only "none of these" is clear: "Skip" counts as yes.
+  /// From what they tapped on the health check. Only "none of these" is clear: "Skip" counts as yes.
   public init(told answers: [String]) { self = answers == ["no"] ? .clear : .careful }
 
   /// Whether an earlier lock, a nap or a test may be offered. Before it's asked, the question is what

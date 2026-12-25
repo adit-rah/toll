@@ -39,6 +39,8 @@ public enum PlanReason: Codable, Sendable, Equatable {
   case afterWaking(minutes: Int)
   case usualWaking
   case theyChose
+  /// A line nobody's answers called for. Its time is counted as always.
+  case theyAddedIt
   /// From times they typed.
   case timeTheyGave
   /// From when steps stop and start, which isn't when someone falls asleep.
@@ -77,13 +79,19 @@ public struct Plan: Codable, Sendable, Equatable {
   /// Friday and Saturday nights, when they have times of their own.
   public let weekend: [PlanLine]?
 
+  /// True when the weekend times they typed were brought to within an hour of the weekdays', so a
+  /// page can say so. Nil or false when they're as typed.
+  public let heldWeekend: Bool?
+
   public init(
-    lines: [PlanLine], leftOut: [LeftOut] = [], from: TimesFrom, weekend: [PlanLine]? = nil
+    lines: [PlanLine], leftOut: [LeftOut] = [], from: TimesFrom, weekend: [PlanLine]? = nil,
+    heldWeekend: Bool? = nil
   ) {
     self.lines = lines
     self.leftOut = leftOut
     self.from = from
     self.weekend = weekend
+    self.heldWeekend = heldWeekend
   }
 
   public func line(_ kind: PlanLineKind) -> PlanLine? { lines.first { $0.kind == kind } }

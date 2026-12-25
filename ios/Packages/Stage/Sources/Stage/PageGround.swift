@@ -1,0 +1,87 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  /// The window's color of land under a list that comes up into the picture, over the whole width
+  /// and to the bottom of the phone.
+  struct ListGround: View {
+    let color: Color
+    let listTop: Double
+
+    var body: some View {
+      VStack(spacing: 0) {
+        Color.clear.frame(height: max(0, listTop - StageNumbers.groundFade))
+        LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
+          .frame(height: StageNumbers.groundFade)
+        color
+      }
+      .accessibilityHidden(true)
+    }
+  }
+
+  @MainActor enum NearLand {
+    static func color(_ light: LightLevel) -> Color {
+      switch light {
+      case .day: Colors.textOnDaySky.color
+      case .locked: Colors.lockedPage.color
+      case .awake: Colors.awakePage.color
+      case .paper: Colors.paperPage.color
+      case .evening, .lists: Colors.listPage.color
+      }
+    }
+  }
+
+  /// The empty sky around the light, the one place a drag down starts. The button on the page does the
+  /// same, so VoiceOver passes it by.
+  struct DragHandle: View {
+    let screen: Double
+    let pull: (CGSize, Bool) -> Void
+
+    var body: some View {
+      Color.clear
+        .frame(width: screen / 2)
+        .frame(minHeight: Metrics.Gap.wordsToWhatTheyIntroduce, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .gesture(
+          DragGesture(minimumDistance: 16)
+            .onChanged { pull($0.translation, false) }
+            .onEnded { pull($0.translation, true) }
+        )
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityHidden(true)
+    }
+  }
+
+  /// Scrolls only when it has to, and then its last line fades so people see there's more.
+  struct Scrolling<Content: View>: View {
+    var scrolled: () -> Void = {}
+    @ViewBuilder var content: Content
+    @State private var more = false
+
+    var body: some View {
+      GeometryReader { space in
+        ScrollView {
+          content.frame(minHeight: space.size.height, alignment: .top)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .onScrollPhaseChange { _, _ in scrolled() }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+          geometry.contentSize.height > geometry.visibleRect.maxY + 1
+        } action: { _, below in
+          more = below
+        }
+        .mask {
+          VStack(spacing: 0) {
+            Color.black
+            LinearGradient(
+              colors: [.black, more ? .clear : .black], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: StageNumbers.scrollFade)
+          }
+        }
+      }
+    }
+  }
+#endif
