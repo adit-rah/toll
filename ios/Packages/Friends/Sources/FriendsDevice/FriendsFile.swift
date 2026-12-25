@@ -19,7 +19,8 @@ public struct FriendsFile: CircleStore {
     case .nothing: .nothing
     case .value(let circle): .circle(circle)
     case .shut, .newer: .shut
-    case .unreadable: .broken
+    // `Circle` reads part of itself, and knows what that changes. From here nobody would.
+    case .part, .unreadable: .broken
     }
   }
 

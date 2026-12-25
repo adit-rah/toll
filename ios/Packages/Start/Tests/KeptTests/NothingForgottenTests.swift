@@ -22,6 +22,7 @@ struct NothingForgottenTests {
       "all-nights.json": [Filled(Made.allNights, new: AllNights())],
       "settings.json": [Filled(Made.settings)],
       "start.json": [on],
+      "upkeep.json": [Filled(Made.upkeep)],
       "erasing.json": [Filled(Made.eraseNote)],
       "erasing-ready.json": [Filled(Made.eraseNote)],
       "lock.json": [lockBook],
@@ -100,7 +101,9 @@ struct NothingForgottenTests {
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
     let wrappers: Set = ["Maybe", "Readable"]
-    for name in Set(own).subtracting(wrappers) {
+    // What's around a value in its file. It's only read, and the version is written with the value.
+    let around: Set = ["FileHead"]
+    for name in Set(own).subtracting(wrappers).subtracting(around) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }
