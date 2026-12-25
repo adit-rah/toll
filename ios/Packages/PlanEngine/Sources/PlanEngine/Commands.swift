@@ -62,6 +62,7 @@ extension Planner {
         fresh.situations = $0.state.situations
         fresh.unsure = $0.state.unsure.filter { $0.question != nil }
         fresh.since = $0.state.since
+        fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
         fresh.started = $0.night

@@ -18,7 +18,7 @@ enum Unsure: String, Codable, Sendable, CaseIterable {
   // These have a value that's safe whatever was there, and are gone at the next look.
   case awakeStops = "answers.awakeStops"
   case wentBack = "moves.wentBack"
-  case typed, lockTimes, started, since, forgotLast
+  case typed, lockTimes, started, since, forgotLast, forgotAt
 
   /// Everything a field of the file can say, when all of it is gone.
   static func names(in lost: Set<String>) -> Set<Unsure> {
@@ -39,7 +39,7 @@ enum Unsure: String, Codable, Sendable, CaseIterable {
     case .under18: .under18
     case .sleepsInDay: .sleepsInDay
     case .situations, .awakeStops, .awake, .wentBack, .typed, .lockTimes, .started, .since,
-      .forgotLast:
+      .forgotLast, .forgotAt:
       nil
     }
   }
@@ -52,7 +52,9 @@ enum Unsure: String, Codable, Sendable, CaseIterable {
 
 extension State {
   /// For what can't be asked again: the value that offers less, says less or moves nothing.
-  mutating func takeSafeValues(on night: Night, hours: UsualHours?, in calendar: Calendar) {
+  mutating func takeSafeValues(
+    at now: Date, on night: Night, hours: UsualHours?, in calendar: Calendar
+  ) {
     for one in unsure.sorted(by: { $0.rawValue < $1.rawValue }) {
       switch one {
       case .keepsUp, .troubleOften, .health, .sleepyByDay, .justTheLock, .under18, .sleepsInDay,
@@ -68,6 +70,7 @@ extension State {
         started = history.first { $0.isStart }.map { Night(containing: $0.at, in: calendar) }
       case .since: since = night
       case .forgotLast: forgotLast = night
+      case .forgotAt: forgotAt = now
       }
       unsure.remove(one)
     }

@@ -92,7 +92,7 @@ public final class Planner: PlanPart {
     records: [NightRecord], read: [CleanNight]
   ) {
     let night = Night(containing: now, in: calendar)
-    state.takeSafeValues(on: night, hours: hours, in: calendar)
+    state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
     if let held = state.zone, held != zone { state.zoneChanged = night }
     state.zone = zone
@@ -187,7 +187,10 @@ public final class Planner: PlanPart {
     let oldest = now.addingTimeInterval(Double(-Numbers.keptNights) * 86_400)
     let kept = nights.filter { $0.wake > oldest && $0.wake <= now }
       .sorted { ($0.asleep, $0.wake, $0.zone) < ($1.asleep, $1.wake, $1.zone) }
-    read(at: now) { $0.state.days = kept }
+    read(at: now) { moment in
+      let forgotten = moment.state.forgotAt ?? .distantPast
+      moment.state.days = kept.filter { $0.asleep > forgotten }
+    }
   }
 
   /// The end of tonight's last event and the start of tomorrow's first. Times only.

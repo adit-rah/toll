@@ -39,8 +39,10 @@ struct UnsureTests {
   }
 
   @Test(
-    arguments: Unsure.allCases.filter { ![.typed, .lockTimes, .started, .forgotLast].contains($0) }
-      .map(\.rawValue) + ["answers", "waits", "moves"])
+    arguments: Unsure.allCases.filter {
+      ![.typed, .lockTimes, .started, .forgotLast, .forgotAt].contains($0)
+    }
+    .map(\.rawValue) + ["answers", "waits", "moves"])
   func nothingEarlierIsOfferedOnceItsGone(_ lost: String) async throws {
     let (world, state) = try await Self.offered()
     var again = Self.opened(world, try Self.cut(lost, from: state), lost: [lost])
@@ -115,16 +117,18 @@ struct UnsureTests {
     guard case .data(let data) = world.store.read() else { throw PretendTrouble() }
     let state = try Self.cut(lost, from: JSONDecoder().decode(State.self, from: data))
     let again = Self.opened(world, state, lost: [lost])
-    // It would set the lock from their times.
-    await again.tell(.start, "yes", at: world.at(2, 12))
-    _ = await again.planner.send(.startOver, at: world.at(2, 12))
+    await again.tell(.coffee, "no", at: world.at(2, 12))
     #expect(again.lockTime == .init(22, 10))
+    // What the plan would ask of the lock is what it has.
+    guard case .data(let kept) = again.store.read() else { throw PretendTrouble() }
+    let now = try JSONDecoder().decode(State.self, from: kept)
+    #expect(now.lockTimes == hours && now.unsure.isEmpty)
   }
 
   /// Nights they asked to be forgotten aren't spoken of because the file forgot that.
   @Test func whatWasForgottenStaysForgotten() async throws {
     let (world, state) = try await Self.offered()
-    let again = Self.opened(world, state, lost: ["since", "forgotLast"])
+    let again = Self.opened(world, state, lost: ["since", "forgotLast", "forgotAt"])
     #expect(
       again.planner.facts(at: world.at(7, 10)).value(.recentWakeUps, at: world.at(7, 10)) ?? []
         == [])
