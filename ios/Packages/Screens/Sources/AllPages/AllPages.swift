@@ -1,3 +1,4 @@
+import FreeTimePages
 import HomePages
 import LockSettingsPages
 import Promises
@@ -7,6 +8,7 @@ import StageRules
 public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
+    FreeTimeFlow.self,
     Home.self,
     TonightSheets.self,
     LockSettings.self,
