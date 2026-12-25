@@ -53,10 +53,9 @@
             width: picked ? Metrics.Card.chosenLine : Metrics.Card.line))
       }
       .buttonStyle(Pressed())
-      .accessibilityElement(children: .ignore)
+      // A label on the button itself: an element around it would be read a second time.
       .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
-      .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { context.send(.choose(id, choice.id)) }
+      .accessibilityAddTraits(picked ? .isSelected : [])
     }
   }
 
