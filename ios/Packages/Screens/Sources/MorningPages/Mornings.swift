@@ -17,6 +17,7 @@ public enum Mornings: Feature {
     var waiting: Wish?
     /// The time last chosen here, so a page can't call it "No alarm" before anything has changed.
     var wanted: TimeOfDay?
+    var chosenAt: Date?
   }
 
   /// What a tap on a choice asks for.
@@ -108,6 +109,7 @@ public enum Mornings: Feature {
   /// the next page says to set their own.
   static func wish(_ wish: Wish, _ state: inout State, _ now: Snapshot) -> [PageStep] {
     state.wanted = wish.time
+    state.chosenAt = now.now
     if now.allowed[.alarms] == nil {
       state.waiting = wish
       return [.ask(.alarms)]

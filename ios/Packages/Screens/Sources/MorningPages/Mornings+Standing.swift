@@ -26,17 +26,25 @@ extension Mornings {
       case .notAllowed:
         let settings = PageButton("settings", words.openSettings, .main)
         return page(title, words.reason(why), settings, [then])
-      case .notSet: return page(title, words.reason(why), ok, [other])
+      case .notSet: return page(title, refusal(state, now), ok, [other])
       }
     case .noAlarm, .unknown:
       // They chose a time and nothing shows it arrived.
       if let wanted = state.wanted {
-        return page(words.setYourOwn(wanted), words.reason(.notSet), ok, [other])
+        return page(words.setYourOwn(wanted), refusal(state, now), ok, [other])
       }
       // With no plan to read, nobody can say there's no alarm, or that there's one.
       let title = now.nextAlarm == .noAlarm ? words.noAlarm : words.setYourOwn
       return page(title, nil, ok, [other])
     }
+  }
+
+  /// Nil until iPhone has listed its alarms since they chose: it hasn't refused one yet.
+  private static func refusal(_ state: State, _ now: Snapshot) -> Phrase? {
+    if let chosen = state.chosenAt {
+      guard let asked = now.facts[.alarmsHeld]?.asOf, asked > chosen else { return nil }
+    }
+    return words.reason(.notSet)
   }
 
   /// The one morning when it's different, else every week's times.

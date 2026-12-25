@@ -77,7 +77,12 @@ struct StandingTests {
     let now = at(9)
     var state = Mornings.State()
     _ = Mornings.tap(.choose("wake", "same"), on: .alarmTime, &state, now)
-    #expect(read(.alarmSet, now, state)[0] == "Set your own alarm for 7:00 am.")
+    let waiting = read(.alarmSet, now, state)
+    #expect(waiting == ["Set your own alarm for 7:00 am.", "OK", "Choose a wake-up time"])
+    // It's called a refusal only once iPhone has answered.
+    var later = at(9, 1, alarm: .init(7), holds: false)
+    later.facts[.alarmsHeld] = Fact(.init(rings: []), source: .told, asOf: later.now)
+    #expect(read(.alarmSet, later, state)[1] == "iPhone didn’t set this one.")
     #expect(read(.alarmSet, now)[0] == "No alarm")
   }
 
