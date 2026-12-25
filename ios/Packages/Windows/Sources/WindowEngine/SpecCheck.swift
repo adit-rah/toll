@@ -25,6 +25,7 @@ private let windowKeys: Set = [
 private let commonKeys: Set = ["kind", "name", "when"]
 private let paintKeys: Set = [
   "paint", "day", "lockedPaint", "opacity", "lockedOpacity", "hides", "mono", "mirror", "fits",
+  "fitsWidget",
   "goesOut",
   "afterDark", "open", "beyond",
 ]
