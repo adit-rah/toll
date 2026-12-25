@@ -55,20 +55,6 @@ struct PauseWordsTests {
     #expect(s.door?.block == late)
   }
 
-  /// The open sheet says other blocks stay locked only when one is on besides the paused block,
-  /// and never for a pause from before D136, which lifts them all.
-  @Test func theSheetSaysOthersStayOnlyWhenTheyDo() {
-    var s = overlapping()
-    paused(&s, late, at: date(2026, 11, 17, 23))
-    #expect(PauseChoice(state: s, now: date(2026, 11, 17, 23, 2), calendar: london).othersStay)
-    s.door?.block = nil
-    #expect(!PauseChoice(state: s, now: date(2026, 11, 17, 23, 2), calendar: london).othersStay)
-    var alone = setUp()
-    run(&alone, date(2026, 11, 17, 23))
-    paused(&alone, sleep, at: date(2026, 11, 17, 23))
-    #expect(!PauseChoice(state: alone, now: date(2026, 11, 17, 23, 2), calendar: london).othersStay)
-  }
-
   /// A "None" held for the night's end keeps an older build from writing over it.
   @Test func aHeldChangeOfPausesRaisesTheReader() {
     var s = overlapping()

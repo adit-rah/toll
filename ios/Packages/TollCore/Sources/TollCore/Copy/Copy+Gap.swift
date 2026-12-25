@@ -23,10 +23,6 @@ extension Copy {
     public static func bothWeekCard(before: Int, after: Int) -> String {
       "This week, apps lock \(before) min before sleep and stay locked \(after) min after you wake"
     }
-    /// The week's nights, Monday's to Sunday's (D135): "Mon 14 Dec – Sun 20 Dec".
-    public static func dates(_ first: Date, _ last: Date, calendar: Calendar = .current) -> String {
-      "\(Sky.night(first, calendar: calendar)) – \(Sky.night(last, calendar: calendar))"
-    }
     /// The next lock, so the card's minutes and the time agree (D135): "10:00 pm tonight".
     public static func tonightAt(_ time: String) -> String { "\(time) tonight" }
     /// Why it grew. An ease gives no reason (D65).

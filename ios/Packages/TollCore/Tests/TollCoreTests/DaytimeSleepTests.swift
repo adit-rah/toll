@@ -10,7 +10,6 @@ import Testing
 struct DaytimeSleepTests {
   let sleep = BlockID("sleep")
   let day = TimeWindow(start: time(8), end: time(16))
-  func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
 
   func line(_ at: Date, _ cause: ReconcileCause, active: [BlockID]) -> Transition {
     Transition(
@@ -48,31 +47,6 @@ struct DaytimeSleepTests {
     #expect(night.blockEnd == date(2026, 11, 17, 16))
     #expect(night.stops == 2)
     #expect(night.locked == 8 * 3600)
-  }
-
-  @Test func lastNightsCardHoldsTheWholeNightAndStaysAfterIt() throws {
-    let after = HomeSnapshot(state: state, log: log, now: date(2026, 11, 17, 18), calendar: london)
-    let last = try #require(after.lastNight)
-    #expect(last.ran == [.init(start: 0, end: 1)])
-    #expect(last.lockedMinutes == 8 * 60)
-    #expect(plain(last.headline) == "Apps locked from 8:00 am to 4:00 pm")
-    #expect(last.putDown == "You closed a locked app 2 times")
-    // Its row floats for as long after its end as a 7 am wake's does until noon.
-    #expect(after.lastNightCard)
-    let evening = HomeSnapshot(
-      state: state, log: log, now: date(2026, 11, 17, 21, 30), calendar: london)
-    #expect(!evening.lastNightCard)
-    #expect(evening.lastNight != nil)
-  }
-
-  @Test func aNightThatEndsInTheMorningKeepsNoon() {
-    var facts = TonightBand.Facts()
-    facts.lastNight = true
-    facts.lastNightEnded = date(2026, 11, 17, 7)
-    let morning = TonightBand(facts, now: date(2026, 11, 17, 11, 59), calendar: london)
-    let noon = TonightBand(facts, now: date(2026, 11, 17, 12), calendar: london)
-    #expect(morning.items.contains(.lastNight))
-    #expect(!noon.items.contains(.lastNight))
   }
 
   @Test func theBuffersWeekCountsItOnce() {

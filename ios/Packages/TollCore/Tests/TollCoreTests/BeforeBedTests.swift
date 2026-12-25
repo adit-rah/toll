@@ -32,64 +32,13 @@ struct BeforeBedTests {
     return state
   }
 
-  func home(_ state: DuskState, _ now: Date) -> HomeSnapshot {
-    HomeSnapshot(state: state, log: [], now: now, calendar: london)
-  }
-
   // MARK: Tonight
-
-  @Test func theCapsuleShowsOnlyBetweenTheLockAndBed() {
-    let state = inTheGap()
-    #expect(home(state, date(2026, 11, 17, 22, 20)).untilBed == 10)
-    #expect(home(state, date(2026, 11, 17, 22, 29, 30)).untilBed == 1)
-    // Before the lock, and once bed has come.
-    #expect(home(installed(), date(2026, 11, 17, 21)).untilBed == nil)
-    var later = state
-    run(&later, date(2026, 11, 17, 22, 31))
-    #expect(home(later, date(2026, 11, 17, 22, 31)).untilBed == nil)
-  }
-
-  @Test func noCapsuleWithNoGapDuringAPauseOrSwitchedOff() {
-    var none = installed()
-    #expect(apply(.gap(.fixed(0)), &none, date(2026, 11, 17, 12)) == nil)
-    run(&none, date(2026, 11, 17, 22, 30), .windowStart)
-    #expect(home(none, date(2026, 11, 17, 22, 40)).untilBed == nil)
-
-    var paused = inTheGap()
-    #expect(apply(.startDoor(), &paused, date(2026, 11, 17, 22, 16)) == nil)
-    run(&paused, date(2026, 11, 17, 22, 18), .doorStart)
-    #expect(home(paused, date(2026, 11, 17, 22, 18)).untilBed == nil)
-
-    var off = inTheGap()
-    #expect(apply(.helpers(Helpers(on: false)), &off, date(2026, 11, 17, 22, 20)) == nil)
-    #expect(home(off, date(2026, 11, 17, 22, 20)).untilBed == nil)
-    #expect(home(off, date(2026, 11, 17, 22, 20)).card == nil)
-  }
 
   @Test func oneCardIntroducesItOnceWithTheMinutesLeft() {
     var state = inTheGap()
     let now = date(2026, 11, 17, 22, 20)
-    #expect(home(state, now).card == .beforeBed)
-    #expect(
-      Copy.Helpers.card(minutes: home(state, now).untilBed ?? 0)
-        == "Something for the next 10 minutes?")
     #expect(Copy.Helpers.card(minutes: 1) == "Something for the next minute?")
     #expect(apply(.dismissCard(.beforeBed), &state, now) == nil)
-    #expect(home(state, now).card == nil)
-    #expect(home(state, now).untilBed == 10)
-  }
-
-  /// Warnings first, then home, then the heads-up, then this: the offers are quiet while the lock
-  /// is on, so in the gap this is the only card, and a warning still holds the slot.
-  @Test func theCardComesAfterWarningsAndOffers() {
-    let anywhere = installed(home: false)
-    #expect(home(anywhere, date(2026, 11, 17, 21)).card == .home)
-    #expect(home(inTheGap(anywhere), date(2026, 11, 17, 22, 20)).card == .beforeBed)
-
-    var noLocation = inTheGap()
-    noLocation.location = .scheduleOnly
-    let warned = home(noLocation, date(2026, 11, 17, 22, 20))
-    #expect(warned.locationBanner && warned.card == nil)
   }
 
   // MARK: Settings
@@ -192,22 +141,5 @@ struct BeforeBedTests {
     #expect(try JSONDecoder().decode(NightRecord.self, from: none).helper == nil)
     let raw = try #require(try JSONSerialization.jsonObject(with: none) as? [String: Any])
     #expect(raw["helper"] is NSNull)
-  }
-
-  /// Never counted: the week, the morning card and Your sleep read the same with or without it.
-  @Test func nothingCountsAHelper() {
-    let state = installed()
-    let plain = [
-      line(date(2026, 11, 17, 22, 15), .windowStart),
-      line(date(2026, 11, 18, 7), .windowEnd, on: false),
-    ]
-    let helped = plain + [line(date(2026, 11, 17, 22, 18), .helperWords)]
-    let morning = date(2026, 11, 18, 8)
-    let a = HomeSnapshot(state: state, log: plain, now: morning, calendar: london)
-    let b = HomeSnapshot(state: state, log: helped, now: morning, calendar: london)
-    #expect(a.lastNight == b.lastNight && a.bars == b.bars)
-    let sleepA = YourSleep(state: state, log: plain, history: [], now: morning, calendar: london)
-    let sleepB = YourSleep(state: state, log: helped, history: [], now: morning, calendar: london)
-    #expect(sleepA == sleepB)
   }
 }

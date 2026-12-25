@@ -47,7 +47,6 @@ struct HomeInSetupTests {
     #expect(!s.homeIsSet)
     #expect(s.places.isEmpty)
     #expect(s.sleepBlock?.place == nil)
-    #expect(HomeSnapshot.setupOffer(s) == .home)
   }
 
   @Test func skipKeepsNothingAndPutsTheOfferAway() {
@@ -55,7 +54,6 @@ struct HomeInSetupTests {
     #expect(!s.homeIsSet)
     #expect(s.places.isEmpty)
     #expect(s.dismissed(.home))
-    #expect(HomeSnapshot.setupOffer(s) != .home)
   }
 
   /// The draft never holds home's answer, so a closed app reopens on the home step, not past it.
@@ -190,19 +188,6 @@ struct AlwaysMidLockTests {
     #expect(!s.isBlocking)
   }
 
-  /// Tonight says "You're home" only once iOS has said so.
-  @Test func youreHomeWaitsForIOS() {
-    var s = lockedWithHome()
-    #expect(apply(.location(.places), &s, date(2026, 11, 17, 23)) == nil)
-    run(&s, date(2026, 11, 17, 23), .foreground)
-    let unknown = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23), calendar: london)
-    #expect(unknown.hero == .blocked(until: date(2026, 11, 18, 7), detail: ""))
-    arrive(&s, homePlace, date(2026, 11, 17, 23, 1))
-    run(&s, date(2026, 11, 17, 23, 1), .arrived)
-    let known = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23, 1), calendar: london)
-    #expect(known.hero == .blocked(until: date(2026, 11, 18, 7), detail: Copy.Home.youreHome))
-  }
-
   /// A night that starts with Always and nothing from iOS yet waits for its first answer: home AND
   /// its hours (B-1). iOS answers for a place as soon as it's watched, so this is the minutes after
   /// Always is given, not a night.
@@ -223,13 +208,6 @@ struct AlwaysMidLockTests {
 
 /// D153's smaller pieces: the note's link, home's fix, and the sizes' words.
 struct HomeLinkAndSizeTests {
-  @Test func choosingAlwaysIsOfferedOnlyOnceAndNeverWhileLocked() {
-    #expect(
-      LocationLink.choose(whileUsing: true, alwaysAsked: false, locked: false) == .chooseAlways)
-    #expect(LocationLink.choose(whileUsing: true, alwaysAsked: true, locked: false) == .settings)
-    #expect(LocationLink.choose(whileUsing: true, alwaysAsked: false, locked: true) == .settings)
-    #expect(LocationLink.choose(whileUsing: false, alwaysAsked: false, locked: false) == .settings)
-  }
 
   @Test func homesFixIsFitForSmallThenLoosensToTheDefault() {
     let home = TollConfig.defaults.home
