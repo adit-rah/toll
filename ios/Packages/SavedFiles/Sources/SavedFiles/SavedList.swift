@@ -58,7 +58,8 @@ extension Saved {
   public static let alarm = Saved(
     SavedFile(
       "alarm.json",
-      holds: "When you wake up on weekends, a morning you changed, and when a nap ends", writer: .app, kept: .untilDeleted),
+      holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
+      writer: .app, kept: .untilDeleted),
     .kept)
   public static let keptTimes = Saved(
     SavedFile(
