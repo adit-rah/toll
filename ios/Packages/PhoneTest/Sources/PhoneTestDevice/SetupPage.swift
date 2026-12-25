@@ -20,7 +20,7 @@
         Section {
           ForEach(SetupChecks.names, id: \.self) { name in
             VStack(alignment: .leading) {
-              Text("\(title(name)): \(checks[name]?.answer.rawValue ?? "checking")")
+              Text("\(title(name)): \(shown(checks[name]?.answer))")
               if let text = checks[name]?.text, !text.isEmpty {
                 Text(text).textSelection(.enabled)
               }
@@ -51,6 +51,15 @@
         Journal.add(check.entry.kind, check.entry.fields)
       }
       model.reload()
+    }
+
+    private func shown(_ answer: Check.Answer?) -> String {
+      switch answer {
+      case .yes: "yes"
+      case .no: "no"
+      case .cantTell: "can't tell"
+      case nil: "checking"
+      }
     }
 
     private func title(_ name: String) -> String {

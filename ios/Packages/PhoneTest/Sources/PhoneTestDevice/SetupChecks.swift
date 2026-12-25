@@ -91,8 +91,9 @@
 
     private static func groupApp() -> Check {
       do {
-        try Journal.probeGroup()
-        return Check("groupApp", .yes)
+        return try Journal.probeGroup()
+          ? Check("groupApp", .yes)
+          : Check("groupApp", .no, "iPhone gives no container for \(Journal.group)")
       } catch {
         return Check("groupApp", .no, "\(Journal.group): \(error.localizedDescription)")
       }

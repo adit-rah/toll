@@ -21,15 +21,17 @@
       return URL.temporaryDirectory
     }()
 
-    /// Writes, reads and removes a file in the App Group. Throws what iPhone said.
-    public static func probeGroup() throws {
+    /// Writes, reads and removes a file in the App Group. False when iPhone gives no container for
+    /// it, and otherwise throws what iPhone said.
+    public static func probeGroup() throws -> Bool {
       guard
         let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
-      else { throw CocoaError(.fileNoSuchFile) }
+      else { return false }
       let probe = shared.appending(path: "phone-test-probe")
       try Data("ok".utf8).write(to: probe)
       _ = try Data(contentsOf: probe)
       try FileManager.default.removeItem(at: probe)
+      return true
     }
 
     static var file: URL { folder.appending(path: "entries.txt") }
