@@ -65,6 +65,11 @@ extension Saved {
     SavedFile(
       "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
       writer: .app, kept: .untilDeleted), .kept)
+  /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
+  static let opening = Saved(
+    SavedFile(
+      "opening", holds: "Whether this version of the app opened properly the last few times",
+      writer: .app, kept: .untilDeleted), .own, opens: .always)
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
@@ -73,7 +78,7 @@ extension Saved {
 
   static let app = [
     plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    upkeep, whichPhone,
+    opening, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

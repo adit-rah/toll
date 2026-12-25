@@ -28,3 +28,5 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | place | With the app closed, walk in and out 10 times; note the location permission it needs | 4 | ios/ | | | | | |
 | daylight | How long after a walk daylight reaches the iPhone | 31 | ios/ | | | | | |
 | health | Health data is read at the next unlock, never at night | 33 | ios/ | | | | | |
+| bare-page | Crash the app twice while it opens, and freeze it twice: the next opening is the bare page each time, and its "It's urgent" unlocks apps | 47 | ios/ | | | | | |
+| no-false-alarm | A week of ordinary use, with a restart, an update, a flat battery and swiping the app away: the bare page never comes | 47 | ios/ | | | | | |

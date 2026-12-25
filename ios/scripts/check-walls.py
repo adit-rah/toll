@@ -31,6 +31,11 @@ MAY_IMPORT = {
     "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
     "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
+    # The first two run before anything else in the app, so they load nothing of it.
+    "Trouble/Opening": {"Foundation", "Synchronization"},
+    "Trouble/OpeningOnPhone": {"Foundation", "Darwin", "Opening"},
+    "Trouble/Trouble": {"Foundation", "Promises", "Synchronization"},
+    "Trouble/PlainPages": {"Foundation", "Observation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Trouble"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
@@ -112,10 +117,12 @@ WALLS = [
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
-                                           "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
+                                           "Look/Look", "PlanEngine/PlanEngineDevice", "Trouble/OpeningOnPhone",
+                                           *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
                                            "Next/NextDevice"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
+    # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
     ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),

@@ -14,6 +14,7 @@ import Testing
     "daytime-lock-new",
     "cant-sleep",
     "free-time",
+    "help",
     "tasks",
     "tell-us",
     "unlock",
