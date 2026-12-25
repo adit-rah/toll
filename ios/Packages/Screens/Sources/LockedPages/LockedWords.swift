@@ -13,7 +13,7 @@ struct LockedWords: WordBook {
   let imUp = Phrase("I’m up")
   let untilTonight = Phrase("Unlocks until tonight")
 
-  let thenFiveMinutes = Phrase("Then you have 5 minutes.")
+  let thenFiveMinutes = Phrase("Then you have 5 minutes.", large: "Then 5 minutes.")
   let thenTheyLock = Phrase("Then they lock again.")
   let lockAgain = Phrase("Lock them again now")
   let unlocked = Phrase("Your apps are unlocked.")
