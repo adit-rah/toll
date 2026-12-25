@@ -21,7 +21,7 @@ extension Screen {
 
   /// The alarm if there is one, else when apps unlock.
   private var wake: Date? {
-    now.moment(.alarm)?.at ?? now.moment(.unlock)?.at ?? usualUnlock(of: now.night)
+    now.morning(.alarm)?.at ?? now.morning(.unlock)?.at ?? usualUnlock(of: now.night)
   }
 
   func usualUnlock(of night: Night) -> Date? {
@@ -34,7 +34,7 @@ extension Screen {
   private var lastWake: Date? {
     let night = now.night
     return [
-      now.moment(.alarm)?.at, usualUnlock(of: night.adding(-1, in: now.calendar)),
+      now.morning(.alarm)?.at, usualUnlock(of: night.adding(-1, in: now.calendar)),
       usualUnlock(of: night),
     ].compactMap { $0 }.filter { $0 <= now.now }.max()
   }
@@ -68,7 +68,7 @@ extension Screen {
     // A short night is said first, since it may not be safe to drive to wherever they're going.
     if let slept, slept < Numbers.shortNightMinutes, sleptHeadline() { return nil }
     let at = now.now
-    if let outside = now.moment(.goOutside)?.at, let wake,
+    if let outside = now.morning(.goOutside)?.at, let wake,
       wake <= at, at < outside.addingTimeInterval(Double(Numbers.goOutsideUntilMinutes) * 60),
       now.facts.value(.beenOutside, at: at) != true,
       approved([.reminder], words.goOutside) != nil

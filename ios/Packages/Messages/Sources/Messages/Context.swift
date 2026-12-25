@@ -155,7 +155,11 @@ public struct Context: Sendable {
   // MARK: What's known
 
   func moment(_ kind: PlanLineKind) -> Tonight.Moment? {
-    snapshot.tonight?.lines.first { $0.line.kind == kind }
+    switch kind {
+    // These belong to the morning just had until the evening is over.
+    case .alarm, .goOutside, .unlock: snapshot.morning(kind)
+    default: snapshot.tonight?.lines.first { $0.line.kind == kind }
+    }
   }
 
   func fact<V>(_ key: FactKey<V>) -> V? { snapshot.facts.value(key, at: now) }

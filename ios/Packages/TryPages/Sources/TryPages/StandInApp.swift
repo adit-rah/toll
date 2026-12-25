@@ -41,7 +41,7 @@ import StandIns
   public func snapshot() -> Snapshot {
     let now = now
     let calendar = person.calendar
-    let night = Night(containing: now, in: calendar)
+    let night = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       rules: lock.rules(), daytime: lock.daytime(), nights: lock.nights(), plan: plan.plan(at: now),
