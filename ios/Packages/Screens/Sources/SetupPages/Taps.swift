@@ -10,9 +10,9 @@ extension Setup {
     case .answered(.widgetGallery, true): return [.go(.tonight)]
     case .tap("begin"): return [.go(.sleepTimes)]
     case .tap("health"):
-      return now.allowed[.health] == true ? [.go(afterHealth(state, now))] : [.ask(.health)]
+      return now.allowed[.health] == true ? useHealth(&state, now) : [.ask(.health)]
     // iPhone never says whether they said no, and an empty Health looks the same.
-    case .answered(.health, _): return [.go(afterHealth(state, now))]
+    case .answered(.health, _): return useHealth(&state, now)
     case .tap("type"), .tap("change"): return [.go(.typeTimes)]
     case .tap("weekends") where page == .typeTimes && !state.leavesSleepAlone:
       return [.go(.weekendTimes)]
@@ -41,8 +41,12 @@ extension Setup {
     return []
   }
 
-  private static func afterHealth(_ state: State, _ now: Snapshot) -> PageID {
-    state.kept.answered ? afterAnswers(state, now) : .keepsUp
+  /// Times typed before give way, if there's anything to put in their place.
+  private static func useHealth(_ state: inout State, _ now: Snapshot) -> [PageStep] {
+    if !state.leavesSleepAlone, now.plan?.from != .typed, found(now) != nil {
+      (state.kept.week, state.kept.weekend) = (nil, nil)
+    }
+    return [.go(state.kept.answered ? afterAnswers(state, now) : .keepsUp)]
   }
 
   // MARK: - What keeps them up

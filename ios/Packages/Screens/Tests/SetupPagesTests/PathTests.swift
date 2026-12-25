@@ -55,6 +55,20 @@ import Testing
   }
 
   @Test(arguments: [true, false])
+  func healthAfterTheirOwnTimes(hasNights: Bool) async {
+    let phone = await Phone()
+    phone.page = .typeTimes
+    await phone.tap("use")
+    if hasNights { phone.sleeps(.init(0, 10), .init(7)) }
+    phone.page = .sleepTimes
+    await phone.tap("health")
+    await phone.tap("answered")
+    // With nothing there, what they typed stays.
+    #expect(phone.page == (hasNights ? .foundTimes : .whichApps))
+    #expect((phone.own[.setup]?.week == nil) == hasNights)
+  }
+
+  @Test(arguments: [true, false])
   func withNothingInHealth(_ allowed: Bool) async {
     let phone = await Phone()
     phone.says[.health] = allowed
