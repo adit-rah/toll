@@ -1,5 +1,6 @@
 import Promises
 import ScreenCheck
+import StageRules
 import Testing
 
 @testable import AllPages
@@ -29,6 +30,22 @@ import Testing
     }
     let built = Set(AllPages.features.flatMap { $0.pages })
     #expect(Set(opens.subtracting(built).map(\.rawValue)) == Self.notYet)
+  }
+
+  @Test("Nothing someone needs is only in a top corner")
+  func aThumbReachesIt() {
+    for feature in AllPages.features { #expect(Self.outOfReach(feature) == [], "\(feature)") }
+  }
+
+  private static func outOfReach<F: Feature>(_ feature: F.Type) -> Set<String> {
+    var found: Set<String> = []
+    for now in Moments.all {
+      for id in F.pages {
+        let page = F.page(id, F.start(id, now), now)
+        found.formUnion(Reach.onlyAtTheTop(page).map { "\(id.rawValue): \($0)" })
+      }
+    }
+    return found
   }
 
   private static func walk<F: Feature>(_ feature: F.Type) -> (faults: [String], opens: Set<PageID>)
