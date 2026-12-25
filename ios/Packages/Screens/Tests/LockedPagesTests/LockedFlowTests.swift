@@ -21,7 +21,7 @@ import Testing
 
   /// The way to the urgent unlock, as a choice or a button.
   func urgent(_ page: Page) -> PageInput? {
-    page.taps.first { $0 == .tap("urgent") || $0 == .choose("need", "urgent") }
+    page.taps(at: .distantPast).first { $0 == .tap("urgent") || $0 == .choose("need", "urgent") }
   }
 
   @Test func nothingIsWrongOnAnyPage() {
@@ -62,7 +62,7 @@ import Testing
   @Test func helpIsOneTapFromThePageALockedAppOpens() {
     for now in Self.shut {
       var state = LockedFlow.start(.unlock, now)
-      #expect(page(now).taps.contains(.tap("help")))
+      #expect(page(now).taps(at: .distantPast).contains(.tap("help")))
       #expect(LockedFlow.tap(.tap("help"), on: .unlock, &state, now) == [.go(PageID("help"))])
     }
   }
@@ -167,7 +167,7 @@ import Testing
     let page = page(.unlockedForNow, open(5))
     #expect(page.title?.text == "Your apps are unlocked for 5\u{a0}minutes.")
     #expect(page.lead?.text == "Then they lock again.")
-    #expect(page.taps == [.tap("close"), .tap("lock")])
+    #expect(page.taps(at: .distantPast) == [.tap("close"), .tap("lock")])
     #expect(self.page(open(0.2)).title?.text == "Your apps are unlocked for 1\u{a0}minute.")
   }
 
@@ -175,14 +175,15 @@ import Testing
     let page = page(.unlockedForNow, open(5, noTimer: true))
     #expect(page.title?.text == "Your apps are unlocked.")
     #expect(page.lead?.text == "They may not lock again by themselves.")
-    #expect(page.taps.contains(.tap("lock")))
-    #expect(!self.page(open(5, noTimer: true, apps: 0)).taps.contains(.tap("lock")))
+    #expect(page.taps(at: .distantPast).contains(.tap("lock")))
+    #expect(
+      !self.page(open(5, noTimer: true, apps: 0)).taps(at: .distantPast).contains(.tap("lock")))
   }
 
   @Test func rightBeforeTheMorningItDoesntSayTheyLockAgain() {
     let page = page(.unlockedForNow, open(346))
     #expect(page.lead == nil)
-    #expect(!page.taps.contains(.tap("lock")))
+    #expect(!page.taps(at: .distantPast).contains(.tap("lock")))
   }
 
   @Test func aLockLeftOnByMistakeOpensWithTheMainButton() {

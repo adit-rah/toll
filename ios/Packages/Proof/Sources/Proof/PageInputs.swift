@@ -2,18 +2,33 @@ import Foundation
 import Promises
 
 extension Page {
-  /// Everything someone can do here, except leaving, which the stage does itself.
-  public var taps: [PageInput] {
+  /// Everything someone can do here that ought to change something, except leaving, which the stage
+  /// does itself. Choosing what's already chosen isn't one.
+  public func taps(at now: Date) -> [PageInput] {
     let buttons = ([corner, main].compactMap { $0 } + others).filter(\.enabled)
-    return buttons.map { .tap($0.id) } + parts.flatMap(\.taps)
+    return buttons.map { .tap($0.id) } + parts.flatMap { $0.taps(at: now) }
   }
 
-  /// Whether someone can get out: a way back, a tab or a button.
-  public var hasWayOut: Bool { wayOut != nil || tab != nil || main != nil || !others.isEmpty }
+  /// One name for each thing that can be used, from top to bottom.
+  func controls(at now: Date) -> [String] {
+    var found: [String] = []
+    for input in taps(at: now) {
+      switch input {
+      // A row that's dragged also has its tap, and a stepper has two buttons under one name.
+      case .move, .step(_, 1), .leftAlone, .answered: break
+      case .type(_, let text) where text.isEmpty: break
+      case .choose(let id, let choice): found.append("\(id)/\(choice)")
+      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _), .time(let id, _),
+        .day(let id, _):
+        found.append(id)
+      }
+    }
+    return found
+  }
 }
 
 extension Part {
-  var taps: [PageInput] {
+  fileprivate func taps(at now: Date) -> [PageInput] {
     switch self {
     case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .framed, .preview,
       .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
@@ -25,21 +40,20 @@ extension Part {
       choices.filter { $0.id != chosen.rawValue }.map { .choose(id, $0.id) }
     case .frameColors(let id, let colors, let chosen):
       colors.filter { $0.frame != chosen }.map { .choose(id, $0.frame.rawValue) }
-    case .group(_, let rows): rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
     case .bigTime(_, _, _, _, let opens): opens.map { [.tap($0)] } ?? []
-    case .rows(let rows): rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
-    case .choices(let id, let choices, let chosen, let many):
-      choices.filter { many || !chosen.contains($0.id) }.map { .choose(id, $0.id) }
-    // Choosing what's already chosen changes nothing, and shouldn't.
+    case .rows(let rows), .group(_, let rows):
+      rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
+    case .choices(let id, let choices, _, _): choices.map { .choose(id, $0.id) }
     case .segments(let id, let choices, let chosen):
       choices.filter { $0.id != chosen }.map { .choose(id, $0.id) }
     case .windows(let id, let windows, let chosen, _):
       windows.filter { $0.id != chosen }.map { .choose(id, $0.id.rawValue) }
     case .card(let card): card.opens.map { [.tap($0)] } ?? []
     case .steppers(let steppers):
-      steppers.filter(\.steps).flatMap { [.step($0.id, 1), .step($0.id, -1)] }
+      steppers.filter(\.steps).flatMap { [.step($0.id, -1), .step($0.id, 1)] }
     case .field(let id, let value, _, _): [.type(id, value + "Milk"), .type(id, "")]
-    case .undo(let id, _, _): [.tap(id)]
+    // Once it has run out it does nothing, and should.
+    case .undo(let id, _, let until): until > now ? [.tap(id)] : []
     case .friendWindows(let tiles): tiles.map { .tap($0.id.uuidString) }
     case .button(let button): button.enabled ? [.tap(button.id)] : []
     case .dragToLock(let id, _, _): [.tap(id)]

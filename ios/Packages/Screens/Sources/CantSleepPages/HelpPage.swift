@@ -27,17 +27,21 @@ enum HelpPage {
       finePrint: words.noRecord)
   }
 
-  /// Where the first button on that page is chosen, by day.
+  /// Where the first button on that page is chosen, by day. At night it asks for nothing, and leads to
+  /// the page itself.
   static func someone(_ now: Snapshot) -> Page {
     let person = now.own.callFirst
+    let choose = PageButton(
+      "choose", person == nil ? words.chooseContact : words.chooseAnother, .main)
+    let help = PageButton("help", CantSleepFlow.shared.callOrTextForHelp, .main)
+    let isNight = now.lock.isNight
     return Page(
       .someoneToCall, .list, wayOut: .back, title: words.someoneToCall, lead: words.firstButton,
       parts: person.map {
         [.card(Card(title: Phrase($0.name), detail: Phrase($0.number)))]
       } ?? [],
-      main: PageButton(
-        "choose", person == nil ? words.chooseContact : words.chooseAnother, .main),
-      others: person == nil ? [] : [PageButton("remove", words.remove)])
+      main: isNight ? help : choose,
+      others: person == nil || isNight ? [] : [PageButton("remove", words.remove)])
   }
 
   static func tap(_ input: PageInput, on page: PageID, _ now: Snapshot) -> [PageStep] {

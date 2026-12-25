@@ -23,7 +23,7 @@ struct PageTrial: View {
     if AllPages.ids.contains(page) {
       let windows = PageWindows(runs: runs)
       StageView(
-        features: AllPages.list, start: page, host: host, opened: host.opened, ink: windows.ink
+        features: AllPages.list, start: page, host: host, opened: $host.opened, ink: windows.ink
       ) {
         windows.view($0)
       }
@@ -40,7 +40,8 @@ extension AllPages {
 @MainActor @Observable private final class TrialHost: StageHost {
   private let app: StandInApp
   private var seen = 0
-  private(set) var opened: PageID?
+  /// The stage empties it once the page is open.
+  var opened: PageID?
 
   init(_ app: StandInApp) { self.app = app }
 
@@ -50,9 +51,7 @@ extension AllPages {
     let answer = await app.carryOut(step)
     if let asked = app.toOpen, asked.count != seen {
       seen = asked.count
-      // Cleared first, so the same page can be asked for again.
-      opened = nil
-      Task { opened = asked.page }
+      opened = asked.page
     }
     return answer
   }

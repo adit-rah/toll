@@ -116,6 +116,11 @@ import Testing
     #expect(tap(.tap("remove"), on: .someoneToCall, now) == [forget])
   }
 
+  @Test func atNightNobodyIsAskedToChooseSomeone() {
+    #expect(HelpPage.someone(night()).main?.id == "help")
+    #expect(HelpPage.someone(.standIn()).main?.id == "choose")
+  }
+
   // MARK: - While apps are locked
 
   @Test func aLockedAppCantStandInTheWayOfAText() {

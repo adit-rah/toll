@@ -125,6 +125,7 @@ public enum LockedFlow: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     case .tap("urgent"), .choose("need", "urgent"):
       state.asked = Asked(kind: .urgent, at: now.now)
       return [.send(.lock(.unlock(.urgent))), .go(.unlockedForNow)]

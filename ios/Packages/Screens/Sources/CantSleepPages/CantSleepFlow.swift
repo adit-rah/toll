@@ -91,6 +91,7 @@ public enum CantSleepFlow: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     case .tap("up"): return [.go(.outOfBed)]
     case .tap("black"): return [.fade]
     case .tap("play"):
