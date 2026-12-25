@@ -83,6 +83,9 @@ struct SetupWords: WordBook {
   var asEarlyAsItGoes: Phrase { "That’s as early as it goes.".phrase }
   var asLateAsItGoes: Phrase { "That’s as late as it goes.".phrase }
   var whenToLock: Phrase { "When should apps lock?".phrase }
+  func tooManyTimes(_ most: Int) -> Phrase {
+    "iPhone can keep \(most) different lock times. Make some nights the same.".phrase
+  }
   var lock: Phrase { "Lock".phrase }
   var unlock: Phrase { "Unlock".phrase }
   /// By its number, 1 is Sunday. The first of January 2001 was a Monday.
@@ -135,7 +138,8 @@ struct SetupWords: WordBook {
       whatItDoes, oldEnough, healthFillsIn, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
       urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps, roughIsFine,
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
-      asEarlyAsItGoes, asLateAsItGoes, whatTheWidgetDoes, wheneverYouLook, touchAndHold, tapEdit,
+      asEarlyAsItGoes, asLateAsItGoes, tooManyTimes(3), whatTheWidgetDoes, wheneverYouLook,
+      touchAndHold, tapEdit,
       searchForIt,
     ]
     let buttons = [

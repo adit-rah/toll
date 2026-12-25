@@ -34,9 +34,16 @@ extension Setup {
         Row("evening-\(day)", words.evening(day), end: .opens(words.range($0)))
       }
     }
+    let fits = canKeep(hours)
     return Page(
-      id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: [.rows(rows)],
-      main: PageButton("use", shared.useTheseTimes, .main))
+      id, .list, wayOut: .back, step: step(4), title: words.whenToLock,
+      parts: [.rows(rows)] + (fits ? [] : [.note(words.tooManyTimes(Numbers.lockPatterns))]),
+      main: PageButton("use", shared.useTheseTimes, .main, enabled: fits))
+  }
+
+  /// Times that differ in nothing are one to the lock, however many nights have them.
+  static func canKeep(_ hours: UsualHours) -> Bool {
+    Set(hours.byWeekday.values.map { [$0.lock, $0.unlock] }).count <= Numbers.lockPatterns
   }
 
   static func lockDay(_ state: State, _ now: Snapshot) -> Page {

@@ -3,6 +3,7 @@ import Promises
 import Testing
 import Words
 
+@testable import LockRules
 @testable import SetupPages
 
 /// For whoever sets the lock's own times: they reach the lock as chosen, and say nothing about sleep.
@@ -145,4 +146,32 @@ import Words
     #expect(phone.page == .whichApps)
     #expect(phone.own[.setup]?.locks?.byWeekday[3]?.lock == TimeOfDay(22, 55))
   }
+
+  /// The lock refuses a fourth, so the page stops there and says so.
+  @Test func aFourthTimeCannotBeUsed() async {
+    #expect(Numbers.lockPatterns == LockNumbers.nightPatterns)
+    let phone = await Self.to([.scheduleChanges])
+    for evening in 1...3 {
+      phone.page = .lockDays
+      #expect(phone.drawn.main?.enabled == true)
+      await phone.tap("evening-\(evening)")
+      await phone.put(.step("lock", -evening))
+    }
+    phone.page = .lockDays
+    #expect(phone.drawn.main?.enabled == false)
+    #expect(
+      phone.drawn.says.contains(
+        "iPhone can keep 3 different lock times. Make some nights the same."))
+    await phone.tap("use")
+    #expect(phone.page == .lockDays && phone.sent.allSatisfy { !$0.isLock })
+    await phone.tap("evening-3")
+    await phone.put(.step("lock", 1))
+    phone.page = .lockDays
+    await phone.tap("use")
+    #expect(phone.page == .whichApps)
+  }
+}
+
+extension AppCommand {
+  var isLock: Bool { if case .lock = self { true } else { false } }
 }
