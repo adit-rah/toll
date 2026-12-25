@@ -81,3 +81,38 @@ func wordsCanBeReadAllYear(window: WindowID) throws {
   }
   #expect(failed.isEmpty, "\(failed.count), first \(failed.prefix(3))")
 }
+
+/// Where the screens put words: under the way out and left of the light, and the list on the land.
+private let areas = [
+  Box(x: 24, y: 64, width: 232, height: 136), Box(x: 24, y: 520, width: 342, height: 240),
+]
+
+/// Every window, every 10 minutes of a winter and a summer day: the engine's answer is enough.
+@Test(arguments: Nights.windows)
+func theEngineSaysHowWordsCanBeRead(window: WindowID) {
+  let engine = WindowEngine()
+  for start in [Nights.toronto(23, 12), Nights.toronto(21, 12, month: 6)] {
+    let span = Span(
+      lock: start.addingTimeInterval(11 * 3600), unlock: start.addingTimeInterval(19 * 3600))
+    for step in 0..<144 {
+      let now = start.addingTimeInterval(Double(step) * 600)
+      let horizon = span.contains(now) ? 424.0 : 270
+      for area in areas {
+        let place = Placement(
+          width: 390, height: 844, horizon: horizon, words: area.y < horizon ? [area] : [])
+        let facts = Nights.facts(window, now, span: span)
+        let answer = engine.words(area, facts, place)
+        #expect(answer.scrim <= 0.5, "too much to hide at \(now): \(answer)")
+        #expect(answer.contrast >= 4.5 || answer.scrim > 0)
+        #expect(answer.clearTo.map { $0 >= area.maxY } == true || answer.scrim > 0)
+      }
+    }
+  }
+}
+
+@Test func wordsOnTheDayLandTakeTheOtherInk() {
+  let facts = Nights.facts(.rooftops, Nights.toronto(23, 12), span: nil)
+  let place = Placement(width: 390, height: 844, horizon: 270)
+  #expect(WindowEngine().words(areas[0], facts, place).ink == .dark)
+  #expect(WindowEngine().words(areas[1], facts, place).ink == .light)
+}
