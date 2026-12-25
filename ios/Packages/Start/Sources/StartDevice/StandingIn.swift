@@ -4,7 +4,6 @@ import Start
 /// store build is refused (check-unfinished.sh).
 enum StandingIn {
   static let parts: [AppPart] = [
-    .lock,  // the lock's side that runs on an iPhone
     .friends,  // no friends part, and the post office has no address
     .windows,  // no part keeps the chosen window or sells one, and no page's own settings are saved
     .evening,  // no part keeps tasks, free time or naps

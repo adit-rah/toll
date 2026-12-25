@@ -7,12 +7,11 @@
 	objects = {
 /* Begin PBXBuildFile section */
 		701100000000000000000100 /* TollFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000200 /* TollFeatures */; };
-		701100000000000000000110 /* TollCore in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000210 /* TollCore */; };
-		701100000000000000000111 /* TollScreenTime in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000211 /* TollScreenTime */; };
-		701100000000000000000120 /* TollCore in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000220 /* TollCore */; };
-		701100000000000000000121 /* TollScreenTime in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000221 /* TollScreenTime */; };
-		701100000000000000000130 /* TollCore in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000230 /* TollCore */; };
-		701100000000000000000131 /* TollScreenTime in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000231 /* TollScreenTime */; };
+		701100000000000000000101 /* LockInApp in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000201 /* LockInApp */; };
+		701100000000000000000110 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000210 /* LockDevice */; };
+		701100000000000000000111 /* Words in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000211 /* Words */; };
+		701100000000000000000120 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000220 /* LockDevice */; };
+		701100000000000000000130 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000230 /* LockDevice */; };
 		701100000000000000000060 /* TollShieldConfig.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 701100000000000000000021 /* TollShieldConfig.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		701100000000000000000061 /* TollShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 701100000000000000000022 /* TollShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		701100000000000000000062 /* TollMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 701100000000000000000023 /* TollMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -95,6 +94,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				701100000000000000000100 /* TollFeatures in Frameworks */,
+				701100000000000000000101 /* LockInApp in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -102,8 +102,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				701100000000000000000110 /* TollCore in Frameworks */,
-				701100000000000000000111 /* TollScreenTime in Frameworks */,
+				701100000000000000000110 /* LockDevice in Frameworks */,
+				701100000000000000000111 /* Words in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,8 +111,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				701100000000000000000120 /* TollCore in Frameworks */,
-				701100000000000000000121 /* TollScreenTime in Frameworks */,
+				701100000000000000000120 /* LockDevice in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -120,8 +119,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				701100000000000000000130 /* TollCore in Frameworks */,
-				701100000000000000000131 /* TollScreenTime in Frameworks */,
+				701100000000000000000130 /* LockDevice in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -184,6 +182,7 @@
 			name = Toll;
 			packageProductDependencies = (
 				701100000000000000000200 /* TollFeatures */,
+				701100000000000000000201 /* LockInApp */,
 			);
 			productName = Toll;
 			productReference = 701100000000000000000020 /* Toll.app */;
@@ -206,8 +205,8 @@
 			);
 			name = TollShieldConfig;
 			packageProductDependencies = (
-				701100000000000000000210 /* TollCore */,
-				701100000000000000000211 /* TollScreenTime */,
+				701100000000000000000210 /* LockDevice */,
+				701100000000000000000211 /* Words */,
 			);
 			productName = TollShieldConfig;
 			productReference = 701100000000000000000021 /* TollShieldConfig.appex */;
@@ -230,8 +229,7 @@
 			);
 			name = TollShieldAction;
 			packageProductDependencies = (
-				701100000000000000000220 /* TollCore */,
-				701100000000000000000221 /* TollScreenTime */,
+				701100000000000000000220 /* LockDevice */,
 			);
 			productName = TollShieldAction;
 			productReference = 701100000000000000000022 /* TollShieldAction.appex */;
@@ -254,8 +252,7 @@
 			);
 			name = TollMonitor;
 			packageProductDependencies = (
-				701100000000000000000230 /* TollCore */,
-				701100000000000000000231 /* TollScreenTime */,
+				701100000000000000000230 /* LockDevice */,
 			);
 			productName = TollMonitor;
 			productReference = 701100000000000000000023 /* TollMonitor.appex */;
@@ -298,6 +295,8 @@
 				701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */,
 				701100000000000000000081 /* XCLocalSwiftPackageReference "Packages/TollData" */,
 				701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/TollFeatures" */,
+				701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */,
+				701100000000000000000085 /* XCLocalSwiftPackageReference "Packages/Look" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 701100000000000000000003 /* Products */;
@@ -692,6 +691,14 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/TollFeatures;
 		};
+		701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Lock;
+		};
+		701100000000000000000085 /* XCLocalSwiftPackageReference "Packages/Look" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Look;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -700,35 +707,30 @@
 			package = 701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/TollFeatures" */;
 			productName = TollFeatures;
 		};
-		701100000000000000000210 /* TollCore */ = {
+		701100000000000000000201 /* LockInApp */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
-			productName = TollCore;
+			package = 701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */;
+			productName = LockInApp;
 		};
-		701100000000000000000211 /* TollScreenTime */ = {
+		701100000000000000000210 /* LockDevice */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
-			productName = TollScreenTime;
+			package = 701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */;
+			productName = LockDevice;
 		};
-		701100000000000000000220 /* TollCore */ = {
+		701100000000000000000211 /* Words */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
-			productName = TollCore;
+			package = 701100000000000000000085 /* XCLocalSwiftPackageReference "Packages/Look" */;
+			productName = Words;
 		};
-		701100000000000000000221 /* TollScreenTime */ = {
+		701100000000000000000220 /* LockDevice */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
-			productName = TollScreenTime;
+			package = 701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */;
+			productName = LockDevice;
 		};
-		701100000000000000000230 /* TollCore */ = {
+		701100000000000000000230 /* LockDevice */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
-			productName = TollCore;
-		};
-		701100000000000000000231 /* TollScreenTime */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */;
-			productName = TollScreenTime;
+			package = 701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */;
+			productName = LockDevice;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
