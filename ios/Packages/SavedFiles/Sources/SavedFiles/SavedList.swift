@@ -23,6 +23,11 @@ extension Saved {
     SavedFile(
       "settings.json", holds: "Your usual lock times, the night's rules and daytime locks",
       writer: .app, kept: .untilDeleted, inBackup: true), .shared)
+  public static let startNote = Saved(
+    SavedFile(
+      "start.json",
+      holds: "That your earlier times and apps couldn't be read, until you've seen it",
+      writer: .app, kept: .whileTrue), .shared)
   public static let erasing = Saved(
     SavedFile(
       "erasing.json", holds: "That you deleted everything, and what's left to do", writer: .app,
@@ -39,7 +44,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, settings, erasing, eraseReady, whichPhone,
+    plan, messages, settings, startNote, erasing, eraseReady, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

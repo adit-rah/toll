@@ -12,8 +12,8 @@ struct Phone: Equatable, Sendable {
   // What's there.
   var isEarlier = true
   var erasing: [Erased] = []
-  /// Nil until the new lock has begun. The inner nil is a lock that began with nothing.
-  var began: HandOver??
+  /// Nil until the new lock has begun.
+  var began: Beginning?
   var oldReminders = true
   var oldPlaces = true
 
@@ -27,6 +27,16 @@ struct Phone: Equatable, Sendable {
   var hasPlan = true
   var hasMessages = true
   var hasFriends = true
+  /// The lock's files are gone and iPhone still has its timers, so it isn't new.
+  var lostItsFiles = false
+  /// What came with a backup.
+  var backup: SettingsCopy?
+  var restored: UsualHours?
+  var lost = false
+  var nights: [NightRecord] = []
+  var broughtNights: [NightRecord]?
+  /// Nothing more can be written.
+  var isFull = false
 
   enum Seat { case real, standIn, none }
   enum Read { case app, unfinished, shut, lost, nothing }
@@ -47,7 +57,7 @@ final class PretendStart: StartingPhone {
 
   var phone: Phone { state.withLock { $0.phone } }
   var asked: [String] { state.withLock { $0.asked } }
-  var looks: Int { asked.filter { $0 == "look" }.count }
+  var looks: Int { asked.filter { $0.hasPrefix("look") }.count }
 
   fileprivate func ask(_ what: String) -> Phone {
     state.withLock {
@@ -76,6 +86,22 @@ final class PretendStart: StartingPhone {
     return EraseResult(left: left, isNoteSafe: true)
   }
 
+  func deleteEverything(at now: Date) async -> EraseResult? {
+    _ = ask("delete")
+    change { $0.erasing = Erased.allCases }
+    return await finishDeletion(at: now)
+  }
+
+  func letGo() async { _ = ask("let go") }
+  /// Only a phone with a backup is noted, so the order of the others reads as their steps.
+  func settings() async -> SettingsCopy? {
+    phone.backup == nil ? nil : ask("settings").backup
+  }
+  func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
+  func isLost() async -> Bool { phone.lost }
+  func setLost(_ isLost: Bool) async { change { if !$0.isFull { $0.lost = isLost } } }
+  func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? { ask("nights").nights }
+
   func lock() async -> LockSeat? {
     switch ask("lock").seat {
     case .real: .real(PretendLock(self))
@@ -85,7 +111,9 @@ final class PretendStart: StartingPhone {
   }
 
   func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found {
-    switch ask("read").earlier {
+    let phone = ask("read")
+    guard phone.isEarlier else { return .nothing }
+    return switch phone.earlier {
     case .app: .app(Self.earlierApp(isSetUp: true), wasEnded: false)
     case .unfinished: .app(Self.earlierApp(isSetUp: false), wasEnded: false)
     case .shut: .shut
@@ -142,21 +170,33 @@ struct PretendLock: StartingLock {
 
   init(_ phone: PretendStart) { self.phone = phone }
 
-  var isFirstTime: Bool { phone.phone.isEarlier && phone.phone.began == nil }
+  var isFirstTime: Bool { phone.phone.began == nil && !phone.phone.lostItsFiles }
 
-  func begin(with earlier: HandOver?, at now: Date) async {
-    guard phone.phone.saves else { return }
-    phone.change { $0.began = .some(earlier) }
+  func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
+    guard phone.phone.saves, !phone.phone.isFull else { return }
+    phone.change {
+      $0.began = start
+      $0.broughtNights = nights
+    }
   }
 
-  func look(at now: Date) async { _ = phone.ask("look") }
+  func look(at now: Date) async { _ = phone.ask("look \(Int(now.timeIntervalSince1970))") }
 
   func status(at now: Date) -> LockStatus { rest.status(at: now) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    await rest.send(command, at: now)
+    if case .setUsual(let hours) = command { phone.change { $0.restored = hours } }
+    return await rest.send(command, at: now)
   }
   func nights() -> [NightRecord] { rest.nights() }
-  func usual() -> UsualHours? { rest.usual() }
+  func usual() -> UsualHours? {
+    let phone = phone.phone
+    if let restored = phone.restored { return restored }
+    switch phone.began {
+    case .earlier(let handOver): return handOver.chosen.usual
+    case .backup(let copy): return copy.usual
+    case .nothing, nil: return nil
+    }
+  }
   func rules() -> NightRules { rest.rules() }
   func daytime() -> [DaytimeLock] { rest.daytime() }
   func places() -> [SavedPlace] { rest.places() }

@@ -9,6 +9,7 @@
   import SavedFiles
   import SavedFilesDevice
   import Start
+  import Synchronization
 
   extension Starter {
     /// With this moment and the phone's own calendar.
@@ -18,7 +19,9 @@
   }
 
   /// The real parts on this iPhone. It decides nothing: `Starter` has the order.
-  public struct PhoneStart: StartingPhone {
+  public final class PhoneStart: StartingPhone {
+    /// What the parts handed out now write through.
+    private let gate = Mutex(Gate())
     private let folders: Folders?
     private let places: @Sendable () async -> Bool
 
@@ -31,11 +34,56 @@
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }
 
     public func finishDeletion(at now: Date) async -> EraseResult? {
+      await deletion()?.goOn(at: now)
+    }
+
+    public func deleteEverything(at now: Date) async -> EraseResult? {
+      await deletion()?.start(at: now)
+    }
+
+    private func deletion() -> DeleteEverything? {
       guard let folders else { return nil }
       // No box can exist while the post office stands in. A real one must be given to this with a
       // time limit, because a launch doesn't wait on the network.
       let phone = EraseOnPhone(folders: folders, lock: {}, places: places, box: nil)
-      return await DeleteEverything(phone: phone, shared: folders.shared)?.goOn(at: now)
+      return DeleteEverything(phone: phone, shared: folders.shared)
+    }
+
+    public func letGo() async {
+      gate.withLock {
+        $0.shut()
+        $0 = Gate()
+      }
+    }
+
+    public func settings() async -> SettingsCopy? {
+      folders.flatMap { SettingsFile(shared: $0.shared) }?.read()
+    }
+
+    public func keepSettings(of lock: any LockPart) async {
+      let mine = Keychain().mark.current(new: UUID().uuidString)
+      folders.flatMap { SettingsFile(shared: $0.shared) }?.keep(
+        SettingsCopy(
+          usual: lock.usual(), rules: lock.rules(), daytime: lock.daytime(), phone: mine))
+    }
+
+    private var lost: SavedStore<Bool>? {
+      folders.flatMap { SavedStore<Bool>(.startNote, in: $0.shared) }
+    }
+
+    public func isLost() async -> Bool { lost?.read().value ?? false }
+
+    public func setLost(_ isLost: Bool) async {
+      guard isLost else {
+        lost?.delete()
+        return
+      }
+      lost?.write(true)
+    }
+
+    public func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? {
+      guard let folders, let copies = Keychain().earlierNights() else { return nil }
+      return EarlierFolder(shared: folders.shared).nights(copies: copies, in: calendar)
     }
 
     public func lock() async -> LockSeat? {
@@ -59,8 +107,11 @@
 
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }
+      let gate = gate.withLock { $0 }
       return folders.map {
-        Planner(folder: $0.kept, lock: lock, calendar: { Calendar.autoupdatingCurrent })
+        Planner(
+          store: GatedPlan(file: PlanFile(folder: $0.kept), gate: gate), lock: lock,
+          calendar: { Calendar.autoupdatingCurrent })
       }
     }
 
@@ -76,9 +127,10 @@
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil
       }
+      let gate = gate.withLock { $0 }
       let messenger = Messenger(
         appName: appName, plan: plan, history: history,
-        calendar: { Calendar.autoupdatingCurrent }, save: { store.write($0) })
+        calendar: { Calendar.autoupdatingCurrent }, save: { if gate.isOpen { store.write($0) } })
       return MessageParts(
         messages: messenger, outbox: Postbox(messenger, centre: PhoneNotifications()))
     }
