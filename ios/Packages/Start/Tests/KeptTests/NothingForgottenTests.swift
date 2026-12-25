@@ -61,6 +61,10 @@ struct NothingForgottenTests {
     "window-gift.": "Apple's receipt, as Apple wrote it",
   ]
 
+  /// Written again whenever what it says changes. The widget says less when it can't read one, so one
+  /// from an earlier version costs nothing.
+  private static let writtenAgain: Set = ["widget-answer.json", "widget-day.json"]
+
   /// On the list before anything writes them. The code that opens one names its row, and that ends the
   /// wait.
   private static func isWaiting(_ name: String, in code: [Code]) -> Bool {
@@ -89,7 +93,8 @@ struct NothingForgottenTests {
     for saved in kept {
       let name = saved.file.id
       #expect(
-        filled[name] != nil || Self.hasNoFields[name] != nil || Self.isWaiting(name, in: code),
+        filled[name] != nil || Self.hasNoFields[name] != nil || Self.writtenAgain.contains(name)
+          || Self.isWaiting(name, in: code),
         "\(name) needs a filled-in value")
     }
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
