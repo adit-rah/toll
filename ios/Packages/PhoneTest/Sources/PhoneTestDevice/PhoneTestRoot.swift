@@ -27,7 +27,7 @@
     public init(scene: String) {
       let asked = Question(rawValue: String(scene.dropFirst("phone-test-".count)))
       // The questions that lock aren't in this build.
-      question = asked?.locks == true ? nil : asked
+      question = asked?.locks == true || asked?.isQuiet == true ? nil : asked
     }
 
     public var body: some View {
@@ -62,7 +62,9 @@
     }
 
     private func rows(real: Bool) -> some View {
-      let asked = Question.allCases.filter { !$0.locks && $0.usesRealLock == real && $0 != .setup }
+      let asked = Question.allCases.filter {
+        !$0.locks && !$0.isQuiet && $0.usesRealLock == real && $0 != .setup
+      }
       return ForEach(asked) { question in
         NavigationLink {
           QuestionPage(question: question, model: model)
@@ -115,6 +117,7 @@
 
     static func cameBack(_ real: RealParts) async {
       // What "with the app closed" is judged by.
+      Reading.note()
       Journal.add("app.opened")
       await RealTests.noteNights(real)
       await Health.readIfBack()

@@ -9,11 +9,17 @@ public enum Judge {
 
   public static func verdict(_ question: Question, _ entries: [Entry]) -> Verdict {
     let mine = entries.filter { $0.kind.hasPrefix(question.rawValue + ".") }
-    if mine.isEmpty { return Verdict(question, .cantTell, "not run") }
+    if mine.isEmpty && !question.isQuiet { return Verdict(question, .cantTell, "not run") }
     switch question {
     case .setup: return setup(mine)
     case .carried: return carried(mine)
     case .reach: return reach(mine)
+    case .clocksBack: return clocksBack(entries)
+    case .reinstall: return reinstall(mine)
+    case .clockMoves: return clockMoves(entries)
+    case .timerList: return timerList(entries)
+    case .wakesAfter: return wakesAfter(entries)
+    case .accessOff: return accessOff(entries)
     case .urgent: return urgent(mine)
     // Whether the app was closed is read from its own entries.
     case .ontime: return onTime(mine, opened: kind(entries, "app.opened").map(\.at))

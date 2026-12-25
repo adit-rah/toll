@@ -21,6 +21,10 @@ setup page sets one timer to see whether the monitor wakes (`ios/Monitor/PhoneTe
 it shields nothing. Widget taps are counted from the notification `widget.tapped`, posted after each
 button with `asked`, `answer`, `locked`, `closed`, `uptime` and `ms`.
 
+Each time the app comes to the front, and at every one of the lock's wakes, the clock, a count that
+ignores the clock, the system version, the time zone and what iPhone lists are written down. The rows
+that say "read by itself" are judged from those.
+
 ## Also in the app for these pages
 
 `NSAlarmKitUsageDescription` and the URL scheme `phonetest` in `ios/Config/App-Info.plist`, and two

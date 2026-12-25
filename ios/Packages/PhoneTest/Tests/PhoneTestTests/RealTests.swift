@@ -119,3 +119,51 @@ struct RealLockTests {
     #expect(Reach.ownNumber("+1 (555) 010-0100") == "+15550100100")
   }
 }
+
+@Suite struct ReadingTests {
+  private func entry(_ kind: String, _ fields: [String: String]) -> Entry {
+    Entry(at: Date(timeIntervalSince1970: 1_800_000_000), kind: kind, fields: fields)
+  }
+
+  private func wake(
+    _ edge: String, minute: Int, zone: Int, clock: Int? = nil, os: String = "26.5.0",
+    timers: Int = 3
+  ) -> Entry {
+    entry(
+      "seen.wake",
+      [
+        "name": "night", "edge": edge, "contms": "\(minute * 60_000)",
+        "wallms": "\((clock ?? minute) * 60_000)", "tz": "\(zone)", "same": "1", "os": os,
+        "timers": "\(timers)", "listed": "1",
+      ])
+  }
+
+  @Test func anEndThatCameAnHourLateFails() {
+    let begin = entry("clocksBack.begin", [:])
+    let start = wake("start", minute: 0, zone: -240)
+    let onTime = [begin, start, wake("end", minute: 15, zone: -240)]
+    #expect(Judge.verdict(.clocksBack, onTime).result == .pass)
+    // By the wall it reads 1:05 as planned, an hour of real minutes later.
+    let held = [begin, start, wake("end", minute: 75, zone: -300)]
+    let verdict = Judge.verdict(.clocksBack, held)
+    #expect(verdict.result == .fail && verdict.seen.contains("75 real minutes, 15 by the clock"))
+  }
+
+  @Test func aClockSetBackIsCountedAndARestartIsNot() {
+    func read(_ wall: Int, _ cont: Int, same: String = "1") -> Entry {
+      entry("seen.app", ["wallms": "\(wall)", "contms": "\(cont)", "same": same])
+    }
+    let moved = [read(10_000, 1_000), read(18_000, 11_000), read(90_000, 500, same: "0")]
+    #expect(Judge.verdict(.clockMoves, moved).seen.contains("set back 1 times, at most 2.0 s"))
+  }
+
+  @Test func anEmptyListFailsAndAWakeAfterAnUpdateIsSeen() {
+    let empty = [wake("start", minute: 0, zone: 0, timers: 0)]
+    #expect(Judge.verdict(.timerList, empty).result == .fail)
+    let updated = [
+      wake("start", minute: 0, zone: 0), wake("end", minute: 9, zone: 0, os: "26.6.0"),
+    ]
+    #expect(Judge.verdict(.wakesAfter, updated).result == .pass)
+    #expect(Judge.verdict(.accessOff, updated).result == .cantTell)
+  }
+}

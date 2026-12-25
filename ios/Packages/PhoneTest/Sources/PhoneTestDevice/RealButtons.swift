@@ -21,6 +21,19 @@
           Button("Show what came over") { run { await RealTests.carried($0) } }
           answers("Are the lock and unlock times the same?", "carried.answer", "times")
           answers("Are the same apps chosen, and as many?", "carried.answer", "apps")
+        case .clocksBack:
+          Button("It’s urgent") { run { await RealTests.urgent($0) } }
+          if let night = Self.clocksGoBack() {
+            Text("Set the date to \(night.formatted(date: .long, time: .omitted)), 12:48 am.")
+          } else {
+            Text("Your time zone never moves its clocks, so this one can't be tried.")
+          }
+          Button("Start watching") { model.note("clocksBack.begin") }
+        case .reinstall:
+          Button("It’s urgent") { run { await RealTests.urgent($0) } }
+          send("Lock now", .lockNow(from: .app))
+          Button("Look") { run { _ in await RealTests.look() } }
+        case .clockMoves, .timerList, .wakesAfter, .accessOff: EmptyView()
         case .reach:
           Button("It’s urgent") { run { await RealTests.urgent($0) } }
           send("Lock now", .lockNow(from: .app))
@@ -70,6 +83,18 @@
         if let own = Reach.ownNumber(number), let url = URL(string: scheme + own) { openURL(url) }
       }
       .disabled(Reach.ownNumber(number) == nil)
+    }
+
+    /// The next night the clocks go back where this iPhone is.
+    private static func clocksGoBack() -> Date? {
+      let zone = TimeZone.current
+      var date = Date()
+      for _ in 0..<4 {
+        guard let next = zone.nextDaylightSavingTimeTransition(after: date) else { return nil }
+        if zone.secondsFromGMT(for: next) < zone.secondsFromGMT(for: next - 1) { return next }
+        date = next
+      }
+      return nil
     }
 
     private func send(_ title: String, _ command: LockCommand) -> some View {

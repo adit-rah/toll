@@ -1,4 +1,5 @@
 #if os(iOS)
+  import DeviceActivity
   import Foundation
   import PhoneTest
   import PhoneTestSharedDevice
@@ -60,6 +61,14 @@
 
     private static func clock(_ time: TimeOfDay) -> String {
       String(format: "%d:%02d", time.minutes / 60, time.minutes % 60)
+    }
+
+    /// Read before anything is set up again, so what's listed outlived the delete.
+    static func look() async -> String {
+      let timers = DeviceActivityCenter().activities.filter { !$0.rawValue.hasPrefix("phonetest.") }
+      let shut = await Reading.shut()
+      Journal.add("reinstall.look", ["timers": "\(timers.count)", "shut": "\(shut.shields)"])
+      return "\(timers.count) timers listed, \(shut.shields) shields shut."
     }
 
     static func urgent(_ parts: RealParts) async -> String {

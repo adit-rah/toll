@@ -20,4 +20,9 @@ public enum Limits {
   public static let quietNotes = 3
   public static let placeWalks = 10
   public static let monitorWakes = 10
+  static let readings = 20
+  static let wakes = 10
+  /// The lock set for the night the clocks go back, and how late an end may be.
+  static let clocksBackLock = 15
+  static let lateMinutes = 2
 }
