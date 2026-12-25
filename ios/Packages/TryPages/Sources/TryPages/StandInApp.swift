@@ -77,7 +77,8 @@ import StandIns
       tonight: plan.tonight(night), offer: plan.offer(at: now),
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
-      friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed)
+      friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
+      friendsNow: friends.now(at: now))
     if let slept { report(slept, in: &snapshot) }
     if isNew {
       snapshot.usual = nil
@@ -85,6 +86,7 @@ import StandIns
       snapshot.tonight = nil
       snapshot.facts = Facts()
       snapshot.myLook = nil
+      snapshot.friendsNow = FriendsNow()
     }
     return snapshot
   }

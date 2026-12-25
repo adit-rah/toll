@@ -17,11 +17,7 @@ final class DooredFriends: FriendsPart {
   func window(of friend: Friend, at now: Date) -> FriendWindow { part.window(of: friend, at: now) }
   func note(at now: Date) -> (from: Friend, Note)? { door.isShut ? nil : part.note(at: now) }
 
-  func invitation(at now: Date) async -> URL? {
-    guard door.enter() else { return nil }
-    defer { door.leave() }
-    return await part.invitation(at: now)
-  }
+  func now(at now: Date) -> FriendsNow { door.isShut ? FriendsNow() : part.now(at: now) }
 
   func send(_ command: FriendCommand, at now: Date) async -> Bool {
     guard door.enter() else { return false }
@@ -29,10 +25,10 @@ final class DooredFriends: FriendsPart {
     return await part.send(command, at: now)
   }
 
-  func goodnightMayGo(at now: Date) async {
+  func lookAgain(at now: Date) async {
     guard door.enter() else { return }
     defer { door.leave() }
-    await part.goodnightMayGo(at: now)
+    await part.lookAgain(at: now)
   }
 }
 
