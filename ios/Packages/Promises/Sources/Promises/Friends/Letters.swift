@@ -104,6 +104,11 @@ public enum NoteContent: Codable, Sendable, Equatable {
   case goesOutAt(TimeOfDay?)
   case takeDown
 
+  /// What this version understands, sent sealed with every note. It goes up when a kind of note or a
+  /// value inside one is added, and nothing that needs a higher one is sent to a friend who has less.
+  /// Whatever is added to a note from now on is optional.
+  public static let reads = 1
+
   public struct Hello: Codable, Sendable, Equatable {
     public var box: BoxAddress
     /// Lets the friend who reads this write back.
@@ -136,8 +141,13 @@ public struct Received: Codable, Sendable, Equatable, Identifiable {
   /// Where this falls among what its sender has written: a larger one was written later. Something
   /// older never replaces something newer, as with "goes out at".
   public let order: UInt64
+  /// The `NoteContent.reads` of the phone that wrote it, as it was then. Nil is 1.
+  public let reads: Int?
 
-  public init(id: String, sender: Data, content: NoteContent, order: UInt64 = 0) {
+  public init(
+    id: String, sender: Data, content: NoteContent, order: UInt64 = 0, reads: Int? = nil
+  ) {
+    self.reads = reads
     self.id = id
     self.sender = sender
     self.content = content
