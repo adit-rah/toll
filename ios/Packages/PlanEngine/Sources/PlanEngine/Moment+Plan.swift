@@ -73,7 +73,9 @@ extension Moment {
     input.unlock = TimeOfDay(of: unlock, in: calendar)
     input.latest = state.earlyWake.flatMap { $0.night == night ? $0.time : nil }
     let usualInput = lineInput(usual, weekend: weekend)
+    let hidden = TestDays.hidden(on: night, in: state)
     let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
+      if hidden.contains(line.kind) { return nil }
       let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
       var line = line
       // An alarm set by hand moves only when an early start would have it ring too late.

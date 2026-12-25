@@ -74,6 +74,7 @@ enum Made {
     state.clocks = .init(night: night, minutes: 60)
     state.unsure = [.awake]
     state.testRunning = true
+    state.testHides = ["dimLights": [night]]
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night

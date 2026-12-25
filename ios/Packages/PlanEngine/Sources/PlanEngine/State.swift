@@ -32,6 +32,8 @@ struct State: Codable, Sendable, Equatable {
   var tonight: OneNight?
   var clocks: ClockSteps?
   var testRunning = false
+  /// The days a test leaves one of the plan's lines out, by the line.
+  var testHides: [String: [Night]] = [:]
   /// The night the plan last sent the lock an earlier time.
   var sentEarlier: Night?
   /// Nights before this one have been forgotten.
@@ -179,6 +181,7 @@ extension State {
     tonight = try c.decodeIfPresent(OneNight.self, forKey: .tonight)
     clocks = try c.decodeIfPresent(ClockSteps.self, forKey: .clocks)
     testRunning = try get(.testRunning, false)
+    testHides = try get(.testHides, [:])
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)

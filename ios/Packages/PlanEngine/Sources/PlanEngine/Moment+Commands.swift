@@ -272,7 +272,9 @@ extension Moment {
     case .notWorking:
       // Awake a lot at night: their sleep is left alone.
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
-    case .test: state.testRunning = value == "on"
+    case .test:
+      state.testRunning = value == "on"
+      state.testHides = state.testRunning ? TestDays.read(values.dropFirst()) : [:]
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
     case .start, .times: break
     }
