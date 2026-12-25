@@ -12,9 +12,11 @@ enum Unsure: String, Codable, Sendable, CaseIterable {
   case under18 = "answers.under18"
   case sleepsInDay = "answers.sleepsInDay"
   case situations
+  /// Whether they said yes to lying awake longer. It holds back earlier nights and nothing else, and
+  /// the question comes back by itself.
+  case awake = "waits.awake"
   // These have a value that's safe whatever was there, and are gone at the next look.
   case awakeStops = "answers.awakeStops"
-  case awake = "waits.awake"
   case wentBack = "moves.wentBack"
   case typed, lockTimes, started, since, forgotLast
 
@@ -54,11 +56,9 @@ extension State {
     for one in unsure.sorted(by: { $0.rawValue < $1.rawValue }) {
       switch one {
       case .keepsUp, .troubleOften, .health, .sleepyByDay, .justTheLock, .under18, .sleepsInDay,
-        .situations:
+        .situations, .awake:
         continue
       case .awakeStops: answers.awakeStops = true
-      // It's about the last two weeks, so in two it's out of date.
-      case .awake: waits.quiet(until: night.adding(Numbers.quietAfterMove, in: calendar))
       case .wentBack: moves.wentBack = true
       // The lock has their hours, and keeps them.
       case .typed, .lockTimes:

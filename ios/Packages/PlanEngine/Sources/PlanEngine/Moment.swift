@@ -28,7 +28,7 @@ struct Moment {
     self.calendar = calendar
     self.hours = hours
     self.records = records
-    let careful = careful || !state.unsure.isEmpty
+    let careful = careful || !state.unsure.subtracting([.awake]).isEmpty
     self.careful = careful
     let read = read ?? Days.read(state.days)
     self.read = read

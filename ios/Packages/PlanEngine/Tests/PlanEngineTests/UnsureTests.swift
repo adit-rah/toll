@@ -10,8 +10,8 @@ import Testing
 struct UnsureTests {
   /// What was in the file, after `lost` was cut out of it.
   private static func cut(_ lost: String, from state: State) throws -> State {
-    var object = try #require(
-      try JSONSerialization.jsonObject(with: #require(state.encoded)) as? [String: Any])
+    let data = try #require(state.encoded)
+    var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     let path = lost.split(separator: ".").map(String.init)
     if path.count == 2, var inner = object[path[0]] as? [String: Any] {
       inner[path[1]] = nil
@@ -75,6 +75,24 @@ struct UnsureTests {
     #expect(again.planner.healthAnswer() == .clear)
     #expect(!again.planner.questions(at: world.at(7, 10)).contains(.health))
     #expect(again.planner.offer(at: world.at(7, 10)) != nil)
+  }
+
+  /// They may have said yes to lying awake longer. That holds until they say no, and counts as no yes.
+  @Test func aLostYesHoldsEarlierNightsBackUntilItsAnswered() async throws {
+    let (world, state) = try await Self.offered()
+    for answer in ["yes", "no"] {
+      let again = Self.opened(
+        world, try Self.cut("waits.awake", from: state), lost: ["waits.awake"])
+      for night in 7..<35 { world.record(night) }
+      for day in [7, 14, 35] { #expect(again.planner.offer(at: world.at(day, 10)) == nil) }
+      #expect(again.planner.questions(at: world.at(35, 10)).contains(.awakeLonger))
+      #expect(again.planner.healthAnswer() == .clear)
+      await again.tell(.awakeLonger, answer, at: world.at(35, 10))
+      guard case .data(let data) = again.store.read() else { throw PretendTrouble() }
+      let kept = try JSONDecoder().decode(State.self, from: data)
+      #expect(kept.answers.awakeStops == nil && !kept.unsure.contains(.awake))
+      #expect(kept.waits.awake?.map(\.yes) == [answer == "yes"])
+    }
   }
 
   /// Everything that waits on an answer has a question that ends the wait.
