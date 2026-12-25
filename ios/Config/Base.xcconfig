@@ -22,7 +22,7 @@ TOLL_TERMS_URL = https:/$()/www.apple.com/legal/internet-services/itunes/dev/std
 
 // Local and untagged builds. A `vX.Y.Z` tag build gets its version from the tag and its build
 // number from Xcode Cloud, written to Version.xcconfig by ci_scripts/ci_post_clone.sh.
-MARKETING_VERSION = 0.3.0
+MARKETING_VERSION = 0.4.0
 CURRENT_PROJECT_VERSION = 1
 #include? "Version.xcconfig"
 

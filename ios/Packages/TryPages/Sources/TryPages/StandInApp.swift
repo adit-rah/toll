@@ -13,6 +13,8 @@ import StandIns
   private let opened: Date
   private let clock: @Sendable () -> Date
   private let isNew: Bool
+  private let cannotRead: Bool
+  private let slept: Int?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -26,7 +28,10 @@ import StandIns
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
-    lock = StandInLock(person)
+    cannotRead = scenario.state == .unreadable
+    slept = scenario.slept
+    lock = StandInLock(
+      person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
     friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
     begins =
@@ -36,12 +41,38 @@ import StandIns
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
   }
 
+  /// Last night, locked 14 minutes after its time.
+  private static func lateNight(_ person: Person, _ scenario: Scenario) -> [NightRecord] {
+    let night = Night(
+      containing: Snapshot.standIn(person, at: scenario.time).now, in: person.calendar)
+    let lock = person.asleep.adding(-30).rounded(to: 10)
+    guard let span = night.span(lock: lock, unlock: person.awake, in: person.calendar) else {
+      return []
+    }
+    return [
+      NightRecord(
+        night: night, planned: span, start: .late(minutes: 14), end: .onTime, version: 0)
+    ]
+  }
+
+  /// Last night as the phone would report it, awake a few minutes before the usual time.
+  private func report(_ minutes: Int, in snapshot: inout Snapshot) {
+    let before = snapshot.night.adding(-1, in: person.calendar)
+    guard let usual = before.date(at: person.awake, in: person.calendar) else { return }
+    let awake = usual.addingTimeInterval(-300)
+    let asleep = awake.addingTimeInterval(Double(-60 * minutes))
+    let source = Source.measured(nights: 28)
+    snapshot.facts[.lastNightMinutes] = Fact(minutes, source: source, asOf: awake)
+    snapshot.facts[.lastNight] = Fact(
+      Span(lock: asleep, unlock: awake), source: source, asOf: awake)
+  }
+
   private var now: Date { begins.addingTimeInterval(clock().timeIntervalSince(opened)) }
 
   public func snapshot() -> Snapshot {
     let now = now
     let calendar = person.calendar
-    let night = Night(containing: now, in: calendar)
+    let night = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       rules: lock.rules(), daytime: lock.daytime(), nights: lock.nights(), plan: plan.plan(at: now),
@@ -50,6 +81,8 @@ import StandIns
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
+    if let slept { report(slept, in: &snapshot) }
+    if cannotRead { snapshot.planState = .unreadable }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
