@@ -25,6 +25,8 @@ import Testing
         .merging([.bedTime: ["1410"], .coffee: ["morning"]]) { $1 })
     full.own[.skies] = [.toronto]
     full.own[.nightsCopied] = true
+    full.own[.privacyPage] = URL(string: "https://example.invalid/privacy/")
+    full.own[.termsPage] = URL(string: "https://example.invalid/terms/")
     full.own[.version] = "2.0"
     full.situation = [.healthCaution, .ill, .away]
     full.own[.back] = Night(year: 2027, month: 1, day: 3)
@@ -77,7 +79,7 @@ import Testing
       Set(opens.subtracting(mine).map(\.rawValue)) == [
         "tonight", "locked-apps", "lock-times", "setup", "setup-times", "setup-keeps-up",
         "health-check", "just-the-lock", "free-time", "windows", "friend-settings",
-        "help-with-sleep", "tell-us", "privacy", "terms", "new-baby", "hard-time", "shifts",
+        "help-with-sleep", "tell-us", "new-baby", "hard-time", "shifts",
         "something-big", "ramadan",
       ])
   }

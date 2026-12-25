@@ -33,8 +33,6 @@ extension PageID {
   static let healthCheck = PageID("health-check")
   static let justTheLock = PageID("just-the-lock")
   static let tellUs = PageID("tell-us")
-  static let privacy = PageID("privacy")
-  static let terms = PageID("terms")
   static let newBaby = PageID("new-baby")
   static let hardTime = PageID("hard-time")
   static let shifts = PageID("shifts")

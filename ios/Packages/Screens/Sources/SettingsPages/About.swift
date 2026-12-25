@@ -30,8 +30,8 @@ public enum About: Feature {
     case .tap("send"): [.share(.window(now.window, film: false))]
     case .tap("money"): [.go(.money)]
     case .tap("facts"): [.go(.factsFrom)]
-    case .tap("privacy"): [.go(.privacy)]
-    case .tap("terms"): [.go(.terms)]
+    case .tap("privacy"): now.own[.privacyPage].map { [.openLink($0)] } ?? []
+    case .tap("terms"): now.own[.termsPage].map { [.openLink($0)] } ?? []
     case .tap("restore"): [.send(.window(.restore))]
     case .tap("windows"): [.go(.windows)]
     case .leftAlone: now.lock.isNight ? [.fade] : []
@@ -48,7 +48,8 @@ public enum About: Feature {
         .rows([Row("not-working", words.notWorking), Row("send", words.send)]),
         .rows([Row("money", words.money), Row("facts", words.factsFrom)]),
         .rows(
-          [Row("privacy", words.privacy), Row("terms", words.terms)] + restore
+          (now.own[.privacyPage] == nil ? [] : [Row("privacy", words.privacy)])
+            + (now.own[.termsPage] == nil ? [] : [Row("terms", words.terms)]) + restore
             + (now.own[.version].map {
               [Row("version", words.version, end: .nothing($0.phrase))]
             } ?? [])),
@@ -67,6 +68,11 @@ public enum About: Feature {
   }
 }
 
+extension OwnKey where Value == URL {
+  /// Where these are published. Without an address there's no row, so nothing opens an empty page.
+  public static var privacyPage: Self { .init("settings.privacy") }
+  public static var termsPage: Self { .init("settings.terms") }
+}
 extension OwnKey where Value == String {
   /// The app's version, as the App Store shows it.
   public static var version: Self { .init("settings.version") }

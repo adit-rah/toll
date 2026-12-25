@@ -63,6 +63,9 @@ struct SettingsWords: WordBook {
     on: Phrase("Turns your words into a task list"), off: Phrase("You can type your tasks"))
   let server = Phrase(
     "Notes to friends pass through our server. It can’t read them, and nothing else goes there.")
+  let copyNights = Phrase("Copy of your nights in iCloud")
+  /// Beside the line about our server, so neither is read as the other.
+  let copyDetail = Phrase("Apple keeps it, not our server. Off erases it")
   let opensSettings = Phrase("Each one opens iPhone’s own settings.")
 
   var lines: [Line] {
@@ -74,7 +77,7 @@ struct SettingsWords: WordBook {
       lockedApps, night, sleepTimes, changed, paused, window, friends, editHome, notifications,
       canUse, workedOut, about, nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
       found(nights: 28), nothingFound, notificationsName, alarms, calendar, location, reminders,
-      microphone, speech,
+      microphone, speech, copyNights, copyDetail,
     ]
     return [canUse].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }
       + labels.map { Line($0, .label) }

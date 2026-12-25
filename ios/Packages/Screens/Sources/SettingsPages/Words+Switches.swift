@@ -43,8 +43,6 @@ struct SwitchWords: WordBook {
       + "\(Numbers.friendNotesAnEvening) in an evening.").phrase
   }
   let faultsAlways = Phrase("If a lock fails, you always hear about it.")
-  let copyNights = Phrase("Copy of your nights in iCloud")
-  let copyDetail = Phrase("Off erases the copy")
 
   // MARK: Edit home screen
   let editHome = Phrase("Edit home screen")
@@ -67,7 +65,7 @@ struct SwitchWords: WordBook {
   var lines: [Line] {
     let labels: [Phrase] =
       [
-        on, off, copyNights, copyDetail, tonightsTimes, alwaysShown, needsHealth, whileATestRuns,
+        on, off, tonightsTimes, alwaysShown, needsHealth, whileATestRuns,
         weekdays("9:00\u{a0}am to 5:00\u{a0}pm").phrase,
       ] + MessageSwitch.allCases.map(name) + MessageSwitch.allCases.compactMap(detail)
       + HomeOrder.Part.allCases.map { name(of: $0, daytime: "Study") }

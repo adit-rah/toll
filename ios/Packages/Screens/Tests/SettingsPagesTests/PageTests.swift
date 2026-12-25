@@ -111,18 +111,31 @@ import Testing
         .contains("Cards / One a day on your home screen / -"))
   }
 
-  @Test func theICloudCopyHasASwitchOnlyWhileThereIsOne() {
-    var state = Switches.State()
+  /// Our server and iCloud are two places. The switch sits under the line about the first and says it's
+  /// the second.
+  @Test func theICloudCopyIsBesideTheLineAboutOurServer() {
+    var state = Settings.State()
     var now = at(20, 30)
-    func row() -> String? {
-      Switches.page(.notifications, .init(), now).rowLines.first { $0.hasPrefix("Copy") }
-    }
-    #expect(row() == nil)
+    let server =
+      "Notes to friends pass through our server. It can’t read them, and nothing else goes there."
+    let opens = "Each one opens iPhone’s own settings."
+    let without = Settings.page(.canUse, state, now)
+    #expect(without.texts == [server, opens])
+    #expect(!without.rows.contains { $0.id == "copy" })
+
     now.own[.nightsCopied] = true
-    #expect(row() == "Copy of your nights in iCloud / Off erases the copy / +")
+    let page = Settings.page(.canUse, state, now)
+    #expect(page.texts == [opens, server])
     #expect(
-      Switches.tap(.toggle("copy", false), on: .notifications, &state, now).asked
-        == [.copyNights(false)])
+      page.rowLines.last
+        == "Copy of your nights in iCloud / Apple keeps it, not our server. Off erases it / +")
+    guard case .rows(let last) = page.parts.last else {
+      Issue.record("the switch isn't last")
+      return
+    }
+    #expect(last.map(\.id) == ["copy"])
+    #expect(
+      Settings.tap(.toggle("copy", false), on: .canUse, &state, now).asked == [.copyNights(false)])
   }
 
   // MARK: Edit home screen
@@ -176,6 +189,8 @@ import Testing
   @Test func aboutIsThePictureAndEveryRowGoesSomewhere() {
     var now = at(20, 30)
     now.own[.version] = "2.0"
+    now.own[.privacyPage] = URL(string: "https://example.invalid/privacy/")
+    now.own[.termsPage] = URL(string: "https://example.invalid/terms/")
     let page = About.page(.about, .init(), now)
     #expect(
       page.rowLines == [
@@ -189,6 +204,25 @@ import Testing
     }
     #expect(
       About.tap(.tap("send"), on: .about, &state, now) == [.share(.window(.rooftops, film: false))])
+  }
+
+  /// Neither is there before it's published, and each opens its own page then.
+  @Test func privacyAndTermsOpenWhatsPublished() throws {
+    var state = About.State()
+    var now = at(20, 30)
+    func has(_ id: String) -> Bool {
+      About.page(.about, .init(), now).rows.contains { $0.id == id }
+    }
+    #expect(!has("privacy") && !has("terms"))
+    #expect(About.tap(.tap("privacy"), on: .about, &state, now) == [])
+    let privacy = try #require(URL(string: "https://example.invalid/privacy/"))
+    let terms = try #require(URL(string: "https://example.invalid/terms/"))
+    now.own[.privacyPage] = privacy
+    #expect(has("privacy") && !has("terms"))
+    now.own[.termsPage] = terms
+    #expect(has("terms"))
+    #expect(About.tap(.tap("privacy"), on: .about, &state, now) == [.openLink(privacy)])
+    #expect(About.tap(.tap("terms"), on: .about, &state, now) == [.openLink(terms)])
   }
 
   @Test func moneyIsThePictureAndNothingIsSoldAtNight() {

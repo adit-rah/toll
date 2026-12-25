@@ -19,6 +19,7 @@ public enum Settings: Feature {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    if case .toggle("copy", let on) = input { return own(.copyNights(on)) }
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
     guard case .tap(let id) = input else { return [] }
     if page == .canUse {
@@ -122,10 +123,15 @@ public enum Settings: Feature {
       rows.append(row(.microphone, words.microphone, words.hearsTasks))
     }
     if now.allowed[.speech] != nil { rows.append(row(.speech, words.speech, words.writesTasks)) }
+    let copy = now.own[.nightsCopied].map { on in
+      Row("copy", words.copyNights, detail: words.copyDetail, end: Switches.end(on, now))
+    }
+    let opens: [Part] = now.lock.isNight ? [] : [.note(words.opensSettings)]
+    let server = Part.note(words.server)
+    // The switch isn't iPhone's, so it comes after the line that says the others are.
+    let notes = copy.map { opens + [server, .rows([$0])] } ?? [server] + opens
     return Page(
-      .canUse, .list, wayOut: .back, title: words.canUse,
-      parts: [.rows(rows), .note(words.server)]
-        + (now.lock.isNight ? [] : [.note(words.opensSettings)]))
+      .canUse, .list, wayOut: .back, title: words.canUse, parts: [.rows(rows)] + notes)
   }
 
   private static func sayable(_ now: Snapshot) -> (TimeOfDay) -> String? {

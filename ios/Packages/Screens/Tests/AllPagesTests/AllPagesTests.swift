@@ -23,12 +23,10 @@ import Testing
     "hard-time",
     "just-the-lock",
     "new-baby",
-    "privacy",
     "ramadan",
     "setup-times",
     "shifts",
     "something-big",
-    "terms",
     "voice-names",
     "windows",
   ]

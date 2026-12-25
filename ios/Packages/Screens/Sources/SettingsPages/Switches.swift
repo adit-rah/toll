@@ -24,7 +24,6 @@ public enum Switches: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
-    case .toggle("copy", let on): return own(.copyNights(on))
     case .toggle(let id, let on) where page == .notifications:
       return MessageSwitch(rawValue: id).map { own(.turn($0, on: on)) } ?? []
     case .toggle(let id, let on):
@@ -59,7 +58,7 @@ public enum Switches: Feature {
   }
 
   /// At night a switch only says how it's set.
-  private static func end(_ on: Bool, _ now: Snapshot) -> Row.End {
+  static func end(_ on: Bool, _ now: Snapshot) -> Row.End {
     now.lock.isNight ? .nothing(on ? words.on : words.off) : .toggle(on)
   }
 
@@ -75,9 +74,6 @@ public enum Switches: Feature {
     var rows = MessageSwitch.allCases.map { row($0, words.detail(of: $0)) }
     if let reminder = now.plan?.line(.reminder)?.time, now.sayable(reminder) {
       rows[0] = row(.reminderBeforeLock, Format.time(reminder).phrase)
-    }
-    if let copied = now.own[.nightsCopied] {
-      rows.append(Row("copy", words.copyNights, detail: words.copyDetail, end: end(copied, now)))
     }
     return Page(
       .notifications, .list, wayOut: .back, title: words.notifications,
