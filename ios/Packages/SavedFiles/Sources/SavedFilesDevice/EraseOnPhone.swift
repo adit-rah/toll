@@ -27,7 +27,7 @@
 
     /// The places watched, from the one object that may watch them.
     public struct Places: Sendable {
-      let stopAll: @Sendable () async -> Bool
+      public let stopAll: @Sendable () async -> Bool
       let names: @Sendable () async -> [String]?
       let stop: @Sendable ([String]) async -> Bool
 
