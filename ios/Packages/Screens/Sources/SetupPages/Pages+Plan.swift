@@ -38,7 +38,25 @@ extension Setup {
   /// Whether the pages about times may say when apps will lock. Before anyone has been asked for
   /// their apps it's what setup leads to, and after that it has to be so.
   static func maySayLocks(_ state: State, _ now: Snapshot) -> Bool {
-    state.kept.sawApps ? willLock(state, now) : now.allowed[.screenTime] != false
+    if isOff(now) { return false }
+    return state.kept.sawApps ? willLock(state, now) : now.allowed[.screenTime] != false
+  }
+
+  /// They had a lock, and none comes tonight.
+  static func isOff(_ now: Snapshot) -> Bool {
+    switch now.lock.state {
+    case .broken, .skipped, .away: true
+    case .paused: !isBeforeTheFirst(now)
+    default: false
+    }
+  }
+
+  /// Setting up holds the first lock with a pause until "Start".
+  private static func isBeforeTheFirst(_ now: Snapshot) -> Bool {
+    switch now.lock.state {
+    case .notSetUp, .paused(.chosen, until: nil): true
+    default: false
+    }
   }
 
   /// Why nothing will lock, and what puts it right when that can be done here.
@@ -79,20 +97,24 @@ extension Setup {
   }
 
   static func whenItLocks(_ times: LockTimes, _ now: Snapshot, apps: Phrase? = nil) -> [Part] {
-    let apps = apps ?? shared.appsLock(now.lock.apps)
+    let isOff = isOff(now)
+    let apps = apps ?? (isOff ? words.usualLockTimes : shared.appsLock(now.lock.apps))
+    let detail = isOff ? nil : words.canStillUnlock
+    // Once there's a lock, a padlock would say apps are locked now.
+    let locked = isBeforeTheFirst(now)
     if let each = times.byDay {
       let rows = evenings(now).map { day in
         Row("night-\(day)", words.evening(day), end: .nothing(each.byWeekday[day].map(words.range)))
       }
-      let card = Card(title: apps, detail: words.canStillUnlock, locked: true, opens: "times")
+      let card = Card(title: apps, detail: detail, locked: locked, opens: "times")
       return [.card(card), .rows(rows)]
     }
     let card = Card(
-      label: apps, title: words.range(times.week), detail: words.canStillUnlock, locked: true,
+      label: apps, title: words.range(times.week), detail: detail, locked: locked,
       opens: "times")
     guard let weekend = times.weekend else { return [.card(card)] }
     return [
-      .card(card), .card(Card(label: words.weekend, title: words.range(weekend), locked: true)),
+      .card(card), .card(Card(label: words.weekend, title: words.range(weekend), locked: locked)),
     ]
   }
 
@@ -129,7 +151,7 @@ extension Setup {
         main: PageButton("start", start, .main))
     }
     let tomorrow = words.start(startMoment(next.lock, now))
-    let past = words.pastLock(now.clock(on.lock))
+    let past = words.pastLock(now.clock(on.lock), usual: isOff(now))
     guard mayLockNow(on, now), canLockNow(state, now) else {
       return Page(
         .pastLock, .above, wayOut: .back, title: past,

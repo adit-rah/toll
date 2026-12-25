@@ -67,8 +67,10 @@ extension SetupWords {
 
   // After the lock time.
   var nowOrTomorrow: Phrase { "Lock now, or start tomorrow?".phrase }
-  func pastLock(_ lock: TimeOfDay) -> Phrase {
-    "It’s past \(Format.time(lock)), your lock time.".phrase
+  var usualLockTimes: Phrase { "Your usual lock times".phrase }
+  /// `usual` when none comes tonight.
+  func pastLock(_ lock: TimeOfDay, usual: Bool = false) -> Phrase {
+    "It’s past \(Format.time(lock)), your \(usual ? "usual " : "")lock time.".phrase
   }
   func lockNow(until unlock: TimeOfDay) -> Phrase {
     "Lock now until \(Format.time(unlock))".phrase
@@ -84,7 +86,7 @@ extension SetupWords {
       yourPlan, nowOrTomorrow, lockDidNotChange, keptSomeTimes, saved, appsLock("11:10\u{a0}pm"),
       appsLock("tomorrow at 11:10\u{a0}pm"),
     ].map { Line($0, .headline) }
-      + times.map { Line(pastLock($0), .headline) }
+      + times.flatMap { [pastLock($0), pastLock($0, usual: true)] }.map { Line($0, .headline) }
       + [
         changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock, listAfterStart,
         nothingChangesYet, newTimesWait,
@@ -97,7 +99,8 @@ extension SetupWords {
       ]
       + times.map(lockNow(until:))).map { Line($0, .button) }
       + ([
-        nothingLocks, appsYouChoose, aroundIt, beforeTheLock(30), beforeTheLock(500),
+        nothingLocks, usualLockTimes, appsYouChoose, aroundIt, beforeTheLock(30),
+        beforeTheLock(500),
         range(.init(lock: .init(23, 10), unlock: .init(7))),
       ]
       + PlanLineKind.allCases.map(name(of:))
