@@ -32,16 +32,25 @@ enum SoFar {
     switch event.what {
     case .started(let lock): return row(words.firstNight, words.lockAt(Format.time(lock)))
     case .changed(let change):
-      return words.changed(change, in: now.calendar).map { row($0, words.youSaidYes) }
+      return words.changed(change, in: now.calendar).map {
+        row($0, words.said(event.why, about: change, in: now.calendar) ?? words.youSaidYes)
+      }
     case .kept(let change):
       // One night's "no" isn't a change to the plan.
-      return change.isTonightOnly ? nil : row(words.keptYourTimes, words.youSaidKeep)
+      let title = event.after.map { words.kept(Format.time($0)) } ?? words.keptYourTimes
+      return change.isTonightOnly ? nil : row(title, words.youSaidKeep)
     case .byHand(let kind, let time):
       return row(words.byHand(kind, Format.time(time), now.name(of: kind, words)), words.youChose)
     case .added(let kind):
-      return row(words.added(now.name(of: kind, words)), words.youAddedIt)
+      // Coffee's answer is the one that names its own time.
+      if kind == .lastCoffee, event.why == .answered(.coffee), let time = event.after {
+        return row(words.byHand(kind, Format.time(time), words.shared.lastCoffee), words.afewCups)
+      }
+      return row(
+        words.added(now.name(of: kind, words)), words.why(event.why) ?? words.youAddedIt)
     case .removed(let kind):
-      return row(words.takenOut(now.name(of: kind, words)), words.youTookItOut)
+      return row(
+        words.takenOut(now.name(of: kind, words)), words.why(event.why) ?? words.youTookItOut)
     case .situation(let situation, let on):
       return words.situation(situation).map { row($0, on ? words.started : words.ended) }
     }

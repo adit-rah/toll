@@ -185,7 +185,10 @@ private func choices(_ page: Page) -> [String] {
     #expect(
       Questions.tap(.tap("keep"), on: .offer, &state, now)
         == [.send(.plan(.answer(offer.id, yes: false))), .close])
-    #expect(Questions.tap(.tap("not-now"), on: .offer, &state, now) == [.close])
+    // The messages hold the offer for the day.
+    #expect(
+      Questions.tap(.tap("not-now"), on: .offer, &state, now)
+        == [.send(.answer(message: "offer", .notNow)), .close])
   }
 
   @Test func whenTheyLeaveHomeIsPickedAndKept() async {
@@ -213,5 +216,18 @@ private func choices(_ page: Page) -> [String] {
         if case .opens(let value) = row.end { "\(row.name.text) \(value?.text ?? "")" } else { "" }
       }
     }
+  }
+}
+
+@Suite struct SaidNoTests {
+  /// A tap that says no always sends it.
+  @Test(arguments: Questions.pages)
+  func everyNoIsSent(_ page: PageID) async {
+    let phone = await Phone(page)
+    var state = Questions.start(page, phone.snapshot)
+    let steps = Questions.tap(.tap("not-now"), on: page, &state, phone.snapshot)
+    // The wheel pages have no "Not now".
+    if page == .leavingWeekdays || page == .leavingWeekends { return }
+    #expect(steps == [.send(.answer(message: page.rawValue, .notNow)), .close], "\(page.rawValue)")
   }
 }

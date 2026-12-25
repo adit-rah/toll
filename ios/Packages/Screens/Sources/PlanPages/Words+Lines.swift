@@ -14,7 +14,7 @@ extension PlanPageWords {
   }
 
   private var buttons: [Phrase] {
-    [add, addIt, somethingIsntWorking, whereFrom, change, takeOut, undo]
+    [tryAgain, add, addIt, somethingIsntWorking, whereFrom, change, takeOut, undo]
   }
 
   private var texts: [Phrase] {
@@ -22,7 +22,8 @@ extension PlanPageWords {
     return PlanLineKind.allCases.compactMap(health)
       + PlanLineKind.allCases.map { next($0, at) }
       + [
-        noPlanYet, chooseBeforeTheLock, nothingChanged, hereInTheDay, howSureFair, generalRule,
+        noPlanYet, cantRead, stillLock(at), chooseBeforeTheLock, nothingChanged, hereInTheDay,
+        howSureFair, generalRule,
         fridayAndSaturday(at), setYourOwnAlarm(at), on("September 30", youSaidKeep),
       ]
   }
@@ -44,7 +45,8 @@ extension PlanPageWords {
         onceItsLight, until(at), appsLock, lockName(1), lockName(6), bedWhenSleepy, often,
         whatWasUsed, whenYouFallAsleep, whenYouWake, source(.sleep(nights: 1)),
         source(.sleep(nights: 28)), source(.steps(days: 21)), source(.typed), mostDays,
-        coffeeAfterLunch, firstNight, lockAt(at), youSaidYes, youSaidKeep, youChose, youAddedIt,
+        coffeeAfterLunch, firstNight, lockAt(at), kept(at), afewCups, fromYourAnswer,
+        sleepLater("Fridays"), youSaidYes, youSaidKeep, youChose, youAddedIt,
         youTookItOut, started, ended, keptYourTimes, added(shared.dimTheLights),
         takenOut(shared.dimTheLights), byHand(.unlock, at, shared.wakeUp),
         byHand(.lastCoffee, at, shared.lastCoffee),

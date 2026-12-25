@@ -86,7 +86,7 @@ extension Questions {
   private static func notNow(_ page: PageID) -> [PageStep] {
     switch page {
     case .askCoffee, .askWakes, .askOutside, .askLeaving, .askAsFar, .askKept, .askLeaveOpen,
-      .askFewerNights:
+      .askFewerNights, .offer:
       [.send(.answer(message: page.rawValue, .notNow))]
     default: []
     }

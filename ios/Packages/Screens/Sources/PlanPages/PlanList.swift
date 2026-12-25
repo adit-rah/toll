@@ -5,11 +5,7 @@ import Words
 /// "Your plan": each line with its time, then what was left out.
 enum PlanList {
   static func page(_ state: YourPlan.State, _ now: Snapshot, _ words: PlanPageWords) -> Page {
-    guard let plan = now.plan else {
-      return Page(
-        .yourPlan, .list, wayOut: .back, title: words.shared.yourPlan, lead: words.noPlanYet,
-        main: now.lock.isNight ? nil : PageButton("setup", words.shared.getStarted, .main))
-    }
+    guard let plan = now.plan else { return noPlan(now, words) }
     let night = now.lock.isNight
     var rows: [Row] = []
     if night, let row = appsUnlock(now, words) { rows.append(row) }
@@ -43,6 +39,27 @@ enum PlanList {
       .yourPlan, .above, wayOut: .back, title: words.shared.yourPlan, lead: next?.said,
       parts: parts, others: others,
       picture: next.map { .window(now.window, at: $0.time) })
+  }
+
+  /// Setting up is only for someone who has no plan, never for one that can't be read.
+  private static func noPlan(_ now: Snapshot, _ words: PlanPageWords) -> Page {
+    let title = words.shared.yourPlan
+    switch now.planState {
+    case .notMade, .here:
+      return Page(
+        .yourPlan, .list, wayOut: .back, title: title, lead: words.noPlanYet,
+        main: now.lock.isNight ? nil : PageButton("setup", words.shared.getStarted, .main))
+    case .reading:
+      return Page(.yourPlan, .list, wayOut: .back, title: title)
+    case .unreadable:
+      var parts: [Part] = []
+      if case .locks(let span?) = now.lock.outlook {
+        parts.append(.words(words.stillLock(Format.time(now.timeOfDay(span.lock)))))
+      }
+      return Page(
+        .yourPlan, .list, wayOut: .back, title: title, lead: words.cantRead, parts: parts,
+        main: PageButton("try-again", words.tryAgain, .main))
+    }
   }
 
   private static func appsUnlock(_ now: Snapshot, _ words: PlanPageWords) -> Row? {

@@ -9,7 +9,15 @@ enum Why {
     _ kind: PlanLineKind, _ state: YourPlan.State, _ now: Snapshot, _ words: PlanPageWords
   ) -> Page {
     let id = PageID.why(kind)
-    guard let line = now.plan?.line(kind) else { return leftOut(kind, state, now, words) }
+    guard let line = now.plan?.line(kind) else {
+      // Not read is not left out.
+      if now.planState == .reading || now.planState == .unreadable {
+        let lead: Phrase? = now.planState == .unreadable ? words.cantRead : nil
+        return Page(
+          .why(kind), .list, wayOut: .close, title: now.name(of: kind, words), lead: lead)
+      }
+      return leftOut(kind, state, now, words)
+    }
     let night = now.lock.isNight
     let shown = tonights(kind, line, now)
     let time = shown.time

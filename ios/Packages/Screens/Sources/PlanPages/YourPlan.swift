@@ -65,6 +65,9 @@ public enum YourPlan: Feature {
     guard case .tap(let id) = input else { return [] }
     switch id {
     case "setup": return [.go(.setup)]
+    // The app's own command: read the plan again.
+    case "try-again":
+      return (try? OwnCommand("app", "tryAgain")).map { [.send(.own($0))] } ?? []
     case "not-working": return [.go(.notWorking)]
     case "how-sleep-works": return [.go(.howSleepWorks)]
     case "bed": return [.go(.typeTimes)]

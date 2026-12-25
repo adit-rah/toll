@@ -98,3 +98,46 @@ private func pictured() async -> Phone {
     #expect(!phone.drawn.everything.contains("Dusk does this for you"))
   }
 }
+
+@Suite struct SoFarAndUnreadTests {
+  @Test func theListReadsAsDrawn() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(20, 13)
+    var now = phone.snapshot
+    now.planHistory = [
+      PlanEvent(
+        at: phone.now, what: .kept(.earlier(lock: TimeOfDay(22, 55))), before: TimeOfDay(23, 10),
+        after: TimeOfDay(23, 10), why: .saidKeep),
+      PlanEvent(
+        at: phone.now, what: .added(.lastCoffee), after: TimeOfDay(14, 50),
+        why: .answered(.coffee)),
+      PlanEvent(
+        at: phone.now, what: .changed(.oneWeekday(weekday: 6, lock: TimeOfDay(0, 10))),
+        why: .sleepsLater),
+    ]
+    let rows = YourPlan.page(.planSoFar, YourPlan.State(), now).rowLines
+    #expect(
+      rows == [
+        "Kept 11:10 pm | January 23. You said keep it",
+        "Last coffee by 2:50 pm | January 23. You have a few cups after lunch",
+        "Fridays lock at 12:10 am | January 23. You sleep later on Fridays",
+      ])
+  }
+
+  @Test func aPlanThatCannotBeReadIsNeverSetUpAgain() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(1, 13)
+    var now = phone.snapshot
+    now.planState = .unreadable
+    let page = YourPlan.page(.yourPlan, YourPlan.State(), now)
+    #expect(page.lead?.text == "Your plan can’t be read right now.")
+    #expect(page.texts == ["Your apps still lock at 11:10 pm."])
+    #expect(page.main?.label.text == "Try again")
+    var state = YourPlan.State()
+    #expect(YourPlan.tap(.tap("try-again"), on: .yourPlan, &state, now).count == 1)
+    now.planState = .reading
+    let reading = YourPlan.page(.yourPlan, YourPlan.State(), now)
+    #expect(reading.lead == nil && reading.main == nil)
+    #expect(YourPlan.page(.why(.lock), YourPlan.State(), now).main == nil)
+  }
+}
