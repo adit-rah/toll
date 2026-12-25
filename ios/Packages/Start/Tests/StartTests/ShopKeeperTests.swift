@@ -154,20 +154,16 @@ private final class FakeCloud: Travelling, Sendable {
     let phone = try ShopPhone()
     let keeper = phone.keeper()
     let friend = UUID()
-    var takes = false
-    var sent: [AppCommand] = []
-    await keeper.give { command in
-      sent.append(command)
-      return takes
-    }
+    await keeper.give { _ in false }
     await phone.send(.buy(.giftWindow(lake, to: friend)), keeper)
     #expect(phone.store.state.withLock { $0.finished.isEmpty })
-    takes = true
+    // The next start, when the friends' part can take it.
+    var sent: [AppCommand] = []
     await phone.keeper().give { command in
       sent.append(command)
-      return takes
+      return true
     }
-    #expect(sent.last == .friends(.give(lake, receipt: Data([1]), to: friend)))
+    #expect(sent == [.friends(.give(lake, receipt: Data([1]), to: friend))])
     #expect(phone.store.state.withLock { $0.finished } == [Data([1])])
   }
 

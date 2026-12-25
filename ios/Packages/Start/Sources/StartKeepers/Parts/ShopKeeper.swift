@@ -23,6 +23,8 @@ public final class ShopKeeper: MadePart {
   private var lent: WindowID?
   private var listening: Task<Void, Never>?
   private var checked: Set<Data> = []
+  /// A purchase and Apple's own news of it arrive together, and a gift goes once.
+  private var delivering: Set<Data> = []
   /// Takes a command to the part it's for. Until it's wired, no gift is sold.
   private var send: ((AppCommand) async -> Bool)?
 
@@ -203,7 +205,8 @@ public final class ShopKeeper: MadePart {
 
   private func deliver(_ unsent: [Unsent]) async {
     guard let send else { return }
-    for one in unsent {
+    for one in unsent where delivering.insert(one.receipt).inserted {
+      defer { delivering.remove(one.receipt) }
       guard case .gift(let window) = one.item,
         let giving = book.kept.giving.first(where: { $0.item == one.item.key }),
         await send(.friends(.give(window, receipt: one.receipt, to: giving.friend)))
