@@ -139,6 +139,29 @@ struct DeleteTests {
     #expect(disk.files.isEmpty)
   }
 
+  @Test(arguments: [Erased.notifications, .places, .tasks, .widgets])
+  func whatSetupNeverWaitsForIsTriedAgainByItself(_ what: Erased) async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.stuck = [what] }
+    let result = await delete.start(at: Self.now)
+    #expect(result.left == [what] && result.canStartAgain && !result.isDone)
+    let before = phone.now.done.count
+    #expect(await delete.goOn(at: Self.now)?.left == [what])
+    // Nothing made since is erased again.
+    #expect(phone.now.done.dropFirst(before) == [what.rawValue])
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(await delete.goOn(at: Self.now) == nil)
+  }
+
+  @Test(arguments: [Erased.alarms, .choices])
+  func whatSetupWritesKeepsItShut(_ what: Erased) async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.stuck = [what] }
+    let result = await delete.start(at: Self.now)
+    #expect(result.left == [what] && !result.canStartAgain)
+  }
+
   @Test func aTimerThatLocksAgainMeanwhileIsUndone() async throws {
     let (delete, phone) = try Self.make(Self.full())
     phone.change { $0.locksAgain = true }

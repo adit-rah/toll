@@ -38,8 +38,7 @@ let package = Package(
     .testTarget(
       name: "StartTests",
       dependencies: [
-        "Start", promises, earlier, saved,
-        .product(name: "StandIns", package: "Promises"),
+        "Start", promises, earlier, saved, .product(name: "StandIns", package: "Promises"),
       ]),
   ]
 )

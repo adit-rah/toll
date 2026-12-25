@@ -14,12 +14,21 @@ public enum AppPart: String, CaseIterable, Sendable {
   case lock, plan, messages, friends
 }
 
+/// What a lock that has nothing yet begins with.
+public enum Beginning: Sendable, Equatable {
+  /// What the earlier version had set up.
+  case earlier(HandOver)
+  /// The times and rules from a backup of this version's. It has no apps.
+  case backup(SettingsCopy)
+  case nothing
+}
+
 /// The lock, as starting it needs it.
 public protocol StartingLock: LockPart {
   /// There was a lock before this one, and this one has nothing yet.
   var isFirstTime: Bool { get }
-  /// Saves what it begins with in one go. Nil is nothing to bring over.
-  func begin(with earlier: HandOver?, at now: Date) async
+  /// Saves what it begins with in one go. The earlier nights may come with any of them.
+  func begin(with start: Beginning, nights: [NightRecord], at now: Date) async
   func look(at now: Date) async
 }
 
@@ -27,6 +36,10 @@ public enum LockSeat: Sendable {
   case real(any StartingLock)
   /// Locks nothing. What the earlier version left is then left alone too.
   case standIn(any LockPart)
+
+  var isReal: Bool {
+    if case .real = self { true } else { false }
+  }
 
   var part: any LockPart {
     switch self {
@@ -61,7 +74,6 @@ public struct FriendParts: Sendable {
 /// What the screens are given. A part that's nil is off.
 public struct Started: Sendable {
   public internal(set) var lock: (any LockPart)?
-  var realLock: (any StartingLock)?
   public internal(set) var plan: (any PlanPart)?
   public internal(set) var messages: MessageParts?
   public internal(set) var friends: FriendParts?
@@ -70,9 +82,6 @@ public struct Started: Sendable {
   public internal(set) var maySetUp = true
   /// What's still on the phone after "Delete everything", to be told.
   public internal(set) var stays: [Saved] = []
-
-  /// Something that was off may be on the next time the app comes to the front.
-  var isWorthAnotherTry: Bool { !off.isDisjoint(with: [.folders, .deletion, .handOver]) }
 }
 
 /// The phone, as starting needs it. A nil answer is a part that couldn't be started. Nothing here
@@ -83,6 +92,18 @@ public protocol StartingPhone: Sendable {
   /// `DeleteEverything.goOn`.
   func finishDeletion(at now: Date) async -> EraseResult?
   func lock() async -> LockSeat?
+  /// `DeleteEverything.start`. Someone asked for it, and said yes.
+  func deleteEverything(at now: Date) async -> EraseResult?
+  /// The parts handed out until now write nothing from here on.
+  func letGo() async
+  /// The times and rules a new iPhone starts with, from its backup.
+  func settings() async -> SettingsCopy?
+  func keepSettings(of lock: any LockPart) async
+  /// That what the earlier version had set up couldn't be read, and nobody has seen that said yet.
+  func isLost() async -> Bool
+  func setLost(_ isLost: Bool) async
+  /// Nil when they can't be read now.
+  func readEarlierNights(in calendar: Calendar) async -> [NightRecord]?
   /// With the apps already forgotten when they were chosen on another iPhone.
   func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found
   /// The places it watched. Nothing of the new lock's is watched yet when this is asked.

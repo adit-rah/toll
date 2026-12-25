@@ -10,6 +10,15 @@ public enum Erased: String, Codable, Sendable, CaseIterable {
   case files, choices, keychain
   case widgets
 
+  /// Whether this may stay behind while someone sets up again: setup keeps nothing in it that
+  /// trying once more could lose. Alarms aren't one, since that would cancel a new one.
+  var letsSetupGoOn: Bool {
+    switch self {
+    case .box, .notifications, .places, .tasks, .widgets: true
+    case .locks, .alarms, .files, .choices, .keychain: false
+    }
+  }
+
   /// Every place in the list is erased by one of these.
   static func by(_ place: Saved.Place) -> Erased {
     switch place {
@@ -48,9 +57,9 @@ public protocol ErasingPhone: Sendable {
 public struct EraseResult: Sendable, Equatable {
   /// What couldn't be erased yet. It's tried again every time the app opens.
   public let left: [Erased]
-  /// False until the note on the disk can't reach anything new. Then nothing may be written: the next
-  /// try would erase it. Only the box can wait while someone starts again, because it needs the
-  /// internet and nothing new is written where it was.
+  /// False until the note on the disk can't reach what setup writes. Then nothing may be written: the
+  /// next try would erase it. What's left decides: the box, reminders, places, background tasks and
+  /// widgets can wait while someone starts again.
   public let canStartAgain: Bool
 
   public var isDone: Bool { left.isEmpty }
@@ -62,7 +71,7 @@ public struct EraseResult: Sendable, Equatable {
     // A note that couldn't be changed still says "everything".
     let left = left.isEmpty && !isNoteSafe ? [.files] : Array(left)
     self.left = left
-    canStartAgain = isNoteSafe && left.allSatisfy { $0 == .box }
+    canStartAgain = isNoteSafe && left.allSatisfy(\.letsSetupGoOn)
   }
 }
 
@@ -72,6 +81,6 @@ struct EraseNote: Codable, Sendable, Equatable {
   var left: [Erased]
 
   static let ready = EraseNote(asked: nil, left: Erased.allCases)
-  /// Only the box is left, so whatever is on the phone now came after.
-  var isOnlyBox: Bool { left.allSatisfy { $0 == .box } }
+  /// Only what setup doesn't wait for is left, so the rest of what's on the phone now came after.
+  var isOnlyLeftovers: Bool { left.allSatisfy(\.letsSetupGoOn) }
 }

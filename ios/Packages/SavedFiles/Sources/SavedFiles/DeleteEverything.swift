@@ -45,17 +45,32 @@ public struct DeleteEverything: Sendable {
       return nil
     }
     let asked = begun.asked ?? now
-    guard begun.isOnlyBox else {
+    guard begun.isOnlyLeftovers else {
       return await all(EraseNote(asked: asked, left: Erased.allCases), isNoted: true)
     }
     getReady()
-    var isGone = await phone.finishClosingBox()
-    if !isGone, now.timeIntervalSince(asked) > Self.boxLasts {
-      isGone = await phone.forgetClosingBox()
+    var left: [Erased] = []
+    for what in begun.left {
+      let isGone =
+        what == .box
+        ? await closeOldBox(askedAt: asked, now: now)
+        : await phone.erase(what, keepingBox: begun.left.contains(.box))
+      if !isGone { left.append(what) }
     }
-    // This note can only ever close the old box, whether or not it goes now.
-    if isGone { note.delete() }
-    return EraseResult(left: isGone ? [] : [.box], isNoteSafe: true)
+    // However this goes, the note can only ever reach what was left.
+    if left.isEmpty {
+      note.delete()
+    } else if left != begun.left {
+      note.write(EraseNote(asked: asked, left: left))
+    }
+    return EraseResult(left: left, isNoteSafe: true)
+  }
+
+  /// Goes on with closing the box that was there, and never a newer one.
+  private func closeOldBox(askedAt asked: Date, now: Date) async -> Bool {
+    if await phone.finishClosingBox() { return true }
+    guard now.timeIntervalSince(asked) > Self.boxLasts else { return false }
+    return await phone.forgetClosingBox()
   }
 
   private func all(_ everything: EraseNote, isNoted: Bool) async -> EraseResult {

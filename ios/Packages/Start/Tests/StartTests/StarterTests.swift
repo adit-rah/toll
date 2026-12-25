@@ -29,8 +29,8 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     let app = await start(pretend)
     #expect(
       pretend.asked == [
-        "folders", "deletion", "lock", "read", "places", "clear", "look", "plan", "messages",
-        "friends",
+        "folders", "deletion", "lock", "read", "nights", "places", "clear", "look 1798140000",
+        "keep", "plan", "messages", "friends",
       ])
     #expect(app.off.isEmpty)
     #expect(app.maySetUp)
@@ -41,7 +41,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     let pretend = PretendStart()
     _ = await start(pretend)
     let expected = PretendStart.earlierApp(isSetUp: true).handOver(at: now, in: calendar)
-    #expect(pretend.phone.began == .some(expected))
+    #expect(pretend.phone.began == .earlier(expected))
     #expect(expected.chosen.usual != nil)
     #expect(!pretend.phone.oldReminders && !pretend.phone.oldPlaces)
   }
@@ -59,7 +59,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
   func withNothingToBringTheLockStartsEmpty(_ read: Phone.Read) async {
     let pretend = phone { $0.earlier = read }
     let app = await start(pretend)
-    #expect(pretend.phone.began == .some(nil))
+    #expect(pretend.phone.began == .nothing)
     #expect(app.off.isEmpty)
   }
 
@@ -96,7 +96,9 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     _ = await (one, two)
     _ = await starter.start(at: now, in: calendar)
     #expect(pretend.asked.filter { $0 == "read" }.count == 1)
-    #expect(pretend.asked.filter { $0 == "folders" }.count == 1)
+    // Once for the two at once, and once for the return to the front.
+    #expect(pretend.asked.filter { $0 == "folders" }.count == 2)
+    #expect(pretend.asked.filter { $0 == "plan" }.count == 1)
   }
 }
 
@@ -118,7 +120,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     #expect(!app.maySetUp)
     #expect(app.off == [.deletion, .lock, .plan, .messages, .friends])
     #expect(app.lock == nil && app.plan == nil && app.messages == nil && app.friends == nil)
-    #expect(pretend.asked == ["folders", "deletion"])
+    #expect(pretend.asked == ["folders", "deletion", "let go"])
   }
 
   @Test func aBoxStillThereIsToldAndStopsNothingElse() async {
@@ -153,7 +155,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     let pretend = phone { $0.earlier = .lost }
     let app = await start(pretend)
     #expect(app.off == [.handOver])
-    #expect(pretend.phone.began == .some(nil))
+    #expect(pretend.phone.began == .nothing)
     #expect(app.lock != nil)
   }
 
