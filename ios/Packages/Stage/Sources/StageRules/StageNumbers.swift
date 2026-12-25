@@ -20,6 +20,8 @@ public enum StageNumbers {
   /// list's top, so the list brings its own ground.
   public static let clearSkyUnderWords = 180.0
   public static let groundFade = 48.0
+  /// What a long list leaves between the last word and its first row, for the rooftops.
+  public static let landUnderWords = 120.0
 
   /// The bars of the listening waveform, as drawn.
   public static let waveform: [Double] = [
@@ -39,6 +41,8 @@ public enum StageNumbers {
   public static let deafOnArrival = 0.3
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
+  /// The cross is wider than the arrow, so the count stands further off.
+  public static let stepPullAfterClose = 19.0
   /// A button that can't do anything just now.
   public static let unavailable = 0.35
   /// Where the light hangs on a widget's card, as a share of the width.

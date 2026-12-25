@@ -19,8 +19,8 @@ struct PageWindows {
       GeometryReader { space in
         WindowView(
           facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
-          horizon: backdrop.horizon, words: backdrop.words, runs: runs && !backdrop.thumbnail,
-          pull: pull(backdrop, space.size))
+          horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
+          runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size))
       }
     }
   }

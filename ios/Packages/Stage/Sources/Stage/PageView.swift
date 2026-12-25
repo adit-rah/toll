@@ -218,7 +218,9 @@
         } else if arranged.leadLast {
           Color.clear.frame(height: Metrics.Gap.wordsToWhatTheyIntroduce)
         } else {
-          Spacer(minLength: Metrics.Gap.wordsToWhatTheyIntroduce - spacerCut)
+          let least = Fit.gapAboveList(
+            content: list + buttons - cut.total, room: space, page.layout, context.text)
+          Spacer(minLength: least - spacerCut)
         }
         if !arranged.anchored.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
