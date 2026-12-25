@@ -123,7 +123,7 @@ extension LockBook {
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.
   private mutating func shift(by seconds: TimeInterval, at now: Date) {
-    unlock?.opens += seconds
+    if unlock?.isForHelp == false { unlock?.opens += seconds }
     unlock?.locksAgain += seconds
     guard isAnythingOn else { return }
     note(.clockMoved, at: now, "\(Int(seconds))")
