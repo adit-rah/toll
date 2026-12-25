@@ -87,6 +87,11 @@ public struct FriendsNow: Sendable, Equatable {
   public var place: Place
   /// In this person's order, those gone quiet included.
   public var friends: [Friend]
+  /// The list broke, and these came back from iCloud without their names. Someone this person took
+  /// down could be among them, so until each is kept or removed there's nobody in `friends`, nothing
+  /// is sent, and no note is heard.
+  public var toCheck: [Friend]
+  /// Those in `toCheck` too.
   public var windows: [UUID: FriendWindow]
   /// The newest note from each friend that still shows, without "Go to bed".
   public var notes: [UUID: Note]
@@ -94,7 +99,11 @@ public struct FriendsNow: Sendable, Equatable {
   public var goToBed: [UUID]
   public var turnIns: [TurnIn]
   public var lent: Present?
+  /// Given for good, and not hung or put away yet.
   public var gifts: [Present]
+  /// Every gift that ever came, with its receipt. They were paid for, so they stay whatever becomes of
+  /// the friend.
+  public var allGifts: [Present]
   public var invited: [Invited]
   /// Links of others that this person answered, and that ended before anything came back. Those
   /// windows are gone. Never say that nobody answered: it may never have arrived.
@@ -104,8 +113,12 @@ public struct FriendsNow: Sendable, Equatable {
   /// The first friend ever brings each of the two one more window, once.
   public var mayChooseWindow: Bool
   /// Someone who was taken down has answered a link, under the name that link was for. They're told
-  /// nothing, and nothing of theirs shows.
+  /// nothing, and nothing of theirs shows. After `listWasLost` it can be anyone.
   public var wantsBack: [Invited]
+  /// This iPhone doesn't know who was taken down before, so everyone who answers a link is asked about.
+  public var listWasLost: Bool
+  /// What this person has said to each friend for the night or the day it is now.
+  public var said: [UUID: Set<Note>]
   /// What came of the last `invite`, until `doneWithLink`.
   public var newLink: InviteAnswer?
   /// The link that was opened, until it's answered or `doneWithLink`.
@@ -121,27 +134,34 @@ public struct FriendsNow: Sendable, Equatable {
   public var settings: FriendSettings
 
   public init(
-    place: Place = .off, friends: [Friend] = [], windows: [UUID: FriendWindow] = [:],
+    place: Place = .off, friends: [Friend] = [], toCheck: [Friend] = [],
+    windows: [UUID: FriendWindow] = [:],
     notes: [UUID: Note] = [:], goToBed: [UUID] = [], turnIns: [TurnIn] = [], lent: Present? = nil,
-    gifts: [Present] = [], invited: [Invited] = [], unanswered: [Invited] = [],
+    gifts: [Present] = [], allGifts: [Present] = [], invited: [Invited] = [],
+    unanswered: [Invited] = [],
     justHung: [UUID] = [], mayChooseWindow: Bool = false, wantsBack: [Invited] = [],
+    listWasLost: Bool = false, said: [UUID: Set<Note>] = [:],
     newLink: InviteAnswer? = nil, joining: Joining? = nil, isFull: Bool = false,
     mayWrite: Bool = true, isOffline: Bool = false, wasNotSaved: Bool = false,
     settings: FriendSettings = .init()
   ) {
     self.place = place
     self.friends = friends
+    self.toCheck = toCheck
     self.windows = windows
     self.notes = notes
     self.goToBed = goToBed
     self.turnIns = turnIns
     self.lent = lent
     self.gifts = gifts
+    self.allGifts = allGifts
     self.invited = invited
     self.unanswered = unanswered
     self.justHung = justHung
     self.mayChooseWindow = mayChooseWindow
     self.wantsBack = wantsBack
+    self.listWasLost = listWasLost
+    self.said = said
     self.newLink = newLink
     self.joining = joining
     self.isFull = isFull
