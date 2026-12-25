@@ -160,7 +160,8 @@ public struct Circle: Codable, Sendable, Equatable {
       answered.removeAll { $0.link.box == person.box }
     }
     people.removeAll { !$0.isSure && $0.since < lastAnswer }
-    given.removeAll { index($0.friend) == nil }
+    let here = Set(people.map(\.id))
+    given.removeAll { !here.contains($0.friend) }
     turnIns.pass(now, tonight, calendar)
     presents.removeAll {
       $0.receipt == nil && $0.night < tonight.adding(-1, in: calendar)
