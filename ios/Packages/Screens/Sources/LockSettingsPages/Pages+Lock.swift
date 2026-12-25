@@ -30,7 +30,7 @@ extension LockSettings {
       .card(
         Card(
           title: words.night, detail: detail.map { Phrase($0) }, opens: "night",
-          apps: min(now.lock.apps, Numbers.appSquares)))
+          apps: min(now.lock.apps, Numbers.cardSquares)))
     ]
     parts += now.daytime.map { lock in
       let when =
@@ -39,9 +39,11 @@ extension LockSettings {
         : Phrase("\(Format.range(lock.from, lock.to)), \(days(lock.weekdays, now, words))")
       return .card(Card(title: Phrase(lock.name), detail: when, opens: daytimeID(lock)))
     }
-    if !night { parts.append(.button(PageButton("add", words.addAnother, .outline))) }
     parts.append(.note(words.callsAlwaysWork))
-    return Page(.lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts)
+    // Not among the parts: a button that follows a card is drawn inside it.
+    let add = night ? [] : [PageButton("add", words.addAnother, .outline)]
+    return Page(
+      .lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts, others: add)
   }
 
   static func daytimeID(_ lock: DaytimeLock) -> String { "daytime-\(lock.id.uuidString)" }

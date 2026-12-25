@@ -46,7 +46,7 @@ extension LockBook {
     hearFirstLook(at: now, wake)
     counted = thisWeek(counted, at: now, in: calendar)
     countedByDay = thisWeek(countedByDay, at: now, in: calendar)
-    skippedToday.removeAll { now.timeIntervalSince($0.until) > LockNumbers.longest }
+    skippedToday = skippedToday.suffix(LockNumbers.pastKept)
   }
 
   // MARK: The 5 minutes
@@ -122,7 +122,8 @@ extension LockBook {
 
   /// Only after the nights it covered are written down.
   private mutating func endPause(at now: Date) {
-    guard let until = pause?.until, until <= now else { return }
+    guard let over = pause, let until = over.until, until <= now else { return }
+    past.pauses = Past.adding(over, to: past.pauses)
     pause = nil
     pauseEnded = until
     freeUntil = max(freeUntil ?? until, until)
@@ -151,8 +152,12 @@ extension LockBook {
       freeUntil = now
       return
     }
-    // Too little is left to be worth it, and iPhone takes no timer that short.
-    guard due.span.unlock.timeIntervalSince(now) >= LockNumbers.shortest else { return }
+    // Too little is left to be worth it, and iPhone takes no timer that short. It stays too late for this
+    // lock, also when its end is moved.
+    guard due.span.unlock.timeIntervalSince(now) >= LockNumbers.shortest else {
+      ended = Ended(night: due.night, at: now)
+      return
+    }
     note?.whyNotDue = nil
     guard canLock, limits.mayLock else {
       note?.blocked = true
@@ -178,9 +183,11 @@ extension LockBook {
     guard limits.mayLockDaytimes else { return }
     for lock in daytime
     where canLock(lock.id) && !isOn(lock.id) && !isAway(from: lock.place, at: now) {
-      guard let span = due(lock, at: now, in: calendar),
-        span.unlock.timeIntervalSince(now) >= LockNumbers.shortest
-      else { continue }
+      guard let span = due(lock, at: now, in: calendar) else { continue }
+      guard span.unlock.timeIntervalSince(now) >= LockNumbers.shortest else {
+        skippedToday.append(SkippedToday(id: lock.id, until: now))
+        continue
+      }
       daytimeOn.append(DaytimeLockOn(id: lock.id, span: span))
     }
   }

@@ -88,11 +88,9 @@ extension TonightSheets {
         .endEarly, .list, wayOut: .close, title: words.lockedEarly,
         parts: [.countdown(words.unlockIn, until: opens)], main: keep)
     case .locked(let locked):
-      if now.usualAfterEarlyLock != nil {
-        let label =
-          locked.locksAgain.map { words.unlockUntil(now.clock($0)) } ?? words.unlockUntilLockTime
-        let unlock = Choice("unlock", label, detail: words.afterAMinute)
-        choices.insert(unlock, at: 0)
+      if let again = now.locksAgainIfEnded {
+        let label = words.unlockUntil(now.clock(again))
+        choices.insert(Choice("unlock", label, detail: words.afterAMinute), at: 0)
       }
       let title =
         locked.early

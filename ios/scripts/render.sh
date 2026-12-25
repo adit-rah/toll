@@ -12,6 +12,7 @@
 #   UDID       the simulator to use (default: render-device.sh picks and boots one)
 #   XCODEBUILD_ARGS  extra xcodebuild arguments (CI passes its package cache)
 #   BUILD_ONLY=1     build and stop
+#   APP              a debug simulator build of this commit's Toll.app, to skip building
 #   SETTLE     most seconds to wait for a screen to stop changing (default 12)
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -36,25 +37,33 @@ finish() {
 }
 trap finish EXIT
 
-UDID=${UDID:-$("$ROOT/ios/scripts/render-device.sh")}
+UDID=${UDID:-$(BOOT=0 "$ROOT/ios/scripts/render-device.sh")}
 
-# Debug, one simulator architecture, no index store (only the editor reads it). The build folder is kept,
-# so on a Mac the next run builds incrementally.
-echo "Building for ${UDID}..." >&2
+# Debug, one simulator architecture, no index store (only the editor reads it), the same flags as the
+# `ios` workflow. The build folder is kept, so on a Mac the next run builds incrementally. The simulator
+# boots afterwards: beside a boot, a runner took three times as long to compile.
 started=$SECONDS
-# shellcheck disable=SC2086
-if ! xcodebuild build -project "$ROOT/ios/Toll.xcodeproj" -scheme Toll -configuration Debug \
-  -destination "id=$UDID" -derivedDataPath "$DERIVED" -skipPackagePluginValidation -skipMacroValidation \
-  ${XCODEBUILD_ARGS:-} CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO >"$DERIVED.log" 2>&1; then
-  { echo "# Renders"; echo; echo "The build failed. Errors:"; echo; echo '```'
-    errors=$(grep -E "error: " "$DERIVED.log" | sort -u | head -100 || true)
-    if [ -n "$errors" ]; then echo "$errors"; else tail -60 "$DERIVED.log"; fi
-    echo '```'; } >"$OUT/README.md"
-  cat "$OUT/README.md" >&2
-  exit 1
+if [ -n "${APP:-}" ]; then
+  echo "Taking the built app at $APP" >&2
+else
+  echo "Building..." >&2
+  # shellcheck disable=SC2086
+  if ! xcodebuild build -project "$ROOT/ios/Toll.xcodeproj" -scheme Toll -configuration Debug \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
+    -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \
+    ${XCODEBUILD_ARGS:-} CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+    >"$DERIVED.log" 2>&1; then
+    { echo "# Renders"; echo; echo "The build failed. Errors:"; echo; echo '```'
+      errors=$(grep -E "error: " "$DERIVED.log" | sort -u | head -100 || true)
+      if [ -n "$errors" ]; then echo "$errors"; else tail -60 "$DERIVED.log"; fi
+      echo '```'; } >"$OUT/README.md"
+    cat "$OUT/README.md" >&2
+    exit 1
+  fi
+  APP=$DERIVED/Build/Products/Debug-iphonesimulator/Toll.app
 fi
-echo "build: $((SECONDS - started)) s" >"$TIMINGS"
-APP=$DERIVED/Build/Products/Debug-iphonesimulator/Toll.app
+compiled=$((SECONDS - started))
+echo "compile: $compiled s" >"$TIMINGS"
 [ -d "$APP" ] || { echo "no $APP" >&2; exit 1; }
 if [ "${BUILD_ONLY:-0}" = 1 ]; then cat "$TIMINGS" >&2; exit 0; fi
 
@@ -66,8 +75,10 @@ done
 codesign --force --sign - "$APP"
 
 started=$SECONDS
+xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
-echo "waiting for the simulator to boot: $((SECONDS - started)) s" >>"$TIMINGS"
+booted=$((SECONDS - started))
+echo "boot: $booted s" >>"$TIMINGS"
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularBars 4 --wifiBars 3
 
@@ -83,6 +94,28 @@ trim() {
   s=${s#"${s%%[![:space:]]*}"}
   printf '%s' "${s%"${s##*[![:space:]]}"}"
 }
+# Whether an accessibility tree on stdin names anything. An empty shell names only the application.
+labelled() {
+  python3 -c '
+import json, sys
+def labelled(n):
+    return bool(n.get("AXLabel")) and n.get("type") != "Application" or any(labelled(c) for c in n.get("children") or [])
+try: sys.exit(0 if any(labelled(n) for n in json.load(sys.stdin)) else 1)
+except Exception: sys.exit(1)'
+}
+# What the app is doing while it can't be read: a busy main thread is the app's fault, an idle one is
+# the simulator's accessibility. A simulator app is a Mac process, so ps and sample see it.
+probe() {
+  local pid
+  pid=$(sed -n 's/^.*: \([0-9][0-9]*\)$/\1/p' "$1/launch.txt" | head -1)
+  [ -n "$pid" ] || return 0
+  {
+    echo "CPU %, once a second:"
+    for _ in 1 2 3 4 5; do ps -o %cpu= -p "$pid" || echo "not running"; sleep 1; done
+    echo
+    sample "$pid" 3 2>&1 || true
+  } >"$1/ax.txt"
+}
 # Waits until the accessibility tree has content and reads the same twice in a row: the screen has drawn
 # and the local Worker has answered. While the app is still launching the tree is an empty shell, which
 # is not a screen. Prints the seconds until the first tree with content.
@@ -91,12 +124,7 @@ settle() {
   while [ "$SECONDS" -lt "$deadline" ]; do
     sleep 0.7
     current=$(axe describe-ui --udid "$UDID" 2>/dev/null || true)
-    if printf '%s' "$current" | python3 -c '
-import json, sys
-def labelled(n):
-    return bool(n.get("AXLabel")) and n.get("type") != "Application" or any(labelled(c) for c in n.get("children") or [])
-try: sys.exit(0 if any(labelled(n) for n in json.load(sys.stdin)) else 1)
-except Exception: sys.exit(1)'; then
+    if printf '%s' "$current" | labelled; then
       [ -z "$drawn" ] && drawn=$((SECONDS - began))
       if [ "$current" = "$previous" ]; then break; fi
       previous=$current
@@ -260,25 +288,109 @@ capture() {
         esac
       done
     fi
-    # "never" is an accessibility tree that stayed empty.
-    if shoot "$dir/screen.png" && [ "$drawn" != never ]; then
+    # Blank is judged by the pixels. An empty accessibility tree is its own finding, and also worth
+    # one more try.
+    if shoot "$dir/screen.png"; then
       rm -f "$dir/blank"
-      break
+      if [ "$drawn" != never ]; then break; fi
+      echo "$variant/$(slug "$line"): nothing to read, try $attempt" >&2
+    else
+      echo "$variant/$(slug "$line"): blank, try $attempt" >&2
+      touch "$dir/blank"
     fi
-    echo "$variant/$(slug "$line"): blank, try $attempt" >&2
-    touch "$dir/blank"
   done
   # Half size keeps the renders branch small; FULL_SIZE=1 keeps the simulator's pixels for App Store Connect.
   [ "${FULL_SIZE:-0}" = 1 ] || sips --resampleWidth 600 "$dir/screen.png" >/dev/null
   # Kept for whoever looks into it, under a name nobody takes for the page.
   if [ -f "$dir/blank" ]; then mv "$dir/screen.png" "$dir/blank.png" 2>/dev/null || true; fi
-  axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>&1 || true
+  axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>/dev/null || true
+  rm -f "$dir/unread" "$dir/ax.txt"
+  if ! labelled <"$dir/ui.json"; then
+    touch "$dir/unread"
+    probe "$dir"
+  fi
   sed -n "${first},\$p" "$APPLOG" >"$dir/log.txt"
   find "$HOME/Library/Logs/DiagnosticReports" -name 'Toll*' -newer "$marker" -exec cp {} "$dir/" \; 2>/dev/null || true
   rm "$marker"
   echo "$variant/$(slug "$line"): $((SECONDS - began)) s, first frame after ${drawn} s" | tee -a "$TIMINGS" >&2
 }
 
+# One launch shows every scene that needs no steps, one after another (`new-walk`, RenderWalk.swift).
+# A scene with steps or motion keeps a launch of its own, and so do the two that write files.
+walks() {
+  case $1 in
+    "motion "* | *:* | new-list | new-phone-test*) return 1 ;;
+  esac
+}
+WALKER="" WALK_DIR="" WALKED=0
+stop_walking() {
+  [ -z "$WALKER" ] || xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  WALKER=""
+}
+start_walking() {
+  local launch=$OUT/.walk.txt
+  xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  xcrun simctl install "$UDID" "$APP" >"$launch" 2>&1 || return 1
+  WALK_DIR=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/tmp
+  xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo new-walk >>"$launch" 2>&1 || return 1
+  WALKER=1
+}
+# The walker's picture of one scene. False if it never said it had drawn it, or drew nothing: the scene
+# then gets a launch of its own, and whatever is wrong with it costs no other.
+walk() {
+  local variant=$1 line=$2 dir marker first deadline began=$SECONDS wait=20
+  dir=$OUT/$variant/$(slug "$line")
+  if [ -z "$WALKER" ]; then
+    start_walking || return 1
+    wait=90 # The first launch after a boot is slow.
+  fi
+  mkdir -p "$dir"
+  marker=$dir/.started
+  touch "$marker"
+  first=$(($(lines) + 1))
+  WALKED=$((WALKED + 1))
+  mkdir -p "$WALK_DIR"
+  printf '%s %s' "$WALKED" "$(trim "$line")" >"$WALK_DIR/walk-next"
+  deadline=$((SECONDS + wait))
+  until grep -q "drawn $WALKED " "$APPLOG"; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      echo "$variant/$(slug "$line"): never drawn in the walk" >&2
+      rm -rf "$dir"
+      stop_walking
+      return 1
+    fi
+    sleep 0.1
+  done
+  xcrun simctl io "$UDID" screenshot "$dir/screen.png" >/dev/null 2>&1 || true
+  if [ ! -f "$dir/screen.png" ] || blank "$dir/screen.png"; then
+    rm -rf "$dir"
+    stop_walking
+    return 1
+  fi
+  cp "$OUT/.walk.txt" "$dir/launch.txt"
+  # The first tree after a launch can take a while to fill. A window alone is a drawing with nothing
+  # to read, so it isn't waited for.
+  deadline=$((SECONDS + SETTLE))
+  case $line in new-window-*) deadline=$SECONDS ;; esac
+  while :; do
+    axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>/dev/null || true
+    if labelled <"$dir/ui.json" || [ "$SECONDS" -ge "$deadline" ]; then break; fi
+    sleep 0.5
+  done
+  if ! labelled <"$dir/ui.json" && [[ $line != new-window-* ]]; then
+    touch "$dir/unread"
+    probe "$dir"
+  fi
+  [ "${FULL_SIZE:-0}" = 1 ] || sips --resampleWidth 600 "$dir/screen.png" >/dev/null
+  sed -n "${first},\$p" "$APPLOG" >"$dir/log.txt"
+  find "$HOME/Library/Logs/DiagnosticReports" -name 'Toll*' -newer "$marker" -exec cp {} "$dir/" \; 2>/dev/null || true
+  rm "$marker"
+  echo "$variant/$(slug "$line"): $((SECONDS - began)) s" | tee -a "$TIMINGS" >&2
+}
+
+pages_began=$SECONDS
+pictures=0
 for variant in $VARIANTS; do
   case $variant in *dark*) appearance=dark ;; *) appearance=light ;; esac
   case $variant in
@@ -288,11 +400,28 @@ for variant in $VARIANTS; do
   esac
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl ui "$UDID" content_size "$size"
+  # The walk first: a launch of its own removes the app.
   while IFS= read -r line; do
-    if [ -n "$(trim "$line")" ]; then capture "$variant" "$line"; fi
+    line=$(trim "$line")
+    [ -n "$line" ] || continue
+    if walks "$line"; then walk "$variant" "$line" </dev/null || capture "$variant" "$line" </dev/null; fi
+  done <<<"$SCENARIOS"
+  stop_walking
+  while IFS= read -r line; do
+    line=$(trim "$line")
+    [ -n "$line" ] || continue
+    pictures=$((pictures + 1))
+    if ! walks "$line"; then capture "$variant" "$line" </dev/null; fi
   done <<<"$SCENARIOS"
 done
-rm -f "$APPLOG"
+rm -f "$APPLOG" "$OUT/.walk.txt"
+pages=$((SECONDS - pages_began))
+{
+  echo "total compile: $compiled s"
+  echo "total boot: $booted s"
+  echo "total pages: $pages s for $pictures pictures"
+  echo "seconds a page: $(python3 -c "print(round($pages / max($pictures, 1), 1))")"
+} >>"$TIMINGS"
 
 {
   echo "# Renders"
@@ -305,7 +434,8 @@ for runtime, ds in json.load(sys.stdin)['devices'].items():
     if d['udid'] == '$UDID': print(d['deviceTypeIdentifier'].split('.')[-1], runtime.split('.')[-1])")"
   echo
   echo "Each folder holds screen.png, ui.json (accessibility tree), log.txt (app log), launch.txt, and any"
-  echo "crash report. Where the time went: timings.txt."
+  echo "crash report. Where the time went: timings.txt. Where the accessibility tree was empty, ax.txt has"
+  echo "the app's CPU use and a sample of what it was doing."
   echo
   printf '| Scenario |'
   for v in $VARIANTS; do printf ' %s |' "$v"; done
@@ -320,6 +450,9 @@ for runtime, ds in json.load(sys.stdin)['devices'].items():
         printf ' **failed: the screen stayed blank**'
       else
         printf ' ![](%s/%s/screen.png)' "$v" "$(slug "$line")"
+      fi
+      if [ -f "$OUT/$v/$(slug "$line")/unread" ]; then
+        printf ' **nothing to read: VoiceOver may be silent here** (ax.txt)'
       fi
       if grep -q '^step failed' "$OUT/$v/$(slug "$line")/steps.txt" 2>/dev/null; then
         printf ' **a step failed: the picture is not after it** (steps.txt)'

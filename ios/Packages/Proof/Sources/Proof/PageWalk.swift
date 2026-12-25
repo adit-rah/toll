@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import Synchronization
 
 public enum Pages {
   /// One moment to draw pages at. `night` tells the same moment on another night apart from this one.
@@ -62,6 +63,24 @@ struct Walked {
 private func walk<F: Feature>(_ feature: F.Type, _ moment: Pages.Moment, _ walked: inout Walked) {
   var walk = FeatureWalk<F>(moment: moment)
   walk.run(&walked)
+}
+
+/// One feature at many moments, on every core. No moment knows of another, so what's found is
+/// gathered afterwards in their order. Nights are not like that, and are walked in turn.
+private func sideBySide<F: Feature>(_ feature: F.Type, _ moments: [Pages.Moment]) -> Walked {
+  let found = Mutex([Int: Walked]())
+  DispatchQueue.concurrentPerform(iterations: moments.count) { index in
+    var walked = Walked()
+    walk(F.self, moments[index], &walked)
+    found.withLock { $0[index] = walked }
+  }
+  var all = Walked()
+  for (_, walked) in found.withLock({ $0 }).sorted(by: { $0.key < $1.key }) {
+    for fault in walked.faults { all.add(fault.rule, fault.page, fault.what) }
+    all.opens.formUnion(walked.opens)
+    all.pages += walked.pages
+  }
+  return all
 }
 
 private struct FeatureWalk<F: Feature> {
@@ -215,12 +234,11 @@ public struct Robot<F: Feature> {
   public init(
     _ feature: F.Type, at moments: [Snapshot] = Moments.all, nights: [Snapshot] = Moments.nights
   ) {
-    var walked = Walked()
-    for now in moments {
+    let named = moments.map { now in
       let time = now.calendar.dateComponents([.hour, .minute], from: now.now)
-      let name = "\(time.hour ?? 0):\(time.minute ?? 0), \(now.lock.state)"
-      walk(feature, Pages.Moment(name, now), &walked)
+      return Pages.Moment("\(time.hour ?? 0):\(time.minute ?? 0), \(now.lock.state)", now)
     }
+    var walked = sideBySide(feature, named)
     for night in Pages.numbered(nights) { walk(feature, night, &walked) }
     faults = Set(walked.faults.map(\.description))
     opens = walked.opens

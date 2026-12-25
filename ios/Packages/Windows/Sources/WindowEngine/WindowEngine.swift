@@ -82,9 +82,18 @@ public struct WindowEngine: Sendable {
     var lamp: [Element] = []
     if occasion.light, !moment.locked {
       let sunk = moment.sunk + (1 - moment.sunk) * placement.pull.clamped()
-      let y = room ? top + (skyline - top) * sunk : top
-      lamp = light(
-        x: stage.lightX, y: y, stage: stage, palette: palette, moment: moment, oneColor: oneColor)
+      var y: Double? = room ? top + (skyline - top) * sunk : top
+      if placement.style == .widget || !placement.buttons.isEmpty {
+        y = y.flatMap {
+          ClearRoom.lightTop($0, stage: stage, placement: placement)
+        }
+      }
+      lamp =
+        y.map {
+          light(
+            x: stage.lightX, y: $0, stage: stage, palette: palette, moment: moment,
+            oneColor: oneColor)
+        } ?? []
       if !room {
         let strength = 1 - (1 - Tuning.dimmest) * sunk
         for i in lamp.indices { lamp[i].opacity *= strength }
@@ -152,7 +161,7 @@ public struct WindowEngine: Sendable {
           ])))
       picture.grain = Tuning.grain
     }
-    return picture
+    return ClearRoom.keep(picture, stage: stage, placement: placement)
   }
 
   private func light(

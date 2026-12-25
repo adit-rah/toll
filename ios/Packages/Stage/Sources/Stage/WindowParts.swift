@@ -40,7 +40,7 @@
     private func picture(_ window: WindowID) -> some View {
       let parts = context.now.calendar.dateComponents([.hour, .minute], from: context.now.now)
       let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
-      return context.window(.window(window, at: time), false, [])
+      return context.window(.window(window, at: time), false, [], [])
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityHidden(true)
     }
@@ -127,7 +127,7 @@
             if index > 0 { context.palette.rowLine.color.frame(height: Metrics.Row.line) }
             button(tile) {
               HStack(spacing: 20) {
-                context.window(.friend(tile.window), false, []).frame(width: 104, height: 118)
+                context.window(.friend(tile.window), false, [], []).frame(width: 104, height: 118)
                 names(tile)
                 Spacer(minLength: 0)
               }
@@ -145,7 +145,7 @@
           ForEach(tiles) { tile in
             button(tile) {
               VStack(alignment: .leading, spacing: 12) {
-                context.window(.friend(tile.window), false, []).aspectRatio(
+                context.window(.friend(tile.window), false, [], []).aspectRatio(
                   shape, contentMode: .fit)
                 names(tile)
               }
@@ -182,7 +182,7 @@
     var body: some View {
       HStack(spacing: Metrics.Friend.between) {
         ForEach(Array(windows.enumerated()), id: \.offset) { _, window in
-          context.window(.friend(window), false, [])
+          context.window(.friend(window), false, [], [])
             .aspectRatio(Metrics.Friend.width / Metrics.Friend.height, contentMode: .fit)
             .frame(maxWidth: windows.count == 1 ? 200 : Metrics.Friend.width)
         }
@@ -200,7 +200,7 @@
     var body: some View {
       let parts = context.now.calendar.dateComponents([.hour, .minute], from: context.now.now)
       let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
-      context.window(.window(id, at: time), moves, [])
+      context.window(.window(id, at: time), moves, [], [])
         .frame(width: 168, height: 296)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .frame(maxWidth: .infinity)

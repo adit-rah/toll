@@ -41,13 +41,19 @@ public enum Home: Feature {
       return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
     case .choose(_, "sleep-help"): return [.go(.cantSleep)]
     case .choose(_, "unlock"):
-      return [.go(now.usualAfterEarlyLock == nil ? .unlockReasons : .endEarly)]
+      return [.go(now.locksAgainIfEnded == nil ? .unlockReasons : .endEarly)]
     case .choose(_, "im-up"): return send(.imUp, as: "im-up", &state, now)
     case .tap("undo"): return send(.undo(from: .app), as: "undo", &state, now)
     case .tap("keep"): return send(.keepLocked, as: "keep", &state, now)
     case .tap("again"): return send(.lockAgain, as: "again", &state, now)
     case .tap("on"): return send(.resume, as: "on", &state, now)
     case .tap("after-all"): return send(.useUsualTonight, as: "after-all", &state, now)
+    case .tap("read-plan"):
+      guard !state.justSent("read-plan", now),
+        let command = try? OwnCommand("app", "tryAgain")
+      else { return [] }
+      state.sent["read-plan"] = now.now
+      return [.send(.own(command))]
     case .tap("retry"):
       guard let usual = now.usual else { return [.go(.lockTimes)] }
       return send(.setUsual(usual), as: "retry", &state, now)
@@ -135,6 +141,7 @@ struct Screen {
         day()
       }
     }
+    unreadablePlan()
     warnings()
     refusal()
   }
@@ -143,6 +150,15 @@ struct Screen {
   private mutating func warnings() {
     guard !now.lock.isNight, needsDrivingWarning else { return }
     parts.insert(.warning(Screen.drivingWarning), at: 0)
+  }
+
+  /// Said once the night is over or before it starts: in bed there's nothing to do about it.
+  private mutating func unreadablePlan() {
+    guard now.planState == .unreadable, !now.lock.isNight else { return }
+    var lock: Date?
+    if case .locks(let span?) = now.lock.outlook { lock = span.lock }
+    parts.append(.note(words.planUnreadable(stillLockingAt: lock.map { now.clock($0) })))
+    others.append(button("read-plan", words.tryAgain, .outline))
   }
 
   private mutating func refusal() {

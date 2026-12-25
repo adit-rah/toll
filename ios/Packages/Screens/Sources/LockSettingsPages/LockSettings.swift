@@ -108,4 +108,6 @@ enum Numbers {
   static let longestLockMinutes = 14 * 60
   static let dayLockHours = 6..<18
   static let appSquares = 4
+  /// A lock's card has a line to itself for them.
+  static let cardSquares = 6
 }
