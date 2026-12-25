@@ -35,6 +35,20 @@ public struct Context: Sendable {
   var calendar: Calendar { snapshot.calendar }
   var friend: Friend? { event?.friend }
 
+  /// The window beside a friend's note. Never lit, so it says nothing about who is up.
+  var friendWindow: FriendWindow? {
+    friend.map {
+      let hour: FriendWindow.Hour =
+        switch time(now).hour {
+        case 6..<10: .morning
+        case 10..<17: .day
+        case 17..<22: .evening
+        default: .night
+        }
+      return FriendWindow(look: $0.look, hour: hour, lightIsOn: false)
+    }
+  }
+
   // MARK: Time
 
   static func date(of moment: Date, _ calendar: Calendar) -> Night {
@@ -76,6 +90,11 @@ public struct Context: Sendable {
 
   var lock: LockStatus { snapshot.lock }
 
+  /// A pause chosen during a lock starts when apps unlock. Nil when none is waiting.
+  private var pauseToCome: Date?? {
+    if case .pause(_, let until) = lock.waiting { .some(until) } else { nil }
+  }
+
   /// The lock of one night, as it stands. Nil when nothing will lock that night.
   func lockSpan(of night: Night) -> Span? {
     switch lock.state {
@@ -88,16 +107,16 @@ public struct Context: Sendable {
     default: break
     }
     if let span = lock.span, Night(containing: span.lock, in: calendar) == night { return span }
+    if let until = pauseToCome {
+      guard let until, let resumes = night.date(at: .init(12), in: calendar), resumes >= until
+      else { return nil }
+    }
     return usualSpan(of: night)
   }
 
   func usualSpan(of night: Night) -> Span? {
-    guard let hours = snapshot.usual?.byWeekday[night.weekday(in: calendar)],
-      let lock = night.date(at: hours.lock, in: calendar),
-      var unlock = night.date(at: hours.unlock, in: calendar)
-    else { return nil }
-    if unlock <= lock { unlock = calendar.date(byAdding: .day, value: 1, to: unlock) ?? unlock }
-    return Span(lock: lock, unlock: unlock)
+    guard let hours = snapshot.usual?.byWeekday[night.weekday(in: calendar)] else { return nil }
+    return night.span(lock: hours.lock, unlock: hours.unlock, in: calendar)
   }
 
   /// The night hours of a moment, whether or not anything locked: between a lock time and its

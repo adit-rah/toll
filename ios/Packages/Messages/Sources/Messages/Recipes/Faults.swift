@@ -6,7 +6,7 @@ extension Recipe {
 
   static let cannotLockLine = Recipe(
     "cannot-lock-line", [.line], rank: .broken, about: [.lockFault], off: .onlyiPhone,
-    shows: { $0.fault == nil ? nil : $0.forNow },
+    opens: PageID("fix"), shows: { $0.fault == nil ? nil : $0.forNow },
     words: { context in
       (context.words.cannotLock, context.fault == .appsGone ? context.words.chooseApps : nil)
     },

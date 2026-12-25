@@ -52,6 +52,8 @@ public struct Recipe: Sendable {
   /// It asks for something, so going unanswered counts.
   public let asks: Bool
   public let needs: [Need]
+  /// The page a tap goes to.
+  public let opens: PageID
   public let shows: @Sendable (Context) -> DateInterval?
   public let words: @Sendable (Context) -> (title: String, detail: String?)?
   public let buttons: @Sendable (Context) -> [Message.Button]
@@ -59,7 +61,7 @@ public struct Recipe: Sendable {
   public init(
     _ id: String, _ surfaces: Set<Surface>, rank: Message.Rank, about topics: Set<Message.Topic>,
     off: OffSwitch, picture: Picture = .window, everyDays: Int? = nil, slot: Slot = .day,
-    asks: Bool = false, needs: [Need] = [],
+    asks: Bool = false, needs: [Need] = [], opens: PageID = .tonight,
     shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
     buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
@@ -74,6 +76,7 @@ public struct Recipe: Sendable {
     self.slot = slot
     self.asks = asks
     self.needs = needs
+    self.opens = opens
     self.shows = shows
     self.words = words
     self.buttons = buttons
@@ -88,7 +91,7 @@ public struct Recipe: Sendable {
     return Message(
       id: name, rank: rank, title: Phrase(said.title),
       detail: said.detail.map { Phrase($0) }, buttons: Array(buttons(context).prefix(2)),
-      shows: when, topics: topics)
+      shows: when, topics: topics, opens: opens, from: context.friendWindow)
   }
 }
 

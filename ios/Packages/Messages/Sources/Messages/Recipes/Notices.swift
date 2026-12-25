@@ -8,7 +8,7 @@ extension Recipe {
 
   static let cannotLock = Recipe(
     "cannot-lock", [.notification], rank: .broken, about: [.lockFault], off: .onlyiPhone,
-    slot: .uncounted,
+    slot: .uncounted, opens: PageID("fix"),
     shows: { context in
       context.fault == .accessOff && context.day == Context.date(of: context.now, context.calendar)
         ? context.forNow : nil
@@ -49,7 +49,7 @@ extension Recipe {
 
   static let lockReminder = Recipe(
     "lock-reminder", [.notification], rank: .lastHour, about: [.lockTime, .reminder],
-    off: .reminderBeforeLock, slot: .night,
+    off: .reminderBeforeLock, slot: .night, opens: PageID("lock-later"),
     shows: { context in
       guard context.snapshot.plan?.line(.reminder) != nil,
         let lock = context.lockSpan(of: context.day)?.lock
@@ -68,7 +68,7 @@ extension Recipe {
 
   static let review = Recipe(
     "weekly-review", [.notification], rank: .question, about: [.suggestion], off: .weeklyReview,
-    everyDays: 7, asks: true,
+    everyDays: 7, asks: true, opens: PageID("review"),
     shows: { context in
       guard context.weekday == 1, context.enoughNightsForReview else { return nil }
       // After three left unopened, once a month.
@@ -85,7 +85,7 @@ extension Recipe {
 
   static let askAbout = Recipe(
     "ask-about", [.notification], rank: .question, about: [.question], off: .askAboutTheApp,
-    everyDays: Numbers.onceDays, asks: true,
+    everyDays: Numbers.onceDays, asks: true, opens: PageID("ask-about"),
     shows: { context in
       guard let yes = context.history.askYes else { return nil }
       let from = Context.date(of: yes, context.calendar)

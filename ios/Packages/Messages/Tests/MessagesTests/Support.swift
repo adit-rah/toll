@@ -28,12 +28,8 @@ func tonight(_ lines: [PlanLine], _ night: Night, _ calendar: Calendar) -> Tonig
 }
 
 func span(_ hours: UsualHours, _ night: Night, _ calendar: Calendar) -> Span? {
-  guard let h = hours.byWeekday[night.weekday(in: calendar)],
-    let lock = night.date(at: h.lock, in: calendar),
-    var unlock = night.date(at: h.unlock, in: calendar)
-  else { return nil }
-  if unlock <= lock { unlock = calendar.date(byAdding: .day, value: 1, to: unlock) ?? unlock }
-  return Span(lock: lock, unlock: unlock)
+  guard let h = hours.byWeekday[night.weekday(in: calendar)] else { return nil }
+  return night.span(lock: h.lock, unlock: h.unlock, in: calendar)
 }
 
 /// A rich evening: someone who locks at 11:10 pm and wakes at 7:00, with everything known.

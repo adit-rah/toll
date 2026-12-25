@@ -9,10 +9,12 @@
     private struct Nothing: AlarmMetadata {}
 
     private let title: LocalizedStringResource
-    private let tint: Color
+    private let tint: (red: Double, green: Double, blue: Double)
 
-    /// The app hands in the words and the color.
-    public init(title: LocalizedStringResource, tint: Color) {
+    /// The app hands in the words and the parts of its tint. Nothing is chosen here.
+    public init(
+      title: LocalizedStringResource, tint: (red: Double, green: Double, blue: Double)
+    ) {
       self.title = title
       self.tint = tint
     }
@@ -24,7 +26,8 @@
 
     public func schedule(_ alarm: WakeAlarm) async -> Bool {
       let attributes = AlarmAttributes<Nothing>(
-        presentation: AlarmPresentation(alert: .init(title: title)), tintColor: tint)
+        presentation: AlarmPresentation(alert: .init(title: title)),
+        tintColor: .init(red: tint.red, green: tint.green, blue: tint.blue))
       let configuration = AlarmManager.AlarmConfiguration.alarm(
         schedule: .fixed(alarm.at), attributes: attributes)
       return (try? await AlarmManager.shared.schedule(id: alarm.id, configuration: configuration))

@@ -31,6 +31,7 @@ struct EveryRecipeTests {
       .paused(.chosen, until: base.now.addingTimeInterval(3 * 86_400)), .away,
       .locked(.init(since: base.now, early: true, undoUntil: base.now.addingTimeInterval(10))),
       .unlocked(.fiveMinutes, locksAgain: base.now.addingTimeInterval(300)),
+      .overdue(since: base.now.addingTimeInterval(-600)),
     ]
     let offers: [PlanChange] = [
       .earlyStart(Span(lock: lockAt, unlock: lockAt.addingTimeInterval(8 * 3600))),
@@ -165,6 +166,14 @@ struct EveryRecipeTests {
       }
       #expect(asks.question(for: each.context.snapshot) == nil)
       #expect(asks.card(for: each.context.snapshot) == nil)
+    }
+  }
+
+  /// The unlock time has passed and nothing has unlocked yet.
+  @Test func anOverdueUnlockIsNeverCalledLocked() {
+    for each in Self.seen {
+      guard case .overdue = each.context.lock.state else { continue }
+      #expect(!each.message.title.text.hasPrefix("Apps locked"), "\(each.recipe.id)")
     }
   }
 

@@ -14,7 +14,7 @@ extension Recipe {
   ) -> Recipe {
     Recipe(
       id, [.friend], rank: .question, about: topics.union([.friends]), off: off, slot: .friend,
-      shows: shows, words: words, buttons: buttons)
+      opens: .friends, shows: shows, words: words, buttons: buttons)
   }
 
   static let goToBed = friend(

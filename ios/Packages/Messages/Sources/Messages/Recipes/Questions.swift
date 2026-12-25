@@ -12,13 +12,15 @@ extension Recipe {
 
   static func ask(
     _ id: String, about topics: Set<Message.Topic>, off: OffSwitch, everyDays: Int? = nil,
-    needs: [Need] = [], shows: @escaping @Sendable (Context) -> DateInterval?,
+    needs: [Need] = [], opens: PageID = .tonight,
+    shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
     buttons: @escaping @Sendable (Context) -> [Message.Button]
   ) -> Recipe {
     Recipe(
       id, [.question], rank: .question, about: topics.union([.question]), off: off,
-      everyDays: everyDays, needs: needs, shows: shows, words: words, buttons: buttons)
+      everyDays: everyDays, needs: needs, opens: opens, shows: shows, words: words,
+      buttons: buttons)
   }
 
   /// A setup question the plan asks until it's answered. The answers are on the page it opens.
@@ -27,7 +29,7 @@ extension Recipe {
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?
   ) -> Recipe {
     ask(
-      id, about: [.suggestion], off: .questionsAboutYourTime,
+      id, about: [.suggestion], off: .questionsAboutYourTime, opens: PageID(id),
       shows: { $0.snapshot.plan == nil || known($0) ? nil : $0.forNow }, words: words,
       buttons: {
         [.open($0.words.answer, id), .say($0.words.notNow, .answer(message: id, .notNow))]
@@ -57,7 +59,7 @@ extension Recipe {
 
   static let saturdayAlarm = ask(
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,
-    needs: [.allowed(.alarms), .planLine(.alarm)],
+    needs: [.allowed(.alarms), .planLine(.alarm)], opens: PageID("ask-saturday"),
     shows: { context in
       guard context.weekday == 6 else { return nil }
       // Over before the lock, and while it's still today however late it's drawn.
@@ -99,7 +101,7 @@ extension Recipe {
     })
 
   static let reviewLine = ask(
-    "review-line", about: [.suggestion], off: .weeklyReview, everyDays: 7,
+    "review-line", about: [.suggestion], off: .weeklyReview, everyDays: 7, opens: PageID("review"),
     shows: { context in
       guard context.weekday == 1, context.enoughNightsForReview else { return nil }
       return context.during(context.wake, context.on(context.day, Numbers.dayCardUntilHour))

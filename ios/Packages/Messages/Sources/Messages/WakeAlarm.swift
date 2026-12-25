@@ -47,7 +47,7 @@ extension WakeAlarm {
       let tonight = snapshot.tonight.flatMap { $0.night == night ? $0 : nil }
       let moment = tonight?.lines.first { $0.line.kind == .alarm }
       guard
-        let at = moment?.at ?? line?.time.flatMap({ night.date(at: $0, in: calendar) }),
+        let at = moment?.at ?? line?.time.flatMap({ wake($0, after: night, snapshot) }),
         at > snapshot.now
       else { return [] }
       var alarms = [WakeAlarm(night: night, second: false, at: at)]
@@ -58,6 +58,15 @@ extension WakeAlarm {
       }
       return alarms
     }
+  }
+
+  /// The morning, or for someone who sleeps by day the afternoon, that follows a night's lock.
+  private static func wake(_ time: TimeOfDay, after night: Night, _ snapshot: Snapshot) -> Date? {
+    let calendar = snapshot.calendar
+    guard let hours = snapshot.usual?.byWeekday[night.weekday(in: calendar)] else {
+      return night.date(at: time, in: calendar)
+    }
+    return night.span(lock: hours.lock, unlock: time, in: calendar)?.unlock
   }
 
   /// Makes iPhone's list match the plan, touching only alarms made here. False if one was refused,
