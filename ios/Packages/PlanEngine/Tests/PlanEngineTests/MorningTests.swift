@@ -93,3 +93,36 @@ extension World {
     #expect(hidden.planner.facts(at: now).value(.recentWakeUps, at: now) == nil)
   }
 }
+
+@Suite struct EarlyStartMorningTests {
+  /// Typed sleep times, an alarm, and a yes to starting early on the third morning.
+  private func agreed(_ world: World, alarm: TimeOfDay? = nil) async throws {
+    _ = await world.planner.send(
+      .usualTimes(asleep: .init(23, 40), awake: .init(7, 0), weekend: false), at: world.at(0, 13))
+    let command: PlanCommand = alarm.map { .setLine(.alarm, $0, ends: nil) } ?? .add(.alarm)
+    _ = await world.planner.send(command, at: world.at(0, 14))
+    let now = world.at(2, 18)
+    world.planner.calendarTimes(lastEnd: nil, firstStart: world.at(3, 7, 30), at: now)
+    let offer = try #require(world.planner.offer(at: now))
+    #expect(await world.planner.send(.answer(offer.id, yes: true), at: now) == .done)
+  }
+
+  private func ring(_ world: World) -> TimeOfDay? {
+    world.planner.tonight(world.night(2))?.lines.first { $0.line.kind == .alarm }?.line.time
+  }
+
+  @Test func theMorningHoldsThroughASituationAndGoesOnlyWithNoAlarm() async throws {
+    let world = World()
+    try await agreed(world)
+    _ = await world.planner.send(.set(.ill, true), at: world.at(2, 19))
+    #expect(ring(world) == TimeOfDay(6, 30))
+    _ = await world.planner.send(.remove(.alarm), at: world.at(2, 20))
+    #expect(ring(world) == nil)
+  }
+
+  @Test func anAlarmAlreadyEarlierIsNotMadeLater() async throws {
+    let world = World()
+    try await agreed(world, alarm: .init(6, 0))
+    #expect(ring(world) == TimeOfDay(6, 0))
+  }
+}
