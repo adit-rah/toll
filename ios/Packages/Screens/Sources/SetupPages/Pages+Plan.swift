@@ -175,9 +175,10 @@ extension Setup {
     return day == "today" ? Format.time(time) : "\(day) at \(Format.time(time))"
   }
 
-  /// Apps they're still to choose can't lock at once.
+  /// Apps they're still to choose can't lock at once, and a lock that has begun without them, because
+  /// they're somewhere else, takes no other tonight.
   static func canLockNow(_ state: State, _ now: Snapshot) -> Bool {
-    canLock(now) && !(state.isAgain && state.kept.choosesApps)
+    canLock(now) && now.lock.state != .away && !(state.isAgain && state.kept.choosesApps)
   }
 
   static func mayLockNow(_ on: Span, _ now: Snapshot) -> Bool {
