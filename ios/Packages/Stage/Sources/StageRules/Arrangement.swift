@@ -190,6 +190,8 @@ public struct Arrangement: Sendable, Equatable {
 extension Card {
   /// One line that opens something, such as "Your weekly review is ready": smaller, with an arrow.
   public var isOneLine: Bool { label == nil && detail == nil && opens != nil && apps == 0 }
+  /// Whatever opens something says so, however many lines it has.
+  public var showsArrow: Bool { opens != nil }
 }
 
 extension LightLevel {
