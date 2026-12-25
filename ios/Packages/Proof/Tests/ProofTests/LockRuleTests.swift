@@ -59,6 +59,16 @@ struct LockRuleTests {
     #expect(wrong([.timeBar(bar)], paused))
   }
 
+  @Test func aLockNowButtonMaySayHowLongForWhileATapWouldDoIt() {
+    let said = "Lock now until 7:00 am"
+    let button: [Part] = [.button(PageButton("b", Phrase(said)))]
+    for state in [LockState.skipped, .paused(.chosen, until: nil), .paused(.ill, until: soon)] {
+      #expect(!wrong(button, state), "\(state)")
+    }
+    #expect(wrong(button, .broken(.appsGone)))
+    #expect(wrong(words(said), .paused(.chosen, until: nil)))
+  }
+
   @Test func aTimeBeingPickedIsNoClaimAndOneOnlyShownIs() {
     func picker(steps: Bool) -> Part {
       .steppers([
