@@ -14,6 +14,7 @@ public final class AppHost {
 
   private(set) var started = Started()
   private var allowed: [SystemQuestion: Bool] = [:]
+  private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
@@ -66,6 +67,9 @@ public final class AppHost {
         .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
     let lock = started.lock
     let plan = started.plan
+    let minute = Int(now.timeIntervalSinceReferenceDate / 60)
+    if asked?.status != status || asked?.minute != minute { asked = (status, minute, Asked()) }
+    let answers = asked?.answers ?? Asked()
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: status, usual: lock?.usual(),
       rules: lock?.rules() ?? .init(), daytime: lock?.daytime() ?? [], nights: lock?.nights() ?? [],
@@ -79,7 +83,9 @@ public final class AppHost {
       planState: started.planState(at: now),
       deletion: started.deletion,
       friendsNow: started.friends?.friends.now(at: now) ?? .init(),
-      would: { lock?.would($0, at: now) ?? .refused(.readOnly, status) })
+      would: { command in
+        answers.answer(command) { lock?.would(command, at: now) ?? .refused(.readOnly, status) }
+      })
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,
@@ -121,6 +127,7 @@ public final class AppHost {
   }
 
   private func send(_ command: AppCommand) async {
+    asked = nil
     let now = clock()
     switch command {
     // Only the start may delete: it lets go of every part first.
