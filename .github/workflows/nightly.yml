@@ -1,0 +1,32 @@
+name: nightly
+
+# All 1,000 made-up people, which a push is too quick for: the lives, the plan and the messages. Linux
+# only. A red run prints the seed and the steps that broke a rule.
+on:
+  schedule:
+    - cron: "37 7 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  people:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: swift:6.3-noble
+    strategy:
+      # Each one runs to the end, whatever another found.
+      fail-fast: false
+      matrix:
+        package: [Proof, PlanEngine, Messages]
+    steps:
+      - uses: actions/checkout@v5
+      - name: A thousand people
+        env:
+          PEOPLE: "1000"
+        run: ios/scripts/test-rules.sh ${{ matrix.package }}
