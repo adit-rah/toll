@@ -40,7 +40,7 @@ extension Circle {
         by: Hours.nextMidnight(now, calendar))
     case .give(let window, let receipt, let id):
       return write(
-        .gift(window, receipt: receipt), to: id, at: now, calendar,
+        .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
         by: now.addingTimeInterval(Numbers.daysToGo * 86400))
     case .doneWithPresent(let id): presents.removeAll { $0.id == id }
 

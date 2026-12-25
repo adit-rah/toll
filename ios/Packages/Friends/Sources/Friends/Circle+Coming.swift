@@ -31,10 +31,12 @@ extension Circle {
       // Named for what it is, so the same one sent twice is one.
       let name = "\(id) \(window.rawValue) \(night.year)-\(night.month)-\(night.day)"
       present(Gift(id: name, friend: id, window: window, receipt: nil, night: tonight))
-    case .gift(let window, let receipt):
+    case .gift(let window, let receipt, _):
       // The same receipt is the same gift, however often it comes. It ends in its signature.
       let name = "gift \(receipt.suffix(32).base64EncodedString())"
       present(Gift(id: name, friend: id, window: window, receipt: receipt, night: tonight))
+    // Nothing is sent again yet, so there's nothing to stop.
+    case .gotGift: break
     case .window(let look):
       setLook(look, of: n, received.order, tonight, calendar)
     case .timeZone(let zone):
