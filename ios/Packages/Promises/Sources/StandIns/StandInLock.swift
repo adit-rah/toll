@@ -59,25 +59,29 @@ public final class StandInLock: LockPart {
 
   // MARK: What's true at a moment
 
-  /// The lock that's on, or the next one, looking a week ahead.
+  /// The lock that's on, or the next one, looking a week ahead. Two nights can overlap for someone who
+  /// sleeps by day or has just changed their hours: the one that began first is on until it ends.
   func lock(_ kept: Kept, at now: Date) -> (night: Night, span: Span)? {
     let tonight = Night(containing: now, in: calendar)
-    for ahead in -1...8 {
-      let night = tonight.adding(ahead, in: calendar)
-      guard !kept.ended.contains(night), let span = span(kept, night), span.unlock > now else {
-        continue
-      }
-      if let pause = kept.pause, span.unlock > pause.from,
-        pause.until.map({ span.lock < $0 }) ?? true,
-        kept.nights[night]?.why != .byHand
-      {
-        // A pause that ends inside the night locks from there on.
-        guard let until = pause.until, until < span.unlock else { continue }
-        if until > now { return (night, Span(lock: until, unlock: span.unlock)) }
-      }
-      return (night, span)
+    let ahead = (-1...8).compactMap { days -> (night: Night, span: Span)? in
+      let night = tonight.adding(days, in: calendar)
+      return whatIsLeft(of: night, kept, at: now).map { (night, $0) }
     }
-    return nil
+    return ahead.filter { $0.span.contains(now) }.min { $0.span.lock < $1.span.lock }
+      ?? ahead.min { $0.span.lock < $1.span.lock }
+  }
+
+  /// A night's lock with a pause taken out of it. Nil when nothing of it is left.
+  private func whatIsLeft(of night: Night, _ kept: Kept, at now: Date) -> Span? {
+    guard !kept.ended.contains(night), let span = span(kept, night), span.unlock > now else {
+      return nil
+    }
+    guard let pause = kept.pause, span.unlock > pause.from,
+      pause.until.map({ span.lock < $0 }) ?? true, kept.nights[night]?.why != .byHand
+    else { return span }
+    // A pause that ends inside the night locks from there on.
+    guard let until = pause.until, until < span.unlock else { return nil }
+    return Span(lock: until, unlock: span.unlock)
   }
 
   private func span(_ kept: Kept, _ night: Night) -> Span? {
