@@ -94,6 +94,12 @@ jobs:
             PEOPLE=$LIVES_TO PHONES=$LIVES_TO CLOCKS=$LIVES_TO swift test --package-path ios/Packages/Lock $fast \
               --filter LifeTests 2>&1 | tee lock.log || status=1
           fi
+          # The lock's lives whose clock steps run on one machine: they aren't sliced by seed.
+          if [[ $KINDS == *people* && $PART == 0 ]] &&
+            [ -f ios/Packages/Lock/Tests/LockRulesTests/ClockStepTests.swift ]; then
+            STEPS=$((ASKED * 2)) swift test --package-path ios/Packages/Lock $fast \
+              --filter ClockStepTests 2>&1 | tail -200 | tee steps.log || status=1
+          fi
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()
