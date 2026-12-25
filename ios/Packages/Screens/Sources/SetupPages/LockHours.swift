@@ -75,6 +75,12 @@ extension Setup {
   /// What they chose here, or the times typed before. Nil when there's neither.
   static func ownHours(_ state: State, _ now: Snapshot) -> UsualHours? {
     if let chosen = state.kept.locks { return chosen }
+    // Agreed to as they stood, they change nothing.
+    if state.isAgain, !state.kept.finished, let filled = filledIn(now),
+      state.kept.week == filled.week, state.kept.weekend == filled.weekend
+    {
+      return nil
+    }
     return state.kept.week.map { week in
       let typed = Draft(week: week, weekend: state.kept.weekend)
       let known = locks(for: typed, bed: nil, now)
@@ -144,13 +150,23 @@ extension Setup {
   }
 
   static func useLocks(_ state: inout State, _ now: Snapshot) {
-    if state.daysDiffer {
+    defer {
+      (state.lockDraft, state.dayDraft) = (nil, nil)
+      state.agreedToTimes = true
+      // What's the lock's already isn't theirs to send: it may change elsewhere before "Start".
+      if state.isAgain, let usual = now.usual, state.kept.locks?.isSame(as: usual) == true {
+        state.kept.locks = nil
+      }
+    }
+    if state.isAgain, state.lockDraft == nil, state.dayDraft == nil {
+      // Untouched, so every evening keeps its own.
+      state.kept.locks = lockHours(state, now)
+    } else if state.daysDiffer {
       state.kept.locks = dayDraft(state, now)
     } else {
       let draft = lockDraft(state, now)
       state.kept.locks = UsualHours(weeknights: draft.week, weekend: draft.weekend ?? draft.week)
     }
-    (state.lockDraft, state.dayDraft) = (nil, nil)
   }
 
   /// For whoever takes "just the lock" back: their plan follows their sleep again.

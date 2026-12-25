@@ -7,6 +7,7 @@ extension Setup {
   private static let needsNoPlan: Set<PageID> = [.firstWindow, .widget, .widgetSteps]
   private static let ofTheLock: Set<PageID> = [
     .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess, .firstPlan, .pastLock,
+    .started,
   ]
 
   /// Whether the plan is here to hear an answer, or there's none yet.

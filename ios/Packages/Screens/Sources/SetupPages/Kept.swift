@@ -35,9 +35,39 @@ enum KeptUpBy: String, Codable, Sendable, CaseIterable {
   case losesTrack, onlyFreeTime, cantStopThinking, notSleepyYet, troubleSleeping, scheduleChanges
 }
 
-/// What setup keeps, so someone who leaves halfway finds every answer again. It never holds that they
-/// have trouble sleeping: only the plan keeps that.
-public struct SetupKept: Codable, Sendable, Equatable {
+/// What setup keeps, so someone who leaves halfway finds every answer again. In its file the answers
+/// stand beside `halfway`.
+@dynamicMemberLookup public struct SetupKept: Codable, Sendable, Equatable {
+  var answers = SetupAnswers()
+  /// Setup gone through again, up to "Start". Until then `answers` are still what holds.
+  var halfway: SetupAnswers?
+
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    answers = try SetupAnswers(from: decoder)
+    let held = try decoder.container(keyedBy: CodingKeys.self)
+    halfway = (try? held.decodeIfPresent(SetupAnswers.self, forKey: .halfway)) ?? nil
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    try answers.encode(to: encoder)
+    var kept = encoder.container(keyedBy: CodingKeys.self)
+    try kept.encodeIfPresent(halfway, forKey: .halfway)
+  }
+
+  private enum CodingKeys: CodingKey { case halfway }
+
+  public var isHalfway: Bool { halfway != nil }
+
+  public subscript<T>(dynamicMember answer: WritableKeyPath<SetupAnswers, T>) -> T {
+    get { answers[keyPath: answer] }
+    set { answers[keyPath: answer] = newValue }
+  }
+}
+
+/// It never holds that they have trouble sleeping: only the plan keeps that.
+public struct SetupAnswers: Codable, Sendable, Equatable {
   /// The last step reached.
   var page: PageID = .setup
   var keepsUp: [KeptUpBy] = []
@@ -59,8 +89,10 @@ public struct SetupKept: Codable, Sendable, Equatable {
   var finished = false
   /// Something was answered while the plan couldn't be read, and it hasn't heard yet.
   var owesThePlan = false
+  /// They'd rather choose their apps anew, which waits for "Start" when there's a lock already.
+  var choosesApps = false
 
-  public init() {}
+  init() {}
 
   /// Whatever another version didn't write, or this one can't read, is as if it was never answered.
   public init(from decoder: any Decoder) throws {
@@ -82,11 +114,17 @@ public struct SetupKept: Codable, Sendable, Equatable {
     sawApps = read(.sawApps) ?? false
     finished = read(.finished) ?? false
     owesThePlan = read(.owesThePlan) ?? false
+    choosesApps = read(.choosesApps) ?? false
   }
 }
 
 extension OwnKey where Value == SetupKept {
   public static var setup: Self { .init("setup") }
+}
+
+extension OwnKey where Value == Bool {
+  /// True while someone who has a lock is halfway through setup again. Home reads it by this name.
+  public static var setupHalfway: Self { .init("setup.halfway") }
 }
 
 extension OwnState {

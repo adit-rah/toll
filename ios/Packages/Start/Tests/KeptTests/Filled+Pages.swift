@@ -57,6 +57,8 @@ extension Made {
     kept.sawApps = true
     kept.finished = true
     kept.owesThePlan = true
+    kept.choosesApps = true
+    kept.halfway = kept.answers
     return kept
   }
 

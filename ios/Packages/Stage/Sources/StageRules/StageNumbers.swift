@@ -87,6 +87,11 @@ public enum StageNumbers {
   public static let pictureStrip = 96.0
   /// The screen the sizes are drawn on.
   public static let drawnHeight = 844.0
+  /// A screen under this has no room to spare. Of the iPhones, only the smallest is.
+  public static let shortScreen = 700.0
+  /// A widget on a page, as tall as it is on the Home Screen, and on a short screen.
+  public static let sample = 158.0
+  public static let shortSample = 112.0
   public static let drawnSafeBottom = 34.0
   /// Under the lowest button on a phone with no bar of its own at the bottom.
   public static let bottomWithoutBar = 16.0

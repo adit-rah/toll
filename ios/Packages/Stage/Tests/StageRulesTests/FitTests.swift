@@ -28,6 +28,11 @@ import Testing
     #expect(Fit.pictureHeight(screen: 844, .accessibility5) == 0)
   }
 
+  @Test func aSampleWidgetIsLowerOnTheSmallestIPhone() {
+    #expect(Fit.sampleHeight(screen: 667) == 112)
+    #expect(Fit.sampleHeight(screen: 812) == 158 && Fit.sampleHeight(screen: 844) == 158)
+  }
+
   @Test func wordsOnTheSkyStayClearOfTheLight() {
     let narrow = Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: Metrics.Light.center)
     #expect(narrow + Metrics.margin <= 390 * 0.8 - 15 - 7)

@@ -26,8 +26,11 @@
       .foregroundStyle(Colors.text.color)
       .padding(Metrics.widgetMargin)
       .frame(width: wide ? nil : 158, alignment: .leading)
-      .frame(maxWidth: wide ? .infinity : nil, minHeight: 158, alignment: .topLeading)
-      // As tall as it is on the Home Screen, and never stretched to fill a short page.
+      .frame(
+        maxWidth: wide ? .infinity : nil, minHeight: Fit.sampleHeight(screen: context.screen),
+        alignment: .topLeading
+      )
+      // Never stretched to fill a short page.
       .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: Double.self) {
         $0.size.width

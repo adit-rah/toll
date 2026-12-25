@@ -61,6 +61,11 @@ public enum Fit {
       StageNumbers.smallestPicture, Metrics.Page.pictureAbove - lost - max(0, grown))
   }
 
+  /// A widget shown as a sample. On a short screen it's lower, so the page around it still fits.
+  public static func sampleHeight(screen: Double) -> Double {
+    screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample
+  }
+
   /// How wide words may be where they sit on the sky, so they never run behind the light.
   public static func wordsOnSky(screen: Double, lightIsUp: Bool, lightAt share: Double) -> Double {
     let full = screen - Metrics.margin * 2
