@@ -30,7 +30,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     #expect(
       pretend.asked == [
         "folders", "deletion", "lock", "read", "nights", "places", "clear", "look 1798140000",
-        "keep", "plan", "messages", "friends",
+        "keep", "all nights", "plan", "messages", "friends",
       ])
     #expect(app.off.isEmpty)
     #expect(app.maySetUp)
@@ -77,6 +77,12 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     _ = await start(pretend)
     #expect(pretend.asked.contains("made-up plan") && pretend.asked.contains("made-up messages"))
     #expect(!pretend.asked.contains("plan") && !pretend.asked.contains("messages"))
+  }
+
+  @Test func onlyTheRealLocksNightsAreKept() async {
+    let pretend = phone { $0.seat = .standIn }
+    _ = await start(pretend)
+    #expect(!pretend.asked.contains("all nights"))
   }
 
   @Test func theLockLooksAtEveryReturnToTheFront() async {

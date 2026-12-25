@@ -102,6 +102,9 @@ public protocol StartingPhone: Sendable {
   /// The times and rules a new iPhone starts with, from its backup.
   func settings() async -> SettingsCopy?
   func keepSettings(of lock: any LockPart) async
+  /// Adds the lock's nights, and the earlier version's until they're in, to the file of all nights.
+  /// Asked only with the real lock, and only while the folder that stays out of backups is there.
+  func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async
   /// That what the earlier version had set up couldn't be read, and nobody has seen that said yet.
   func isLost() async -> Bool
   func setLost(_ isLost: Bool) async

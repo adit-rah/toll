@@ -66,6 +66,17 @@
           usual: lock.usual(), rules: lock.rules(), daytime: lock.daytime(), phone: mine))
     }
 
+    public func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {
+      guard let folders else { return }
+      NightsFile(kept: folders.kept)?.fill(
+        from: lock.nights(),
+        earlier: {
+          Keychain().earlierNights().flatMap {
+            EarlierFolder(shared: folders.shared).nights(copies: $0, in: calendar)
+          }
+        }, at: now, in: calendar)
+    }
+
     private var lost: SavedStore<Bool>? {
       folders.flatMap { SavedStore<Bool>(.startNote, in: $0.shared) }
     }
