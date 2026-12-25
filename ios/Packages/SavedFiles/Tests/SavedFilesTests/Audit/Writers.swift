@@ -74,6 +74,8 @@ struct Writer {
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
     Writer("Packages/Evening/Sources/Evening/Evening.swift", 1, ["kept/evening.json"]),
+    // A reminder they asked for is theirs from then on, in the Reminders app.
+    Writer("Packages/Evening/Sources/EveningDevice/PhoneReminders.swift", 2, []),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
