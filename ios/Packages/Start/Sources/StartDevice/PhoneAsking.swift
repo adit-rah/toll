@@ -31,8 +31,8 @@
     public func text(_ number: String) async { await dial("sms", number) }
 
     private func dial(_ scheme: String, _ number: String) async {
-      let digits = number.filter { $0.isNumber || $0 == "+" }
-      if let link = URL(string: "\(scheme):\(digits)") { await open(link) }
+      // As given: a number with something taken out of it is someone else's.
+      if let link = URL(string: "\(scheme):\(number)") { await open(link) }
     }
 
     /// On the main actor and without waiting: the waiting one hands its options across actors.
