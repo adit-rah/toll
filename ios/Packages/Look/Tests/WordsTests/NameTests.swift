@@ -9,7 +9,7 @@ import Words
 @Test func aSentenceThatSpellsTheNameIsFound() {
   struct Book: WordBook {
     init(name: AppName) {}
-    var lines: [Line] { [Line(.init("Pause Dusk"), .button)] }
+    var lines: [Line] { [Line(.init("Pause \(AppName.current)"), .button)] }
   }
   #expect(WordCheck.findings(in: Book.self).map(\.fault) == [.oldName])
 }
