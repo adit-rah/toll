@@ -54,10 +54,20 @@ public enum NightRecordLine {
         "pauses_after": facts.pausesAfter,
         "waits": facts.waits,
         "waits_cancelled": facts.waitsCancelled,
+        lockVersionKey: LockVersion.current,
       ] as [String: Any],
     ]
     record.merge(adding) { _, added in added }
     return try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
+  }
+
+  private static let lockVersionKey = "lock_version"
+
+  /// The version of the lock that wrote this night's record (`LockVersion`); nil on a line from
+  /// before it was kept, or one that came back from a copy without it.
+  public static func lockVersion(_ line: Data) -> Int? {
+    let record = try? JSONSerialization.jsonObject(with: line) as? [String: Any]
+    return (record?["dusk"] as? [String: Any])?[lockVersionKey] as? Int
   }
 
   /// The night's key as the line writes it: the day it starts, noon to noon.
