@@ -3,10 +3,10 @@ import Foundation
 /// The one part that sets iPhone's alarms, and says what iPhone holds. It and the lock never read each
 /// other, so either still works when the other breaks.
 public protocol AlarmPart: Sendable {
-  /// Makes iPhone's alarms match what's wanted now, then reads them back. Call it when the app opens
-  /// and after anything changes, and keep the answer as the fact `alarmsHeld`. Nil when it can't tell
-  /// what's wanted: the alarms already set stay as they are.
-  func update(for snapshot: Snapshot) async -> AlarmsHeld?
+  /// Makes iPhone's alarms match what's wanted now, then says which iPhone lists. Call it when the app
+  /// opens and after anything changes, and keep the answer as the fact `alarmsHeld`. When nobody can
+  /// tell what's wanted, the alarms already set stay as they are.
+  func update(for snapshot: Snapshot) async -> AlarmsHeld
 }
 
 /// The alarms iPhone itself listed, the last time it was asked. "Alarm on" is said from this and never
