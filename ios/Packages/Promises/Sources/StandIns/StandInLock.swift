@@ -203,7 +203,10 @@ public final class StandInLock: LockPart {
       if let unlock = kept.unlocks.last, now < unlock.closes {
         return now < unlock.opens
           ? .waiting(opens: unlock.opens)
-          : .unlocked(unlock.kind, locksAgain: min(unlock.closes, next.span.unlock))
+          : .unlocked(
+            unlock.kind,
+            locksAgain: willLock(kept, after: next, at: unlock.closes)
+              ? unlock.closes : min(unlock.closes, next.span.unlock))
       }
       let tonight = kept.nights[next.night]
       let isEarly = isEarly(kept, next)
@@ -213,6 +216,11 @@ public final class StandInLock: LockPart {
           undoUntil: tonight?.undoUntil.flatMap { $0 > now ? $0 : nil },
           morning: next.span.unlock.timeIntervalSince(now) <= 3600,
           locksAgain: isEarly ? locksAgain(kept, next, at: now) : nil))
+    }
+    if let unlock = kept.unlocks.last, unlock.opens <= now, now < unlock.closes,
+      willLock(kept, after: nil, at: unlock.closes)
+    {
+      return .unlocked(unlock.kind, locksAgain: unlock.closes)
     }
     if let pause = kept.pause, pause.from <= now, pause.until.map({ now < $0 }) ?? true,
       !kept.nights.values.contains(where: {
@@ -226,6 +234,16 @@ public final class StandInLock: LockPart {
         && tonight.span.lock.timeIntervalSince(now) <= 86_400
     }
     return skipped ? .skipped : .open
+  }
+
+  /// Whether something is locked when 5 minutes are over: this lock, or the next one.
+  private func willLock(_ kept: Kept, after on: (night: Night, span: Span)?, at end: Date) -> Bool {
+    var kept = kept
+    if let on {
+      if on.span.unlock > end { return true }
+      kept.ended = on.span.unlock
+    }
+    return lock(kept, at: end)?.span.contains(end) == true
   }
 
   // MARK: What a command does
@@ -280,7 +298,7 @@ public final class StandInLock: LockPart {
           .init(
             kind: kind, opens: opens, closes: opens.addingTimeInterval(300),
             // Not in the last minutes, when it would have opened anyway.
-            counted: next.map { opens + 300 < $0.span.unlock } ?? false))
+            counted: willLock(kept, after: next, at: opens + 300)))
       } else {
         dropWaiting(&kept, at: now)
         kept.unlocks.append(
@@ -305,10 +323,8 @@ public final class StandInLock: LockPart {
       }
       kept.ended = now
       kept.nights[next.night] = nil
-      if let open = kept.unlocks.last, now < open.closes {
-        kept.unlocks[kept.unlocks.count - 1].closes = now
-        dropWaiting(&kept, at: now)
-      }
+      // The 5 minutes someone asked for are theirs, also when the lock is over.
+      dropWaiting(&kept, at: now)
       startWhatWaited(&kept)
     case .pause(let why, let until):
       let isSettingUp = !kept.isSetUp || kept.pause?.isSettingUp == true
