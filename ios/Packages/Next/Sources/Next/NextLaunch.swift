@@ -47,6 +47,9 @@ public enum NextLaunch {
     return Tapper.Done(status: await parts()?.lock?.status(at: now))
   }
 
+  /// Work on the saved files that can wait until the first page has been there for a while.
+  public static func tidy(at now: Date) async { await phone?.tidy(at: now) }
+
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
   static let health = PhoneSleep()
@@ -60,7 +63,7 @@ public enum NextLaunch {
     return (host, parts.developers)
   }
 
-  private static func made(clock: @escaping @Sendable () -> Date, keepers: [any Keeper])
+  private static func made(clock: @escaping @Sendable () -> Date, keepers: [any HostedPart])
     -> AppHost?
   {
     guard let starter, let parts = appParts else { return nil }

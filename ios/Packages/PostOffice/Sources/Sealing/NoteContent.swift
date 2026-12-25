@@ -8,7 +8,7 @@ extension NoteContent {
     switch self {
     // An answer goes the same way whether it's yes or no, or this bit would be the answer.
     case .said(.goToBed, _), .turnInAsk, .turnInAnswer: true
-    case .gift(_, _, let again): !again
+    case .gift(_, _, let again): again != true
     default: false
     }
   }

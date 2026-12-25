@@ -1,4 +1,4 @@
-Promises.NoteContent can be gift(WindowID, receipt: Data, again: Bool)
+Promises.NoteContent can be gift(WindowID, receipt: Data, again: Bool?)
 Promises.NoteContent can be goesOutAt(TimeOfDay?)
 Promises.NoteContent can be gotGift(Data)
 Promises.NoteContent can be hello(Hello)
