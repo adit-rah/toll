@@ -6,7 +6,7 @@ import Testing
 
 /// Setup gone through by someone who has a lock. Until "Start" the lock hears nothing at all.
 @Suite struct AgainTests {
-  enum Held: String, CaseIterable, Sendable { case open, paused, begins }
+  enum Held: String, CaseIterable, Sendable { case open, paused, begins, earlier }
   /// What they answer on the way. Each reaches "Start" through other pages.
   enum Way: String, CaseIterable, Sendable {
     case keep, typed, weekends, bed, days, trouble, onlyTheLock, otherApps
@@ -22,6 +22,7 @@ import Testing
     if held == .paused { _ = await phone.lock.send(.pause(.chosen, until: nil), at: phone.now) }
     phone.go(7, held == .begins ? 22 : 19, held == .begins ? 59 : 0)
     phone.lock.opened(at: phone.now)
+    if held == .earlier { await phone.agreeToAnEarlierNight() }
     phone.open()
     return phone
   }
@@ -138,6 +139,48 @@ import Testing
     #expect(phone.snapshot.situation.contains(.troubleSleeping))
   }
 
+  /// The plan would take tonight's earlier lock back at once, so it hears this with "Start".
+  @Test func anEarlierLockForTonightStaysUntilStart() async throws {
+    let phone = await Self.phone(.earlier)
+    let before = Lock(phone)
+    try await Self.walk(phone, .trouble) { _ in }
+    #expect(Lock(phone) == before && !phone.snapshot.situation.contains(.troubleSleeping))
+    phone.reopen()
+    phone.open()
+    await phone.tap("begin")
+    #expect(phone.state.hasTrouble && Lock(phone) == before)
+    await phone.tap("start")
+    #expect(phone.snapshot.situation.contains(.troubleSleeping))
+    #expect(phone.lock.status(at: phone.now).span?.lock == Phone.date(7, 23, 0, phone.calendar))
+    #expect(phone.own[.setup]?.untold == nil && phone.own[.setup]?.halfway == nil)
+  }
+
+  /// Whoever never comes back has still said it. The plan hears it once that night is over.
+  @Test func leftHalfwayThePlanHearsItAfterThatNight() async throws {
+    let phone = await Self.phone(.earlier)
+    try await Self.walk(phone, .trouble) { _ in }
+    phone.reopen()
+    #expect(Setup.owed(phone.snapshot).isEmpty)
+    phone.lock.iPhone.live(to: Phone.date(8, 13, 0, phone.calendar))
+    phone.go(8, 13)
+    phone.lock.opened(at: phone.now)
+    await phone.carryOut(Setup.owed(phone.snapshot))
+    #expect(phone.snapshot.situation.contains(.troubleSleeping))
+    #expect(Setup.owed(phone.snapshot).isEmpty && Setup.isHalfway(phone.snapshot))
+  }
+
+  @Test func untickedAgainThePlanNeverHearsIt() async throws {
+    let phone = await Self.phone(.earlier)
+    let before = Lock(phone)
+    try await Self.walk(phone, .trouble) { _ in }
+    phone.page = .keepsUp
+    await phone.choose("keeps", "troubleSleeping")
+    try await Self.walk(phone, .keep) { _ in }
+    await phone.tap("start")
+    #expect(!phone.snapshot.situation.contains(.troubleSleeping))
+    #expect(phone.lock.status(at: phone.now).span == before.status.span)
+  }
+
   @Test func whileTheLockIsOnItOnlyLeadsHome() async {
     let phone = await Self.phone()
     phone.go(8, 1)
@@ -226,6 +269,18 @@ private struct Lock: Equatable {
 }
 
 extension Phone {
+  /// Something starts early tomorrow, and they said yes to a lock that comes earlier tonight.
+  fileprivate func agreeToAnEarlierNight() async {
+    _ = await planner.send(.told(question: PlanQuestion.health.rawValue, answers: ["no"]), at: now)
+    planner.calendarTimes(lastEnd: nil, firstStart: Self.date(8, 7, 0, calendar), at: now)
+    if let offer = planner.offer(at: now) {
+      _ = await planner.send(.answer(offer.id, yes: true), at: now)
+    }
+    let tonight = lock.status(at: now)
+    #expect(tonight.tonight == .planned)
+    #expect(tonight.span.map { $0.lock < Self.date(7, 23, 0, calendar) } == true)
+  }
+
   /// "Finish setting up" and "Go through setup again" both open this.
   fileprivate func open() {
     page = .setup

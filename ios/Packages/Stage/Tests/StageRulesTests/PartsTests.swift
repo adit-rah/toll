@@ -152,6 +152,17 @@ private enum ColdPage: Feature {
     #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
   }
 
+  /// One extra line is no list to read first, so the main button is there from the start.
+  @Test(arguments: [TextSize.large, .accessibility5])
+  func aLineOnItsOwnLeavesTheButtonWhereItIs(_ text: TextSize) {
+    let ask = page(
+      .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: false)],
+      main: PageButton("go", Phrase("Use these times"), .main))
+    let arranged = Arrangement.of(ask, .lists, text)
+    #expect(!arranged.choosing && arranged.pinned.map(\.id) == ["go"])
+    #expect(arranged.answers == nil)
+  }
+
   @Test func aPairThatStacksAtTheLargestTextKeepsItsOrder() {
     let ask = page(
       .list, main: PageButton("well", Phrase("Well"), .main),

@@ -17,9 +17,10 @@
     @State private var pressed: [Int: CGRect] = [:]
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 2) {
-        kept(0, Say(message.title, .heading))
-        if let detail = message.detail { kept(1, Say(detail, .small)) }
+      let time = message.detail.map(Fit.isTime) ?? false
+      VStack(alignment: .leading, spacing: time ? 0 : 2) {
+        kept(0, Say(message.title, time ? .name : .heading))
+        if let detail = message.detail { kept(1, Say(detail, time ? .title : .small)) }
         Spacer(minLength: 16)
         buttonsRow
       }

@@ -66,7 +66,23 @@ enum KeptUpBy: String, Codable, Sendable, CaseIterable {
   }
 }
 
-/// It never holds that they have trouble sleeping: only the plan keeps that.
+/// What the plan can't hear yet. It would take back an earlier lock that was agreed for tonight, and
+/// nothing changes tonight's lock before "Start".
+struct Untold: Codable, Sendable, Equatable {
+  /// After this night there's nothing left to take back, and the plan hears it when the app opens.
+  var night: Night
+  var hasTrouble = false
+  var answers: [String: [String]] = [:]
+
+  var steps: [PageStep] {
+    (hasTrouble ? [.send(.plan(.set(.troubleSleeping, true)))] : [])
+      + answers.sorted { $0.key < $1.key }.map {
+        .send(.plan(.told(question: $0.key, answers: $0.value)))
+      }
+  }
+}
+
+/// That they have trouble sleeping is only here while the plan can't hear it: the plan keeps that.
 public struct SetupAnswers: Codable, Sendable, Equatable {
   /// The last step reached.
   var page: PageID = .setup
@@ -91,6 +107,7 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
   var owesThePlan = false
   /// They'd rather choose their apps anew, which waits for "Start" when there's a lock already.
   var choosesApps = false
+  var untold: Untold?
 
   init() {}
 
@@ -115,6 +132,7 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
     finished = read(.finished) ?? false
     owesThePlan = read(.owesThePlan) ?? false
     choosesApps = read(.choosesApps) ?? false
+    untold = read(.untold)
   }
 }
 

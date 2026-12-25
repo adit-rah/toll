@@ -58,6 +58,9 @@ extension Made {
     kept.finished = true
     kept.owesThePlan = true
     kept.choosesApps = true
+    kept.untold = Untold(
+      night: Night(year: 2026, month: 12, day: 20), hasTrouble: true, answers: ["lieAwake": ["yes"]]
+    )
     kept.halfway = kept.answers
     return kept
   }

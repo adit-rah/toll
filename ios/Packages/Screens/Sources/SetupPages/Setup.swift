@@ -86,7 +86,8 @@ public enum Setup: Feature {
 
   private static func start(_ now: Snapshot, isAgain: Bool) -> State {
     var kept = isAgain ? keptAgain(now) : now.own[.setup] ?? SetupKept()
-    let hasTrouble = now.situation.contains(.troubleSleeping)
+    let hasTrouble =
+      now.situation.contains(.troubleSleeping) || isAgain && kept.untold?.hasTrouble == true
     // Chosen in Settings, or by another part.
     if now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
     return State(
@@ -154,8 +155,9 @@ public enum Setup: Feature {
     if !now.lock.isNight, !canAnswer(input, page, state, now) { return [] }
     state = heard(state, now)
     let before = state.isAgain ? toKeep(state, now) : now.own[.setup]
-    let late = heldUntilStart(owed(&state.kept, now), state)
-    var steps = heldUntilStart(answer(input, on: page, &state, now), state)
+    let late = heldUntilStart(owed(&state.kept, now), &state, now)
+    let answered = answer(input, on: page, &state, now)
+    var steps = heldUntilStart(answered, &state, now)
     if !hears(now) { steps = aroundThePlan(steps, &state) }
     for case .go(let next) in steps where landings.contains(next) { state.kept.page = next }
     // First, so nothing answered is lost if they leave here.

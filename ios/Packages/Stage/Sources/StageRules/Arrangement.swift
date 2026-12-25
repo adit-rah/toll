@@ -59,9 +59,11 @@ public enum Block: Sendable, Equatable {
 }
 
 extension Part {
+  /// Something to read through before a button under it is tapped. One line on its own, such as "My
+  /// weekends are different", is an extra and no list.
   var isChosenFrom: Bool {
     switch self {
-    case .choices: true
+    case .choices(_, let choices, _, let many): many || choices.count > 1
     case .rows(let rows), .group(_, let rows):
       rows.contains { if case .tick = $0.end { true } else { false } }
     default: false

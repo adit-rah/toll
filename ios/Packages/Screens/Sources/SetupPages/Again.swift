@@ -22,7 +22,7 @@ extension Setup {
     }
     (kept.page, kept.answered, kept.sawApps, kept.choosesApps) = (.setup, false, false, false)
     (kept.week, kept.weekend, kept.locks) = (nil, nil, nil)
-    (kept.finished, kept.owesThePlan) = (false, false)
+    (kept.finished, kept.owesThePlan, kept.untold) = (false, false, nil)
     if hears(now) { kept.justTheLock = now.situation.contains(.justTheLock) }
     return kept
   }
@@ -37,24 +37,54 @@ extension Setup {
   }
 
   /// Every step before "Start" comes through here, so none of them can reach the lock. The plan hears
-  /// at once only what decides whether it may offer an earlier lock.
-  static func heldUntilStart(_ steps: [PageStep], _ state: State) -> [PageStep] {
+  /// at once only what decides whether it may offer an earlier lock, and not even that while it would
+  /// take back one agreed for tonight.
+  static func heldUntilStart(_ steps: [PageStep], _ state: inout State, _ now: Snapshot)
+    -> [PageStep]
+  {
     guard state.isAgain, !state.kept.finished else { return steps }
+    let waits = locksEarlierTonight(now)
     return steps.compactMap { step -> PageStep? in
       switch step {
-      case .send(.plan(.set(.troubleSleeping, _))): return step
+      case .send(.plan(.set(.troubleSleeping, false))):
+        state.kept.untold?.hasTrouble = false
+        state.kept.untold?.answers[PlanQuestion.troubleHowOften.rawValue] = nil
+        return step
+      case .send(.plan(.set(.troubleSleeping, true))):
+        return waits ? wait(&state, now) { $0.hasTrouble = true } : step
       case .send(.plan(.told(let question, let answers))):
         switch PlanQuestion(rawValue: question) {
-        case .troubleHowOften: return step
-        case .lieAwake: return answers.isEmpty ? nil : step
-        case .keepsUp:
-          return state.hasTrouble ? .send(.plan(.set(.troubleSleeping, true))) : nil
+        case .keepsUp where state.hasTrouble:
+          if waits { return wait(&state, now) { $0.hasTrouble = true } }
+          return .send(.plan(.set(.troubleSleeping, true)))
+        case .lieAwake where answers.isEmpty:
+          state.kept.untold?.answers[question] = nil
+          return nil
+        case .troubleHowOften, .lieAwake:
+          return waits ? wait(&state, now) { $0.answers[question] = answers } : step
         default: return nil
         }
       case .send(.plan), .send(.lock), .ask(.screenTime), .ask(.chooseApps): return nil
       default: return step
       }
     }
+  }
+
+  private static func wait(_ state: inout State, _ now: Snapshot, _ hold: (inout Untold) -> Void)
+    -> PageStep?
+  {
+    var untold = state.kept.untold ?? Untold(night: now.night)
+    hold(&untold)
+    state.kept.untold = untold
+    return nil
+  }
+
+  /// Tonight's lock comes earlier than usual because the plan asked and they agreed.
+  private static func locksEarlierTonight(_ now: Snapshot) -> Bool {
+    guard now.lock.tonight == .planned, let lock = now.lock.span?.lock,
+      let usual = LockTimes(now)?.span(of: now.night, in: now.calendar)
+    else { return false }
+    return lock < usual.lock
   }
 
   // MARK: - What "Start" would change
@@ -109,6 +139,7 @@ extension Setup {
     let new = newHours(state, now)
     state.change = now.usual.flatMap { was in new.map { Change(was: was, wanted: $0) } }
     var steps = answersHeld(state, now)
+    state.kept.untold = nil
     if state.choosesLock {
       if let own = new ?? (now.own[.setup]?.sentLocks == true ? nil : now.usual) {
         steps.append(.send(.plan(.lockTimes(own))))
@@ -135,7 +166,7 @@ extension Setup {
     if !state.hasTrouble, now.situation.contains(.troubleSleeping) {
       steps.append(.send(.plan(.set(.troubleSleeping, false))))
     }
-    steps += tellKeepsUp(state)
+    steps += tellKeepsUp(state) + (state.kept.untold?.steps ?? [])
     if state.kept.justTheLock != now.situation.contains(.justTheLock) {
       steps.append(told(.justTheLock, state.kept.justTheLock ? "yes" : "no"))
     }

@@ -66,6 +66,12 @@ public enum Fit {
     screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample
   }
 
+  /// Whether a widget's second line is only a time. It's what people look for, so it's the large one,
+  /// and the line over it is its label.
+  public static func isTime(_ detail: Phrase) -> Bool {
+    detail.text.wholeMatch(of: /\d{1,2}:\d{2}\s[ap]m|noon|midnight/) != nil
+  }
+
   /// How wide words may be where they sit on the sky, so they never run behind the light.
   public static func wordsOnSky(screen: Double, lightIsUp: Bool, lightAt share: Double) -> Double {
     let full = screen - Metrics.margin * 2
