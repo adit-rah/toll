@@ -57,7 +57,7 @@ private final class FakeCloud: Travelling, Sendable {
   func write(_ data: Data, to name: String) throws { held.withLock { $0[name] = data } }
 }
 
-@MainActor private struct Phone {
+@MainActor private struct ShopPhone {
   let store = FakeStore()
   let cloud = FakeCloud()
   let folder = FileManager.default.temporaryDirectory
@@ -93,7 +93,7 @@ private final class FakeCloud: Travelling, Sendable {
 
 @MainActor @Suite struct ShopKeeperTests {
   @Test func boughtIsStillThereAtTheNextStart() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     await phone.send(.buy(.window(lake)), keeper)
     #expect(phone.shelf(keeper).outcome == Outcome(.window(lake), .bought))
@@ -101,7 +101,7 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   @Test func cancelledSaysNothingAndFailedAndWaitingDo() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     phone.store.state.withLock { $0.next = .cancelled }
     await phone.send(.buy(.window(lake)), keeper)
@@ -116,7 +116,7 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   @Test func restoreSaysWhatItFound() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     await phone.send(.restore, keeper)
     #expect(phone.shelf(keeper).restored == .nothing)
@@ -129,7 +129,7 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   @Test func aRefundIsHeardFromApple() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     await phone.send(.buy(.window(lake)), keeper)
     await phone.send(.use(lake), keeper)
@@ -142,7 +142,7 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   @Test func noGiftIsSoldUntilSomethingCanCarryIt() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     let friend = UUID()
     await phone.send(.buy(.giftWindow(lake, to: friend)), keeper)
@@ -151,7 +151,7 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   @Test func aGiftIsFinishedOnlyOnceTheFriendsPartHasIt() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     let friend = UUID()
     var takes = false
@@ -172,7 +172,7 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   @Test func aGiftReceivedIsTheirsOnANewIPhoneAndKeepsNothingAboutWhoGaveIt() async throws {
-    let phone = try Phone()
+    let phone = try ShopPhone()
     let keeper = phone.keeper()
     let gift = FriendsNow.Present(
       id: "gift", friend: UUID(), window: lake, receipt: Data([9]))
@@ -181,7 +181,7 @@ private final class FakeCloud: Travelling, Sendable {
     let kept = phone.cloud.held.withLock { $0 }
     #expect(kept == ["window-gift.lake": Data(#"{"from":"gift"}"#.utf8)])
     keeper.forget()
-    let new = try Phone()
+    let new = try ShopPhone()
     new.cloud.held.withLock { $0 = kept }
     #expect(new.shelf(new.keeper()).has(lake))
   }
