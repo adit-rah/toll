@@ -55,17 +55,17 @@ extension Moment {
     else { return nil }
     var lock = plain.lock
     var unlock = plain.unlock
-    let step = state.clocks.map {
-      Offers.clockStep(night, saturday: $0.night, minutes: $0.minutes)
-    }
-    if let step, step > 0 { lock = lock.addingTimeInterval(Double(-step * 60)) }
-    let change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
+    let step = state.clocks.map { Offers.agreedStep(night, $0, in: calendar) } ?? 0
+    lock = lock.addingTimeInterval(Double(-step * 60))
+    let stepped = lock
+    var change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
     // They said yes to it, so its morning holds even if the lock is then skipped.
     if case .earlyStart(let agreed) = change { (lock, unlock) = (agreed.lock, agreed.unlock) }
     if let span, Night(containing: span.lock, in: calendar) == night {
       lock = span.lock
       unlock = span.unlock
     }
+    if change == nil, step > 0, lock == stepped { change = .clocksChange(lock: lock) }
     let movedEvening = lock != plain.lock
     let weekend = night.isWeekend(in: calendar)
     var input = lineInput(usual, weekend: weekend)
