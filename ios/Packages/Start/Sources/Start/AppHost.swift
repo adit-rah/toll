@@ -161,7 +161,7 @@ public final class AppHost {
     case .text(let number): return await phone.text(number) ? nil : .failed(step)
     case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
     case .share(let shared): await phone.share(shared)
-    // Nothing listens yet.
+    // No part listens yet.
     case .listen, .stopListening: break
     // The stage turns its own pages.
     case .go, .back, .close, .fade: break
