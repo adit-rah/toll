@@ -38,7 +38,8 @@
       thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil
     ) {
       self.thumbnail = thumbnail
-      span = SkySpan.of(snapshot)
+      // Only Tonight's picture moves.
+      span = SkySpan.of(snapshot, home: moves)
       self.words = words
       self.horizon = horizon
       self.picture = picture

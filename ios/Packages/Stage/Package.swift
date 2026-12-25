@@ -13,6 +13,8 @@ let package = Package(
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
+    // For the tests only: the windows say their own colors.
+    .package(path: "../Windows"),
   ],
   targets: [
     .target(
@@ -38,6 +40,7 @@ let package = Package(
         .product(name: "Look", package: "Look"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "WindowEngine", package: "Windows"),
       ]),
   ]
 )

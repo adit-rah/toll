@@ -68,7 +68,7 @@ public enum Reading {
     case .words(let words), .note(let words), .listening(let words): return [Spoken(words.voice)]
     case .warning(let words, let detail, let action):
       return [Spoken(sentence([words, detail]))] + buttons([action].compactMap { $0 })
-    case .timePicker(_, let name, _), .dayPicker(_, let name, _, _): return [Spoken(name.voice)]
+    case .timePicker(_, let name, _, _), .dayPicker(_, let name, _, _): return [Spoken(name.voice)]
     case .progress(_, _, let spoken): return [Spoken(spoken.voice)]
     case .steps(let steps):
       return steps.enumerated().map { Spoken(sentence([Phrase("\($0.offset + 1)"), $0.element])) }

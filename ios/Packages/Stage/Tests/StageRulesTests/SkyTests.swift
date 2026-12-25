@@ -29,4 +29,14 @@ struct SkyTests {
     let later = moment(minutesAfter: 30)
     #expect(SkySpan.of(later) == later.lock.span)
   }
+
+  @Test func noLightHangsOverTonightWhenNothingWillLock() {
+    for state in [LockState.broken(.accessOff), .notSetUp(.apps), .skipped, .away] {
+      let off = Snapshot.standIn(state: state)
+      #expect(SkySpan.of(off, home: true) == nil, "\(state)")
+      #expect(SkySpan.of(off) == off.lock.span, "\(state)")
+    }
+    let on = Snapshot.standIn()
+    #expect(SkySpan.of(on, home: true) == on.lock.span && on.lock.span != nil)
+  }
 }
