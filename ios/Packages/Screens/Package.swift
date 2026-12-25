@@ -6,14 +6,22 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Friends", "Invite"]
+let features: [String] = ["Friends", "Home", "Invite", "LockSettings"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
   .product(name: "Words", package: "Look"),
 ]
-/// The Friends tab before there's anyone to show is the invitation's.
-let more: [String: [Target.Dependency]] = ["Friends": ["InvitePages"]]
+// What one feature loads beyond the rest, and what only its tests do.
+let more: [String: [Target.Dependency]] = [
+  // The Friends tab before there's anyone to show is the invitation's.
+  "Friends": [.byName(name: "InvitePages")],
+  "Home": [.product(name: "SafetyCheck", package: "Messages")],
+  "LockSettings": [.byName(name: "HomePages")],
+]
+let moreForTests: [String: [Target.Dependency]] = [
+  "Home": [.product(name: "Messages", package: "Messages")]
+]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
   .product(name: "StandIns", package: "Promises"),
@@ -30,6 +38,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../Messages"),
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../Stage"),
@@ -38,7 +47,9 @@ let package = Package(
     [
       .target(name: "\(name)Pages", dependencies: pages + (more[name] ?? [])),
       .testTarget(
-        name: "\(name)PagesTests", dependencies: [.byName(name: "\(name)Pages")] + pages + testing),
+        name: "\(name)PagesTests",
+        dependencies: [.byName(name: "\(name)Pages")] + pages + testing + (more[name] ?? [])
+          + (moreForTests[name] ?? [])),
     ]
   } + [
     .target(
