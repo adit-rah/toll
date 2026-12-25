@@ -250,5 +250,12 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     return true
   }
   func remove(_ name: String) { change { $0.files[name] = nil } }
+  func move(_ name: String, to other: String) -> Bool {
+    change { state in
+      guard let data = state.files.removeValue(forKey: name) else { return false }
+      state.files[other] = data
+      return true
+    }
+  }
   func hasEarlierLock() -> Bool { false }
 }
