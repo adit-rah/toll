@@ -33,6 +33,7 @@ struct MovingLife {
   private var dice: Dice
   private let home: String
   private let person: Person
+  private let places = [UUID(), UUID(), UUID()]
   let phone: RealPhone
 
   init(seed: Int) {
@@ -110,6 +111,13 @@ struct MovingLife {
       add(day + 60, usual(change.minute - 180, change.minute + 300))
       add(near(t.addingTimeInterval(-180), 3), .ask(.unlock(.fiveMinutes)))
       add(near(t.addingTimeInterval(600), 8), .ask(.unlock(.fiveMinutes)))
+    }
+    for id in places where dice.chance(350) {
+      let from = change.minute + 5 * (dice.roll(31) - 20)
+      let lock = DaytimeLock(
+        id: id, name: "", weekdays: Set(1...7), from: Self.time(from),
+        to: Self.time(from + 15 + dice.roll(46)))
+      add(day + 120, .ask(.saveDaytime(lock)))
     }
     for _ in 0..<(3 + dice.roll(5)) { add(near(t, 70), .phone(.opened)) }
     for _ in 0..<dice.roll(5) { add(near(t, 240), tap()) }

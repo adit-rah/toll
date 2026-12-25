@@ -81,8 +81,18 @@ struct RealWatch {
     // What a page shows, and what a widget would read by itself.
     let widget = LockRun(phone, in: phone.calendar).status(at: wall)
     let status = result?.status ?? widget
-    for one in [status, widget] where one.isLocked != isShut {
+    for one in [status, widget] where (one.isLocked || !one.daytime.isEmpty) != isShut {
       fault("says one thing and does another", "says \(one.state), phone \(phone.shield)")
+    }
+    // A daytime lock ends when it says, and is never longer than any lock may be.
+    for day in status.daytime where isShut {
+      let left = day.until.timeIntervalSince(wall)
+      if left < -60 || left > 14 * 3600 {
+        fault("a daytime lock past its end", "\(Int(left)) s left after \(wake)")
+      }
+      if !phone.timers.values.contains(where: { $0.timer.frees(day.until, in: phone.calendar) }) {
+        fault("a daytime lock with no timer to open", "until \(day.until.ISO8601Format())")
+      }
     }
     let isTrue = isSaidRightly(status, phone, before, ask)
     if !isTrue { fault("says a fault there isn't", "\(status.state) after \(wake)") }
@@ -99,6 +109,17 @@ struct RealWatch {
       fault("shut and not written down", "after \(wake)")
     }
 
+    // What's left is about the night's lock: apps a daytime lock alone holds aren't its.
+    let byDayAlone = !status.daytime.isEmpty && !status.isLocked
+    judgeNight(
+      phone, result, ask, before, isShut: isShut && !byDayAlone, isTrue: isTrue, status: status,
+      wake: wake, real: real, wall: wall)
+  }
+
+  private mutating func judgeNight(
+    _ phone: FakePhone, _ result: LockResult?, _ ask: LockCommand?, _ before: Before, isShut: Bool,
+    isTrue: Bool, status: LockStatus, wake: LockWake, real: Double, wall: Date
+  ) {
     var refused = false
     if case .refused = result?.answer { refused = true }
     let persons: Bool =

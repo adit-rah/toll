@@ -125,6 +125,26 @@ final class RealPhone: LockPart, @unchecked Sendable {
     for one in due { wake(one.call) }
   }
 
+  private let places = [UUID(), UUID(), UUID()]
+
+  /// Short daytime locks on several at once, most of them about to start: what people change while
+  /// the phone is in their hand.
+  private func byDay() {
+    guard chance(10) else { return }
+    let id = places[roll(places.count)]
+    switch roll(10) {
+    case 0: wake(.app, .skipDaytimeToday(id))
+    case 1: wake(.app, .deleteDaytime(id))
+    default:
+      let time = phone.calendar.dateComponents([.hour, .minute], from: wall)
+      let now = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+      let from = TimeOfDay(minutes: (now + 5 * (roll(30) - 3) + 1440) % 1440)
+      let lock = DaytimeLock(
+        id: id, name: "", weekdays: Set(1...7), from: from, to: from.adding(15 + roll(46)))
+      wake(.app, .saveDaytime(lock))
+    }
+  }
+
   private func misbehave() {
     switch roll(400) {
     case 0..<6:
@@ -190,6 +210,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
       case .opened:
         hear()
         wake(.app)
+        byDay()
       case .woke: hear()
       }
     }
