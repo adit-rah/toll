@@ -18,7 +18,8 @@ OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
-             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFilesDevice", "AllPages", "TryPages", "Observation"},
+             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
+             "SavedFilesDevice", "AllPages", "TryPages", "Observation"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.

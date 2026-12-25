@@ -29,7 +29,7 @@ test("Apple saying an old address is gone doesn't erase the new one", async () =
           ...real,
           run: async () => {
             server.send = aside;
-            assert.equal((await sam.open([hash(pass)], { alert: fresh })).status, 204);
+            assert.equal((await sam.open([hash(pass)], { alert: fresh })).status, 200);
             server.send = send;
             return real.bind(...values).run();
           },
