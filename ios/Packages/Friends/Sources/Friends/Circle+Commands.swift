@@ -200,7 +200,9 @@ extension Circle {
     else { return false }
     let wait = Numbers.daysToGiveAgain
     given.append(
-      Given(friend: id, window: window, receipt: receipt, again: Self.days(wait, now), wait: wait))
+      Given(
+        friend: id, window: window, receipt: receipt, again: Self.days(wait, now, calendar),
+        wait: wait))
     return true
   }
 
@@ -213,15 +215,16 @@ extension Circle {
         write(
           .gift(gift.window, receipt: gift.receipt, again: true), to: gift.friend, at: now,
           calendar,
-          by: Self.days(1, now))
+          by: Self.days(1, now, calendar))
       else { continue }
       given[n].wait = min(gift.wait * 2, Numbers.mostDaysToGiveAgain)
-      given[n].again = Self.days(given[n].wait, now)
+      given[n].again = Self.days(given[n].wait, now, calendar)
     }
   }
 
-  private static func days(_ count: Int, _ now: Date) -> Date {
-    now.addingTimeInterval(Double(count) * 86400)
+  private static func days(_ count: Int, _ now: Date, _ calendar: Calendar) -> Date {
+    calendar.date(byAdding: .day, value: count, to: now)
+      ?? now.addingTimeInterval(Double(count) * 86400)
   }
 
   // MARK: Turning in together

@@ -15,15 +15,18 @@ extension Circle {
     let shown = isChecking ? [] : all
     var windows: [UUID: FriendWindow] = [:]
     var notes: [UUID: Note] = [:]
-    var said: [UUID: Set<Note>] = [:]
+    var said: [UUID: [Note]] = [:]
     for person in all {
       // Someone quiet is only a window and a clock here too.
       windows[person.id] = Hours.window(
         of: person.seen, goodnight: person.isQuiet ? nil : person.goodnight, at: now, calendar)
       guard !isChecking else { continue }
       notes[person.id] = person.notes.last?.note
-      said[person.id] = Set(
-        person.sent.filter { $0.night == Hours.night(of: $0.note, at: now, calendar) }.map(\.note))
+      said[person.id] = Note.allCases.filter { note in
+        person.sent.contains {
+          $0.note == note && $0.night == Hours.night(of: note, at: now, calendar)
+        }
+      }
     }
     let saying = shown.filter {
       !$0.goToBedIsDone

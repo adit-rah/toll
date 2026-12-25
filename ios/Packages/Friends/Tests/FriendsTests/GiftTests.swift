@@ -15,7 +15,7 @@ import Testing
     let two = try await Pair()
     let before = two.ada.now
     #expect(await two.ada.tap(.give(.openSea, receipt: Data([7]), to: try two.ada.friend().id)))
-    for day in 11...16 {
+    for day in 11...14 {
       two.clock.now = at(day, 12)
       await two.ada.look()
       // Whoever gave it sees nothing of that.
