@@ -26,10 +26,11 @@ func everyEntryStaysTrueUntilTheNext(index: Int) {
   while now < start.addingTimeInterval(24 * 3600) {
     while index + 1 < made.entries.count, made.entries[index + 1].at <= now { index += 1 }
     let drawn = made.entries[index].card
-    let true_ = WidgetRule.card(at: now, in: person.calendar, written, words)
-    if drawn.said != true_.said || drawn.buttons != true_.buttons || drawn.padlock != true_.padlock
+    let trueCards = WidgetRule.card(at: now, in: person.calendar, written, words)
+    if drawn.said != trueCards.said || drawn.buttons != trueCards.buttons
+      || drawn.padlock != trueCards.padlock
     {
-      wrong.append("\(now): drew \(drawn.said), was \(true_.said)")
+      wrong.append("\(now): drew \(drawn.said), was \(trueCards.said)")
     }
     now.addTimeInterval(60)
   }
