@@ -75,6 +75,22 @@ struct ClockStepTests {
     #expect(lived.isShut && lived.broken() == nil)
   }
 
+  /// Hours that were over don't come twice, also when they were only saved after their end.
+  @Test(arguments: [TimeOfDay(13, 40), .init(13, 15)])
+  func whatWasOverStaysOver(from: TimeOfDay) throws {
+    let lived = try Lived.setUp()
+    let lock = DaytimeLock(
+      id: Self.study, name: "", weekdays: Set(1...7), from: from, to: from.adding(15))
+    lived.send(.saveDaytime(lock))
+    lived.now -= 1800
+    lived.ask(nil)
+    lived.use(to: try lived.date(7, 14, 30))
+    #expect(!lived.isShut && lived.book.daytimeOn.isEmpty)
+    #expect(!lived.book.skippedToday.contains { $0.until > lived.now })
+    lived.use(to: try lived.date(8, 13, 45))
+    #expect(lived.isShut == (from == .init(13, 40)))
+  }
+
   /// Nil when they're the same. Both go on for a day and a half on copies.
   private func compare(_ moved: Lived, _ still: Lived, _ from: Date, _ step: Double) -> String? {
     let isOn = still.book.isAnythingOn

@@ -31,7 +31,28 @@ extension LockBook {
     // A pause starts when nothing is locked any more.
     let free = max(lastUnlock ?? now, now)
     if let from = pause?.from, from > free { pause?.from = free }
-    if seconds > LockNumbers.clockStep { putRight(at: now, in: calendar) }
+    if seconds > LockNumbers.clockStep {
+      putRight(at: now, in: calendar)
+    } else {
+      keepWhatWasOver(at: now + seconds, now, in: calendar)
+    }
+  }
+
+  /// Hours that had ended by the last look don't come twice. Nobody may have written that down: they
+  /// were saved after their end, or the phone lay unused.
+  private mutating func keepWhatWasOver(at last: Date, _ now: Date, in calendar: Calendar) {
+    func wasOver(_ span: Span) -> Bool { span.unlock > now && span.unlock <= last }
+    for lock in daytime {
+      for span in spans(of: lock, at: now, in: calendar) where wasOver(span) {
+        skippedToday.append(SkippedToday(id: lock.id, until: span.unlock))
+      }
+    }
+    let today = Night(containing: now, in: calendar)
+    for night in [today.adding(-1, in: calendar), today] where self.night?.night != night {
+      if let span = plannedSpan(night, in: calendar), wasOver(span), !isOver(span) {
+        ended = Ended(night: night, at: span.unlock)
+      }
+    }
   }
 
   private mutating func putRight(at now: Date, in calendar: Calendar) {

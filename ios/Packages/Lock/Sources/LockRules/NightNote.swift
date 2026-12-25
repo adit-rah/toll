@@ -76,10 +76,6 @@ extension LockBook {
       recorded = night
       if note?.night == night { note = nil }
       if tonight?.night == night { forgetTonight(at: now) }
-      // Also a night nobody used the phone in: it's over, though it never locked.
-      if let span, span.unlock <= now, ended.map({ $0.at < span.lock }) ?? true {
-        ended = Ended(night: night, at: span.lock)
-      }
       night = night.adding(1, in: calendar)
     }
     nights = nights.suffix(kept)
