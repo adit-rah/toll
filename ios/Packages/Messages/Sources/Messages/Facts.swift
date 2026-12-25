@@ -11,7 +11,6 @@ extension FactKey where Value == Bool {
   public static var weekendsAreTheirs: Self { .init("weekends.theirs") }
   public static var testRunning: Self { .init("test.running") }
   public static var leavingChanges: Self { .init("leaves.changes") }
-  public static var fallsAsleepInDay: Self { .init("health.sleepyByDay") }
 }
 
 extension FactKey where Value == TimeOfDay {

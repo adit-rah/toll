@@ -16,6 +16,8 @@ public struct History: Codable, Sendable, Equatable {
     public var noes = 0
     public var noUntil: Date?
     public var answeredAt: Date?
+    /// Times they've said "Send fewer". Optional, so a file from before it still reads.
+    public var fewer: Int?
   }
 
   public struct Sent: Codable, Sendable, Equatable {

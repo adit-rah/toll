@@ -55,7 +55,13 @@ public enum Shared: Sendable, Equatable {
 }
 
 /// The questions iPhone asks, and the pages it draws itself.
+///
+/// A permission is asked for the moment it's first needed and never before, which is when
+/// `Snapshot.allowed` has no answer for it. A no stays there, and the feature carries on without it:
+/// typing instead of speaking, or a task with no reminder.
 public enum SystemQuestion: String, Sendable, Equatable, CaseIterable {
   case health, screenTime, notifications, alarms, calendar, location, microphone
+  /// For a task they give a time. Speaking their tasks needs `speech` as well as `microphone`.
+  case reminders, speech
   case chooseApps, chooseAlwaysOpen, chooseContact, pay, widgetGallery, systemSettings
 }

@@ -5,24 +5,50 @@ import Promises
 extension History {
   /// Settings lists these as stopped.
   public var stopped: [String] {
-    kinds.filter { $0.value.ignored >= Numbers.stopsAfterIgnored }.keys.sorted()
+    kinds.filter {
+      $0.value.ignored >= Numbers.stopsAfterIgnored
+        || $0.value.fewer ?? 0 >= Numbers.stopsAfterFewer
+    }.keys.sorted()
   }
 
-  /// Whether this kind may be shown again. Half as often after 5 ignored, never after 10.
+  /// A Settings switch. Turning one on again also undoes "Send fewer" for what it covers.
+  public mutating func turn(_ which: Recipe.OffSwitch, on: Bool) {
+    guard on else {
+      off.insert(which)
+      return
+    }
+    off.remove(which)
+    for recipe in Recipe.all
+    where recipe.off == which || (which == .friendNotes && recipe.surfaces.contains(.friend)) {
+      kinds[recipe.id]?.fewer = nil
+    }
+  }
+
+  /// A friend's note is counted with every other of its kind, whoever sent it.
+  static func kind(_ id: String) -> String { String(id.prefix { $0 != "." }) }
+
+  /// Whether this kind may be shown again. Half as often after 5 ignored or one "Send fewer", never
+  /// after 10 ignored or a second one.
   func allows(_ id: String, everyDays: Int?, at now: Date, calendar: Calendar) -> Bool {
     guard let kind = kinds[id] else { return true }
+    let fewer = kind.fewer ?? 0
     if kind.ignored >= Numbers.stopsAfterIgnored || kind.noes >= 2 { return false }
+    if fewer >= Numbers.stopsAfterFewer { return false }
     if let until = kind.noUntil, now < until { return false }
-    guard var every = everyDays, let last = kind.lastShown else { return true }
+    // With no spacing of its own, it could have come daily.
+    guard var every = everyDays ?? (fewer > 0 ? 1 : nil), let last = kind.lastShown else {
+      return true
+    }
     if kind.ignored >= Numbers.halfAsOftenAfterIgnored { every *= 2 }
+    if fewer > 0 { every *= 2 }
     let from = Context.date(of: last, calendar)
     let due = from.adding(every, in: calendar)
     return Context.date(of: now, calendar) >= due
   }
 
   public mutating func record(shown id: String, at now: Date) {
-    kinds[id, default: .init()].lastShown = now
-    kinds[id, default: .init()].shown += 1
+    kinds[Self.kind(id), default: .init()].lastShown = now
+    kinds[Self.kind(id), default: .init()].shown += 1
   }
 
   public mutating func record(
@@ -31,7 +57,7 @@ extension History {
     if let last = sent.lastIndex(where: { $0.id == id && $0.at <= now }), answer != .ignored {
       sent[last].answered = true
     }
-    var kind = kinds[id, default: .init()]
+    var kind = kinds[Self.kind(id), default: .init()]
     if answer != .ignored { kind.answeredAt = now }
     switch answer {
     case .yes:
@@ -42,16 +68,18 @@ extension History {
       kind.noes += 1
       kind.noUntil = calendar.date(byAdding: .day, value: Numbers.noRemovesDays, to: now)
     case .ignored: kind.ignored += 1
+    case .fewer: kind.fewer = (kind.fewer ?? 0) + 1
     }
-    kinds[id] = kind
+    kinds[Self.kind(id)] = kind
   }
 
   /// Counts what went unanswered, starts a quiet week after three in a row, and forgets old lines.
   mutating func settle(at now: Date, calendar: Calendar) {
     forgive(now, calendar: calendar)
     for line in sent where line.at <= now {
-      let last = kinds[line.id]?.lastShown ?? .distantPast
-      if line.at > last { kinds[line.id, default: .init()].lastShown = line.at }
+      let id = Self.kind(line.id)
+      let last = kinds[id]?.lastShown ?? .distantPast
+      if line.at > last { kinds[id, default: .init()].lastShown = line.at }
     }
     let limit = now.addingTimeInterval(-Numbers.answerWithinHours * 3600)
     for index in sent.indices where sent[index].at <= limit && !sent[index].settled {

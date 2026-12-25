@@ -25,6 +25,10 @@ public final class StandInLock: LockPart {
     var records: [NightRecord]
     /// New hours saved during a lock, and when they start.
     var next: (hours: UsualHours, from: Date)?
+    /// Nights that keep the times they began with, whatever is saved after.
+    var begun: [Night: Span] = [:]
+    /// When a night that a pause had hidden came back.
+    var lifted: [Night: Date] = [:]
     var nights: [Night: Tonight] = [:]
     var ended: Set<Night> = []
     var pause: (why: PauseReason, from: Date, until: Date?)?
@@ -60,22 +64,27 @@ public final class StandInLock: LockPart {
   // MARK: What's true at a moment
 
   /// The lock that's on, or the next one, looking a week ahead. Two nights can overlap for someone who
-  /// sleeps by day or has just changed their hours: the one that began first is on until it ends.
+  /// sleeps by day or has just changed their hours: the one that came on first stays on until it ends,
+  /// and of two that come on together, the one that ends later.
   func lock(_ kept: Kept, at now: Date) -> (night: Night, span: Span)? {
     let tonight = Night(containing: now, in: calendar)
     let ahead = (-1...8).compactMap { days -> (night: Night, span: Span)? in
       let night = tonight.adding(days, in: calendar)
       return whatIsLeft(of: night, kept, at: now).map { (night, $0) }
     }
-    return ahead.filter { $0.span.contains(now) }.min { $0.span.lock < $1.span.lock }
-      ?? ahead.min { $0.span.lock < $1.span.lock }
+    func first(_ a: (night: Night, span: Span), _ b: (night: Night, span: Span)) -> Bool {
+      (a.span.lock, b.span.unlock) < (b.span.lock, a.span.unlock)
+    }
+    return ahead.filter { $0.span.contains(now) }.min(by: first) ?? ahead.min(by: first)
   }
 
   /// A night's lock with a pause taken out of it. Nil when nothing of it is left.
   private func whatIsLeft(of night: Night, _ kept: Kept, at now: Date) -> Span? {
-    guard !kept.ended.contains(night), let span = span(kept, night), span.unlock > now else {
+    guard !kept.ended.contains(night), let whole = span(kept, night), whole.unlock > now else {
       return nil
     }
+    let back = kept.lifted[night].map { max($0, whole.lock) } ?? whole.lock
+    let span = Span(lock: back, unlock: whole.unlock)
     guard let pause = kept.pause, span.unlock > pause.from,
       pause.until.map({ span.lock < $0 }) ?? true, kept.nights[night]?.why != .byHand
     else { return span }
@@ -90,6 +99,7 @@ public final class StandInLock: LockPart {
   }
 
   func usualSpan(_ kept: Kept, _ night: Night) -> Span? {
+    if let begun = kept.begun[night] { return begun }
     func span(_ hours: UsualHours) -> Span? {
       hours.byWeekday[night.weekday(in: calendar)].flatMap {
         night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
@@ -195,10 +205,16 @@ public final class StandInLock: LockPart {
       }
       kept.ended.insert(next.night)
     case .pause(let why, let until):
+      lift(&kept, at: now)
       kept.pause = (why, isOn ? next?.span.unlock ?? now : now, until)
-    case .resume: kept.pause = nil
+    case .resume: lift(&kept, at: now)
     case .setUsual(let hours):
-      if isOn, let next { kept.next = (hours, next.span.unlock) } else { kept.hours = hours }
+      if isOn, let next {
+        keepBegun(&kept, at: now)
+        kept.next = (hours, next.span.unlock)
+      } else {
+        kept.hours = hours
+      }
       kept.isSetUp = true
     case .setRules(let rules): kept.rules = rules
     case .saveDaytime(let lock):
@@ -215,6 +231,30 @@ public final class StandInLock: LockPart {
       kept.isSetUp = false
     }
     return nil
+  }
+
+  /// Ends the pause, and notes when each night it had hidden came back, so that night doesn't count
+  /// as having been on all along and take over from what is on now.
+  private func lift(_ kept: inout Kept, at now: Date) {
+    guard let pause = kept.pause else { return }
+    kept.pause = nil
+    guard pause.from <= now else { return }
+    let tonight = Night(containing: now, in: calendar)
+    let over = min(pause.until ?? now, now)
+    for night in (-1...1).map({ tonight.adding($0, in: calendar) }) {
+      guard let span = span(kept, night), span.unlock > pause.from, span.lock < over,
+        kept.nights[night]?.why != .byHand
+      else { continue }
+      kept.lifted[night] = over
+    }
+  }
+
+  /// The nights whose usual lock has begun keep it: new times are for after.
+  private func keepBegun(_ kept: inout Kept, at now: Date) {
+    let tonight = Night(containing: now, in: calendar)
+    for night in (-1...1).map({ tonight.adding($0, in: calendar) }) {
+      if let span = usualSpan(kept, night), span.lock <= now { kept.begun[night] = span }
+    }
   }
 
   private func dropWaiting(_ kept: inout Kept, at now: Date) {

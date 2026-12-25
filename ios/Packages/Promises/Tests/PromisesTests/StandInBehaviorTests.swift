@@ -207,6 +207,52 @@ struct StandInBehaviorTests {
       }
     }
   }
+
+  @Test func newTimesSavedDuringALockStartAfterIt() async throws {
+    let lock = StandInLock(person)
+    let now = try at(person, 6, 23, 50, month: 10)
+    let on = try #require(lock.status(at: now).span)
+    let morning = UsualHours(every: .init(lock: .init(9, 10), unlock: .init(17, 50)))
+    let answer = await lock.send(.setUsual(morning), at: now)
+    guard case .fromMorning(let status) = answer else {
+      Issue.record("\(answer)")
+      return
+    }
+    #expect(status.isLocked && status.span == on)
+    #expect(lock.status(at: on.unlock - 1).span == on)
+    _ = await lock.send(.resume, at: on.unlock + 60)
+    let after = lock.status(at: on.unlock + 60)
+    #expect(!after.isLocked && after.span?.lock != on.lock)
+  }
+
+  /// A lock set by hand while paused, then the pause lifted: the lock the pause had hidden comes
+  /// back and doesn't take over, then or after another pause.
+  @Test func liftingAPauseDoesNotChangeALockSetByHand() async throws {
+    let lock = StandInLock(person)
+    // Monday's night locks from 10 am to 9:30 pm on the Tuesday, Tuesday's from 10 pm to midnight.
+    var hours = UsualHours(every: .init(lock: .init(22), unlock: .init(0)))
+    hours.byWeekday[2] = .init(lock: .init(10), unlock: .init(21, 30))
+    _ = await lock.send(.setUsual(hours), at: try at(person, 5, 8, month: 10))
+    _ = await lock.send(.pause(.away, until: nil), at: try at(person, 6, 8, month: 10))
+    let now = try at(person, 6, 20, 50, month: 10)
+    let said = await lock.send(.lockNow(from: .app), at: now).status
+    #expect(said.isLocked && said.span?.lock == now)
+    for (command, later) in [(LockCommand.resume, 60.0), (.pause(.ill, until: nil), 120)] {
+      let status = await lock.send(command, at: now + later).status
+      #expect(status.isLocked && status.span == said.span)
+    }
+  }
+
+  /// With nothing on, a pause that's lifted gives back what would have held.
+  @Test func liftingAPauseGivesBackWhatWouldHaveHeld() async throws {
+    let lock = StandInLock(person)
+    let night = try at(person, 6, 23, 50, month: 10)
+    let on = try #require(lock.status(at: night).span)
+    _ = await lock.send(.pause(.away, until: nil), at: on.lock - 3600)
+    #expect(!lock.status(at: night).isLocked)
+    let status = await lock.send(.resume, at: night).status
+    #expect(status.isLocked && status.span?.unlock == on.unlock)
+  }
 }
 
 struct ClockChangeTests {
@@ -291,5 +337,30 @@ struct OwnTests {
     own[OwnKey<[String]>("home.order")] = ["week", "tasks"]
     #expect(own[OwnKey<[String]>("home.order")] == ["week", "tasks"])
     #expect(own[OwnKey<Int>("home.order")] == nil)
+  }
+}
+
+struct WhatIsAskedForAndSaid {
+  @Test func aNoIsKeptAndNoAnswerMeansNotAsked() {
+    let phone = Snapshot.standIn(allowed: [.reminders: false])
+    #expect(phone.allowed[.reminders] == false)
+    #expect(phone.allowed[.speech] == nil)
+  }
+
+  @Test func theStandInMessagesAreQuietAfterSendFewer() async {
+    let messages = StandInMessages()
+    let phone = Snapshot.standIn()
+    #expect(messages.message(for: phone) != nil)
+    await messages.answered("lock-time", .fewer, at: phone.now)
+    #expect(messages.answers == [.fewer])
+    #expect(messages.message(for: phone) == nil)
+  }
+
+  @Test func sleepingInTheDayIsAFactOnlyWhenTicked() {
+    var person = People.losesTrack
+    let now = Snapshot.standIn().now
+    #expect(Facts.standIn(person, at: now).value(.fallsAsleepInDay, at: now) == nil)
+    person.sleepyByDay = true
+    #expect(Facts.standIn(person, at: now).value(.fallsAsleepInDay, at: now) == true)
   }
 }

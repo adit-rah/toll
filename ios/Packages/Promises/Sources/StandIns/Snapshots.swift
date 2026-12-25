@@ -7,7 +7,7 @@ extension Snapshot {
   public static func standIn(
     _ person: Person = People.losesTrack, at time: TimeOfDay = .init(18, 20),
     night: Night = Night(year: 2026, month: 12, day: 23), state: LockState? = nil,
-    offer: PlanOffer? = nil
+    offer: PlanOffer? = nil, allowed: [SystemQuestion: Bool] = [:]
   ) -> Snapshot {
     let calendar = person.calendar
     let now = night.date(at: time, in: calendar) ?? .distantPast
@@ -20,7 +20,8 @@ extension Snapshot {
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now),
       sky: .toronto, friends: StandInFriends.some(person.friends),
-      myLook: .init(window: .rooftops, shape: .panes, frame: .white))
+      myLook: .init(window: .rooftops, shape: .panes, frame: .white),
+      allowed: allowed)
   }
 }
 
@@ -30,6 +31,9 @@ extension Facts {
     let source: Source = person.from == .typed ? .told : .measured(nights: 28)
     facts[.asleep] = Fact(person.asleep, within: person.spread, source: source, asOf: now)
     facts[.awake] = Fact(person.awake, within: person.spread, source: source, asOf: now)
+    if person.sleepyByDay {
+      facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: now)
+    }
     return facts
   }
 }

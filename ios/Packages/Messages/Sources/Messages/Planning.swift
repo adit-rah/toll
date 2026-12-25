@@ -13,6 +13,12 @@ public struct Planned: Sendable, Equatable {
 
   /// Every one this package creates starts with this, so it never removes another's.
   public static let prefix = "message."
+  /// The extra button held notifications carry. None on what can't be sent less.
+  public var fewer: Message.Button? {
+    guard Messenger.takesFewer(message.message.topics) else { return nil }
+    return .init(Phrase(Words.sendFewer), .answer(message: message.message.id, .fewer))
+  }
+
   public var identifier: String {
     "\(Self.prefix)\(message.message.id).\(Int(at.timeIntervalSince1970))"
   }
@@ -85,7 +91,7 @@ extension Messenger {
       if isFault { history.faultTold = true }
       // Half as often looks at when it was last shown. Kept only for this pass: a planned one that
       // is cancelled was never shown.
-      if recipe.everyDays != nil { history.kinds[recipe.id, default: .init()].lastShown = at }
+      history.kinds[recipe.id, default: .init()].lastShown = at
     }
     planGifts(context, &history, &planned)
     change {
@@ -109,8 +115,10 @@ extension Messenger {
         guard let message = approved(Recipe.gift, context) else { continue }
         let at = history.clear(of: message.message.shows.start, from: context.now)
         let id = message.message.id
-        guard history.hasRoom(for: .friend, id: id, at: at, calendar: context.calendar)
+        guard history.hasRoom(for: .friend, id: id, at: at, calendar: context.calendar),
+          history.allows(Recipe.gift.id, everyDays: nil, at: at, calendar: context.calendar)
         else { continue }
+        history.kinds[Recipe.gift.id, default: .init()].lastShown = at
         planned.append(
           Planned(
             message: message, at: at, sound: false, passive: false, slot: .friend, asks: false))
@@ -139,6 +147,9 @@ extension Messenger {
     for recipe in recipes where recipe.surfaces.contains(.friend) {
       guard let message = approved(recipe, context) else { continue }
       let at = message.message.shows.start
+      // It still shows in the app.
+      guard history.allows(recipe.id, everyDays: nil, at: at, calendar: context.calendar)
+      else { return nil }
       let night = context.isNight(at)
       let sound = recipe.id == "go-to-bed" && context.history.friendSound && !night
       return Planned(

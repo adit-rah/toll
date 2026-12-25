@@ -80,5 +80,8 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
 - `Messenger.note(for:)` is a friend's note to draw in the app, including one that made no
   notification.
 - A `Messenger` is made with the plan (`plan:`), which says where the health question stands.
+- Held notifications carry "Send fewer" (`Planned.fewer`): that kind comes half as often, and said
+  twice it stops. Lock faults and the driving warning carry none.
+- A Settings switch is `History.turn(_:on:)`. Turning one on again undoes "Send fewer".
 - `History` is saved by the caller through `save:`, in `History.file`.
 - `WakeAlarm.update(clock, for: snapshot)` after anything changes.
