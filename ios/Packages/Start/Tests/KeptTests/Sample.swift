@@ -10,8 +10,10 @@ struct Sample {
   /// Released samples that no app ever wrote, by name and number. A released one is never changed, so
   /// `<number>.written.json` beside it is read in its place: a file that version's own code saved.
   static let neverWritten = [
-    // Its version was made up. c5e90521 has v0.4.0 write a real one, which says 1.
-    "plan.json/1"
+    // Its version was made up. 881e89ae has v0.4.0 write a real one, which says 1.
+    "plan.json/1",
+    // They have nothing around the book, which the lock can't read. 881e89ae has v0.4.0 write both.
+    "lock.json/1", "lock-beside.json/1",
   ]
 
   static let folder = URL(filePath: #filePath).deletingLastPathComponent()

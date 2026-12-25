@@ -47,7 +47,7 @@ struct NothingForgottenTests {
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
-      "zones.json": [Filled(Made.zones, new: ZoneLog())],
+      "zones.json": [Filled(Made.zones, new: ZoneLog(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
@@ -77,7 +77,8 @@ struct NothingForgottenTests {
   /// gone, or do without those that are there.
   private static let lockBook = Filled(
     Made.lockBook, new: LockBook(),
-    unkept: ["LockBook.timers.isUnsure": "It's about one wake, and each works it out"])
+    unkept: ["LockBook.timers.isUnsure": "It's about one wake, and each works it out"],
+    saves: .theLock)
 
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
