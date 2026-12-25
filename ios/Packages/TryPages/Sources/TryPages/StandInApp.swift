@@ -83,12 +83,14 @@ import SundayPages
       SleepStart(night.adding($0, in: calendar), TimeOfDay(asleep[$0 + 7].0, asleep[$0 + 7].1))
     })
     snapshot.facts[.sleepTracked] = said(true)
+    snapshot.facts[.lastReview] = said(review.adding(-7, in: calendar))
     snapshot.facts[.planAsks] = said([.awakeLonger, .sooner])
     snapshot.facts[.lockMoved] = said(LockMoved(minutes: 30, weeks: 2))
     snapshot.facts[.wantsMoreSleep] = said(true)
     var own = OwnState()
-    _ = (try? OwnCommand("sunday", SundayKept(done: review.adding(-7, in: calendar)))).map { own.keepSunday($0) }
+    _ = (try? OwnCommand("sunday", SundayKept())).map { own.keepSunday($0) }
     snapshot.own = own
+    snapshot.myLook = .init(window: .rooftops, shape: .panes, frame: .white)
     snapshot.offer = PlanOffer(
       id: UUID(uuid: (1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
       change: .earlier(lock: TimeOfDay(22, 55)), ends: now + 86_400)
