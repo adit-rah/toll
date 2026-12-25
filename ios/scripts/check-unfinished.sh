@@ -7,7 +7,7 @@
 #   ios/scripts/check-unfinished.sh --source             looks at what the app loads, before a build
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-UNFINISHED="Next StandIns PhoneTest"
+UNFINISHED="Next NextDevice StandIns PhoneTest"
 
 if [ "${1:-}" = "--source" ]; then
   cd "$ROOT"

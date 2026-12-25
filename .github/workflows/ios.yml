@@ -161,6 +161,13 @@ jobs:
           grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Packages)/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
+      # A render of this commit takes this instead of compiling it again.
+      - name: Pack the app for renders
+        run: |
+          app="$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -type d -path '*/Debug-iphonesimulator/Toll.app' | head -1)"
+          tar -C "$(dirname "$app")" -czf app.tar.gz Toll.app
+      - uses: actions/upload-artifact@v4
+        with: { name: "app-${{ github.sha }}", path: app.tar.gz, retention-days: 2 }
       # Each target's folder is synchronized, so its PrivacyInfo.xcprivacy is copied by file type,
       # with no line in project.pbxproj; a manifest that stopped being copied would otherwise show
       # only as a warning after an upload (D131).
