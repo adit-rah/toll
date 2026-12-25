@@ -110,9 +110,10 @@
         send: { send($0) },
         scrolled: { touches += 1 },
         pull: { pull($0, ended: $1) },
-        window: { picture, moves in
-          AnyView(
-            window(StageBackdrop(picture: picture, snapshot: now, moves: moves, thumbnail: true)))
+        window: { picture, moves, words in
+          let backdrop = StageBackdrop(
+            picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words)
+          return AnyView(window(backdrop))
         })
     }
 
