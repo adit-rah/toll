@@ -64,4 +64,12 @@ import Testing
     let unlock = try #require(phone.snapshot.lock.span?.unlock)
     #expect(phone.snapshot.clock(unlock) == TimeOfDay(7))
   }
+
+  /// Tonight's lock may have begun without them, and then it wouldn't take another.
+  @Test func lockNowIsNotOfferedWhileAway() {
+    let now = Snapshot.standIn(at: .init(1, 14), state: .away)
+    var state = Setup.start(.pastLock, now)
+    #expect(Setup.page(.pastLock, state, now).main?.id == "tomorrow")
+    #expect(Setup.tap(.tap("lock-now"), on: .pastLock, &state, now).isEmpty)
+  }
 }
