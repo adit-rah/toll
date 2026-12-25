@@ -6,11 +6,17 @@ extension Moment {
 
   func lineInput(_ hours: UsualHours.Hours, weekend: Bool) -> LineInput {
     let times = weekend ? weekendTimes ?? self.times : self.times
+    var awake = times?.awake
+    // Waking by their sleep times, a weekend is still held to the plan's own rule.
+    if state.lockTimes != nil, weekend, let week = self.times, let end = weekendTimes {
+      awake = week.awake.adding(Usual.weekendLater(week: week, weekend: end).wake)
+    }
     return LineInput(
       lock: hours.lock, unlock: hours.unlock, lockByHand: hours.byHand, asleep: times?.asleep,
-      awake: times?.awake, answers: state.answers, situation: situation, own: state.ownLines,
+      awake: awake, answers: state.answers, situation: situation, own: state.ownLines,
       removed: state.removed, added: state.added, typed: state.typed != nil,
-      steps: state.typed == nil && usual.from == .steps)
+      steps: state.typed == nil && usual.from == .steps,
+      chosen: state.lockTimes != nil)
   }
 
   func plan() -> Plan? {
@@ -21,10 +27,19 @@ extension Moment {
     else { return nil }
     let day = Lines.day(lineInput(week, weekend: false))
     let friday = hours.byWeekday[6] ?? hours.byWeekday[7]
-    let weekend = friday.flatMap { friday in
-      friday == week ? nil : Lines.day(lineInput(friday, weekend: true)).lines
+    let weekend: [PlanLine]? = friday.flatMap { friday in
+      let lines = Lines.day(lineInput(friday, weekend: true)).lines
+      // The same lock every night can still have a later wake-up at the weekend.
+      return friday == week && lines.map(\.time) == day.lines.map(\.time) ? nil : lines
     }
-    return Plan(lines: day.lines, leftOut: day.leftOut, from: from, weekend: weekend)
+    return Plan(
+      lines: day.lines, leftOut: day.leftOut, from: from, weekend: weekend,
+      heldWeekend: heldWeekend)
+  }
+
+  private var heldWeekend: Bool {
+    guard let typed = state.typed, let weekend = typed.weekend else { return false }
+    return Usual.holds(week: typed.week, weekend: weekend)
   }
 
   private var from: TimesFrom {
@@ -55,6 +70,8 @@ extension Moment {
     var input = lineInput(usual, weekend: weekend)
     input.lock = TimeOfDay(of: lock, in: calendar)
     input.unlock = TimeOfDay(of: unlock, in: calendar)
+    // A morning moved for tonight takes the wake-up with it.
+    if movedMorning { input.chosen = false }
     let usualInput = lineInput(usual, weekend: weekend)
     let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
       let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
@@ -69,7 +86,7 @@ extension Moment {
         line = same
       }
       let at: Date?
-      let time = line.time ?? input.unlock.adding(Numbers.outsideAfterWaking)
+      let time = line.time ?? input.wake.adding(Numbers.outsideAfterWaking)
       switch line.kind {
       case .lock: at = lock
       case .unlock: at = unlock
@@ -121,6 +138,10 @@ extension Moment {
     put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
     facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
     lastNight(&facts, hidden: hidden)
+    // Never hidden: the driving warning is for exactly this.
+    facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
+      Fact($0, source: .told, asOf: now)
+    }
     return facts
   }
 

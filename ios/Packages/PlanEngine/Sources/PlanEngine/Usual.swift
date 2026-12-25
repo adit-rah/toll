@@ -81,4 +81,11 @@ extension Usual {
     let wake = min(max(0, week.awake.minutes(to: weekend.awake)), Numbers.weekendLaterMost)
     return (wake, min(wake, max(0, week.asleep.minutes(to: weekend.asleep))))
   }
+
+  /// Whether that rule moves either of the weekend times someone gave.
+  static func holds(week: Times, weekend: Times) -> Bool {
+    let later = weekendLater(week: week, weekend: weekend)
+    return later.wake != week.awake.minutes(to: weekend.awake)
+      || later.lock != week.asleep.minutes(to: weekend.asleep)
+  }
 }
