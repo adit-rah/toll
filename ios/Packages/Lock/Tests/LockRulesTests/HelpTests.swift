@@ -14,12 +14,13 @@ struct HelpTests {
     let lived = try Lived.setUp()
     switch from {
     case .beforeTheLock: lived.use(to: try lived.date(7, 22, 40))
-    // The night ends at 7, and a daytime lock begins 20 minutes later.
+    // The night ends at 7, and a daytime lock begins 20 minutes later. On one weekday: files are
+    // compared to the letter, and several are written in any order.
     case .lastMinutes:
       lived.send(
         .saveDaytime(
           DaytimeLock(
-            id: UUID(), name: "", weekdays: Set(1...7), from: .init(7, 20), to: .init(12))))
+            id: UUID(), name: "", weekdays: [3], from: .init(7, 20), to: .init(12))))
       lived.use(to: try lived.date(8, 6, 50))
     default: lived.use(to: try lived.date(8, 2))
     }
@@ -70,6 +71,7 @@ struct HelpTests {
   /// With nothing locked for the next hour there's nothing to say, and "Lock now" locks.
   @Test func withNothingToOpenNothingChanges() throws {
     let lived = try Lived.setUp()
+    lived.use(to: try lived.date(7, 20))
     let before = lived.book
     #expect(lived.send(.unlockForHelp)?.refusal == nil)
     #expect(lived.status.state == .open && lived.book == before)
