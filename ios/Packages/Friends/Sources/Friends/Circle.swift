@@ -1,0 +1,142 @@
+import Foundation
+import Promises
+
+/// Everything the friends part keeps: one file, on this phone alone.
+public struct Circle: Codable, Sendable, Equatable {
+  /// A link made here. The secret in it names whoever answers.
+  struct Asked: Codable, Sendable, Equatable {
+    var answer: String
+    var name: String
+    var pass: WritePass
+    /// To share again.
+    var link: URL
+    var made: Night
+    /// Its pass is no good any more.
+    var isOver = false
+  }
+  /// Someone else's link, answered here and not sent yet.
+  struct Answered: Codable, Sendable, Equatable {
+    var link: Invitation
+    /// In the night it waits past the morning: its arrival would say when this person got up.
+    var notBefore: Date
+  }
+  struct Returning: Codable, Sendable, Equatable {
+    var id: String
+    var name: String
+    var hello: NoteContent.Hello
+    var linkPass: WritePass?
+  }
+  /// What this person said to one friend, until the post office has it.
+  struct Letter: Codable, Sendable, Equatable {
+    var content: NoteContent
+    var box: BoxAddress
+    var pass: WritePass
+    var notAfter: Date
+  }
+  struct Gift: Codable, Sendable, Equatable {
+    var id: String
+    var friend: UUID
+    var window: WindowID
+    var receipt: Data?
+    var night: Night
+  }
+  enum Extra: String, Codable, Sendable { case none, owed, chosen }
+
+  /// This person's own, on the iPhone that holds it.
+  var box: BoxAddress?
+  var place = Place.off
+  var wish = Wish.none
+  var settings = FriendSettings()
+  var people: [Person] = []
+  var asked: [Asked] = []
+  var answered: [Answered] = []
+  var returning: [Returning] = []
+  /// Links answered here that nobody wrote back to: only the name, until it's put away.
+  var unanswered: [String: String] = [:]
+  /// Keys of people taken down, or who took theirs down. They never come back by themselves.
+  var left: [Data] = []
+  var turnIns = TurnIns()
+  var presents: [Gift] = []
+  /// Presents already here once, so one that comes again isn't there twice.
+  var opened: [String] = []
+  var extra = Extra.none
+  /// Friends is off, and the server hasn't heard yet.
+  var mustClose = false
+
+  // Still to be told, in this order, whatever stops in between.
+  var toRefuse: [WritePass] = []
+  /// Of people nobody here removed: links waiting for others go on.
+  var toEnd: [WritePass] = []
+  /// Nothing written to them before now goes any more, not even what waits for the internet.
+  var toDrop: [BoxAddress] = []
+  var letters: [Letter] = []
+
+  enum Place: String, Codable, Sendable { case off, looking, elsewhere, here }
+  /// What this person has asked for and is still to be done: they said yes to Friends here when there
+  /// was no internet, or in the night. `look` goes no further than finding out where their friends are.
+  enum Wish: String, Codable, Sendable { case none, look, useMine, startFresh }
+
+  public init() {}
+
+  /// Also someone who has just left. Until their window is gone, everything about them goes on as it
+  /// was: anything that didn't would say that they were up.
+  func index(_ id: UUID) -> Int? { people.firstIndex { $0.id == id } }
+  func index(key: Data) -> Int? { people.firstIndex { $0.box.publicKey == key } }
+
+  /// Whose notes are heard.
+  var keys: Set<Data> { Set(people.filter { !$0.isQuiet && !$0.isGone }.map(\.box.publicKey)) }
+
+  func isFull(on tonight: Night) -> Bool {
+    people.count { !$0.isGone(on: tonight) } + asked.count { !$0.isOver } + returning.count
+      >= Numbers.mostFriends
+  }
+
+  /// What friends are to be told of this person's window.
+  func mine(_ calendar: Calendar) -> Seen? {
+    settings.look.map {
+      Seen(
+        look: $0, timeZone: settings.sharesTimeZone ? calendar.timeZone.identifier : nil,
+        goesOutAt: settings.goodnight == .byItself ? settings.goesOutAt : nil)
+    }
+  }
+
+  /// Removing anyone ends every link still waiting: they may hold one.
+  mutating func endLinks() {
+    for n in asked.indices { asked[n].isOver = true }
+  }
+
+  mutating func remember(left key: Data) {
+    left.removeAll { $0 == key }
+    left = left.suffix(Numbers.mostLeft - 1) + [key]
+  }
+
+  /// What time alone changes.
+  mutating func pass(_ now: Date, _ calendar: Calendar) {
+    let tonight = Night(containing: now, in: calendar)
+    for n in people.indices {
+      people[n].settle(on: tonight)
+      if extra == .none, let from = people[n].bringsWindowOn, from <= tonight { extra = .owed }
+      people[n].notes.removeAll {
+        !Hours.shows($0.note, about: $0.night, from: $0.zone, at: now, calendar)
+      }
+      people[n].sent.removeAll { $0.night < tonight.adding(-1, in: calendar) }
+    }
+    toEnd += people.filter { $0.isGone(on: tonight) }.map(\.myPass)
+    people.removeAll { $0.isGone(on: tonight) }
+    let lastLink = tonight.adding(-Numbers.linkNights, in: calendar)
+    for n in asked.indices where asked[n].made < lastLink { asked[n].isOver = true }
+    // An ended link is said for as long again, and then it's gone.
+    asked.removeAll { $0.made < lastLink.adding(-Numbers.linkNights, in: calendar) }
+    let lastAnswer = lastLink.adding(-Numbers.linkRoom, in: calendar)
+    for person in people where !person.isSure && person.since < lastAnswer {
+      unanswered[person.id.uuidString] = person.name
+      toEnd.append(person.myPass)
+      answered.removeAll { $0.link.box == person.box }
+    }
+    people.removeAll { !$0.isSure && $0.since < lastAnswer }
+    turnIns.pass(now, tonight, calendar)
+    presents.removeAll {
+      $0.receipt == nil && $0.night < tonight.adding(-1, in: calendar)
+    }
+  }
+}

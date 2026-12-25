@@ -38,6 +38,12 @@ extension Saved {
     SavedFile(
       "night.json", holds: "Who you chose to call first, and what the voice names",
       writer: .app, kept: .untilDeleted), .kept)
+  /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
+  public static let friendsList = Saved(
+    SavedFile(
+      "friends.json",
+      holds: "Your friends, what you call them, their windows, and the notes and links between you",
+      writer: .friends, kept: .untilDeleted), .kept)
   /// So a new iPhone starts with the same times. The only new file in a backup.
   public static let settings = Saved(
     SavedFile(
@@ -66,7 +72,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, night, settings, startNote, erasing, eraseReady,
+    plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing, eraseReady,
     whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
@@ -136,7 +142,9 @@ extension Saved {
     synced("post.keys.", "The keys to your box", many: true),
     synced("post.off.", "That a box was closed", many: true),
     synced("post.closing.", "That a box is being closed", many: true),
-    synced("post.friend.", "That a friend may write to you", many: true),
+    synced(
+      "post.friend.", "That a friend may write to you, and their window. Not what you call them",
+      many: true),
     synced("post.link.", "An invitation you sent", many: true),
     synced(
       "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),

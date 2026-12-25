@@ -64,6 +64,8 @@ MAY_IMPORT = {
     "Voice/Voice": {"Foundation", "Promises", "CantSleepPages"},
     "Voice/VoiceDevice": {"Foundation", "Voice", "CantSleepPages", "AVFoundation"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
+    "Friends": {"Foundation", "Promises", "Synchronization"},
+    "Friends/FriendsDevice": {"Foundation", "Friends", "Promises", "SavedFiles"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
     "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
     "SavedFiles/SavedFiles": {"Foundation", "Promises", "EarlierFiles"},
