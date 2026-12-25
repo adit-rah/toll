@@ -23,7 +23,8 @@ struct NothingForgottenTests {
       "plan.json": [Filled(Made.state, new: State())],
       "messages.json": [Filled(Made.history, new: History())],
       "all-nights.json": [Filled(Made.allNights, new: AllNights())],
-      "settings.json": [Filled(Made.settings)],
+      // The home screen's order is kept by a feature, and reads itself.
+      "settings.json": [Filled(Made.settings), Filled(Made.homeOrder)],
       "start.json": [on],
       "setup.json": [Filled(Made.setup, new: SetupKept())],
       "health.json": [Filled(Made.health, new: HealthKept())],
