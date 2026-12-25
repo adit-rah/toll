@@ -205,6 +205,7 @@ private struct Day {
     day.send(.startTimer)
     day.send(.looked)
     let kept = try #require(day.now.own.day?.kept)
+    #expect(kept.picked != nil && kept.answered != nil && kept.looked != nil && kept.timer != nil)
     let data = try JSONEncoder().encode(kept)
     #expect(try JSONDecoder().decode(DayKept.self, from: data) == kept)
     #expect(!String(decoding: data, as: UTF8.self).contains("busy"))

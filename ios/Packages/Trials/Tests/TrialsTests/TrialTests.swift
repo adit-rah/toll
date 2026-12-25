@@ -197,11 +197,23 @@ import Testing
     #expect(life.trials.all[0].ended == .somethingChanged)
   }
 
+  /// With every field filled in: one ended, one decided, one on, and a "Not now".
   @Test func savedAndReadBack() throws {
     var life = Life()
+    life.send(.notNow)
     life.start()
     life.live(to: 5)
     life.send(.leaveTodayOut)
+    life.send(.end)
+    life.start()
+    life.live(to: 16)
+    life.send(.keep([.lateCoffee]))
+    life.start()
+    let all = life.trials.all
+    #expect(life.trials.refused != nil)
+    #expect(all.map(\.ended) == [.byThem, nil, nil])
+    #expect(all.map(\.kept) == [nil, [.lateCoffee], nil])
+    #expect(!all[0].leftOut.isEmpty && !all[0].sleeps.isEmpty)
     let data = try JSONEncoder().encode(life.trials)
     #expect(try JSONDecoder().decode(Trials.self, from: data) == life.trials)
   }
