@@ -53,7 +53,7 @@ struct Looking {
   private func stretch(_ nights: [Night]) -> Month {
     Month(
       now.past, nights: nights, ill: now.facts.value(.illNights, at: now.now) ?? [],
-      calendar: now.calendar)
+      zoneChanged: now.facts.value(.lastZoneChange, at: now.now), calendar: now.calendar)
   }
 
   var planChanged: Bool {
