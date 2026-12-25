@@ -34,3 +34,5 @@ extension FactKey where Value == [PlannedWake] {
   /// alarm in the plan is nine with no time, and the plan's own `leftOut` says why.
   public static var plannedWakes: Self { .init("alarm.planned") }
 }
+
+public func paceProbe() -> Int { 1 }
