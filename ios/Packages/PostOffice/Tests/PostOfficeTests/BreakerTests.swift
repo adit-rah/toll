@@ -44,6 +44,7 @@ private final class Stuck: Safe {
   private let shut = Mutex(false)
   func set(_ value: Bool) { shut.withLock { $0 = value } }
   func read(_ name: String) throws -> Data? { under.read(name) }
+  func names(startingWith prefix: String) throws -> [String] { under.names(startingWith: prefix) }
   func write(_ data: Data?, to name: String) throws {
     if shut.withLock({ $0 }) { throw Shut() }
     under.write(data, to: name)

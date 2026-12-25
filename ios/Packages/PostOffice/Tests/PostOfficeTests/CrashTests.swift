@@ -63,6 +63,9 @@ private struct FragileSafe: Safe {
   let inside = MemorySafe()
   let power: Power
   func read(_ name: String) throws -> Data? { inside.read(name) }
+  func names(startingWith prefix: String) throws -> [String] {
+    inside.names(startingWith: prefix)
+  }
   func write(_ data: Data?, to name: String) throws {
     try power.step()
     inside.write(data, to: name)

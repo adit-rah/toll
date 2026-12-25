@@ -30,7 +30,10 @@ extension Post {
     guard try holds(state) else { return inbox.unread }
     do {
       try await tell()
-      let invited = Set(state.invitations.keys)
+      // Read again: telling may have learned of a link that's cancelled.
+      let cancelled = try cancelled().all
+      let invited = Set(
+        (try load()?.invitations ?? [:]).filter { !cancelled.contains($0.value) }.keys)
       let sealer = Sealer(state.keys)
       for _ in 0..<Numbers.mostBatches {
         let (notes, more) = try await fetch(have: inbox.toErase)

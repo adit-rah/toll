@@ -136,6 +136,7 @@ func eachAnswerIsUnderstood(status: Int, body: String, error: PostError) async t
 private struct Locked: Safe {
   struct Shut: Error {}
   func read(_ name: String) throws -> Data? { throw Shut() }
+  func names(startingWith prefix: String) throws -> [String] { throw Shut() }
   func write(_ data: Data?, to name: String) throws {
     Issue.record("wrote over what it couldn't read")
   }

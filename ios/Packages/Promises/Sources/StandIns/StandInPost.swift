@@ -93,7 +93,9 @@ public actor StandInPost: PostPart {
     guard let box else { throw .boxGone }
     return box
   }
-  public func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress {
+  public func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+    -> BoxAddress
+  {
     if let box { return box }
     try byDay()
     let new = try await office.open()

@@ -8,6 +8,8 @@ public protocol Safe: Sendable {
   func read(_ name: String) throws -> Data?
   /// Nil erases.
   func write(_ data: Data?, to name: String) throws
+  /// The names of what's there that start so.
+  func names(startingWith prefix: String) throws -> [String]
 }
 
 /// For tests and previews.
@@ -16,6 +18,9 @@ public final class MemorySafe: Safe {
   public init() {}
   public func read(_ name: String) -> Data? { kept.withLock { $0[name] } }
   public func write(_ data: Data?, to name: String) { kept.withLock { $0[name] = data } }
+  public func names(startingWith prefix: String) -> [String] {
+    kept.withLock { $0.keys.filter { $0.hasPrefix(prefix) }.sorted() }
+  }
 }
 
 extension Safe {

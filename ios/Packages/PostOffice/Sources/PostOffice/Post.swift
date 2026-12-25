@@ -39,9 +39,11 @@ public actor Post: PostPart, LettersPart {
   // MARK: the box
 
   /// The person is using friends on this phone: opens a box if there's none, and takes it over from
-  /// their other iPhones. A new iPhone calls it only once iCloud has had time to bring the old keys.
+  /// their other iPhones.
   /// `token` is Apple's address for notifications, nil if iPhone hasn't given it yet.
-  public func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress {
+  public func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+    -> BoxAddress
+  {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     var state = try load()
@@ -62,6 +64,12 @@ public actor Post: PostPart, LettersPart {
     return try address(of: box)
   }
 
+  public func keysAreHere() async -> Bool { (try? load()) != nil }
+
+  public func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
+    try cancelled().all.contains(Digest.of(pass.secret))
+  }
+
   /// Apple's second address, for widget refreshes.
   public func deliverWidgets(to token: Data) async throws(PostError) {
     await enter(.owner)
@@ -77,14 +85,22 @@ public actor Post: PostPart, LettersPart {
   public func allow(_ pass: WritePass) async throws(PostError) {
     let hash = Digest.of(pass.secret)
     try await change { (state) throws(PostError) in
-      if !state.allowed.contains(hash), state.allowed.count >= Numbers.mostPasses { throw .tooMany }
-      state.allow(hash)
+      let cancelled = try self.cancelled().all
+      let allowed = state.allowed(without: cancelled)
+      guard !cancelled.contains(hash), !allowed.contains(hash) else { return }
+      guard allowed.count < Numbers.mostPasses else { throw .tooMany }
+      state.pending.append(hash)
     }
   }
 
-  /// Cancels a pass. Offline, it's cancelled as soon as the server can be reached.
+  /// Cancels a pass, for good. Offline, the server hears as soon as it can be reached.
   public func refuse(_ pass: WritePass) async throws(PostError) {
-    try await change { (state) throws(PostError) in state.refuse(Digest.of(pass.secret)) }
+    let hash = Digest.of(pass.secret)
+    try await change { (state) throws(PostError) in
+      try self.cancel(hash, heard: false)
+      state.invitations = state.invitations.filter { $0.value != hash }
+      state.pending.removeAll { $0 == hash }
+    }
   }
 
   public func invite(look: WindowLook, timeZone: String?) async throws(PostError) -> Invitation {
@@ -94,13 +110,13 @@ public actor Post: PostPart, LettersPart {
     do {
       try await change { (state) throws(PostError) in
         guard state.invitations.count < Numbers.mostInvitations,
-          state.allowed.count < Numbers.mostPasses
+          state.allowed(without: try self.cancelled().all).count < Numbers.mostPasses
         else { throw .tooMany }
-        state.allow(hash)
+        state.pending.append(hash)
         state.invitations[answer] = hash
       }
     } catch {
-      // A link the server didn't take isn't given out, and nothing more is said about it.
+      // A link that wasn't given out is cancelled, in case the server did take its pass.
       try await forgetInvitation(answer, hash)
       throw error
     }
@@ -111,8 +127,9 @@ public actor Post: PostPart, LettersPart {
   private func forgetInvitation(_ answer: String, _ hash: String) async throws(PostError) {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load() else { return }
-    state.pending.removeAll { $0.pass == hash }
+    guard var state = try load(), state.invitations[answer] != nil else { return }
+    try cancel(hash, heard: false)
+    state.pending.removeAll { $0 == hash }
     state.invitations[answer] = nil
     try save(state)
   }
@@ -147,6 +164,7 @@ public actor Post: PostPart, LettersPart {
       try await signed("/close", state, ["key": ownerKey.urlSafe], also: [404])
     } catch .refused {
     }
+    try forgetCancelled()
     do { try keys.write(nil, to: Self.boxName) } catch { throw .notSaved }
   }
 

@@ -19,10 +19,10 @@ Each is a `POST` with a JSON body, so no box number is ever in an address.
 
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
-| `/open` | `box`, `key`, `version`, `alert`, `widget`, `passes` (hashes), `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out is cancelled |
+| `/open` | `box`, `key`, `version`, `alert`, `widget`, `passes`, `cancelled` (both hashes), `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` never works again |
 | `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Answers 204 either way |
 | `/collect` | `box`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, and says if there's more |
-| `/close` | `box`, `key`, `stamp` | Yes | Erases everything about the box, and remembers for 90 days that it was closed |
+| `/close` | `box`, `key`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
 
 The signature (Ed25519, in a `signature` header) covers the path, a new line and the body. A stamp more
 than 5 minutes off is refused with the server's time, and the phone tries again with it.
@@ -33,6 +33,16 @@ A box's number is a hash of its owner's signing key, so no one else can ever cla
 answer (409) gives the version and pass hashes that are there; the phone says its change again on top,
 once. So a late copy of a call, or a phone with an old list, brings back no cancelled pass and no
 closed box.
+
+**Removing someone is for good.** A removal names the pass in `cancelled`, and counts whatever the
+version. The server never takes a cancelled pass for that box again: it leaves it out of any later
+list and says so, and the phone takes the person off its own. Letting them back makes a new pass. They
+are never told.
+
+**What's kept about a removal:** only a hash of the cancelled pass, which is a random number that holds
+no name and nothing about the person. It's kept as long as your box is, and for 400 days after the box
+is gone, at most 500 of them, the oldest dropped. That a box was closed is kept as a hash of its number
+for 400 days.
 
 **One iPhone holds the box:** the one last used for friends. The others fetch and send nothing until
 they're used.
@@ -71,6 +81,7 @@ at most. `have` names notes by a hash of their sealed bytes.
 5. For each pass used in the last day: how many notes it brought in each hour. So, how often and at what
    hours one unnamed friend writes to a box. If one pass was used, the box's recent notes are its.
 6. A hash of each closed box's number, and the week. Someone who already has a number can learn it closed.
+7. For each box that has removed anyone: a hash of each cancelled pass and the week. So how many.
 
 Nothing in it says which box belongs to the person writing.
 
@@ -78,21 +89,21 @@ Nothing in it says which box belongs to the person writing.
 the paid plan, which is the one to be used (7 on the free one). So "erased" means gone from the server's use, not gone from
 someone with the account. In that window they can see:
 
-7. When each note arrived and was erased, to the second, so when a box's owner opens the app (never
+8. When each note arrived and was erased, to the second, so when a box's owner opens the app (never
    between midnight and 5:00 am their time: the phone asks nothing then, except closing).
-8. Closed boxes and collected notes (still sealed).
-9. New friendships, probably: a new box appears, a note reaches another box, and both boxes' passes
+9. Closed boxes and collected notes (still sealed).
+10. New friendships, probably: a new box appears, a note reaches another box, and both boxes' passes
    change within a minute or so. This links two numbers.
 
 **By watching requests as they happen** (changing the code, or Cloudflare itself):
 
-10. The network address of each phone, and so **who talks to whom**: the address that leaves a note for
+11. The network address of each phone, and so **who talks to whom**: the address that leaves a note for
    one box is the address that collects another. The sender's box number isn't sent with a note, but
    this finds it. It also shows roughly where someone is.
-11. The exact time of every note, and whether it asks for a notification. Only "Go to bed", turning in
+12. The exact time of every note, and whether it asks for a notification. Only "Go to bed", turning in
    together and a gift do, so those three can be told from the rest.
-12. A gift is several notes at once, because Apple's receipt doesn't fit in one. It can be picked out.
-13. Passes as they're used. Holding one lets someone leave notes for that box, within its limits. The
+13. A gift is several notes at once, because Apple's receipt doesn't fit in one. It can be picked out.
+14. Passes as they're used. Holding one lets someone leave notes for that box, within its limits. The
     phone drops them, since it can't be made to believe a note no friend sealed, but a notification
     still shows.
 
@@ -103,7 +114,7 @@ only the note's hash.
 whatever the Worker does.
 
 So: **"can't tell what a note says" holds. "Can't tell who sent it" holds for what's stored and logged
-at one moment, not against someone watching requests (10), and not certainly against the history (9).**
+at one moment, not against someone watching requests (11), and not certainly against the history (10).**
 Four calls can't close this. It would take a second company between the phones and this server that
 hides network addresses (Oblivious HTTP), which is a second server.
 

@@ -6,9 +6,14 @@ import Foundation
 public protocol LettersPart: Sendable {
   /// The person is using friends on this phone: makes a box if there's none, and takes it over from
   /// their other iPhones, which then fetch and send nothing. Nothing talks to a server before this.
-  /// `send`, `invite`, `allow` and `refuse` take over too. On a new iPhone, call it only once iCloud
-  /// has had time to bring the old keys.
-  func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress
+  /// `send`, `invite`, `allow` and `refuse` take over too. `waited` comes from `waitForICloud`.
+  func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+    -> BoxAddress
+  /// Whether this person's keys are on this phone.
+  func keysAreHere() async -> Bool
+  /// Whether this pass has been cancelled, here or on another of their iPhones. A friend whose pass
+  /// is must be taken off the list, and letting them back makes a new one.
+  func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool
   /// Friends is off: erases the box and everything waiting. At any hour.
   func closeBox() async throws(PostError)
   /// Apple's second address, for widget refreshes. Kept until this phone holds a box.
@@ -41,6 +46,13 @@ public protocol LettersPart: Sendable {
   func link(for invitation: Invitation) -> URL?
   /// Nil if the link isn't an invitation.
   func invitation(from link: URL) -> Invitation?
+}
+
+extension LettersPart {
+  /// Returns at once if the keys are here, and otherwise gives iCloud a minute to bring them.
+  public func waitForICloud() async throws -> ICloudWait {
+    try await ICloudWait(arrived: { await keysAreHere() })
+  }
 }
 
 /// Everything one phone can say to another. There's no moment of writing in any of them, and none may

@@ -2,20 +2,16 @@ import Foundation
 import Promises
 import Sealing
 
-/// What this person's iPhones keep about their box. It's in the synced Keychain.
+/// What this person's iPhones keep about their box. It's in the synced Keychain. Cancelled passes
+/// are kept beside it, one item each.
 struct BoxState: Codable, Sendable {
-  /// One thing still to be told to the server.
-  struct Change: Codable, Sendable, Equatable {
-    var pass: String
-    var add: Bool
-  }
-
   var keys: PhoneKeys
   /// The one iPhone that fetches and sends: the last one the person used for friends.
   var holder: String
   /// Hashes of the passes, as the server last had them.
   var passes: [String] = []
-  var pending: [Change] = []
+  /// Passes it's still to be told of.
+  var pending: [String] = []
   /// Links waiting for an answer: each one's secret, and its pass's hash.
   var invitations: [String: String] = [:]
   /// Which state of the server's box `passes` is. Nought until the server has one.
@@ -28,26 +24,18 @@ struct BoxState: Codable, Sendable {
     get throws { Digest.data(try keys.ownerKey()).prefix(16).urlSafe }
   }
 
-  /// What the passes should be: the server's, with what's still to be said.
-  var allowed: [String] {
-    pending.reduce(into: passes) { list, change in
-      list.removeAll { $0 == change.pass }
-      if change.add { list.append(change.pass) }
-    }
+  /// What the passes should be. A cancelled one is never among them, whichever list had it.
+  func allowed(without cancelled: Set<String>) -> [String] {
+    (passes + pending.filter { !passes.contains($0) }).filter { !cancelled.contains($0) }
   }
+}
 
-  mutating func allow(_ pass: String) {
-    // A pass on its way out stays out.
-    guard !allowed.contains(pass), !pending.contains(.init(pass: pass, add: false)) else { return }
-    pending.append(.init(pass: pass, add: true))
-  }
-
-  /// Said even if this phone doesn't know the pass is there: when in doubt, removal wins.
-  mutating func refuse(_ pass: String) {
-    invitations = invitations.filter { $0.value != pass }
-    pending.removeAll { $0.pass == pass }
-    pending.append(.init(pass: pass, add: false))
-  }
+/// Passes that are never good again. Each is its own Keychain item, so when iCloud brings two
+/// iPhones' lists together every cancelling is in both, and no older list can undo one.
+struct Cancelled: Sendable {
+  var all: Set<String> = []
+  /// Those the server hasn't answered for yet.
+  var unheard: [String] = []
 }
 
 /// What's this iPhone's own, and never synced.
@@ -83,6 +71,37 @@ extension Post {
 
   func save(_ device: Device) throws(PostError) {
     do { try kept.save(device, Self.deviceName) } catch { throw .notSaved }
+  }
+
+  private static let cancelledName = "post.removed."
+
+  func cancelled() throws(PostError) -> Cancelled {
+    do {
+      var found = Cancelled()
+      for name in try keys.names(startingWith: Self.cancelledName) {
+        let hash = String(name.dropFirst(Self.cancelledName.count))
+        found.all.insert(hash)
+        if try keys.read(name) == Data([0]) { found.unheard.append(hash) }
+      }
+      return found
+    } catch { throw .offline }
+  }
+
+  /// `heard` is whether the server has it. Once heard, it stays heard.
+  func cancel(_ hash: String, heard: Bool) throws(PostError) {
+    let name = Self.cancelledName + hash
+    do {
+      if !heard, try keys.read(name) != nil { return }
+      try keys.write(Data([heard ? 1 : 0]), to: name)
+    } catch { throw .notSaved }
+  }
+
+  func forgetCancelled() throws(PostError) {
+    do {
+      for name in try keys.names(startingWith: Self.cancelledName) {
+        try keys.write(nil, to: name)
+      }
+    } catch { throw .notSaved }
   }
 
   func holds(_ state: BoxState) throws(PostError) -> Bool { try state.holder == device().id }

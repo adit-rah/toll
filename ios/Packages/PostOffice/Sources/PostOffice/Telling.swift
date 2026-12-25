@@ -23,38 +23,42 @@ extension Post {
     for _ in 0..<2 {
       guard var state = try load(), !state.closing, try holds(state) else { return }
       var mine = try device()
-      guard state.version == 0 || !state.pending.isEmpty || mine.untold else { return }
+      let cancelled = try cancelled()
+      guard
+        state.version == 0 || !state.pending.isEmpty || !cancelled.unheard.isEmpty || mine.untold
+      else { return }
+      let wanted = state.allowed(without: cancelled.all)
+      // A box being made again is told of every cancelling, the unheard ones first.
+      let again = state.version == 0 ? cancelled.all.subtracting(cancelled.unheard) : []
+      let saying = Array((cancelled.unheard + again).prefix(Numbers.cancelledAtOnce))
       var fields: [String: Any] = [
-        "key": try ownerKey(of: state).urlSafe, "version": state.version,
+        "key": try ownerKey(of: state).urlSafe, "version": state.version, "passes": wanted,
       ]
-      if state.version == 0 || !state.pending.isEmpty { fields["passes"] = state.allowed }
+      if !saying.isEmpty { fields["cancelled"] = saying }
       fields["alert"] = mine.alert?.hex
       fields["widget"] = mine.widget?.hex
-      let reply: Answer
-      do {
-        reply = try await signed("/open", state, fields, also: [409])
-      } catch .boxGone where fields["passes"] == nil {
-        // Erased, and addresses alone don't make a box.
-        state.version = 0
-        try save(state)
-        continue
+      let reply = try await signed("/open", state, fields, also: [409])
+      struct Said: Decodable {
+        var version: Int?
+        var passes: [String]?
+        var cancelled: [String]?
       }
+      let said = try? JSONDecoder().decode(Said.self, from: reply.body)
+      let dead = (said?.cancelled ?? []).filter(wanted.contains)
+      for hash in dead { try cancel(hash, heard: true) }
       if reply.status == 409 {
-        struct There: Decodable {
-          let version: Int
-          let passes: [String]
-        }
-        guard let there = try? JSONDecoder().decode(There.self, from: reply.body),
-          there.version > 0, there.version < 1_000_000_000,
-          there.passes.count <= Numbers.mostPasses
+        guard let version = said?.version, let there = said?.passes,
+          version > 0, version < 1_000_000_000, there.count <= Numbers.mostPasses
         else { throw .offline }
-        state.version = there.version
-        state.passes = there.passes
+        state.version = version
+        state.passes = there
         try save(state)
         continue
       }
-      state.passes = state.allowed
+      for hash in saying { try cancel(hash, heard: true) }
+      state.passes = wanted.filter { !dead.contains($0) }
       state.pending = []
+      state.invitations = state.invitations.filter { !dead.contains($0.value) }
       state.version += 1
       try save(state)
       mine.untold = false

@@ -40,6 +40,21 @@
       return data
     }
 
+    public func names(startingWith prefix: String) throws -> [String] {
+      var wanted = query("")
+      wanted[kSecAttrAccount] = nil
+      wanted[kSecReturnAttributes] = true
+      wanted[kSecMatchLimit] = kSecMatchLimitAll
+      var found: CFTypeRef?
+      let status = SecItemCopyMatching(wanted as CFDictionary, &found)
+      if status == errSecItemNotFound { return [] }
+      guard status == errSecSuccess, let items = found as? [[String: Any]] else {
+        throw Failure(status: status)
+      }
+      return items.compactMap { $0[kSecAttrAccount as String] as? String }
+        .filter { $0.hasPrefix(prefix) }
+    }
+
     public func write(_ data: Data?, to name: String) throws {
       guard let data else {
         let status = SecItemDelete(query(name) as CFDictionary)

@@ -44,8 +44,18 @@ public actor StandInLetters: LettersPart {
   private var byDay: Bool { !(0..<5).contains(calendar.component(.hour, from: now())) }
   private var today: Int { Int(now().timeIntervalSince1970 / 86400) }
 
-  public func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress {
-    let box = try await post.openBox(deliverTo: token)
+  private var cancelled: Set<WritePass> = []
+
+  public func keysAreHere() async -> Bool { box != nil }
+
+  public func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
+    cancelled.contains(pass)
+  }
+
+  public func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+    -> BoxAddress
+  {
+    let box = try await post.openBox(deliverTo: token, after: waited)
     self.box = box
     return box
   }
@@ -58,6 +68,7 @@ public actor StandInLetters: LettersPart {
     failing = nil
     passes = []
     invitations = [:]
+    cancelled = []
     try await post.closeBox()
   }
 
@@ -83,6 +94,8 @@ public actor StandInLetters: LettersPart {
 
   public func allow(_ pass: WritePass) async throws(PostError) {
     guard box != nil else { throw .boxGone }
+    // Cancelled once, never good again.
+    guard !cancelled.contains(pass) else { return }
     guard passes.contains(pass) || passes.count < 40 else { throw .tooMany }
     passes.insert(pass)
     untold.append((pass, true))
@@ -92,6 +105,7 @@ public actor StandInLetters: LettersPart {
   public func refuse(_ pass: WritePass) async throws(PostError) {
     guard box != nil else { throw .boxGone }
     passes.remove(pass)
+    cancelled.insert(pass)
     invitations = invitations.filter { $0.value != pass }
     untold.append((pass, false))
     try await tell()

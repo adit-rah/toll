@@ -32,7 +32,7 @@ export function database() {
   /** Every row of every table. */
   const dump = () =>
     Object.fromEntries(
-      ["boxes", "counts", "notes", "sent", "closed"].map((table) => [table, sqlite.prepare(`SELECT * FROM ${table}`).all()]),
+      ["boxes", "counts", "notes", "sent", "cancelled", "closed"].map((table) => [table, sqlite.prepare(`SELECT * FROM ${table}`).all()]),
     );
   return { db, dump };
 }

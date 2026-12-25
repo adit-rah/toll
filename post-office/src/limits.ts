@@ -11,6 +11,11 @@ export const notesADay = 20;
 export const notesAtOnce = 90;
 /** Weeks without the owner coming by before a box is erased: at least 90 days. */
 export const weeksUnopened = 14;
+/** Weeks a closed box and a box's cancelled passes are remembered after it has gone: over 400 days. */
+export const weeksRemembered = 58;
+/** Cancelled passes kept for a box, and how many one call can name. */
+export const mostCancelled = 500;
+export const cancelledAtOnce = 90;
 /** Days a box with no pass is kept: nobody can write to it. */
 export const daysWithoutPass = 7;
 /** New boxes from one network address in an hour, and in all. Boxes already open aren't counted out. */
