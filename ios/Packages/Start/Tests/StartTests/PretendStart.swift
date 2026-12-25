@@ -69,6 +69,8 @@ final class PretendStart: StartingPhone {
   private let onDelete: (@Sendable (Date) async -> Void)?
   private let onOpenEverything: (@Sendable () -> Void)?
   private let atDeletion = Mutex([String]())
+  /// The messages a test brings in place of the pretend ones.
+  private let messenger: (any MessagePart)?
 
   /// What the brought lock had begun by the time anything was erased.
   var begunWhenDeleted: [String] { atDeletion.withLock { $0 } }
@@ -76,8 +78,9 @@ final class PretendStart: StartingPhone {
   init(
     _ phone: Phone = Phone(), dyingAfter steps: Int = .max, standingIn: (any LockPart)? = nil,
     real: (any StartingLock)? = nil, onDelete: (@Sendable (Date) async -> Void)? = nil,
-    onOpenEverything: (@Sendable () -> Void)? = nil
+    onOpenEverything: (@Sendable () -> Void)? = nil, messages: (any MessagePart)? = nil
   ) {
+    messenger = messages
     self.standingIn = standingIn
     self.real = real
     self.onDelete = onDelete
@@ -124,6 +127,9 @@ final class PretendStart: StartingPhone {
     return await finishDeletion(at: now)
   }
 
+  func readAgain() async { _ = ask("read again") }
+
+  func deletionRead(at now: Date) async { _ = ask("deletion read") }
   func letGo() async { _ = ask("let go") }
   /// Only a phone with a backup is noted, so the order of the others reads as their steps.
   func settings() async -> SettingsCopy? {
@@ -189,7 +195,7 @@ final class PretendStart: StartingPhone {
 
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
     ask(keeps ? "messages" : "made-up messages").hasMessages
-      ? MessageParts(messages: StandInMessages(), outbox: StandInOutbox()) : nil
+      ? MessageParts(messages: messenger ?? StandInMessages(), outbox: StandInOutbox()) : nil
   }
 
   func friends() async -> FriendParts? {

@@ -147,9 +147,11 @@ struct MadeUpLife {
   }
 
   /// The widget may go on showing what it read, so on a phone that does as Apple says a timer's call
-  /// changes nothing before its time either.
+  /// changes nothing before its time either. One that comes seconds early is a call for that time.
   private mutating func hold(_ ask: LockCommand?, _ wake: LockWake) {
-    if number % 2 == 0, ask == nil, wake.isTimer, held?.isGood(lived) == true {
+    if number % 2 == 0, ask == nil, wake.isTimer, let held, held.isGood(lived),
+      lived.now < held.trueUntil - LockNumbers.justBefore
+    {
       wrong = lived.wrongAnswer(held)
     } else {
       held = lived.phone.answer
@@ -190,6 +192,7 @@ struct MadeUpLife {
     let wasPromised = promised
     let was = lived.book.night
     let said = saidBefore(ask)
+    let found = lived.phone.answer
     let answer = lived.ask(ask, wake)
     let wasStopped = lived.phone.steps.map { $0 < 0 } ?? false
     lived.phone.steps = nil
@@ -202,7 +205,8 @@ struct MadeUpLife {
     if story.count > 200 { story.removeFirst(150) }
     // A program that was stopped halfway is put right by the next look, so that one is judged.
     if wasStopped {
-      held = lived.phone.answer
+      // Something happened to the file, and the program stopped before it could take the old one away.
+      if held != nil || lived.phone.answer != found { held = lived.phone.answer }
       if let ask, Self.mayEnd.contains(ask) { promised = nil }
       return
     }

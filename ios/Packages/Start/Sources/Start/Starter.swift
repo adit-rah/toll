@@ -17,10 +17,17 @@ public actor Starter {
     var plan: (any PlanPart)?
     var messages: MessageParts?
     var friends: FriendParts?
+    /// The lock taking over and looking, which waits for files that another program may hold.
+    var readying: Task<Readied, Never>?
     /// Parts still being made.
     var planning: Task<(any PlanPart)?, Never>?
     var writing: Task<MessageParts?, Never>?
     var meeting: Task<FriendParts?, Never>?
+  }
+  private struct Readied: Sendable {
+    var seat: LockSeat?
+    /// There is a lock, and it couldn't take over or look.
+    var isRefused = false
   }
   private let phone: any StartingPhone
   private var kept = Kept()
@@ -48,12 +55,17 @@ public actor Starter {
   /// What `start` gives once the parts that were still being read have answered. Nil when none were.
   public func rest(at now: Date, in calendar: Calendar) async -> Started? {
     let kept = kept
-    guard kept.planning != nil || kept.writing != nil || kept.meeting != nil else { return nil }
+    guard
+      kept.readying != nil || kept.planning != nil || kept.writing != nil || kept.meeting != nil
+    else { return nil }
+    _ = await kept.readying?.value
     _ = await kept.planning?.value
     _ = await kept.writing?.value
     _ = await kept.meeting?.value
     return await start(at: now, in: calendar)
   }
+
+  public func deletionRead(at now: Date) async { await phone.deletionRead(at: now) }
 
   /// The one way to delete while the app is open. The parts are let go first, so none of them writes
   /// back what's being erased, and the screens take the new ones. It waits a while for a start that's
@@ -69,6 +81,8 @@ public actor Starter {
         break
       }
     }
+    // A lock that's still being made ready gets as long, for it may be writing.
+    if let readying = kept.readying { _ = await soon(readying, within: patience) }
     while let beginning { await beginning.value }
     return await alone(isDeletion: true) {
       await $0.letGo()
@@ -79,6 +93,9 @@ public actor Starter {
 
   /// "It's urgent" with no lock to ask.
   public nonisolated func openEverything() async { await phone.openEverything() }
+
+  /// Before a start that someone asked for with "Try again".
+  public nonisolated func readAgain() async { await phone.readAgain() }
 
   /// The page that says something was lost has been seen.
   public func sawLost() async { await phone.setLost(false) }
@@ -134,13 +151,10 @@ public actor Starter {
     }
 
     let (kept, door, asked) = (kept, door, deletions)
-    var seat = kept.lock
-    if seat == nil { seat = await phone.lock() }
-    if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar, before: asked)) {
-      app.off.insert(.handOver)
-      seat = nil
-    }
-    kept.lock = seat
+    let readied = await readied(kept, at: now, in: calendar, before: asked)
+    // One that's still waiting has said nothing: no part may work from it.
+    let seat = readied?.seat
+    if readied?.isRefused == true { app.off.insert(.handOver) }
     // Right after its look. A lock that stands in has made its nights up.
     if isCovered, asked == deletions, case .real(let lock) = seat {
       await phone.keepNights(of: lock, at: now, in: calendar)
@@ -153,8 +167,10 @@ public actor Starter {
         case .standIn(let lock): DooredLock(lock, door, phone)
         }
     }
-    app.lock = seat == nil ? nil : kept.doored
+    // A lock that was in before stays, however long its new look takes.
+    app.lock = readied != nil && seat == nil ? nil : kept.doored
     if app.lock == nil { app.off.insert(.lock) }
+    if readied == nil, app.lock == nil { app.reading.formUnion([.lock, .plan, .messages]) }
     if await phone.isLost() { app.off.insert(.handOver) }
 
     // The plan keeps a health answer, so it needs the covered folder.
@@ -208,6 +224,33 @@ public actor Starter {
     return app
   }
 
+  /// Gets the lock ready and keeps it. Nil when it's still at it after a while: another program may
+  /// hold its file for as long as it likes. It goes on, and it's the same one that's waited for next.
+  private func readied(
+    _ kept: Kept, at now: Date, in calendar: Calendar, before asked: Int
+  ) async -> Readied? {
+    if let earlier = kept.readying {
+      guard let done = await soon(earlier, within: lockPatience) else { return nil }
+      kept.readying = nil
+      kept.lock = done.seat
+      // That one looked when it was asked, which may be hours ago, so it looks again.
+    }
+    let before = kept.lock
+    let task = Task { () -> Readied in
+      var seat = before
+      if seat == nil { seat = await phone.lock() }
+      if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar, before: asked)) {
+        return Readied(seat: nil, isRefused: true)
+      }
+      return Readied(seat: seat)
+    }
+    kept.readying = task
+    guard let done = await soon(task, within: lockPatience) else { return nil }
+    kept.readying = nil
+    kept.lock = done.seat
+    return done
+  }
+
   /// Takes over from the earlier version, once, and has the lock look. False when what's there can't
   /// be read or saved yet.
   private func ready(
@@ -231,7 +274,8 @@ public actor Starter {
         case .nothing: break
         }
       }
-      guard let nights = await phone.readEarlierNights(in: calendar) else { return false }
+      // Without them the lock begins all the same. The file of all nights asks for them again.
+      let nights = await phone.readEarlierNights(in: calendar) ?? []
       // Noted first: after `begin` nobody would ask again.
       if isLost { await phone.setLost(true) }
       await phone.stopEarlierPlaces()

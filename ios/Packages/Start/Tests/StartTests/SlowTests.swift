@@ -48,7 +48,7 @@ private let calendar = Calendar(identifier: .gregorian)
 
   @MainActor @Test func pagesWaitForThePlan() async {
     let host = AppHost(
-      Starter(PretendStart(slow)), phone: Deaf(), sky: .toronto, clock: { now },
+      Starter(PretendStart(slow)), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
       calendar: { calendar })
     await host.refresh()
     #expect(!host.isKnown)
@@ -62,7 +62,7 @@ private let calendar = Calendar(identifier: .gregorian)
     phone.planFile = .unreadable
     let pretend = PretendStart(phone)
     let host = AppHost(
-      Starter(pretend), phone: Deaf(), sky: .toronto, clock: { now },
+      Starter(pretend), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
       calendar: { calendar })
     await host.refresh()
     #expect(host.snapshot().planState == .unreadable)
@@ -72,6 +72,9 @@ private let calendar = Calendar(identifier: .gregorian)
     let starts = pretend.asked.filter { $0 == "folders" }.count
     _ = await host.carryOut(.send(.own(try OwnCommand("app", "tryAgain"))))
     #expect(pretend.asked.filter { $0 == "folders" }.count == starts + 1)
+    // A file that had stopped the app is let go before it's asked for.
+    let later = pretend.asked.drop { $0 != "read again" }
+    #expect(later.contains("folders"))
   }
 
   @Test func onlyWithNoPlanMayOneBeSetUp() async {
@@ -86,8 +89,8 @@ private let calendar = Calendar(identifier: .gregorian)
 
 private struct Deaf: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
-  func call(_ number: String) async {}
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
   func share(_ shared: Shared) async {}
 }

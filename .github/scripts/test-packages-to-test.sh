@@ -41,6 +41,10 @@ git checkout -q main
 file ios/Packages/List/Package.swift '// Its tests read every package.'
 file ios/Packages/List/Tests/a x
 git add -A; git commit -qm list; git update-ref refs/remotes/origin/main HEAD
+file ios/Packages/Top/Features/Shop 'needs Alone/Alone'
+git add -A; git commit -qm features; git update-ref refs/remotes/origin/main HEAD
+want "what a package loads by file counts" "Alone List Top" ios/Packages/Alone/a
+git checkout -q main; git rm -rq ios/Packages/Top/Features; git commit -qm gone; git update-ref refs/remotes/origin/main HEAD
 every="Alone Base List Look Middle PostOffice SavedFiles Top"
 want "whatever reads them all runs too" "Alone List" ios/Packages/Alone/a
 want "but not for a document" "" docs/b

@@ -54,7 +54,7 @@ public struct Sealer: Sendable {
     guard content.isPlain else { throw SealingError.notPlain }
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
-    return try encoder.encode(content)
+    return try encoder.encode(Envelope(note: content, reads: NoteContent.reads))
   }
 
   public static func pieces(of whole: Data) throws(SealingError) -> Int {
@@ -106,6 +106,12 @@ public struct Sealer: Sendable {
       nonce: ChaChaPoly.Nonce(data: Data(count: 12)),
       authenticating: Data([Self.version]) + onceKey)
     return Data([Self.version]) + onceKey + seal.ciphertext + seal.tag
+  }
+
+  /// Whether a note that can't be opened says a later version sealed it. Nothing proves it did, so
+  /// no more than a few are ever kept.
+  public static func isLater(_ note: Data) -> Bool {
+    note.count == SealedNote.length && (note.first ?? 0) > version
   }
 
   public func open(_ note: SealedNote) throws(SealingError) -> Opened {

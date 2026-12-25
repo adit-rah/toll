@@ -1,14 +1,22 @@
+import Alarm
 import Foundation
 import Promises
+import StartKeepers
 import Testing
 
+@testable import BadNightPages
 @testable import Friends
+@testable import HealthPages
 @testable import LockRules
 @testable import Messages
 @testable import PlanEngine
 @testable import PostOffice
+@testable import QuestionPages
 @testable import SavedFiles
 @testable import Sealing
+@testable import SetupPages
+@testable import SleepRecord
+@testable import SundayPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -17,11 +25,27 @@ struct NothingForgottenTests {
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
-      "plan.json": [Filled(Made.state, new: State())],
+      "plan.json": [
+        Filled(
+          PlanContents(Made.state), new: PlanContents(), starts: [State()],
+          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+      ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
-      "settings.json": [Filled(Made.settings, format: Format())],
+      // The home screen's order is kept by a feature, and reads itself.
+      "settings.json": [
+        Filled(Made.settings, format: Format()), Filled(Made.homeOrder, format: Format()),
+      ],
       "start.json": [Filled(true, format: Format())],
+      "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
+      "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
+      "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
+      "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
+      "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
+      "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
+      "zones.json": [Filled(Made.zones, new: ZoneLog())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
@@ -40,7 +64,7 @@ struct NothingForgottenTests {
       "post.link.": [Filled(Made.link)],
       "post.removed.": [Filled(Made.removal)],
       "post.device": [Filled(Made.device)],
-      "post.outbox": [Filled(Made.outbox, new: Outbox())],
+      "post.outbox": [Filled(Made.outbox, new: PostOffice.Outbox())],
       "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
     ]
   }
@@ -56,6 +80,7 @@ struct NothingForgottenTests {
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
     "phone.mark": "One word",
+    "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
     "window-gift.": "Apple's receipt, as Apple wrote it",
@@ -106,10 +131,11 @@ struct NothingForgottenTests {
     let met = try Self.filled().values.joined().reduce(into: Set<String>()) {
       $0.formUnion($1.faults().met)
     }
-    let own = try Code.ofTheApp().flatMap(\.readThemselves)
+    let code = try Code.ofTheApp()
+    let own = code.flatMap(\.readThemselves)
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
-    let wrappers: Set = ["Maybe", "Readable"]
+    let wrappers: Set = ["Maybe", "Readable", "Entry", "Lossy"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
     for name in Set(own).subtracting(wrappers).subtracting(around) {

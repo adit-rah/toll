@@ -5,13 +5,42 @@ import Promises
 public protocol PlanStore: Sendable {
   func read() -> PlanStored
   func write(_ data: Data)
+  /// False when it couldn't be saved. It's tried again at the next chance.
+  func write(_ contents: PlanContents) -> Bool
   /// Only for someone who asks to start over or forget everything.
   func delete()
+  /// Whatever older copies there are beside the file. What someone wants forgotten is in those too.
+  func deleteCopies()
+}
+
+extension PlanStore {
+  public func deleteCopies() {}
+  public func write(_ contents: PlanContents) -> Bool {
+    guard let data = contents.state.encoded else { return false }
+    write(data)
+    return true
+  }
+}
+
+/// Everything the file holds, for a store that reads and writes it whole. Only the plan looks inside.
+public struct PlanContents: Codable, Sendable, Equatable {
+  var state: State
+
+  init(_ state: State) { self.state = state }
+  /// Before anyone has said anything.
+  public init() { state = State() }
+  public init(from decoder: any Decoder) throws { state = try State(from: decoder) }
+  public func encode(to encoder: any Encoder) throws { try state.encode(to: encoder) }
+
+  /// Its newest version, which the file says itself.
+  public static let schema = State.current
 }
 
 public enum PlanStored: Sendable, Equatable {
   case nothing
   case data(Data)
+  /// `lost` are the fields something couldn't be read from, such as "answers.coffee".
+  case contents(PlanContents, lost: Set<String>)
   /// There's a file, and it can't be read just now.
   case unreadable
 }
@@ -24,6 +53,9 @@ struct Loaded {
   var readable = true
   /// Written by a newer version of the app, which only that version may change.
   var newer = false
+  /// Something that couldn't be saved is still only in here.
+  var isUnsaved = false
+  var undo: Undo?
   /// The checked nights, kept until the stored ones change.
   var checked: (days: [SleepDay], nights: [CleanNight])?
 
@@ -41,6 +73,9 @@ struct Loaded {
     case .unreadable:
       loaded.writable = false
       loaded.readable = false
+    case .contents(let contents, let lost):
+      loaded.state = contents.state
+      if !lost.isEmpty { loaded.state.unsure.formUnion(Unsure.names(in: lost)) }
     case .data(let data):
       struct Version: Decodable { var schema: Int? }
       if let version = try? JSONDecoder().decode(Version.self, from: data),

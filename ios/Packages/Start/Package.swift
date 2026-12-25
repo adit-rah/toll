@@ -12,21 +12,46 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [
     .library(name: "Start", targets: ["Start"]),
+    .library(name: "StartKeepers", targets: ["StartKeepers"]),
     .library(name: "StartDevice", targets: ["StartDevice"]),
   ],
   dependencies: [
+    .package(path: "../Alarm"),
     .package(path: "../Lock"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
+    .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
     // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../Friends"),
     .package(path: "../PostOffice"),
+    .package(path: "../Screens"),
+    .package(path: "../SleepRecord"),
+    .package(path: "../Voice"),
   ],
   targets: [
     // The order, and what each failure turns off. It touches nothing itself.
-    .target(name: "Start", dependencies: [promises, earlier, saved]),
+    .target(
+      name: "Start",
+      dependencies: [
+        promises, earlier, saved, .product(name: "SleepRecord", package: "SleepRecord"),
+      ]),
+    // What does and keeps things for the features' own pages.
+    .target(
+      name: "StartKeepers",
+      dependencies: [
+        "Start", promises, saved, .product(name: "Alarm", package: "Alarm"),
+        .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "HealthPages", package: "Screens"),
+        .product(name: "LockSettingsPages", package: "Screens"),
+        .product(name: "PlanPages", package: "Screens"),
+        .product(name: "QuestionPages", package: "Screens"),
+        .product(name: "SundayPages", package: "Screens"),
+        .product(name: "SetupPages", package: "Screens"),
+        .product(name: "Voice", package: "Voice"),
+      ]),
     // The real parts, and the list of what still stands in for one.
     .target(
       name: "StartDevice",
@@ -42,21 +67,40 @@ let package = Package(
     .testTarget(
       name: "StartTests",
       dependencies: [
-        "Start", promises, earlier, saved, .product(name: "StandIns", package: "Promises"),
+        "Start", "StartKeepers", promises, earlier, saved,
+        .product(name: "Alarm", package: "Alarm"),
+        .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "AllPages", package: "Screens"),
+        .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "HealthPages", package: "Screens"),
+        .product(name: "SetupPages", package: "Screens"),
+        .product(name: "Proof", package: "Proof"),
+        .product(name: "Voice", package: "Voice"),
+        .product(name: "PlanEngine", package: "PlanEngine"),
+        .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
+        .product(name: "Messages", package: "Messages"),
       ]),
     // Nothing that's kept is lost by reading it back.
     .testTarget(
       name: "KeptTests",
       dependencies: [
-        promises, saved,
+        "StartDevice", "StartKeepers", promises, saved,
+        .product(name: "Alarm", package: "Alarm"),
+        .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "Friends", package: "Friends"),
+        .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "QuestionPages", package: "Screens"),
         .product(name: "Sealing", package: "PostOffice"),
+        .product(name: "SetupPages", package: "Screens"),
+        .product(name: "SundayPages", package: "Screens"),
       ]),
   ]
 )

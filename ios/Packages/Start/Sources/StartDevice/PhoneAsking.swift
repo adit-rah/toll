@@ -5,6 +5,7 @@
   import Start
   import UIKit
   @preconcurrency import UserNotifications
+  import WidgetKit
 
   /// iPhone, asked the few things this version can ask it.
   public struct PhoneAsking: AskingPhone {
@@ -19,25 +20,37 @@
       case .alarms:
         return (try? await AlarmManager.shared.requestAuthorization()) == .authorized
       case .systemSettings:
-        if let link = URL(string: UIApplication.openSettingsURLString) { await open(link) }
+        if let link = URL(string: UIApplication.openSettingsURLString) { _ = await open(link) }
         return nil
+      case .widgetGallery: return await hasAWidget() ? true : nil
       case .health, .screenTime, .calendar, .location, .microphone, .reminders, .speech,
-        .chooseApps, .chooseAlwaysOpen, .chooseContact, .pay, .widgetGallery:
+        .chooseApps, .chooseAlwaysOpen, .chooseContact, .pay:
         return nil
       }
     }
 
-    public func call(_ number: String) async { await dial("tel", number) }
-    public func text(_ number: String) async { await dial("sms", number) }
-
-    private func dial(_ scheme: String, _ number: String) async {
-      let digits = number.filter { $0.isNumber || $0 == "+" }
-      if let link = URL(string: "\(scheme):\(digits)") { await open(link) }
+    /// iPhone has no way to add one for them, so the answer is whether one of ours is there.
+    private func hasAWidget() async -> Bool {
+      await withCheckedContinuation { waiting in
+        WidgetCenter.shared.getCurrentConfigurations { found in
+          waiting.resume(returning: (try? found.get())?.isEmpty == false)
+        }
+      }
     }
 
-    /// On the main actor and without waiting: the waiting one hands its options across actors.
-    @MainActor public func open(_ link: URL) {
-      UIApplication.shared.open(link)
+    public func call(_ number: String) async -> Bool { await dial("tel", number) }
+    public func text(_ number: String) async -> Bool { await dial("sms", number) }
+
+    private func dial(_ scheme: String, _ number: String) async -> Bool {
+      // As given: a number with something taken out of it is someone else's.
+      guard let link = URL(string: "\(scheme):\(number)") else { return false }
+      return await open(link)
+    }
+
+    @MainActor public func open(_ link: URL) async -> Bool {
+      await withCheckedContinuation { waiting in
+        UIApplication.shared.open(link, options: [:]) { waiting.resume(returning: $0) }
+      }
     }
 
     public func share(_ shared: Shared) async {}

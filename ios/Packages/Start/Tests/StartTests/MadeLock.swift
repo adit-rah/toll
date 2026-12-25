@@ -46,10 +46,18 @@ final class MadeLock: StartingLock {
   }
 
   private let iPhone = IPhone()
+  /// The iPhone's lock lets one program at a time read and write, so this one does too: otherwise a
+  /// look that was under way writes back what a deletion has just taken away.
+  private let turn = Mutex(())
+  /// Where its files are when not in memory.
+  private let folder: SharedFolder?
   private let kept = Mutex((gate: Gate?.none, begins: [String]()))
   private let calendar: Calendar
 
-  init(_ calendar: Calendar) { self.calendar = calendar }
+  init(_ calendar: Calendar, in folder: URL? = nil) {
+    self.calendar = calendar
+    self.folder = folder.map { SharedFolder(at: $0) }
+  }
 
   var isShut: Bool { !iPhone.state.withLock { $0.shields }.isEmpty }
   /// Anything at all of the lock's on the phone.
@@ -62,13 +70,17 @@ final class MadeLock: StartingLock {
   /// Its file is gone, and iPhone still has a copy of what matters most.
   func loseTheBook() { iPhone.state.withLock { $0.files[LockFiles.book] = nil } }
 
+  private var disk: any LockDisk {
+    if let folder { return folder }
+    return iPhone
+  }
   private var run: LockRun<PhoneLock> {
     var known = PhoneLock.Known()
     known.phone = "this"
     known.access = .allowed
-    return LockRun(PhoneLock(iPhone, iPhone, in: calendar, known), in: calendar)
+    return LockRun(PhoneLock(iPhone, disk, in: calendar, known), in: calendar)
   }
-  private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: calendar, .init()) }
+  private var lock: PhoneLock { PhoneLock(iPhone, disk, in: calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
 
@@ -76,18 +88,23 @@ final class MadeLock: StartingLock {
     kept.withLock { $0.begins.append("begin") }
     await kept.withLock { $0.gate }?.wait()
     let apps = AppChoice(data: Data([1]), count: 1)
-    _ = run.begin(
-      with: LockStart(usual: nil, apps: apps, nights: nights), id: UUID(), at: now)
+    turn.withLock { _ in
+      _ = run.begin(
+        with: LockStart(usual: nil, apps: apps, nights: nights), id: UUID(), at: now)
+    }
     kept.withLock { $0.begins.append("begun") }
   }
 
-  func look(at now: Date) async { _ = run.wake(.app, id: UUID(), at: now) }
+  func look(at now: Date) async {
+    turn.withLock { _ in _ = run.wake(.app, id: UUID(), at: now) }
+  }
   func status(at now: Date) -> LockStatus { run.status(at: now) }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     run.would(command, id: UUID(), at: now)
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    run.wake(.app, command, id: UUID(), at: now)?.answer ?? .refused(.readOnly, status(at: now))
+    let answer = turn.withLock { _ in run.wake(.app, command, id: UUID(), at: now)?.answer }
+    return answer ?? .refused(.readOnly, status(at: now))
   }
   private var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }

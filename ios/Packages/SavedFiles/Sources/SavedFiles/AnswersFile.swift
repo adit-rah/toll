@@ -14,7 +14,7 @@ public enum Answers<Value: Sendable & Equatable>: Sendable, Equatable {
 
 /// What the pages of one part keep for themselves, in a file of its own. `Value` is that part's.
 public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
-  private let store: SavedStore<Value>
+  let store: SavedStore<Value>
 
   /// `saved` is `.setup` or `.health`.
   public init?(_ saved: Saved, kept: URL, disk: any Disk = PhoneDisk()) {
@@ -40,5 +40,10 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
   public func keep(_ value: Value) -> Bool {
     if case .value(let held) = store.read(), held == value { return true }
     return store.write(value) == .saved
+  }
+
+  /// For taking something away: nothing kept before is left, not in a copy set aside either.
+  public func keepOnly(_ value: Value) -> Bool {
+    store.delete() && store.write(value) == .saved
   }
 }

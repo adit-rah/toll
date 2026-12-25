@@ -34,6 +34,7 @@ struct TryList: View {
         Section {
           NavigationLink("Is my iPhone set up right?") { PhoneTestHome(real: NextLaunch.testParts) }
         }
+        BreakIt()
         Section {
           NavigationLink("Try the whole app") {
             PageTrial(Scenario(page: .tonight), clock: now)
@@ -41,11 +42,6 @@ struct TryList: View {
           NavigationLink("Every page") { PageBrowser(now: now) }
         } footer: {
           Text("Real: the screens that are built. Stand-in: everything behind them.")
-        }
-        Section {
-          NavigationLink("The app, with real parts") { RealPages(now: now) }
-        } footer: {
-          Text("Real: the plan and messages once the lock is in. Stand-in: the lock. No app locks.")
         }
         Section("What you can try") {
           if let lock {

@@ -16,6 +16,20 @@ public struct Spoken: Sendable, Equatable {
 }
 
 public enum Reading {
+  /// Said without waiting to be found, when a tap led to a page that says something went wrong.
+  /// While iPhone is still asked for something, its answer comes first.
+  public static func atOnce(_ page: Page, after input: PageInput, _ steps: [PageStep]) -> String? {
+    let asksIPhone = steps.contains {
+      switch $0 {
+      case .ask, .call, .text, .openLink, .share: true
+      case .send, .go, .back, .close, .fade, .listen, .stopListening: false
+      }
+    }
+    guard page.saysItself, input != .leftAlone, !asksIPhone else { return nil }
+    let first = page.parts.lazy.compactMap { if case .words(let words) = $0 { words } else { nil } }
+    return sentence([page.title, page.lead, first.first])
+  }
+
   /// Pieces of one thing, said as one sentence.
   public static func sentence(_ pieces: [Phrase?]) -> String {
     pieces.compactMap { $0?.voice }

@@ -10,73 +10,30 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import features
+
+from clocks import nested
+
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
 # The app before the parts. They keep their own rules until the piece that replaces each one lands.
 OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 
-# What each package's own code may import: "package/target" wins over "package". Tests aren't checked.
-# A package missing from here fails, so a new part starts by saying what it may load.
-MAY_IMPORT = {
-    "Promises": {"Foundation"},
-    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
-             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
-             "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
-             "UIKit", "Messages", "WidgetRules", "WidgetViews", "WidgetsDevice", "NextDevice"},
-    "Next/NextDevice": {"Foundation", "SwiftUI", "UIKit", "OSLog"},
-    "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
-    "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
-    # Every feature's pages. No SwiftUI: the stage draws them.
-    "Screens": {"Foundation", "Promises", "Words"},
-    "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
-    "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
-    "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
-    "Screens/ScreenCheck": {"Promises", "Proof"},
-    "TryPages": {"Foundation", "Promises", "StandIns"},
-    "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
-    "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
-                          "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
-                          "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
-    "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
-    "Look/Words": {"Foundation", "Promises"},
-    "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
-    "Widgets/WidgetRules": {"Foundation", "Promises", "Messages"},
-    "Widgets/WidgetViews": {"SwiftUI", "Promises", "Look", "WidgetRules", "WindowDrawing", "WindowEngine"},
-    "Widgets/WidgetsDevice": {"Foundation", "SwiftUI", "UIKit", "AppIntents", "WidgetKit", "Promises",
-                              "Messages", "SavedFiles", "SavedFilesDevice", "Words", "WidgetRules",
-                              "WidgetViews", "WindowEngine"},
-    "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
-    "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
-    "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
-    "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
-    "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Synchronization", "Darwin", "Glibc", "OSLog", "DeviceActivity",
-                        "ManagedSettings"},
-    "Lock/LockInApp": {"Foundation", "Promises", "LockDevice", "FamilyControls"},
-    # A build to throw away: the pages that ask a real iPhone.
-    "PhoneTest": {"Foundation", "PhoneTest"},
-    "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
-    "PhoneTest/PhoneTestDevice": {
-        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "Promises", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
-        "DeviceActivity", "HealthKit", "ManagedSettings", "Security", "SwiftUI", "UIKit", "UserNotifications"},
-    # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
-    "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
-    "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
-    "PostOffice/PostOfficeDevice": {"Foundation", "Security", "PostOffice"},
-    "Lock/Lock": {"Foundation", "Synchronization"},
-    "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
-                         "FamilyControls", "OSLog"},
-    "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
-    "Messages/SafetyCheck": {"Foundation", "Promises"},
-    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
-    "PlanEngine": {"Foundation", "Promises", "Synchronization"},
-    "Friends": {"Foundation", "Promises", "Synchronization"},
-    "Friends/FriendsDevice": {"Foundation", "Friends", "Promises", "SavedFiles"},
-    "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
-    "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
-    "SavedFiles/SavedFiles": {"Foundation", "Promises", "EarlierFiles"},
-    "SavedFiles/SavedFilesDevice": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Security", "AlarmKit",
-                                    "BackgroundTasks", "CoreLocation", "DeviceActivity", "ManagedSettings",
-                                    "UserNotifications", "WidgetKit"},
-}
+# What each target may import is in its package's Walls file, one target a line, so a new part says it
+# in a file of its own. A package without one fails.
+def declared(root):
+    """{"Package" or "Package/Target": what it may import}, from every Walls file."""
+    may = {}
+    for file in sorted(root.glob("*/Walls")):
+        for line in file.read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                target, _, names = line.partition(":")
+                key = file.parent.name if target == "*" else f"{file.parent.name}/{target}"
+                may[key] = set(names.split())
+    return may
+
+
+MAY_IMPORT = declared(ROOT)
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
                      r"|\bimport\s+(FoundationNetworking|Network|CloudKit|WebKit|MultipeerConnectivity)\b"
@@ -119,8 +76,11 @@ WALLS = [
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Widgets/WidgetsDevice", "Windows/WindowEngine",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
-                                           "Next/NextDevice"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Widgets/WidgetViews"}),
+                                           "Next/NextDevice", "Trouble/OpeningOnPhone"}),
+    # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
+    # The last writes the engine's picture out as it came.
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Widgets/WidgetViews", "Trouble/PlainPages",
+                                                     "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
     ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),
@@ -167,7 +127,8 @@ def strings(text):
 
 def faults(root, name_of_app=None):
     shown = spelled(name_of_app or app_name())
-    found = []
+    found = features.faults(root)
+    screens = features.parts(root)
     for package in sorted(p for p in root.iterdir() if (p / "Package.swift").exists() and p.name not in OLD):
         for file in (package / "Sources").glob("*.swift"):
             found.append(f"{package.name}/Sources/{file.name}: put it in a target's folder")
@@ -182,8 +143,11 @@ def faults(root, name_of_app=None):
                     line = text.count("\n", 0, start) + 1
                     found.append(f"{where}:{line}: spells the app's name, take it from AppName")
             may = MAY_IMPORT.get(name, MAY_IMPORT.get(package.name))
+            if package.name == "Screens" and target.name[:-5] in screens:
+                needs = [line[1] for line in screens[target.name[:-5]] if line[0] == "needs"]
+                may = may | {n.split("/")[-1] for n in needs if "/" in n or n.endswith("Pages")}
             if may is None:
-                found.append(f"{name}: say what it may import, in ios/scripts/check-walls.py")
+                found.append(f"{name}: say what it may import, in ios/Packages/{package.name}/Walls")
                 continue
             for file in sorted(target.rglob("*.swift")):
                 text = file.read_text()
@@ -227,6 +191,51 @@ def extension_faults(ios):
         if linked != parts:
             found.append(f"{target} links {', '.join(sorted(linked))}, and may link {', '.join(sorted(parts))}")
     return found
+
+
+# A minute clock around Home's own minute clock kept v0.3.3 and v0.3.8 redrawing at their first screen, and
+# nothing else got a turn. The same two alone in an empty app rest, so what else it takes isn't known, and every
+# clock inside a clock is refused. A pair is listed here once its pages have been seen to rest on a simulator.
+MAY_NEST = {("WindowView.swift", "Changes(", ".animation(")}
+
+
+def clock_faults(ios):
+    files = {str(file.relative_to(ios)): code(file.read_text()) for top in ("App", "Packages")
+             for file in sorted((ios / top).rglob("*.swift")) if "Tests" not in file.relative_to(ios).parts}
+    return [f"{inner.where}: a clock ({inner.schedule[:40]}) inside the one at {outer.where}, give the inner view the date"
+            for outer, inner in nested(files)
+            if not any(outer.where.split(":")[0].endswith(name) and inner.where.split(":")[0].endswith(name)
+                       and outer.schedule.startswith(a) and inner.schedule.startswith(b) for name, a, b in MAY_NEST)]
+
+
+# v0.3.3's first screen: Home kept its own minute, and then the window's palette got one around it.
+STUCK = """
+struct RootView: View {
+  var body: some View {
+    TimelineView(.everyMinute) { context in
+      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    }
+  }
+  @ViewBuilder private var content: some View { live }
+  private var live: some View { ZStack { if finished { LiveHome(model: model) } else { SetupFlow(app: model) } } }
+}
+struct LiveHome: View {
+  var body: some View { DuskTabs(tab: $tab) { TimelineView(.everyMinute) { _ in HomeView(home: snapshot(model.now)) } } }
+}
+"""
+# The same screen with one clock, and with two side by side.
+RESTS = [STUCK.replace("""TimelineView(.everyMinute) { context in
+      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    }""", "content"),
+         "struct A: View { var body: some View { HStack { B(); C() } } }\n"
+         "struct B: View { var body: some View { TimelineView(.everyMinute) { Text($0.date, style: .time) } } }\n"
+         "struct C: View { var body: some View { TimelineView(.everyMinute) { Text($0.date, style: .time) } } }\n"]
+# Out of sight: in a view put on another, in another file, and written straight inside.
+HIDDEN = [("struct A: View { var body: some View { TimelineView(.everyMinute) { _ in Text(words).ticking() } } }",
+           "extension View { func ticking() -> some View { overlay { TimelineView(.animation) { _ in Dot() } } } }"),
+          ("struct A: View { var body: some View { TimelineView(.periodic(from: .now, by: 1)) { _ in B() } } }",
+           "struct B: View { var body: some View { Group { C(size: 3) } } }\nstruct C: View { let size: Int\n var body: some View { TimelineView(.everyMinute) { _ in Dot() } } }"),
+          ("struct A: View { var body: some View { TimelineView(.everyMinute) { _ in TimelineView(.animation) { _ in Dot() } } } }", "")]
 
 
 # Each way of drawing that once got through.
@@ -378,13 +387,22 @@ def test():
         ok = faults(Path(folder)) != []
         print("ok:" if ok else "FAILED:", "a file straight in Sources")
         failed += not ok
+    for source, stuck in [((STUCK, ""), True), *(((rests, ""), False) for rests in RESTS), *((pair, True) for pair in HIDDEN)]:
+        with tempfile.TemporaryDirectory() as folder:
+            for file, text in zip(("App/A.swift", "Packages/B/Sources/B/B.swift"), source):
+                (Path(folder) / file).parent.mkdir(parents=True)
+                (Path(folder) / file).write_text(text)
+            got = clock_faults(Path(folder))
+            ok = bool(got) == stuck
+            print("ok:" if ok else "FAILED:", "a clock inside a clock" if stuck else "clocks that aren't inside one another", "" if ok else got)
+            failed += not ok
     return failed
 
 
 if __name__ == "__main__":
     if "--test" in sys.argv:
         sys.exit(1 if test() else 0)
-    problems = faults(ROOT) + extension_faults(ROOT.parent)
+    problems = faults(ROOT) + extension_faults(ROOT.parent) + clock_faults(ROOT.parent)
     for problem in problems:
         print(f"::error::{problem}")
     print(f"{len(problems)} problems" if problems else "ok: every part keeps to its walls")
