@@ -52,15 +52,18 @@ import Testing
     }
   }
 
+  /// Sent with nothing locked too: a lock may begin before they've finished.
+  static let opening = PageStep.send(.lock(.unlockForHelp))
+
   @Test(arguments: canada + states) func aPersonIsOneTapAway(zone: String) {
     let now = night(.open, zone: zone)
     #expect(
       buttons(now) == [
         "Call emergency services", "Call someone I know", "Call 9-8-8", "Text 9-8-8",
       ])
-    #expect(tap(.tap("emergency"), now) == [.call("911")])
-    #expect(tap(.tap("crisis-call"), now) == [.call("988")])
-    #expect(tap(.tap("crisis-text"), now) == [.text("988")])
+    #expect(tap(.tap("emergency"), now) == [Self.opening, .call("911")])
+    #expect(tap(.tap("crisis-call"), now) == [Self.opening, .call("988")])
+    #expect(tap(.tap("crisis-text"), now) == [Self.opening, .text("988")])
     #expect(tap(.tap("person"), now) == [.ask(.chooseContact)])
   }
 
@@ -71,9 +74,9 @@ import Testing
       buttons(now) == [
         "Call emergency services", "Call someone I know", "Call 9-8-8", "Text 9-8-8",
       ])
-    #expect(tap(.tap("emergency"), now) == [.call("+18679791111")])
-    #expect(tap(.tap("crisis-call"), now) == [.call("988")])
-    #expect(tap(.tap("crisis-text"), now) == [.text("988")])
+    #expect(tap(.tap("emergency"), now) == [Self.opening, .call("+18679791111")])
+    #expect(tap(.tap("crisis-call"), now) == [Self.opening, .call("988")])
+    #expect(tap(.tap("crisis-text"), now) == [Self.opening, .text("988")])
     let page = HelpPage.page(now)
     #expect(page.others.first?.label.voice == "Call emergency services")
     #expect(!page.words.contains { $0.contains("867") || $0.contains("911") })
@@ -92,7 +95,7 @@ import Testing
     #expect(HelpPage.page(now).parts == [.words(HelpPage.words.inDangerWithNoButton)])
     for id in ["emergency", "crisis-call", "crisis-text"] { #expect(tap(.tap(id), now) == []) }
     let page = try #require(HelpNumber.helplines)
-    #expect(tap(.tap("helpline"), now) == [.openLink(page)])
+    #expect(tap(.tap("helpline"), now) == [Self.opening, .openLink(page)])
   }
 
   @Test func thePageSaysWhatToDoInDangerAndWhatIsKept() {
@@ -149,7 +152,7 @@ import Testing
       HelpPage.words.call(SomeoneToCall(name: name, number: "1"))
     }
     let long = label("Maximiliana Featherstonehaugh-Cholmondeley")
-    #expect(long.drawn(atLargeText: true) == "Call Maximiliana…")
+    #expect(long.drawn(atLargeText: true) == "Call Maximilian…")
     #expect(long.voice == "Call Maximiliana Featherstonehaugh-Cholmondeley")
     #expect(label("Maya").drawn(atLargeText: true) == "Call Maya")
     #expect(label("Alexandria Lee").drawn(atLargeText: true) == "Call Alexandria…")

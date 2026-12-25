@@ -49,7 +49,7 @@ struct NotCalledWords: WordBook {
     Phrase(
       "\(HelpWords.cut(person.name, to: 30)) has no phone number in Contacts.",
       spoken: "\(person.name) has no phone number in Contacts.",
-      large: "\(HelpWords.cut(person.name, to: 12)) has none")
+      large: "\(HelpWords.cut(person.name, to: 11)) has none")
   }
 
   private func elsewhere(_ what: String, _ number: String) -> Phrase {
