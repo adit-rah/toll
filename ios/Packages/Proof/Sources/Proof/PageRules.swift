@@ -141,9 +141,11 @@ private func clocks(_ page: Page, _ now: Snapshot) -> [String] {
   }
 }
 
-/// Every sentence the page can show or say, wherever it sits.
+/// Every sentence the page can show or say, wherever it sits, the shorter words for large text too.
 func phrases(_ value: Any) -> [String] {
-  if let phrase = value as? Phrase { return [phrase.text] + [phrase.spoken].compactMap { $0 } }
+  if let phrase = value as? Phrase {
+    return [phrase.text] + [phrase.spoken, phrase.large].compactMap { $0 }
+  }
   if value is Message { return [] }
   return Mirror(reflecting: value).children.flatMap { phrases($0.value) }
 }

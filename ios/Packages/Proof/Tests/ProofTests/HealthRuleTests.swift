@@ -37,6 +37,19 @@ struct HealthRuleTests {
     #expect(said("Lock earlier?", moment(careful: false, offer: earlier)) == [])
   }
 
+  @Test func aPageWrongOnlyInItsLargeTextIsCaught() {
+    func page(_ words: Phrase) -> Page {
+      Page(
+        PageID("made-up.large"), .list, wayOut: .close, title: Phrase("Locked"),
+        parts: [.words(words)])
+    }
+    let night = Snapshot.standIn(at: .init(1, 30), state: .locked(Locked(since: .distantPast)))
+    let clock = page(Phrase("It can wait.", large: "Until 1:21 am."))
+    #expect(look(clock, night).map(\.0) == [.noClocks])
+    let nap = page(Phrase("Rest.", large: "Take a nap."))
+    #expect(look(nap, moment(careful: true)).map(\.0) == [.healthOffer])
+  }
+
   /// A page whose words give nothing away.
   enum Quiet: Feature {
     static let pages = [PageID("quiet")]

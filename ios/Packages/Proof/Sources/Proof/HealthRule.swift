@@ -45,7 +45,8 @@ func healthForbids(_ message: Message, _ situation: Situation) -> Bool {
   // Going back gives a later night again.
   if message.topics.contains(.goingBack) { topics.subtract([.earlierLock, .planChange]) }
   let said =
-    [message.title, message.detail].compactMap { $0?.text } + message.buttons.map(\.label.text)
+    ([message.title, message.detail].compactMap { $0 } + message.buttons.map(\.label))
+    .flatMap { [$0.text, $0.spoken, $0.large].compactMap { $0 } }
   return !topics.isEmpty || message.buttons.contains { offers($0.command, careful: true) }
     || said.contains { offered($0, careful: true) }
 }
