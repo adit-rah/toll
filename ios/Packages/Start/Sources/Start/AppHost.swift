@@ -165,6 +165,35 @@ public final class AppHost {
     return nil
   }
 
+  /// A command from outside the pages, such as a button on the Home Screen, on a host made for it with
+  /// the app's own parts. It never refreshes, so whoever shows pages goes on hearing them. What comes
+  /// back is what the lock said, when it was the lock.
+  @discardableResult
+  public func carryOut(fromOutside command: AppCommand) async -> LockAnswer? {
+    take(await starter.start(at: clock(), in: calendar()))
+    if case .lock(let asked) = command {
+      // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
+      while started.lock == nil, asked != .unlock(.urgent),
+        let more = await starter.rest(at: clock(), in: calendar())
+      {
+        take(more)
+      }
+      let now = clock()
+      var answer: LockAnswer?
+      if let lock = started.lock {
+        answer = await lock.send(asked, at: now)
+      } else if asked == .unlock(.urgent) {
+        await starter.openEverything()
+      }
+      await started.messages?.messages.heard(command, at: now)
+      return answer
+    }
+    // A part that's still being read would lose what was tapped.
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    _ = await send(command)
+    return nil
+  }
+
   private func answer(_ question: SystemQuestion) async -> Bool? {
     for part in keepers {
       if let answer = await part.ask(question) { return answer }
