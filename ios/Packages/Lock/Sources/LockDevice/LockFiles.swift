@@ -1,5 +1,6 @@
 import Foundation
 import LockRules
+import Promises
 
 /// The lock's files. What can't be read is kept beside the new one before anything takes its place, and
 /// a file from a newer version is never written.
@@ -12,6 +13,8 @@ struct LockFiles {
   static let beside = "lock-beside.json"
   /// There while a program is looking at the lock.
   static let looking = "lock-looking"
+  /// What the widget reads, `WidgetAnswer.name`. Written out for the check on who writes what.
+  static let answer = "widget-answer.json"
   static let schema = 1
 
   let disk: any LockDisk
@@ -55,9 +58,13 @@ struct LockFiles {
   }
 
   func forget() -> Bool {
-    let names = [Self.book, Self.spare, Self.beside] + Self.aside
+    let names = [Self.book, Self.answer, Self.spare, Self.beside] + Self.aside
     for name in names { disk.remove(name) }
     return names.allSatisfy { disk.look(at: $0) == .nothing }
+  }
+
+  func leave(_ answer: WidgetAnswer) {
+    if let data = try? JSONEncoder().encode(answer) { _ = disk.put(data, at: Self.answer) }
   }
 
   private static func decode(_ data: Data) -> (LockBook, lost: [String])? {
@@ -80,9 +87,13 @@ struct LockFiles {
   private static let aside = (1...3).map { "lock.aside-\($0).json" }
 
   /// For a book that can't even be opened.
-  func setAside() -> Bool {
-    let free = Self.aside.first { disk.look(at: $0) == .nothing }
-    return disk.move(Self.book, to: free ?? Self.aside[2])
+  func setAside() -> String? {
+    let name = Self.aside.first { disk.look(at: $0) == .nothing } ?? Self.aside[2]
+    return disk.move(Self.book, to: name) ? name : nil
+  }
+  func putBack(_ aside: String) {
+    guard disk.look(at: Self.book) == .nothing else { return }
+    _ = disk.move(aside, to: Self.book)
   }
 
   /// The first two that were lost stay, and the newest.

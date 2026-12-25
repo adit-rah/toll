@@ -4,7 +4,7 @@ import Foundation
 public enum LockNumbers {
   /// The version of the lock's rules. Raise it with every change to when apps lock or unlock: each
   /// night keeps the number it ran under, so a change can be compared with the nights before it.
-  public static let version = 2
+  public static let version = 3
 
   /// How long "Undo" works after locking by hand, and longer from a widget, which is redrawn late.
   static let undo: TimeInterval = 10
@@ -17,6 +17,7 @@ public enum LockNumbers {
   /// seconds apart.
   package static let looksAfterRefusal = 6
   package static let betweenThose: TimeInterval = 0.5
+  static let help: TimeInterval = 3600
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
 

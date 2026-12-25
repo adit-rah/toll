@@ -37,6 +37,7 @@ private final class HeldLock: StartingLock {
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await lock.send(command, at: now)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { lock.would(command, at: now) }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }
   func rules() -> NightRules { lock.rules() }

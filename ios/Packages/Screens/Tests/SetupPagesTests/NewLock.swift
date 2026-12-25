@@ -37,6 +37,11 @@ final class NewLock: LockPart {
   func status(at now: Date) -> LockStatus {
     iPhone.status(at: now)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    let later = MadeIPhone(copying: iPhone)
+    later.live(to: now)
+    return later.run.would(command, id: UUID(), at: now)
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     iPhone.live(to: now)
     let answer = iPhone.hear(.app, command)
@@ -249,9 +254,11 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
   }
   func remove(_ name: String) { change { $0.files[name] = nil } }
   func move(_ name: String, to other: String) -> Bool {
-    guard case .data(let data) = look(at: name) else { return false }
-    remove(name)
-    return put(data, at: other)
+    change { state in
+      guard let data = state.files.removeValue(forKey: name) else { return false }
+      state.files[other] = data
+      return true
+    }
   }
   func hasEarlierLock() -> Bool { false }
 }

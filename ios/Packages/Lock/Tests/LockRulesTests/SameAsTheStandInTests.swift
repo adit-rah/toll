@@ -66,7 +66,7 @@ struct SameAsTheStandInTests {
         .lockLater(shown.lock + by), .lockLater(shown.lock + abs(by)),
         .turnIn(shown.lock + by, with: friend), .skipTonight, .useUsualTonight,
         .tonight(Span(lock: shown.lock + by, unlock: shown.unlock - 1800)),
-        .unlock(.urgent), .unlock(.fiveMinutes), .keepLocked, .lockAgain, .imUp,
+        .unlock(.urgent), .unlock(.fiveMinutes), .unlockForHelp, .keepLocked, .lockAgain, .imUp,
         .pause(.chosen, until: nil), .resume, .resume,
         .setUsual(UsualHours(every: .init(lock: moved, unlock: unlock))),
       ]

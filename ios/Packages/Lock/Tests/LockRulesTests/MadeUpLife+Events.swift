@@ -27,6 +27,7 @@ extension MadeUpLife {
     default: return
     }
     promised = nil
+    held = nil
   }
 
   /// They're told, and choose their apps and times again.
@@ -37,6 +38,7 @@ extension MadeUpLife {
   }
 
   mutating func somethingHappens() {
+    held = nil
     switch Int.random(in: 0..<6, using: &dice) {
     case 0:
       let zone = (around?.zones ?? Self.places).randomElement(using: &dice) ?? "GMT"

@@ -44,7 +44,8 @@ public struct LockHere: Sendable {
   /// lock can be asked, send it the command instead.
   public static func openAll() {
     #if os(iOS)
-      LockRun(PhoneLock(AppleScreenTime(), nil, in: .current, .init()), in: .current).openAll()
+      LockRun(PhoneLock(AppleScreenTime(), SharedFolder(), in: .current, .init()), in: .current)
+        .openAll()
     #endif
   }
 

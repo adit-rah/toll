@@ -34,7 +34,7 @@ struct DeleteTests {
   static let late: [LockCommand] = [
     .choose(AppChoice(data: Data([1]), count: 6)), .lockNow(from: .widget), .undo(from: .widget),
     .setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))), .lockAgain,
-    .unlock(.fiveMinutes), .unlock(.urgent), .imUp, .resume, .deleteEverything,
+    .unlock(.fiveMinutes), .unlock(.urgent), .unlockForHelp, .imUp, .resume, .deleteEverything,
   ]
   static let wakes: [LockWake] = [
     .app, .tap, .place, .timer("night.2310-0700", isStart: true),
@@ -47,7 +47,9 @@ struct DeleteTests {
     let (lived, phone) = try locked()
     lived.send(.deleteEverything)
     let answer = lived.ask(command, wake)
-    #expect(command == .deleteEverything || answer?.refusal != nil)
+    // Reaching for help is never refused, also when there's nothing to open.
+    let isRefused = ![.deleteEverything, .unlockForHelp].contains(command)
+    #expect((answer?.refusal != nil) == isRefused)
     lived.ask(nil, wake)
     #expect(phone.files.isEmpty && phone.timers.isEmpty && !lived.isShut)
     #expect(phone.read().isFirst)
@@ -57,7 +59,7 @@ struct DeleteTests {
 
   /// iPhone held on to the shield, so something was here. The way out opens it, and nothing it writes
   /// down can lock.
-  @Test(arguments: [LockCommand.unlock(.urgent), .imUp])
+  @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp, .imUp])
   func aWayOutOpensWithNothingThere(command: LockCommand) throws {
     let (lived, phone) = try locked()
     lived.send(.deleteEverything)
@@ -83,16 +85,19 @@ struct DeleteTests {
     }
   }
 
-  /// The lock can't be asked. It works without a file, a timer or iPhone's list of timers.
+  /// The lock can't be asked. It works without a file, a timer or iPhone's list of timers. Only what
+  /// the widget reads goes, because it would be wrong.
   @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .nothing, .nowhere])
   func openingAllTouchesNothingElse(saved: FakePhone.Saved) throws {
     let (lived, phone) = try locked()
     phone.saved = saved
     (phone.oldShut, phone.canWrite, phone.hidesTimers) = (true, false, true)
-    let (files, timers) = (phone.files, phone.timers.keys)
+    func others() -> [String: Data] { phone.files.filter { $0.key != LockFiles.answer } }
+    let files = others()
+    let timers = phone.timers.keys
     lived.run.openAll()
     #expect(phone.shields.isEmpty)
-    #expect(phone.files == files && phone.timers.keys == timers)
+    #expect(others() == files && phone.timers.keys == timers)
   }
 
   /// A wake before the lock's own part of the deletion may shut them, and that part opens them. A wake

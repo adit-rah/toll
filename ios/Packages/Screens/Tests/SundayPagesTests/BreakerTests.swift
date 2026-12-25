@@ -129,6 +129,9 @@ private struct AlsoRecords: LockPart {
     inner.would(command, at: now)
   }
   func status(at now: Date) -> LockStatus { inner.status(at: now) }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    inner.would(command, at: now)
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await inner.send(command, at: now)
   }

@@ -6,7 +6,7 @@ extension LockCommand {
   /// right in the middle of the night never locks their apps on the spot.
   var mayLockAtOnce: Bool {
     switch self {
-    case .lockNow, .resume, .useUsualTonight: true
+    case .lockNow, .resume, .useUsualTonight, .unskipDaytime: true
     default: false
     }
   }
