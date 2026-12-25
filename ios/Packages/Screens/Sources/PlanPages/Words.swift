@@ -37,6 +37,7 @@ public struct PlanPageWords: WordBook {
   var appsLock: Phrase { "Apps lock".phrase }
   func lockName(_ apps: Int) -> Phrase { apps > 0 ? shared.appsLock(apps) : appsLock }
   var nightLock: Phrase { "Night lock".phrase }
+  func keep(_ at: String) -> Phrase { "Keep \(at)".phrase }
   var appsUnlock: Phrase { "Apps unlock".phrase }
   /// Only a lock that will come is said to be done for them.
   func lockDetail(_ lock: LockStatus) -> Phrase {

@@ -17,7 +17,10 @@ let more: [String: [Target.Dependency]] = [
   "Plan": [.product(name: "PlanEngine", package: "PlanEngine")]
 ]
 let moreForTests: [String: [Target.Dependency]] = [
-  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Plan": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "LockRules", package: "Lock"),
+  ],
   "Question": [
     .product(name: "PlanEngine", package: "PlanEngine"),
     .product(name: "Messages", package: "Messages"),
@@ -33,6 +36,7 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
+    .package(path: "../Lock"),
     .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),

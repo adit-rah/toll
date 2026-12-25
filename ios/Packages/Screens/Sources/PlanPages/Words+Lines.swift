@@ -24,7 +24,7 @@ extension PlanPageWords {
       + [
         noPlanYet, chooseBeforeTheLock, nothingChanged, hereInTheDay,
         howSureFair, generalRule,
-        fridayAndSaturday(at), setYourOwnAlarm(at), setYourOwnAlarmInstead(at),
+        fridayAndSaturday(at), setYourOwnAlarm(at), setYourOwnAlarmInstead(at), keep(at),
         on("September 30", youSaidKeep),
       ]
   }
