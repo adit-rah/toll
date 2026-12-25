@@ -1,0 +1,30 @@
+{
+  "id": "wing",
+  "version": 1,
+  "engine": 2,
+  "edge": 0,
+  "lightX": 0.8,
+  "sky": {"eve": ["#101f47", "#33457a", "#96668a", "#f0a171"], "late": ["#070e28", "#101b42", "#2a2d61", "#8a5470"], "lock": ["#03071a", "#070d26", "#0d1535", "#1c2148"], "day": ["#7aaad8", "#74a6d2", "#b4d0e2", "#e4ecee"], "dawn": ["#4f7fb5", "#8fb3d2", "#e8d2be", "#fbe0ae"]},
+  "land": {"eve": ["#8a6a8e", "#4e4a78", "#1b2148"], "late": ["#3a3a70", "#232a57", "#0c1230"], "lock": ["#171f45", "#101734", "#060a1c"], "day": ["#e2e8ec", "#bccddb", "#456482"], "dawn": ["#d9dde2", "#b3c3d3", "#46607d"]},
+  "layers": [
+    {"kind": "stars", "seed": 14, "count": 17, "deep": 0.6},
+    {"kind": "shape", "d": "M 0 0 0 H 1 0 V b H 0 0 Z", "paint": ["0 mix(far,sky3,0.6)", "0.18 far", "1 near"], "hides": true, "mono": 0.3},
+    {"kind": "drift", "speed": 0.8, "every": 2, "layers": [{"kind": "ridge", "deep": 0.0, "base": 4, "amplitude": 2.0, "seed": 63, "roughness": 0.42, "depth": 26.0, "loops": true, "paint": ["mix(mix(far,sky3,0.42),near,0)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 1.36, "every": 2, "layers": [{"kind": "ridge", "deep": 0.037, "base": 4, "amplitude": 3.4, "seed": 64, "roughness": 0.42, "depth": 33.8, "loops": true, "paint": ["mix(mix(far,sky3,0.3733),near,0.1)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 1.91, "every": 2, "layers": [{"kind": "ridge", "deep": 0.1048, "base": 4, "amplitude": 4.9, "seed": 65, "roughness": 0.42, "depth": 41.6, "loops": true, "paint": ["mix(mix(far,sky3,0.3267),near,0.2)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 2.47, "every": 2, "layers": [{"kind": "ridge", "deep": 0.1925, "base": 4, "amplitude": 6.3, "seed": 66, "roughness": 0.42, "depth": 49.3, "loops": true, "paint": ["mix(mix(far,sky3,0.28),near,0.3)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 3.02, "every": 2, "layers": [{"kind": "ridge", "deep": 0.2963, "base": 4, "amplitude": 7.8, "seed": 67, "roughness": 0.42, "depth": 57.1, "loops": true, "paint": ["mix(mix(mix(far,sky3,0.2333),near,0.4),sky3,0.16)"], "opacity": 0.62, "day": ["mix(mix(mix(far,sky3,0.2333),near,0.4),white,0.16)"]}]},
+    {"kind": "drift", "speed": 3.58, "every": 2, "layers": [{"kind": "ridge", "deep": 0.4141, "base": 4, "amplitude": 9.2, "seed": 68, "roughness": 0.42, "depth": 64.9, "loops": true, "paint": ["mix(mix(far,sky3,0.1867),near,0.5)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 4.13, "every": 2, "layers": [{"kind": "ridge", "deep": 0.5443, "base": 4, "amplitude": 10.7, "seed": 69, "roughness": 0.42, "depth": 72.7, "loops": true, "paint": ["mix(mix(far,sky3,0.14),near,0.6)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 4.69, "every": 2, "layers": [{"kind": "ridge", "deep": 0.6859, "base": 4, "amplitude": 12.1, "seed": 70, "roughness": 0.42, "depth": 80.4, "loops": true, "paint": ["mix(mix(far,sky3,0.0933),near,0.7)"], "opacity": 0.62}]},
+    {"kind": "drift", "speed": 5.24, "every": 2, "layers": [{"kind": "ridge", "deep": 0.8381, "base": 4, "amplitude": 13.6, "seed": 71, "roughness": 0.42, "depth": 88.2, "loops": true, "paint": ["mix(mix(far,sky3,0.0467),near,0.8)"], "opacity": 0.62}]},
+    {"kind": "glow", "base": 16, "radius": [120, 26], "opacity": 0.34, "when": ["unlocked"]},
+    {"kind": "shape", "d": "M 0 -6 214 L 0.8 -14 38 Q 0.8 -2 34 0.8 5 11 L 0.8 9 11 Q 0.8 7 36 0.8 -4 45 L 0.46 0 158 L 0.2 0 276 L 0 -6 374 Z", "paint": ["mix(near,black,0.25)"], "mono": 0.6},
+    {"kind": "shape", "d": "M 0 -6 214 L 0.8 -14 38 Q 0.8 -2 34 0.8 5 11", "paint": ["mix(mix(near,black,0.25),sky3,0.6)"], "stroke": 1.3},
+    {"kind": "shape", "d": "M 0.1779 -1.8144 246.4 L 0.3133 -2.4 197.5 L 0.454 -3.1 145.8 L 0.6921 -6.2 74.2", "paint": ["mix(mix(near,black,0.25),sky3,0.2)"], "stroke": 0.9},
+    {"kind": "shape", "d": "M 0.3133 -2.4 197.5 L 0.3408 -0.084 211.1", "paint": ["mix(mix(near,black,0.25),sky3,0.2)"], "stroke": 0.9},
+    {"kind": "shape", "d": "M 0.4538 -3.2 145.4 L 0.4598 -0.104 157.6", "paint": ["mix(mix(near,black,0.25),sky3,0.2)"], "stroke": 0.9},
+    {"kind": "shape", "d": "M 0.5846 -4.7 106.6 L 0.5883 -1.6136 115", "paint": ["mix(mix(near,black,0.25),sky3,0.2)"], "stroke": 0.9},
+    {"kind": "dots", "d": "0.8 9 11 1.7", "paint": ["#8fe6bd"], "day": ["#5d8f7c"], "opacity": 0.95, "lockedOpacity": 0.5, "mono": 1}
+  ]
+}
