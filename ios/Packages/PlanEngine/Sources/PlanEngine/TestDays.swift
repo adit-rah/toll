@@ -38,13 +38,13 @@ enum TestDays {
 
   static func hidden(on night: Night, in state: State) -> Set<PlanLineKind> {
     guard state.testRunning else { return [] }
-    return mayChange.filter { state.testHides[$0.rawValue]?.contains(night) == true }
+    return mayChange.filter { state.testHides?[$0.rawValue]?.contains(night) == true }
   }
 
   /// The test's time for a line that day, so nobody is ever given two.
   static func time(of kind: PlanLineKind, on night: Night, in state: State) -> TimeOfDay? {
     guard state.testRunning, mayChange.contains(kind) else { return nil }
-    return state.testTimes[kind.rawValue]?.last { $0.night == night }?.at
+    return state.testTimes?[kind.rawValue]?.last { $0.night == night }?.at
   }
 }
 

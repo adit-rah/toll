@@ -104,8 +104,9 @@ private let running = FactKey<Bool>("test.running")
   }
 
   private func says(_ now: Snapshot) -> Message? {
+    let calendar = now.calendar
     let messenger = Messenger(
-      appName: "Appname", plan: StandInPlan(People.losesTrack), calendar: { [calendar = now.calendar] in calendar })
+      appName: "Appname", plan: StandInPlan(People.losesTrack), calendar: { calendar })
     return messenger.message(for: now)?.message
   }
 
