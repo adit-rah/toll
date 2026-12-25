@@ -23,12 +23,17 @@ extension LockRun {
     return book.status(at: now, in: calendar)
   }
 
+  /// Opens every app at once, the earlier lock's too. No file, no timer, and nothing that can fail.
+  public func openAll() {
+    phone.liftOld()
+    phone.set([])
+  }
+
   /// Opens every app, and leaves no file and no timer. It reads nothing first, so it does the same with
   /// a file that's lost, broken or from a newer version. The book goes before the timers: whatever
   /// stops this halfway, nothing says to lock.
   func deleteEverything(at now: Date) -> LockResult {
-    phone.liftOld()
-    phone.set([])
+    openAll()
     let isGone = phone.forget()
     phone.stop(phone.runningTimers().sorted())
     let status = nothing(at: now)

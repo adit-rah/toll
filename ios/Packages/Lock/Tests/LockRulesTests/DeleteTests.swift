@@ -68,6 +68,34 @@ struct DeleteTests {
     #expect(!lived.isShut)
   }
 
+  /// The lock can't be asked. It works without a file, a timer or iPhone's list of timers.
+  @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .nothing, .nowhere])
+  func openingAllTouchesNothingElse(saved: FakePhone.Saved) throws {
+    let (lived, phone) = try locked()
+    phone.saved = saved
+    (phone.oldShut, phone.canWrite, phone.hidesTimers) = (true, false, true)
+    let (files, timers) = (phone.files, phone.timers.keys)
+    lived.run.openAll()
+    #expect(phone.shields.isEmpty)
+    #expect(phone.files == files && phone.timers.keys == timers)
+  }
+
+  /// A wake before the lock's own part of the deletion may shut them, and that part opens them. A wake
+  /// after it finds nothing to lock by.
+  @Test(arguments: wakes, [false, true])
+  func afterOpeningAllADeletionLeavesThemOpen(wake: LockWake, wakesBefore: Bool) throws {
+    let (lived, phone) = try locked()
+    lived.run.openAll()
+    if wakesBefore { lived.ask(nil, wake) }
+    lived.send(.deleteEverything)
+    #expect(!lived.isShut)
+    lived.run.openAll()
+    lived.ask(nil, wake)
+    #expect(!lived.isShut && phone.timers.isEmpty && phone.files.isEmpty)
+    lived.use(to: try lived.date(9, 1))
+    #expect(!lived.isShut)
+  }
+
   /// Stopped anywhere, it's finished by asking again, and in between no app is shut for good.
   @Test func cutOffAnywhereItCanBeFinished() throws {
     for steps in 0..<60 {
