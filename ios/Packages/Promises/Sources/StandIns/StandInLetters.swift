@@ -1,0 +1,246 @@
+import Foundation
+import Promises
+
+struct StandInLetter: Sendable {
+  let id: String
+  let sender: Data
+  let day: Int
+  let content: NoteContent
+  let order: UInt64
+}
+
+/// `LettersPart` for one made-up phone, with nothing sealed: the notes go through `StandInPostOffice`.
+/// It keeps the rules the real one keeps, so the friends part can be built and tested against it.
+public actor StandInLetters: LettersPart {
+  private let office: StandInPostOffice
+  private let post: StandInPost
+  private let now: @Sendable () -> Date
+  private let calendar: Calendar
+  private var box: BoxAddress?
+  /// Passes to allow or cancel that the server hasn't heard of yet, in order.
+  private var untold: [(pass: WritePass, allowed: Bool)] = []
+  private var queued: [(id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date)] =
+    []
+  private var unread: [Received] = []
+  private var seen: Set<String> = []
+  private var passes: Set<WritePass> = []
+  /// Links waiting for an answer: each one's secret, and its pass.
+  private var invitations: [String: WritePass] = [:]
+  private var answered: [String: Data] = [:]
+  private var failing: Date?
+  private var made = 0
+
+  public init(
+    _ office: StandInPostOffice,
+    now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_014_400) },
+    calendar: Calendar = StandInPost.utc
+  ) {
+    self.office = office
+    self.post = StandInPost(office, now: now, calendar: calendar)
+    self.now = now
+    self.calendar = calendar
+  }
+
+  private var byDay: Bool { !(0..<5).contains(calendar.component(.hour, from: now())) }
+  private var today: Int { Int(now().timeIntervalSince1970 / 86400) }
+
+  private var cancelled: Set<WritePass> = []
+
+  public func keysAreHere() async -> Bool { box != nil }
+
+  public func friendsHere() async throws(PostError) -> FriendsHere {
+    box == nil ? .notFound : .here
+  }
+
+  public func deliverAlerts(to token: Data) async throws(PostError) {}
+
+  public func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
+    cancelled.contains(pass)
+  }
+
+  public func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+    -> BoxAddress
+  {
+    let box = try await post.openBox(deliverTo: token, after: waited)
+    self.box = box
+    return box
+  }
+
+  public func closeBox() async throws(PostError) {
+    queued = []
+    unread = []
+    untold = []
+    box = nil
+    failing = nil
+    passes = []
+    invitations = [:]
+    cancelled = []
+    try await post.closeBox()
+  }
+
+  public func deliverWidgets(to token: Data) async throws(PostError) {}
+
+  public func invite(look: WindowLook, timeZone: String?) async throws(PostError)
+    -> Invitation
+  {
+    guard let box else { throw .boxGone }
+    guard invitations.count < 20 else { throw .tooMany }
+    made += 1
+    let pass = WritePass(secret: "\(box.number).pass.\(made)")
+    let answer = "\(box.number).answer.\(made)"
+    do { try await allow(pass) } catch {
+      untold.removeAll { $0.pass == pass }
+      passes.remove(pass)
+      throw error
+    }
+    invitations[answer] = pass
+    return Invitation(
+      look: look, box: box, pass: pass, timeZone: timeZone, answer: answer)
+  }
+
+  public func allow(_ pass: WritePass) async throws(PostError) {
+    guard box != nil else { throw .boxGone }
+    // Cancelled once, never good again.
+    guard !cancelled.contains(pass) else { return }
+    guard passes.contains(pass) || passes.count < 40 else { throw .tooMany }
+    passes.insert(pass)
+    untold.append((pass, true))
+    try await tell()
+  }
+
+  public func refuse(_ pass: WritePass) async throws(PostError) {
+    guard box != nil else { throw .boxGone }
+    // A person's removal ends every link still waiting.
+    var gone = [pass]
+    if !invitations.values.contains(pass) { gone += invitations.values }
+    for pass in gone {
+      passes.remove(pass)
+      cancelled.insert(pass)
+      untold.removeAll { $0.pass == pass }
+    }
+    invitations = invitations.filter { !gone.contains($0.value) }
+    // Ahead of anything waiting for the morning: a removal goes at any hour.
+    untold = gone.map { ($0, false) } + untold
+    do { try await tell() } catch .notNow {}
+  }
+
+  private func tell() async throws(PostError) {
+    while let next = untold.first {
+      if next.allowed {
+        try await post.allow(next.pass)
+      } else {
+        try await post.refuse(next.pass)
+      }
+      untold.removeFirst()
+    }
+  }
+
+  public func send(
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
+  ) async throws(PostError) -> LetterSent {
+    guard let mine = self.box else { return .not }
+    made += 1
+    let id = "\(mine.number).\(made)"
+    let letter = StandInLetter(
+      id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
+    let note = SealedNote(bytes: await office.write(letter), shows: false)
+    queued.append((id, note, box, pass, notAfter))
+    let dropped = await sendWaiting()
+    if dropped.contains(id) { return .not }
+    return queued.contains { $0.id == id } ? .waiting : .gone
+  }
+
+  public func flush() async throws(PostError) { _ = await sendWaiting() }
+
+  private func sendWaiting() async -> Set<String> {
+    let moment = now()
+    var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
+    queued.removeAll { dropped.contains($0.id) }
+    guard byDay else { return dropped }
+    for letter in queued {
+      do {
+        try await post.leave(letter.note, in: letter.box, pass: letter.pass)
+        failing = nil
+      } catch .offline {
+        failing = failing ?? moment
+        break
+      } catch .notNow {
+        continue
+      } catch {
+        dropped.insert(letter.id)
+      }
+      queued.removeAll { $0.id == letter.id }
+    }
+    if queued.isEmpty { failing = nil }
+    return dropped
+  }
+
+  public func read(friends: Set<Data>) async throws(PostError) -> [Received] {
+    guard box != nil else { return [] }
+    do {
+      try await tell()
+      for note in try await post.collect() { await take(note, friends: friends) }
+    } catch {
+      if unread.isEmpty, error != .notNow { throw error }
+    }
+    drop(allBut: friends)
+    return unread
+  }
+
+  /// What's held from anyone who isn't a friend and hasn't said hello here is forgotten.
+  private func drop(allBut friends: Set<Data>) {
+    let welcome = Set(
+      unread.compactMap { if case .hello = $0.content { $0.sender } else { nil } })
+    unread.removeAll { !friends.contains($0.sender) && !welcome.contains($0.sender) }
+  }
+
+  private func take(_ note: SealedNote, friends: Set<Data>) async {
+    guard let letter = await office.letter(note), today <= letter.day + 2,
+      seen.insert(letter.id).inserted
+    else { return }
+    let known =
+      friends.contains(letter.sender)
+      || unread.contains {
+        if case .hello = $0.content { $0.sender == letter.sender } else { false }
+      }
+    if case .hello(let hello) = letter.content {
+      guard hello.box.publicKey == letter.sender else { return }
+      if !known {
+        guard let secret = hello.answering, invitations[secret] != nil,
+          answered[secret] ?? letter.sender == letter.sender
+        else { return }
+        answered[secret] = letter.sender
+      }
+    } else {
+      guard known else { return }
+    }
+    unread.append(
+      Received(id: letter.id, sender: letter.sender, content: letter.content, order: letter.order))
+  }
+
+  public func done(_ ids: Set<String>) async throws(PostError) {
+    unread.removeAll { ids.contains($0.id) }
+  }
+
+  public func failingSince() async throws(PostError) -> Date? { failing }
+
+  public nonisolated func link(for invitation: Invitation) -> URL? {
+    guard let hidden = try? JSONEncoder().encode(invitation) else { return nil }
+    let look = invitation.look
+    let path = "\(look.window.rawValue)/\(look.shape.rawValue)/\(look.frame.rawValue)"
+    let fragment = hidden.map { String(format: "%02x", $0) }.joined()
+    return URL(string: "https://example.invalid/w/\(path)#\(fragment)")
+  }
+
+  public nonisolated func invitation(from link: URL) -> Invitation? {
+    guard let hex = link.fragment(), hex.count.isMultiple(of: 2) else { return nil }
+    var bytes = Data()
+    var rest = Substring(hex)
+    while !rest.isEmpty {
+      guard let byte = UInt8(rest.prefix(2), radix: 16) else { return nil }
+      bytes.append(byte)
+      rest = rest.dropFirst(2)
+    }
+    return try? JSONDecoder().decode(Invitation.self, from: bytes)
+  }
+}

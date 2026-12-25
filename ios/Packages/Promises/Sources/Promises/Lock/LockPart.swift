@@ -42,6 +42,8 @@ public enum LockAnswer: Codable, Sendable, Equatable {
     /// iPhone allows 20 timers, and the night keeps its own.
     case tooManyLockTimes
     case tooLong
+    /// Under 15 minutes, which iPhone can't time.
+    case tooShort
     case notSetUp
     /// The files were written by a newer version of the app.
     case readOnly

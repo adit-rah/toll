@@ -61,7 +61,7 @@ extension Recipe {
     words: { context in
       context.lock.span.map { (context.words.lockedUntil(context.clock($0.unlock)), nil) }
     },
-    buttons: { [.say($0.words.undo, .lock(.undo))] })
+    buttons: { [.say($0.words.undo, .lock(.undo(from: .widget)))] })
 
   static let locked = Recipe(
     "locked", [.line], rank: .locked, about: [.lockTime], off: .onlyiPhone,
@@ -77,11 +77,16 @@ extension Recipe {
     "unlocked", [.line], rank: .unlocked, about: [.lockTime], off: .onlyiPhone,
     shows: { context in
       guard case .unlocked(_, let again) = context.lock.state else { return nil }
-      return context.during(.distantPast, again)
+      // With no timer, apps stay open past that time, and the line stays true with them.
+      let until = context.lock.hasNoTimerToLock ? context.lock.span?.unlock : again
+      return context.during(.distantPast, until)
     },
     words: { context in
       guard case .unlocked(_, let again) = context.lock.state else { return nil }
-      return (context.words.unlockedUntil(context.clock(again)), nil)
+      let at = context.clock(again)
+      return context.lock.hasNoTimerToLock
+        ? (context.words.unlocked, context.words.openToLock(at))
+        : (context.words.unlockedUntil(at), nil)
     })
 }
 

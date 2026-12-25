@@ -9,11 +9,14 @@ let package = Package(
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../PhoneTest"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Stage"),
+    .package(path: "../SavedFiles"),
     .package(path: "../Windows"),
     .package(path: "../Messages"),
+    .package(path: "../PostOffice"),
   ],
   targets: [
     .target(
@@ -27,6 +30,13 @@ let package = Package(
         .product(name: "StandIns", package: "Promises"),
         .product(name: "Stage", package: "Stage"),
         .product(name: "StageRules", package: "Stage"),
+        .product(name: "PhoneTestDevice", package: "PhoneTest"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "PostOfficeDevice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
+        .product(name: "EarlierFiles", package: "SavedFiles"),
+        .product(name: "SavedFiles", package: "SavedFiles"),
+        .product(name: "SavedFilesDevice", package: "SavedFiles"),
         .product(name: "WindowDrawing", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
         .product(name: "Messages", package: "Messages"),

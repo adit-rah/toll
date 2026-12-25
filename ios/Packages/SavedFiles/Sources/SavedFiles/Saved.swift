@@ -1,0 +1,124 @@
+import Foundation
+import Promises
+
+/// One thing the app keeps, and where. A thing that isn't in `Saved.all` can't be written with this
+/// package, and the tests fail for any other code that writes it.
+public struct Saved: Sendable, Hashable, Identifiable {
+  public let file: SavedFile
+  public let place: Place
+  public let name: Name
+  public let opens: Opens
+  public let age: Age
+
+  public var id: String { "\(place.rawValue)/\(file.id)" }
+
+  public enum Place: String, Sendable, CaseIterable {
+    /// The folder the app shares with its extensions. What's straight in it goes in a backup unless
+    /// it's marked.
+    case shared
+    /// A folder in it that's marked to stay out of every backup.
+    case kept
+    /// The app's own folder.
+    case own
+    /// The app's small settings.
+    case choices
+    /// The Keychain, on this iPhone only.
+    case keychain
+    /// iCloud Keychain, on every phone of the same Apple account.
+    case iCloudKeychain
+    case server
+    case alarms, notifications
+    /// What holds apps shut, and the timers that wake the lock.
+    case shields, timers
+    /// Places iPhone watches for arriving and leaving.
+    case places
+    case tasks
+    case widget
+
+    public var isFile: Bool { self == .shared || self == .kept || self == .own }
+    /// It can turn up on another phone without a backup.
+    public var travels: Bool { self == .iCloudKeychain || self == .server }
+  }
+
+  public enum Name: Sendable, Hashable {
+    case exact(String)
+    /// Followed by a number, a date or a word.
+    case starting(String)
+    /// iPhone keeps it, and it has no name.
+    case unnamed
+
+    public func covers(_ name: String) -> Bool {
+      switch self {
+      case .exact(let exact): name == exact
+      case .starting(let start): name.hasPrefix(start)
+      case .unnamed: false
+      }
+    }
+
+    public var text: String? {
+      switch self {
+      case .exact(let text), .starting(let text): text
+      case .unnamed: nil
+      }
+    }
+  }
+
+  /// When iPhone lets anyone open it.
+  public enum Opens: Sendable, Hashable {
+    /// Even before the phone is first unlocked after a restart. The lock needs that.
+    case always
+    case afterFirstUnlock
+    /// While the phone is unlocked, or if it was opened then.
+    case unlocked
+  }
+
+  public enum Age: Sendable, Hashable {
+    case now
+    /// The app before this one wrote it. It's only read, and it goes with "Delete everything".
+    case earlier
+    /// Nothing writes it any more, and some phones still have it.
+    case leftOver
+  }
+
+  init(
+    _ file: SavedFile, _ place: Place, _ name: Name? = nil, opens: Opens = .afterFirstUnlock,
+    age: Age = .now
+  ) {
+    self.file = file
+    self.place = place
+    self.name = name ?? .exact(file.id)
+    self.opens = opens
+    self.age = age
+  }
+
+  /// Files go in a backup unless they're kept out. The rest only when it says so.
+  public var isInBackup: Bool { file.inBackup }
+
+  /// Whether a file with this name is this one, a copy of it kept aside, or half of a new one.
+  public func covers(fileNamed name: String) -> Bool {
+    if self.name.covers(name) { return true }
+    guard case .exact(let exact) = self.name else { return false }
+    return name == Aside.new(exact) || Aside.number(of: name, from: exact) != nil
+  }
+}
+
+/// The names of what's written beside a file: the next one before it's whole, and what couldn't be read.
+enum Aside {
+  static func new(_ name: String) -> String { name + ".new" }
+
+  static func name(_ name: String, _ number: Int) -> String {
+    let (stem, end) = split(name)
+    return "\(stem).aside-\(number)\(end)"
+  }
+
+  static func number(of aside: String, from name: String) -> Int? {
+    let (stem, end) = split(name)
+    guard aside.hasPrefix(stem + ".aside-"), aside.hasSuffix(end) else { return nil }
+    return Int(aside.dropFirst(stem.count + 7).dropLast(end.count))
+  }
+
+  private static func split(_ name: String) -> (String, String) {
+    guard let dot = name.lastIndex(of: ".") else { return (name, "") }
+    return (String(name[..<dot]), String(name[dot...]))
+  }
+}

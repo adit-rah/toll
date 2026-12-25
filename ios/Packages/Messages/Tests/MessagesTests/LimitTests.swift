@@ -8,6 +8,25 @@ import Testing
 
 /// What goes out, how often, and what's never lost.
 struct LimitTests {
+  @Test func withNoTimerTheLinePromisesNoTime() {
+    var snapshot = rich(.init(23, 30))
+    let again = snapshot.now.addingTimeInterval(300)
+    snapshot.lock = LockStatus(
+      .unlocked(.urgent, locksAgain: again), span: snapshot.lock.span, apps: 6, unlocksLeft: 3,
+      version: 1, hasNoTimerToLock: true)
+    let line = messenger().message(for: snapshot)?.message
+    #expect(line?.title.text == "Your apps are unlocked.")
+    #expect(line?.detail?.text.hasSuffix("open Appname to lock them again.") == true)
+  }
+
+  @Test func filesItCannotUseAreSaidPlainly() {
+    var snapshot = rich(.init(18))
+    snapshot.lock = LockStatus(
+      .broken(.filesUnusable), span: nil, apps: 6, unlocksLeft: 3, version: 1)
+    #expect(
+      messenger().message(for: snapshot)?.message.title.text == "Appname can’t lock your apps.")
+  }
+
   let person = People.losesTrack
   var calendar: Calendar { person.calendar }
   let night = Night(year: 2026, month: 12, day: 23)
