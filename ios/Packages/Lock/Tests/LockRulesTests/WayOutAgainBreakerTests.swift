@@ -76,11 +76,16 @@ struct WayOutAgainBreakerTests {
     BareWayOut(phone).open(at: lived.now, in: lived.calendar).locksAgain
   }
 
-  private func look(_ lived: Lived, _ between: Between, _ wake: LockWake = .app) {
+  /// `clock` is what the phone's clock says while the look goes on.
+  private func look(
+    _ lived: Lived, _ between: Between, _ wake: LockWake = .app, clock: (() -> Date)? = nil
+  ) {
     var known = PhoneLock.Known()
     (known.phone, known.access) = (lived.phone.id, .allowed)
-    LockRun(PhoneLock(between, between, in: lived.calendar, known), in: lived.calendar)
-      .wake(wake, id: UUID(), at: lived.now)
+    LockRun(
+      PhoneLock(between, between, in: lived.calendar, known, clock: clock), in: lived.calendar
+    )
+    .wake(wake, id: UUID(), at: lived.now)
   }
 
   /// `late` is how long the look had been stuck by the tap.
@@ -91,11 +96,12 @@ struct WayOutAgainBreakerTests {
       if startsALock { lived.now += 60 }
       let tap = lived.now + late
       var end: Date?
+      let began = lived.now
       look(
         lived,
         Between(phone, step) {
           end = BareWayOut(phone).open(at: tap, in: lived.calendar).locksAgain
-        })
+        }, clock: { end == nil ? began : tap })
       guard let end else { return }
       #expect(!lived.isShut, "step \(step): shut right after")
       for by in [1.0, 60, 200, 295] {

@@ -26,15 +26,20 @@ public struct PhoneLock: LockPhone {
   let files: LockFiles?
   let calendar: Calendar
   let known: Known
+  let clock: (() -> Date)?
 
   public init(
-    _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known
+    _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
+    clock: (() -> Date)? = nil
   ) {
+    self.clock = clock
     self.screenTime = screenTime
     files = disk.map(LockFiles.init)
     self.calendar = calendar
     self.known = known
   }
+
+  public func clock(since began: Date) -> Date { clock?() ?? began }
 
   // MARK: Files
 

@@ -35,7 +35,8 @@ extension LockBook {
   }
 
   /// Each once, also when its timer couldn't be stopped after. `ahead` is how far the clock was set on
-  /// since the last look.
+  /// since the last look. `now` is what the clock says as they're taken, not when this look began: a
+  /// look that was stuck may be why someone came this way.
   mutating func takeWayOuts(_ there: Set<String>, ahead: TimeInterval, id: UUID, at now: Date) {
     for told in there.compactMap(Self.endOfWayOut).sorted() where !wayOuts.contains(told) {
       // Nothing says whether the tap came before the clock was set. Open for longer is the lesser wrong.
