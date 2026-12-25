@@ -61,6 +61,7 @@ public struct SundayWords: WordBook {
   var somethingIsntWorking: Phrase { "Something isn’t working".phrase }
 
   var staysAsItIs: Phrase { "Your plan stays as it is".phrase }
+  var staysTheSame: Phrase { "Your plan stays the same.".phrase }
   var tryNext: Phrase { "What would you like to try next?".phrase }
 
   // MARK: Why there's no change
@@ -177,7 +178,7 @@ public struct SundayWords: WordBook {
     let headlines =
       [
         firstWeek, lockEarlier(15), tryNext, justTheLock, whatIsnt, sooner, nothingToAsk, yourSleep,
-        yourWeek, oneQuestion, staysAsItIs,
+        yourWeek, oneQuestion, staysAsItIs, staysTheSame,
       ] + ats.flatMap { [gotUp($0, 7, of: 7), isRight($0), locksAt($0, tonight: false)] }
       + [lockedOn(0, of: 1), lockedOn(7, of: 7)]
     let texts =

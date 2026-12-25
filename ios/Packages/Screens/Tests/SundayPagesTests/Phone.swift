@@ -53,6 +53,14 @@ final class Phone {
   var page = PageID.sunday
   var opened: [PageID] = []
 
+  /// As if they had looked through the review on that day.
+  func reviewed(_ day: Int) async {
+    let before = now
+    at(day, 12)
+    await tell(.reviewed, "")
+    now = before
+  }
+
   init(health: String = "no", tracker: SleepDay.From? = .sleep) async {
     lock = TestLock(calendar)
     let held = calendar

@@ -111,6 +111,8 @@ struct State: Codable, Sendable, Equatable {
     var helping: Night?
     /// The last two weeks' answers about lying awake and worry, oldest first.
     var awake: [Awake]?
+    /// The last Sunday whose review was looked through.
+    var reviewed: Night?
     var unlockedAsked: Night?
   }
 

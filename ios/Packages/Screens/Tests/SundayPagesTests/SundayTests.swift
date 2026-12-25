@@ -26,14 +26,14 @@ import Words
   @Test func aBadWeekIsNotCounted() async {
     let phone = await Phone()
     phone.wrote(0..<7, .never)
-    phone.own[.sunday] = SundayKept(done: phone.night(-1))
+    await phone.reviewed(-1)
     #expect(!phone.drawn.everything.contains { $0.contains(" of 7 ") && $0.hasPrefix("Your apps") })
   }
 
   @Test func aNightNobodyWroteDownIsLeftOutOfTheCount() async {
     let phone = await Phone()
     phone.wrote(0..<6)
-    phone.own[.sunday] = SundayKept(done: phone.night(-1))
+    await phone.reviewed(-1)
     #expect(phone.drawn.everything.contains("Your apps locked on 6 of 6 nights."))
   }
 
@@ -43,10 +43,18 @@ import Words
     #expect(phone.drawn.everything.contains("Your first week shows here on Sunday."))
   }
 
+  @Test func keepingThePlanIsSaidBack() async {
+    let phone = await secondSunday()
+    await phone.put(.tap("next"))
+    await phone.put(.choose("awake", "no"))
+    await phone.put(.choose("change", "keep"))
+    #expect(phone.drawn.everything.contains("Your plan stays the same."))
+  }
+
   private func secondSunday() async -> Phone {
     let phone = await Phone()
     phone.wrote(0..<14)
-    phone.own[.sunday] = SundayKept(done: phone.night(7))
+    await phone.reviewed(7)
     phone.at(14, 12)
     return phone
   }

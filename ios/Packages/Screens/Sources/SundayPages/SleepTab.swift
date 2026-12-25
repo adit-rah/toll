@@ -29,10 +29,10 @@ enum SleepPages {
     if now.lock.isNight {
       below.append(Row("help", words.help))
     } else if looking.first, !looking.ready {
-      parts += [.words(words.firstWeek), .note(words.nothingToCheck)]
+      parts.append(.card(Card(title: words.firstWeek, detail: words.nothingToCheck)))
     } else {
       parts += sleep(looking, words)
-      if let done = looking.kept.done {
+      if let done = looking.reviewed {
         let day = Format.monthDay(now.date(of: done), in: now.calendar)
         below.append(Row("reviews", words.reviews, detail: words.lastReview(day)))
       } else {
