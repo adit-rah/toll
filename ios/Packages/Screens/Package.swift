@@ -10,7 +10,6 @@ let features: [String] = [
   "CantSleep", "Health", "Home", "Invite", "Locked", "LockSettings", "Plan", "Question", "Setup",
   "Sunday",
 ]
-let features: [String] = ["Home", "Invite", "LockSettings", "Plan", "Question", "Sunday"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
