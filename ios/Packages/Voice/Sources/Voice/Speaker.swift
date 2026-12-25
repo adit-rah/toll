@@ -2,8 +2,8 @@ import CantSleepPages
 import Foundation
 import Promises
 
-/// Says one thing after another until the rule says stop, or something stops it. Nothing starts it
-/// again but "Play".
+/// Says one thing after another until the rule says stop, or something stops it. After a short
+/// interruption it goes on by itself. After anything else, only "Play" starts it again.
 @MainActor public final class Speaker {
   private let mouth: any Mouth
   private let calendar: () -> Calendar
@@ -14,6 +14,8 @@ import Promises
   /// Goes up with every start and stop, so what was waiting knows it's been left behind.
   private var turn = 0
   private var isSpeaking = false
+  /// Where the last word was heard. It never goes from headphones to the room by itself.
+  private var wasAloud = true
 
   public private(set) var listening: Listening?
   public private(set) var topic: VoiceTopic
@@ -57,9 +59,9 @@ import Promises
     own.voiceTopic = topic
   }
 
-  /// Stop, headphones pulled out, a call, the alarm: all the same.
+  /// Stop, headphones taken out, the end of the 10 minutes: all the same.
   public func hush() {
-    guard isSpeaking else { return }
+    guard isSpeaking || listening?.hasTimeLeft(at: now()) == true else { return }
     isSpeaking = false
     turn += 1
     listening?.stop()
@@ -67,22 +69,65 @@ import Promises
     changed()
   }
 
+  /// A call, a timer or another app's sound has the speaker.
+  public func interrupted() {
+    guard isSpeaking else { return }
+    isSpeaking = false
+    turn += 1
+    listening?.interrupted(at: now())
+    mouth.pause()
+    changed()
+    let mine = turn
+    Task {
+      await sleep(VoiceNumbers.shortBreak)
+      if mine == turn { stayQuiet() }
+    }
+  }
+
+  /// The speaker is free again. `mayGoOn` is what iPhone says about it.
+  public func resumed(mayGoOn: Bool) {
+    guard !isSpeaking, var rule = listening, rule.mayGoOn(at: now()) else { return }
+    guard mayGoOn, !alarmIsNear(), mouth.open() else { return stayQuiet() }
+    // The headphones went while something else was playing.
+    if mouth.isAloud, !wasAloud { return hush() }
+    rule.resumed(at: now(), goesOn: true)
+    listening = rule
+    changed()
+    start(rule)
+  }
+
+  private func stayQuiet() {
+    turn += 1
+    listening?.resumed(at: now(), goesOn: false)
+    mouth.close()
+    changed()
+  }
+
   private func play() {
     guard !isSpeaking else { return }
     var new = Listening(topic, after: listening, at: now(), in: calendar())
-    let opened = !alarmIsNear() && mouth.open()
-    // Written down even when it can't start, so no page goes on offering "Stop".
-    if !opened { new.stop() }
+    guard !alarmIsNear(), mouth.open() else {
+      if listening?.hasTimeLeft(at: now()) == true { return stayQuiet() }
+      // Written down even when it can't start, so no page goes on offering "Stop".
+      new.stop()
+      listening = new
+      return changed()
+    }
     listening = new
     changed()
-    guard opened else { return }
+    start(new)
+  }
+
+  private func start(_ rule: Listening) {
     isSpeaking = true
     turn += 1
+    wasAloud = mouth.isAloud
     let mine = turn
     Task { await talk(mine) }
     // Also when a word never finishes.
+    let left = rule.ends.timeIntervalSince(now())
     Task {
-      await sleep(VoiceNumbers.playsFor)
+      await sleep(left)
       if mine == turn { hush() }
     }
   }
@@ -93,6 +138,7 @@ import Promises
       guard case .say(let thing) = rule.next(at: now(), using: &dice) else { break }
       listening = rule
       changed()
+      wasAloud = mouth.isAloud
       await mouth.say(thing, loudness: Sound.loudness(of: said))
       said += 1
       guard mine == turn else { return }

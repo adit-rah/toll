@@ -9,6 +9,7 @@ import Testing
   var said: [(word: String, loudness: Float, at: Date)] = []
   var isOpen = false
   var mayOpen = true
+  var isAloud = true
   var opened = 0
   /// A word that never finishes until `close`.
   var sticks = false
@@ -28,7 +29,9 @@ import Testing
     if sticks { await withCheckedContinuation { stuck = $0 } }
   }
 
-  func close() {
+  func close() { pause() }
+
+  func pause() {
     isOpen = false
     stuck?.resume()
     stuck = nil
@@ -67,7 +70,7 @@ import Testing
   let mouth = PretendMouth()
   let time = PretendTime()
 
-  private func speaker(alarm: Date? = nil) -> Speaker {
+  func speaker(alarm: Date? = nil) -> Speaker {
     mouth.now = { [time] in time.now }
     var rolled: UInt64 = 1
     return Speaker(
@@ -79,11 +82,11 @@ import Testing
       })
   }
 
-  private func command(_ command: VoiceCommand) throws -> OwnCommand {
+  func command(_ command: VoiceCommand) throws -> OwnCommand {
     try OwnCommand(VoiceCommand.part, command)
   }
 
-  private func playing(_ speaker: Speaker) -> Bool {
+  func playing(_ speaker: Speaker) -> Bool {
     var own = OwnState()
     speaker.write(into: &own)
     return own[.listening].map { !$0.isOver(at: time.now) } ?? false
@@ -111,7 +114,7 @@ import Testing
     #expect(mouth.said.allSatisfy { $0.loudness <= Sound.fullLoudness })
   }
 
-  /// "Stop", and what the phone reports: a call, the alarm, headphones pulled out.
+  /// "Stop", and what the phone reports when headphones are taken out.
   @Test(arguments: [true, false]) func onceStoppedItStaysStopped(_ tapped: Bool) async throws {
     let speaker = speaker()
     speaker.carryOut(try command(.play))

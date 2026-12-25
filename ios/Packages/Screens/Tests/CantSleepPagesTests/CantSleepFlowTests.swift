@@ -112,12 +112,17 @@ import Testing
   }
 
   @Test func theVoiceItselfKnowsBest() {
+    // Its 10 minutes began later than this page's own.
     var now = night(after: 700)
-    var listening = Listening(.food, at: night().now, in: now.calendar)
-    listening.interrupted(at: night(after: 60).now)
-    listening.resumed(at: night(after: 630).now)
+    var listening = Listening(.food, at: night(after: 300).now, in: now.calendar)
+    listening.interrupted(at: night(after: 600).now)
+    listening.resumed(at: night(after: 630).now, goesOn: true)
     now.own[.listening] = listening
     #expect(page(.listen, now, asked: night().now).others.first?.id == "stop")
+    // Something took the speaker for longer than a minute.
+    listening.interrupted(at: night(after: 639).now)
+    now.own[.listening] = listening
+    #expect(page(.listen, now).others.first?.id == "play")
     listening.stop()
     now.own[.listening] = listening
     #expect(page(.listen, now).others.first?.id == "play")

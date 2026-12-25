@@ -92,30 +92,60 @@ import Testing
     #expect(listening.next(at: at(10), using: &dice) == .stop)
   }
 
-  @Test func aCallPausesItAndTheRestStillPlays() {
+  @Test func aShortInterruptionPausesItAndItGoesOn() {
     var dice = Dice(seed: 1)
     var listening = Listening(.house, at: start, in: calendar)
     listening.interrupted(at: at(300))
-    #expect(listening.next(at: at(400), using: &dice) == .wait)
+    #expect(listening.next(at: at(310), using: &dice) == .wait)
     // iPhone can say it twice.
-    listening.interrupted(at: at(420))
-    listening.resumed(at: at(500))
-    #expect(!listening.isOver(at: at(799)))
-    #expect(listening.isOver(at: at(800)))
+    listening.interrupted(at: at(350))
+    #expect(listening.mayGoOn(at: at(359)))
+    listening.resumed(at: at(359), goesOn: true)
+    #expect(said(listening.next(at: at(359), using: &dice)) != nil)
   }
 
-  @Test func afterALongCallItStaysQuiet() {
+  @Test func whenIPhoneWontHaveItBackItStaysQuiet() {
+    var listening = Listening(.house, at: start, in: calendar)
+    listening.interrupted(at: at(300))
+    listening.resumed(at: at(310), goesOn: false)
+    #expect(listening.isOver(at: at(310)))
+  }
+
+  /// With and without a word from iPhone that the call has ended.
+  @Test(arguments: [true, false]) func afterALongCallPlayGoesOnWithTheTimeLeft(told: Bool) {
     var listening = Listening(.house, at: start, in: calendar)
     listening.interrupted(at: at(60))
-    listening.resumed(at: at(60 + VoiceNumbers.longestCall))
-    #expect(listening.isOver(at: at(61 + VoiceNumbers.longestCall)))
+    #expect(!listening.isOver(at: at(119)))
+    #expect(listening.isOver(at: at(120)) && !listening.mayGoOn(at: at(120)))
+    if told { listening.resumed(at: at(200), goesOn: true) }
+    #expect(listening.isOver(at: at(200)))
+    let again = Listening(.house, after: listening, at: at(400), in: calendar)
+    #expect(!again.isOver(at: at(599)))
+    #expect(again.isOver(at: at(600)))
+  }
+
+  @Test func anInterruptionCountsInTheTenMinutes() {
+    var listening = Listening(.house, at: start, in: calendar)
+    listening.interrupted(at: at(570))
+    #expect(!listening.mayGoOn(at: at(600)))
+    #expect(listening.isOver(at: at(600)))
+    // Tapped after they're over, it's a new 10 minutes.
+    let again = Listening(.house, after: listening, at: at(700), in: calendar)
+    #expect(!again.isOver(at: at(1299)))
+  }
+
+  @Test func afterStopPlayStartsItsOwnTenMinutes() {
+    var listening = Listening(.house, at: start, in: calendar)
+    listening.stop()
+    let again = Listening(.house, after: listening, at: at(300), in: calendar)
+    #expect(!again.isOver(at: at(899)))
   }
 
   @Test func onceStoppedACallEndingDoesntStartIt() {
     var listening = Listening(.house, at: start, in: calendar)
     listening.interrupted(at: at(60))
     listening.stop()
-    listening.resumed(at: at(90))
+    listening.resumed(at: at(90), goesOn: true)
     #expect(listening.isOver(at: at(90)))
   }
 
