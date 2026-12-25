@@ -61,6 +61,42 @@ import Testing
   }
 }
 
+@Suite struct WhatCountsAsBeforeTests {
+  private let calendar = World().calendar
+  private let start = Night(year: 2027, month: 1, day: 4)
+
+  private func read(_ world: World, _ days: Range<Int>) -> [CleanNight] {
+    Days.read(days.map { world.sleep($0, TimeOfDay(23, 0), TimeOfDay(7)) })
+  }
+
+  private func keep(
+    _ long: inout LongLook, _ world: World, started: Night, since: Night? = nil
+  ) {
+    long.keep(
+      read(world, -7..<5), started: started, since: since,
+      tonight: start.adding(9, in: calendar), odd: { _ in false }, calendar: calendar)
+  }
+
+  @Test func startingOverDoesNotMoveWhereBeforeEnds() {
+    let world = World()
+    var long = LongLook()
+    keep(&long, world, started: start)
+    keep(&long, world, started: start.adding(8, in: calendar))
+    #expect(long.began == start)
+  }
+
+  @Test func forgottenNightsAreNotReadBackAndAClosedOneKeepsNothing() {
+    let world = World()
+    var long = LongLook()
+    keep(&long, world, started: start, since: start)
+    #expect(!long.nights.isEmpty)
+    #expect(long.nights.allSatisfy { $0.night >= start })
+    var closed = LongLook(closed: true)
+    keep(&closed, world, started: start)
+    #expect(closed.nights.isEmpty)
+  }
+}
+
 @Suite struct LookingBackFromThePlanTests {
   @Test func nobodyHearsOfTwelveWeeksBeforeTheyAreOver() async {
     let world = World()

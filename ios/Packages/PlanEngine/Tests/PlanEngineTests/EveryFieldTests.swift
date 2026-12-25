@@ -69,7 +69,8 @@ import Testing
     s.testRunning = true
     s.long = LongLook(
       nights: [.init(night: night, minutes: 400)],
-      found: TwelveWeeks(.longer, before: 400, after: 425))
+      found: TwelveWeeks(.longer, before: 400, after: 425), began: night, closed: true)
+    s.forgotAt = date
     return s
   }
 

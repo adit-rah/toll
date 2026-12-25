@@ -58,6 +58,7 @@ extension Planner {
         fresh.since = $0.state.since
         // Nights with the plan in use are never taken for the ones before it.
         fresh.long = $0.state.long ?? LongLook()
+        fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
         fresh.started = $0.night
