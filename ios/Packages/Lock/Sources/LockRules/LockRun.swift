@@ -45,7 +45,7 @@ public struct LockRun<Phone: LockPhone> {
     case .unreadable(let spare):
       // Someone is at the phone, so it has been unlocked since it was restarted, and this file still
       // can't be opened. It's kept, and they begin again.
-      if wake == .app, case .choose(_, for: nil)? = command, !phone.isShut(), phone.setAside() {
+      if wake == .app, command?.beginsAgain(isShut: phone.isShut()) == true, phone.setAside() {
         var book = LockBook.afterLoss
         book.note(.fileLost, at: now)
         return run(book, wake, command, id, at: now)
@@ -55,7 +55,7 @@ public struct LockRun<Phone: LockPhone> {
     case .none(let spare, let hadOne):
       var book = hadOne ? LockBook.afterLoss : LockBook()
       if hadOne { book.note(.fileLost, at: now) }
-      if hadOne, phone.isShut() {
+      if hadOne, phone.isShut(), command?.beginsAgain(isShut: true) != true {
         let result = withoutFile(spare, wake, command, at: now)
         if phone.isShut() { return result }
         // They're open, and someone has to be told why.

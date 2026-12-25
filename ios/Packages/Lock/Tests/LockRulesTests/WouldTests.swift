@@ -195,6 +195,50 @@ struct WouldTests {
     #expect(lived.isShut && lived.status.apps == 3)
   }
 
+  /// The file is lost while apps are shut. Every way on from there works.
+  enum Out: CaseIterable { case urgent, stopLocking, theEnd }
+  @Test(arguments: Lost.allCases, Out.allCases)
+  func nobodyIsStuckInALockWhoseFileIsLost(lost: Lost, out: Out) throws {
+    for onIPhone in [false, true] {
+      let lived = Lived(onIPhone: onIPhone)
+      try lived.go(7, 14)
+      lived.begin()
+      lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
+      lived.send(.setUsual(UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))))
+      lived.use(to: try lived.date(8, 1))
+      switch lost {
+      case .unreadable: lived.phone.saved = .unreadable
+      case .gone: (lived.phone.saved, lived.phone.hadOne) = (.nothing, true)
+      }
+      lived.ask(nil)
+      #expect(lived.isShut && lived.status.isLocked)
+      let again = LockCommand.choose(AppChoice(data: Data([2]), count: 3))
+      #expect(lived.would(again).refusal == .readOnly && lived.send(again)?.refusal == .readOnly)
+      switch out {
+      case .urgent: #expect(lived.send(.unlock(.urgent))?.refusal == nil)
+      case .stopLocking:
+        let stop = LockCommand.pause(.chosen, until: nil)
+        #expect(lived.would(stop).refusal == nil)
+        #expect(lived.send(stop)?.refusal == nil)
+      case .theEnd:
+        lived.use(to: try lived.date(8, 6, 59))
+        #expect(lived.isShut)
+        lived.use(to: try lived.date(8, 7, 1))
+      }
+      #expect(!lived.isShut)
+      #expect(lived.send(again)?.refusal == nil)
+      lived.send(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))))
+      #expect(!lived.isShut)
+      lived.use(to: try lived.date(8, 23, 5))
+      // "Stop locking" goes on until they turn it on again.
+      #expect(lived.isShut == (out != .stopLocking))
+      guard out == .stopLocking else { continue }
+      lived.send(.resume)
+      lived.use(to: try lived.date(9, 23, 5))
+      #expect(lived.isShut)
+    }
+  }
+
   /// A file that can't be opened now is left alone by everything else: it may be fine in a minute.
   @Test func onlyChoosingAgainPutsItAside() throws {
     let lived = try Lived.setUp()

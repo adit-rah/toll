@@ -11,6 +11,16 @@ extension LockCommand {
     default: false
     }
   }
+  /// The lock's file is lost, and this is reason enough to begin a new one. While apps are still shut
+  /// that opens them, because nothing says what they were shut for: then it's only for someone who
+  /// wants no more locking.
+  func beginsAgain(isShut: Bool) -> Bool {
+    switch self {
+    case .choose(_, for: nil): !isShut
+    case .pause: isShut
+    default: false
+    }
+  }
   /// These open apps whatever happens, also when nothing can be read or written down.
   var isWayOut: Bool { self == .unlock(.urgent) || self == .imUp }
 }
