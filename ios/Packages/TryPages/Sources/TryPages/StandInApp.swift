@@ -43,7 +43,7 @@ import StandIns
     begins =
       Snapshot.standIn(
         person, at: scenario.time,
-        night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+        night: Night(year: 2026, month: 12, day: scenario.isFriday ? 24 : 23)
       ).now
     if scenario.hasAlarm {
       allowed[.alarms] = true
