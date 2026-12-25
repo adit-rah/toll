@@ -56,6 +56,8 @@ public enum Shared: Sendable, Equatable {
   case notes([String])
   /// A file of theirs, by its name in the list of files, after they've read it.
   case file(String)
+  /// What went wrong, line by line, exactly as the page showed it.
+  case report([String])
 }
 
 /// The questions iPhone asks, and the pages it draws itself.
