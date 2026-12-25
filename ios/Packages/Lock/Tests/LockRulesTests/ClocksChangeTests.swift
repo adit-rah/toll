@@ -9,7 +9,7 @@ import Testing
 struct ClocksChangeTests {
   struct Change: CustomTestStringConvertible, Sendable {
     let zone: String
-    /// A day before the change, and near enough that no other change is in between.
+    /// A day before the change, in 2025. No government can still move that one.
     let month: Int
     let day: Int
     var testDescription: String { "\(zone) \(month)-\(day)" }
@@ -19,7 +19,7 @@ struct ClocksChangeTests {
       var plain = Calendar(identifier: .gregorian)
       plain.timeZone = zone
       let before = try #require(
-        plain.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)))
+        plain.date(from: DateComponents(year: 2025, month: month, day: day, hour: 12)))
       let at = try #require(zone.nextDaylightSavingTimeTransition(after: before))
       try #require(at.timeIntervalSince(before) < 2 * 86_400)
       return at
@@ -28,16 +28,16 @@ struct ClocksChangeTests {
 
   /// At 2 am by an hour, by half an hour, and at midnight.
   static let back = [
-    Change(zone: "America/Los_Angeles", month: 10, day: 31),
-    Change(zone: "Australia/Lord_Howe", month: 4, day: 4),
-    Change(zone: "America/Santiago", month: 4, day: 4),
-    Change(zone: "Asia/Beirut", month: 10, day: 24),
+    Change(zone: "America/Los_Angeles", month: 11, day: 1),
+    Change(zone: "Australia/Lord_Howe", month: 4, day: 5),
+    Change(zone: "America/Santiago", month: 4, day: 5),
+    Change(zone: "America/Havana", month: 11, day: 1),
   ]
   static let forward = [
-    Change(zone: "America/Los_Angeles", month: 3, day: 7),
-    Change(zone: "Australia/Lord_Howe", month: 10, day: 3),
-    Change(zone: "America/Santiago", month: 9, day: 5),
-    Change(zone: "America/Havana", month: 3, day: 7),
+    Change(zone: "America/Los_Angeles", month: 3, day: 8),
+    Change(zone: "Australia/Lord_Howe", month: 10, day: 4),
+    Change(zone: "America/Santiago", month: 9, day: 6),
+    Change(zone: "America/Havana", month: 3, day: 8),
   ]
 
   func phone(of lived: Lived) throws -> MadeUpIPhone { try #require(lived.phone as? MadeUpIPhone) }
@@ -47,6 +47,7 @@ struct ClocksChangeTests {
     let lived = Lived(change.zone, onIPhone: true)
     try phone(of: lived).meansTheSecond = second
     lived.now = try change.moment() - 12 * 3600
+    lived.begin()
     lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
     lived.send(.setUsual(UsualHours(every: hours)))
     return lived
@@ -172,6 +173,7 @@ struct ClocksChangeTests {
         let lived = Lived("Asia/Tokyo", onIPhone: true)
         try phone(of: lived).meansTheSecond = minutes % 60 == 0
         lived.now = end - 8 * 3600
+        lived.begin()
         lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
         lived.send(.setUsual(UsualHours(every: .init(lock: time.adding(-420), unlock: time))))
         lived.use(to: end - 6 * 3600)
@@ -222,6 +224,41 @@ struct ClocksChangeTests {
     #expect(person.isShut)
     person.use(to: end + LockNumbers.endCheck)
     #expect(!person.isShut)
+  }
+
+  /// An iPhone update can bring new rules for the place they're in, while apps are locked. To the lock
+  /// that's the same place with another clock.
+  @Test(arguments: ["Atlantic/Azores", "Africa/Lagos"], [false, true])
+  func theRulesOfTheirOwnPlaceChange(new: String, isUnlocked: Bool) throws {
+    let lived = Lived("Atlantic/Reykjavik", onIPhone: true)
+    try lived.go(7, 14)
+    lived.begin()
+    lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
+    lived.send(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))))
+    let end = try lived.date(8, 7)
+    lived.use(to: try lived.date(8, 2))
+    if isUnlocked { lived.send(.unlock(.urgent)) }
+    let again = lived.now + 300
+    let before = Set(lived.phone.timers.keys)
+
+    lived.calendar.timeZone = try #require(TimeZone(identifier: new))
+    try lived.edit { $0["zone"] = new }
+    lived.ask(nil)
+    #expect(Set(lived.phone.timers.keys) != before)
+    lived.use(to: again - 60)
+    #expect(lived.isShut != isUnlocked)
+    use(lived, to: again, new)
+    #expect(lived.isShut)
+    use(lived, to: end - 60, new)
+    #expect(lived.isShut)
+    use(lived, to: end, new)
+    #expect(!lived.isShut)
+    // And the next night is at 11 pm on the new clock.
+    let next = try lived.date(8, 23)
+    use(lived, to: next - 60, new)
+    #expect(!lived.isShut)
+    use(lived, to: next, new)
+    #expect(lived.isShut)
   }
 
   @Test func onlyWhatIsSaidTwiceCounts() throws {
