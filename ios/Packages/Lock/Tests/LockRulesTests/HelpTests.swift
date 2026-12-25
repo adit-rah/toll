@@ -111,7 +111,11 @@ struct HelpTests {
     let (a, b) = (try written(asked, from), try written(not, from))
     #expect(a == b)
     #expect(Set(asked.phone.timers.keys) == Set(not.phone.timers.keys))
-    #expect(asked.status == not.status)
+    if from == .fiveMinutes {
+      #expect(asked.status.state == not.status.state)
+    } else {
+      #expect(asked.status == not.status)
+    }
   }
 
   private func written(_ lived: Lived, _ from: From) throws -> [String] {

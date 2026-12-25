@@ -103,8 +103,9 @@ struct ClockStepTests {
     if !(isNoise && (most...most - step) ~= open), let wrong = moved.broken() { return wrong }
     let moved = Lived(copying: moved)
     let still = Lived(copying: still)
-    // A lock that's on lasts as long as it did, so by the clock it ends that much earlier or later.
-    if isOn { return nil }
+    // A lock that's on lasts as long as it did, so by the clock it ends that much earlier or later. So
+    // does an hour of help that the next lock waits for.
+    if isOn || still.book.unlock != nil { return nil }
     while moved.now < from {
       go(moved, to: min(from, moved.now + 600))
       if moved.isShut { return "it locked at \(moved.now)" }

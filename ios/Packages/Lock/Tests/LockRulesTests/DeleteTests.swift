@@ -47,7 +47,9 @@ struct DeleteTests {
     let (lived, phone) = try locked()
     lived.send(.deleteEverything)
     let answer = lived.ask(command, wake)
-    #expect(command == .deleteEverything || answer?.refusal != nil)
+    // Reaching for help is never refused, also when there's nothing to open.
+    let isRefused = ![.deleteEverything, .unlockForHelp].contains(command)
+    #expect((answer?.refusal != nil) == isRefused)
     lived.ask(nil, wake)
     #expect(phone.files.isEmpty && phone.timers.isEmpty && !lived.isShut)
     #expect(phone.read().isFirst)
