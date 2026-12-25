@@ -12,7 +12,7 @@ extension LockSettingsWords {
       otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
       appsAfterUnlock, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
-      nowAsks(at), longest, changeAfterUnlock, wouldLock(at, to: at),
+      nowAsks(at), longest, shortest, sameTimes, changeAfterUnlock, wouldLock(at, to: at),
       urgentIsFree, unlocksAfterUnlock, neverLock,
     ]
     let labels = [

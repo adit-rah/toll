@@ -12,7 +12,7 @@ extension TonightSheets {
     case .due:
       id == .skipTonight
         ? nil : said(id, words.tooLateToMove, words.lockTimeHasPassed, words)
-    case .away: said(id, words.noLockTonight, words.onlyHome, words)
+    case .away: said(id, words.onlyHome, nil, words)
     case .skipped: said(id, words.noLockTonight, words.youSkipped, words)
     case .broken, .notSetUp: said(id, words.lockingIsOff, nil, words)
     case .paused: said(id, words.noLockTonight, words.paused, words)
@@ -49,24 +49,27 @@ extension TonightSheets {
       ?? window.lowerBound
   }
 
-  private static func nextLock(_ now: Snapshot) -> (day: String, at: String)? {
-    now.nextUsualLock(after: now.lockNight).map { (now.day($0), now.clock($0)) }
-  }
-
   static func later(_ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.lockLater, now, words) { return no }
     guard let span = now.lock.span else { return said(.lockLater, words.notLocked, nil, words) }
     var choices = Numbers.laterChoices.compactMap { minutes -> Choice? in
       let time = span.lock.addingTimeInterval(Double(minutes) * 60)
-      guard time > now.now, time < span.unlock, time <= latest(now, span) else { return nil }
+      // Offered only if the lock would take it.
+      guard time > now.now, time < span.unlock, now.after(.lockLater(time)) != nil else {
+        return nil
+      }
       let detail = words.appsLockAt(now.clock(time))
       return Choice(String(minutes), words.later(minutes), detail: detail)
     }
     if laterWindow(now) != nil {
       choices.append(Choice("choose", words.chooseATime, detail: words.upToTwoHours))
     }
-    let until = nextLock(now).map { words.noLockUntil($0.day, $0.at) }
-    choices.append(Choice("skip", words.shared.skipTonight, detail: until))
+    if let skipped = now.after(.skipTonight) {
+      let until = skipped.next.map {
+        words.noLockUntil(now.day($0.starts), now.clock($0.starts))
+      }
+      choices.append(Choice("skip", words.shared.skipTonight, detail: until))
+    }
     return Page(
       .lockLater, .above, wayOut: .close, title: words.laterQuestion,
       parts: [.choices(id: "later", choices, chosen: [], many: false)])
@@ -95,11 +98,18 @@ extension TonightSheets {
   static func skip(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.skipTonight, now, words) { return no }
     if now.lock.isNight { return said(.skipTonight, words.skipBeforeLockTime, nil, words) }
-    var said = nextLock(now).map { words.stayUnlockedUntil($0.day, $0.at) }
-    if let alarm = now.moment(.alarm), alarm.at > now.now, let first = said {
-      said = "\(first) \(words.alarmRings(now.clock(alarm.at)))"
+    guard let after = now.after(.skipTonight) else {
+      let why: Phrase? =
+        if case .refused(let why, _) = now.answer(.skipTonight) { words.refusal(why) } else { nil }
+      return TonightSheets.said(.skipTonight, words.shared.tonight, why, words)
     }
-    let lead = said.map { Phrase($0) }
+    var said =
+      after.next.map { words.stayUnlockedUntil(now.day($0.starts), now.clock($0.starts)) }
+      ?? words.nothingElseLocks
+    if let alarm = now.moment(.alarm), alarm.at > now.now {
+      said = "\(said) \(words.alarmRings(now.clock(alarm.at)))"
+    }
+    let lead = Phrase(said)
     return Page(
       .skipTonight, .above, wayOut: .close, title: words.skipQuestion, lead: lead,
       main: PageButton(

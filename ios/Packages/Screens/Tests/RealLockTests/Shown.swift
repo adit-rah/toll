@@ -13,7 +13,14 @@ extension Lived {
     Snapshot(
       now: now, calendar: calendar, lock: status, usual: book.usual, rules: book.rules,
       daytime: book.daytime, nights: book.nights, sky: .toronto,
-      allowed: [.screenTime: phone.access == .allowed])
+      allowed: [.screenTime: phone.access == .allowed], would: would)
+  }
+  /// Asks a copy of the phone, so nothing here changes.
+  var would: @Sendable (LockCommand) -> LockAnswer {
+    nonisolated(unsafe) let copy = Lived(copying: self)
+    return { command in
+      Lived(copying: copy).ask(command) ?? .refused(.readOnly, copy.status)
+    }
   }
   var home: Page { Home.page(.tonight, Home.State(), shown) }
   func sheet(_ id: PageID) -> Page { TonightSheets.page(id, .init(), shown) }

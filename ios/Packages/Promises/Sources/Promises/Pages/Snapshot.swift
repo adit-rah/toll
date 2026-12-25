@@ -6,6 +6,8 @@ public struct Snapshot: Sendable {
   public var now: Date
   public var calendar: Calendar
   public var lock: LockStatus
+  /// What the lock would answer to a command now, changing nothing.
+  public var would: (@Sendable (LockCommand) -> LockAnswer)?
   public var usual: UsualHours?
   public var rules: NightRules
   public var daytime: [DaytimeLock]
@@ -50,8 +52,10 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    friendsNow: FriendsNow = .init()
+    friendsNow: FriendsNow = .init(),
+    would: (@Sendable (LockCommand) -> LockAnswer)? = nil
   ) {
+    self.would = would
     self.now = now
     self.calendar = calendar
     self.lock = lock

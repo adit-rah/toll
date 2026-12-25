@@ -22,6 +22,22 @@ extension TonightWords {
   var timesRefused: Phrase { "iPhone didn’t take the lock times".phrase }
   var tryAgain: Phrase { "Try again".phrase }
   var cannotRead: Phrase { "Your lock settings can’t be read".phrase }
+  var cannotReadLock: Phrase { "\(name) can’t read your lock.".phrase }
+  var appsAreLocked: Phrase { "Your apps are locked".phrase }
+  var lockedValue: Phrase { "Locked".phrase }
+  func stillLocks(_ at: String) -> Phrase { "Your apps still lock \(at).".phrase }
+  func nextLockAt(_ at: String) -> Phrase { "Next lock \(at).".phrase }
+  func locksAt(_ lock: String, _ at: String) -> Phrase {
+    "\(lock.isEmpty ? "Apps lock" : "\(lock) locks") \(at).".phrase
+  }
+  func staysShut(_ lock: String, until: String) -> Phrase {
+    "\(lock) stays locked until \(until)".phrase
+  }
+  var newTimesAfterUnlock: Phrase { "New times start after apps unlock.".phrase }
+  func nearlyUnlock(next: String?) -> Phrase {
+    let after = next.map { " Next lock \($0)." } ?? ""
+    return "It’s nearly time to unlock.\(after)".phrase
+  }
   var noApps: Phrase { "You haven’t chosen any apps".phrase }
   var noTimes: Phrase { "No lock times yet".phrase }
   var chooseWhen: Phrase { "Choose when apps lock.".phrase }

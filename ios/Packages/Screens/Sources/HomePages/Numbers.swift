@@ -1,5 +1,7 @@
 /// Every adjustable number of these pages.
 enum Numbers {
+  /// A lock this close is worth naming: today or tonight.
+  static let soonSeconds: Double = 16 * 3600
   /// "Lock apps now" is offered from this long before the lock.
   static let earliestLockSeconds = 6.0 * 3600
   static let longestLockSeconds = 14.0 * 3600

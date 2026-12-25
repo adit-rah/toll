@@ -6,14 +6,27 @@ import Words
 extension Screen {
   mutating func due() {
     lockTime(below: words.notLockedYet)
-    if now.lock.span != nil { main = button("lock-now", shared.lockAppsNow) }
+    if now.lock.span != nil { offerLockNow(shared.lockAppsNow) }
+  }
+
+  /// The button when the lock would lock at once, and why not where someone would look for it.
+  mutating func offerLockNow(_ label: Phrase) {
+    switch now.answer(.lockNow(from: .app)) {
+    case .refused(let why, _): parts.append(.note(words.refusal(why)))
+    case let answer where answer.status.isLocked: main = button("lock-now", label)
+    default: parts.append(.note(nearlyUnlock))
+    }
+  }
+
+  private var nearlyUnlock: Phrase {
+    words.nearlyUnlock(next: now.lock.next.map { now.when($0.starts) })
   }
 
   mutating func skipped() {
-    if let span = now.lock.span {
+    if let next = now.lock.next {
       headline(
-        words.nextLock(now.day(span.lock)), Phrase(now.clock(span.lock)), words.unlockedTonight,
-        opens: true)
+        words.nextLock(now.day(next.starts)), Phrase(now.clock(next.starts)),
+        words.unlockedTonight, opens: true)
     } else {
       headline(words.locking, words.notTonight, words.unlockedTonight)
     }
@@ -22,16 +35,16 @@ extension Screen {
       parts.append(
         .rows([Row("alarm", time: Phrase(now.clock(alarm.at)), words.alarmStillRings)]))
     }
-    // The lock names the one after the skipped night, so that's the last with a lock before it.
-    let snapshot = now
-    let skipped =
-      (1...7).lazy.map { snapshot.lockNight.adding(-$0, in: snapshot.calendar) }
-      .first { snapshot.usualLock(of: $0) != nil } ?? snapshot.night
-    guard let unlock = usualUnlock(of: skipped), unlock > now.now,
-      let usual = now.usualLock(of: skipped)
-    else { return }
-    let label = usual > now.now ? words.lockAfterAll(now.clock(usual)) : shared.lockAppsNow
-    main = button("after-all", label)
+    guard let after = now.after(.useUsualTonight) else { return }
+    if after.isLocked {
+      main = button("after-all", shared.lockAppsNow)
+    } else if let next = after.next, next.daytime == nil,
+      next.starts.timeIntervalSince(now.now) < Numbers.soonSeconds
+    {
+      main = button("after-all", words.lockAfterAll(now.clock(next.starts)))
+    } else {
+      parts.append(.note(nearlyUnlock))
+    }
   }
 
   mutating func paused(_ until: Date?) {
@@ -46,20 +59,14 @@ extension Screen {
       headline(words.locking, words.paused, words.untilTurnedOn)
     }
     comingUp()
-    main = button("on", isWithinUsualNight ? words.turnOnAndLock : words.turnOn)
-  }
-
-  private var isWithinUsualNight: Bool {
-    [now.night.adding(-1, in: now.calendar), now.night].contains { night in
-      now.hours(of: night).flatMap {
-        night.span(lock: $0.lock, unlock: $0.unlock, in: now.calendar)
-      }?.contains(now.now) == true
-    }
+    let locks = now.after(.resume)?.isLocked == true
+    main = button("on", locks ? words.turnOnAndLock : words.turnOn)
   }
 
   mutating func away() {
-    headline(words.onlyHome, words.notTonight)
+    // Not "Not tonight": coming home locks.
+    headline(words.appsLockOnly, words.atHome)
     comingUp()
-    if now.mayLockNow { main = button("lock-now", shared.lockAppsNow) }
+    if now.mayLockNow { offerLockNow(shared.lockAppsNow) }
   }
 }

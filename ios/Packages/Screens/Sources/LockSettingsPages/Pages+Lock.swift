@@ -105,8 +105,13 @@ extension LockSettings {
     case .due: words.notLockedYet
     case .unlocked, .overdue: words.appsAreUnlocked
     case .wontLock(let why): words.wontLock(why)
-    case .locks:
-      week.map { words.locks(now.lock.apps, from: clock($0.lock), to: clock($0.unlock)) }
+    case .locks(let span):
+      // Tonight's own times where the lock names them: a weekend's differ from a school night's.
+      if let span {
+        words.locks(now.lock.apps, from: now.clockText(span.lock), to: now.clockText(span.unlock))
+      } else {
+        week.map { words.locks(now.lock.apps, from: clock($0.lock), to: clock($0.unlock)) }
+      }
     }
   }
 
