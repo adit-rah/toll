@@ -53,15 +53,23 @@ private enum Wrong: Feature {
     var rows = [Row("a", Phrase("One")), Row("b", Phrase("Two"))]
     let day = now.calendar.component(.day, from: now.now)
     if day.isMultiple(of: 2) { rows.reverse() }
+    let asks: [Part] =
+      [
+        .listening(Phrase("Listening")),
+        .choices(
+          id: "c", (1...4).map { Choice("\($0)", Phrase("Choice \($0)")) }, chosen: [], many: false),
+        .rows([Row("s", Phrase("S"), end: .toggle(false))]),
+      ] + (1...5).map { .button(PageButton("p\($0)", Phrase("Part \($0)"))) }
     return Page(
       .loop, .above, title: Phrase("Until 1:21 am"),
       corner: PageButton("invite", Phrase("Invite")),
-      parts: [.rows(rows), .chart(Chart(.dots, marks: [], lines: [], spoken: Phrase("Nights")))],
+      parts: [.rows(rows), .chart(Chart(.dots, marks: [], lines: [], spoken: Phrase("Nights")))]
+        + asks,
       main: PageButton("trap", Phrase("Go"), .main),
       others: [
         PageButton("nowhere", Phrase("Nowhere"), .main), PageButton("dead", Phrase("Dead")),
         PageButton("a", Phrase("Delete"), .delete),
-      ])
+      ], light: .paper)
   }
 
   static func tap(_ input: PageInput, on page: PageID, _ state: inout Int, _ now: Snapshot)

@@ -51,9 +51,12 @@ public struct FeatureList: Sendable {
 public struct Journey: Sendable {
   private let features: FeatureList
   private var flows: [(flow: Flow, pages: [PageID])] = []
+  /// The moment last given, for a close that has to open Tonight.
+  private var seen: Snapshot
 
   public init?(_ features: FeatureList, at page: PageID, _ now: Snapshot) {
     self.features = features
+    seen = now
     guard let flow = features.flow(at: page, now) else { return nil }
     flows = [(flow, [page])]
   }
@@ -68,6 +71,7 @@ public struct Journey: Sendable {
   public func page(_ now: Snapshot) -> Page? { flows.last?.flow.page(pageID, now) }
 
   public mutating func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
+    seen = now
     guard let top = flows.indices.last else { return [] }
     return flows[top].flow.tap(input, on: pageID, now)
   }
@@ -75,7 +79,9 @@ public struct Journey: Sendable {
   /// A page of the same flow keeps its state. Another feature's page starts its own, on top. A page
   /// nobody draws changes nothing.
   public mutating func go(_ page: PageID, _ now: Snapshot) {
-    guard let top = flows.indices.last else { return }
+    seen = now
+    // A second tap, or a widget asking for the page already there.
+    guard let top = flows.indices.last, page != pageID else { return }
     if flows[top].flow.pages.contains(page) {
       flows[top].pages.append(page)
     } else if let flow = features.flow(at: page, now) {
@@ -92,9 +98,16 @@ public struct Journey: Sendable {
     }
   }
 
-  /// Out of this flow, to where it was opened from. The first one has nowhere to go.
+  /// Out of this flow, to where it was opened from. The first flow goes back to its tab, and with
+  /// nowhere else to go a close opens Tonight. A way out always leads out.
   public mutating func close() {
-    if flows.count > 1 { flows.removeLast() }
+    if flows.count > 1 {
+      flows.removeLast()
+    } else if tab != nil, let root = flows.first, root.pages.count > 1 {
+      flows = [(root.flow, [root.pages[0]])]
+    } else if tab == nil {
+      show(.tonight, seen)
+    }
   }
 
   /// A tab starts its own stack.
