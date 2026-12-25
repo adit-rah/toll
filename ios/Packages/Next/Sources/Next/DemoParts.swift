@@ -146,4 +146,18 @@ extension DemoPages {
       ],
       main: PageButton("delete", say("Delete all of it"), .delete))
   }
+
+  /// Letters that hang below the line or reach above it, in the styles with the tightest lines.
+  static func letters(_ id: PageID) -> Page {
+    Page(
+      id, .list, title: say("Ågypsy quay, Åpply"),
+      parts: [
+        .bigTime(
+          above: say("Ågypsy quay"), value: say("Åg 11:10 pm"), below: say("Åpply by July"),
+          locked: false, opens: nil),
+        .card(Card(label: say("Åpply"), title: say("gypsy Å to py"), locked: true)),
+        .heading(say("Ågypsy quay")),
+        .words(say("Ågypsy quay, sleeping and typing by July.")),
+      ])
+  }
 }

@@ -5,7 +5,7 @@ import StandIns
 
 /// The pages a render can ask for, and the moment each is at.
 enum DemoScene: String, CaseIterable {
-  case parts, parts2, parts3, parts4, parts5
+  case parts, parts2, parts3, parts4, parts5, letters
   case home, day, locked, question, keeps, plan, yourplan, friends, cantsleep, unlock, settings
 
   var moment: Snapshot {

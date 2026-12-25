@@ -80,9 +80,24 @@
       #if os(iOS)
         // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
         return styled.lineHeight(.exact(points: line))
+          .textRenderer(Overhang(room: size * FontFile.overhang))
       #else
         return styled.lineSpacing(max(0, line - size * FontFile.naturalLine))
       #endif
+    }
+  }
+
+  /// A line as tight as its letters would cut off the ones that hang below it, such as a g, or
+  /// reach above it, such as an Å. This lets them be drawn there, and layout doesn't change.
+  private struct Overhang: TextRenderer {
+    let room: CGFloat
+
+    var displayPadding: EdgeInsets {
+      EdgeInsets(top: room, leading: 0, bottom: room, trailing: 0)
+    }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+      for line in layout { context.draw(line) }
     }
   }
 

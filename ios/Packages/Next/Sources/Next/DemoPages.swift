@@ -38,6 +38,7 @@ enum DemoPages: Feature {
     case .cantsleep: cantSleep(id)
     case .unlock: unlock(id)
     case .settings: settings(id)
+    case .letters: letters(id)
     case .parts: parts1(id)
     case .parts2: parts2(id, now)
     case .parts3: parts3(id, now)
