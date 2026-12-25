@@ -7,6 +7,10 @@ public protocol AlarmPart: Sendable {
   /// opens and after anything changes, and keep the answer as the fact `alarmsHeld`. When nobody can
   /// tell what's wanted, the alarms already set stay as they are.
   func update(for snapshot: Snapshot) async -> AlarmsHeld
+
+  /// "Delete everything": takes away every alarm, one that's ringing too. Call it before the files go.
+  /// False when iPhone still lists one.
+  func deleteAll(at now: Date) async -> Bool
 }
 
 /// The alarms iPhone itself listed, the last time it was asked. "Alarm on" is said from this and never

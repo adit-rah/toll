@@ -21,7 +21,9 @@ what iPhone holds.
   answer as the fact `.alarmsHeld`.
 - The plan gives `.plannedWakes`: each morning's usual time, and an early start they said yes to.
 - `nextAlarm` is what a page may say in one line. `.setYourOwn` means it tells them to set one.
-- Listen to `ImUp.ups`, and send the lock its own "I'm up".
+- Call `ImUp.listen` first thing at launch, with what sends the lock its own "I'm up". The alarm stops
+  once that's written down.
+- For "Delete everything", call `Alarms.deleteAll(at:)` before the files go.
 
 ## How it stays set
 

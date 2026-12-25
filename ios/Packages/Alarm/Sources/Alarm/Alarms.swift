@@ -5,6 +5,7 @@ import Promises
 public actor Alarms: AlarmPart {
   private let clock: any AlarmClock
   private var last: Task<AlarmsHeld, Never>?
+  private var deletedAt: Date?
 
   public init(_ clock: any AlarmClock) { self.clock = clock }
 
@@ -12,12 +13,37 @@ public actor Alarms: AlarmPart {
   public func update(for snapshot: Snapshot) async -> AlarmsHeld {
     let before = last
     let clock = clock
+    // Read before everything was deleted, so it still asks for alarms nobody has any more.
+    // Only for a while: someone may set their iPhone's clock back later.
+    if let deletedAt, snapshot.now <= deletedAt,
+      snapshot.now > deletedAt.addingTimeInterval(-Numbers.oldSnapshotMinutes * 60)
+    {
+      return AlarmsHeld(rings: [])
+    }
     let task = Task {
       _ = await before?.value
       return await Self.update(clock, for: snapshot)
     }
     last = task
     return await task.value
+  }
+
+  /// For "Delete everything". Whatever was still being set is waited for and goes too, and nothing read
+  /// before this sets one again. False when iPhone still lists one, so that it's tried again.
+  public func deleteAll(at now: Date) async -> Bool {
+    deletedAt = now
+    let before = last
+    let clock = clock
+    let task = Task {
+      _ = await before?.value
+      for alarm in await clock.held() ?? [] where SetAlarm.isOurs(alarm.id) {
+        await clock.cancel(alarm.id)
+      }
+      return AlarmsHeld(rings: [])
+    }
+    last = task
+    _ = await task.value
+    return await clock.held()?.contains { SetAlarm.isOurs($0.id) } == false
   }
 
   private static func update(_ clock: any AlarmClock, for snapshot: Snapshot) async -> AlarmsHeld {

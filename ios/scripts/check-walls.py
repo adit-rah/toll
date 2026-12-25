@@ -23,7 +23,8 @@ MAY_IMPORT = {
              "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
              "UIKit"},
     "Alarm/Alarm": {"Foundation", "Promises", "Words"},
-    "Alarm/AlarmDevice": {"Foundation", "Promises", "Alarm", "AlarmKit", "AppIntents", "SwiftUI"},
+    "Alarm/AlarmDevice": {"Foundation", "Promises", "Alarm", "AlarmKit", "AppIntents", "SwiftUI",
+                          "Synchronization"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.

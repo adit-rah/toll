@@ -5,6 +5,7 @@
   import Foundation
   import Promises
   import SwiftUI
+  import Synchronization
 
   /// iPhone's own alarm. It rings with the phone on silent, and has iPhone's Stop button beside ours.
   public struct PhoneAlarms: AlarmClock {
@@ -63,14 +64,48 @@
     }
   }
 
-  /// "I’m up": it stops the alarm and opens the app, which hears of it in `ups` and tells the lock. The
-  /// alarm has stopped by then, whatever the lock does.
+  /// "I’m up": it's written down, then the alarm stops and the app opens. The alarm stops whatever
+  /// becomes of the writing.
   public struct ImUp: LiveActivityIntent {
     public static let title: LocalizedStringResource = "I’m up"
     public static let openAppWhenRun = true
 
-    /// Each tap, kept until someone listens, so one that starts the app isn't lost.
-    public static let (ups, up) = AsyncStream.makeStream(of: Void.self)
+    private struct Listening {
+      var write: (@Sendable (Date) async -> Void)?
+      var missed: Date?
+    }
+    private static let listening = Mutex(Listening())
+
+    /// The app gives what writes it down, first thing when it starts, before any page. A tap that came
+    /// sooner is written then.
+    public static func listen(_ write: @escaping @Sendable (Date) async -> Void) async {
+      let missed = listening.withLock { now in
+        now.write = write
+        let missed = now.missed
+        now.missed = nil
+        return missed
+      }
+      if let missed { await write(missed) }
+    }
+
+    /// Comes back once it's written, or after 2 seconds: something that hangs must not keep it ringing.
+    private static func writeDown(_ now: Date) async {
+      let write = listening.withLock { heard in
+        if heard.write == nil { heard.missed = now }
+        return heard.write
+      }
+      guard let write else { return }
+      let (done, ends) = AsyncStream.makeStream(of: Void.self)
+      Task {
+        await write(now)
+        ends.finish()
+      }
+      Task {
+        try? await Task.sleep(for: .seconds(2))
+        ends.finish()
+      }
+      for await _ in done {}
+    }
 
     @Parameter(title: "Alarm") var alarm: String
 
@@ -78,8 +113,8 @@
     init(alarm: String) { self.alarm = alarm }
 
     public func perform() async throws -> some IntentResult {
-      // Said first: stopping fails when the alarm is already gone, and they're up all the same.
-      Self.up.yield()
+      // First: stopping fails when the alarm is already gone, and they're up all the same.
+      await Self.writeDown(Date())
       if let id = UUID(uuidString: alarm) { try? AlarmManager.shared.stop(id: id) }
       return .result()
     }
