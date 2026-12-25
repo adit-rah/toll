@@ -1,0 +1,23 @@
+extension MadeUpLife {
+  struct Tally {
+    var lives = 0
+    var nights = 0
+    var locked = 0
+    var unlocks = 0
+    var looks = 0
+    var stopped = 0
+    var refused = 0
+    var most = 0
+
+    mutating func add(_ other: Tally) {
+      lives += other.lives
+      nights += other.nights
+      locked += other.locked
+      unlocks += other.unlocks
+      looks += other.looks
+      stopped += other.stopped
+      refused += other.refused
+      most = max(most, other.most)
+    }
+  }
+}
