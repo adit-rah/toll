@@ -38,6 +38,7 @@ It adds a file to the branch `mac/jobs`. The answer is the one commit of `render
 ### What a job can reach
 A job runs a commit of this repo's own branches, under `job.sb`: no network, no keys, a clean environment, and no writing outside its folders. Outside the program's folder, these are still written:
 - `~/Library/Developer/CoreSimulator`: the simulators `dusk-1`, `dusk-2` and so on, which AXe can't find anywhere else, and `~/Library/Logs/CoreSimulator`.
+- In those simulators, the folder of the app being drawn, which `render.sh` uses to name the next scene.
 - The temporary and cache folders macOS gives each person (`/var/folders/…/T`, and `C/com.apple.DeveloperTools`), except what apps keep there, and `/var/tmp/sh-thd*`.
 - `~/Library/Logs/DiagnosticReports`, if the app crashes.
 

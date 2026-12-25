@@ -11,6 +11,9 @@
   (subpath (param "OUT"))
   (subpath (param "TMP"))
   (subpath (param "JOBHOME"))
+  ; render.sh tells the running app which scene is next through a file in the app's own folder.
+  (subpath (string-append (param "HOME") "/Library/Developer/CoreSimulator/Devices/" (param "DEVICE")
+    "/data/Containers/Data/Application"))
   (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper")
   (regex #"^/dev/fd/")
   ; Xcode's tools use the person's temporary folder under a dozen names, whatever TMPDIR says.

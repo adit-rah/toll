@@ -19,7 +19,7 @@ class Work:
         }
         command = [
             "/usr/bin/sandbox-exec", "-f", PROFILE, "-D", f"SIMULATOR={'yes' if simulator else 'no'}",
-            "-D", f"TREE={tree}", "-D", f"OUT={folder.at('out')}", "-D", f"TMP={folder.at('tmp')}",
+            "-D", f"DEVICE={settings.get('UDID', 'none')}", "-D", f"TREE={tree}", "-D", f"OUT={folder.at('out')}", "-D", f"TMP={folder.at('tmp')}",
             "-D", f"JOBHOME={home}", "-D", f"HOME={os.path.expanduser('~')}",
             "/usr/bin/nice", "-n", "10", "/bin/bash", "ios/scripts/render.sh", out]
         with open(log, "w") as said:
