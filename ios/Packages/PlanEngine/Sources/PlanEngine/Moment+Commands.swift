@@ -275,7 +275,9 @@ extension Moment {
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test:
       state.testRunning = value == "on"
-      state.testHides = state.testRunning ? TestDays.read(values.dropFirst()) : [:]
+      let days = state.testRunning ? Array(values.dropFirst()) : []
+      state.testHides = TestDays.hides(days)
+      state.testTimes = TestDays.times(days)
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
     case .start, .times: break
     }

@@ -33,6 +33,32 @@ struct TestDaysTests {
     #expect(lines(5, world) == usual)
   }
 
+  private func dim(_ day: Int, _ world: World) -> [TimeOfDay?] {
+    let lines = world.planner.tonight(world.night(day))?.lines ?? []
+    return lines.filter { $0.line.kind == .dimLights }.map(\.line.time)
+  }
+
+  @Test func onItsOwnDaysTheTestsTimeIsTheOnlyOne() async throws {
+    let world = await world()
+    _ = await world.tell(.test, "on", "dimLights \(day(3, world)) 1320", at: world.at(2, 18))
+    #expect(dim(2, world) == [.init(22, 40)])
+    #expect(dim(3, world) == [.init(22, 0)])
+    let moment = try #require(
+      world.planner.tonight(world.night(3))?.lines.first { $0.line.kind == .dimLights })
+    #expect(moment.at == world.at(3, 22))
+    #expect(dim(4, world) == [.init(22, 40)])
+    _ = await world.tell(.test, "off", at: world.at(3, 9))
+    #expect(dim(3, world) == [.init(22, 40)])
+  }
+
+  @Test(arguments: ["lock", "unlock", "alarm"])
+  func nothingElseIsMoved(_ line: String) async {
+    let world = await world()
+    let usual = world.planner.tonight(world.night(3))
+    _ = await world.tell(.test, "on", "\(line) \(day(3, world)) 1320", at: world.at(2, 18))
+    #expect(world.planner.tonight(world.night(3)) == usual)
+  }
+
   @Test func theyComeBackWhenItEnds() async {
     let world = await world()
     let usual = lines(3, world)
@@ -51,8 +77,9 @@ struct TestDaysTests {
 
   @Test(arguments: [
     "", "lastCoffee", "lastCoffee soon", "lastCoffee 2026-13-1", "lastCoffee 1-2-3-4",
+    "lastCoffee 2026-12-31 1440", "lastCoffee 2026-12-31 ten", "lastCoffee 2026-12-31 10 pm",
   ])
-  func whatCannotBeReadHidesNothing(_ told: String) {
-    #expect(TestDays.read([told]).isEmpty)
+  func whatCannotBeReadChangesNothing(_ told: String) {
+    #expect(TestDays.hides([told]).isEmpty && TestDays.times([told]).isEmpty)
   }
 }

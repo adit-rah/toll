@@ -93,6 +93,9 @@ extension Moment {
           line = same
         }
       }
+      if let time = TestDays.time(of: line.kind, on: night, in: state) {
+        line = PlanLine(line.kind, at: time, reason: .tonightOnly)
+      }
       let at: Date?
       let time = line.time ?? input.wake.adding(Numbers.outsideAfterWaking)
       switch line.kind {

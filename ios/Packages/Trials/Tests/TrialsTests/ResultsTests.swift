@@ -96,13 +96,14 @@ import Testing
     #expect(life.trials.hiddenToday(life.around).isEmpty)
   }
 
-  /// Told the evening before and never again, it still says what each day hides.
+  /// Told the evening before and never again, it still says what each day hides, and the test's own
+  /// time for the other line.
   @Test func thePlanIsToldEveryDayAtOnce() {
     var life = Life()
     #expect(life.trials.toldToThePlan(life.around) == ["off"])
     life.start()
     let told = life.trials.toldToThePlan(life.around)
-    #expect(told.count == 11 && told[0] == "on")
+    #expect(told.count == 21 && told[0] == "on")
     for day in 1...10 {
       life.live(to: day)
       let night = life.night(day)
@@ -110,6 +111,14 @@ import Testing
       #expect(lines.count == 1)
       for line in lines {
         #expect(told.contains("\(line.rawValue) \(night.year)-\(night.month)-\(night.day)"))
+      }
+      if let change = life.trials.today(life.around), let line = change.habit.line,
+        let time = change.time
+      {
+        let one = "\(line.rawValue) \(night.year)-\(night.month)-\(night.day) \(time.minutes)"
+        #expect(told.contains(one))
+      } else {
+        Issue.record("Day \(day) has no time")
       }
     }
     life.live(to: 11)
