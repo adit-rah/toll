@@ -88,6 +88,8 @@ public enum WindowCommand: Codable, Sendable, Equatable {
   case choseFree(WindowID)
   case restore
   case movingDetails(Bool)
+  /// Their city, when the time zone's guess is wrong.
+  case setSky(SkyPlace)
 }
 
 public enum ShopItem: Codable, Sendable, Equatable {

@@ -5,6 +5,7 @@
 # push before: a document merged right after a change to the app then still builds and releases that change.
 #
 #   what-changed.sh             from the current branch (GITHUB_REF_NAME in a workflow)
+#   what-changed.sh --loaded    the packages the app loads
 #   what-changed.sh --released  exit 0 if the app someone would get differs from the newest release's
 set -eu
 
@@ -16,22 +17,30 @@ changed() { # base, then paths. No base means everything changed.
   ! git diff --quiet "$base" HEAD -- "$@"
 }
 
-# The packages the app loads, from the project and what each one names. A line that says "unfinished"
-# doesn't count, so a merge that only adds to an unfinished piece doesn't send anyone a new build.
+# The packages the app loads, from the project and what each one names. The list called
+# `unfinishedPackages` doesn't count, on one line or many, so a merge that only adds to an unfinished
+# piece doesn't send anyone a new build.
+finished() {
+  awk '/^let unfinished/ { inside = 1 }
+       !inside { print }
+       inside { open += gsub(/\[/, "[") - gsub(/\]/, "]"); if (/=/) begun = 1; if (begun && open <= 0) { inside = begun = open = 0 } }' "$1"
+}
 loaded() {
-  todo=$(sed -n 's|.*relativePath = Packages/\([A-Za-z]*\);.*|\1|p' ios/Toll.xcodeproj/project.pbxproj 2>/dev/null)
+  todo=$(sed -n 's|.*relativePath = Packages/\([A-Za-z0-9_-]*\)/*;.*|\1|p' ios/Toll.xcodeproj/project.pbxproj 2>/dev/null)
   seen=""
   while [ -n "$todo" ]; do
     next=""
     for package in $todo; do
       case " $seen " in *" $package "*) continue ;; esac
       seen="$seen $package"
-      next="$next $(grep -vi unfinished "ios/Packages/$package/Package.swift" | sed -n 's|.*path: "\.\./\([A-Za-z]*\)".*|\1|p')"
+      next="$next $(finished "ios/Packages/$package/Package.swift" | grep -o 'path: *"\.\./[A-Za-z0-9_-]*/*"' | sed 's|.*"\.\./\([A-Za-z0-9_-]*\)/*"|\1|')"
     done
     todo=$(echo $next)
   done
   echo $seen
 }
+
+if [ "${1:-}" = "--loaded" ]; then loaded; exit; fi
 
 if [ "${1:-}" = "--released" ]; then
   base=$(newest_tag HEAD)

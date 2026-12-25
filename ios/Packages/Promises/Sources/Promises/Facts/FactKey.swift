@@ -16,7 +16,7 @@ public struct Facts: Codable, Sendable, Equatable {
 
   public subscript<V>(_ key: FactKey<V>) -> Fact<V>? {
     get { held[key.id].flatMap { try? JSONDecoder().decode(Fact<V>.self, from: $0) } }
-    set { held[key.id] = newValue.flatMap { try? Self.encoder.encode($0) } }
+    set { held[key.id] = newValue.flatMap { try? Encoded.encoder.encode($0) } }
   }
 
   /// The value, or nil if it isn't known or has ended.
@@ -25,13 +25,6 @@ public struct Facts: Codable, Sendable, Equatable {
   /// Every fact's name, for the page that lists them and lets someone delete one.
   public var ids: [String] { held.keys.sorted() }
   public mutating func delete(_ id: String) { held[id] = nil }
-
-  /// The same facts always give the same bytes, so equal means equal.
-  private static let encoder: JSONEncoder = {
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = .sortedKeys
-    return encoder
-  }()
 }
 
 /// The facts more than one part reads. Anything only one part uses is declared in that part.

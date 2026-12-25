@@ -51,8 +51,8 @@ public struct WindowLook: Codable, Sendable, Equatable {
 
 /// All that drawing a friend's window is given. After midnight there it's always `.night`, whatever
 /// has or hasn't arrived.
-public struct FriendWindow: Sendable, Equatable {
-  public enum Hour: String, Sendable, CaseIterable { case morning, day, evening, night }
+public struct FriendWindow: Codable, Sendable, Equatable {
+  public enum Hour: String, Codable, Sendable, CaseIterable { case morning, day, evening, night }
   public let look: WindowLook
   public let hour: Hour
   public let lightIsOn: Bool
@@ -69,7 +69,12 @@ public enum Note: String, Codable, Sendable, CaseIterable {
   case goodnight, goToBed, goodMorning, bigDay, sleepIn, talkTomorrow
 }
 
+///
+/// Nothing leaves this phone between midnight and 5:00 am, by this phone's clock: a note, an answer or
+/// a new window that arrives at 3:00 am says that someone is awake. It waits for the morning, or is
+/// dropped if it was about the night. The part that sends keeps to it, so no page has to remember.
 public enum FriendCommand: Codable, Sendable, Equatable {
+  case acceptInvitation(URL, WindowLook)
   case send(Note, to: UUID)
   case askToTurnIn(at: TimeOfDay, with: UUID)
   case answerTurnIn(with: UUID, yes: Bool)
@@ -80,16 +85,36 @@ public enum FriendCommand: Codable, Sendable, Equatable {
   case goQuiet(UUID)
   case takeDown(UUID)
   case setLook(WindowLook)
-  case goodnightByItself(Bool)
+  case sayGoodnight(Goodnight)
+  /// "Friends can tell me to go to bed."
+  case mayTellMeToGoToBed(Bool)
+  case showFirst(ShowFirst)
   case shareTimeZone(Bool)
   /// Closes the box and erases it. The app then never talks to a server.
   case turnOff
+}
+
+public enum Goodnight: String, Codable, Sendable, CaseIterable {
+  case whenITap
+  /// The usual lock hour is sent once, and the light goes out by the clock. Nothing is sent at night.
+  case byItself
+  case never
+}
+
+/// Who comes first in the widget. Only this person ever sees it.
+public enum ShowFirst: Codable, Sendable, Equatable {
+  case mostInTouch
+  case myOrder([UUID])
 }
 
 public protocol FriendsPart: Sendable {
   /// In the order this person sees them. The order is theirs alone.
   func friends(at now: Date) -> [Friend]
   func myLook() -> WindowLook?
+  func goodnight() -> Goodnight
+  func showFirst() -> ShowFirst
+  /// A link to send. It holds the look of the window, and the rest after the `#`, which no server sees.
+  func invitation(at now: Date) async -> URL?
   func window(of friend: Friend, at now: Date) -> FriendWindow
   /// The newest note from today that still shows.
   func note(at now: Date) -> (from: Friend, Note)?

@@ -42,6 +42,10 @@ commit ios/Packages/App/Package.swift '.package(path: "../Next")'; releases "fin
 git tag v0.1.3
 commit ios/Packages/Next/b x; releases "and from then on, so does changing it" yes
 git tag v0.1.4
+# A second unfinished piece puts the list on more than one line.
+printf 'let unfinishedPackages = [\n  .package(path: "../Next"),\n]\n.package(path: "../Core")\n' >ios/Packages/App/Package.swift
+git commit -qam list && git tag v0.1.5
+commit ios/Packages/Next/c x; releases "an unfinished piece in a list sends nobody a build" no
 git update-ref refs/remotes/origin/main HEAD
 git switch -qc piece
 commit docs/b doc; want "a branch with a document" "app=false model=false post=false"

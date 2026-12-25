@@ -15,16 +15,20 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let parts: [Part]
   /// The one filled button.
   public let main: PageButton?
-  /// Under it, at most two.
+  /// Under it, at most two. A page for someone awake at night has no filled button, and up to four
+  /// outlines.
   public let others: [PageButton]
   public let tab: Tab?
   public let light: Light
+  /// Which window the picture is. Nil is the person's own, as it looks now.
+  public let picture: Picture?
 
   public init(
     _ id: PageID, _ layout: Layout, wayOut: WayOut? = nil, step: Phrase? = nil,
     title: Phrase? = nil,
     lead: Phrase? = nil, corner: PageButton? = nil, parts: [Part] = [], main: PageButton? = nil,
-    others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual
+    others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual,
+    picture: Picture? = nil
   ) {
     self.id = id
     self.layout = layout
@@ -38,6 +42,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.others = others
     self.tab = tab
     self.light = light
+    self.picture = picture
   }
 
   public enum Layout: Sendable, Equatable {
@@ -49,6 +54,12 @@ public struct Page: Sendable, Equatable, Identifiable {
     case whole
     /// The one screen that changes with the time.
     case home
+  }
+
+  public enum Picture: Sendable, Equatable {
+    /// Any window at an hour of the day, such as one in the shop.
+    case window(WindowID, at: TimeOfDay)
+    case friend(FriendWindow)
   }
 
   /// Back inside a flow, Close at its start.
