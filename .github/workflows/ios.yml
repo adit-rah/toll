@@ -196,7 +196,7 @@ jobs:
       - name: Lock and TollCore tests
         if: needs.changes.outputs.full == 'true'
         run: |
-          swift test --package-path ios/Packages/Lock
+          swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing
           swift test --package-path ios/Packages/TollCore
       - name: SleepModel tests and artifact check
         if: needs.changes.outputs.full == 'true'
