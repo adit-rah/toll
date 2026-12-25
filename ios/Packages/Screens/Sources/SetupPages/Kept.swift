@@ -57,6 +57,8 @@ public struct SetupKept: Codable, Sendable, Equatable {
   /// iPhone's app list has been offered.
   var sawApps = false
   var finished = false
+  /// Something was answered while the plan couldn't be read, and it hasn't heard yet.
+  var owesThePlan = false
 
   public init() {}
 
@@ -79,6 +81,7 @@ public struct SetupKept: Codable, Sendable, Equatable {
     sleepsInDay = read(.sleepsInDay) ?? false
     sawApps = read(.sawApps) ?? false
     finished = read(.finished) ?? false
+    owesThePlan = read(.owesThePlan) ?? false
   }
 }
 

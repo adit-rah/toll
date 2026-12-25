@@ -50,11 +50,12 @@ extension Setup {
       others: Links.findingCBTI == nil ? [] : [PageButton("find", words.howToFindIt)])
   }
 
-  static var justTheLock: Page {
+  /// There's no whole plan to keep while it can't be read.
+  static func justTheLock(_ now: Snapshot) -> Page {
     Page(
       .justTheLock, .list, wayOut: .back, title: words.justTheLock, lead: words.leavesSleepAlone,
       parts: [.bullets([words.noPlan, words.noSleepTimes, words.urgentStillWorks])],
       main: PageButton("just-lock", words.useJustTheLock, .main),
-      others: [PageButton("whole-plan", words.keepWholePlan, .outline)])
+      others: hears(now) ? [PageButton("whole-plan", words.keepWholePlan, .outline)] : [])
   }
 }

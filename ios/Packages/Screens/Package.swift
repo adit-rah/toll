@@ -20,6 +20,9 @@ let testing: [Target.Dependency] = [
   .product(name: "StandIns", package: "Promises"),
   // The real plan, so a test sees what an answer does and not only that it was sent.
   .product(name: "PlanEngine", package: "PlanEngine"),
+  // The real lock, so a time on a page is held to what the lock then does.
+  .product(name: "LockRules", package: "Lock"),
+  .product(name: "LockDevice", package: "Lock"),
   // And the real messages, for the offers the plan leaves to them.
   .product(name: "Messages", package: "Messages"),
 ]
@@ -29,6 +32,7 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
+    .package(path: "../Lock"),
     .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),

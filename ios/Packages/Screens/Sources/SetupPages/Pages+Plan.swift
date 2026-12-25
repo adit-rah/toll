@@ -21,7 +21,7 @@ extension Setup {
 
   /// What would still keep apps from locking after they start. Starting ends the pause that setting up
   /// holds the lock with, and gives it times.
-  private static func inTheWay(_ now: Snapshot) -> LockOutlook.Why? {
+  static func inTheWay(_ now: Snapshot) -> LockOutlook.Why? {
     if case .wontLock(let why) = now.lock.outlook {
       switch why {
       case .accessOff, .appsGone, .timersRefused, .noApps, .cantTell: return why
@@ -38,7 +38,7 @@ extension Setup {
   }
 
   /// Why nothing will lock, and what puts it right when that can be done here.
-  private static func nothingLocks(_ why: LockOutlook.Why) -> [Part] {
+  static func nothingLocks(_ why: LockOutlook.Why) -> [Part] {
     let choose = Part.button(PageButton("choose", shared.chooseApps, .outline))
     return switch why {
     case .accessOff:
@@ -54,6 +54,7 @@ extension Setup {
   }
 
   static func firstPlan(_ state: State, _ now: Snapshot) -> Page {
+    if !hears(now), let times = LockTimes(now) { return onlyTheLock(times, now) }
     guard let plan = now.plan, let times = LockTimes(now) else {
       return state.choosesLock
         ? Page(
@@ -77,7 +78,7 @@ extension Setup {
       others: [PageButton("how-sleep-works", shared.howSleepWorks)])
   }
 
-  private static func whenItLocks(_ times: LockTimes, _ now: Snapshot) -> [Part] {
+  static func whenItLocks(_ times: LockTimes, _ now: Snapshot) -> [Part] {
     let apps = shared.appsLock(now.lock.apps)
     if let each = times.byDay {
       let rows = evenings(now).map { day in

@@ -6,50 +6,15 @@ import Synchronization
 @testable import SetupPages
 @testable import StandIns
 
-/// A lock that begins with nothing set up and whose nights a test can write.
-final class NewLock: LockPart {
-  private let lock: StandInLock
-  private let records = Mutex<[NightRecord]>([])
-  private let commands = Mutex<[LockCommand]>([])
-  private let refusals = Mutex<[LockAnswer.Refusal]>([])
-
-  /// The stand-in keeps its person's hours until new ones come, set up or not. These are ten minutes
-  /// at noon, where no test is.
-  init(_ zone: String) {
-    lock = StandInLock(
-      Person(id: "new", asleep: .init(13), awake: .init(12, 40), from: .typed, timeZone: zone))
-  }
-
-  var sent: [LockCommand] { commands.withLock { $0 } }
-  var refused: [LockAnswer.Refusal] { refusals.withLock { $0 } }
-  func record(_ record: NightRecord) { records.withLock { $0.append(record) } }
-
-  func status(at now: Date) -> LockStatus {
-    let status = lock.status(at: now)
-    return status.apps == 0 && usual() != nil && !status.isPaused
-      ? LockStatus(.notSetUp(.apps), span: status.span, apps: 0, unlocksLeft: 3, version: 0)
-      : status
-  }
-  func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    commands.withLock { $0.append(command) }
-    let answer = await lock.send(command, at: now)
-    if case .refused(let why, _) = answer { refusals.withLock { $0.append(why) } }
-    return answer
-  }
-  func nights() -> [NightRecord] { records.withLock { $0 } }
-  func usual() -> UsualHours? { lock.usual() }
-  func rules() -> NightRules { lock.rules() }
-  func daytime() -> [DaytimeLock] { [] }
-  func places() -> [SavedPlace] { [] }
-}
-
-extension LockStatus {
-  var isPaused: Bool { if case .paused = state { true } else { false } }
-}
-
 final class PlanFile: PlanStore {
   private let kept = Mutex<PlanStored>(.nothing)
-  func read() -> PlanStored { kept.withLock { $0 } }
+  private let shut = Mutex(false)
+  /// It's there, and iPhone won't give it.
+  var isShut: Bool {
+    get { shut.withLock { $0 } }
+    set { shut.withLock { $0 = newValue } }
+  }
+  func read() -> PlanStored { isShut ? .unreadable : kept.withLock { $0 } }
   func write(_ data: Data) { kept.withLock { $0 = .data(data) } }
   func delete() { kept.withLock { $0 = .nothing } }
 }
@@ -57,9 +22,10 @@ final class PlanFile: PlanStore {
 /// A new phone with the real plan on it, and someone tapping. Each tap is answered before the next, as
 /// the app does it.
 final class Phone {
-  let calendar: Calendar
+  var calendar: Calendar { lock.calendar }
   let lock: NewLock
-  let planner: Planner
+  let file = PlanFile()
+  private(set) var planner: Planner
   var own = OwnState()
   var allowed: [SystemQuestion: Bool] = [:]
   var now: Date
@@ -74,16 +40,12 @@ final class Phone {
 
   init(_ zone: String = "America/Toronto", day: Int = 6, _ hour: Int = 19, _ minute: Int = 0) async
   {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
-    self.calendar = calendar
-    lock = NewLock(zone)
-    let held = calendar
-    planner = Planner(store: PlanFile(), lock: lock, calendar: { held })
+    let lock = NewLock(zone)
+    self.lock = lock
+    planner = Planner(store: file, lock: lock, calendar: { lock.calendar })
     // A Wednesday.
-    now = Phone.date(day, hour, minute, calendar)
+    now = Phone.date(day, hour, minute, lock.calendar)
     state = Setup.State(kept: SetupKept(), hasTrouble: false)
-    _ = await lock.send(.deleteEverything, at: now)
   }
 
   static func date(_ day: Int, _ hour: Int, _ minute: Int, _ calendar: Calendar) -> Date {
@@ -96,14 +58,31 @@ final class Phone {
 
   var snapshot: Snapshot {
     let night = Night(containing: now, in: calendar)
-    return Snapshot(
+    var all = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       nights: lock.nights(), plan: planner.plan(at: now), tonight: planner.tonight(night),
       offer: planner.offer(at: now), situation: planner.situation(at: now),
       facts: planner.facts(at: now), sky: .toronto, allowed: allowed, own: own)
+    if !planner.canRead() { (all.planState, all.situation, all.facts) = (.unreadable, [], Facts()) }
+    return all
   }
 
   var drawn: Page { Setup.page(page, state, snapshot) }
+
+  /// The app starts again, and can or can't read the plan it saved.
+  func restart(planIsShut: Bool) {
+    file.isShut = planIsShut
+    let lock = lock
+    planner = Planner(store: file, lock: lock, calendar: { lock.calendar })
+  }
+
+  /// The phone lands somewhere else, and the app is opened there.
+  func fly(to zone: String) async {
+    lock.iPhone.live(to: now)
+    lock.iPhone.calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
+    lock.opened(at: now)
+    await planner.settle(at: now)
+  }
 
   /// The app was closed. It opens where they left.
   func reopen() {
@@ -115,7 +94,11 @@ final class Phone {
   func choose(_ id: String, _ choice: String) async { await put(.choose(id, choice)) }
 
   func put(_ input: PageInput) async {
-    for step in Setup.tap(input, on: page, &state, snapshot) {
+    await carryOut(Setup.tap(input, on: page, &state, snapshot))
+  }
+
+  func carryOut(_ steps: [PageStep]) async {
+    for step in steps {
       switch step {
       case .go(let next): page = next
       case .send(let command): await carryOut(command)
@@ -124,7 +107,8 @@ final class Phone {
         let answer = says[question] ?? true
         if question != .chooseApps, question != .health { allowed[question] = answer }
         if question == .chooseApps, answer {
-          _ = await lock.send(.choose(AppChoice(count: chooses)), at: now)
+          _ = await lock.send(
+            .choose(AppChoice(data: chooses == 0 ? nil : Data([1]), count: chooses)), at: now)
         }
         await put(.answered(question, answer))
       default: break
