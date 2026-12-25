@@ -11,6 +11,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
+    .package(path: "../Windows"),
   ],
   targets: [
     .target(
@@ -20,6 +21,8 @@ let package = Package(
         .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "WindowDrawing", package: "Windows"),
+        .product(name: "WindowEngine", package: "Windows"),
       ])
   ]
 )
