@@ -189,7 +189,9 @@ struct StandInCircle: Circle {
 
   func meet(at now: Date) async {
     for (n, part) in parts.enumerated() {
-      if let box = try? await part.post.openBox(deliverTo: nil, after: .startFresh) { boxes.set(n, box) }
+      if let box = try? await part.post.openBox(deliverTo: nil, after: .startFresh) {
+        boxes.set(n, box)
+      }
     }
     for part in parts { await part.meet(people, at: now) }
   }
