@@ -1,0 +1,82 @@
+import Foundation
+
+/// Every adjustable number of this package.
+enum Numbers {
+  /// One card or question a day, and the same card once a week.
+  static let cardEveryDays = 7
+  /// Two of these remove a card for good.
+  static let noRemovesDays = 60
+  static let halfAsOftenAfterIgnored = 5
+  static let stopsAfterIgnored = 10
+
+  /// Notifications that asked for something and got no answer, before a quiet week.
+  static let unansweredBeforeQuiet = 3
+  static let quietDays = 7
+  static let answerWithinHours = 24.0
+  /// Two of the app's counted notifications in one slot are never closer than this, whatever a
+  /// time zone or a moved lock does to the calendar day.
+  static let slotGapHours = 16.0
+  /// Never two at the same moment.
+  static let apartMinutes = 10.0
+  static let friendApartSeconds = 60.0
+  static let friendsAnEvening = 3
+  static let nightsAhead = 8
+  static let secondAlarmMinutes = 5.0
+  static let forgetDays = 60
+  static let onceDays = 36_500
+
+  static let reminderBeforeLockMinutes = 10
+  static let reviewDefault = (hour: 9, minute: 0)
+  static let firstReviewNights = 5
+  static let checkAfterDays = 2
+  static let askAfterDays = 7
+  static let giftFromHour = 9
+  static let giftBeforeLockMinutes = 60
+
+  static let lineMinutes = 10
+  static let lastHourMinutes = 60
+  static let cantSleepAfterLockMinutes = 60
+  static let cantSleepBeforeAlarmMinutes = 90
+  static let goOutsideUntilMinutes = 10
+  static let morningUntilHour = 11
+  static let warningHours = 5
+  static let warningWithoutTimesHour = 5
+  static let clockSlackDays = 10
+  static let coffeeLineFromHour = 11
+  static let shortNightMinutes = 300
+  /// Short of this on weeknights, nobody is told to take less sleep at the weekend.
+  static let enoughSleepMinutes = 420
+  static let steadyWithinMinutes = 30
+  /// Waking before this hour, it may still be dark.
+  static let lightFromHour = 7
+  /// "Tomorrow" can't be said later than this: a widget may draw it an hour late.
+  static let sayTomorrowUntilHour = 23
+  static let dayCardFromHour = 7
+  static let dayCardUntilHour = 20
+  static let startLeadMinutes = 60
+  static let earlyByMinutes = 20
+  static let reviewSkipsBeforeMonthly = 3
+
+  static let napBeforeSleepMinutes = 520
+  static let settledNights = 14
+  static let testNights = 21
+  static let ranLaterNights = 5
+  static let weekendLaterMinutes = 60
+  static let unlockNightsAmong = 14
+  static let unlockNights = 3
+  static let earlyStartMostMinutes = 60
+
+  /// Used only when nothing says when this person sleeps.
+  static let nightFromHour = 22
+  static let nightUntilHour = 6
+
+  static let skipsBeforeQuiet = 3
+  static let questionQuietDays = 30
+  static let setupQuestionsLastDay = 5
+
+  static let priorDone = 0.4
+  static let priorWeight = 5.0
+  static let costOfIgnored = 0.3
+  static let curiosityDays = 14
+  static let curiosity = 0.2
+}
