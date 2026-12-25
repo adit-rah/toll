@@ -28,13 +28,21 @@ done | sort -u)
 # A debug build keeps its code in Toll.debug.dylib. Swift names every symbol after its module, with the
 # name's length in front: $s7Friends…
 binaries=$(find "$APP" -type f \( -name 'Toll' -o -name '*.dylib' -o -path '*.appex/*' \) -exec sh -c 'file -b "$1" | grep -q Mach-O && echo "$1"' _ {} \;)
+holds() { # grep reads to the end: stopping at the first match kills nm, and pipefail calls that a miss
+  local module=$1 binary found=1
+  while IFS= read -r binary; do
+    if nm "$binary" 2>/dev/null | grep "\$s${#module}${module}" >/dev/null; then echo "${binary##*/}"; found=0; fi
+  done <<<"$binaries"
+  return $found
+}
+# TollFeatures is always in the app, so not finding it means this check can't see, not that all is well.
+holds TollFeatures >/dev/null || { echo "::error::TollFeatures not found in $APP, so this check is blind"; exit 1; }
+
 status=0
 for module in $unfinished; do
-  while IFS= read -r binary; do
-    if nm "$binary" 2>/dev/null | grep -q "\$s${#module}${module}"; then
-      echo "::error::$module isn't finished, and it is in ${binary##*/}"; status=1
-    fi
-  done <<<"$binaries"
+  if where=$(holds "$module"); then
+    echo "::error::$module isn't finished, and it is in" $where; status=1
+  fi
 done
 [ "$status" = 0 ] && echo "ok: left out:" $unfinished
 exit $status
