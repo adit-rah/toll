@@ -15,6 +15,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   /// The night a moment belongs to, by the clock of the place it's in. Read from the clock's hour and
   /// not by taking 12 hours off, because the days the clocks change have 23 or 25.
   public init(containing date: Date, in calendar: Calendar) {
+    let calendar = calendar.counting
     let parts = calendar.dateComponents([.year, .month, .day, .hour], from: date)
     let today = Night(year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1)
     self = (parts.hour ?? 12) < 12 ? today.adding(-1, in: calendar) : today
@@ -25,12 +26,26 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   }
 
   /// When a clock time falls in this night: 11:10 pm is that evening, 7:00 am the next morning.
-  /// A time the clocks skip becomes a real one close to it, in the same night.
+  /// A time the clocks skip is the first moment after the gap, and one they repeat is the first.
   public func date(at time: TimeOfDay, in calendar: Calendar) -> Date? {
-    let day = time.minutes < 720 ? adding(1, in: calendar) : self
-    return calendar.date(
+    (time.minutes < 720 ? adding(1, in: calendar) : self).moment(time, in: calendar)
+  }
+
+  /// A clock time on this night's own calendar day.
+  private func moment(_ time: TimeOfDay, in calendar: Calendar) -> Date? {
+    let calendar = calendar.counting
+    let asked = calendar.date(
       from: DateComponents(
-        year: day.year, month: day.month, day: day.day, hour: time.hour, minute: time.minute))
+        year: year, month: month, day: day, hour: time.hour, minute: time.minute))
+    guard let asked else { return nil }
+    let got = calendar.dateComponents([.hour, .minute], from: asked)
+    if got.hour == time.hour, got.minute == time.minute { return asked }
+    guard
+      let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+    else { return nil }
+    // Asked of the time zone: `nextDate` goes a day too far where the clocks move by half an hour.
+    return calendar.timeZone.nextDaylightSavingTimeTransition(
+      after: calendar.startOfDay(for: noon).addingTimeInterval(-1))
   }
 
   /// This night's lock, from a lock time to the first unlock time after it. Someone who sleeps 9 am to
@@ -39,15 +54,13 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   public func span(lock: TimeOfDay, unlock: TimeOfDay, in calendar: Calendar) -> Span? {
     guard let start = date(at: lock, in: calendar) else { return nil }
     let first = [0, 1, 2].lazy.compactMap { day -> Date? in
-      let at = Night(containing: start, in: calendar).adding(day, in: calendar)
-      return calendar.date(
-        from: DateComponents(
-          year: at.year, month: at.month, day: at.day, hour: unlock.hour, minute: unlock.minute))
+      Night(containing: start, in: calendar).adding(day, in: calendar).moment(unlock, in: calendar)
     }.first { $0 > start }
     return first.map { Span(lock: start, unlock: $0) }
   }
 
   public func adding(_ nights: Int, in calendar: Calendar) -> Self {
+    let calendar = calendar.counting
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)),
       let moved = calendar.date(byAdding: .day, value: nights, to: noon)
@@ -58,6 +71,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// The weekday its evening is on: 1 is Sunday, as in `Calendar`.
   public func weekday(in calendar: Calendar) -> Int {
+    let calendar = calendar.counting
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
     else { return 1 }
@@ -66,6 +80,17 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// Friday and Saturday nights, the ones with a free morning after them.
   public func isWeekend(in calendar: Calendar) -> Bool { [6, 7].contains(weekday(in: calendar)) }
+}
+
+extension Calendar {
+  /// Nights are named by the same year, month and day on every phone, so a saved night, or one in a
+  /// friend's note, means the same evening to a phone set to the Buddhist or Japanese calendar.
+  fileprivate var counting: Calendar {
+    if identifier == .gregorian { return self }
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = timeZone
+    return gregorian
+  }
 }
 
 /// From when apps lock to when they unlock, as real moments.
