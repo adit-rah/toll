@@ -30,7 +30,7 @@ final class Gates: Sendable {
 
   /// Runs what deletes. Only once the files are gone is there a gate again, so nothing that's said
   /// meanwhile outlives them.
-  func deleting(_ work: () async -> EraseResult?) async -> EraseResult? {
+  func deleting(_ work: @Sendable () async -> EraseResult?) async -> EraseResult? {
     let before = now
     let wasShut = !before.isOpen
     let result = await work()

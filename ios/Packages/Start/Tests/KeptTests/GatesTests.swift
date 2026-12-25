@@ -20,10 +20,10 @@ import Testing
     try await use(folders, Gates())
   }
 
-  private static func done() -> EraseResult { EraseResult(left: [], isNoteSafe: true) }
+  private nonisolated static func done() -> EraseResult { EraseResult(left: [], isNoteSafe: true) }
 
-  private func names(in folders: Folders) throws -> [String] {
-    try FileManager.default.contentsOfDirectory(atPath: folders.kept.path)
+  private func names(in folders: Folders) -> [String]? {
+    try? FileManager.default.contentsOfDirectory(atPath: folders.kept.path)
   }
 
   /// Someone's last tap comes while the files are going.
@@ -31,7 +31,7 @@ import Testing
     try await inFolders { folders, gates in
       let choices = NightChoices(kept: folders.kept, files: gates.files)
       choices.keep(topic: .trains)
-      #expect(try names(in: folders) == ["night.json"])
+      #expect(names(in: folders) == ["night.json"])
 
       gates.shut()
       let result = await gates.deleting {
@@ -40,10 +40,10 @@ import Testing
         return Self.done()
       }
       #expect(result == Self.done())
-      #expect(try names(in: folders).isEmpty)
+      #expect(names(in: folders) == [])
 
       choices.keep(topic: .gardens)
-      #expect(try names(in: folders) == ["night.json"])
+      #expect(names(in: folders) == ["night.json"])
     }
   }
 
