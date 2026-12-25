@@ -16,7 +16,8 @@ struct Landscape {
         passedLiving = true
         if builder.oneColor { continue }
         let alive = builder.alive(
-          layer, anchor: occasion.span?.lock.timeIntervalSince1970 ?? 0, moves: occasion.moves)
+          layer, anchor: occasion.span?.lock.timeIntervalSince1970 ?? 0,
+          moves: occasion.moves && moving)
         if moving {
           living = alive
         } else {

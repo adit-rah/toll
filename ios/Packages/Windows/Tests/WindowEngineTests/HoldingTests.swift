@@ -85,10 +85,15 @@ func noSlotOfSkyAtAnySize(window: WindowID) {
       #expect(engine.draw(Nights.facts(window, Nights.toronto(23, 20)), place).living == nil)
     }
   }
-  let widget = engine.draw(
-    Nights.facts(.openSea, Nights.toronto(23, 20)),
-    Placement(width: 338, height: 354, style: .widget))
-  #expect(widget.below.contains { $0.role == .living })
+  // The ship is in the picture, at the place it comes to rest, whatever the minute.
+  func ship(_ minute: Int) -> [Box] {
+    engine.draw(
+      Nights.facts(.openSea, Nights.toronto(23, 20, minute)),
+      Placement(width: 338, height: 354, style: .widget)
+    ).below.filter { $0.role == .living }.map(\.outline.bounds)
+  }
+  #expect(!ship(0).isEmpty && ship(0) == ship(7))
+  #expect(ship(0).allSatisfy { abs($0.midX - 0.795 * 338) < 12 })
 }
 
 @Test func theMovingLayerIsNoBiggerThanWhatMoves() throws {
