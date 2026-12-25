@@ -95,18 +95,27 @@ struct NothingForgottenTests {
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
   }
 
+  /// What these pages remember is in no file yet. The code that opens one names its type, and that ends
+  /// the wait.
+  private static func isInNoFile(_ name: String, in code: [Code]) -> Bool {
+    ["LeavingKept", "SundayKept"].contains(name)
+      && !code.contains { $0.text.contains("File<\(name)>") || $0.text.contains("Store<\(name)>") }
+  }
+
   /// Types that say themselves how they're read are where a field is forgotten.
   @Test func everyTypeThatReadsItselfIsTried() throws {
     let met = try Self.filled().values.joined().reduce(into: Set<String>()) {
       $0.formUnion($1.faults().met)
     }
-    let own = try Code.ofTheApp().flatMap(\.readThemselves)
+    let code = try Code.ofTheApp()
+    let own = code.flatMap(\.readThemselves)
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
     let wrappers: Set = ["Maybe", "Readable"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
-    for name in Set(own).subtracting(wrappers).subtracting(around) {
+    for name in Set(own).subtracting(wrappers).subtracting(around)
+    where !Self.isInNoFile(name, in: code) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }

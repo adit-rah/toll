@@ -1,0 +1,214 @@
+import Foundation
+import Promises
+import Words
+
+/// What Sunday, the Sleep tab and "Something isn't working" say. Pictures' words are letter for
+/// letter.
+public struct SundayWords: WordBook {
+  public let name: AppName
+  let shared: SharedWords
+
+  public init(name: AppName) {
+    self.name = name
+    shared = SharedWords(name: name)
+  }
+  public init() { self.init(name: .current) }
+
+  // MARK: The week that was
+
+  func lockedOn(_ locked: Int, of known: Int) -> Phrase {
+    "Your apps locked on \(locked) of \(known)\u{a0}\(known == 1 ? "night" : "nights").".phrase
+  }
+  func gotUp(_ at: String, _ near: Int, of days: Int) -> Phrase {
+    "You got up near \(at) on \(near) of \(days)\u{a0}days.".phrase
+  }
+  var changedNothing: Phrase { "\(name) didn’t change anything this\u{a0}week.".phrase }
+  var firstWeek: Phrase { "Your first week shows here on Sunday.".phrase }
+  var nothingToCheck: Phrase { "Until then, there’s nothing to\u{a0}check.".phrase }
+  var gotUpChart: Phrase { "When you got up, day by day.".phrase }
+  var weekdays: Phrase { "Weekdays".phrase }
+  var weekends: Phrase { "Weekends".phrase }
+
+  var yourWeek: Phrase { "Your week".phrase }
+
+  // MARK: The first Sunday
+
+  func isRight(_ at: String) -> Phrase { "Is \(at) about right?".phrase }
+  var tooEarly: Phrase { "Too early".phrase }
+  var chooseLater: Phrase { "Choose a later time".phrase }
+  var aboutRight: Phrase { "About right".phrase }
+  var tooLate: Phrase { "Too late".phrase }
+  var chooseEarlier: Phrase { "Choose an earlier time".phrase }
+
+  // MARK: Lying awake
+
+  var oneQuestion: Phrase { "One question".phrase }
+  /// The one place the question's words are.
+  var awake: Phrase { "Are you awake longer at night, or worrying more about sleep?".phrase }
+
+  // MARK: The one change
+
+  func lockEarlier(_ minutes: Int) -> Phrase {
+    "Lock apps \(minutes)\u{a0}minutes earlier?".phrase
+  }
+  var wantedMore: Phrase { "You said you want more sleep, and last week went\u{a0}well.".phrase }
+  var wentWell: Phrase { "Last week went well.".phrase }
+  func yesAt(_ at: String) -> Phrase { "Yes, at \(at)".phrase }
+  var fromTonight: Phrase { "From tonight".phrase }
+  var fromTomorrow: Phrase { "From tomorrow".phrase }
+  var keepPlan: Phrase { "Keep the plan as it is".phrase }
+  var wontAsk: Phrase { "\(name) won’t ask again for 4 weeks".phrase }
+  var somethingIsntWorking: Phrase { "Something isn’t working".phrase }
+
+  var staysAsItIs: Phrase { "Your plan stays as it is".phrase }
+  var staysTheSame: Phrase { "Your plan stays the same.".phrase }
+  var tryNext: Phrase { "What would you like to try next?".phrase }
+
+  // MARK: Why there's no change
+
+  func why(_ still: HoldingStill?) -> Phrase {
+    let said =
+      switch still {
+      case nil, .nothingToChange: "\(name) isn’t suggesting a change to your plan this week."
+      case .newChangeSettling: "\(name) is waiting a while before it suggests another change."
+      case .testRunning: "A 10-day test is running, so your plan stays as it is."
+      case .trip: "You’re away or have just changed time zones, so your plan stays as it is."
+      case .situation: "\(name) isn’t suggesting changes just now."
+      case .notEnoughNights: "\(name) needs a few more nights before it suggests anything."
+      case .theyChoseByHand: "You set your own lock time lately, so \(name) is leaving it there."
+      case .asFarAsItGoes: "\(name) won’t move your lock any earlier."
+      case .wentBack: "\(name) won’t suggest an earlier night again."
+      }
+    return said.phrase
+  }
+  var heldThisWeek: Phrase { "\(name) won’t suggest an earlier night this week.".phrase }
+
+  // MARK: Just the lock
+
+  var justTheLock: Phrase { "Just the lock".phrase }
+  var justTheLockLead: Phrase {
+    "\(name) locks your apps at the times you choose, and leaves your sleep alone.".phrase
+  }
+  var justTheLockPoints: [Phrase] {
+    [
+      "No plan, suggestions or questions".phrase, "No sleep times or alarms".phrase,
+      "“It’s urgent” still works at any hour".phrase,
+    ]
+  }
+  var useJustTheLock: Phrase { "Use just the lock".phrase }
+  var keepWholePlan: Phrase { "Keep the whole plan".phrase }
+
+  // MARK: Done
+
+  func locksAt(_ at: String, tonight: Bool) -> Phrase {
+    "Apps lock at \(at) from\u{a0}\(tonight ? "tonight" : "tomorrow").".phrase
+  }
+  func locksAt(_ at: String, on day: String) -> Phrase {
+    "Apps lock at \(at) from\u{a0}\(day).".phrase
+  }
+  func nextReview(_ day: String) -> Phrase {
+    "You can change it any time. Your next review is on Sunday, \(day).".phrase
+  }
+
+  // MARK: Something isn't working
+
+  var whatIsnt: Phrase { "What isn’t working?".phrase }
+  var cantSleep: Phrase { "I can’t fall asleep that early".phrase }
+  var movesLater: Phrase { "\(name) moves your night 15 minutes later".phrase }
+  var mornings: Phrase { "The mornings are too early".phrase }
+  var anotherWakeUp: Phrase { "Choose another wake-up time".phrase }
+  var appsLater: Phrase { "I need my apps later".phrase }
+  var changeTheLock: Phrase { "Change the lock".phrase }
+  var daysChanged: Phrase { "My days have changed".phrase }
+  var newJob: Phrase { "New job, baby, travel or illness".phrase }
+  var awakeALot: Phrase { "I’m awake a lot at night".phrase }
+  var leavesSleep: Phrase { "\(name) leaves your sleep alone".phrase }
+
+  // MARK: Sooner
+
+  var sooner: Phrase { "Do you fall asleep sooner\u{a0}now?".phrase }
+  func lockedEarlier(_ minutes: Int, weeks: Int) -> Phrase {
+    "Your apps have locked \(minutes)\u{a0}minutes earlier for\u{a0}\(weeks)\u{a0}\(weeks == 1 ? "week" : "weeks")."
+      .phrase
+  }
+  var yesSooner: Phrase { "Yes, sooner".phrase }
+  var aboutTheSame: Phrase { "About the same".phrase }
+  var lieLonger: Phrase { "I lie awake longer".phrase }
+  var nothingToAsk: Phrase { "Nothing to ask right now".phrase }
+
+  // MARK: The Sleep tab
+
+  var yourSleep: Phrase { "Your sleep".phrase }
+  var yourPlan: Phrase { "Your plan".phrase }
+  func next(_ what: String) -> Phrase { "Next: \(what)".phrase }
+  /// The plan's next line as it's said after "Next:". Nil for a line that isn't an evening's.
+  func nextName(_ kind: PlanLineKind, _ at: String) -> String? {
+    switch kind {
+    case .lastCoffee: "last coffee by \(at)"
+    case .dimLights: "dim the lights at \(at)"
+    case .freeTime: "free time at \(at)"
+    case .tomorrowsTasks: "tomorrow’s tasks at \(at)"
+    case .lock: "apps lock at \(at)"
+    case .reminder: "a reminder at \(at)"
+    case .alarm, .goOutside, .unlock: nil
+    }
+  }
+  var soFar: Phrase { "Your plan so far".phrase }
+  func changes(_ count: Int, since month: String) -> Phrase {
+    "\(count)\u{a0}\(count == 1 ? "change" : "changes") since \(month)".phrase
+  }
+  var howSleepWorks: Phrase { "How sleep works".phrase }
+  var sevenStops: Phrase { "7 stops, at your own\u{a0}times".phrase }
+  func fellAsleep(_ at: String) -> Phrase {
+    "This week you usually fell asleep around \(at).".phrase
+  }
+  var cantSee: Phrase { "\(name) can’t see when you sleep.".phrase }
+  var needsWatch: Phrase {
+    "That needs a watch or ring that saves to Apple Health. Your plan works without\u{a0}it.".phrase
+  }
+  var reviews: Phrase { "Weekly reviews".phrase }
+  func lastReview(_ day: String) -> Phrase { "Last one: Sunday, \(day)".phrase }
+  var help: Phrase { "Help with sleep".phrase }
+  var midnight: Phrase { "midnight".phrase }
+  var asleepChart: Phrase { "When you fell asleep, night by night.".phrase }
+
+  public var lines: [Line] {
+    let stills: [HoldingStill?] = [
+      nil, .nothingToChange, .newChangeSettling, .testRunning, .trip, .situation,
+      .notEnoughNights, .theyChoseByHand, .asFarAsItGoes, .wentBack,
+    ]
+    let ats = ["12:35\u{a0}am", "midnight", "noon"]
+    let headlines =
+      [
+        firstWeek, lockEarlier(15), tryNext, justTheLock, whatIsnt, sooner, nothingToAsk, yourSleep,
+        yourWeek, oneQuestion, staysAsItIs, staysTheSame,
+      ] + ats.flatMap { [gotUp($0, 7, of: 7), isRight($0), locksAt($0, tonight: false)] }
+      + [lockedOn(0, of: 1), lockedOn(7, of: 7), locksAt("12:35\u{a0}am", on: "September\u{a0}30")]
+    let texts =
+      [
+        awake, heldThisWeek, changedNothing, nothingToCheck, wantedMore, wentWell, justTheLockLead,
+        nextReview("September\u{a0}30"), lockedEarlier(15, weeks: 1),
+        lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart,
+      ] + justTheLockPoints + ats.map(fellAsleep) + stills.map(why)
+    let buttons =
+      [
+        tooEarly, chooseLater, aboutRight, tooLate, chooseEarlier, fromTonight, fromTomorrow,
+        keepPlan, somethingIsntWorking, useJustTheLock, keepWholePlan, cantSleep, mornings,
+        anotherWakeUp, appsLater, changeTheLock, daysChanged, newJob, awakeALot, yesSooner,
+        aboutTheSame, lieLonger,
+      ] + ats.map(yesAt)
+    let kinds = PlanLineKind.allCases.compactMap { nextName($0, "12:35\u{a0}am") }
+    let labels =
+      kinds.map(next) + [
+        weekdays, weekends, yourPlan, soFar, changes(1, since: "September"),
+        changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
+        lastReview("September\u{a0}30"), help, midnight, wontAsk, movesLater, leavesSleep,
+      ]
+    return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }
+      + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
+  }
+}
+
+extension String {
+  var phrase: Phrase { Phrase(self) }
+}

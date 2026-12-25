@@ -47,6 +47,9 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   case setLine(PlanLineKind, TimeOfDay, ends: TimeOfDay?)
   case remove(PlanLineKind)
   case add(PlanLineKind)
+  /// Takes back the last `setLine`, `remove` or `add`, if nothing else was sent since, and leaves it
+  /// out of the history. `.expired` when there's nothing to take back.
+  case undo
   /// An answer to a question, by the question's id. It always changes the plan, or it isn't asked.
   case told(question: String, answers: [String])
   case set(Situation, Bool)
