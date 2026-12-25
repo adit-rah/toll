@@ -20,6 +20,8 @@ public enum PageInput: Sendable, Equatable {
   /// -1 or +1.
   case step(String, Int)
   case type(String, String)
+  /// A row was dragged to this place, counted from 0.
+  case move(String, to: Int)
   /// The page has been on screen and untouched for 30 seconds.
   case leftAlone
   /// iPhone answered something the page asked it.
@@ -37,12 +39,23 @@ public enum PageStep: Sendable, Equatable {
   case call(String)
   case text(String)
   case openLink(URL)
+  case share(Shared)
   /// Fade to black until the next touch.
   case fade
+}
+
+/// What the share sheet is given. Each says what's in it, so nothing else can slip out.
+public enum Shared: Sendable, Equatable {
+  case window(WindowID, film: Bool)
+  case invitation(URL)
+  /// Notes for a doctor, line by line, after they've removed what they want to.
+  case notes([String])
+  /// A file of theirs, by its name in the list of files, after they've read it.
+  case file(String)
 }
 
 /// The questions iPhone asks, and the pages it draws itself.
 public enum SystemQuestion: String, Sendable, Equatable, CaseIterable {
   case health, screenTime, notifications, alarms, calendar, location, microphone
-  case chooseApps, chooseAlwaysOpen, pay, share, widgetGallery, systemSettings
+  case chooseApps, chooseAlwaysOpen, chooseContact, pay, widgetGallery, systemSettings
 }

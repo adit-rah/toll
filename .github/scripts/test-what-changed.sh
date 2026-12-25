@@ -47,3 +47,8 @@ git switch -qc piece
 commit docs/b doc; want "a branch with a document" "app=false model=false"
 commit ios/b app; commit docs/b doc; want "a branch with the app, then a document" "app=true model=false"
 commit datascience/a m; want "a branch with the model" "app=true model=true"
+
+# A second unfinished piece puts the list on more than one line.
+printf 'let unfinishedPackages = [\n  .package(path: "../Next"),\n]\n.package(path: "../Core")\n' >ios/Packages/App/Package.swift
+git commit -qam list && git tag v0.1.5
+commit ios/Packages/Next/c x; releases "an unfinished piece in a list sends nobody a build" no

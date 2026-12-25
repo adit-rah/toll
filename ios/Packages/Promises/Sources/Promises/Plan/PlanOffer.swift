@@ -52,5 +52,8 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   case set(Situation, Bool)
   /// They typed their own times.
   case usualTimes(asleep: TimeOfDay, awake: TimeOfDay, weekend: Bool)
+  /// Something it worked out, by the fact's name. It may learn it again.
+  case forget(fact: String)
+  case forgetEverything
   case startOver
 }

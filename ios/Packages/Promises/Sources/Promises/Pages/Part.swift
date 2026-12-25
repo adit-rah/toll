@@ -29,8 +29,16 @@ public enum Part: Sendable, Equatable {
   /// Pictures to choose from, each with its name.
   case windows(id: String, [WindowChoice], chosen: WindowID?)
   case friendWindows([FriendTile])
-  /// The person's own window, large, as a friend sees it.
-  case framed(FriendWindow)
+  /// Windows as friends see them: one, large, or two side by side.
+  case framed([FriendWindow])
+  /// A window with no frame, large, as it would be shared.
+  case preview(WindowID, moves: Bool)
+  /// One of a few, in one bar.
+  case segments(id: String, [Choice], chosen: String)
+  /// A button that belongs to what's above it and not to the page.
+  case button(PageButton)
+  /// Today from left to right. Each slice is also a row beside its color.
+  case dayBar([DaySlice], from: Phrase, to: Phrase)
   /// A widget, drawn as it will look.
   case widget(Message, wide: Bool)
   /// Drag down to lock. The button on the same page does the same.
@@ -46,11 +54,12 @@ public struct Row: Sendable, Equatable, Identifiable {
   public let end: End
   /// The line that stands out, such as the lock.
   public let strong: Bool
+  public let mark: Mark?
 
   public init(
     _ id: String, time: Phrase? = nil, _ name: Phrase, detail: Phrase? = nil,
     end: End = .opens(nil),
-    strong: Bool = false
+    strong: Bool = false, mark: Mark? = nil
   ) {
     self.id = id
     self.time = time
@@ -58,6 +67,16 @@ public struct Row: Sendable, Equatable, Identifiable {
     self.detail = detail
     self.end = end
     self.strong = strong
+    self.mark = mark
+  }
+
+  /// Before the name.
+  public enum Mark: Sendable, Equatable {
+    /// It can be dragged to another place. VoiceOver gets "Move up" and "Move down".
+    case handle
+    case window(FriendWindow)
+    /// The color of a slice in the day bar.
+    case slice(DaySlice.Kind)
   }
 
   public enum End: Sendable, Equatable {
@@ -190,6 +209,20 @@ public struct Chart: Sendable, Equatable {
     self.lines = lines
     self.band = band
     self.spoken = spoken
+  }
+}
+
+public struct DaySlice: Sendable, Equatable {
+  public enum Kind: String, Sendable, CaseIterable { case work, free, other }
+  public let kind: Kind
+  public let minutes: Int
+  /// Written in the slice when it fits.
+  public let label: Phrase?
+
+  public init(_ kind: Kind, minutes: Int, label: Phrase? = nil) {
+    self.kind = kind
+    self.minutes = minutes
+    self.label = label
   }
 }
 

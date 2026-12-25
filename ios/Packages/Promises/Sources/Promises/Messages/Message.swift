@@ -26,10 +26,15 @@ public struct Message: Codable, Sendable, Equatable, Identifiable {
   /// It's true from then until then. A widget can draw it up to 60 minutes late.
   public let shows: DateInterval
   public let topics: Set<Topic>
+  /// Where a tap that isn't on a button goes. The page that shows the same thing.
+  public let opens: PageID
+  /// A friend's window beside their note.
+  public let from: FriendWindow?
 
   public init(
     id: String, rank: Rank, title: Phrase, detail: Phrase? = nil, buttons: [Button] = [],
-    shows: DateInterval, topics: Set<Topic> = []
+    shows: DateInterval, topics: Set<Topic> = [], opens: PageID = .tonight,
+    from: FriendWindow? = nil
   ) {
     self.id = id
     self.rank = rank
@@ -38,6 +43,8 @@ public struct Message: Codable, Sendable, Equatable, Identifiable {
     self.buttons = buttons
     self.shows = shows
     self.topics = topics
+    self.opens = opens
+    self.from = from
   }
 
   public struct Button: Codable, Sendable, Equatable {
