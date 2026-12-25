@@ -95,7 +95,10 @@ struct Writer {
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
-      ["kept/setup.json", "kept/health.json", "kept/night.json"]),
+      [
+        "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
+        "kept/leaving.json", "kept/kept-times.json",
+      ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
@@ -168,6 +171,7 @@ struct Writer {
     ours + "SavedFilesDevice/Folders+Phone.swift",
     "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
+    "Packages/Start/Sources/StartKeepers/MadePart.swift",
     "Packages/Start/Sources/StartKeepers/NightChoices.swift",
     "Packages/Start/Sources/StartKeepers/SetupKeeper.swift",
     // Reads which scene a render wants next.
