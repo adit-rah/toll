@@ -156,6 +156,118 @@ struct StandInBehaviorTests {
       if case .unlocked(_, let again) = status.state { #expect(again > now && again <= now + 300) }
     }
   }
+
+  /// Once apps are locked, only "I'm up" or deleting everything ends it before the time it says.
+  /// Everything else, a pause or new times included, waits for the morning.
+  @Test(arguments: People.all.map(\.id), [1, 4])
+  func aLockIsNeverCutShort(id: String, seed: Int) async throws {
+    var person = try #require(People.all.first { $0.id == id })
+    if seed % 2 == 1 { person.timeZone = "Asia/Kathmandu" }
+    let lock = StandInLock(person)
+    var dice = Dice(seed: UInt64(seed))
+    var now = try at(person, 1, 12, month: 10)
+    var promised: Date?
+    var log: [String] = []
+    for _ in 0..<3000 {
+      now += Double(Int.random(in: 1...300, using: &dice)) * 60
+      let status = lock.status(at: now)
+      if let promised, now < promised {
+        let held: Bool
+        switch status.state {
+        case .locked, .waiting, .unlocked: held = true
+        default: held = false
+        }
+        guard held, status.span?.unlock == promised else {
+          Issue.record(
+            "\(id) \(seed): said \(promised), at \(now) \(status)\n\(log.suffix(8).joined(separator: "\n"))"
+          )
+          return
+        }
+      }
+      let hours = UsualHours(
+        every: .init(
+          lock: .init(minutes: 21 * 60 + 10 * Int.random(in: 0..<36, using: &dice)),
+          unlock: .init(minutes: 6 * 60 + 10 * Int.random(in: 0..<24, using: &dice))))
+      let shown = status.span ?? Span(lock: now + 3600, unlock: now + 9 * 3600)
+      let commands: [LockCommand] = [
+        .lockNow(from: .app), .undo, .lockLater(shown.lock + 1800),
+        .turnIn(shown.lock - 900, with: UUID()),
+        .tonight(Span(lock: shown.lock - 900, unlock: shown.unlock - 1800)),
+        .skipTonight, .useUsualTonight, .unlock(.urgent), .unlock(.fiveMinutes), .lockAgain,
+        .pause(.chosen, until: now + 172_800), .resume, .setUsual(hours),
+      ]
+      let command = commands[Int.random(in: 0..<commands.count, using: &dice)]
+      let after = await lock.send(command, at: now).status
+      log.append("\(now) \(command) -> \(after.state) \(String(describing: after.span))")
+      // The 10 seconds to undo a lock by hand are the one way back.
+      if case .locked(let on) = after.state, on.undoUntil == nil {
+        promised = after.span?.unlock
+      } else if let was = promised, was <= now || !after.isLocked {
+        promised = was > now ? promised : nil
+      }
+    }
+  }
+}
+
+struct ClockChangeTests {
+  /// The place, the evening before, the time asked for and when that is.
+  @Test(arguments: [
+    (
+      "America/Toronto", Night(year: 2026, month: 3, day: 7), TimeOfDay(2, 30),
+      "2026-03-08T07:00:00Z"
+    ),
+    (
+      "America/Toronto", Night(year: 2026, month: 3, day: 7), TimeOfDay(3, 0),
+      "2026-03-08T07:00:00Z"
+    ),
+    (
+      "America/Toronto", Night(year: 2026, month: 10, day: 31), TimeOfDay(1, 30),
+      "2026-11-01T05:30:00Z"
+    ),
+    (
+      "America/Santiago", Night(year: 2026, month: 9, day: 5), TimeOfDay(0, 10),
+      "2026-09-06T04:00:00Z"
+    ),
+    (
+      "Australia/Lord_Howe", Night(year: 2026, month: 10, day: 3), TimeOfDay(2, 15),
+      "2026-10-03T15:30:00Z"
+    ),
+  ])
+  func aSkippedTimeIsTheFirstRealOne(zone: String, night: Night, time: TimeOfDay, said: String)
+    throws
+  {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: zone))
+    #expect(try #require(night.date(at: time, in: calendar)).ISO8601Format() == said)
+  }
+
+  @Test(arguments: [Calendar.Identifier.buddhist, .japanese, .islamicUmmAlQura, .hebrew, .iso8601])
+  func aNightIsTheSameOnEveryCalendar(id: Calendar.Identifier) throws {
+    var usual = Calendar(identifier: .gregorian)
+    var other = Calendar(identifier: id)
+    usual.timeZone = try #require(TimeZone(identifier: "Asia/Bangkok"))
+    other.timeZone = usual.timeZone
+    let now = Date(timeIntervalSince1970: 1_798_200_000)
+    let night = Night(containing: now, in: other)
+    #expect(night == Night(containing: now, in: usual))
+    #expect(night.adding(40, in: other) == night.adding(40, in: usual))
+    #expect(night.weekday(in: other) == night.weekday(in: usual))
+    #expect(
+      night.span(lock: .init(23), unlock: .init(7), in: other)
+        == night.span(lock: .init(23), unlock: .init(7), in: usual))
+  }
+
+  /// A lock set for 2:30 am on the night the clocks go forward starts when 2:30 would have been, and
+  /// still opens at the time it says.
+  @Test func aLockInTheMissingHour() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "America/Toronto"))
+    let span = try #require(
+      Night(year: 2026, month: 3, day: 7).span(
+        lock: .init(2, 30), unlock: .init(10), in: calendar))
+    #expect(span.lock.ISO8601Format() == "2026-03-08T07:00:00Z")
+    #expect(span.unlock.ISO8601Format() == "2026-03-08T14:00:00Z")
+  }
 }
 
 struct OwnTests {
