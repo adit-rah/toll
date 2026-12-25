@@ -27,12 +27,15 @@ extension Format {
   public static func moment(_ date: Date, now: Date, in calendar: Calendar) -> String {
     let calendar = gregorian(calendar)
     let clock = time(date, in: calendar)
-    let apart = daysApart(now, date, calendar)
+    // Midnight ends a day: the coming one is today's "midnight", not tomorrow's.
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    let belongs = parts.hour == 0 && parts.minute == 0 ? date.addingTimeInterval(-3600) : date
+    let apart = daysApart(now, belongs, calendar)
     let comingMorning =
       apart == 1 && calendar.component(.hour, from: now) >= 12
       && calendar.component(.hour, from: date) < 12
     if apart == 0 || comingMorning { return clock }
-    return "\(day(date, now: now, in: calendar)) at \(clock)"
+    return "\(day(belongs, now: now, in: calendar)) at \(clock)"
   }
 
   /// "Saturday".
@@ -59,10 +62,16 @@ extension Format {
     return gregorian
   }
 
-  /// Days on the calendar, not spans of 24 hours, which are wrong when the clocks change.
+  /// Days between the two dates as written. Never the hours between: where the clocks jump at
+  /// midnight, one day's start to the next is 23 hours, which counts as none.
   private static func daysApart(_ from: Date, _ to: Date, _ calendar: Calendar) -> Int {
-    calendar.dateComponents(
-      [.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)
-    ).day ?? 0
+    var plain = Calendar(identifier: .gregorian)
+    plain.timeZone = .gmt
+    func noon(_ date: Date) -> Date {
+      var parts = calendar.dateComponents([.year, .month, .day], from: date)
+      parts.hour = 12
+      return plain.date(from: parts) ?? date
+    }
+    return plain.dateComponents([.day], from: noon(from), to: noon(to)).day ?? 0
   }
 }

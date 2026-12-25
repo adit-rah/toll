@@ -25,12 +25,11 @@ public enum WordCheck {
     public let fault: Fault
   }
 
-  public static func faults(in text: String, at place: Place) -> [Fault] {
-    // Glued spaces read as spaces.
-    let plain = text.replacingOccurrences(of: "\u{a0}", with: " ")
-      .replacingOccurrences(of: "\u{2011}", with: "-")
+  public static func faults(in text: String, at place: Place, name: AppName = .current) -> [Fault] {
+    let plain = plain(text)
     if plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [.empty] }
-    var found = Rules.all.filter { $0.applies(place) && $0.matches(plain) }.map(\.fault)
+    var found = (Rules.all + Rules.about(Self.plain(name.text)))
+      .filter { $0.applies(place) && $0.matches(plain) }.map(\.fault)
     if let limit = Rules.limit(place), plain.count > limit {
       found.append(.tooLong(limit: limit, length: plain.count))
     }
@@ -40,16 +39,25 @@ public enum WordCheck {
   /// Both what's drawn and what VoiceOver says. A spoken form may be longer.
   public static func findings(in lines: [Line], name: AppName = .current) -> [Finding] {
     lines.flatMap { line -> [Finding] in
-      var faults = faults(in: line.phrase.text, at: line.place)
+      var faults = faults(in: line.phrase.text, at: line.place, name: name)
       if let spoken = line.phrase.spoken {
-        faults += Self.faults(in: spoken, at: .label)
+        faults += Self.faults(in: spoken, at: .label, name: name)
       }
-      let old = AppName.current.text
-      if name != .current, line.phrase.text.contains(old) || line.phrase.voice.contains(old) {
+      let old = plain(AppName.current.text)
+      if name != .current,
+        plain(line.phrase.text).contains(old) || plain(line.phrase.voice).contains(old)
+      {
         faults.append(.oldName)
       }
       return faults.map { Finding(text: line.phrase.text, place: line.place, fault: $0) }
     }
+  }
+
+  /// Glued spaces read as spaces, and a straight apostrophe as a curly one.
+  private static func plain(_ text: String) -> String {
+    text.replacingOccurrences(of: "\u{a0}", with: " ")
+      .replacingOccurrences(of: "\u{2011}", with: "-")
+      .replacingOccurrences(of: "'", with: "’")
   }
 
   /// A whole book, under the real name and again under a longer made-up one.

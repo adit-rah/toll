@@ -55,7 +55,7 @@
 
   private struct TypeStyled: ViewModifier {
     @ScaledMetric private var size: CGFloat
-    @ScaledMetric private var spacing: CGFloat
+    @ScaledMetric private var line: CGFloat
     private let style: TypeStyle
     private let tabular: Bool
 
@@ -64,9 +64,7 @@
       self.tabular = tabular
       let textStyle = style.scalesWith.textStyle
       _size = ScaledMetric(wrappedValue: style.size, relativeTo: textStyle)
-      _spacing = ScaledMetric(
-        wrappedValue: max(0, style.lineHeight - style.size * FontFile.naturalLine),
-        relativeTo: textStyle)
+      _line = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: textStyle)
     }
 
     private var font: Font {
@@ -78,12 +76,22 @@
     }
 
     func body(content: Content) -> some View {
-      content.font(font).tracking(size * style.tracking).lineSpacing(spacing)
+      let styled = content.font(font).tracking(size * style.tracking)
+      #if os(iOS)
+        // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
+        return styled.lineHeight(.exact(points: line))
+      #else
+        return styled.lineSpacing(max(0, line - size * FontFile.naturalLine))
+      #endif
     }
   }
 
   extension View {
     /// Sets the type, and grows it with the person's text size. `tabular` lines numbers up in lists.
+    ///
+    /// Every line, the first and last too, is exactly the style's line height, so words take whole
+    /// multiples of it and gaps are measured from their box. Whoever draws pages adds no
+    /// `lineSpacing` or padding for leading, and leaves height free: never a fixed frame around words.
     public func typeStyle(_ style: TypeStyle, tabular: Bool = false) -> some View {
       modifier(TypeStyled(style, tabular: tabular))
     }

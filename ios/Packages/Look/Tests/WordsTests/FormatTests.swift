@@ -91,3 +91,13 @@ func theClocksChangingDoesNotMoveADay(month: Int, evening: Int, next: Int) {
   buddhist.timeZone = toronto.timeZone
   #expect(plain(Format.monthDay(at(1, 9, 9), in: buddhist)) == "January 9")
 }
+
+@Test func midnightEndsTheDayItClosed() {
+  func say(_ day: Int, at now: Date) -> String {
+    plain(Format.moment(at(12, day, 0), now: now, in: toronto))
+  }
+  #expect(say(26, at: at(12, 25, 10)) == "midnight")
+  #expect(say(27, at: at(12, 25, 10)) == "tomorrow at midnight")
+  #expect(say(28, at: at(12, 25, 10)) == "Sunday at midnight")
+  #expect(say(27, at: at(12, 26, 0, 30)) == "midnight")
+}
