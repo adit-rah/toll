@@ -6,8 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Home", "LockSettings", "Plan", "Question", "Sunday"]
-let features: [String] = ["Home", "Invite", "LockSettings"]
+let features: [String] = ["Home", "Invite", "LockSettings", "Plan", "Question", "Sunday"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
