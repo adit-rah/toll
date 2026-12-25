@@ -17,6 +17,8 @@ struct RealWatch {
   private var met: Set<String> = []
   /// The end of what's shut, as first said.
   private var promised: Double?
+  /// The last daytime lock's end, as last read: it may hold apps with no file to say so.
+  private var byDayEnd = 0.0
   /// "It's urgent" keeps apps open until then, unless the person asks for them shut.
   private var openUntil: Double?
   private var setSince = false
@@ -111,6 +113,9 @@ struct RealWatch {
         fault("a daytime lock with no timer to open", "until \(day.until.ISO8601Format())")
       }
     }
+    if let result, result.book != LockBook() {
+      byDayEnd = status.daytime.map { real + $0.until.timeIntervalSince(wall) }.max() ?? 0
+    }
     let isTrue = isSaidRightly(status, phone, before, ask)
     if !isTrue { fault("says a fault there isn't", "\(status.state) after \(wake)") }
     if status.hasNoTimerToLock, phone.canWrite, before.couldRead, !before.isRefusing {
@@ -172,7 +177,7 @@ struct RealWatch {
     // Nothing was read: there's no book to judge by.
     guard let result, result.book != LockBook() else {
       if !isShut { promised = nil }
-      if isShut, let promised, real > promised + 120 {
+      if isShut, let promised, real > max(promised, byDayEnd) + 120 {
         fault("shut past its end, unreadable", "\(Int(real - promised)) s over")
       }
       if isShut, let span = hours, !isFreed(span, phone) {
