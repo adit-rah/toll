@@ -39,6 +39,8 @@ public enum PlanReason: Codable, Sendable, Equatable {
   case afterWaking(minutes: Int)
   case usualWaking
   case theyChose
+  /// A line nobody's answers called for. Its time is counted as always.
+  case theyAddedIt
   /// From times they typed.
   case timeTheyGave
   /// From when steps stop and start, which isn't when someone falls asleep.

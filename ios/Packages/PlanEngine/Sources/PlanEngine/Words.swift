@@ -34,6 +34,7 @@ public enum PlanWords {
     case .afterWaking: Phrase("Soon after you wake up")
     case .usualWaking: Phrase("When you usually wake up")
     case .theyChose: Phrase("The time you chose")
+    case .theyAddedIt: Phrase("You added it")
     case .timeTheyGave: Phrase("The time you gave")
     case .fromSteps: Phrase("From when your steps stop and start")
     case .tonightOnly: Phrase("For tonight")
