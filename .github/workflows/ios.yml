@@ -6,7 +6,7 @@ name: ios
 # reports on the same commit. A fork's pull request gets no gate, so it can't merge by itself.
 on:
   push:
-    branches-ignore: ["renders/**"]
+    branches-ignore: ["renders/**", "claude/lives-**"]
   workflow_dispatch:
 
 concurrency:
@@ -36,6 +36,7 @@ jobs:
         run: |
           .github/scripts/test-packages-to-test.sh
           .github/scripts/test-what-changed.sh
+          .github/scripts/test-count-lives.sh
           python3 .github/scripts/test_xcode_cloud.py
 
   model:

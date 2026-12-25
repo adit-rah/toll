@@ -41,6 +41,9 @@ private final class Changing: StartingPhone {
   func letGo() async { await phone.letGo() }
   func settings() async -> SettingsCopy? { await phone.settings() }
   func keepSettings(of lock: any LockPart) async { await phone.keepSettings(of: lock) }
+  func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {
+    await phone.keepNights(of: lock, at: now, in: calendar)
+  }
   func isLost() async -> Bool { await phone.isLost() }
   func setLost(_ isLost: Bool) async { await phone.setLost(isLost) }
   func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? {

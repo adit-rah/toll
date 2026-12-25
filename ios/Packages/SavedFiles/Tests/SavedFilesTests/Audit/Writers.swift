@@ -87,6 +87,7 @@ struct Writer {
     Writer(
       ours + "SavedFiles/DeleteEverything.swift", 2,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
+    Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
     // These only clear.

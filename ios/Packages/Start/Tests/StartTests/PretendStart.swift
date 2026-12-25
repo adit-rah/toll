@@ -103,6 +103,10 @@ final class PretendStart: StartingPhone {
   func settings() async -> SettingsCopy? {
     phone.backup == nil ? nil : ask("settings").backup
   }
+  func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {
+    _ = ask("all nights")
+  }
+
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
   func isLost() async -> Bool { phone.lost }
   func setLost(_ isLost: Bool) async { change { if !$0.isFull { $0.lost = isLost } } }

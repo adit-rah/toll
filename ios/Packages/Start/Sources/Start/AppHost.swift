@@ -8,6 +8,7 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
+  private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
   private let calendar: () -> Calendar
 
@@ -22,11 +23,13 @@ public final class AppHost {
 
   public init(
     _ starter: Starter, phone: any AskingPhone, sky: SkyPlace,
-    clock: @escaping () -> Date, calendar: @escaping () -> Calendar
+    clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
+    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] }
   ) {
     self.starter = starter
     self.phone = phone
     self.sky = sky
+    self.past = past
     self.clock = clock
     self.calendar = calendar
   }
@@ -49,6 +52,7 @@ public final class AppHost {
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: status, usual: lock?.usual(),
       rules: lock?.rules() ?? .init(), daytime: lock?.daytime() ?? [], nights: lock?.nights() ?? [],
+      past: past(now, calendar),
       plan: plan?.plan(at: now), tonight: plan?.tonight(Night(containing: now, in: calendar)),
       offer: plan?.offer(at: now), holdingStill: plan?.holdingStill(at: now),
       planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],

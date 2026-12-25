@@ -9,6 +9,7 @@ import StartDevice
 @MainActor
 public enum NextLaunch {
   private static var starter: Starter?
+  private static var phone: PhoneStart?
 
   /// The three are the places watched, from the one object that may watch them.
   public static func resume(
@@ -18,7 +19,9 @@ public enum NextLaunch {
   ) {
     PhoneTestLaunch.resume()
     let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
-    starter = Starter(PhoneStart(places: places))
+    let phone = PhoneStart(places: places)
+    self.phone = phone
+    starter = Starter(phone)
     Task { await parts() }
   }
 
@@ -27,7 +30,8 @@ public enum NextLaunch {
     starter.map {
       AppHost(
         $0, phone: PhoneAsking(), sky: .toronto, clock: clock,
-        calendar: { .autoupdatingCurrent })
+        calendar: { .autoupdatingCurrent },
+        past: { phone?.pastNights(at: $0, in: $1) ?? [] })
     }
   }
 

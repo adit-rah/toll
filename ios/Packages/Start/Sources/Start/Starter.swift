@@ -98,6 +98,10 @@ public actor Starter {
       seat = nil
     }
     kept.lock = seat
+    // Right after its look. A lock that stands in has made its nights up.
+    if isCovered, case .real(let lock) = seat {
+      await phone.keepNights(of: lock, at: now, in: calendar)
+    }
     if let seat, kept.doored == nil {
       kept.doored =
         switch seat {

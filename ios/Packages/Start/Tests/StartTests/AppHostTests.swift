@@ -103,6 +103,14 @@ private struct SaysYes: AskingPhone {
     #expect(host.toOpen == .tonight)
   }
 
+  @Test func pagesLookBackOverEveryNightThereIs() async {
+    let night = PastNight(Night(year: 2026, month: 12, day: 20), nil)
+    let host = AppHost(
+      Starter(PretendStart()), phone: SaysYes(), sky: .toronto, clock: { .distantPast },
+      calendar: { calendar }, past: { _, _ in [night] })
+    #expect(host.snapshot().past == [night])
+  }
+
   @Test func withNoLockNothingReadsAsSetUp() async {
     var phone = Phone()
     phone.seat = .none
