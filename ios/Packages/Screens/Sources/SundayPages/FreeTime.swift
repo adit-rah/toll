@@ -63,9 +63,17 @@ extension Looking {
       let minutes = week.minutes[index]
       return Chart.Mark(
         day(week.nights[index]), from: minutes,
-        value: longest.contains(index) ? minutes.map { Format.length(minutes: $0) } : nil)
+        value: longest.contains(index) ? minutes.map(barLength) : nil)
     }
     return Chart(.bars, marks: marks, lines: [], spoken: words.freeChart)
+  }
+
+  /// A bar is narrow, so under an hour or on the hour is said short, as both together are.
+  private func barLength(_ minutes: Int) -> Phrase {
+    let full = Format.length(minutes: minutes)
+    let (hours, rest) = (minutes / 60, minutes % 60)
+    guard hours == 0 || rest == 0 else { return full }
+    return Phrase(hours == 0 ? "\(rest)\u{a0}min" : "\(hours)\u{a0}h", spoken: full.voice)
   }
 
   func weekdayName(_ night: Night) -> String {
