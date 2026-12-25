@@ -46,6 +46,11 @@ enum Unread: Codable, Sendable, Equatable {
     }
   }
 
+  /// Nil when it isn't one.
+  func read<Value: Decodable>(_ type: Value.Type) -> Value? {
+    (try? JSONEncoder().encode(self)).flatMap { try? JSONDecoder().decode(type, from: $0) }
+  }
+
   /// `new` over `old`, where `known` is what this version made of `old`. Only what has changed since
   /// is written, so what a newer version put there stays, inside other values too.
   static func write(_ new: Unread, over old: Unread, known: Unread) -> Unread {
@@ -70,7 +75,8 @@ private struct Entry<Value: Decodable>: Decodable {
   var unread: Unread?
 
   init(from decoder: any Decoder) throws {
-    value = try? Value(from: decoder)
+    // Asked of a container, not of the type: data is written as text, and only a container knows.
+    value = try? decoder.singleValueContainer().decode(Value.self)
     if value == nil { unread = try Unread(from: decoder) }
   }
 }
@@ -81,10 +87,11 @@ extension KeyedDecodingContainer {
     try decodeIfPresent(Value.self, forKey: key) ?? missing
   }
 
-  /// What can be read of a list. The rest is added to `unread`.
-  func each<Value: Decodable>(_ key: Key, unread: inout [Unread]) throws -> [Value] {
+  /// What can be read of a list. The rest is added to `unread`, by the list's name.
+  func each<Value: Decodable>(_ key: Key, unread: inout [String: [Unread]]) throws -> [Value] {
     let entries = try value(key, or: [Entry<Value>]())
-    unread += entries.compactMap(\.unread)
+    let rest = entries.compactMap(\.unread)
+    if !rest.isEmpty { unread[key.stringValue, default: []] += rest }
     return entries.compactMap(\.value)
   }
 }

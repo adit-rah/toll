@@ -87,8 +87,9 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Nothing written to them before now goes any more, not even what waits for the internet.
   var toDrop: [BoxAddress] = []
   var letters: [Letter] = []
-  /// Entries of the lists above that this version couldn't read, as they were. Nothing uses them.
-  var unread: [Unread]?
+  /// Entries of the lists above that this version couldn't read, as they were, by the list's name. A
+  /// later version tries them again.
+  var unread: [String: [Unread]]?
 
   enum Place: String, Codable, Sendable { case off, looking, elsewhere, here }
   /// What this person has asked for and is still to be done: they said yes to Friends here when there
@@ -106,6 +107,14 @@ public struct Circle: Codable, Sendable, Equatable {
 
   /// Whose notes are heard.
   var keys: Set<Data> { Set(people.filter { !$0.isQuiet && !$0.isGone }.map(\.box.publicKey)) }
+
+  /// Friends whose entry can't be read. Their notes wait until it can, or until iCloud has brought them
+  /// back.
+  var waiting: Set<Data> {
+    struct Known: Decodable { var box: BoxAddress }
+    let keys = unread?["people"]?.compactMap { $0.read(Known.self)?.box.publicKey } ?? []
+    return Set(keys.filter { index(key: $0) == nil && !left.contains($0) })
+  }
 
   func isFull(on tonight: Night) -> Bool {
     people.count { !$0.isGone(on: tonight) } + asked.count { !$0.isOver } + returning.count
@@ -176,7 +185,6 @@ extension Circle {
   public init(from decoder: any Decoder) throws {
     self.init()
     let kept = try decoder.container(keyedBy: CodingKeys.self)
-    var unread: [Unread] = []
     box = try kept.decodeIfPresent(BoxAddress.self, forKey: .box)
     place = try kept.decode(Place.self, forKey: .place)
     mustClose = try kept.value(.mustClose, or: false)
@@ -191,6 +199,7 @@ extension Circle {
 
     hasLostLeft = (try? kept.value(.hasLostLeft, or: false)) ?? true
     checksAll = (try? kept.value(.checksAll, or: false)) ?? true
+    var unread: [String: [Unread]] = [:]
     left = try kept.each(.left, unread: &unread)
     toRefuse = try kept.each(.toRefuse, unread: &unread)
     toEnd = try kept.each(.toEnd, unread: &unread)
@@ -208,9 +217,46 @@ extension Circle {
     toDrop = try kept.each(.toDrop, unread: &unread)
     letters = try kept.each(.letters, unread: &unread)
 
-    let before = try? kept.decodeIfPresent([Unread].self, forKey: .unread)
-    let all = (before ?? []) + unread
-    self.unread = all.isEmpty ? nil : all.suffix(Numbers.mostUnread)
+    let before = (try? kept.value(.unread, or: [String: [Unread]]())) ?? [:]
+    for (list, entries) in before {
+      let still = entries.filter { !takeBack($0, to: CodingKeys(stringValue: list)) }
+      unread[list] = Array((still + (unread[list] ?? [])).suffix(Numbers.mostUnread))
+    }
+    unread = unread.filter { !$0.value.isEmpty }
+    self.unread = unread.isEmpty ? nil : unread
+  }
+
+  /// An earlier version couldn't read it. False if this one can't either. A link stays away, since it
+  /// may have been ended meanwhile, and so does whatever was only for a night.
+  private mutating func takeBack(_ entry: Unread, to list: CodingKeys?) -> Bool {
+    switch list {
+    case .left: return Self.add(entry, to: &left)
+    case .toRefuse: return Self.add(entry, to: &toRefuse)
+    case .toEnd: return Self.add(entry, to: &toEnd)
+    case .people:
+      guard var person = entry.read(Person.self) else { return false }
+      if let n = index(key: person.box.publicKey) {
+        // iCloud has brought them back, without their name.
+        if people[n].name.isEmpty { people[n].name = person.name }
+      } else if !left.contains(person.box.publicKey), !person.isGone {
+        person.mustCheck = person.mustCheck || checksAll
+        people.append(person)
+      }
+      return true
+    case .presents:
+      guard let gift = entry.read(Gift.self) else { return false }
+      if gift.receipt != nil, !presents.contains(where: { $0.id == gift.id }) {
+        presents.append(gift)
+      }
+      return true
+    default: return false
+    }
+  }
+
+  private static func add<Value: Decodable>(_ entry: Unread, to list: inout [Value]) -> Bool {
+    guard let value = entry.read(Value.self) else { return false }
+    list.append(value)
+    return true
   }
 }
 

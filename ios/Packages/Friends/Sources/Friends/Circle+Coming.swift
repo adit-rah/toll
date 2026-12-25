@@ -13,6 +13,7 @@ extension Circle {
     }
     guard let n = index(key: received.sender), !people[n].isGone, !people[n].isQuiet else { return }
     let id = people[n].id
+    hear(received, from: n)
     // Until someone has said that they stay, only what keeps their window right is taken.
     if people[n].mustCheck, !received.content.isAboutAWindow { return }
     switch received.content {
@@ -62,6 +63,11 @@ extension Circle {
       people[n].changesOn = tonight.adding(1, in: calendar)
       remember(left: people[n].box.publicKey)
     }
+  }
+
+  /// What their version understands, as they last said it.
+  private mutating func hear(_ received: Received, from n: Int) {
+    if people[n].isNewest(received.order, about: .reads) { people[n].reads = received.reads }
   }
 
   private mutating func setLook(
@@ -132,6 +138,7 @@ extension Circle {
       guard !people[n].isQuiet, people[n].isNewest(received.order, about: .box) else { return }
       people[n].box = hello.box
       people[n].theirPass = hello.pass
+      hear(received, from: n)
       setLook(hello.look, of: n, received.order, tonight, calendar)
       setZone(hello.timeZone, of: n, received.order, tonight, calendar)
       if !people[n].isSure {
@@ -159,6 +166,7 @@ extension Circle {
     for subject in [Person.Subject.box, .look, .timeZone] {
       people[people.count - 1].isNewest(received.order, about: subject)
     }
+    hear(received, from: people.count - 1)
     close(link)
   }
 

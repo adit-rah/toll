@@ -13,6 +13,7 @@ struct Remembered: Codable, Sendable, Equatable {
   var since: Night
   var isPinned: Bool
   var mayTellMe: Bool
+  var reads: Int?
 
   init(_ person: Person) {
     box = person.box
@@ -24,6 +25,7 @@ struct Remembered: Codable, Sendable, Equatable {
     since = person.since
     isPinned = person.isPinned
     mayTellMe = person.mayTellMe
+    reads = person.reads
   }
 
   var person: Person {
@@ -44,6 +46,7 @@ struct Remembered: Codable, Sendable, Equatable {
     person.told = told
     person.isPinned = isPinned
     person.mayTellMe = mayTellMe
+    person.reads = reads
   }
 
   /// The same for the same friend, so it's written only when something changed. `old` is what's there:

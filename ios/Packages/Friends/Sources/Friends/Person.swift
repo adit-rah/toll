@@ -22,7 +22,7 @@ struct Person: Codable, Sendable, Equatable {
     var count: Int
   }
   /// What they've written to replace something, by the order they wrote it in.
-  enum Subject: String, Codable, Sendable { case box, look, timeZone, goesOutAt }
+  enum Subject: String, Codable, Sendable { case box, look, timeZone, goesOutAt, reads }
 
   /// Never sent, and not in iCloud either.
   var name = ""
@@ -67,6 +67,9 @@ struct Person: Codable, Sendable, Equatable {
   /// What this phone has sent them tonight, so the same thing goes once.
   var sent: [Said] = []
   var swaps: [Swaps] = []
+  /// The `NoteContent.reads` of their version, by the newest thing they wrote. Nil is 1. A kind of note
+  /// that needs more is never written to them.
+  var reads: Int?
   private var orders: [String: UInt64] = [:]
 
   init(
@@ -196,9 +199,10 @@ extension Person {
     goodnight = try kept.decodeIfPresent(Night.self, forKey: .goodnight)
     goToBed = try kept.decodeIfPresent(Night.self, forKey: .goToBed)
     goToBedIsDone = try kept.value(.goToBedIsDone, or: false)
+    reads = try kept.decodeIfPresent(Int.self, forKey: .reads)
     orders = try kept.value(.orders, or: [:])
     // Gone in a night or two anyway.
-    var unread: [Unread] = []
+    var unread: [String: [Unread]] = [:]
     notes = try kept.each(.notes, unread: &unread)
     sent = try kept.each(.sent, unread: &unread)
     swaps = try kept.each(.swaps, unread: &unread)

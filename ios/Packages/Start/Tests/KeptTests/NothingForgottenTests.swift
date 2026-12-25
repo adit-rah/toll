@@ -100,7 +100,7 @@ struct NothingForgottenTests {
     let own = try Code.ofTheApp().flatMap(\.readThemselves)
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
-    let wrappers: Set = ["Maybe", "Readable"]
+    let wrappers: Set = ["Maybe", "Readable", "Entry", "Lossy"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
     for name in Set(own).subtracting(wrappers).subtracting(around) {

@@ -36,6 +36,7 @@ extension Made {
     person.sent = [.init(note: .sleepIn, night: night, order: 6, zone: "Asia/Kolkata")]
     person.swaps = [.init(night: night, count: 3)]
     person.isNewest(8, about: .look)
+    person.reads = 2
     return person
   }
   /// The same before anything has happened between them.
@@ -81,7 +82,7 @@ extension Made {
     circle.given = [
       .init(friend: id(3), window: .openSea, receipt: bytes, again: date, wait: 6)
     ]
-    circle.unread = [.fields(["later": .list([.whole(5), .text("one")])])]
+    circle.unread = ["letters": [.fields(["later": .whole(5)])]]
     circle.opened = ["one"]
     circle.extra = .chosen
     circle.mustClose = true
@@ -102,21 +103,30 @@ extension Made {
   static let device = Device(
     alert: bytes, widget: bytes, untold: true, number: "one", moved: "two", others: ["three"],
     closing: ["four": 5.5])
-  static let outbox = Outbox(
-    letters: [
+  static var outbox: Outbox {
+    var outbox = Outbox()
+    outbox.letters = [
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
         notAfter: date, gone: 1, sealed: bytes, sealedOn: 4)
-    ], failingSince: date, written: ["one": 5], left: ["one": [6]])
+    ]
+    outbox.failingSince = date
+    outbox.written = ["one": 5]
+    outbox.left = ["one": [6]]
+    return outbox
+  }
 
   /// Nothing outside can fill it in, so it's read from what it would have written.
   static func inbox() throws -> Inbox {
-    let note = Received(id: "one", sender: bytes, content: .hello(hello), order: 5)
+    let note = Received(id: "one", sender: bytes, content: .hello(hello), order: 5, reads: 2)
     let noteText = String(decoding: try JSONEncoder().encode(note), as: UTF8.self)
     let text = """
       {"seen": {"one": 4}, "answered": {"one": "AQID"}, "toErase": ["one"],
        "pieces": {"one": {"runsOut": 4, "parts": 2, "have": {"1": "AQID"}, "hashes": ["one"]}},
-       "held": [{"note": \(noteText), "until": 4, "hashes": ["one"]}]}
+       "held": [{"note": \(noteText), "until": 4, "hashes": ["one"]}],
+       "kept": [{"name": "one", "sender": "AQID", "order": 5, "data": "AQID", "sent": 3, "until": 4,
+                 "known": true}],
+       "shut": [{"bytes": "AQID", "came": 5}]}
       """
     return try JSONDecoder().decode(Inbox.self, from: Data(text.utf8))
   }

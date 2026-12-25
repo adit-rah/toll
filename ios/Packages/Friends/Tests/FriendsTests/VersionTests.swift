@@ -93,6 +93,41 @@ import Testing
     await two.ada.look()
     #expect(Set(two.ada.now.friends.map(\.name)) == ["", "Noor"])
     #expect(two.ada.now.toCheck.isEmpty && two.ada.now.notes[sam] == .bigDay)
+    // Read again, the entry gives only the name.
+    try edit(two.ada) { kept in
+      let entries = (kept["unread"] as? Fields)?["people"] as? [Fields]
+      kept["unread"] = ["people": entries?.map { $0.merging(["isQuiet": true]) { $1 } }]
+    }
+    #expect(two.ada.now.friends.count == 2)
+    #expect(try !two.ada.friend("Samwise").isQuiet)
+  }
+
+  /// iCloud hasn't got them either. A version that can read the entry has them back, with their name and
+  /// what they wrote meanwhile.
+  @Test func aLaterVersionTriesAgain() async throws {
+    let (two, _) = try await three()
+    let sam = try #require(two.ada.circle.people.first { $0.name == "Samwise" })
+    try await two.ada.letters.real.remember(Data("odd".utf8), for: sam.myPass)
+    func edit(_ quiet: Any, in people: Any?) -> [Fields]? {
+      (people as? [Fields])?.map { person in
+        person["name"] as? String == "Samwise" ? person.merging(["isQuiet": quiet]) { $1 } : person
+      }
+    }
+    try self.edit(two.ada) { $0["people"] = edit("?", in: $0["people"]) }
+    #expect(await two.sam.tap(.send(.bigDay, to: try two.sam.friend().id)))
+    for _ in 0..<2 { await two.ada.look() }
+    #expect(await two.ada.tap(.pin(try two.ada.friend("Noor").id, true)))
+    #expect(two.ada.now.friends.map(\.name) == ["Noor"] && two.ada.now.notes.isEmpty)
+    try self.edit(two.ada) { kept in
+      var unread = kept["unread"] as? Fields
+      let people = edit(false, in: unread?["people"])
+      unread?["people"] = people
+      kept["unread"] = unread
+    }
+    #expect(two.ada.circle.unread == nil)
+    await two.ada.look()
+    #expect(two.ada.now.notes[try two.ada.friend("Samwise").id] == .bigDay)
+    #expect(two.ada.now.friends.count == 2)
   }
 
   /// The entry may have been of someone who was taken down, so nobody comes in unasked.
@@ -102,7 +137,10 @@ import Testing
     await two.both()
     two.clock.now = at(12, 12)
     await two.both()
-    #expect(!two.ada.circle.left.isEmpty)
+    let before = two.ada.circle
+    #expect(!before.left.isEmpty)
+    two.ada.restart()
+    #expect(two.ada.circle == before)
     try edit(two.ada) { $0["left"] = [7] }
     guard case .link(let link) = await two.ada.desk.invite("Kim", at: two.clock.now) else {
       Issue.record("no link")
@@ -155,6 +193,27 @@ import Testing
     #expect(all.count == 1 && kept["isPinned"] as? Bool == true)
     #expect(keptLook?["frame"] as? String == "gold" && keptLook?["curtain"] as? String == "red")
     #expect((kept["later"] as? [String: [Int]]) == ["a": [1, 2]])
+  }
+
+  /// Which kinds of note a friend's version understands, by the newest thing they wrote.
+  @Test func whatAFriendsVersionReadsIsKnown() async throws {
+    let two = try await Pair()
+    var circle = two.ada.circle
+    let sam = try #require(circle.people.first).box.publicKey
+    func hear(_ content: NoteContent, _ order: UInt64, _ reads: Int?) {
+      circle.take(
+        Received(id: "\(order)", sender: sam, content: content, order: order, reads: reads),
+        at: at(10, 13), in: calendar(), pass: { WritePass(secret: "one") })
+    }
+    #expect(circle.people.first?.reads == nil)
+    hear(.window(sea), 1_000_002, 3)
+    #expect(circle.people.first?.reads == 3)
+    hear(.said(.bigDay, night: night(10)), 1_000_001, 2)
+    #expect(circle.people.first?.reads == 3)
+    let kept = try JSONDecoder().decode(Circle.self, from: try JSONEncoder().encode(circle))
+    #expect(kept == circle)
+    let person = try #require(kept.people.first)
+    #expect(Remembered(person).person.reads == 3)
   }
 
   @Test func whatIsNoLongerThereIsNotWrittenBack() throws {
