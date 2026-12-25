@@ -168,3 +168,43 @@ import Words
     #expect(!said.contains { $0.contains("asleep") || $0.contains("can’t see") })
   }
 }
+
+@Suite struct LookingBackTests {
+  private func afterFourWeeks() async -> Phone {
+    let phone = await Phone()
+    phone.wrote(0..<28)
+    phone.at(28, 12)
+    return phone
+  }
+
+  @Test func dayTwentyEightAsksAndLeadsWithNoSleepNumber() async {
+    let phone = await afterFourWeeks()
+    phone.page = .dayTwentyEight
+    #expect(phone.drawn.title?.text == "How do you feel in the afternoons?")
+    #expect(phone.drawn.everything.contains("Your apps locked on 28 of 28 nights."))
+    #expect(!phone.drawn.everything.contains { $0.contains("asleep") })
+  }
+
+  @Test func moreTiredOpensWhatIsNotWorking() async {
+    let phone = await afterFourWeeks()
+    phone.page = .dayTwentyEight
+    await phone.put(.choose("afternoons", "tired"))
+    #expect(phone.page == .notWorking)
+    phone.page = .dayTwentyEight
+    #expect(phone.drawn.title?.text == "Nothing to ask right now")
+  }
+
+  @Test func aMonthIsThreeSentencesAtMost() async {
+    let phone = await afterFourWeeks()
+    phone.at(31, 12)
+    phone.page = .month
+    #expect(phone.drawn.title?.text == "January")
+    #expect(phone.drawn.parts.count <= 3)
+  }
+
+  @Test func nothingIsSaidAboutTwelveWeeksBeforeThereIsAnything() async {
+    let phone = await afterFourWeeks()
+    phone.page = .weekTwelve
+    #expect(phone.drawn.title?.text == "Nothing to ask right now")
+  }
+}

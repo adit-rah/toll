@@ -254,6 +254,7 @@ extension Moment {
       // Lying awake longer is the same report, whichever way it was asked.
       if value == "longer" { heardAwake(true) }
     case .awakeLonger: if let yes { heardAwake(yes) }
+    case .afternoons: state.answers.saidAfternoons = true
     case .reviewed: state.waits.reviewed = Review.sunday(at: now, in: calendar)
     case .helping, .keptEightWeeks:
       if value == "monthly" { state.answers.monthlyReviews = true }
@@ -268,20 +269,6 @@ extension Moment {
     case .test: state.testRunning = value == "on"
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
     case .start, .times: break
-    }
-  }
-
-  /// One answer a week. A yes stands for that week, whatever is tapped after it.
-  private mutating func heardAwake(_ yes: Bool) {
-    guard let review = Review.sunday(at: now, in: calendar) else { return }
-    var said = (state.waits.awake ?? []).filter { $0.review != review }
-    // A yes from the other question stands: a later "no" can't undo it the same week.
-    let already = state.waits.awake?.contains { $0.review == review && $0.yes } ?? false
-    said.append(.init(review: review, yes: yes || already))
-    state.waits.awake = Array(said.suffix(2))
-    if said.count >= 2, said.suffix(2).allSatisfy(\.yes) {
-      state.answers.awakeStops = true
-      state.moves.wentBack = true
     }
   }
 

@@ -24,6 +24,19 @@ public final class Planner: PlanPart {
     kept = Mutex(Loaded.from(store.read()))
   }
 
+  func remember(_ undo: Undo) {
+    kept.withLock { $0.undo = undo }
+  }
+
+  /// The last change that can be taken back, which it can only be once.
+  func takeUndo() -> Undo? {
+    kept.withLock {
+      let last = $0.undo
+      $0.undo = nil
+      return last
+    }
+  }
+
   /// Runs `body` on the state as it is at `now`, and saves what changed.
   func read<T>(at now: Date, _ body: (inout Moment) -> T) -> T {
     let calendar = calendar()
@@ -96,6 +109,11 @@ public final class Planner: PlanPart {
       state.waits.handLock = week.lock
       state.waits.lockByHand = night
       state.moves.forgetBaseline()
+    }
+    if let started = state.started {
+      var long = state.long ?? LongLook()
+      long.keep(read, started: started, tonight: night, odd: state.isOdd, calendar: calendar)
+      if long != LongLook() { state.long = long }
     }
     // Each week's check is made once, the first time the week is looked at.
     guard let sunday = Review.sunday(at: now, in: calendar), state.moves.verdict?.review != sunday,
