@@ -1,0 +1,240 @@
+import EarlierFiles
+import Foundation
+import Promises
+import SavedFiles
+
+/// Starts the app's parts, in order. Whatever fails, the app opens and says which part is off.
+///
+/// It's the only holder of the parts, and it's asked again at every return to the front. A part that
+/// started is kept and handed out again, so no two ever write one file, and one that couldn't be is
+/// tried again. Every step can be done again, so one that was cut off is finished the next time.
+public actor Starter {
+  /// One set of parts. A deletion starts a new one, so a run that was stuck meanwhile ends up
+  /// writing into one nobody reads.
+  private final class Kept {
+    var lock: LockSeat?
+    var doored: DooredLock?
+    var plan: (any PlanPart)?
+    var messages: MessageParts?
+    var friends: FriendParts?
+    /// Parts still being made.
+    var planning: Task<(any PlanPart)?, Never>?
+    var writing: Task<MessageParts?, Never>?
+    var meeting: Task<FriendParts?, Never>?
+  }
+  private let phone: any StartingPhone
+  private var kept = Kept()
+  private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
+  private var turns = 0
+  private var door = Door()
+  private let patience: Duration
+
+  /// A deletion waits `patience` at most for a command that's still at work.
+  public init(_ phone: any StartingPhone, patience: Duration = .seconds(3)) {
+    self.phone = phone
+    self.patience = patience
+  }
+
+  /// Asked twice at once, it runs once.
+  public func start(at now: Date, in calendar: Calendar) async -> Started {
+    if let running { return await running.task.value }
+    return await alone { await $0.run(at: now, in: calendar) }
+  }
+
+  /// What `start` gives once the parts that were still being read have answered. Nil when none were.
+  public func rest(at now: Date, in calendar: Calendar) async -> Started? {
+    let kept = kept
+    guard kept.planning != nil || kept.writing != nil || kept.meeting != nil else { return nil }
+    _ = await kept.planning?.value
+    _ = await kept.writing?.value
+    _ = await kept.meeting?.value
+    return await start(at: now, in: calendar)
+  }
+
+  /// The one way to delete while the app is open. The parts are let go first, so none of them writes
+  /// back what's being erased, and the screens take the new ones. It waits a while for a start that's
+  /// under way, and no longer: deleting opens apps, and nothing may hold that back.
+  public func deleteEverything(at now: Date, in calendar: Calendar) async -> Started {
+    while let current = running {
+      if current.isDeletion {
+        _ = await current.task.value
+      } else if await soon(current.task, within: patience) == nil {
+        break
+      }
+    }
+    return await alone(isDeletion: true) {
+      await $0.letGo()
+      let result = await $0.phone.deleteEverything(at: now)
+      return await $0.run(at: now, in: calendar, after: result ?? .notBegun)
+    }
+  }
+
+  /// "It's urgent" with no lock to ask.
+  public nonisolated func openEverything() async { await phone.openEverything() }
+
+  /// The page that says something was lost has been seen.
+  public func sawLost() async { await phone.setLost(false) }
+
+  /// Nothing else starts until `work` is done.
+  private func alone(
+    isDeletion: Bool = false, _ work: @escaping @Sendable (isolated Starter) async -> Started
+  ) async -> Started {
+    turns += 1
+    let turn = turns
+    let task = Task {
+      let started = await work(self)
+      if running?.turn == turn { running = nil }
+      return started
+    }
+    running = (turn, isDeletion, task)
+    return await task.value
+  }
+
+  /// Nothing new gets in, what's inside comes out, and only then is anything closed to it.
+  private func letGo() async {
+    await door.shut(waiting: patience)
+    door = Door()
+    kept = Kept()
+    await phone.letGo()
+  }
+
+  private func run(at now: Date, in calendar: Calendar, after asked: EraseResult? = nil) async
+    -> Started
+  {
+    var app = Started()
+    let isCovered = await phone.prepareFolders()
+    if !isCovered { app.off.insert(.folders) }
+
+    // Before anything else is read or written.
+    // Nothing could be written down, so nothing was deleted.
+    if asked?.began == false { app.deletion = .notBegun }
+    let noted = await phone.finishDeletion(at: now)
+    if let erased = noted ?? asked.flatMap({ $0.began ? $0 : nil }) {
+      app.stays = erased.stays
+      app.deletion = erased.ending
+      // What's left that setup needn't wait for is told by how it ended, and turns nothing off.
+      if !erased.canStartAgain { app.off.insert(.deletion) }
+      if !erased.canStartAgain {
+        await letGo()
+        app.maySetUp = false
+        app.off.formUnion([.lock, .plan, .messages, .friends])
+        if erased.left.contains(.locks), let seat = await phone.lock() {
+          app.lock = WayOut(seat.part, phone)
+        }
+        return app
+      }
+    }
+
+    let (kept, door) = (kept, door)
+    var seat = kept.lock
+    if seat == nil { seat = await phone.lock() }
+    if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar)) {
+      app.off.insert(.handOver)
+      seat = nil
+    }
+    kept.lock = seat
+    // Right after its look. A lock that stands in has made its nights up.
+    if isCovered, case .real(let lock) = seat {
+      await phone.keepNights(of: lock, at: now, in: calendar)
+    }
+    if let seat, kept.doored == nil {
+      kept.doored =
+        switch seat {
+        case .real(let lock):
+          DooredLock(KeepingLock(lock: lock, phone: phone, door: door), door, phone)
+        case .standIn(let lock): DooredLock(lock, door, phone)
+        }
+    }
+    app.lock = seat == nil ? nil : kept.doored
+    if app.lock == nil { app.off.insert(.lock) }
+    if await phone.isLost() { app.off.insert(.handOver) }
+
+    // The plan keeps a health answer, so it needs the covered folder.
+    if kept.plan == nil, isCovered, let seat, let lock = app.lock {
+      let (phone, keeps) = (phone, seat.isReal)
+      let task = kept.planning ?? Task { await phone.plan(lock: lock, keeps: keeps) }
+      kept.planning = task
+      if let made = await soon(task) {
+        kept.planning = nil
+        kept.plan = made.map { DooredPlan($0, door) }
+      }
+    }
+    if let plan = kept.plan { _ = await soon(Task { await plan.settle(at: now) }) }
+    if kept.messages == nil, let plan = kept.plan, let seat {
+      let (phone, keeps) = (phone, seat.isReal)
+      let task = kept.writing ?? Task { await phone.messages(plan: plan, keeps: keeps) }
+      kept.writing = task
+      if let made = await soon(task) {
+        kept.writing = nil
+        kept.messages = made.map {
+          MessageParts(
+            messages: DooredMessages($0.messages, door), outbox: DooredOutbox($0.outbox, door))
+        }
+      }
+    }
+    if kept.friends == nil {
+      let phone = phone
+      let task = kept.meeting ?? Task { await phone.friends() }
+      kept.meeting = task
+      if let made = await soon(task) {
+        kept.meeting = nil
+        kept.friends = made.map {
+          FriendParts(
+            friends: DooredFriends($0.friends, door), letters: DooredLetters($0.letters, door),
+            post: DooredPost($0.post, door))
+        }
+      }
+    }
+
+    app.plan = kept.plan
+    app.messages = kept.messages
+    app.friends = kept.friends
+    if kept.planning != nil { app.reading.formUnion([.plan, .messages]) }
+    if kept.writing != nil { app.reading.insert(.messages) }
+    if kept.meeting != nil { app.reading.insert(.friends) }
+    if app.planState(at: now) != .notMade { app.maySetUp = false }
+    if app.plan == nil { app.off.insert(.plan) }
+    if app.messages == nil { app.off.insert(.messages) }
+    if app.friends == nil { app.off.insert(.friends) }
+    app.off.subtract(app.reading)
+    return app
+  }
+
+  /// Takes over from the earlier version, once, and has the lock look. False when what's there can't
+  /// be read or saved yet.
+  private func ready(_ lock: any StartingLock, at now: Date, in calendar: Calendar) async -> Bool {
+    if lock.isFirstTime {
+      var start = Beginning.nothing
+      var isLost = false
+      // This version's own settings are newer than anything the earlier one left.
+      if let copy = await phone.settings() {
+        start = .backup(copy)
+      } else {
+        switch await phone.readEarlier(in: calendar) {
+        // Apps may be locked: nothing is changed, and it's asked again.
+        case .shut: return false
+        case .app(let earlier, let wasEnded):
+          if earlier.isSetUp {
+            start = .earlier(earlier.handOver(at: now, in: calendar, wasEnded: wasEnded))
+          }
+        case .lost: isLost = true
+        case .nothing: break
+        }
+      }
+      guard let nights = await phone.readEarlierNights(in: calendar) else { return false }
+      // Noted first: after `begin` nobody would ask again.
+      if isLost { await phone.setLost(true) }
+      await phone.stopEarlierPlaces()
+      await lock.begin(with: start, nights: nights, at: now)
+      // The lock stops being new as soon as it has saved what it was given.
+      guard !lock.isFirstTime else { return false }
+    } else if lock.usual() == nil, let copy = await phone.settings() {
+      // Its own files were lost and iPhone still had its timers.
+      for command in copy.commands { _ = await lock.send(command, at: now) }
+    }
+    await phone.clearEarlier()
+    await lock.look(at: now)
+    await phone.keepSettings(of: lock)
+    return true
+  }
+}

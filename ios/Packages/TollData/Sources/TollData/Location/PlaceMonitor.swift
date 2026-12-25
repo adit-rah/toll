@@ -8,11 +8,23 @@ public actor PlaceMonitor {
   private var opening: Task<CLMonitor, Never>?
 
   public func stopWatching() async {
+    await stopWatching(await names())
+  }
+
+  public func names() async -> [String] {
+    await monitor().identifiers
+  }
+
+  public func stopWatching(_ names: [String]) async {
+    let monitor = await monitor()
+    for identifier in names { await monitor.remove(identifier) }
+  }
+
+  private func monitor() async -> CLMonitor {
     // iOS allows one open monitor of a name. The task is kept before the first wait, so a second
     // call made while it opens gets the same one.
     let task = opening ?? Task { await CLMonitor("places") }
     opening = task
-    let monitor = await task.value
-    for identifier in await monitor.identifiers { await monitor.remove(identifier) }
+    return await task.value
   }
 }

@@ -11,6 +11,23 @@ public enum Erased: String, Codable, Sendable, CaseIterable {
   case files, choices, keychain
   case widgets
 
+  /// Whether this may stay behind while someone sets up again: setup keeps nothing in it that
+  /// trying once more could lose. Alarms aren't one, since that would cancel a new one.
+  var letsSetupGoOn: Bool {
+    switch self {
+    case .box, .notifications, .places, .tasks, .widgets: true
+    case .locks, .alarms, .files, .choices, .keychain: false
+    }
+  }
+
+  /// What can be taken away one by one, so that trying again touches nothing made since.
+  var isNamed: Bool {
+    switch self {
+    case .notifications, .places, .tasks: true
+    case .locks, .box, .alarms, .files, .choices, .keychain, .widgets: false
+    }
+  }
+
   /// Every place in the list is erased by one of these.
   static func by(_ place: Saved.Place) -> Erased {
     switch place {
@@ -33,6 +50,10 @@ public enum Erased: String, Codable, Sendable, CaseIterable {
 public protocol ErasingPhone: Sendable {
   /// `box` is never asked for here. What the box has in the Keychain stays, but for notes.
   func erase(_ what: Erased) async -> Bool
+  /// What's there of reminders, places or background tasks, by name. Nil when iPhone can't tell.
+  func names(of what: Erased) async -> [String]?
+  /// Takes away these and no others. True when none of them is left.
+  func erase(_ what: Erased, named: [String]) async -> Bool
   /// The last look, after everything: stops timers, opens apps and erases what was written meanwhile.
   /// Gives what's there all the same.
   func lookAgain() async -> Set<Erased>
@@ -60,14 +81,25 @@ public enum BoxAnswer: String, Codable, Sendable {
 public struct EraseResult: Sendable, Equatable {
   /// What couldn't be erased yet. It's tried again every time the app opens.
   public let left: [Erased]
-  /// False until the note on the disk can't reach anything new. Then nothing may be written: the next
-  /// try would erase it. Only the box can wait while someone starts again, because it needs the
-  /// internet and nothing new is written where it was.
+  /// False until the note on the disk can't reach what setup writes. Then nothing may be written: the
+  /// next try would erase it. What's left decides: the box, reminders, places, background tasks and
+  /// widgets can wait while someone starts again.
   public let canStartAgain: Bool
   /// What to tell the person.
   public let ending: Deletion
 
   public var isDone: Bool { ending == .done }
+  /// False when it couldn't be written down that everything is to go, and so nothing went.
+  public var began: Bool { ending != .notBegun }
+
+  /// Everything is still there, and can be used as before.
+  public static let notBegun = EraseResult()
+
+  private init() {
+    left = Erased.allCases
+    canStartAgain = true
+    ending = .notBegun
+  }
 
   /// What of the boxes, if the page says so.
   var telling: BoxAnswer? {
@@ -80,14 +112,18 @@ public struct EraseResult: Sendable, Equatable {
 
   /// What's still there, to be told: "Your box is still there" isn't all.
   public var stays: [Saved] {
-    isDone ? [] : [.erasing] + (left.contains(.box) ? Saved.waitsForBox : [])
+    isDone || !began ? [] : [.erasing] + (left.contains(.box) ? Saved.waitsForBox : [])
   }
 
-  init(left: some Collection<Erased>, isNoteSafe: Bool, boxes: some Collection<BoxAnswer> = []) {
+  /// `isNamed` is false while what's left couldn't be told apart from what setup would add.
+  init(
+    left: some Collection<Erased>, isNoteSafe: Bool, isNamed: Bool = true,
+    boxes: some Collection<BoxAnswer> = []
+  ) {
     // A note that couldn't be changed still says "everything".
     let left = left.isEmpty && !isNoteSafe ? [.files] : Array(left)
     self.left = left
-    canStartAgain = isNoteSafe && left.allSatisfy { $0 == .box }
+    canStartAgain = isNoteSafe && isNamed && left.allSatisfy(\.letsSetupGoOn)
     // "Done" only when nothing else can be said.
     ending =
       if !canStartAgain || boxes.contains(.waiting) {
@@ -106,6 +142,8 @@ struct EraseNote: Codable, Sendable, Equatable {
   /// Nil in a note that was made ready before anyone asked.
   var asked: Date?
   var left: [Erased]
+  /// What was still there when it was over, by `Erased`, for what's taken away by name.
+  var names: [String: [String]]?
   /// What the page says of the boxes, until it's been read.
   var telling: BoxAnswer?
   /// What they've read isn't told again.
@@ -114,6 +152,9 @@ struct EraseNote: Codable, Sendable, Equatable {
   static let ready = EraseNote(asked: nil, left: Erased.allCases)
   /// Only the box is left, so whatever is on the phone now came after.
   var isOnlyBox: Bool { left.allSatisfy { $0 == .box } }
+  /// Only what setup doesn't wait for is left, and it can be told from what came after.
+  var isOnlyLeftovers: Bool { isNamed && left.allSatisfy(\.letsSetupGoOn) }
+  var isNamed: Bool { left.allSatisfy { !$0.isNamed || names?[$0.rawValue] != nil } }
 
   /// The answers there's still something to say about. Once they've been told how it is, that there's
   /// no internet is nothing new.

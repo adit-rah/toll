@@ -4,6 +4,8 @@ import Foundation
 /// the lock's answer.
 public protocol PlanPart: Sendable {
   func plan(at now: Date) -> Plan?
+  /// False while there's a plan's file and it can't be read. Asking tries it again.
+  func canRead() -> Bool
   /// The plan with this night's changes in it.
   func tonight(_ night: Night) -> Tonight?
   func offer(at now: Date) -> PlanOffer?
