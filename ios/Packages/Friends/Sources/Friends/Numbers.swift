@@ -3,10 +3,6 @@ enum Numbers {
   static let mostFriends = 20
   /// Nothing goes to a friend in these hours, by this phone's clock.
   static let quietHours = 0..<5
-  /// Every window is dark in these, by its owner's clock.
-  static let nightHours = 0..<6
-  static let morningHours = 6..<11
-  static let dayHours = 11..<18
   /// Nights a link can be answered for, and how many more until it's given up here.
   static let linkNights = 7
   static let linkRoom = 2

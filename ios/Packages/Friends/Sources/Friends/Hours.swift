@@ -1,8 +1,8 @@
 import Foundation
 import Promises
 
-/// Every question about a clock, in one place. A friend's window is worked out from theirs, and nothing
-/// that came from their phone but a goodnight can change it before the next noon.
+/// Every question about a clock, in one place, but for how a friend's window looks, which the
+/// widget asks too.
 enum Hours {
   static func hour(_ now: Date, _ calendar: Calendar) -> Int {
     calendar.component(.hour, from: now)
@@ -22,24 +22,9 @@ enum Hours {
   static func window(of seen: Seen, goodnight: Night?, at now: Date, _ calendar: Calendar)
     -> FriendWindow
   {
-    let there = there(seen.timeZone, calendar)
-    let clock = hour(now, there)
-    let part: FriendWindow.Hour =
-      switch clock {
-      case Numbers.nightHours: .night
-      case Numbers.morningHours: .morning
-      case Numbers.dayHours: .day
-      default: .evening
-      }
-    // Only in the evening: the light is on by day whatever anyone said, so it never says someone's up.
-    var isOut = false
-    if part == .evening {
-      isOut = goodnight == Night(containing: now, in: there)
-      if let out = seen.goesOutAt, out.hour >= Numbers.dayHours.upperBound {
-        isOut = isOut || clock * 60 + there.component(.minute, from: now) >= out.minutes
-      }
-    }
-    return FriendWindow(look: seen.look, hour: part, lightIsOn: !isOut)
+    .seen(
+      look: seen.look, timeZone: seen.timeZone, goesOutAt: seen.goesOutAt,
+      saidGoodnight: goodnight, at: now, calendar: calendar)
   }
 
   /// The night a note is about. "Good morning" is about the one that's over, and what's said in the
