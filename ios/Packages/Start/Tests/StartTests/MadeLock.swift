@@ -1,0 +1,91 @@
+import Foundation
+import Promises
+import Synchronization
+
+@testable import LockDevice
+@testable import LockRules
+@testable import Start
+
+/// The lock's own rules and files on a made-up iPhone, seated where the app seats the real one.
+final class MadeLock: StartingLock {
+  private final class IPhone: ScreenTime, LockDisk, Sendable {
+    struct State {
+      var files: [String: Data] = [:]
+      var shields: Set<String> = []
+      var timers: Set<String> = []
+    }
+    let state = Mutex(State())
+
+    func timers() -> [String] { state.withLock { Array($0.timers) } }
+    func start(_ name: String, _ hours: TimerHours) -> Bool {
+      state.withLock { _ = $0.timers.insert(name) }
+      return true
+    }
+    func stop(_ names: [String]) { state.withLock { $0.timers.subtract(names) } }
+    func shut(_ shield: String, _ apps: AppChoice) {
+      state.withLock { _ = $0.shields.insert(shield) }
+    }
+    func open(_ shield: String) { state.withLock { _ = $0.shields.remove(shield) } }
+    func isShut(_ shield: String) -> Bool { state.withLock { $0.shields.contains(shield) } }
+    func canRead(_ apps: AppChoice) -> Bool { apps.data != nil }
+    func look(at name: String) -> OnDisk {
+      state.withLock { $0.files[name].map(OnDisk.data) ?? .nothing }
+    }
+    func put(_ data: Data, at name: String) -> Bool {
+      state.withLock { $0.files[name] = data }
+      return true
+    }
+    func remove(_ name: String) { state.withLock { $0.files[name] = nil } }
+    func hasEarlierLock() -> Bool { false }
+  }
+
+  private let iPhone = IPhone()
+  private let kept = Mutex((takes: Duration.zero, begins: [String]()))
+  private let calendar: Calendar
+
+  init(_ calendar: Calendar) { self.calendar = calendar }
+
+  var isShut: Bool { !iPhone.state.withLock { $0.shields }.isEmpty }
+  /// Anything at all of the lock's on the phone.
+  var leftovers: [String] {
+    iPhone.state.withLock { Array($0.files.keys) + Array($0.timers) + Array($0.shields) }
+  }
+  var begins: [String] { kept.withLock { $0.begins } }
+  func beginsSlowly(_ takes: Duration) { kept.withLock { $0.takes = takes } }
+  /// Its file is gone, and iPhone still has a copy of what matters most.
+  func loseTheBook() { iPhone.state.withLock { $0.files[LockFiles.book] = nil } }
+
+  private var run: LockRun<PhoneLock> {
+    var known = PhoneLock.Known()
+    known.phone = "this"
+    known.access = .allowed
+    return LockRun(PhoneLock(iPhone, iPhone, in: calendar, known), in: calendar)
+  }
+  private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: calendar, .init()) }
+
+  var isFirstTime: Bool { lock.peek().isFirst }
+
+  func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
+    kept.withLock { $0.begins.append("begin") }
+    try? await Task.sleep(for: kept.withLock { $0.takes })
+    let apps = AppChoice(data: Data([1]), count: 1)
+    _ = run.begin(
+      with: LockStart(usual: nil, apps: apps, nights: nights), id: UUID(), at: now)
+    kept.withLock { $0.begins.append("begun") }
+  }
+
+  func look(at now: Date) async { _ = run.wake(.app, id: UUID(), at: now) }
+  func status(at now: Date) -> LockStatus { run.status(at: now) }
+  func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    run.wake(.app, command, id: UUID(), at: now)?.answer ?? .refused(.readOnly, status(at: now))
+  }
+  private var book: LockBook {
+    if case .book(let book, _) = lock.peek() { book } else { LockBook() }
+  }
+  func nights() -> [NightRecord] { book.nights }
+  func usual() -> UsualHours? { book.usual }
+  func rules() -> NightRules { book.rules }
+  func daytime() -> [DaytimeLock] { book.daytime }
+  func places() -> [SavedPlace] { book.places }
+  func openEverything() { run.openAll() }
+}

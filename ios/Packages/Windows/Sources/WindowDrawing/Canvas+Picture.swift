@@ -59,8 +59,18 @@
               startPoint: CGPoint(x: box.x, y: box.y), endPoint: CGPoint(x: box.maxX, y: box.y)))
         }
       }
+      // What's under it is taken out first, then it's painted. The copy blend also clears points
+      // around a shape, which emptied the opening of a frame and the light in it.
+      if element.replaces {
+        var cut = context
+        cut.blendMode = .destinationOut
+        if let width = element.stroke {
+          cut.stroke(path, with: .color(.black), style: .rounded(width))
+        } else {
+          cut.fill(path, with: .color(.black))
+        }
+      }
       context.opacity = element.opacity
-      if element.replaces { context.blendMode = .copy }
 
       let shading: Shading
       switch element.paint {
@@ -79,10 +89,16 @@
         shading = .radialGradient(gradient(stops), center: .zero, startRadius: 0, endRadius: 1)
       }
       if let width = element.stroke {
-        context.stroke(path, with: shading, style: StrokeStyle(lineWidth: width, lineCap: .round))
+        context.stroke(path, with: shading, style: .rounded(width))
       } else {
         context.fill(path, with: shading)
       }
+    }
+  }
+
+  extension StrokeStyle {
+    fileprivate static func rounded(_ width: Double) -> StrokeStyle {
+      StrokeStyle(lineWidth: width, lineCap: .round)
     }
   }
 

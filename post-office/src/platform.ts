@@ -21,6 +21,8 @@ export interface Env {
   APPLE_HOST?: string;
   /** For tests: how many boxes there may be. */
   MOST_BOXES?: string;
+  /** How many calls a day, if not `mostCallsADay`. 0 turns every call away. */
+  MOST_CALLS?: string;
 }
 
 export interface Context {
