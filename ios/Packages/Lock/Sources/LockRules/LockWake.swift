@@ -102,7 +102,7 @@ extension LockBook {
     appsReadable = reading.appsReadable
     daytimeAppsGone = reading.daytimeAppsGone
     if reading.choicesAreVoid {
-      appsVoid = apps.data != nil
+      appsVoid = appsVoid || apps.data != nil
       daytimeAppsVoid = Set(daytimeApps.compactMap(\.id))
     }
     for (id, isInside) in reading.places {

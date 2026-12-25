@@ -4,6 +4,7 @@
   import LockRules
   @preconcurrency import ManagedSettings
   import OSLog
+  import Promises
 
   struct AppleScreenTime: ScreenTime {
     private let log = Logger(subsystem: "com.advan.toll", category: "lock")

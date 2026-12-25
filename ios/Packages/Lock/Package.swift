@@ -22,7 +22,7 @@ let package = Package(
     // The lock from here on. `Lock` and `LockOnPhone` are the one on phones today, and go with it.
     .target(name: "LockRules", dependencies: ["Promises"]),
     .target(name: "LockDevice", dependencies: ["LockRules", "Promises"]),
-    .target(name: "LockInApp", dependencies: ["LockDevice"]),
+    .target(name: "LockInApp", dependencies: ["LockDevice", "Promises"]),
     .testTarget(
       name: "LockRulesTests",
       dependencies: [

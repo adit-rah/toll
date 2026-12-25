@@ -110,11 +110,13 @@ class FakePhone: LockPhone {
       let decoder = JSONDecoder()
       if let key = LockBook.lost { decoder.userInfo[key] = lost }
       guard let data, let book = try? decoder.decode(LockBook.self, from: data) else {
-        return .unreadable(spare)
+        return .none(spare, hadOne: true)
       }
       return saved == .newer ? .newer(book, mine: mine) : .book(book, lost: lost.parts)
     }
   }
+
+  func peek() -> LockRead { read() }
 
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     guard isAlive(), canWrite else { return false }
@@ -156,8 +158,8 @@ class FakePhone: LockPhone {
 
   func reading(for book: LockBook) -> LockReading {
     LockReading(
-      access: access, appsReadable: appsReadable, daytimeAppsGone: daytimeAppsGone, places: places,
-      ticks: ticks, phone: id)
+      access: access, appsReadable: appsReadable, daytimeAppsGone: daytimeAppsGone,
+      choicesAreVoid: access == .off, places: places, ticks: ticks, phone: id)
   }
 
   /// When each timer's hours that hold a moment began, and until when that's the answer. Asking the

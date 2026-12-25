@@ -48,6 +48,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   /// nothing about it when access is back, so those apps have to be chosen again.
   var appsVoid = false
   var daytimeAppsVoid: Set<UUID> = []
+  /// iPhone held apps shut at the last look, though nothing here says which.
+  var isLeftShut = false
   var seen: [PlaceSeen] = []
   var clock: ClockAnchor?
   /// The time zone it last looked in.
@@ -80,11 +82,14 @@ public struct LockBook: Codable, Equatable, Sendable {
 
   /// What to do to the chosen apps.
   public var shield: Shield {
-    let days = daytimeOn.filter { !$0.isAway }
     guard unlock?.isOpen != true, isHolding else { return .open }
     // Something is locked and this can't say what: whatever iPhone holds shut stays shut.
-    let isKnown = (night?.isAway != false || canLock) && days.allSatisfy { canLock($0.id) }
-    return isKnown ? .shut : .leave
+    return knowsWhatToLock ? .shut : .leave
+  }
+  /// Of what's on, whether it could be locked again after it was opened.
+  var knowsWhatToLock: Bool {
+    (night?.isAway != false || canLock)
+      && daytimeOn.allSatisfy { $0.isAway || canLock($0.id) }
   }
 
   /// The apps of every lock that holds now, each with the ones it keeps open. An app in two of them
@@ -113,14 +118,21 @@ public struct LockBook: Codable, Equatable, Sendable {
     (clock?.at ?? .distantPast) >= (other.clock?.at ?? .distantPast)
   }
 
+  /// This is a newer version's. It may have been here since, and then its own is the later one.
+  package func with(_ mine: LockBook?) -> LockBook {
+    mine.flatMap { isLater(than: $0) ? nil : $0.choosing(as: self) } ?? self
+  }
+
   /// What kept the lock from doing its work, newest last.
   public var troubles: [LockFault] { faults }
   /// The names of the timers iPhone took.
   public var timerNames: [String] { timers.running.map(\.timer.name) }
 
-  /// Apps are open for a while, and nothing is set to lock them again. Whoever shows it has to say so:
-  /// they lock when the phone next asks.
-  public var hasNoTimerToLock: Bool { unlock.map { $0.isOpen && $0.hasNoTimer } ?? false }
+  /// The apps have to be chosen again: they were lost, or iPhone no longer knows them. While apps are
+  /// locked the status says that, so whoever shows it asks this too.
+  public var needsApps: Bool {
+    access == .allowed && (appsVoid || apps.data != nil && !(appsReadable && apps.isChosen))
+  }
 
   public enum Shield: String, Codable, Sendable { case shut, open, leave }
 
@@ -141,19 +153,7 @@ public struct LockBook: Codable, Equatable, Sendable {
   }
 }
 
-/// The chosen apps, as iPhone gave them. Only the code that talks to iPhone can open `data`.
-public struct AppChoice: Codable, Equatable, Sendable {
-  public var data: Data?
-  public var count: Int
-  /// Apps that stay open inside a chosen category.
-  public var keptOpen: Data?
-
-  public init(data: Data? = nil, count: Int = 0, keptOpen: Data? = nil) {
-    self.data = data
-    self.count = count
-    self.keptOpen = keptOpen
-  }
-
+extension AppChoice {
   var isChosen: Bool { data != nil && count > 0 }
 }
 

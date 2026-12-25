@@ -24,7 +24,8 @@ struct LockPage: View {
             Text("Locks \(span.lock.formatted()), unlocks \(span.unlock.formatted())")
           }
           if let left = status.unlocksLeft { Text("5-minute unlocks left: \(left)") }
-          if book.hasNoTimerToLock { Text("iPhone took no timer to lock these again.") }
+          if status.hasNoTimerToLock { Text("Nothing is set to lock these again.") }
+          if book.needsApps { Text("Your apps have to be chosen again.") }
           if !answer.isEmpty { Text(answer) }
         }
         Section("Set up") {
@@ -39,11 +40,11 @@ struct LockPage: View {
         }
         Section("Try") {
           Button("Lock now") { send(.lockNow(from: .app)) }
-          Button("Undo") { send(.undo) }
+          Button("Undo") { send(.undo(from: .app)) }
           Button("Unlock for 5 minutes") { send(.unlock(.fiveMinutes)) }
           Button("It's urgent") { send(.unlock(.urgent)) }
           Button("Lock again") { send(.lockAgain) }
-          Button("End a lock that started early") { ask(.endEarlyLock) }
+          Button("End a lock that started early") { send(.endEarlyLock) }
           Button("I'm up") { send(.imUp) }
           Button("Skip tonight") { send(.skipTonight) }
           Button("Use the usual times tonight") { send(.useUsualTonight) }
@@ -62,7 +63,7 @@ struct LockPage: View {
     .familyActivityPicker(isPresented: $isChoosing, selection: $chosen)
     .onChange(of: isChoosing) { _, isOpen in
       let apps = AppChoice(chosen)
-      if !isOpen, apps.count > 0 { ask(.choose(apps)) }
+      if !isOpen, apps.count > 0 { send(.choose(apps)) }
     }
   }
 
@@ -81,14 +82,14 @@ struct LockPage: View {
     send(.setUsual(UsualHours(every: .init(lock: time(locks), unlock: time(unlocks)))))
   }
 
-  private func send(_ command: LockCommand) { ask(.command(command)) }
-  private func ask(_ ask: LockAsk) {
+  private func send(_ command: LockCommand) {
     Task {
-      switch await lock.ask(ask) {
+      switch await lock.send(command, at: Date()) {
+      case .done(let status) where status.hasNoTimerToLock:
+        answer = "Done, and nothing is set to lock these again. They may lock at any moment."
       case .done: answer = "Done"
       case .fromMorning: answer = "Kept. It starts when apps unlock."
       case .refused(let why, _): answer = "Refused: \(why.rawValue)"
-      case nil: answer = "The lock's files can't be used now."
       }
     }
   }

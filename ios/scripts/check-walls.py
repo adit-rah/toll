@@ -28,7 +28,7 @@ MAY_IMPORT = {
     "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Darwin", "Glibc", "OSLog", "DeviceActivity",
                         "ManagedSettings"},
-    "Lock/LockInApp": {"Foundation", "LockDevice", "FamilyControls"},
+    "Lock/LockInApp": {"Foundation", "Promises", "LockDevice", "FamilyControls"},
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},

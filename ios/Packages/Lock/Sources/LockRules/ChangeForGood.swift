@@ -27,7 +27,7 @@ extension LockBook {
     for (from, to) in hours {
       let minutes = (to.minutes - from.minutes + 1440) % 1440
       if minutes == 0 || Double(minutes * 60) > LockNumbers.longest { return .tooLong }
-      if Double(minutes * 60) < LockNumbers.shortest { return .timerRefused }
+      if Double(minutes * 60) < LockNumbers.shortest { return .tooShort }
     }
     return nil
   }

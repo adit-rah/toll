@@ -78,7 +78,7 @@ struct FailureTests {
         let needs = unlock == .fiveMinutes && ["relock", "wait"].contains(kind)
         #expect(refusal == (needs ? .timerRefused : nil), "\(kind) \(unlock)")
         #expect(lived.isShut == (unlock == .fiveMinutes))
-        #expect(lived.book.hasNoTimerToLock == (unlock == .urgent && kind == "relock"))
+        #expect(lived.status.hasNoTimerToLock == (unlock == .urgent && kind == "relock"))
         lived.use(to: lived.now + 360)
         if unlock == .urgent, kind == "relock" { lived.ask(nil, .tap) }
         #expect(lived.isShut)
@@ -94,11 +94,11 @@ struct FailureTests {
     let lived = try locked()
     lived.phone.refuses = { $0.name.hasPrefix("relock") }
     #expect(lived.send(.unlock(.urgent), .tap)?.refusal == nil)
-    #expect(!lived.isShut && lived.book.hasNoTimerToLock)
+    #expect(!lived.isShut && lived.status.hasNoTimerToLock)
     lived.phone.refuses = { _ in false }
     lived.now += 60
     lived.ask(nil)
-    #expect(!lived.isShut && !lived.book.hasNoTimerToLock)
+    #expect(!lived.isShut && !lived.status.hasNoTimerToLock)
     lived.use(to: lived.now + 240)
     #expect(lived.isShut)
   }
@@ -199,6 +199,9 @@ struct FailureTests {
     lived.phone.access = .allowed
     lived.now += 600
     lived.ask(nil)
+    // iPhone no longer knows what was chosen, so nothing may be called locked.
+    #expect(!lived.isShut && lived.status.state == .broken(.appsGone))
+    lived.ask(.choose(AppChoice(data: Data([2]), count: 1)))
     #expect(lived.isShut && lived.status.isLocked)
   }
 

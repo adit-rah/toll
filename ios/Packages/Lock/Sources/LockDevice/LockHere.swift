@@ -27,13 +27,14 @@ public struct LockHere: Sendable {
     await ask(nil, .place, places, at: now)
   }
 
-  /// Nil when the lock's files can't be used now, so nothing was done.
+  /// Nil when nothing was asked.
   @discardableResult
   public func ask(
-    _ ask: LockAsk?, _ wake: LockWake = .app, _ places: [UUID: Bool] = [:], at now: Date = Date()
+    _ command: LockCommand?, _ wake: LockWake = .app, _ places: [UUID: Bool] = [:],
+    at now: Date = Date()
   ) async -> LockAnswer? {
     // It waits for whichever extension is at work, and a page mustn't.
-    await Task.detached { run(wake, ask, places, at: now) }.value
+    await Task.detached { run(wake, command, places, at: now) }.value
   }
 
   /// There was a lock before this one, and this one has nothing yet. `begin` is next.
@@ -48,10 +49,13 @@ public struct LockHere: Sendable {
 
   @discardableResult
   private func run(
-    _ wake: LockWake, _ ask: LockAsk? = nil, _ places: [UUID: Bool] = [:], at now: Date = Date()
+    _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
+    at now: Date = Date()
   ) -> LockAnswer? {
     var answer: LockAnswer?
-    work(places) { answer = LockRun($0, in: .current).wake(wake, ask, id: UUID(), at: now)?.answer }
+    work(places) {
+      answer = LockRun($0, in: .current).wake(wake, command, id: UUID(), at: now)?.answer
+    }
     return answer
   }
 
@@ -75,11 +79,18 @@ public struct LockHere: Sendable {
   }
 
   /// As it was last written down, for a page to show.
-  public var book: LockBook { SharedFolder().flatMap { LockFiles(disk: $0).peek() } ?? LockBook() }
+  public var book: LockBook {
+    switch lock()?.peek() {
+    case .book(let book, _): book
+    case .newer(let theirs, let mine): theirs.with(mine)
+    default: LockBook()
+    }
+  }
 
-  /// When apps unlock, for what a locked app shows. It only reads.
+  /// When apps unlock, for what a locked app shows. It only reads. iPhone asks it because the app is
+  /// shut, so the phone isn't asked again.
   public static func unlockTime(at now: Date = Date()) -> TimeOfDay? {
-    let status = LockHere().status(at: now)
+    let status = LockHere().book.status(at: now, in: .current)
     guard status.isLocked, let unlock = status.span?.unlock else { return nil }
     let parts = Calendar.current.dateComponents([.hour, .minute], from: unlock)
     return parts.hour.flatMap { hour in parts.minute.map { TimeOfDay(hour, $0) } }
@@ -90,9 +101,12 @@ public struct LockHere: Sendable {
 }
 
 extension LockHere: LockPart {
-  public func status(at now: Date) -> LockStatus { book.status(at: now, in: .current) }
+  public func status(at now: Date) -> LockStatus {
+    lock().map { LockRun($0, in: .current).status(at: now) }
+      ?? LockBook().status(at: now, in: .current)
+  }
   public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    await ask(.command(command), at: now) ?? .refused(.readOnly, status(at: now))
+    await ask(command, at: now) ?? .refused(.readOnly, status(at: now))
   }
   public func nights() -> [NightRecord] { book.nights }
   public func usual() -> UsualHours? { book.usual }

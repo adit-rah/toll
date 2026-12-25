@@ -68,7 +68,8 @@ struct FileTests {
     lived.phone.hadOne = true
     lived.ask(nil)
     #expect(lived.isShut && lived.book.faults.contains { $0.kind == .fileLost })
-    #expect(!lived.status.isLocked)
+    // Apps are shut, so that's what it says, and it asks for them to be chosen again.
+    #expect(lived.status.isLocked && lived.book.needsApps)
     #expect(lived.send(.unlock(.urgent))?.refusal == nil)
     #expect(!lived.isShut)
     lived.ask(.choose(AppChoice(data: Data([1]), count: 3)))

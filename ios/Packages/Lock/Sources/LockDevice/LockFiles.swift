@@ -24,8 +24,9 @@ struct LockFiles {
     var schema: Int
   }
 
-  /// `isShut` is whether iPhone holds apps shut for this lock.
-  func read(isShut: () -> Bool) -> LockRead {
+  /// `isShut` is whether iPhone holds apps shut for this lock. `keeps` is false for whoever only shows
+  /// what's there: nothing is put aside.
+  func read(keeps: Bool = true, isShut: () -> Bool) -> LockRead {
     switch disk.look(at: Self.book) {
     case .shut: return .unreadable(spare())
     case .nothing:
@@ -35,20 +36,13 @@ struct LockFiles {
     case .data(let data):
       guard let schema = try? JSONDecoder().decode(Version.self, from: data).schema,
         let (book, lost) = Self.decode(data)
-      else { return keepAside(data) ? .none(spare(), hadOne: true) : .unreadable(spare()) }
+      else {
+        return !keeps || keepAside(data) ? .none(spare(), hadOne: true) : .unreadable(spare())
+      }
       if schema > Self.schema { return .newer(book, mine: mine()) }
-      guard lost.isEmpty || keepAside(data) else { return .unreadable(spare()) }
+      guard lost.isEmpty || !keeps || keepAside(data) else { return .unreadable(spare()) }
       return .book(book, lost: lost)
     }
-  }
-
-  /// For whoever only shows what's there: nothing is kept aside, and nothing is written.
-  func peek() -> LockBook? {
-    guard case .data(let data) = disk.look(at: Self.book), let (book, _) = Self.decode(data),
-      let schema = try? JSONDecoder().decode(Version.self, from: data).schema
-    else { return nil }
-    guard schema > Self.schema, let mine = mine() else { return book }
-    return book.isLater(than: mine) ? book : mine
   }
 
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {

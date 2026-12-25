@@ -1,5 +1,6 @@
 import Foundation
 import LockRules
+import Promises
 
 /// Apple's calls, one for one and with nothing decided, so a test can be an iPhone that refuses,
 /// forgets, is late or restarts.

@@ -1,5 +1,6 @@
 import Foundation
 import LockRules
+import Promises
 
 /// What the lock asks of a phone, done with Apple's calls and the lock's files. It decides nothing.
 public struct PhoneLock: LockPhone {
@@ -46,6 +47,7 @@ public struct PhoneLock: LockPhone {
   public func ended() { files?.disk.remove(LockFiles.looking) }
 
   public func read() -> LockRead { files?.read(isShut: isShut) ?? .nowhere }
+  public func peek() -> LockRead { files?.read(keeps: false, isShut: isShut) ?? .nowhere }
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     files?.write(book, spare: spare, beside: beside) ?? false
   }

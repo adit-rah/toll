@@ -121,6 +121,7 @@ final class MadeUpIPhone: FakePhone {
   }
   override func ended() { lock.ended() }
   override func read() -> LockRead { lock.read() }
+  override func peek() -> LockRead { lock.peek() }
   override func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     lock.write(book, spare: spare, beside: beside)
   }

@@ -4,6 +4,13 @@ import Promises
 @testable import LockRules
 
 extension Lived {
+  private var hasFile: Bool {
+    switch phone.peek() {
+    case .book, .newer: true
+    default: false
+    }
+  }
+
   /// What must hold after every wake, whatever happened before it. Nil when all of it does.
   func broken() -> String? {
     let book = book
@@ -12,6 +19,11 @@ extension Lived {
     if phone.refusedForRoom > 0 { return "no room for a timer" }
     if let one = phone.refusedAsWrong.first { return "a timer no iPhone takes: \(one)" }
     if status.isLocked != isShut { return "says \(status.state) and it's \(phone.shield)" }
+    // What's written down isn't what's true until there's room again, so only the phone is judged.
+    if !phone.canWrite || !hasFile {
+      let end = status.span?.unlock ?? .distantPast
+      return isShut && now >= end ? "locked past its end" : nil
+    }
     switch status.state {
     case .due: return "due, and it isn't locked"
     case .overdue: return "overdue, and it isn't open"
@@ -32,7 +44,7 @@ extension Lived {
       where !phone.timers.values.contains(where: { $0.timer.frees(span.unlock, in: calendar) }) {
         return "nothing unlocks at \(span.unlock)"
       }
-    } else if phone.access == .allowed,
+    } else if phone.access == .allowed, book.shield != .leave,
       book.night?.isAway == false || book.daytimeOn.contains(where: { !$0.isAway })
     {
       guard let unlock = book.unlock, unlock.isOpen else { return "open for no reason" }

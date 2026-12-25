@@ -2,6 +2,7 @@
   @preconcurrency import FamilyControls
   import Foundation
   @_exported import LockDevice
+  import Promises
 
   // Only the app loads this. Apple's picker brings all of UIKit, and the monitor has about 6 MB.
 

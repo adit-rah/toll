@@ -7,7 +7,7 @@ extension LockBook {
     _ command: LockCommand, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
     guard isSetUp else { return .notSetUp }
-    if case .undo = command { return undo(at: now, in: calendar) }
+    if case .undo(let from) = command { return undo(from, at: now, in: calendar) }
     guard night == nil else { return .alreadyLocked }
     guard let target = target(at: now, in: calendar) else { return .notSetUp }
     let chosen = tonight.flatMap { $0.night == target.night ? $0 : nil }
@@ -43,7 +43,7 @@ extension LockBook {
         Span(lock: lock, unlock: unlock), .turnIn(with: friend), target.night, own, at: now)
     case .tonight(let span):
       guard span.lock > now else { return .tooLate }
-      guard span.seconds >= LockNumbers.shortest else { return .timerRefused }
+      guard span.seconds >= LockNumbers.shortest else { return .tooShort }
       let night = night(of: span, in: calendar)
       return choose(span, .planned, night, usualSpan(night, in: calendar) ?? span, at: now)
     case .skipTonight:
@@ -77,8 +77,12 @@ extension LockBook {
   }
 
   /// Back to how it was before the tap, unless apps would be locked by now anyway.
-  private mutating func undo(at now: Date, in calendar: Calendar) -> LockAnswer.Refusal? {
-    guard let on = night, let until = on.undoUntil else { return .nothingToUndo }
+  private mutating func undo(_ from: Doorway, at now: Date, in calendar: Calendar)
+    -> LockAnswer.Refusal?
+  {
+    guard let on = night, var until = on.undoUntil else { return .nothingToUndo }
+    // A widget is redrawn late, so its button is still there.
+    if from == .widget { until = max(until, on.since + LockNumbers.undoFromWidget) }
     guard now < until else { return .tooLate }
     var before = self
     before.endEarlyLock()

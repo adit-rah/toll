@@ -74,7 +74,7 @@ struct NightTests {
       try lived.go(8, 8)
       #expect(lived.status.state == .overdue(since: try lived.date(8, 7)))
       #expect(!lived.status.isLocked)
-      lived.ask(wake == .tap ? .command(.keepLocked) : nil, wake)
+      lived.ask(wake == .tap ? .keepLocked : nil, wake)
       #expect(!lived.isShut && lived.status.state == .open)
     }
   }
@@ -105,7 +105,7 @@ struct NightTests {
     }
     #expect(on.early && on.undoUntil == lived.now + 10)
     lived.now += 9
-    #expect(lived.send(.undo)?.refusal == nil)
+    #expect(lived.send(.undo(from: .app))?.refusal == nil)
     #expect(!lived.isShut && lived.status.tonight == nil)
     lived.use(to: try lived.date(7, 23, 11))
     #expect(lived.isShut)
@@ -116,10 +116,10 @@ struct NightTests {
     try lived.go(7, 22)
     lived.send(.lockNow(from: .widget), .tap)
     lived.now += 299
-    #expect(lived.send(.undo, .tap)?.refusal == nil)
+    #expect(lived.send(.undo(from: .app), .tap)?.refusal == nil)
     lived.send(.lockNow(from: .app))
     lived.now += 11
-    #expect(lived.send(.undo)?.refusal == .tooLate)
+    #expect(lived.send(.undo(from: .app))?.refusal == .tooLate)
     #expect(lived.isShut)
   }
 
@@ -128,7 +128,7 @@ struct NightTests {
     lived.now = try lived.date(7, 23, 8)
     lived.send(.lockNow(from: .widget), .tap)
     lived.now = try lived.date(7, 23, 11)
-    #expect(lived.send(.undo, .tap)?.refusal == .nothingToUndo)
+    #expect(lived.send(.undo(from: .app), .tap)?.refusal == .nothingToUndo)
     #expect(lived.isShut)
   }
 
@@ -162,7 +162,7 @@ struct NightTests {
       #expect(lived.send(.lockNow(from: .app))?.refusal == nil)
       #expect(lived.isShut)
       lived.now += 5
-      lived.send(.undo)
+      lived.send(.undo(from: .app))
       #expect(!lived.isShut)
       lived.use(to: try lived.date(8, 1))
       #expect(!lived.isShut)

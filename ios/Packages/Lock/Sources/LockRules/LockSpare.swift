@@ -15,6 +15,7 @@ extension LockBook {
     _ spare: LockSpare?, _ timers: [String], at now: Date, in calendar: Calendar
   ) {
     note(.fileLost, at: now)
+    appsVoid = true
     let last = now + LockNumbers.longest
     let end = min(spare?.until ?? Self.nextUnlock(timers, after: now, in: calendar) ?? last, last)
     guard end > now else { return }
