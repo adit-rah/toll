@@ -16,10 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [Screens, Windows, Stage, TollCore]
+        package: [Screens]
         config: [debug, release]
+        ref: [claude/p20-settings, claude/p18-sundays, claude/p16-plan, claude/p46-needs]
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.ref }}
       - name: Time
         shell: bash
         env:
@@ -35,6 +38,3 @@ jobs:
           label=cold t swift build --build-tests $flags
           label=cold t swift test --skip-build $flags
           du -sh .build
-          find .. -name '*.swift' -not -path '*/.build/*' -exec touch {} +
-          label=touched t swift build --build-tests $flags
-          label=unchanged t swift build --build-tests $flags
