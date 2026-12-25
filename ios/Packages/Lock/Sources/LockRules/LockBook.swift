@@ -199,6 +199,7 @@ struct Pause: Codable, Equatable, Sendable {
 struct Unlock: Codable, Equatable, Sendable {
   var id: UUID
   var kind: UnlockKind
+  /// The distant past when nothing may be told about it later.
   var opens: Date
   var locksAgain: Date
   /// A program really unlocked the apps. Until then they're still shut, whatever the time.
@@ -209,6 +210,8 @@ struct Unlock: Codable, Equatable, Sendable {
   var hasNoTimer = false
   /// This ends a lock that was started early, and nothing locks again before the usual time.
   var endsEarlyLock = false
+  /// Then not even a fault may say that there was one.
+  func hides(_ timer: String) -> Bool { opens == .distantPast && timer.contains(name) }
 }
 
 struct SkippedToday: Codable, Equatable, Sendable {

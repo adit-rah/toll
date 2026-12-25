@@ -13,6 +13,7 @@ public enum LockNumbers {
   /// "I need 5 minutes": the wait, then how long apps stay unlocked. "It's urgent" has no wait.
   static let wait: TimeInterval = 60
   package static let unlocked: TimeInterval = 300
+  static let help: TimeInterval = 3600
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
 

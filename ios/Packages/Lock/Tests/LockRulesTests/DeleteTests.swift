@@ -34,7 +34,7 @@ struct DeleteTests {
   static let late: [LockCommand] = [
     .choose(AppChoice(data: Data([1]), count: 6)), .lockNow(from: .widget), .undo(from: .widget),
     .setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))), .lockAgain,
-    .unlock(.fiveMinutes), .unlock(.urgent), .imUp, .resume, .deleteEverything,
+    .unlock(.fiveMinutes), .unlock(.urgent), .unlockForHelp, .imUp, .resume, .deleteEverything,
   ]
   static let wakes: [LockWake] = [
     .app, .tap, .place, .timer("night.2310-0700", isStart: true),
@@ -57,7 +57,7 @@ struct DeleteTests {
 
   /// iPhone held on to the shield, so something was here. The way out opens it, and nothing it writes
   /// down can lock.
-  @Test(arguments: [LockCommand.unlock(.urgent), .imUp])
+  @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp, .imUp])
   func aWayOutOpensWithNothingThere(command: LockCommand) throws {
     let (lived, phone) = try locked()
     lived.send(.deleteEverything)
