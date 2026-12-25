@@ -133,6 +133,8 @@ struct HelpTests {
       book.note?.unlocks = 0
     }
     return String(decoding: try encoder.encode(book), as: UTF8.self).components(separatedBy: "\n")
-      + ["\(String(describing: lived.phone.spare))", "\(String(describing: lived.phone.answer))"]
+      + ["\(String(describing: lived.phone.spare))"]
+      // It says how many are left, and there's one less, as above.
+      + (from == .fiveMinutes ? [] : ["\(String(describing: lived.phone.answer))"])
   }
 }

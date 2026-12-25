@@ -13,7 +13,8 @@ struct LockFiles {
   static let beside = "lock-beside.json"
   /// There while a program is looking at the lock.
   static let looking = "lock-looking"
-  static let answer = WidgetAnswer.name
+  /// What the widget reads, `WidgetAnswer.name`. Written out for the check on who writes what.
+  static let answer = "widget-answer.json"
   static let schema = 1
 
   let disk: any LockDisk
