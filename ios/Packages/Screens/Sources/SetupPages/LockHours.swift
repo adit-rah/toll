@@ -150,6 +150,14 @@ extension Setup {
   }
 
   static func useLocks(_ state: inout State, _ now: Snapshot) {
+    defer {
+      (state.lockDraft, state.dayDraft) = (nil, nil)
+      state.agreedToTimes = true
+      // What's the lock's already isn't theirs to send: it may change elsewhere before "Start".
+      if state.isAgain, let usual = now.usual, state.kept.locks?.isSame(as: usual) == true {
+        state.kept.locks = nil
+      }
+    }
     if state.isAgain, state.lockDraft == nil, state.dayDraft == nil {
       // Untouched, so every evening keeps its own.
       state.kept.locks = lockHours(state, now)
@@ -159,7 +167,6 @@ extension Setup {
       let draft = lockDraft(state, now)
       state.kept.locks = UsualHours(weeknights: draft.week, weekend: draft.weekend ?? draft.week)
     }
-    (state.lockDraft, state.dayDraft) = (nil, nil)
   }
 
   /// For whoever takes "just the lock" back: their plan follows their sleep again.

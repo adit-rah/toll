@@ -24,6 +24,7 @@ extension SetupWords {
   var listAfterStart: Phrase { "You choose them after you tap Start.".phrase }
   var nothingChangesYet: Phrase { "Your lock stays as it is until you tap Start.".phrase }
   var lockDidNotChange: Phrase { "Your lock didn’t change.".phrase }
+  var keptSomeTimes: Phrase { "Your lock kept some of its old times.".phrase }
   var newTimesWait: Phrase { "Your new times start when apps unlock.".phrase }
   var saved: Phrase { "That’s saved.".phrase }
   /// "tomorrow at 11:10 pm", or only the time today.
@@ -80,7 +81,7 @@ extension SetupWords {
   var planLines: [Line] {
     let times = Self.someTimes
     return [
-      yourPlan, nowOrTomorrow, lockDidNotChange, saved, appsLock("11:10\u{a0}pm"),
+      yourPlan, nowOrTomorrow, lockDidNotChange, keptSomeTimes, saved, appsLock("11:10\u{a0}pm"),
       appsLock("tomorrow at 11:10\u{a0}pm"),
     ].map { Line($0, .headline) }
       + times.map { Line(pastLock($0), .headline) }

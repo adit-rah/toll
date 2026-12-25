@@ -37,11 +37,12 @@ extension Setup {
   }
 
   /// Every step before "Start" comes through here, so none of them can reach the lock. The plan hears
-  /// at once only what may stop it offering an earlier lock.
+  /// at once only what decides whether it may offer an earlier lock.
   static func heldUntilStart(_ steps: [PageStep], _ state: State) -> [PageStep] {
     guard state.isAgain, !state.kept.finished else { return steps }
     return steps.compactMap { step -> PageStep? in
       switch step {
+      case .send(.plan(.set(.troubleSleeping, _))): return step
       case .send(.plan(.told(let question, let answers))):
         switch PlanQuestion(rawValue: question) {
         case .troubleHowOften: return step
@@ -106,7 +107,7 @@ extension Setup {
   /// Everything that waited, and the lock's times only if they're to change.
   static func startAgain(_ state: inout State, _ now: Snapshot) -> [PageStep] {
     let new = newHours(state, now)
-    state.was = new == nil ? nil : now.usual
+    state.change = now.usual.flatMap { was in new.map { Change(was: was, wanted: $0) } }
     var steps = answersHeld(state, now)
     if state.choosesLock {
       if let own = new ?? (now.own[.setup]?.sentLocks == true ? nil : now.usual) {

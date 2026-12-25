@@ -37,9 +37,11 @@ extension Setup {
   /// What the lock says once it has heard. Never what was asked of it.
   static func started(_ state: State, _ now: Snapshot) -> Page {
     let goOn = PageButton("window", shared.continueOn, .main)
-    if didNotTake(state, now) {
+    if let change = state.change, didNotTake(change.wanted, now) {
+      let none = now.usual?.isSame(as: change.was) ?? true
       return Page(
-        .started, .list, title: words.lockDidNotChange, lead: whyNot(now),
+        .started, .list, title: none ? words.lockDidNotChange : words.keptSomeTimes,
+        lead: whyNot(now),
         main: PageButton("fix", shared.changeTheTimes, .main),
         others: [PageButton("home", shared.done, .outline)])
     }
@@ -56,9 +58,9 @@ extension Setup {
 
   static func waits(_ now: Snapshot) -> Bool { now.lock.waiting == .newTimes }
 
-  static func didNotTake(_ state: State, _ now: Snapshot) -> Bool {
-    guard let was = state.was, !waits(now) else { return false }
-    return now.usual?.isSame(as: was) ?? true
+  /// It may take the weeknights and not the weekend.
+  private static func didNotTake(_ wanted: UsualHours, _ now: Snapshot) -> Bool {
+    !waits(now) && now.usual?.isSame(as: wanted) != true
   }
 
   private static func whyNot(_ now: Snapshot) -> Phrase? {

@@ -126,13 +126,13 @@ extension Setup {
   static func afterAnswers(_ state: State, _ now: Snapshot) -> PageID {
     if state.daysDiffer { return .lockDays }
     if state.isAgain, state.leavesSleepAlone {
-      return state.kept.locks == nil ? .lockTimes : .whichApps
+      return state.kept.locks == nil && !state.agreedToTimes ? .lockTimes : .whichApps
     }
     let hasTimes = state.kept.week != nil || LockTimes(now) != nil
     if state.leavesSleepAlone { return hasTimes ? .whichApps : .lockTimes }
     if !hasTimes { return .typeTimes }
     if state.thinks { return .intoBed }
-    if state.kept.week != nil { return .whichApps }
+    if state.kept.week != nil || state.isAgain && state.agreedToTimes { return .whichApps }
     // Times they typed once aren't found anywhere.
     return state.isAgain && (found(now) == nil || now.plan?.from == .typed)
       ? .typeTimes : .foundTimes

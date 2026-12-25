@@ -33,8 +33,10 @@ public enum Setup: Feature {
     var window: WindowID?
     /// There's a lock already, and it stays as it is until "Start".
     var isAgain = false
-    /// The lock's hours from before "Start", when that asked for others.
-    var was: UsualHours?
+    /// They've said yes to the times on a page, also where those were the lock's own.
+    var agreedToTimes = false
+    /// What "Start" asked the lock for, and what it had. Nil when that was no change.
+    var change: Change?
 
     /// No page may say when they sleep.
     var leavesSleepAlone: Bool { hasTrouble || kept.justTheLock }
@@ -43,6 +45,11 @@ public enum Setup: Feature {
     var choosesLock: Bool { leavesSleepAlone || daysDiffer }
     var lockPage: PageID { daysDiffer ? .lockDays : .lockTimes }
     var thinks: Bool { kept.keepsUp.contains(.cantStopThinking) }
+  }
+
+  struct Change: Sendable, Equatable {
+    let was: UsualHours
+    let wanted: UsualHours
   }
 
   struct Draft: Sendable, Equatable {
@@ -129,7 +136,7 @@ public enum Setup: Feature {
     return Page(
       id, .above, title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
       lead: until == nil ? nil : shared.callsStillWork,
-      parts: state.was != nil && waits(now) ? [.words(words.newTimesWait)] : [],
+      parts: state.change != nil && waits(now) ? [.words(words.newTimesWait)] : [],
       main: PageButton("home", shared.ok, .main))
   }
 

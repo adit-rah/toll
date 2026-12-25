@@ -15,6 +15,12 @@ extension Setup {
     state.kept.weekend =
       draft.weekend ?? (page == .weekendTimes ? weekend(after: draft.week) : nil)
     state.draft = nil
+    state.agreedToTimes = true
+    if state.isAgain, let filled = filledIn(now), state.kept.week == filled.week,
+      state.kept.weekend == filled.weekend
+    {
+      (state.kept.week, state.kept.weekend) = (nil, nil)
+    }
     if !state.kept.answered { return [.go(.keepsUp)] }
     if state.thinks, state.kept.bed == nil { return [.go(.intoBed)] }
     return afterTimes(&state, now)
@@ -156,7 +162,7 @@ extension Setup {
       return start(&state, now) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
     case .tap("window"): return [.go(.firstWindow)]
     case .tap("fix"):
-      (state.kept.finished, state.was) = (false, nil)
+      (state.kept.finished, state.change) = (false, nil)
       return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
