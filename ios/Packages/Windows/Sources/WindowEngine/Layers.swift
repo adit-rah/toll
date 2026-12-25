@@ -63,7 +63,9 @@ struct Builder {
 
   /// Squashed toward the horizon, where the words come lower than it stands.
   private func pressed(_ outline: Outline, _ layer: WindowSpec.Layer) -> Outline {
-    guard let fits = layer.fits, let clear = stage.clear else { return outline }
+    guard let fits = layer.fits ?? (stage.height < 600 ? layer.fitsWidget : nil),
+      let clear = stage.clear
+    else { return outline }
     let size = max(Tuning.leastFit, min(1, (horizon - clear - 14 * k) / (fits * k)))
     return outline.changed { p in
       p.y < horizon ? Point(p.x, horizon - (horizon - p.y) * size) : p
