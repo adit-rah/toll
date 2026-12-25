@@ -65,6 +65,7 @@ MAY_IMPORT = {
     "Messages/SafetyCheck": {"Foundation", "Promises"},
     "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
+    "Trials": {"Foundation", "Promises"},
     "Friends": {"Foundation", "Promises", "Synchronization"},
     "Friends/FriendsDevice": {"Foundation", "Friends", "Promises", "SavedFiles"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
