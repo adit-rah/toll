@@ -78,6 +78,7 @@ jobs:
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+          python3 ios/scripts/check-uncalled.py
       - name: Released samples of saved files are as they were
         run: |
           ios/scripts/check-samples.sh --test
