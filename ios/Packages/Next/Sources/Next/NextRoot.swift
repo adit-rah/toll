@@ -1,3 +1,4 @@
+import PhoneTestDevice
 import Promises
 import StandIns
 import SwiftUI
@@ -15,6 +16,6 @@ public struct NextRoot: View {
   }
 
   public var body: some View {
-    Text(scene)
+    if scene.hasPrefix("phone-test") { PhoneTestRoot(scene: scene) } else { Text(scene) }
   }
 }

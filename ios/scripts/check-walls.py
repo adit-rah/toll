@@ -18,8 +18,17 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"SwiftUI", "Promises", "StandIns"},
+    "Next": {"SwiftUI", "Promises", "StandIns", "PhoneTestDevice"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    # A build to throw away: the pages that ask a real iPhone, and what its extensions load.
+    "PhoneTest": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestSharedDevice": {
+        "Foundation", "PhoneTest", "AppIntents", "DeviceActivity", "FamilyControls", "ManagedSettings", "WidgetKit", "os"},
+    "PhoneTest/PhoneTestWidgetDevice": {
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AppIntents", "SwiftUI", "WidgetKit"},
+    "PhoneTest/PhoneTestDevice": {
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
+        "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
 }
 
 # What the app people have today loads, and so everything in a release. A piece is added here on the day
@@ -42,7 +51,8 @@ WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look"}),
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look",
+                                        "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
