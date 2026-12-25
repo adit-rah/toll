@@ -6,8 +6,6 @@ import Foundation
 /// shows the window alone.
 public struct WidgetDay: Codable, Sendable, Equatable {
   public static let form = 1
-  public static let name = "widget-day.json"
-  public static let file = "kept/" + name
   /// How many nights it holds, the one that's on included.
   public static let nights = 7
 
