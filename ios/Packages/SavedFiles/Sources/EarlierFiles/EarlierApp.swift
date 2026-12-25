@@ -8,8 +8,9 @@ public struct EarlierApp: Sendable, Equatable {
   /// Setup was finished, so there's a night to bring over.
   public let isSetUp: Bool
   public internal(set) var chosen: Chosen
-  /// Why it wasn't locking, if it wasn't meant to.
-  let stopped: Stopped?
+  /// They had turned it off.
+  let off: Off?
+  let free: FreeNights
   let spent: Spent?
 
   public struct Chosen: Sendable, Equatable {
@@ -29,7 +30,7 @@ public struct EarlierApp: Sendable, Equatable {
     public var keptOpen: Data?
   }
 
-  struct Stopped: Sendable, Equatable {
+  struct Off: Sendable, Equatable {
     /// Nil is until they turn it on.
     let until: Date?
   }

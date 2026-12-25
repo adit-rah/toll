@@ -36,7 +36,7 @@ struct AuditTests {
   func aWriteNobodyListedFails(_ line: String) throws {
     var audit = try Self.audit()
     audit.sources.append(try Scan.source("Packages/New/Sources/New/A.swift", line + "\n"))
-    #expect(audit.faults().contains { $0.hasPrefix("Packages/New/Sources/New/A.swift writes") })
+    #expect(audit.faults().contains { $0.hasPrefix("Packages/New/Sources/New/A.swift could") })
   }
 
   @Test func oneMoreWriteInAKnownFileFails() throws {
@@ -46,6 +46,16 @@ struct AuditTests {
     audit.sources[index] = try Scan.source(
       path, audit.sources[index].code + "\ntry? data.write(to: other)\n")
     #expect(audit.faults() == ["\(path) makes 3 writes, and the table says 2"])
+  }
+
+  /// It only looked for a folder, and now it writes there.
+  @Test func aReaderThatWritesFails() throws {
+    var audit = try Self.audit()
+    let path = "Packages/SavedFiles/Sources/SavedFilesDevice/Folders+Phone.swift"
+    let index = try #require(audit.sources.firstIndex { $0.path == path })
+    audit.sources[index] = try Scan.source(
+      path, audit.sources[index].code + "\ntry? data.write(to: other)\n")
+    #expect(audit.faults() == ["\(path) only looked, and writes now"])
   }
 
   @Test func aNameNobodyListedFails() throws {

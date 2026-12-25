@@ -25,15 +25,10 @@ extension EarlierApp {
     spent = supply.flatMap { supply in
       supply["week"].date.map { Spent(count: max(0, supply["spent"].int ?? 0), week: $0) }
     }
-    if let off = file["offs"].list.last(where: { $0["ended"].date == nil }),
-      off["since"].date != nil
-    {
-      stopped = Stopped(until: off["until"].date)
-    } else if night?.isOn == false || file["trial"]["entitled"].bool == false {
-      stopped = Stopped(until: nil)
-    } else {
-      stopped = nil
-    }
+    free = FreeNights(file["trial"])
+    let turnedOff = file["offs"].list.last { $0["ended"].date == nil && $0["since"].date != nil }
+    // The night's own switch has no end, whatever else was off for a while.
+    off = night?.isOn == false ? Off(until: nil) : turnedOff.map { Off(until: $0["until"].date) }
   }
 
   /// It locked some minutes before their sleep and after it.

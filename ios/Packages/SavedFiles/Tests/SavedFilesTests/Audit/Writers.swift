@@ -64,10 +64,10 @@ struct Writer {
         data + "Purchase/TrialClock.swift", 1,
         ["keychain/trialStart", "iCloudKeychain/trialStart"]),
       Writer(
-        "Packages/TollFeatures/Sources/TollFeatures/Insights/SkyHeader.swift", 1,
+        features + "Insights/SkyHeader.swift", 1,
         ["choices/dusk.sky.seen"]),
       Writer(
-        "Packages/TollFeatures/Sources/TollFeatures/Settings/SettingsView.swift", 1,
+        features + "Settings/SettingsView.swift", 1,
         ["choices/appearance"]),
     ]
 
@@ -95,8 +95,8 @@ struct Writer {
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
     Writer(test + "PhoneTestDevice/Places.swift", 1, ["places/phonetest"]),
-    // Copies a link for a test.
-    Writer(test + "PhoneTestDevice/OpenButtons.swift", 1, []),
+    // Copies a link for a test, and asks for alarms from the file above.
+    Writer(test + "PhoneTestDevice/OpenButtons.swift", 3, []),
     Writer(
       test + "PhoneTestDevice/SetupChecks.swift", 2,
       ["iCloudKeychain/phone-test.sync", "timers/phonetest."]),
@@ -136,6 +136,21 @@ struct Writer {
   private static let lockFiles = Set(Saved.lock.filter(\.place.isFile).map(\.id))
   private static let lockWithiPhone = Set(Saved.lock.filter { !$0.place.isFile }.map(\.id))
 
+  /// These name something that can write, and only look or take away. `FileManager` finds a folder, a
+  /// delegate hears about a notification.
+  static let readers: Set<String> = [
+    "Monitor/DeviceActivityMonitorExtension.swift",
+    "Packages/Lock/Sources/LockOnPhone/Names.swift",
+    test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
+    ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
+    ours + "SavedFilesDevice/Folders+Phone.swift",
+    data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
+    data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
+    features + "App/AppDelegate.swift", features + "App/AppModel+Upgrades.swift",
+    features + "App/OldLock.swift", features + "Demo/DemoNight.swift",
+    features + "Demo/DemoPolish.swift", features + "Demo/DemoScenario.swift",
+  ]
+
   /// Not on the phone at all: the post office's server keeps it, and no code here writes it.
   static let elsewhere: Set<String> = ["server/box"]
 
@@ -149,6 +164,7 @@ struct Writer {
   private static let lock = "Packages/Lock/Sources/Lock/"
   private static let core = "Packages/TollCore/Sources/"
   private static let data = "Packages/TollData/Sources/TollData/"
+  private static let features = "Packages/TollFeatures/Sources/TollFeatures/"
   private static let ours = "Packages/SavedFiles/Sources/"
   private static let test = "Packages/PhoneTest/Sources/"
 }

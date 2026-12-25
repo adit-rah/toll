@@ -16,16 +16,19 @@ public struct HandOver: Sendable, Equatable {
 }
 
 extension EarlierApp {
-  /// `wasEnded` is whether they had ended the earlier lock themselves: then nothing locks until they
-  /// say so. In the middle of a night's hours nothing locks either, until the next lock time.
+  /// `wasEnded` is whether they had ended the earlier lock themselves. Then, or when its free nights were
+  /// over, nothing locks until they say so: an update never starts what had stopped. In the middle of a
+  /// night's hours nothing locks either, until the next lock time.
   public func handOver(at now: Date, in calendar: Calendar, wasEnded: Bool = false) -> HandOver {
-    let night = goingOn(at: now, in: calendar)
-    let off = stopped.flatMap { off in off.until.map { $0 > now } ?? true ? off : nil }
-    let isForGood = wasEnded || off != nil && off?.until == nil
-    let until = [night, off?.until].compactMap(\.self).max()
+    let hadStopped =
+      wasEnded || free.areOver(at: now, usual: chosen.usual, in: calendar)
+      || off.map { $0.until == nil } == true
+    let until = [goingOn(at: now, in: calendar), off?.until.flatMap { $0 > now ? $0 : nil }]
+      .compactMap(\.self).max()
     return HandOver(
       chosen: chosen, counted: counted(at: now, in: calendar),
-      paused: isForGood || until != nil ? .init(from: now, until: isForGood ? nil : until) : nil)
+      paused: hadStopped || until != nil
+        ? .init(from: now, until: hadStopped ? nil : until) : nil)
   }
 
   /// The end of the hours that are on at this moment.
