@@ -1,3 +1,4 @@
+import EarlyStartsPages
 import PlanPages
 import Promises
 import QuestionPages
@@ -21,6 +22,7 @@ import SundayPages
       ForNow("sunday") { _ = $0.keepSunday($1) },
       ForNow("leaving") { _ = $0.keepLeaving($1) },
       ForNow("keptTimes") { _ = $0.keepTime($1) },
+      ForNow("calendarDeclined") { _ = $0.keepCalendarAnswer($1) },
     ]
   }
 

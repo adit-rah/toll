@@ -16,6 +16,7 @@ let package = Package(
     .library(name: "StartDevice", targets: ["StartDevice"]),
   ],
   dependencies: [
+    .package(path: "../CalendarDays"),
     .package(path: "../Lock"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
@@ -41,6 +42,7 @@ let package = Package(
       name: "StartKeepers",
       dependencies: [
         "Start", promises, saved, .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "EarlyStartsPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
@@ -54,6 +56,7 @@ let package = Package(
       name: "StartDevice",
       dependencies: [
         "Start", promises, earlier, saved,
+        .product(name: "CalendarDaysDevice", package: "CalendarDays"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
         .product(name: "PlanEngine", package: "PlanEngine"),

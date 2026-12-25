@@ -1,5 +1,6 @@
 #if os(iOS)
   import AlarmKit
+  import CalendarDaysDevice
   import Foundation
   import Promises
   import Start
@@ -21,7 +22,8 @@
       case .systemSettings:
         if let link = URL(string: UIApplication.openSettingsURLString) { _ = await open(link) }
         return nil
-      case .health, .screenTime, .calendar, .location, .microphone, .reminders, .speech,
+      case .calendar: return await PhoneCalendar().ask()
+      case .health, .screenTime, .location, .microphone, .reminders, .speech,
         .chooseApps, .chooseAlwaysOpen, .chooseContact, .pay, .widgetGallery:
         return nil
       }

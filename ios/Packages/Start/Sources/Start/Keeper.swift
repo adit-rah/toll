@@ -17,6 +17,6 @@ import Promises
 extension SystemQuestion {
   /// What the app can put to iPhone today.
   public static let answered: Set<SystemQuestion> = [
-    .notifications, .alarms, .systemSettings, .chooseContact,
+    .notifications, .alarms, .systemSettings, .chooseContact, .calendar,
   ]
 }
