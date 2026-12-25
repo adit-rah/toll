@@ -134,6 +134,8 @@
       .allowsHitTesting(!deaf)
       .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }
       .preferredColorScheme(darkWords(page, room) ? .light : .dark)
+      // Awake at night the clock at the top would be the brightest thing, and would say the time.
+      .statusBarHidden(context.light == .awake)
     }
 
     /// What the window behind this page is asked to draw.

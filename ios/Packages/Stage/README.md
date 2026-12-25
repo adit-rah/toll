@@ -34,7 +34,7 @@ The words come from a words file, never from the page. The button's `id` is what
 - `layout`: `.list` for lists and forms, `.above` for a question under the picture, `.whole` for a moment, `.home` for Tonight.
 - `main` is the one filled button. `others` are at most two outlines or words. `beside` puts two on one line.
 - `wayOut`: `.back`, `.close`, or `.anywhere(words)`.
-- `finePrint` is the small line under the buttons. `corner` is one small button by the title.
+- `finePrint` is the small line under the buttons. `Phrase(..., large:)` gives fewer words for the largest text. `corner` is one small button by the title.
 - `everySecond` redraws a page whose words count down.
 
 ## What the stage does by itself

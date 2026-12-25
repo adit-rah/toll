@@ -98,4 +98,20 @@ private enum ColdPage: Feature {
     #expect(across(.grid, .accessibility3) == 1)
     #expect(across(.pictures, .accessibility3) == 3)
   }
+
+  @Test func aListReadAwakeStartsAtTheTopAndLargeTextPutsTheButtonsFirst() {
+    let help = page(.list, wayOut: .back, others: [PageButton("a", Phrase("Call"), .outline)])
+    let usual = Arrangement.of(help, .awake, .large)
+    let large = Arrangement.of(help, .awake, .accessibility3)
+    #expect(usual.atTop && !usual.leadLast)
+    #expect(large.leadLast)
+    #expect(!Arrangement.of(page(.whole), .awake, .accessibility3).leadLast)
+  }
+
+  @Test func fewerWordsAreDrawnOnlyAtTheLargeSizes() {
+    let phrase = Phrase("Play something to listen to", large: "Play something")
+    #expect(phrase.drawn(atLargeText: false) == phrase.text)
+    #expect(phrase.drawn(atLargeText: true) == "Play something")
+    #expect(phrase.voice == phrase.text)
+  }
 }

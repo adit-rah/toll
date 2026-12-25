@@ -78,6 +78,10 @@ public struct Arrangement: Sendable, Equatable {
   public var centered: Bool
   /// The small button that stays beside the title. After the lock it moves down within reach.
   public var corner: PageButton?
+  /// Centered across, but not down: a list read awake in the night starts at the top.
+  public var atTop: Bool
+  /// The sentence comes after the buttons, so large text can't push them off.
+  public var leadLast: Bool
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
     -> Arrangement
@@ -139,7 +143,9 @@ public struct Arrangement: Sendable, Equatable {
     }
     return Arrangement(
       top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
-      centered: light == .awake, corner: corner)
+      centered: light == .awake, corner: corner, atTop: light == .awake && page.layout == .list,
+      leadLast: text.isAccessibility && light == .awake && page.layout == .list
+        && page.main == nil && !page.others.isEmpty)
   }
 
   static func joined(_ parts: [Part]) -> [Block] {

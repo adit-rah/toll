@@ -64,13 +64,14 @@
         Scrolling(scrolled: context.scrolled) {
           content(arranged)
         }
-        if !arranged.pinned.isEmpty || page.finePrint != nil || closing != nil {
+        let fineStays = page.finePrint != nil && !context.text.isAccessibility
+        if !arranged.pinned.isEmpty || fineStays || closing != nil {
           VStack(spacing: 12) {
             if !arranged.pinned.isEmpty {
               ButtonStack(
                 buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context)
             }
-            if let fine = page.finePrint { small(fine) }
+            if let fine = page.finePrint, !context.text.isAccessibility { small(fine) }
             if let words = closing {
               Button(action: leave) {
                 small(words).frame(maxWidth: .infinity, minHeight: Metrics.tap)
@@ -130,10 +131,12 @@
 
     private func content(_ arranged: Arrangement) -> some View {
       VStack(alignment: .leading, spacing: 0) {
-        if arranged.centered { Spacer(minLength: 0) }
+        if arranged.centered && !arranged.atTop { Spacer(minLength: 0) }
         VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
           // Under a way out, the small button is up in its bar.
-          header(centered: arranged.centered, corner: page.wayOut == nil ? arranged.corner : nil)
+          header(
+            centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
+            corner: page.wayOut == nil ? arranged.corner : nil)
           blocks(arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil)
         }
         .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
@@ -142,6 +145,8 @@
         .foregroundStyle(wordsSitOnSky ? onSky : context.ink)
         if page.parts.contains(where: { if case .dragToLock = $0 { true } else { false } }) {
           DragHandle(screen: room.width, pull: context.pull)
+        } else if arranged.leadLast {
+          Color.clear.frame(height: Metrics.Gap.wordsToWhatTheyIntroduce)
         } else {
           Spacer(minLength: Metrics.Gap.wordsToWhatTheyIntroduce)
         }
@@ -155,17 +160,30 @@
             frames.anchoredTop = $0.minY
           }
         }
+        after(arranged)
       }
       .padding(.horizontal, Metrics.margin)
     }
 
-    @ViewBuilder private func header(centered: Bool, corner: PageButton?) -> some View {
+    /// What large text moves below the buttons, where it scrolls with them.
+    @ViewBuilder private func after(_ arranged: Arrangement) -> some View {
+      VStack(spacing: Metrics.Gap.aThingAndItsWords) {
+        if arranged.leadLast, let lead = page.lead { Say(lead, .lead) }
+        if context.text.isAccessibility, let fine = page.finePrint { small(fine) }
+      }
+      .frame(maxWidth: .infinity)
+      .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder private func header(centered: Bool, lead: Phrase?, corner: PageButton?)
+      -> some View
+    {
       let lit = SkySpan.of(context.now, home: page.layout == .home) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
         : room.between
-      if page.title != nil || page.lead != nil || corner != nil {
+      if page.title != nil || lead != nil || corner != nil {
         VStack(alignment: centered ? .center : .leading, spacing: Metrics.Gap.aThingAndItsWords) {
           let layout =
             context.text.isAccessibility
@@ -182,7 +200,7 @@
               PageButtonView(button: corner, context: context, flush: true).fixedSize()
             }
           }
-          if let lead = page.lead { Say(lead, .lead) }
+          if let lead { Say(lead, .lead) }
         }
         .frame(maxWidth: width, alignment: centered ? .center : .leading)
       }
