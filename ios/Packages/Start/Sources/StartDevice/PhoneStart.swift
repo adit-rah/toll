@@ -18,22 +18,6 @@
     }
   }
 
-  /// The lock on this iPhone, brought by whoever may load it.
-  public struct AppLock: Sendable {
-    /// `phone` is this iPhone's own mark.
-    let make: @Sendable (_ phone: String?) -> any StartingLock
-    /// Every shield of the lock's off, with no file and no timer.
-    let openAll: @Sendable () -> Void
-
-    public init(
-      make: @escaping @Sendable (_ phone: String?) -> any StartingLock,
-      openAll: @escaping @Sendable () -> Void
-    ) {
-      self.make = make
-      self.openAll = openAll
-    }
-  }
-
   /// The real parts on this iPhone. It decides nothing: `Starter` has the order.
   public final class PhoneStart: StartingPhone {
     /// What the parts handed out now write through.
@@ -63,11 +47,10 @@
       guard let folders else { return nil }
       // No box can exist while the post office stands in. A real one must be given to this with a
       // time limit, because a launch doesn't wait on the network.
-      let make = appLock.make
+      let appLock = appLock
       let phone = EraseOnPhone(
         folders: folders,
-        // No mark: nothing is to be written on the way out.
-        lock: { await forgetting(make(nil), at: now) }, places: places, box: nil)
+        lock: { await appLock.forget(at: now) }, places: places, box: nil)
       return DeleteEverything(phone: phone, shared: folders.shared)
     }
 
