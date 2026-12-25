@@ -47,7 +47,8 @@ import datetime, sys
 said = dict(line.strip().split(": ", 1) for line in sys.stdin if ": " in line)
 at = datetime.datetime.strptime(said["at"], "%Y-%m-%dT%H:%M:%SZ")
 old = (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - at).total_seconds()
-print("The Mac: %s, %d min ago, %s waiting" % (said["state"], max(0, old // 60), said["waiting"]), file=sys.stderr)
+print("The Mac: %s, %d min ago, %s waiting, about %s min of work" % (
+    said["state"], max(0, old // 60), said["waiting"], said.get("minutes", "?")), file=sys.stderr)
 sys.exit(0 if old < 660 and said["state"] not in ("away", "stopping") else 1)'
 }
 gone() { echo "The Mac isn't there. Push [render] or [mac] and GitHub does it (docs/renders.md)." >&2; exit 2; }
@@ -84,7 +85,7 @@ done
 echo "$ID"
 [ -n "$WAIT" ] || exit 0
 
-checked=$SECONDS
+checked=$SECONDS asked=$SECONDS told=""
 while :; do
   if g fetch -q --no-write-fetch-head origin "+refs/heads/$PLACE:$MINE/answer" 2>/dev/null; then
     case $(g log -1 --format=%s "$MINE/answer") in *"$ID"*) break ;; esac
@@ -92,6 +93,11 @@ while :; do
   if [ $((SECONDS - checked)) -ge 60 ]; then
     checked=$SECONDS
     there || gone
+    if [ -z "$told" ] && [ $((SECONDS - asked)) -ge 300 ]; then
+      told=1
+      echo "Waited 5 minutes. If the Mac's estimate is too long, stop this and push [render] or [mac]:" \
+        "GitHub does it then." >&2
+    fi
     g fetch -q --no-write-fetch-head origin "+refs/heads/mac/jobs:$MINE/jobs" 2>/dev/null || true
     newer=$(g log --format=%s --name-only "$MINE/jobs" | awk -v want="$KIND $BRANCH " -v id="jobs/$ID.json" '
       /^jobs\// { if (hit && $0 > id) { print; exit } next } NF { hit = index($0, want) == 1 }')

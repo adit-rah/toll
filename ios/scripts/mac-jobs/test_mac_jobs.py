@@ -80,8 +80,10 @@ class FakeSims:
     def take(self, count, device=""):
         return None if device == "iPhone 1" else [f"U{n}" for n in range(count)]
 
+    rests = 0
+
     def rest(self, keep=()):
-        pass
+        self.rests += 1
 
 
 class Rules(unittest.TestCase):
@@ -99,7 +101,7 @@ class Rules(unittest.TestCase):
         self.folder = Folder(os.path.join(self.root, "mac"))
         subprocess.run(["git", "clone", "-q", self.remote, self.folder.at("repo")], check=True, capture_output=True)
         FakeWork.plan, FakeWork.started, FakeWork.log_says = [], [], ""
-        self.now, self.said, self.rest = 1_800_000_000.0, [], None
+        self.now, self.said, self.rest, self.tight = 1_800_000_000.0, [], None, False
         self.mac = self.new_mac()
 
     def commit(self, branch):
@@ -112,7 +114,7 @@ class Rules(unittest.TestCase):
     def new_mac(self, simulators=1):
         post = Post(self.folder.at("repo"), self.remote, self.folder.at("tmp"), sign_in=False)
         return Shift(self.folder, post, FakeSims(), "Xcode", simulators, self.said.append, lambda: self.now,
-                     lambda: self.rest, FakeWork)
+                     lambda: self.rest, FakeWork, lambda: self.tight)
 
     def turns(self, count=4, mac=None):
         for _ in range(count):
@@ -296,13 +298,38 @@ class Rules(unittest.TestCase):
         self.assertIn("resting: on battery", self.answer("renders/mac-here", "here.txt"))
         cool = "Note: No thermal warning level has been recorded\n"
         look = lambda **now: guest.why_not("/", **{"power": "'AC Power'", "therm": cool, "free": 10**12,
-                                                  "swap": "total = 9000.00M  used = 8000.00M", "pressure": "1\n", **now})
+                                                  "swap": "total = 9000.00M  used = 8000.00M", "pressure": "1", **now})
         self.assertIsNone(look())
         self.assertEqual(look(power="Now drawing from 'Battery Power'"), "on battery")
         self.assertEqual(look(free=24 * 10**9), "less than 25 GB free")
-        self.assertEqual(look(pressure="2\n"), "short of memory")
+        self.assertIsNone(look(pressure="2"))
+        self.assertTrue(guest.tight("2"))
+        self.assertFalse(guest.tight("1"))
+        self.assertEqual(look(pressure="4"), "short of memory")
         self.assertEqual(look(swap="total = 24000.00M  used = 23000.00M"), "short of memory")
         self.assertEqual(look(therm="CPU_Speed_Limit \t= 60\n"), "too hot")
+
+    def test_a_tight_mac_still_compiles_beside_pictures_with_fewer_cores(self):
+        FakeWork.plan = [0, None]
+        self.ask("render")
+        self.turns(4)
+        self.tight = True
+        self.ask()
+        self.turns(3)
+        self.assertEqual(self.kinds(), ["build", "pictures", "build"])
+        self.assertNotIn("-jobs", FakeWork.started[0].settings["XCODEBUILD_ARGS"])
+        self.assertIn("-jobs 4", FakeWork.started[2].settings["XCODEBUILD_ARGS"])
+        self.assertEqual(self.mac.sims.rests, 0)
+        FakeWork.started[1].ends = 0
+        self.turns(3)
+        self.assertEqual(self.mac.sims.rests, 1)
+
+    def test_the_estimate_grows_with_the_line(self):
+        self.assertEqual(self.mac.minutes(), 0)
+        self.rest = "on battery"
+        self.ask("render")
+        self.turns(1)
+        self.assertEqual(self.mac.minutes(), 3)
 
     def test_a_result_cant_steer_git_or_name_anyone(self):
         place = os.path.join(self.root, "result")

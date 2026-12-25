@@ -20,9 +20,9 @@ FAILURES = 3
 
 class Shift:
     def __init__(self, folder, post, sims, xcode, simulators=1, say=print, clock=time.time,
-                 may_work=None, work=Work):
+                 may_work=None, work=Work, tight=guest.tight):
         self.folder, self.post, self.sims, self.xcode, self.count = folder, post, sims, xcode, simulators
-        self.say, self.clock, self.work = say, clock, work
+        self.say, self.clock, self.work, self.tight = say, clock, work, tight
         self.may_work = may_work or (lambda: guest.why_not(folder.root))
         self.building = self.drawing = None
         self.looked = self.told = self.tidied = self.worked = 0
@@ -152,7 +152,7 @@ class Shift:
             # The sandboxes of xcodebuild and Swift can't start inside this one.
             "XCODEBUILD_ARGS": "-IDEPackageSupportDisableManifestSandbox=YES "
                                "-IDEPackageSupportDisablePluginExecutionSandbox=YES "
-                               "OTHER_SWIFT_FLAGS=-disable-sandbox",
+                               "OTHER_SWIFT_FLAGS=-disable-sandbox" + (" -jobs 4" if self.tight() else ""),
         }
         out = self.folder.at("out", job["id"] + "-build")
         self.building = {"job": job, "tree": tree, "works": [self.work(self.folder, tree, out, log, True, settings)]}
@@ -220,6 +220,7 @@ class Shift:
         self.say(f"{job['id']}: build {'passed' if passed else 'failed'} in {one.seconds()} s")
         if passed:
             self.failures = 0
+            self._took("compile", one.seconds())
             made = os.path.join(item["tree"], "build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app")
             home = os.path.dirname(self.app(job))
             shutil.rmtree(home, ignore_errors=True)
@@ -246,6 +247,7 @@ class Shift:
         if bad:
             return self._failed(job, "It took over 30 minutes." if bad[0].timed_out else "The pictures stopped early.")
         self.failures = 0
+        self._took("render", took)
         seconds = {"compile": self.times.get(job["id"], 0), "pictures": took}
         self._answer(job, lambda to: answers.gathered(to, job, item["outs"], item["lines"], seconds))
 
@@ -295,6 +297,21 @@ class Shift:
         self.answered.add(job_id)
 
     # Notes to itself and to those who ask.
+    def _took(self, kind, seconds):
+        took = self.folder.read("took.json", {})
+        took[kind] = (took.get(kind, []) + [seconds])[-20:]
+        self.folder.write("took.json", took)
+
+    def minutes(self):
+        """About how long all that's asked for will take, from how long the last ones did."""
+        took = self.folder.read("took.json", {})
+        usual = {kind: sum(took[kind]) / len(took[kind]) if took.get(kind) else otherwise
+                 for kind, otherwise in (("compile", 60), ("render", 180))}
+        jobs = self.waiting() + [item["job"] for item in (self.building, self.drawing) if item]
+        building = usual["compile"] * len(jobs)
+        drawing = usual["render"] * sum(job["kind"] == "render" for job in jobs)
+        return round(max(building, drawing) / 60)
+
     def _count(self, job, by):
         tries = self.folder.read("tries.json", {})
         tries[job["id"]] = max(0, tries.get(job["id"], 0) + by)
@@ -318,12 +335,16 @@ class Shift:
         at = datetime.datetime.fromtimestamp(self.clock(), datetime.timezone.utc)
         with open(os.path.join(to, "here.txt"), "w") as file:
             file.write(f"at: {at:%Y-%m-%dT%H:%M:%SZ}\nstate: {state}\nwaiting: {len(self.waiting())}\n"
+                       f"minutes: {self.minutes()}\n"
                        f"xcode: {self.xcode}\nios: {self.sims.ios}\n")
         self.post.push(to, "renders/mac-here", f"Mac: {state}")
         self.told, self.last_state = self.clock(), state
 
     def _rest(self):
-        if self.worked and not self.drawing and (self.why or self.clock() - self.worked > 900):
+        # A simulator holds several GB and starts in half a minute, so it stays only for pictures to come.
+        coming = any(job["kind"] == "render" for job in self.waiting()) or (
+            self.building and self.building["job"]["kind"] == "render")
+        if self.worked and not self.drawing and (self.why or not coming):
             self.worked = 0
             self.sims.rest()
         if self.clock() - self.tidied > 600:
