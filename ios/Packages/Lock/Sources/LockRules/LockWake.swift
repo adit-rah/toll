@@ -90,7 +90,7 @@ struct ClockAnchor: Codable, Equatable, Sendable {
 }
 
 extension LockBook {
-  mutating func take(_ reading: LockReading, at now: Date) {
+  mutating func take(_ reading: LockReading, at now: Date, in calendar: Calendar) {
     if let was = phone, let phone = reading.phone, was != phone { forgetTheOldPhone() }
     phone = reading.phone ?? phone
     if access != .off, reading.access == .off, isSetUp { note(.accessOff, at: now) }
@@ -110,15 +110,14 @@ extension LockBook {
       seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
     }
     seen.removeAll { place in !places.contains { $0.id == place.id } }
-    // From before the clock was set back. Kept, it would call tonight over.
-    if let ended, ended.at > now { self.ended = nil }
+    let wasPutBack = clock.map { $0.at > now } ?? false
     switch clock?.moved(at: now, reading.ticks) {
     case .by(let seconds): shift(by: seconds, at: now)
     case .unknown: openForGood(at: now)
     case nil: break
     }
     clock = ClockAnchor(at: now, ticks: reading.ticks)
-    if let free = freeUntil, free > now { freeUntil = nil }
+    if wasPutBack { forgetTheFuture(at: now, in: calendar) }
   }
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.

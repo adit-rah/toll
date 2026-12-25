@@ -38,8 +38,10 @@
       self.tabular = tabular
     }
 
+    @Environment(\.dynamicTypeSize) private var size
+
     var body: some View {
-      Text(phrase.text)
+      Text(phrase.drawn(atLargeText: size.isAccessibilitySize))
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityLabel(phrase.voice)

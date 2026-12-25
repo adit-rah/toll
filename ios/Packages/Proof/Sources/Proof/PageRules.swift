@@ -24,6 +24,7 @@ public enum PageRule: String, Sendable, CaseIterable {
   case noSwitches = "night-no-switches"
   case fewButtons = "night-at-most-4-buttons-under-the-main-one"
   case noWhitePage = "night-no-white-page"
+  case healthOffer = "health-nothing-an-answer-takes-away"
 }
 
 public struct PageFault: Sendable, CustomStringConvertible {
@@ -73,6 +74,7 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
     faults.append((.title, "no title"))
   }
   if now.lock.isNight { faults += lookAtNight(page, now) }
+  faults += healthWords(page, now).map { (.healthOffer, "\"\($0)\"") }
   return faults
 }
 
@@ -139,9 +141,11 @@ private func clocks(_ page: Page, _ now: Snapshot) -> [String] {
   }
 }
 
-/// Every sentence the page can show or say, wherever it sits.
-private func phrases(_ value: Any) -> [String] {
-  if let phrase = value as? Phrase { return [phrase.text] + [phrase.spoken].compactMap { $0 } }
+/// Every sentence the page can show or say, wherever it sits, the shorter words for large text too.
+func phrases(_ value: Any) -> [String] {
+  if let phrase = value as? Phrase {
+    return [phrase.text] + [phrase.spoken, phrase.large].compactMap { $0 }
+  }
   if value is Message { return [] }
   return Mirror(reflecting: value).children.flatMap { phrases($0.value) }
 }

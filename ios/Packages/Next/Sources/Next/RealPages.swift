@@ -22,7 +22,7 @@ struct RealPages: View {
         let windows = PageWindows(runs: true)
         StageView(
           features: AllPages.list, start: .tonight, host: host,
-          opened: Binding(get: { host.opened }, set: { host.opened = $0 }), ink: windows.ink
+          opened: Binding(get: { host.opened }, set: { host.opened = $0 }), sky: windows.sky
         ) {
           windows.view($0)
         }

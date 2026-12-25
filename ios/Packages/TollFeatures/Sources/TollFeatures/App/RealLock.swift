@@ -1,8 +1,6 @@
-import EarlierFiles
 import Foundation
 import LockInApp
 import Promises
-import SavedFiles
 import Start
 import StartDevice
 
@@ -12,7 +10,8 @@ import StartDevice
 // swift-format-ignore: AvoidRetroactiveConformances
 extension LockHere: @retroactive StartingLock {
   public func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
-    await begin(with: LockStart(start, nights: nights), at: now)
+    let seed = LockSeed(start, nights: nights) { ChosenApps($0)?.count }
+    await begin(with: LockStart(seed), at: now)
   }
 }
 
@@ -22,30 +21,10 @@ extension AppLock {
 }
 
 extension LockStart {
-  fileprivate init(_ start: Beginning, nights: [NightRecord]) {
-    switch start {
-    case .earlier(let old):
-      self.init(
-        usual: old.chosen.usual, rules: old.chosen.rules, apps: AppChoice(old.chosen.apps),
-        daytime: old.chosen.daytime,
-        daytimeApps: old.chosen.daytimeApps.mapValues(AppChoice.init), counted: old.counted,
-        nights: nights, isPaused: old.paused != nil, pausedUntil: old.paused?.until)
-    case .backup(let copy):
-      // A backup has no apps: they're chosen again on a new iPhone.
-      self.init(
-        usual: copy.usual, rules: copy.rules, apps: AppChoice(), daytime: copy.daytime,
-        nights: nights)
-    case .nothing:
-      self.init(usual: nil, apps: AppChoice(), nights: nights)
-    }
-  }
-}
-
-extension AppChoice {
-  /// The earlier app's choice is iPhone's own data, so only iPhone can count it.
-  fileprivate init(_ apps: HandOver.Apps) {
+  fileprivate init(_ seed: LockSeed) {
     self.init(
-      data: apps.data, count: apps.count ?? ChosenApps(apps.data)?.count ?? 0,
-      keptOpen: apps.keptOpen)
+      usual: seed.usual, rules: seed.rules, apps: seed.apps, daytime: seed.daytime,
+      daytimeApps: seed.daytimeApps, counted: seed.counted, nights: seed.nights,
+      isPaused: seed.isPaused, pausedUntil: seed.pausedUntil)
   }
 }

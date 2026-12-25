@@ -26,6 +26,68 @@ public enum Beginning: Sendable, Equatable {
   case nothing
 }
 
+/// What the lock is to begin with, whatever it's begun from. The app's root only copies it across.
+public struct LockSeed: Sendable, Equatable {
+  public var usual: UsualHours?
+  public var rules = NightRules()
+  public var apps = AppChoice()
+  public var daytime: [DaytimeLock] = []
+  public var daytimeApps: [UUID: AppChoice] = [:]
+  public var counted: [Date] = []
+  public var nights: [NightRecord]
+  public var isPaused = false
+  /// Nil is until it's turned on.
+  public var pausedUntil: Date?
+
+  /// `count` reads how many apps a choice holds, which only iPhone can.
+  public init(_ start: Beginning, nights: [NightRecord], count: (Data?) -> Int?) {
+    self.nights = nights
+    func choice(_ kept: EarlierApp.Apps) -> AppChoice {
+      AppChoice(
+        data: kept.data, count: kept.count ?? count(kept.data) ?? 0, keptOpen: kept.keptOpen)
+    }
+    switch start {
+    case .earlier(let old):
+      usual = old.chosen.usual
+      rules = old.chosen.rules
+      apps = choice(old.chosen.apps)
+      daytime = old.chosen.daytime
+      daytimeApps = old.chosen.daytimeApps.mapValues(choice)
+      counted = old.counted
+      isPaused = old.paused != nil
+      pausedUntil = old.paused?.until
+    case .backup(let copy):
+      // A backup has no apps: they're chosen again on a new iPhone.
+      usual = copy.usual
+      rules = copy.rules
+      daytime = copy.daytime
+    case .nothing:
+      break
+    }
+  }
+}
+
+/// The lock on this iPhone, brought by whoever may load it.
+public struct AppLock: Sendable {
+  /// `phone` is this iPhone's own mark.
+  public let make: @Sendable (_ phone: String?) -> any StartingLock
+  /// Every shield of the lock's off, with no file and no timer.
+  public let openAll: @Sendable () -> Void
+
+  public init(
+    make: @escaping @Sendable (_ phone: String?) -> any StartingLock,
+    openAll: @escaping @Sendable () -> Void
+  ) {
+    self.make = make
+    self.openAll = openAll
+  }
+
+  /// The lock's step of "Delete everything". No mark: nothing is to be written on the way out.
+  public func forget(at now: Date) async {
+    await forgetting(make(nil), at: now)
+  }
+}
+
 /// The lock, as starting it needs it.
 public protocol StartingLock: LockPart {
   /// There was a lock before this one, and this one has nothing yet.

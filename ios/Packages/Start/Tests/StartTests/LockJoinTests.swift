@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import Synchronization
 import Testing
 
 @testable import SavedFiles
@@ -95,13 +96,24 @@ private let calendar: Calendar = {
   }
 }
 
-/// What a test on a made-up phone can't see: that iPhone's side hands the lock the deletion.
-@Suite struct LockWiringTests {
-  @Test func thePhoneHandsTheLockTheDeletion() throws {
-    let here = URL(filePath: #filePath)
-    let file = here.deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().appending(path: "Sources/StartDevice/PhoneStart.swift")
-    let source = try String(contentsOf: file, encoding: .utf8)
-    #expect(source.contains("lock: { await forgetting(make(nil), at: now) }"))
+/// What iPhone's side is given for a deletion's lock step.
+@Suite struct LockDeletionTests {
+  @Test func theLockIsToldToDeleteEverythingAndGivenNoMark() async {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let made = Mutex<[String?]>([])
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = .gmt
+    let lock = MadeLock(utc)
+    await lock.begin(with: .nothing, nights: [], at: now)
+    #expect(!lock.leftovers.isEmpty)
+    let phone = AppLock(
+      make: { mark in
+        made.withLock { $0.append(mark) }
+        return lock
+      }, openAll: {})
+    await phone.forget(at: now)
+    #expect(made.withLock { $0 } == [nil])
+    #expect(lock.leftovers.isEmpty)
+    #expect(!lock.isShut)
   }
 }

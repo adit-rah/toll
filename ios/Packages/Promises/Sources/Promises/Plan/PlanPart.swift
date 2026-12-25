@@ -62,10 +62,31 @@ public struct Tonight: Codable, Sendable, Equatable {
 public struct PlanEvent: Codable, Sendable, Equatable {
   public let at: Date
   public let what: What
+  /// The time it was and the time it became, where there's one to say: the lock's, a line's, or the
+  /// wake-up for steady mornings. A "keep" has the same in both. All three are nil in what was
+  /// kept before they were.
+  public let before: TimeOfDay?
+  public let after: TimeOfDay?
+  public let why: Why?
 
-  public init(at: Date, what: What) {
+  public init(
+    at: Date, what: What, before: TimeOfDay? = nil, after: TimeOfDay? = nil, why: Why? = nil
+  ) {
     self.at = at
     self.what = what
+    self.before = before
+    self.after = after
+    self.why = why
+  }
+
+  public enum Why: Codable, Sendable, Equatable {
+    case saidYes, saidKeep
+    /// Said yes to a later lock on the nights they sleep later.
+    case sleepsLater
+    /// Their answer to a question added the line or took it out.
+    case answered(PlanQuestion)
+    /// They changed it themselves.
+    case theyChose
   }
 
   public enum What: Codable, Sendable, Equatable {
