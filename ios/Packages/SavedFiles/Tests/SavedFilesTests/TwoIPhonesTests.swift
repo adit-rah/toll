@@ -10,24 +10,18 @@ import Testing
 struct TwoIPhonesTests {
   /// `PEOPLE` is how many runs, as in the other packages. The nightly run does 1,000.
   static let runs = Int(ProcessInfo.processInfo.environment["PEOPLE"] ?? "") ?? 150
-  /// The runs that meet the rare fault below. A seed is added only when its steps are that fault's.
-  static let known: Set<Int> = [455]
+  /// The one of 2,500 runs that once found the fault below.
+  static let found = 455
 
   /// Whoever last chose to use Friends keeps the box until they delete it or the other iPhone takes it,
   /// and "done" is only said once the boxes there were are gone.
   @Test func anyOrderKeepsTheNewestWish() async throws {
-    for seed in 0..<Self.runs {
-      if Self.known.contains(seed) {
-        await withKnownIssue("a move whose answer was lost") { try await run(seed) }
-      } else {
-        try await run(seed)
-      }
-    }
+    for seed in Set(0..<Self.runs).union([Self.found]).sorted() { try await run(seed) }
   }
 
-  /// The rare fault, on its own. A move reaches the server and its answer doesn't reach the iPhone. The
-  /// other iPhone, asked to use Friends, still thinks it has the box, so it doesn't ask the server.
-  /// Deleting everything on the first then closes the box the second is using.
+  /// A move reaches the server and its answer doesn't reach the iPhone. The other iPhone, asked to use
+  /// Friends, still thinks it has the box, and has to ask the server all the same. Or deleting
+  /// everything on the first closes the box the second is using.
   @Test func aMoveWhoseAnswerWasLostThenDeleted() async throws {
     // Stopped after each step in turn, so that one of them is the server's answer.
     var steps = 0
@@ -46,9 +40,7 @@ struct TwoIPhonesTests {
       if !one.server.boxes.contains(used.number) { closed.append(steps) }
     }
     #expect(steps > 3)
-    withKnownIssue("a move whose answer was lost") {
-      #expect(closed.isEmpty, "stopped after \(closed)")
-    }
+    #expect(closed.isEmpty, "stopped after \(closed)")
   }
 
   private func run(_ seed: Int) async throws {
