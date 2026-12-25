@@ -20,7 +20,7 @@ Each is a `POST` with a JSON body, so no box number is ever in an address.
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
 | `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again |
-| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Answers 204 either way |
+| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Says `ok` either way |
 | `/collect` | `box`, `key`, `holder`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, says if there's more, and gives the box's pass hashes and version |
 | `/close` | `box`, `key`, `holder`, `take`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
 
@@ -37,12 +37,30 @@ closed box.
 
 **One iPhone acts for a person**, and the server keeps which. `holder` is a random mark that iPhone
 made for this box alone; no friend ever sees it. A signed call with any other mark changes nothing and
-is handed nothing: it's answered 409 `elsewhere`, and only once the signature is right. Moving is
+is handed nothing: it's answered `moved`, and only once the signature is right. Moving is
 something a person does ("Use Friends on this iPhone?"): `/open` with `take` gives the box its new
 holder, drops the old iPhone's addresses, and answers with the box's passes, the people's passes that
 are cancelled, and apart from those the links' passes that are.
 What the server says is gone is gone, however old that iPhone's copy is. A pass it has never heard of
 stays. Every waiting link ends. `take` on `/close` is for starting fresh: it closes the older box.
+
+**An answer counts only in the server's words.** Each is JSON with a `word` and the `box` that was asked
+about. The phone acts only when both, and the status, are right; anything else, from whoever sent it,
+is as if nothing came back: nothing changes, and it's asked again later.
+
+| `word` | Status | Means |
+| --- | --- | --- |
+| `ok` | 200 | Done |
+| `closed` | 200 to `/close`, 410 otherwise | The box is closed |
+| `gone` | 404 | There's no such box |
+| `moved` | 409 | Another iPhone holds it |
+| `changed` | 409 | It has changed since the phone last knew it |
+| `stale` | 401 | The stamp is off; `now` says the server's time |
+| `refused` | 403 | The signature is wrong. It says nothing about the box |
+| `tooMany` | 429 | Over a limit |
+| `notANote` | 400 | The call is malformed |
+
+Asking to close is no visit: a box that can't be closed still goes after 90 days nobody opens it.
 
 `/leave` is signed by nobody, so the server can't know which of someone's iPhones sent a note. The
 phone asks first, unless the server answered it within the last minute.
@@ -84,8 +102,9 @@ even sealed: what someone calls a friend is typed on their own phone and stays t
 made with a key only the two phones can work out, and the sender's key is inside it. The keys friends
 seal to never reach the server.
 
-A note stays until its owner's phone says it has saved it, which it does straight away, or for 48 hours
-at most. `have` names notes by a hash of their sealed bytes.
+A note stays until its owner's phone says it's done with it, which it does once the app has saved what
+it said, or for 48 hours at most. So if Friends moves first, the other iPhone is handed it. `have` names
+notes by a hash of their sealed bytes.
 
 **From the database, as it is at one moment:**
 
@@ -145,7 +164,7 @@ hides network addresses (Oblivious HTTP), which is a second server.
   says nothing. A test fails if a `console.` appears.
 - No analytics and no third-party code.
 - Times are no finer than needed. There's no delivered, seen or online.
-- `/leave` answers 204 to every well-made note: kept, over a limit, on a cancelled pass, or for a box
+- `/leave` answers `ok` to every well-made note: kept, over a limit, on a cancelled pass, or for a box
   that's closed or erased. A sender never learns that they were removed, or when their friend came by.
   Each takes the same trips to the database. How long the answer takes can still differ a little.
   Apple is asked after the answer has gone.
@@ -169,9 +188,11 @@ only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen s
 the iPhone that holds it. "Delete everything" there deletes only what's on that iPhone. The other
 iPhones are told it's off only once the server has closed it.
 
-A box deleted without internet is closed later with `finishClosingBox`, which asks only to close what
-was being closed, so a box set up since keeps its notes. After the server has erased it by itself,
-`forgetClosingBox` throws its keys away without asking.
+`closeBox` always asks the server, and keys go only when it says the box is closed or gone. Deleting
+everything (`deleteBoxes`, then `goOnClosing` at later launches) writes "close it" for every box
+there's any sign of, and each gets its own answer: closed, held elsewhere, waiting, or without the keys
+to ask. That wish is this iPhone's own, and stands until the server says closed or the person chooses
+to use the box here, which is written before anything is sent.
 
 Limits, each with a test that marks it:
 
@@ -179,8 +200,8 @@ Limits, each with a test that marks it:
   writes its copy of the box last, the new one can say Held elsewhere; **Use Friends on this iPhone?**
   puts it right.
 - If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
-- An answer the old iPhone had taken and not finished with when Friends moved doesn't come to the new
-  one. It comes back only if Friends moves back.
+- A note the old iPhone had taken and not finished with comes to the new one, unless it's over 48 hours
+  old by then. One finished with while the old one couldn't reach the server can come to both.
 
 ## The night
 

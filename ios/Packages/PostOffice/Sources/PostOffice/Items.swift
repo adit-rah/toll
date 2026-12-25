@@ -74,32 +74,72 @@ extension Post {
     try put(box, Self.keysName + number)
   }
 
+  /// The boxes that friends, links and removals are kept for.
+  func named() throws(PostError) -> Set<String> {
+    var numbers: Set<String> = []
+    for prefix in [Self.friendName, Self.linkName, Self.removedName] {
+      for name in try names(prefix) {
+        if let number = name.split(separator: ".").first { numbers.insert(String(number)) }
+      }
+    }
+    return numbers
+  }
+
   // MARK: off
 
-  /// Off everywhere, or being turned off from this iPhone and the server not yet told.
+  /// Off everywhere, or to be closed. One to be closed that another iPhone is known to hold is still
+  /// the box that's there. That it's closing is written twice, so that nothing more is sent even if
+  /// one of the two can't be written. Only this iPhone's own copy is ever asked about later.
   func isOff(_ number: String) throws(PostError) -> Bool {
-    let mine = try closingName(number)
-    do { return try keys.read(Self.offName + number) != nil || keys.read(mine) != nil } catch {
-      throw .offline
-    }
+    if try isMarkedOff(number) { return true }
+    let mine = try knownDevice()
+    if mine?.elsewhere.contains(number) == true { return false }
+    if mine?.closing?[number] != nil { return true }
+    guard let name = try closingName(number) else { return false }
+    do { return try keys.read(name) != nil } catch { throw .offline }
+  }
+
+  /// Off everywhere, on the server's word.
+  func isMarkedOff(_ number: String) throws(PostError) -> Bool {
+    do { return try keys.read(Self.offName + number) != nil } catch { throw .offline }
   }
 
   /// Named for this iPhone, so it means nothing on another that iCloud brings it to.
-  private func closingName(_ number: String) throws(PostError) -> String {
-    Self.closingName + (try device().id) + "." + number
-  }
-
-  /// The boxes this iPhone is closing.
-  func closing() throws(PostError) -> Set<String> {
-    Set(try names(try closingName("")))
+  private func closingName(_ number: String) throws(PostError) -> String? {
+    try knownDevice().map { Self.closingName + $0.id + "." + number }
   }
 
   func startClosing(_ number: String) throws(PostError) {
-    try put(true, closingName(number))
+    var mine = try device()
+    // Nothing is sent for a box another iPhone holds, so nothing beside the keys has to stop it.
+    if !mine.elsewhere.contains(number) { try put(true, Self.closingName + mine.id + "." + number) }
+    guard mine.closing?[number] == nil else { return }
+    var closing = mine.closing ?? [:]
+    closing[number] = now().timeIntervalSince1970
+    mine.closing = closing
+    try save(mine)
+  }
+
+  func unmarkClosing(_ number: String) throws(PostError) {
+    if let name = try closingName(number) { try erase(name) }
   }
 
   func stopClosing(_ number: String) throws(PostError) {
-    try erase(closingName(number))
+    try unmarkClosing(number)
+    guard var mine = try knownDevice(), mine.closing?[number] != nil else { return }
+    mine.closing?[number] = nil
+    try save(mine)
+  }
+
+  /// The person's newest word on this box, "use it here". It ends the wish to close it, and no other.
+  func choose(_ number: String) throws(PostError) {
+    // The copy beside the keys goes first: stopped after it, nothing has been chosen yet. The rest is
+    // one write, so a box is never both chosen and to be closed.
+    try unmarkClosing(number)
+    var mine = try device()
+    mine.number = number
+    mine.closing?[number] = nil
+    try save(mine)
   }
 
   func isOff(_ state: BoxState) throws(PostError) -> Bool { try isOff(number(of: state)) }

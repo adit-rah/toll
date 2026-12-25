@@ -11,15 +11,15 @@ async function friends() {
   const toNoor = random(32);
   const { createHash } = await import("node:crypto");
   const hash = (pass: string) => createHash("sha256").update(pass).digest("base64url");
-  assert.equal((await sam.open([hash(toSam)])).status, 204);
-  assert.equal((await noor.open([hash(toNoor)])).status, 204);
+  assert.equal((await sam.open([hash(toSam)])).status, 200);
+  assert.equal((await noor.open([hash(toNoor)])).status, 200);
   return { server, sam, noor, toSam, toNoor, hash };
 }
 
 test("a note is handed over until its owner says it has it, then erased", async () => {
   const { server, sam, noor, toSam } = await friends();
   const [first, second] = [note(), note()];
-  assert.equal((await noor.leave(sam.box, toSam, first)).status, 204);
+  assert.equal((await noor.leave(sam.box, toSam, first)).status, 200);
   assert.deepEqual(await sam.collect(), [first]);
   assert.deepEqual(await sam.collect(), [first], "an answer lost on the way loses nothing");
   await noor.leave(sam.box, toSam, second);
@@ -56,11 +56,11 @@ test("nobody erases another box's notes, and only so many come at once", async (
 test("without a pass, or with a cancelled one, a note is dropped and the sender hears nothing of it", async () => {
   const { server, sam, noor, toSam, toNoor, hash } = await friends();
   const leave = async (pass: string) => (await noor.leave(sam.box, pass)).status;
-  assert.equal(await leave(random(32)), 204);
-  assert.equal(await leave(toNoor), 204);
-  assert.equal(await leave(hash(toSam)), 204, "the stored hash is no pass");
+  assert.equal(await leave(random(32)), 200);
+  assert.equal(await leave(toNoor), 200);
+  assert.equal(await leave(hash(toSam)), 200, "the stored hash is no pass");
   await sam.open([]);
-  assert.equal(await leave(toSam), 204);
+  assert.equal(await leave(toSam), 200);
   assert.deepEqual(server.dump().notes, []);
   assert.deepEqual(server.pushes, []);
 });
@@ -85,7 +85,7 @@ test("a signed call is no use later, or for another call", async () => {
   const { server, sam } = await friends();
   const stale = await sam.signed("/collect", { stamp: server.clock.now - 301, have: [] });
   assert.equal(stale.status, 401);
-  assert.deepEqual(await stale.json(), { error: "stale", now: server.clock.now });
+  assert.deepEqual(await stale.json(), { box: sam.box, word: "stale", now: server.clock.now });
   const body = JSON.stringify({ box: sam.box, stamp: server.clock.now });
   const { sign } = await import("node:crypto");
   const keys = generateKeyPairSync("ed25519");
@@ -97,7 +97,7 @@ test("12 notes an hour and 20 a day for each pass, with no fresh start at midnig
   const { server, sam, noor, toSam } = await friends();
   server.clock.now = 1_800_000_000 - (1_800_000_000 % 86400) + 86400 - 60;
   const send = async (times: number) => {
-    for (let n = 0; n < times; n++) assert.equal((await noor.leave(sam.box, toSam, note(), true)).status, 204);
+    for (let n = 0; n < times; n++) assert.equal((await noor.leave(sam.box, toSam, note(), true)).status, 200);
     return server.pushes.length;
   };
   assert.equal(await send(30), 12);
@@ -194,26 +194,26 @@ test("new boxes are limited by address and by total size, and open ones carry on
     return one.open().finally(() => (server.send = send));
   };
   const first = phone(server);
-  assert.equal((await from("192.0.2.1", first)).status, 204);
-  for (let n = 1; n < 10; n++) assert.equal((await from("192.0.2.1")).status, 204);
+  assert.equal((await from("192.0.2.1", first)).status, 200);
+  for (let n = 1; n < 10; n++) assert.equal((await from("192.0.2.1")).status, 200);
   assert.equal((await from("192.0.2.1")).status, 429);
-  assert.equal((await from("192.0.2.2")).status, 204);
-  assert.equal((await from("192.0.2.1", first)).status, 204, "a box that's open isn't new");
+  assert.equal((await from("192.0.2.2")).status, 200);
+  assert.equal((await from("192.0.2.1", first)).status, 200, "a box that's open isn't new");
   assert.ok(!JSON.stringify(server.dump()).includes("192.0.2"));
   server.env.MOST_BOXES = String(server.dump().boxes!.length);
   assert.equal((await from("192.0.2.3")).status, 429);
-  assert.equal((await first.open()).status, 204);
+  assert.equal((await first.open()).status, 200);
 });
 
 test("closing a box erases everything about it", async () => {
   const { server, sam, noor, toSam, toNoor } = await friends();
   await noor.leave(sam.box, toSam);
   await sam.leave(noor.box, toNoor);
-  assert.equal((await sam.close()).status, 204);
+  assert.equal((await sam.close()).status, 200);
   const left = JSON.stringify(server.dump());
   for (const mine of [sam.box, sam.key, sam.alert, sam.widget]) assert.ok(!left.includes(mine));
-  assert.equal((await noor.leave(sam.box, toSam)).status, 204, "the sender can't tell it closed");
-  assert.equal((await sam.close()).status, 204, "closing twice is fine");
+  assert.equal((await noor.leave(sam.box, toSam)).status, 200, "the sender can't tell it closed");
+  assert.equal((await sam.close()).status, 200, "closing twice is fine");
   // What Sam had sent stays with Noor: it's Noor's mail.
   assert.equal(((await noor.collect()) as string[]).length, 1);
 });
@@ -252,7 +252,7 @@ test("an address Apple says is gone is forgotten, and Apple failing loses no not
   assert.equal(row!.alert, null);
   assert.equal(row!.widget, sam.widget);
   server.apple.status = 503;
-  assert.equal((await noor.leave(sam.box, toSam)).status, 204);
+  assert.equal((await noor.leave(sam.box, toSam)).status, 200);
   assert.equal(((await sam.collect()) as string[]).length, 2);
 });
 
@@ -267,12 +267,12 @@ test("no other call, and nothing answers a browser", async () => {
 test("an /open for a box that has changed since does nothing and says what's there", async () => {
   const { server, sam, toSam, hash } = await friends();
   const [one, two] = [random(32), random(32)];
-  assert.equal((await sam.signed("/open", { key: sam.key, version: 2, passes: [hash(toSam), one] })).status, 204);
+  assert.equal((await sam.signed("/open", { key: sam.key, version: 2, passes: [hash(toSam), one] })).status, 200);
   const before = server.dump();
   for (const version of [0, 2, 4]) {
     const response = await sam.signed("/open", { key: sam.key, version, passes: [two] });
     assert.equal(response.status, 409);
-    assert.deepEqual(await response.json(), { error: "old", version: 3, passes: [hash(toSam), one].sort() });
+    assert.deepEqual(await response.json(), { box: sam.box, word: "changed", version: 3, passes: [hash(toSam), one].sort() });
   }
   assert.deepEqual(server.dump(), before);
 });
