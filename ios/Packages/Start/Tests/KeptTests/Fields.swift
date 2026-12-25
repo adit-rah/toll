@@ -36,6 +36,11 @@ struct Fields {
       let was = (new ?? start(of: type(of: value))).map { Mirror(reflecting: $0) }
       return mirror.children.flatMap { child in
         let name = child.label ?? ""
+        // A file says the version of the code that wrote it. Any other makes a sample no app wrote.
+        if name == "schema" {
+          let own = was?.children.first { $0.label == name }.flatMap { Self.leaf($0.value) }
+          return Self.leaf(child.value) == own ? [] : ["\(path).schema is made up"]
+        }
         return untouched(
           child.value, new: was?.children.first { $0.label == name }?.value, at: "\(path).\(name)")
       }
