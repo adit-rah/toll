@@ -96,6 +96,8 @@ struct BareWayOutTests {
       #expect(lived.send(.unlock(.urgent), .tap)?.refusal == nil && !lived.isShut)
       phone.refuses = { _ in false }
       lived.use(to: lived.now + 360)
+      // Without one, the next look locks them again.
+      if refuses { lived.ask(nil) }
       #expect(lived.isShut && lived.broken() == nil)
     }
     #expect(lived.book.note?.urgent == 2)
@@ -111,6 +113,11 @@ struct BareWayOutTests {
     }
     phone.refuses = { [unowned phone] _ in phone.timers.count >= LockNumbers.timers }
     let end = try #require(open(lived, phone))
+    lived.now += 60
+    lived.ask(nil)
+    #expect(!lived.isShut)
+    // There's room again.
+    for name in phone.timers.keys where name.hasPrefix("phonetest") { phone.timers[name] = nil }
     phone.refuses = { _ in false }
     lived.now += 60
     lived.ask(nil)

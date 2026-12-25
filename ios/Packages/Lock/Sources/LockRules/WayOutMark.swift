@@ -19,11 +19,15 @@ extension LockBook {
     return Int(end).map { Date(timeIntervalSince1970: TimeInterval($0)) }
   }
 
-  /// Oldest first. iPhone sometimes answers a program it just woke with an empty list.
-  static func wayOuts(_ there: Set<String>, _ wake: LockWake) -> [Date] {
-    var names = there
-    if case .timer(let name, _) = wake { names.insert(name) }
-    return names.compactMap(endOfWayOut).sorted()
+  /// Its name when it's the one that called: iPhone sometimes answers a program it just woke with an
+  /// empty list, and it has to be stopped all the same.
+  static func wayOut(calling wake: LockWake) -> [String] {
+    guard case .timer(let name, _) = wake, endOfWayOut(name) != nil else { return [] }
+    return [name]
+  }
+
+  static func endsOfWayOuts(_ there: Set<String>) -> [Date] {
+    there.compactMap(endOfWayOut).sorted()
   }
 
   /// Its call can come just before its time, as every timer's can.

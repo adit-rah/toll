@@ -177,7 +177,8 @@ public struct LockRun<Phone: LockPhone> {
     let now = LockBook.meant(
       byWayOut: wake, at: before.timers.meant(by: wake, at: now, in: calendar))
     before.timers.hear(wake, at: now)
-    for end in LockBook.wayOuts(there, wake) { before.takeWayOut(until: end, id: id, at: now) }
+    there.formUnion(LockBook.wayOut(calling: wake))
+    for end in LockBook.endsOfWayOuts(there) { before.takeWayOut(until: end, id: id, at: now) }
     let missed = before.timers.missed(at: now, in: calendar)
     for name in missed { before.note(.wakeMissed, at: now, name) }
 
