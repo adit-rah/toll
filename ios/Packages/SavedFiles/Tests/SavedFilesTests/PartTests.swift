@@ -42,7 +42,8 @@ struct PartTests {
     return disk
   }
   private static func nights(_ disk: PretendDisk) throws -> [Int] {
-    let all = try #require(try #require(NightsFile(kept: kept, disk: disk)).read())
+    let file = try #require(NightsFile(kept: kept, disk: disk))
+    let all = try #require(file.read())
     return all.records.compactMap { found in (0..<365).first { record($0) == found } }
   }
 
@@ -79,7 +80,7 @@ struct PartTests {
   /// Whatever step it dies at, nothing that was in the file is gone from the phone.
   @Test func theFileIsKeptAsItWasBeforeAnythingIsWritten() throws {
     let text = try Self.year([7: { $0["unlocks"] = "many" }])
-    for step in 1...6 {
+    for step in 1...12 {
       for trouble in [PretendDisk.Trouble.stopsAt(step), .failsAt(step), .full] {
         let disk = PretendDisk()
         disk.put(text, at: Self.path)
