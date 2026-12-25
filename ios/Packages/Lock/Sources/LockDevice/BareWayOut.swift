@@ -12,7 +12,14 @@ public struct BareWayOut {
   }
 
   let screenTime: any ScreenTime
-  init(_ screenTime: any ScreenTime) { self.screenTime = screenTime }
+  let wait: (TimeInterval) -> Void
+  init(
+    _ screenTime: any ScreenTime,
+    wait: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
+  ) {
+    self.screenTime = screenTime
+    self.wait = wait
+  }
   #if os(iOS)
     public init() { self.init(AppleScreenTime()) }
   #endif
@@ -22,7 +29,8 @@ public struct BareWayOut {
   }
 
   /// Opens every app, and then asks for the timer that locks them again. When nothing is locked too: the
-  /// lock's own "It's urgent" may have got only halfway.
+  /// lock's own "It's urgent" may have got only halfway. It answers at once, or after 3 seconds when
+  /// iPhone refuses the timer. Apps are open from the start.
   public func open(at now: Date, in calendar: Calendar) -> Opened {
     openEveryApp()
     // A look at the lock that was going on may shut them once more. It asks for this timer after that,
@@ -35,7 +43,18 @@ public struct BareWayOut {
     if screenTime.start(timer.name, hours) { return Opened(locksAgain: end) }
     // iPhone takes 20 at most. No lock depends on this one, and the lock's next look sets it again.
     screenTime.stop([LockBook.middayName])
-    return Opened(locksAgain: screenTime.start(timer.name, hours) ? end : nil)
+    if screenTime.start(timer.name, hours) { return Opened(locksAgain: end) }
+    stayOpen()
+    return Opened(locksAgain: nil)
+  }
+
+  /// Without the timer, a look that was going on can't tell that anyone was here. So it's given time to
+  /// end, and whatever it shuts is opened again.
+  private func stayOpen() {
+    for _ in 0..<LockNumbers.looksAfterRefusal {
+      wait(LockNumbers.betweenThose)
+      openEveryApp()
+    }
   }
 
   private func openEveryApp() { for shield in shields { screenTime.open(shield) } }

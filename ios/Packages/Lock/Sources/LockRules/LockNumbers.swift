@@ -13,6 +13,10 @@ public enum LockNumbers {
   /// "I need 5 minutes": the wait, then how long apps stay unlocked. "It's urgent" has no wait.
   static let wait: TimeInterval = 60
   package static let unlocked: TimeInterval = 300
+  /// When iPhone refuses the timer of the last way out: how often it opens apps once more, and how many
+  /// seconds apart.
+  package static let looksAfterRefusal = 6
+  package static let betweenThose: TimeInterval = 0.5
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
 

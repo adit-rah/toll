@@ -22,7 +22,7 @@ struct BareWayOutTests {
 
   @discardableResult
   private func open(_ lived: Lived, _ phone: MadeUpIPhone) -> Date? {
-    BareWayOut(phone).open(at: lived.now, in: lived.calendar).locksAgain
+    BareWayOut(phone, wait: { _ in }).open(at: lived.now, in: lived.calendar).locksAgain
   }
 
   /// Whatever wakes the lock meanwhile, they're open for 5 minutes and shut after, and it's one of the
@@ -101,6 +101,32 @@ struct BareWayOutTests {
       #expect(lived.isShut && lived.broken() == nil)
     }
     #expect(lived.book.note?.urgent == 2)
+  }
+
+  /// iPhone refuses the timer, and a look that was going on shuts them at any moment of the tap.
+  @Test(arguments: 1...LockNumbers.looksAfterRefusal)
+  func refusedWhileALookGoesOn(shutsAfter: Int) throws {
+    let (lived, phone) = try locked()
+    phone.refuses = { _ in true }
+    var waited: [TimeInterval] = []
+    let opened = BareWayOut(phone) { seconds in
+      waited.append(seconds)
+      #expect(waited.count == 1 || !lived.isShut)
+      if waited.count == shutsAfter {
+        lived.ask(nil)
+        #expect(lived.isShut)
+      }
+    }.open(at: lived.now, in: lived.calendar)
+    #expect(opened.locksAgain == nil && !lived.isShut)
+    #expect(waited.reduce(0, +) == 3)
+  }
+
+  /// With its timer it answers at once.
+  @Test func itWaitsForNothingWhenAllIsWell() throws {
+    let (lived, phone) = try locked()
+    let opened = BareWayOut(phone) { _ in Issue.record("it waited") }
+      .open(at: lived.now, in: lived.calendar)
+    #expect(opened.locksAgain != nil)
   }
 
   /// iPhone takes 20 timers, and has them all.
