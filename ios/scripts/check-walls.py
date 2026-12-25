@@ -38,6 +38,9 @@ MAY_IMPORT = {
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
+    # The web page for someone without the app, written out as files. The app never loads it.
+    "InvitePage/InvitePage": {"Foundation", "Promises", "Look", "Words", "WindowEngine"},
+    "InvitePage/invite-page": {"Foundation", "InvitePage", "Look"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Synchronization", "Darwin", "Glibc", "OSLog", "DeviceActivity",
@@ -109,9 +112,12 @@ WALLS = [
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
-                                           "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
+                                           "Look/Look", "PlanEngine/PlanEngineDevice", "InvitePage/invite-page",
+                                           *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
+    # The last writes the engine's picture out as it came.
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
+                                                     "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
     ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),
