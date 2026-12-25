@@ -20,8 +20,10 @@ let more: [String: [Target.Dependency]] = [
   "LockSettings": [.byName(name: "HomePages")],
 ]
 let moreForTests: [String: [Target.Dependency]] = [
-  "Plan": [.product(name: "PlanEngine", package: "PlanEngine"),
-    .product(name: "LockRules", package: "Lock"),],
+  "Plan": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "LockRules", package: "Lock"),
+  ],
   "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
   "Question": [
     .product(name: "PlanEngine", package: "PlanEngine"),
