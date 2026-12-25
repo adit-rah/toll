@@ -149,6 +149,20 @@ struct MorningsTests {
         == [.send(.plan(.answer(offer.id, yes: false))), .close])
   }
 
+  @Test func theSameEveryDayStillHasALaterSaturdayToChoose() {
+    let now = at(18, 20, on: friday, alarm: .init(7))
+    #expect(
+      read(.saturday, now).suffix(3) == [
+        "8:00 am | An extra hour", "7:00 am | Your usual weekend time", "No alarm",
+      ])
+    var state = Mornings.State()
+    var own = OwnState()
+    let steps = Mornings.tap(.choose("saturday", "hour"), on: .saturday, &state, now)
+    for case .send(let command) in steps { _ = own.keepAlarm(command, at: now.now) }
+    #expect(own[.alarm]?.once == .init(friday, .init(8), chosen: now.now))
+    #expect(steps.last == .go(.alarmSet))
+  }
+
   @Test func oneSaturdayIsChangedAndNoOther() {
     let now = at(18, on: friday, alarm: .init(7), weekend: .init(8))
     for (choice, time) in [("usual", TimeOfDay(8)), ("today", .init(7)), ("none", nil)] {

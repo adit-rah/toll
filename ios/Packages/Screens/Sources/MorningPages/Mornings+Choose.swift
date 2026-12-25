@@ -83,12 +83,15 @@ extension Mornings {
 
   static func saturday(_ now: Snapshot) -> Page {
     let (usual, today) = saturdayTimes(now)
+    // The page says the alarm can wait, so there's always a later time to choose.
+    let later = Phrase(Format.time(usual.adding(Numbers.extraMinutes)))
+    let first = usual == today ? [Choice("hour", later, detail: words.anExtraHour)] : []
     return Page(
       .saturday, .above, wayOut: .close, title: words.whatTimeTomorrow, lead: words.itsSaturday,
       parts: [
         .choices(
           id: "saturday",
-          [Choice("usual", Phrase(Format.time(usual)), detail: words.usualWeekend)]
+          first + [Choice("usual", Phrase(Format.time(usual)), detail: words.usualWeekend)]
             + (usual == today
               ? [] : [Choice("today", Phrase(Format.time(today)), detail: words.sameAsToday)])
             + [Choice("none", words.noAlarm)],
@@ -102,6 +105,8 @@ extension Mornings {
     switch choice {
     case "usual": return once(night, usual) + [.close]
     case "today": return wish(.once(night, today), &state, now)
+    case "hour":
+      return wish(.once(night, usual.adding(Numbers.extraMinutes)), &state, now)
     default: return once(night, nil) + [.close]
     }
   }
