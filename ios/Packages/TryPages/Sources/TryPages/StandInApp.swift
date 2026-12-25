@@ -97,6 +97,21 @@ import StandIns
       snapshot.friendsNow = FriendsNow()
     }
     stand(&snapshot.friendsNow)
+    if !isNew {
+      // For renders only: two months of nights, and two weeks of free time.
+      let sunday = night.adding(1 - night.weekday(in: calendar) % 7, in: calendar)
+      let review = night.weekday(in: calendar) == 7 ? night : sunday
+      snapshot.past = (-62..<0).map { back in
+        let day = night.adding(back, in: calendar)
+        let span = day.span(lock: TimeOfDay(23, 10), unlock: TimeOfDay(7), in: calendar)
+        return PastNight(
+          day, NightRecord(night: day, planned: span, start: .onTime, end: .onTime, version: 1))
+      }
+      let free = [95, 40, 30, 90, 105, 45, 35, 30, 25, 40, 45, 60, 35, 50]
+      snapshot.freeNights = (-14..<0).map {
+        FreeNight(review.adding($0, in: calendar), minutes: free[$0 + 14])
+      }
+    }
     return snapshot
   }
 
