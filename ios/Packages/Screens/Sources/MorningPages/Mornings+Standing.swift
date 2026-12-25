@@ -1,0 +1,94 @@
+import Alarm
+import Foundation
+import Promises
+import Words
+
+extension Mornings {
+  // MARK: - Whether it will ring
+
+  static func standing(_ state: State, _ now: Snapshot) -> Page {
+    let ok = PageButton("done", shared.ok, .main)
+    let other = PageButton("choose", words.chooseWakeUp)
+    func page(
+      _ title: Phrase, _ lead: Phrase?, _ main: PageButton, _ others: [PageButton]
+    ) -> Page {
+      Page(
+        .alarmSet, .above, wayOut: .close, title: title, lead: lead, main: main, others: others)
+    }
+    switch now.nextAlarm {
+    case .on(let ring): return page(words.alarmOn, schedule(ring, now), ok, [other])
+    case .setYourOwn(let ring, let why):
+      let title = words.setYourOwn(now.clock(ring))
+      let then = PageButton("done", shared.ok)
+      switch why {
+      case .notAsked:
+        return page(title, words.reason(why), PageButton("allow", shared.allow, .main), [then])
+      case .notAllowed:
+        let settings = PageButton("settings", words.openSettings, .main)
+        return page(title, words.reason(why), settings, [then])
+      case .notSet: return page(title, words.reason(why), ok, [other])
+      }
+    case .noAlarm, .unknown:
+      // They chose a time and nothing shows it arrived.
+      if let wanted = state.wanted {
+        return page(words.setYourOwn(wanted), words.reason(.notSet), ok, [other])
+      }
+      // With no plan to read, nobody can say there's no alarm, or that there's one.
+      let title = now.nextAlarm == .noAlarm ? words.noAlarm : words.setYourOwn
+      return page(title, nil, ok, [other])
+    }
+  }
+
+  /// The one morning when it's different, else every week's times.
+  private static func schedule(_ ring: Date, _ now: Snapshot) -> Phrase {
+    let moment = Phrase(Format.moment(ring, now: now.now, in: now.calendar).capitalizedFirst)
+    guard let times = WakeTimes(now), let weekdays = times.weekdays, let weekends = times.weekends,
+      [weekdays, weekends].contains(now.clock(ring)), times.next == ring, !times.isOnce(ring)
+    else { return moment }
+    return weekdays == weekends
+      ? words.everyDay(weekdays) : words.laterOnWeekends(weekdays, weekends)
+  }
+
+  // MARK: - Your mornings
+
+  /// How much later weekends are. Nil unless it's known for this person and worth showing.
+  static func later(_ now: Snapshot) -> Int? {
+    guard let weekday = now.facts.value(.awake, at: now.now),
+      let weekend = now.facts.value(.awakeWeekend, at: now.now)
+    else { return nil }
+    let minutes = weekday.minutes(to: weekend)
+    return minutes > Numbers.laterMinutes ? minutes : nil
+  }
+
+  static func yourMornings(_ later: Int, _ now: Snapshot) -> Page {
+    let wakeUps = now.facts.value(.recentWakeUps, at: now.now) ?? []
+    let chart = dots(wakeUps, now).map { [Part.chart($0)] } ?? []
+    return Page(
+      .yourMornings, .list, wayOut: .close, title: words.later(later),
+      parts: chart + [.words(words.thatsCommon)],
+      main: PageButton("choose", words.chooseWakeUp, .main),
+      others: [PageButton("keep", words.keepIt, .outline)])
+  }
+
+  private static func dots(_ mornings: [WakeUp], _ now: Snapshot) -> Chart? {
+    let all = mornings.map(\.time.minutesAfterNoon)
+    guard let first = all.min(), let last = all.max(),
+      let weekday = now.facts.value(.awake, at: now.now),
+      let weekend = now.facts.value(.awakeWeekend, at: now.now)
+    else { return nil }
+    let hours = Array((first + 30) / 60...(last + 30) / 60)
+    let step = (hours.count + Numbers.mostChartLines - 1) / Numbers.mostChartLines
+    let lines = hours.filter { ($0 - hours[0]) % step == 0 }.map { hour in
+      Chart.Line(
+        at: hour * 60, Phrase(Format.time(TimeOfDay(minutes: 720 + hour * 60), .short)))
+    }
+    return Chart(
+      .dots,
+      marks: mornings.map {
+        Chart.Mark(
+          nil, from: $0.time.minutesAfterNoon, second: $0.night.isWeekend(in: now.calendar))
+      },
+      lines: lines, spoken: words.spokenChart(weekday, weekend),
+      series: [.init(words.weekdays), .init(words.weekends)])
+  }
+}
