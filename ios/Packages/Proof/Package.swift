@@ -8,7 +8,8 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "Proof", targets: ["Proof"])],
   dependencies: [
-    .package(path: "../Promises")
+    .package(path: "../Promises"),
+    .package(path: "../Lock"),
   ],
   targets: [
     .target(
@@ -21,6 +22,7 @@ let package = Package(
       name: "ProofTests",
       dependencies: [
         "Proof",
+        .product(name: "LockRules", package: "Lock"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
       ]),

@@ -1,0 +1,207 @@
+import Foundation
+import Promises
+import Proof
+import StandIns
+
+@testable import LockRules
+
+/// The real lock on a made-up iPhone, one life's worth. A bad phone also loses, delays and repeats its
+/// calls, refuses and forgets timers, fills up, loses or spoils the file, and has its clock set.
+/// `@unchecked`: everything it holds is only touched inside `lock`.
+final class RealPhone: LockPart, @unchecked Sendable {
+  private let lock = NSLock()
+  let phone: FakePhone
+  let isBad: Bool
+  private var dice: Dice
+  private var watch = RealWatch()
+  private let usualHours: UsualHours
+  private var isSetUp = false
+  /// Seconds nobody can change. The phone's clock is this far ahead of them.
+  private var real = 0.0
+  private var ahead = 0.0
+  private var boots = 0
+  private var late: [(at: Double, call: LockWake)] = []
+  private var fullUntil = 0.0
+  private var refusingUntil = 0.0
+
+  init(_ person: Person, seed: Int, isBad: Bool) {
+    self.isBad = isBad
+    dice = Dice(seed: UInt64(seed) &* 131 &+ 5)
+    phone = FakePhone(person.calendar)
+    phone.readsFromDisk = 50
+    let evening = person.asleep.adding(-30).rounded(to: 10)
+    usualHours = UsualHours(
+      weeknights: .init(lock: evening, unlock: person.awake),
+      weekend: .init(
+        lock: evening.adding(person.weekendLater), unlock: person.awake.adding(person.weekendLater))
+    )
+  }
+
+  var faults: [RealFault] { lock.withLock { watch.faults } }
+
+  private func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &dice) < percent }
+  private func roll(_ below: Int) -> Int { Int.random(in: 0..<below, using: &dice) }
+
+  private func arrive(at now: Date) {
+    // The lives ask once before their first day, at no time at all.
+    guard now.timeIntervalSinceReferenceDate > 0 else { return }
+    real = max(real, now.timeIntervalSinceReferenceDate)
+    phone.ticks = Ticks(boot: "\(boots)", seconds: real)
+    if real >= fullUntil { phone.canWrite = true }
+    if isSetUp { return }
+    isSetUp = true
+    wake(.app, .choose(AppChoice(data: Data([1]), count: 6)))
+    wake(.app, .command(.setUsual(usualHours)))
+  }
+
+  private var wall: Date { Date(timeIntervalSinceReferenceDate: real + ahead) }
+
+  @discardableResult
+  private func wake(_ wake: LockWake, _ ask: LockAsk? = nil) -> LockResult? {
+    let shutBefore = phone.isShut()
+    let id = UUID(
+      uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
+    let result = LockRun(phone, in: phone.calendar).wake(wake, ask, id: id ?? UUID(), at: wall)
+    let asked = ask.map { "\($0)".prefix(90) } ?? ""
+    var answered = "nothing"
+    if let result {
+      answered = "\(result.book.status(at: wall, in: phone.calendar).state)"
+      if case .refused(let why, _) = result.answer { answered = "refused \(why), " + answered }
+    }
+    watch.step("\(wall.ISO8601Format()) \(wake) \(asked) -> \(phone.shield) \(answered)")
+    watch.judge(
+      phone, result, ask, shutBefore: shutBefore, wake: wake, real: real, wall: wall)
+    return result
+  }
+
+  private func seen() -> LockBook {
+    switch phone.read() {
+    case .book(let book, _): book
+    case .newer(let book, let mine): mine ?? book
+    default: LockBook()
+    }
+  }
+
+  /// What iPhone has to say now that the phone is in use.
+  private func hear() {
+    for _ in 0..<10 {
+      let calls = phone.calls(at: wall)
+      if calls.isEmpty { break }
+      for call in calls {
+        guard isBad else {
+          wake(call)
+          continue
+        }
+        switch roll(100) {
+        case 0..<8:
+          watch.did("lost call")
+          watch.step("iPhone loses \(call)")
+        case 8..<16:
+          watch.did("late call")
+          late.append((real + Double(5 + roll(3000)), call))
+        case 16..<24:
+          wake(call)
+          wake(call)
+        default: wake(call)
+        }
+      }
+    }
+    let due = late.filter { $0.at <= real }
+    late.removeAll { $0.at <= real }
+    for one in due { wake(one.call) }
+  }
+
+  private func misbehave() {
+    switch roll(400) {
+    case 0..<6:
+      let by = Double(roll(1201) - 600) * 60
+      ahead += by
+      watch.clockSet()
+      watch.step("the clock is set by \(Int(by / 60)) minutes")
+    case 6..<10:
+      phone.timers = [:]
+      watch.did("forgot")
+      watch.step("iPhone forgets every timer")
+    case 10..<16:
+      refusingUntil = real + Double(600 + roll(80_000))
+      watch.did("refused")
+      watch.step("iPhone refuses new timers for \(Int((refusingUntil - real) / 60)) minutes")
+    case 16..<20:
+      fullUntil = real + Double(600 + roll(40_000))
+      phone.canWrite = false
+      watch.did("full")
+      watch.step("the disk is full for \(Int((fullUntil - real) / 60)) minutes")
+    case 20..<22:
+      phone.saved = .nothing
+      phone.hadOne = true
+      watch.lostTheFile()
+      watch.step("the file is gone")
+    case 22..<23:
+      phone.data = Data("{".utf8)
+      watch.lostTheFile()
+      watch.step("the file is damaged")
+    default: break
+    }
+    let until = refusingUntil
+    let now = real
+    phone.refuses = { _ in now < until }
+  }
+
+  func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) {
+    lock.withLock {
+      arrive(at: now)
+      if event != .woke { watch.step("\(wall.ISO8601Format()) \(event)") }
+      if isBad { misbehave() }
+      switch event {
+      case .restarted:
+        boots += 1
+        watch.restarted()
+        phone.ticks = Ticks(boot: "\(boots)", seconds: real)
+        // Until the first unlock no file can be read, and iPhone calls all the same.
+        if phone.saved == .book, chance(50) {
+          phone.saved = .unreadable
+          for call in phone.calls(at: wall) { wake(call) }
+          if phone.saved == .unreadable { phone.saved = .book }
+        }
+        hear()
+      case .moved(let zone):
+        phone.calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
+        hear()
+      case .access(let on):
+        phone.access = on ? .allowed : .off
+        watch.accessChanged()
+        hear()
+        // iPhone calls nothing for this; without a look the file would go on saying "locked".
+        wake(.app)
+      case .opened:
+        hear()
+        wake(.app)
+      case .woke: hear()
+      }
+    }
+  }
+
+  func status(at now: Date) -> LockStatus {
+    lock.withLock {
+      arrive(at: now)
+      // Looking is using the phone, so iPhone gets to call.
+      if isSetUp { hear() }
+      return seen().status(at: now + ahead, in: phone.calendar)
+    }
+  }
+
+  func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    lock.withLock {
+      arrive(at: now)
+      hear()
+      if let answer = wake(chance(50) ? .app : .tap, .command(command))?.answer { return answer }
+      return .refused(.readOnly, seen().status(at: wall, in: phone.calendar))
+    }
+  }
+
+  func nights() -> [NightRecord] { lock.withLock { seen().nights } }
+  func usual() -> UsualHours? { lock.withLock { seen().usual } }
+  func rules() -> NightRules { lock.withLock { seen().rules } }
+  func daytime() -> [DaytimeLock] { lock.withLock { seen().daytime } }
+  func places() -> [SavedPlace] { lock.withLock { seen().places } }
+}
