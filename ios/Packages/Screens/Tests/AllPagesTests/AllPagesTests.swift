@@ -7,16 +7,7 @@ import Testing
 @Suite struct AllPagesTests {
   /// Pages other features open that nobody has built yet. It only gets shorter, and a store build
   /// needs it empty.
-  static let notYet: Set<String> = [
-    "facts-from",
-    "free-time",
-    "help-with-sleep",
-    "how-sleep-works",
-    "night-lock",
-    "setup",
-    "setup-times",
-    "something-changed",
-  ]
+  static let notYet: Set<String> = []
 
   @Test func noTwoFeaturesDrawTheSamePage() {
     let pages = AllPages.features.flatMap { $0.pages }
