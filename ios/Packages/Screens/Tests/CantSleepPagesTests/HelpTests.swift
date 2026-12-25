@@ -9,6 +9,10 @@ import Testing
   static let canada = [
     "America/Toronto", "America/Vancouver", "America/St_Johns", "America/Regina",
   ]
+  static let nunavut = [
+    "America/Iqaluit", "America/Pangnirtung", "America/Resolute", "America/Rankin_Inlet",
+    "America/Cambridge_Bay",
+  ]
   static let states = [
     "America/New_York", "America/Los_Angeles", "Pacific/Honolulu", "America/Anchorage",
     "America/Indiana/Knox", "America/Kentucky/Monticello", "America/North_Dakota/Center",
@@ -30,6 +34,7 @@ import Testing
     #expect(
       numbers == [
         "canada emergency 911", "canada crisisCall 988", "canada crisisText 988",
+        "nunavut crisisCall 988", "nunavut crisisText 988",
         "unitedStates emergency 911", "unitedStates crisisCall 988", "unitedStates crisisText 988",
       ])
     #expect(HelpNumber.helplines?.absoluteString == "https://findahelpline.com")
@@ -40,6 +45,7 @@ import Testing
       HelpPlace(try #require(TimeZone(identifier: id)))
     }
     for id in Self.canada { #expect(try place(id) == .canada, "\(id)") }
+    for id in Self.nunavut { #expect(try place(id) == .nunavut, "\(id)") }
     for id in Self.states { #expect(try place(id) == .unitedStates, "\(id)") }
     for id in ["Europe/London", "America/Mexico_City", "America/Tijuana", "Asia/Kolkata", "GMT"] {
       #expect(try place(id) == .elsewhere, "\(id)")
@@ -56,6 +62,13 @@ import Testing
     #expect(tap(.tap("crisis-call"), now) == [.call("988")])
     #expect(tap(.tap("crisis-text"), now) == [.text("988")])
     #expect(tap(.tap("person"), now) == [.ask(.chooseContact)])
+  }
+
+  @Test(arguments: nunavut) func whereThereIsNo911ItIsNeverCalled(zone: String) {
+    let now = night(.open, zone: zone)
+    #expect(buttons(now) == ["Call someone I know", "Call 9-8-8", "Text 9-8-8"])
+    #expect(tap(.tap("emergency"), now) == [])
+    #expect(tap(.tap("crisis-call"), now) == [.call("988")])
   }
 
   @Test func whereNoNumberWasCheckedNoneIsShown() throws {
@@ -139,5 +152,16 @@ import Testing
     #expect(tap(.tap("crisis-text"), night()) == [.send(.lock(.unlock(.urgent))), .text("988")])
     #expect(
       tap(.tap("helpline"), night(zone: "Europe/Paris")).first == .send(.lock(.unlock(.urgent))))
+  }
+
+  /// The unlock that's open ends in 30 seconds.
+  @Test func anUnlockAboutToEndIsAskedForAgain() {
+    let soon = night().now.addingTimeInterval(30)
+    for kind in [UnlockKind.fiveMinutes, .urgent] {
+      let now = night(.unlocked(kind, locksAgain: soon))
+      #expect(tap(.tap("crisis-text"), now) == [.send(.lock(.unlock(.urgent))), .text("988")])
+      let abroad = night(.unlocked(kind, locksAgain: soon), zone: "Europe/Paris")
+      #expect(tap(.tap("helpline"), abroad).first == .send(.lock(.unlock(.urgent))))
+    }
   }
 }

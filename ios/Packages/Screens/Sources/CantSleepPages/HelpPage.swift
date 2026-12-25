@@ -67,12 +67,12 @@ enum HelpPage {
   }
 
   /// The app that sends the text or shows the page may itself be one of the locked ones. The Phone app
-  /// never is.
+  /// never is. An unlock that's open now may end before they've finished, so it's asked for again.
   private static func opening(_ now: Snapshot) -> [PageStep] {
     let mayBeShut: Bool =
       switch now.lock.state {
-      case .locked, .waiting, .due, .overdue: true
-      case .notSetUp, .broken, .open, .skipped, .paused, .away, .unlocked: false
+      case .locked, .waiting, .due, .overdue, .unlocked: true
+      case .notSetUp, .broken, .open, .skipped, .paused, .away: false
       }
     return mayBeShut || !now.lock.daytime.isEmpty ? [.send(.lock(.unlock(.urgent)))] : []
   }
