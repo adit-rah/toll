@@ -31,7 +31,7 @@ struct ClocksChangeTests {
     Change(zone: "America/Los_Angeles", month: 10, day: 31),
     Change(zone: "Australia/Lord_Howe", month: 4, day: 4),
     Change(zone: "America/Santiago", month: 4, day: 4),
-    Change(zone: "America/Havana", month: 10, day: 31),
+    Change(zone: "Asia/Beirut", month: 10, day: 24),
   ]
   static let forward = [
     Change(zone: "America/Los_Angeles", month: 3, day: 7),
