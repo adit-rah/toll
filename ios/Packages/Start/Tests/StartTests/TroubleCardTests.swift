@@ -37,6 +37,7 @@ private final class Lost: TroublePart {
 /// The card about the app itself, from the page's button to the part that remembers it was read.
 @MainActor struct TroubleCardTests {
   private let now = Date(timeIntervalSince1970: 1_798_140_000)
+  private let page = PageID("snag")
 
   private func host(_ trouble: Lost?) async -> AppHost {
     let now = now
@@ -48,15 +49,15 @@ private final class Lost: TroublePart {
   }
 
   private func notNow<F: Feature>(_ feature: F.Type, _ now: Snapshot) -> [PageStep] {
-    var state = feature.start("snag", now)
-    return feature.tap(.tap("notNow"), on: "snag", &state, now)
+    var state = feature.start(page, now)
+    return feature.tap(.tap("notNow"), on: page, &state, now)
   }
 
   @Test func onceReadItIsntToldAgainAndCanStillBeShared() async throws {
     let trouble = Lost()
     let host = await host(trouble)
     #expect(host.snapshot().snagToTell == .lost)
-    let card = try #require(AllPages.features.first { $0.pages.contains("snag") })
+    let card = try #require(AllPages.features.first { $0.pages.contains(page) })
     for step in notNow(card, host.snapshot()) { _ = await host.carryOut(step) }
     #expect(trouble.heard == now)
     #expect(host.snapshot().snagToTell == nil && host.snapshot().snag != nil)
