@@ -24,6 +24,19 @@ public final class Planner: PlanPart {
     kept = Mutex(Loaded.from(store.read()))
   }
 
+  func remember(_ undo: Undo) {
+    kept.withLock { $0.undo = undo }
+  }
+
+  /// The last change that can be taken back, which it can only be once.
+  func takeUndo() -> Undo? {
+    kept.withLock {
+      let last = $0.undo
+      $0.undo = nil
+      return last
+    }
+  }
+
   /// Runs `body` on the state as it is at `now`, and saves what changed.
   func read<T>(at now: Date, _ body: (inout Moment) -> T) -> T {
     let calendar = calendar()
