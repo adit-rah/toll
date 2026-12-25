@@ -17,6 +17,20 @@ extension LockRun {
     }
   }
 
+  /// This look couldn't be written down. What's shut stays shut when that's what the file already says,
+  /// to the same end. What's open stays open: "It's urgent" may have opened it, and the file can't know.
+  func unsaved(
+    _ book: LockBook, _ written: LockBook, _ command: LockCommand?, at now: Date
+  ) -> LockResult {
+    let isWritten = book.shut == written.shut && book.lastUnlock == written.lastUnlock
+    if command == nil, isWritten, phone.isShut() {
+      return LockResult(book: book, status: book.status(at: now, in: calendar))
+    }
+    phone.set([])
+    let status = book.status(at: now, in: calendar).unsaved
+    return LockResult(book: book, status: status, answer: command.map { _ in .done(status) })
+  }
+
   /// The lock's file can't be read. What's shut stays shut only while iPhone has a timer that opens it.
   /// The ways out open it as always.
   func withoutFile(
