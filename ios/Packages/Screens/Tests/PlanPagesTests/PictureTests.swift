@@ -169,3 +169,46 @@ private func pictured() async -> Phone {
     #expect(page.lead?.text == "Not in your plan")
   }
 }
+
+@Suite struct NoDeadEndTests {
+  /// By day, a line's page has something to do, or says why there's nothing to.
+  @Test func everyReasonPageSaysWhatCanBeDoneOrWhyNot() async {
+    let reasons = ["Just the lock, for now", "Left out for now", "Set your own alarm"]
+    for person in People.all {
+      let phone = await Phone(person)
+      phone.at(1, 13)
+      var states = [phone.snapshot]
+      var without = phone.snapshot
+      without.plan = without.plan.map { Plan(lines: [], from: $0.from) }
+      states.append(without)
+      var refused = without
+      refused.allowed[.alarms] = false
+      states.append(refused)
+      var none = phone.snapshot
+      none.plan = nil
+      states.append(none)
+      for now in states {
+        for kind in PlanLineKind.allCases {
+          let page = YourPlan.page(.why(kind), YourPlan.State(), now)
+          let said = page.lead?.text ?? ""
+          #expect(
+            page.main != nil || !page.others.isEmpty || reasons.contains { said.hasPrefix($0) },
+            "\(person) \(kind.rawValue) \(said)")
+        }
+      }
+    }
+  }
+
+  @Test func aLineNobodyListedCanStillBeAdded() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(1, 13)
+    var now = phone.snapshot
+    now.plan = now.plan.map { Plan(lines: $0.lines.filter { $0.kind == .unlock }, from: $0.from) }
+    let page = YourPlan.page(.why(.alarm), YourPlan.State(), now)
+    #expect(page.main?.label.text == "Add it to my plan")
+    now.allowed[.alarms] = false
+    let refused = YourPlan.page(.why(.alarm), YourPlan.State(), now)
+    #expect(refused.main == nil)
+    #expect(refused.lead?.text.hasPrefix("Set your own alarm for ") == true)
+  }
+}

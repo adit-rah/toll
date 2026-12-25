@@ -15,9 +15,8 @@ public enum YourPlan: Feature {
     var undo: Undo?
     var asked: Asked?
 
-    /// What puts things back.
+    /// The last change can still be taken back.
     struct Undo: Equatable, Sendable {
-      var commands: [PlanCommand]
       var until: Date
     }
 
@@ -93,11 +92,15 @@ public enum YourPlan: Feature {
       return [.go(kind.changePage)]
     case .tap("take-out"):
       guard !now.lock.isNight, let line = now.plan?.line(kind) else { return [] }
-      var back: [PlanCommand] = [.add(kind)]
-      if line.byHand, let time = line.time { back.append(.setLine(kind, time, ends: line.ends)) }
-      state.undo = .init(commands: back, until: now.now.addingTimeInterval(Numbers.undoSeconds))
+      state.undo = .init(until: now.now.addingTimeInterval(Numbers.undoSeconds))
       return [.send(.plan(.remove(kind))), state.fromPlan ? .back : .go(.yourPlan)]
     case .tap("add"): return add(kind, &state, now)
+    case .tap("keep"):
+      guard !now.lock.isNight, let line = now.plan?.line(kind), let name = now.keptName(line),
+        let command = try? OwnCommand(OwnState.keptTimesPart, name)
+      else { return [] }
+      return [.send(.own(command))]
+    case .tap("setup"): return [.go(.setup)]
     case .tap("sources"): return [.go(.factsFrom)]
     case .tap("alarm"): return [.go(.why(.alarm))]
     default: return []
@@ -116,14 +119,7 @@ public enum YourPlan: Feature {
       guard let time = state.picked ?? ChangeTime.shown(line, now), time != line.time else {
         return [.back]
       }
-      // Without a time of their own before, only taking it out and back gives the plan's again.
-      let back: [PlanCommand] =
-        if line.byHand, let old = line.time {
-          [.setLine(kind, old, ends: line.ends)]
-        } else {
-          [.remove(kind), .add(kind)]
-        }
-      state.undo = .init(commands: back, until: now.now.addingTimeInterval(Numbers.undoSeconds))
+      state.undo = .init(until: now.now.addingTimeInterval(Numbers.undoSeconds))
       state.asked = .init(kind: kind, time: time, at: now.now)
       return [.send(.plan(.setLine(kind, time, ends: line.ends))), .back]
     default: return []
@@ -134,8 +130,7 @@ public enum YourPlan: Feature {
     -> [PageStep]
   {
     guard !now.lock.isNight else { return [] }
-    state.undo = .init(
-      commands: [.remove(kind)], until: now.now.addingTimeInterval(Numbers.undoSeconds))
+    state.undo = .init(until: now.now.addingTimeInterval(Numbers.undoSeconds))
     return [.send(.plan(.add(kind)))]
   }
 
@@ -143,7 +138,7 @@ public enum YourPlan: Feature {
     guard let undo = state.undo, undo.until > now.now, !now.lock.isNight else { return [] }
     state.undo = nil
     state.asked = nil
-    return undo.commands.map { .send(.plan($0)) }
+    return [.send(.plan(.undo))]
   }
 }
 
