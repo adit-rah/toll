@@ -54,12 +54,14 @@ struct BoxTests {
   ) async throws {
     let after = contents(phone.iCloud)
     #expect(after[Self.gift] == before[Self.gift], note)
-    #expect(contents(phone.kept).isEmpty, note)
     guard box.isAnothers else {
+      #expect(contents(phone.kept).isEmpty, note)
       #expect(after.keys.sorted() == [Self.gift] && phone.server.boxes.isEmpty, note)
       return
     }
     #expect(after == before, note)
+    // That it's to be closed stays written down, and nothing else.
+    #expect(phone.kept.names(startingWith: "") == ["post.device"], note)
     // The other iPhone goes on as if nothing had happened.
     #expect(phone.server.boxes.count == 1, note)
     if box == .elsewhereUntold {
@@ -134,7 +136,7 @@ struct BoxTests {
     let new = try await phone.post().openBox(deliverTo: nil, after: .startFresh)
     try await phone.post().allow(Self.pass)
     let device = phone.kept.read("post.device")
-    #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }?.isDone == true)
+    #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) } == nil)
     #expect(phone.server.boxes == [new.number] && !old.contains(new.number))
     #expect(iCloud.names(startingWith: "post.keys.") == ["post.keys." + new.number])
     #expect(device != nil && phone.kept.read("post.device") == device)
@@ -162,21 +164,33 @@ struct BoxTests {
     }
   }
 
+  /// The newest wish counts: closed, used here after all, and closed again.
+  @Test func deletingAgainClosesABoxTakenBack() async throws {
+    let (phone, _, iCloud) = try await phones(.elsewhere)
+    #expect(
+      await phone.open(nil) { await $0.start(at: DeleteTests.now) }?.ending == .heldElsewhere)
+    phone.life.start(dyingAfter: nil)
+    _ = try await phone.post().openBox(deliverTo: nil, after: .startFresh)
+    #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) } == nil)
+    #expect(phone.server.boxes.count == 1)
+    #expect(await phone.open(nil) { await $0.start(at: DeleteTests.now) }?.isDone == true)
+    #expect(phone.server.boxes.isEmpty && contents(phone.kept).isEmpty)
+    #expect(iCloud.names(startingWith: "") == [Self.gift])
+  }
+
   /// Friends set up while an old box is still being closed keeps this iPhone's key to the new one.
   @Test func settingUpWaitsForTheSweep() async throws {
     for turns in 0..<40 {
       let (phone, _, _) = try await phones(.here)
       phone.server.connect(false)
       _ = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
-      let old = try #require(phone.server.boxes.first)
       phone.server.connect(true)
       phone.life.start(dyingAfter: nil)
       let post = phone.post()
-      async let closing = post.goOnClosing([old])
+      async let closing = post.goOnClosing()
       for _ in 0..<turns { await Task.yield() }
       let box = try await post.openBox(deliverTo: nil, after: .startFresh)
       _ = await closing
-      #expect(await post.letGo(), "after \(turns)")
       #expect(phone.kept.read("post.device") != nil, "after \(turns)")
       #expect(try await post.friendsHere() == .here, "after \(turns)")
       #expect(phone.server.boxes.contains(box.number), "after \(turns)")

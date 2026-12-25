@@ -18,8 +18,7 @@ public struct KeychainName: Sendable, Hashable {
 /// once the server has closed the box or says it's gone, and it's never taken from here, whatever this
 /// iPhone believes. So a deleting that stops anywhere and starts over can't break the other iPhone.
 extension Saved {
-  /// This iPhone's own key to the box, and that a box was closed, stay as well until every answer is
-  /// written down.
+  /// The post office's own item on this iPhone says which boxes are to be closed, and goes the same way.
   public static func goes(from all: [KeychainName]) -> Set<KeychainName> {
     Set(
       all.filter { item in

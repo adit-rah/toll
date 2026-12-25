@@ -27,7 +27,7 @@ struct EndingTests {
     phone.change { $0.isOnline = true }
     let last = await delete.goOn(at: D.now + 86_400 * 4001)
     #expect(last?.ending == (isElsewhere ? .heldElsewhere : .done))
-    #expect(phone.now.boxKeys == isElsewhere && !phone.now.ownKey)
+    #expect(phone.now.boxKeys == isElsewhere && phone.now.ownKey == isElsewhere)
   }
 
   @Test func heldElsewhereIsToldUntilItsRead() async throws {
@@ -36,16 +36,22 @@ struct EndingTests {
     phone.change { $0.isElsewhere = true }
     let result = await delete.start(at: D.now)
     #expect(result.ending == .heldElsewhere && !result.isDone && result.canStartAgain)
-    #expect(result.left.isEmpty && !result.stays.contains { $0.file.id == "post.device" })
-    #expect(phone.now.boxKeys && !phone.now.ownKey)
+    #expect(result.left == [.box] && result.stays == [.erasing] + Saved.waitsForBox)
 
     disk.put("new", at: "/shared/kept/plan.json")
     phone.change { $0.isOnline = false }
     #expect(await delete.goOn(at: D.now) == result)
     delete.understood()
-    #expect(await delete.goOn(at: D.now) == nil)
+    for isOnline in [false, true] {
+      phone.change { $0.isOnline = isOnline }
+      #expect(await delete.goOn(at: D.now) == nil)
+    }
+    // It's still open, so it stays written down.
+    #expect(disk.files.keys.sorted() == [D.ready, Self.note, "/shared/kept/plan.json"])
+    #expect(phone.now.boxKeys && phone.now.closing)
+    phone.change { $0.isElsewhere = false }
+    #expect(await delete.goOn(at: D.now)?.isDone == true)
     #expect(disk.files.keys.sorted() == [D.ready, "/shared/kept/plan.json"])
-    #expect(phone.now.boxKeys)
   }
 
   /// They moved Friends here after all.
@@ -55,9 +61,8 @@ struct EndingTests {
     phone.change { $0.isElsewhere = true }
     _ = await delete.start(at: D.now)
     phone.change {
-      $0.hasFriends = true
+      $0.closing = false
       $0.isElsewhere = false
-      $0.ownKey = true
     }
     #expect(await delete.goOn(at: D.now) == nil)
     #expect(phone.now.boxKeys && phone.now.ownKey && disk.files[Self.note] == nil)

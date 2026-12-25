@@ -203,17 +203,18 @@ struct RealPhone: ErasingPhone {
     return left
   }
 
-  func boxes() async -> Set<String>? { try? await post().boxesSeen() }
-  func close(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    await post().close(boxes).mapValues(BoxAnswer.init)
+  func deleteBoxes() async -> [String: BoxAnswer]? {
+    forgetting(await post().deleteBoxes()?.mapValues(BoxAnswer.init))
   }
-  func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    await post().goOnClosing(boxes).mapValues(BoxAnswer.init)
+  func goOnClosing() async -> [String: BoxAnswer]? {
+    forgetting(await post().goOnClosing()?.mapValues(BoxAnswer.init))
   }
-  func letGo() async -> Bool {
-    guard await post().letGo() else { return false }
-    _ = sweep { Saved.goesOnceClosed(from: $0) }
-    return true
+
+  private func forgetting(_ answers: [String: BoxAnswer]?) -> [String: BoxAnswer]? {
+    if answers?.values.allSatisfy({ $0 == .closed }) == true {
+      _ = sweep { Saved.goesOnceClosed(from: $0) }
+    }
+    return answers
   }
 }
 

@@ -42,98 +42,63 @@ public struct DeleteEverything: Sendable {
       return nil
     }
     guard begun.isOnlyBox else {
-      let everything = EraseNote(
-        asked: begun.asked ?? now, left: Erased.allCases, boxes: begun.boxes)
-      return await all(everything, isNoted: true)
+      return await all(EraseNote(asked: begun.asked ?? now, left: Erased.allCases), isNoted: true)
     }
     getReady()
     return await onlyBoxes(begun)
   }
 
-  /// The person has read `heldElsewhere` or `couldntCheck` and isn't told again.
+  /// The person has read `heldElsewhere` or `couldntCheck` and isn't told again. It's still asked about
+  /// for as long as a box may be open.
   public func understood() {
-    guard var told = note.read().value, told.isOnlyBox else { return }
-    switch EraseResult(left: told.left, isNoteSafe: true, boxes: told.toTell).ending {
-    case .heldElsewhere: told.boxes = told.boxes?.filter { $0.value != .elsewhere }
-    case .couldntCheck: told.isTold = true
-    case .done, .stillGoing: return
-    }
-    if told.open.isEmpty { note.delete() } else { note.write(told) }
+    guard var now = note.read().value, now.isOnlyBox, let read = now.telling else { return }
+    now.telling = nil
+    now.told = (now.told ?? []) + [read]
+    note.write(now)
   }
 
-  /// Whatever becomes of the note now, it can only ever close the old boxes. It asks however long it
-  /// takes: another iPhone may open one all that time, and once it's gone the server says so.
+  /// Whatever becomes of the note now, only a box that's written down to be closed ever is. It asks
+  /// however long it takes: another iPhone may open one all that time, and once it's gone the server
+  /// says so.
   private func onlyBoxes(_ begun: EraseNote) async -> EraseResult? {
+    let answers = await phone.goOnClosing()
+    if let answers, answers.values.allSatisfy({ $0 == .closed }) {
+      note.delete()
+      // None at all: closed and said so before, or used here again.
+      return answers.isEmpty ? nil : EraseResult(left: [], isNoteSafe: true)
+    }
+    let news = begun.news(answers.map { Array($0.values) } ?? [.waiting])
+    let result = EraseResult(left: [.box], isNoteSafe: true, boxes: news)
     var now = begun
-    // An earlier version only wrote down that a box was left. One set up here since isn't closed.
-    if now.boxes == nil, let seen = await phone.boxes() { now.wait(for: seen) }
-    let asked = Set(now.open.keys)
-    if !asked.isEmpty {
-      let answers = await phone.goOnClosing(asked)
-      now.boxes = now.boxes?.filter { !asked.contains($0.key) || answers[$0.key] != nil }
-      now.hear(answers)
-    }
-    // Friends is on here again with the only box there was, so nothing is left to tell.
-    let isTakenBack = !asked.isEmpty && now.boxes?.isEmpty == true
-    now.left = now.isKnown ? [] : [.box]
-    if now != begun, note.write(now) != .saved { return result(of: now) }
-    if now.isKnown {
-      guard await phone.letGo() else {
-        return EraseResult(left: [.box], isNoteSafe: true)
-      }
-      if now.open.isEmpty { note.delete() }
-    }
-    return isTakenBack || (!now.open.isEmpty && now.toTell.isEmpty) ? nil : result(of: now)
-  }
-
-  private func result(of note: EraseNote) -> EraseResult {
-    EraseResult(left: note.left, isNoteSafe: true, boxes: note.toTell)
+    now.telling = result.telling
+    if now != begun { note.write(now) }
+    return news.isEmpty ? nil : result
   }
 
   private func all(_ everything: EraseNote, isNoted: Bool) async -> EraseResult {
-    var now = everything
     var isNoted = isNoted
-    // Whether the note on the disk says all that `now` does.
-    var isWritten = isNoted
     var left: Set<Erased> = []
-    var isAsked = false
+    var answers: [String: BoxAnswer]?
     for what in Erased.allCases {
       if what == .box {
-        // Each number is written down before anyone is asked, and each answer before what it was asked
-        // with goes.
-        if let seen = await phone.boxes() {
-          now.wait(for: seen)
-          replace(with: now)
-          let answers = await phone.close(Set(now.open.keys))
-          isAsked = now.open.keys.allSatisfy { answers[$0] != nil }
-          now.hear(answers)
-          isWritten = false
-        }
+        answers = await phone.deleteBoxes()
       } else if await !phone.erase(what) {
         left.insert(what)
       }
       // Erasing makes room for a note that had none.
-      if !isWritten { isWritten = replace(with: now) }
-      isNoted = isNoted || isWritten
+      if !isNoted { isNoted = replace(with: everything) }
     }
     left.subtract([.locks, .files, .keychain])
     left.formUnion(await phone.lookAgain())
-    // Nobody could look, or a closing couldn't be begun, so it's all gone over again.
-    if !isAsked { left.insert(.keychain) }
-    if !now.isKnown { left.insert(.box) }
-    now.left = Erased.allCases.filter(left.contains)
-    // With nothing left to say there's no need of room for it.
-    let isOver = now.left.isEmpty && now.open.isEmpty
-    var isSafe = isOver || note.write(now) == .saved
-    if isSafe, now.isKnown {
-      if await !phone.letGo() {
-        now.left.append(.box)
-        isSafe = note.write(now) == .saved
-      } else if isOver {
-        isSafe = note.delete()
-      }
-    }
-    return EraseResult(left: now.left, isNoteSafe: isSafe, boxes: now.toTell)
+    // Nobody could look, so it's all gone over again.
+    if answers == nil { left.formUnion([.box, .keychain]) }
+    let boxes = (answers ?? [:]).values.filter { $0 != .closed }
+    if !boxes.isEmpty { left.insert(.box) }
+    let rest = Erased.allCases.filter(left.contains)
+    var last = EraseNote(asked: everything.asked, left: rest)
+    last.telling = EraseResult(left: rest, isNoteSafe: true, boxes: boxes).telling
+    let isSafe = rest.isEmpty ? note.delete() : note.write(last) == .saved
+    return EraseResult(left: rest, isNoteSafe: isSafe, boxes: boxes)
   }
 
   /// Giving the ready note its real name takes no room.
@@ -146,7 +111,6 @@ public struct DeleteEverything: Sendable {
   }
 
   /// A note that nobody can read, or from a newer version, is about something this one goes over again.
-  @discardableResult
   private func replace(with new: EraseNote) -> Bool {
     switch note.write(new) {
     case .saved: true

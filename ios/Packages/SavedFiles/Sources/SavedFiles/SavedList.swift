@@ -104,8 +104,7 @@ extension Saved {
 
   static let postDevice = "post.device"
 
-  /// What stays until the server has answered: closed, gone, or that another iPhone holds the box. That
-  /// one needs all of it but this iPhone's own key.
+  /// What stays for as long as a box may be open: until the server has said it's closed or gone.
   static let waitsForBox = [
     synced("post.box", "Which box is yours, and which iPhone opens it"),
     synced("post.keys.", "The keys to your box", many: true),
@@ -117,10 +116,10 @@ extension Saved {
       "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),
     Saved(
       SavedFile(
-        postDevice, holds: "This iPhone's own key to the box, and since when it's closing one",
+        postDevice, holds: "This iPhone's own key to the box, and which boxes you asked to close",
         writer: .friends,
         kept: .untilDeleted), .keychain,
-      goes: .later("Closing your box takes it")),
+      goes: .later("It says which boxes to close, for as long as one may be open")),
   ]
 
   static let friends =

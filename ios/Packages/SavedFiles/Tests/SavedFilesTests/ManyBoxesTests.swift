@@ -13,9 +13,7 @@ struct ManyBoxesTests {
   private final class Boxes: ErasingPhone {
     private struct Kept {
       var answers: [String: BoxAnswer]?
-      var ownKey = true
       var canBegin = true
-      var asked: [Set<String>] = []
     }
     private let kept: Mutex<Kept>
 
@@ -23,25 +21,13 @@ struct ManyBoxesTests {
 
     func set(_ new: [String: BoxAnswer]?) { kept.withLock { $0.answers = new } }
     func begins(_ can: Bool) { kept.withLock { $0.canBegin = can } }
-    var hasOwnKey: Bool { kept.withLock { $0.ownKey } }
-    var asked: [Set<String>] { kept.withLock { $0.asked } }
 
     func erase(_ what: Erased) async -> Bool { true }
     func lookAgain() async -> Set<Erased> { [] }
-    func boxes() async -> Set<String>? { kept.withLock { $0.answers.map { Set($0.keys) } } }
-    func close(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-      kept.withLock { $0.canBegin } ? await goOnClosing(boxes) : [:]
+    func deleteBoxes() async -> [String: BoxAnswer]? {
+      kept.withLock { $0.canBegin ? $0.answers : nil }
     }
-    func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-      kept.withLock { kept in
-        kept.asked.append(boxes)
-        return (kept.answers ?? [:]).filter { boxes.contains($0.key) }
-      }
-    }
-    func letGo() async -> Bool {
-      kept.withLock { $0.ownKey = false }
-      return true
-    }
+    func goOnClosing() async -> [String: BoxAnswer]? { kept.withLock { $0.answers } }
   }
 
   private func make(_ answers: [String: BoxAnswer]?) throws -> (
@@ -58,78 +44,59 @@ struct ManyBoxesTests {
     let all = [BoxAnswer.closed, .elsewhere, .waiting, .noKeys]
     for one in all {
       for two in all {
-        let (delete, phone, disk) = try make(["1": one, "2": two])
+        let (delete, _, disk) = try make(["1": one, "2": two])
         let first = await delete.start(at: D.now)
         let isDone = one == .closed && two == .closed
         #expect(first.isDone == isDone && first.canStartAgain, "\(one) \(two)")
         #expect((disk.files[Self.note] == nil) == isDone, "\(one) \(two)")
-        // Its own key goes only when nothing is left to ask with it.
-        #expect(phone.hasOwnKey == !(one.isKnown && two.isKnown), "\(one) \(two)")
         #expect(await delete.goOn(at: D.now) == (isDone ? nil : first), "\(one) \(two)")
       }
     }
   }
 
-  @Test func eachIsToldAndClosedByItself() async throws {
+  @Test func eachIsToldOnceAndClosedByItself() async throws {
     let (delete, phone, disk) = try make(["1": .waiting, "2": .noKeys, "3": .elsewhere])
     #expect(await delete.start(at: D.now).ending == .stillGoing)
+    delete.understood()
     phone.set(["1": .closed, "2": .noKeys, "3": .elsewhere])
     #expect(await delete.goOn(at: D.now)?.ending == .couldntCheck)
     delete.understood()
     #expect(await delete.goOn(at: D.now)?.ending == .heldElsewhere)
-    #expect(phone.asked.last == ["2", "3"])
     delete.understood()
-    #expect(await delete.goOn(at: D.now) == nil)
-    #expect(phone.asked.last == ["2"] && disk.files[Self.note] != nil && phone.hasOwnKey)
-    phone.set(["2": .closed])
-    #expect(await delete.goOn(at: D.now)?.isDone == true)
-    #expect(disk.files[Self.note] == nil && !phone.hasOwnKey)
+    // Without internet, and before the phone is first unlocked, there's nothing new to say.
+    for answers in [["2": .noKeys, "3": .elsewhere], ["2": .waiting, "3": .waiting], nil]
+      as [[String: BoxAnswer]?]
+    {
+      phone.set(answers)
+      #expect(await delete.goOn(at: D.now) == nil && disk.files[Self.note] != nil)
+    }
+    phone.set(["2": .closed, "3": .elsewhere])
+    #expect(await delete.goOn(at: D.now) == nil && disk.files[Self.note] != nil)
+    phone.set(["3": .closed])
+    #expect(await delete.goOn(at: D.now)?.isDone == true && disk.files[Self.note] == nil)
   }
 
-  /// Where it is doesn't change because the keys to ask with went.
-  @Test func anAnswerOutlivesTheKeys() async throws {
-    let (delete, phone, _) = try make(["1": .elsewhere])
-    #expect(await delete.start(at: D.now).ending == .heldElsewhere)
-    for later in [BoxAnswer.noKeys, .waiting] {
-      phone.set(["1": later])
-      #expect(await delete.goOn(at: D.now)?.ending == .heldElsewhere)
+  /// Nobody can look, or write down that a box is to be closed. Then everything is gone over again.
+  @Test(arguments: [true, false])
+  func whatCouldntBeginIsBegunAgain(canRead: Bool) async throws {
+    let (delete, phone, disk) = try make(canRead ? ["1": .closed] : nil)
+    phone.begins(!canRead)
+    for isFirst in [true, false] {
+      let result = isFirst ? await delete.start(at: D.now) : await delete.goOn(at: D.now)
+      #expect(result?.ending == .stillGoing && result?.canStartAgain == false)
     }
     phone.set(["1": .closed])
-    #expect(await delete.goOn(at: D.now)?.isDone == true)
-  }
-
-  /// Before the phone is first unlocked nobody can look, so there may be boxes.
-  @Test func whatCantBeReadIsLookedAtAgain() async throws {
-    let (delete, phone, disk) = try make(nil)
-    let first = await delete.start(at: D.now)
-    #expect(first.ending == .stillGoing && !first.canStartAgain && phone.hasOwnKey)
-    #expect(await delete.goOn(at: D.now)?.ending == .stillGoing)
-    phone.set(["1": .elsewhere])
-    #expect(await delete.goOn(at: D.now)?.ending == .heldElsewhere)
-    phone.set([:])
-    #expect(await delete.goOn(at: D.now) == nil && disk.files[Self.note] == nil)
-  }
-
-  /// Nothing says it's being closed, so later it would look like one they set up again.
-  @Test func aClosingThatCouldntBeginIsBegunAgain() async throws {
-    let (delete, phone, _) = try make(["1": .waiting])
-    phone.begins(false)
-    let first = await delete.start(at: D.now)
-    #expect(first.ending == .stillGoing && !first.canStartAgain)
-    phone.set(["1": .closed])
-    #expect(await delete.goOn(at: D.now)?.ending == .stillGoing && phone.asked.isEmpty)
     phone.begins(true)
-    #expect(await delete.goOn(at: D.now)?.isDone == true)
+    #expect(await delete.goOn(at: D.now)?.isDone == true && disk.files[Self.note] == nil)
   }
 
-  /// A version before this one only wrote down that the box was left.
-  @Test func anEarlierNoteIsGoneOnWith() async throws {
-    let (delete, phone, disk) = try make(["1": .waiting])
-    disk.put(#"{"schema":1,"value":{"asked":1,"left":["box"]}}"#, at: Self.note)
-    disk.put("new", at: "/shared/kept/plan.json")
-    #expect(await delete.goOn(at: D.now)?.ending == .stillGoing)
-    phone.set(["1": .closed])
-    #expect(await delete.goOn(at: D.now)?.isDone == true)
-    #expect(disk.files["/shared/kept/plan.json"] != nil && disk.files[Self.note] == nil)
+  /// Asked for again, they're told again.
+  @Test func deletingAgainTellsAgain() async throws {
+    let (delete, _, _) = try make(["1": .elsewhere])
+    #expect(await delete.start(at: D.now).ending == .heldElsewhere)
+    delete.understood()
+    #expect(await delete.goOn(at: D.now) == nil)
+    #expect(await delete.start(at: D.now).ending == .heldElsewhere)
+    #expect(await delete.goOn(at: D.now)?.ending == .heldElsewhere)
   }
 }

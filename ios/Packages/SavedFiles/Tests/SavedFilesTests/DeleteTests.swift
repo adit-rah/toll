@@ -80,9 +80,11 @@ struct DeleteTests {
     #expect(disk.files.keys.sorted() == [Self.ready, "/shared/kept/plan.json"])
   }
 
-  /// They made a new box before the note was gone. Only a closing that was begun is finished.
+  /// They made a new box before the note was gone. Setting up settled the old one, so there's nothing
+  /// more to say.
   @Test func aNewBoxIsNeverClosed() async throws {
-    let (delete, phone) = try Self.make(Self.full())
+    let disk = Self.full()
+    let (delete, phone) = try Self.make(disk)
     phone.change { $0.isOnline = false }
     _ = await delete.start(at: Self.now)
     phone.change {
@@ -90,8 +92,8 @@ struct DeleteTests {
       $0.boxKeys = true
       $0.isOnline = true
     }
-    #expect(await delete.goOn(at: Self.now)?.isDone == true)
-    #expect(phone.now.boxKeys)
+    #expect(await delete.goOn(at: Self.now) == nil)
+    #expect(phone.now.boxKeys && disk.files["/shared/erasing.json"] == nil)
   }
 
   /// Wherever it dies, the next launch ends with nothing left and apps unlocked.

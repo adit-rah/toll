@@ -143,12 +143,10 @@ private struct LockedPhone: ErasingPhone {
   }
   func erase(_ what: Erased) async -> Bool { false }
   func lookAgain() async -> Set<Erased> { [] }
-  func boxes() async -> Set<String>? { try? await post.boxesSeen() }
-  func close(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    await post.close(boxes).mapValues(BoxAnswer.init)
+  func deleteBoxes() async -> [String: BoxAnswer]? {
+    await post.deleteBoxes()?.mapValues(BoxAnswer.init)
   }
-  func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    await post.goOnClosing(boxes).mapValues(BoxAnswer.init)
+  func goOnClosing() async -> [String: BoxAnswer]? {
+    await post.goOnClosing()?.mapValues(BoxAnswer.init)
   }
-  func letGo() async -> Bool { await post.letGo() }
 }

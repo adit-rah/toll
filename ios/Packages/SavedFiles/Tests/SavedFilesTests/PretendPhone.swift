@@ -13,17 +13,17 @@ final class PretendPhone: ErasingPhone {
     var ownKey = true
     /// The server says another iPhone has it.
     var isElsewhere = false
+    /// It has said so before.
+    var wasElsewhere = false
     /// iCloud hasn't brought them.
     var hasNoKeys = false
-    /// Friends was set up here again.
-    var hasFriends = false
     var isOnline = true
     /// These fail until they're taken out.
     var stuck: Set<Erased> = []
     var done: [String] = []
     /// It dies before this many steps are done.
     var dies: Int?
-    /// A closing that was begun and isn't over.
+    /// It's written down that the box is to be closed.
     var closing = false
     /// A timer that had just gone off locks again while files are being erased.
     var locksAgain = false
@@ -84,40 +84,19 @@ final class PretendPhone: ErasingPhone {
     return left
   }
 
-  func boxes() async -> Set<String>? {
-    if isDead { return nil }
-    return now.boxKeys ? [Self.box] : []
-  }
-
-  func close(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    answer("close", boxes) { kept in
-      kept.closing = true
-      return Self.close(&kept)
+  func deleteBoxes() async -> [String: BoxAnswer]? {
+    answer("deleteBoxes") { kept in
+      if kept.boxKeys { kept.closing = true }
     }
   }
+  func goOnClosing() async -> [String: BoxAnswer]? { answer("goOnClosing") { _ in } }
 
-  func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    now.hasFriends ? [:] : answer("goOnClosing", boxes) { $0.closing ? Self.close(&$0) : .closed }
-  }
-
-  func letGo() async -> Bool {
-    step("letGo") { kept in
-      if !kept.hasFriends { kept.ownKey = false }
-      return true
-    }
-  }
-
-  private func answer(
-    _ name: String, _ boxes: Set<String>, _ body: (inout Kept) -> BoxAnswer
-  ) -> [String: BoxAnswer] {
-    var answers: [String: BoxAnswer] = [:]
+  private func answer(_ name: String, _ begin: (inout Kept) -> Void) -> [String: BoxAnswer]? {
+    var answers: [String: BoxAnswer]?
     _ = step(name) { kept in
-      if boxes.contains(Self.box) {
-        answers[Self.box] = body(&kept)
-        if answers[Self.box]?.isKnown == true { kept.left.remove(.box) }
-      } else {
-        kept.left.remove(.box)
-      }
+      begin(&kept)
+      answers = kept.closing ? [Self.box: Self.close(&kept)] : [:]
+      if !kept.closing { kept.left.remove(.box) }
       return true
     }
     return answers
@@ -126,12 +105,14 @@ final class PretendPhone: ErasingPhone {
   private static func close(_ kept: inout Kept) -> BoxAnswer {
     // Without its keys nobody can ask.
     if kept.hasNoKeys { return .noKeys }
-    // The post office keeps a mark of a box it closed.
-    guard kept.boxKeys else { return .closed }
+    if kept.isElsewhere, kept.isOnline || kept.wasElsewhere {
+      kept.wasElsewhere = true
+      return .elsewhere
+    }
     guard kept.isOnline else { return .waiting }
-    if kept.isElsewhere { return .elsewhere }
     kept.closing = false
     kept.boxKeys = false
+    kept.ownKey = false
     return .closed
   }
 }
@@ -149,10 +130,6 @@ struct BusyPhone: ErasingPhone {
   func lookAgain() async -> Set<Erased> {
     await phone.lookAgain()
   }
-  func boxes() async -> Set<String>? { await phone.boxes() }
-  func close(_ boxes: Set<String>) async -> [String: BoxAnswer] { await phone.close(boxes) }
-  func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
-    await phone.goOnClosing(boxes)
-  }
-  func letGo() async -> Bool { await phone.letGo() }
+  func deleteBoxes() async -> [String: BoxAnswer]? { await phone.deleteBoxes() }
+  func goOnClosing() async -> [String: BoxAnswer]? { await phone.goOnClosing() }
 }

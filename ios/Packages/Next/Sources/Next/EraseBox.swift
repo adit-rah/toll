@@ -8,10 +8,8 @@ extension EraseOnPhone.Box {
   /// must be the one `Post` the app has: setting Friends up waits for it in there.
   init(_ post: Post) {
     self.init(
-      seen: { try? await post.boxesSeen() },
-      close: { await post.close($0).mapValues(BoxAnswer.init) },
-      goOn: { await post.goOnClosing($0).mapValues(BoxAnswer.init) },
-      letGo: { await post.letGo() })
+      delete: { await post.deleteBoxes()?.mapValues(BoxAnswer.init) },
+      goOn: { await post.goOnClosing()?.mapValues(BoxAnswer.init) })
   }
 }
 
