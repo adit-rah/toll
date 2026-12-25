@@ -34,6 +34,11 @@ final class NewLock: LockPart {
   func status(at now: Date) -> LockStatus {
     iPhone.status(at: now)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    let later = MadeIPhone(copying: iPhone)
+    later.live(to: now)
+    return later.run.would(command, id: UUID(), at: now)
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     iPhone.live(to: now)
     let answer = iPhone.hear(.app, command)
