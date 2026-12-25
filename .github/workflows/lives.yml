@@ -1,0 +1,23 @@
+name: lives
+
+# The full year of window contrast, too heavy for every push. It checks nothing else and gates nothing.
+on:
+  push:
+    branches: ["claude/lives-**"]
+
+permissions:
+  contents: read
+
+jobs:
+  year:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container: swift:6.3-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Words can be read on every day of a year
+        env:
+          WINDOW_DAYS: "365"
+        run: >
+          swift test --package-path ios/Packages/Windows -c release -Xswiftc -enable-testing
+          --filter wordsCanBeReadAllYear
