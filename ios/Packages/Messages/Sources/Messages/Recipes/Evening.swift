@@ -21,10 +21,13 @@ extension Recipe {
     shows: { context in
       guard !context.snapshot.tasks.contains(where: { $0.night == context.snapshot.night })
       else { return nil }
-      // From the end of free time until the lock, or from its own time without any.
+      // From the end of free time until the lock, or from its own time without any. It says
+      // "tomorrow", so it stops while it's still today.
+      guard let lock = context.lockSpan(of: context.snapshot.night)?.lock,
+        let latest = context.on(context.day, Numbers.sayTomorrowUntilHour)
+      else { return nil }
       return context.during(
-        context.snapshot.freeTime?.end ?? context.moment(.tomorrowsTasks)?.at,
-        context.lockSpan(of: context.snapshot.night)?.lock)
+        context.snapshot.freeTime?.end ?? context.moment(.tomorrowsTasks)?.at, min(lock, latest))
     },
     words: { context in
       context.wakeAfterTonight.map {
