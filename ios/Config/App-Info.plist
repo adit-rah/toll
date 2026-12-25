@@ -5,9 +5,24 @@
 	<key>TollAppGroup</key>
 	<string>$(TOLL_APP_GROUP)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>$(APP_NAME) never asks for your location. An earlier version did, to tell whether you were home; ending its lock stops iPhone watching those places.</string>
+	<string>$(APP_NAME) uses your location only to tell whether you're at a place you set, like home. It keeps only those places, on your iPhone, and never records where you go.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>$(APP_NAME) never asks for your location. An earlier version did, to tell whether you were home; ending its lock stops iPhone watching those places.</string>
+	<string>$(APP_NAME) uses your location only to tell whether you're at a place you set, like home, also when $(APP_NAME) is closed. It keeps only those places, on your iPhone, and never records where you go.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>$(APP_NAME) sets the alarms you ask for.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>phonetest</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>$(APP_NAME) reads your sleep from Health to suggest your hours and show how your nights go. It never writes to Health or sends it anywhere.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>$(APP_NAME) never writes to Health. It only reads your sleep, to suggest your hours and show how your nights go.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UILaunchScreen</key>

@@ -17,13 +17,19 @@ OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine"},
+    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine", "PhoneTestDevice"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    # A build to throw away: the pages that ask a real iPhone.
+    "PhoneTest": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestDevice": {
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
+        "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
     # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
     "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
     "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
@@ -36,6 +42,11 @@ MAY_IMPORT = {
     "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
+    "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
+    "SavedFiles/SavedFiles": {"Foundation", "Promises", "EarlierFiles"},
+    "SavedFiles/SavedFilesDevice": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Security", "AlarmKit",
+                                    "BackgroundTasks", "CoreLocation", "DeviceActivity", "ManagedSettings",
+                                    "UserNotifications", "WidgetKit"},
 }
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
@@ -75,8 +86,9 @@ WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look",
-                                           "PlanEngine/PlanEngineDevice", *LOCK_FILES}),
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
+                                           "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
+                                           "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.

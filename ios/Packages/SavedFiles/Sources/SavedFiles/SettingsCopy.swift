@@ -1,0 +1,65 @@
+import Foundation
+import Promises
+
+/// What a new iPhone starts with: times and rules, and nothing else. No apps, because the ones chosen
+/// mean nothing on another phone. No places, because they never leave this one. Nothing about a night,
+/// a pause or health.
+public struct SettingsCopy: Codable, Sendable, Equatable {
+  /// The phone it was written on.
+  public let phone: String?
+  public let usual: UsualHours?
+  public let rules: NightRules
+  public let daytime: [DaytimeLock]
+
+  public init(usual: UsualHours?, rules: NightRules, daytime: [DaytimeLock], phone: String?) {
+    self.phone = phone
+    self.usual = usual
+    self.rules = rules
+    self.daytime = daytime
+  }
+
+  public init(of lock: some LockPart, phone: String?) {
+    self.init(usual: lock.usual(), rules: lock.rules(), daytime: lock.daytime(), phone: phone)
+  }
+
+  /// What to send a lock that knows nothing.
+  public var commands: [LockCommand] {
+    let hours = usual.map { [LockCommand.setUsual($0)] } ?? []
+    return hours + [.setRules(rules)]
+      + daytime.map { lock in
+        var lock = lock
+        // Without its place it would lock everywhere.
+        if lock.place != nil {
+          lock.place = nil
+          lock.on = false
+        }
+        return .saveDaytime(lock)
+      }
+  }
+
+  /// "Only at home" is on, and home stayed on the old phone. Until it's set again it locks everywhere.
+  public var needsHome: Bool { rules.onlyAtHome }
+}
+
+/// The file those are in. It goes in a backup, so nothing else may be added to it.
+public struct SettingsFile: Sendable {
+  private let store: SavedStore<SettingsCopy>
+
+  public init?(shared: URL, disk: any Disk = PhoneDisk()) {
+    guard let store = SavedStore<SettingsCopy>(.settings, in: shared, disk: disk) else {
+      return nil
+    }
+    self.store = store
+  }
+
+  /// After every change to the lock. A lock that isn't set up yet has nothing to say, and must not
+  /// take the place of what came with a backup.
+  @discardableResult
+  public func keep(_ copy: SettingsCopy) -> Bool {
+    guard copy.usual != nil else { return false }
+    if store.read().value == copy { return true }
+    return store.write(copy) == .saved
+  }
+
+  public func read() -> SettingsCopy? { store.read().value }
+}
