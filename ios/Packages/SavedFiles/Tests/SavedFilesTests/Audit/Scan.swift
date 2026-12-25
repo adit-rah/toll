@@ -1,26 +1,36 @@
 import Foundation
 import Testing
 
-/// Finds every place in the code that writes something down or leaves something with iPhone.
+/// Finds the code that could write something down or leave something with iPhone.
 struct Scan {
-  /// Any one of these in a file is a write. A new way of keeping something belongs here.
+  /// Whoever can keep something. A file that so much as names one of these is in the table, whatever it
+  /// does with it, so there's no way of writing that has to be thought of here.
+  static let keepers: [String] =
+    [
+      "FileManager", "FileHandle", "NSFile[A-Z]\\w+", "OutputStream", "NSKeyedArchiver",
+      "PhoneDisk",
+      "SavedStore", "AppGroup", "CoordinatedFile", "StateFile", "TransitionLog",
+      "O_(?:CREAT|WRONLY|RDWR)", "fopen", "creat", "mkstemp", "sqlite3\\w*",
+      "UserDefaults", "AppStorage", "SceneStorage", "NSUbiquitous\\w+", "UIPasteboard",
+      "URLCache", "HTTPCookieStorage", "SecItem\\w+", "Keychain", "KeychainSafe",
+      "ManagedSettingsStore", "DeviceActivityCenter", "CLMonitor", "AlarmManager", "ActivityKit",
+      "createFile", "moveItem", "copyItem", "linkItem", "replaceItemAt", "createSymbolicLink",
+      "StaticConfiguration", "AppIntentConfiguration", "ActivityConfiguration",
+      // Notifications, background tasks, Apple Health, Calendar, Search, Contacts, Photos, iCloud.
+      "(?:UN|BG|HK|EK|CS|CN|PH|CK)[A-Z]\\w+",
+      "SwiftData", "CoreData", "[mM]odelCont(?:ainer|ext)", "NS(?:Persistent|Managed)\\w+",
+    ].map { "\\b\($0)\\b" } + [#"\.write\(\s*to"#, #"\brename\("#, #"\bActivity<"#]
+
+  /// Where a file in the table writes, to notice one more.
   static let writes: [String] = [
-    #"\.write\(\s*to(File)?:"#, #"\bFileHandle\(\s*for(Writing|Updating)"#, #"\bcreateFile\("#,
-    #"\b(moveItem|copyItem|linkItem|replaceItemAt|createSymbolicLink)\("#, #"\brename\("#,
-    #"\bfopen\("#, #"\bNSKeyedArchiver\b"#, #"\bsqlite3_open"#, #"\bModelContainer\("#,
-    #"\bNSPersistentContainer\("#, #"\bOutputStream\("#,
-    #"\bAppGroup\.file\("#, #"\bCoordinatedFile\.(append|change|update)\("#, #"\bStateFile<\w+>\("#,
-    #"\bSavedStore(<\w+>)?\("#, #"\.put\((?:[^()]|\([^()]*\))*\bopens:"#, #"\bTransitionLog\("#,
-    #"\b(open|openat|creat)\((?:[^()]|\([^()]*\))*\bO_(CREAT|WRONLY|RDWR)"#,
-    #"\b(Darwin|Glibc)\.(write|open|rename)\("#,
-    #"\.set(Value)?\((?:[^()]|\([^()]*\))*\bforKey:"#, #"\bKeychain\(\)\.set\("#,
-    #"\bKeychainSafe\("#, #"@AppStorage\b"#, #"@SceneStorage\b"#,
-    #"\bNSUbiquitousKeyValueStore\b"#, #"\bSecItem(Add|Update)\("#, #"\bkeychain\.set\("#,
-    #"\bManagedSettingsStore\("#, #"\.startMonitoring\("#, #"\bCLMonitor\("#,
-    #"\bUNNotificationRequest\("#, #"\bAlarmManager\.shared\.schedule\("#,
-    #"\bBGTaskScheduler\.shared\.submit\("#, #"\bEK(Reminder|Event)\("#,
-    #"\bActivity(<[^>]*>)?\.request\("#,
-    #"\bStaticConfiguration\("#, #"\bAppIntentConfiguration\("#, #"\bUIPasteboard\b"#,
+    #"\.write\(\s*to"#, #"\bFileHandle\(\s*for(Writing|Updating)"#, #"\b(Darwin|Glibc)\.write\("#,
+    #"\b(createFile|moveItem|copyItem|linkItem|replaceItemAt|createSymbolicLink|rename|fopen)\("#,
+    #"\bopen(at)?\([^{}]*?\bO_(CREAT|WRONLY|RDWR)"#,
+    #"\bCoordinatedFile\.(append|change|update)\("#,
+    #"\bAppGroup\.file\("#, #"\b(StateFile|SavedStore)\b[^(\n]*\("#, #"\bTransitionLog\("#,
+    #"\.(put|set|setValue|setPersistentDomain|submit|schedule|startMonitoring)\((?!for:)"#,
+    #"\bSecItem(Add|Update)\("#, #"@(App|Scene)Storage\b"#, #"\bUIPasteboard\b"#,
+    #"\b(ManagedSettingsStore|CLMonitor|UNNotificationRequest|\w+Configuration)\("#,
   ]
 
   /// A name that looks like a file's.
@@ -30,6 +40,7 @@ struct Scan {
   struct Source {
     /// From `ios/`.
     let path: String
+    let namesKeeper: Bool
     let calls: Int
     /// What's typed as a name in the calls themselves.
     let typed: Set<String>
@@ -54,6 +65,8 @@ struct Scan {
       .matches(in: bare as String, range: NSRange(location: 0, length: bare.length)).map {
         call(from: $0.range.location, in: bare)
       }
+    let keeper = try NSRegularExpression(pattern: keepers.joined(separator: "|"))
+      .firstMatch(in: bare as String, range: NSRange(location: 0, length: bare.length))
     let whole = NSString(string: code)
     let typed = strings.filter { string in
       calls.contains { NSLocationInRange(string.location, $0) }
@@ -62,7 +75,8 @@ struct Scan {
       .matches(in: code, range: NSRange(code.startIndex..., in: code))
       .map { whole.substring(with: $0.range(at: 1)) }
     return Source(
-      path: path, calls: calls.count, typed: Set(typed), fileNames: names, code: code)
+      path: path, namesKeeper: keeper != nil, calls: calls.count, typed: Set(typed),
+      fileNames: names, code: code)
   }
 
   /// To the bracket that closes it.

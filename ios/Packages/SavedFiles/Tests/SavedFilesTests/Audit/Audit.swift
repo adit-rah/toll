@@ -14,11 +14,14 @@ struct Audit {
       + unknownTyped()
   }
 
-  /// The code writes, and nobody said what.
+  /// The code could write, and nobody said what, or that it only looks.
   private func unknownWriters() -> [String] {
-    sources.filter { $0.calls > 0 }.compactMap { source in
+    sources.filter(\.namesKeeper).compactMap { source in
+      if Writer.readers.contains(source.path) {
+        return source.calls == 0 ? nil : "\(source.path) only looked, and writes now"
+      }
       guard let writer = writers.first(where: { $0.path == source.path }) else {
-        return "\(source.path) writes something that isn't on the list"
+        return "\(source.path) could write something, and isn't in the table"
       }
       return writer.calls == source.calls
         ? nil : "\(source.path) makes \(source.calls) writes, and the table says \(writer.calls)"
@@ -77,7 +80,7 @@ struct Audit {
   /// A name in the call that writes, of something nobody listed, in a file that's known. A sentence is
   /// no name.
   private func unknownTyped() -> [String] {
-    sources.flatMap { source in
+    sources.filter { source in writers.contains { $0.path == source.path } }.flatMap { source in
       source.typed.subtracting(Writer.otherWords).filter { name in
         name.wholeMatch(of: /[\w.\-]+/) != nil
           && !list.contains { saved in
