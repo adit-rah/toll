@@ -1,4 +1,5 @@
 import HomePages
+import InvitePages
 import LockSettingsPages
 import PlanPages
 import Promises
@@ -12,6 +13,7 @@ public enum AllPages {
   public static let features: [any Feature.Type] = [
     Home.self,
     TonightSheets.self,
+    Invite.self,
     LockSettings.self,
     YourPlan.self,
     Questions.self,
