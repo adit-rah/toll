@@ -2,6 +2,7 @@
   import Foundation
   @preconcurrency import HealthKit
   import Promises
+  import SavedFiles
   import SavedFilesDevice
   import SleepRecord
 
