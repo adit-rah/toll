@@ -1,0 +1,160 @@
+import Foundation
+import Promises
+import Sealing
+import Testing
+
+@testable import PostOffice
+
+@Test func someoneWhoNeverInvitesAnyoneNeverConnects() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  #expect(try await phone.post.collect().isEmpty)
+  #expect(try await phone.post.read(friends: [], at: noon).isEmpty)
+  try await phone.post.allow(pass)
+  try await phone.post.refuse(pass)
+  try await phone.post.deliverWidgets(to: Data([1]))
+  try await phone.post.flush(at: noon, in: toronto)
+  try await phone.post.closeBox()
+  let sent = try await phone.post.send(
+    .takeDown, to: somebody, pass: pass, notAfter: noon + 60, at: noon, in: toronto)
+  #expect(sent == .not)
+  #expect(server.asked.isEmpty)
+}
+
+@Test func openingSignsAndSendsOnlyHashesOfPasses() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  let address = try await phone.post.openBox(deliverTo: Data([0xab, 0x01]))
+  try await phone.post.allow(pass)
+  #expect(server.paths == ["/open", "/open"])
+  #expect(server.asked.allSatisfy { $0.signature != nil && !$0.fields.contains(pass.secret) })
+  #expect(server.asked[1].fields.contains(Digest.of(pass.secret)))
+  #expect(server.asked[1].fields.contains("\"alert\":\"ab01\""))
+  // The key friends seal to is never sent.
+  #expect(server.asked.allSatisfy { !$0.fields.contains(address.publicKey.urlSafe) })
+  // Opening again keeps the box, and the address iPhone hasn't repeated.
+  #expect(try await phone.post.openBox(deliverTo: nil) == address)
+  #expect(server.asked[2].fields.contains("ab01"))
+}
+
+@Test func openingTwiceAtOnceMakesOneBox() async throws {
+  let phone = Phone(Stub())
+  async let one = phone.post.openBox(deliverTo: nil)
+  async let two = phone.post.openBox(deliverTo: nil)
+  let (first, second) = try await (one, two)
+  #expect(first == second)
+}
+
+@Test(arguments: [
+  (400, "", PostError.notANote), (403, "", .refused), (404, #"{"error":"boxGone"}"#, .boxGone),
+  (404, "not found", .offline), (429, "", .tooMany), (500, "", .offline), (401, "", .offline),
+])
+func eachAnswerIsUnderstood(status: Int, body: String, error: PostError) async throws {
+  let server = Stub()
+  server.always(.status(status, body))
+  let note = SealedNote(bytes: Data(count: SealedNote.length), shows: false)
+  await #expect(throws: error) {
+    try await Phone(server).post.leave(note, in: somebody, pass: pass)
+  }
+}
+
+@Test func nothingComingBackIsTriedThreeTimesAndARefusalOnce() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  let note = SealedNote(bytes: Data(count: SealedNote.length), shows: false)
+  server.reply(.offline, .status(503), .status(204))
+  try await phone.post.leave(note, in: somebody, pass: pass)
+  #expect(server.paths.count == 3)
+  server.always(.offline)
+  await #expect(throws: PostError.offline) {
+    try await phone.post.leave(note, in: somebody, pass: pass)
+  }
+  #expect(server.paths.count == 6)
+  server.always(.status(403))
+  await #expect(throws: PostError.refused) {
+    try await phone.post.leave(note, in: somebody, pass: pass)
+  }
+  #expect(server.paths.count == 7)
+}
+
+@Test func aPassCancelledOfflineIsCancelledBeforeAnythingIsCollected() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  _ = try await phone.post.openBox(deliverTo: nil)
+  try await phone.post.allow(pass)
+  server.always(.offline)
+  await #expect(throws: PostError.offline) { try await phone.post.refuse(pass) }
+  server.always(.status(204))
+  server.reply(.status(204), .status(200, #"{"notes":[]}"#))
+  _ = try await phone.post.collect()
+  #expect(server.paths.suffix(2) == ["/open", "/collect"])
+  #expect(server.asked[server.asked.count - 2].fields.contains("\"passes\":[]"))
+}
+
+@Test func aBoxErasedAfterMonthsAwayComesBackAsItWas() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  let address = try await phone.post.openBox(deliverTo: nil)
+  server.reply(.status(404, #"{"error":"boxGone"}"#))
+  #expect(try await phone.post.collect().isEmpty)
+  #expect(server.paths.suffix(2) == ["/collect", "/open"])
+  #expect(server.asked.last?.fields.contains(address.number) == true)
+}
+
+@Test func turningFriendsOffOfflineStillClosesLaterAndThenGoesSilent() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  let address = try await phone.post.openBox(deliverTo: nil)
+  _ = try await phone.post.send(
+    .takeDown, to: somebody, pass: pass, notAfter: noon + 86400, at: moment(1, 15, 3), in: toronto)
+  server.always(.offline)
+  await #expect(throws: PostError.offline) { try await phone.post.closeBox() }
+  #expect(try await phone.post.box() == nil)
+  #expect(phone.kept.read(Post.outboxName) == nil)
+  server.always(.status(204))
+  let before = server.paths.count
+  _ = try await phone.post.collect()
+  #expect(server.paths.dropFirst(before) == ["/close"])
+  #expect(phone.keys.read(Post.boxName) == nil)
+  _ = try await phone.post.collect()
+  try await phone.post.flush(at: noon, in: toronto)
+  #expect(server.paths.count == before + 1)
+  // Friends again is a new box, with nothing of the old one.
+  #expect(try await phone.post.openBox(deliverTo: nil).number != address.number)
+}
+
+@Test func aPhoneWithAWrongClockIsToldTheTimeAndTriesAgain() async throws {
+  let server = Stub()
+  server.reply(.status(401, #"{"error":"stale","now":\#(Int(noon.timeIntervalSince1970) + 7200)}"#))
+  _ = try await Phone(server).post.openBox(deliverTo: nil)
+  #expect(server.paths == ["/open", "/open"])
+  #expect(server.asked[1].fields.contains("\"stamp\":\(Int(noon.timeIntervalSince1970) + 7200)"))
+}
+
+private struct Locked: Safe {
+  struct Shut: Error {}
+  func read(_ name: String) throws -> Data? { throw Shut() }
+  func write(_ data: Data?, to name: String) throws {
+    Issue.record("wrote over what it couldn't read")
+  }
+}
+
+@Test func whatCannotBeReadIsNeverWrittenOver() async {
+  let server = Stub()
+  let post = Post(wire: server, keys: Locked(), kept: Locked(), now: { noon }, pause: { _ in })
+  await #expect(throws: PostError.offline) { _ = try await post.openBox(deliverTo: nil) }
+  await #expect(throws: PostError.offline) { try await post.closeBox() }
+  #expect(server.asked.isEmpty)
+}
+
+@Test func leavingANoteSaysNothingAboutTheSender() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  _ = try await phone.post.openBox(deliverTo: Data([1, 2, 3, 4, 5, 6, 7, 8]))
+  try await phone.post.leave(
+    SealedNote(bytes: Data(count: SealedNote.length), shows: true), in: somebody, pass: pass)
+  let asked = try #require(server.asked.last)
+  #expect(asked.signature == nil)
+  let fields = try JSONSerialization.jsonObject(with: Data(asked.fields.utf8)) as? [String: Any]
+  #expect(Set(fields?.keys.map { $0 } ?? []) == ["box", "pass", "note", "shows"])
+}

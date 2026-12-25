@@ -9,7 +9,8 @@ let package = Package(
   platforms: [.iOS("26.5")],
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
-    .package(path: "../Promises")
+    .package(path: "../Promises"),
+    .package(path: "../PostOffice"),
   ],
   targets: [
     .target(
@@ -17,6 +18,9 @@ let package = Package(
       dependencies: [
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "PostOfficeDevice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
       ])
   ]
 )

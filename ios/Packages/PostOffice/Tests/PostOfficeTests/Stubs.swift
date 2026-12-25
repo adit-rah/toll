@@ -1,0 +1,68 @@
+import Foundation
+import Promises
+import Sealing
+import Synchronization
+import Testing
+
+@testable import PostOffice
+
+let noon = Date(timeIntervalSince1970: 1_800_014_400)  // 7:00 am in Toronto, 12:00 UTC
+let toronto: Calendar = {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = TimeZone(identifier: "America/Toronto") ?? .gmt
+  return calendar
+}()
+
+func moment(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+  toronto.date(from: DateComponents(year: 2027, month: month, day: day, hour: hour, minute: minute))
+    ?? noon
+}
+
+/// A server that says what it's told to, and remembers what it was asked.
+final class Stub: Wire {
+  enum Reply: Sendable {
+    case offline
+    case status(Int, String = "")
+  }
+  struct Asked: Sendable {
+    let path: String
+    let fields: String
+    let signature: String?
+  }
+  private let state = Mutex<(asked: [Asked], next: [Reply], always: Reply)>(([], [], .status(204)))
+
+  var asked: [Asked] { state.withLock { $0.asked } }
+  var paths: [String] { asked.map(\.path) }
+  func reply(_ replies: Reply...) { state.withLock { $0.next = replies } }
+  func always(_ reply: Reply) { state.withLock { $0.always = reply } }
+
+  struct Offline: Error {}
+
+  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+    let reply = state.withLock { state in
+      state.asked.append(
+        Asked(path: path, fields: String(decoding: body, as: UTF8.self), signature: signature))
+      return state.next.isEmpty ? state.always : state.next.removeFirst()
+    }
+    switch reply {
+    case .offline: throw Offline()
+    case .status(let status, let body): return Answer(status: status, body: Data(body.utf8))
+    }
+  }
+}
+
+struct Phone {
+  let wire: any Wire
+  let keys = MemorySafe()
+  let kept = MemorySafe()
+  let post: Post
+
+  init(_ wire: any Wire, now: @escaping @Sendable () -> Date = { noon }) {
+    self.wire = wire
+    post = Post(wire: wire, keys: keys, kept: kept, now: now, pause: { _ in })
+  }
+}
+
+let somebody = BoxAddress(
+  number: "AAAAAAAAAAAAAAAAAAAAAA", publicKey: (try? PhoneKeys().publicKey()) ?? Data())
+let pass = WritePass(secret: String(repeating: "p", count: 43))

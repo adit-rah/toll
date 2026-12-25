@@ -1,0 +1,189 @@
+import Foundation
+import Promises
+import Testing
+
+@testable import Sealing
+
+let noon = Date(timeIntervalSince1970: 1_800_000_000)
+let night = Night(year: 2027, month: 1, day: 15)
+let look = WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue)
+
+private func hello(from keys: PhoneKeys) throws -> NoteContent {
+  .hello(
+    .init(
+      name: "Sam", box: BoxAddress(number: "box", publicKey: try keys.publicKey()),
+      pass: WritePass(secret: "pass"), look: look, timeZone: "America/Toronto"))
+}
+
+let everyKind: [NoteContent] =
+  Note.allCases.map { .said($0, night: night) } + [
+    .turnInAsk(at: noon + 3600, night: night),
+    .turnInAnswer(yes: true, at: noon + 3600, night: night),
+    .turnInAnswer(yes: false, at: noon + 3600, night: night),
+    .lend(look.window, night: night),
+    .gift(look.window, receipt: Data((0..<6000).map { UInt8($0 % 251) })),
+    .window(look),
+    .timeZone("Europe/Paris"),
+    .timeZone(nil),
+    .goesOutAt(TimeOfDay(23, 10)),
+    .goesOutAt(nil),
+    .takeDown,
+  ]
+
+private struct Pair {
+  let adit = PhoneKeys()
+  let sam = PhoneKeys()
+
+  func send(_ content: NoteContent, at now: Date = noon) throws -> [SealedNote] {
+    try Sealer(adit).seal(content, to: sam.publicKey(), at: now)
+  }
+
+  func receive(_ notes: [SealedNote], at now: Date = noon, inbox: inout Inbox) throws -> [Received]
+  {
+    let friends: Set<Data> = [try adit.publicKey()]
+    return try notes.compactMap { inbox.take(try Sealer(sam).open($0), friends: friends, at: now) }
+  }
+}
+
+@Test(arguments: everyKind) func everyKindArrivesAsItWasSent(content: NoteContent) throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  let notes = try pair.send(content)
+  #expect(notes.allSatisfy { $0.bytes.count == SealedNote.length })
+  #expect(
+    try pair.receive(notes, inbox: &inbox) == [
+      Received(sender: pair.adit.publicKey(), content: content)
+    ])
+}
+
+@Test func aHelloIsHeardFromSomeoneNewAndOnlyWithTheirOwnKey() throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  let honest = try Sealer(pair.sam).open(pair.send(try hello(from: pair.adit))[0])
+  #expect(inbox.take(honest, friends: [], at: noon) != nil)
+  let borrowed = try Sealer(pair.sam).open(pair.send(try hello(from: PhoneKeys()))[0])
+  #expect(inbox.take(borrowed, friends: [], at: noon) == nil)
+}
+
+@Test func someoneWhoIsNotAFriendIsNotHeard() throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  let opened = try Sealer(pair.sam).open(pair.send(.said(.goToBed, night: night))[0])
+  #expect(inbox.take(opened, friends: [try PhoneKeys().publicKey()], at: noon) == nil)
+}
+
+@Test func onlyTheFriendItIsForCanOpenIt() throws {
+  let pair = Pair()
+  let note = try pair.send(.said(.goodnight, night: night))[0]
+  #expect(throws: SealingError.cannotOpen) { try Sealer(PhoneKeys()).open(note) }
+  // Not even the phone that sealed it.
+  #expect(throws: SealingError.cannotOpen) { try Sealer(pair.adit).open(note) }
+}
+
+@Test(arguments: [0, 1, 32, 33, 500, 1007, 1008, 1023])
+func anyChangeOnTheWayIsRefused(at index: Int) throws {
+  let pair = Pair()
+  var bytes = try pair.send(.said(.goodnight, night: night))[0].bytes
+  bytes[index] ^= 1
+  #expect(throws: SealingError.cannotOpen) {
+    try Sealer(pair.sam).open(SealedNote(bytes: bytes, shows: false))
+  }
+}
+
+@Test func theWrongLengthOrNonsenseIsRefused() throws {
+  let sam = Sealer(PhoneKeys())
+  for bytes in [
+    Data(), Data(count: 1023), Data(count: 1024), Data([1]) + Data(count: 1023), randomBytes(1024),
+  ] {
+    #expect(throws: SealingError.cannotOpen) {
+      try sam.open(SealedNote(bytes: bytes, shows: false))
+    }
+  }
+}
+
+@Test func aNoteIsTakenOnce() throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  let notes = try pair.send(.said(.goodnight, night: night))
+  #expect(try pair.receive(notes, inbox: &inbox).count == 1)
+  #expect(try pair.receive(notes, inbox: &inbox).isEmpty)
+  // Still once after the app has been closed and opened.
+  inbox = try JSONDecoder().decode(Inbox.self, from: JSONEncoder().encode(inbox))
+  #expect(try pair.receive(notes, at: noon + 86400, inbox: &inbox).isEmpty)
+}
+
+@Test func anOldNoteIsNotTaken() throws {
+  let pair = Pair()
+  let notes = try pair.send(.said(.goodnight, night: night))
+  var inbox = Inbox()
+  #expect(try pair.receive(notes, at: noon + 4 * 86400, inbox: &inbox).isEmpty)
+  #expect(try pair.receive(notes, at: noon + 2 * 86400, inbox: &inbox).count == 1)
+}
+
+@Test func aNoteFromAClockFarAheadIsNotTaken() throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  let notes = try pair.send(.said(.goodnight, night: night), at: noon + 5 * 86400)
+  #expect(try pair.receive(notes, inbox: &inbox).isEmpty)
+}
+
+@Test func aGiftsPiecesCanArriveInAnyOrderAndOverDays() throws {
+  let pair = Pair()
+  let gift = everyKind.first { if case .gift = $0 { true } else { false } }
+  let notes = try pair.send(try #require(gift))
+  #expect(notes.count > 1)
+  #expect(notes.map(\.shows) == [true] + Array(repeating: false, count: notes.count - 1))
+  var inbox = Inbox()
+  for note in notes.reversed().dropLast() {
+    #expect(try pair.receive([note], inbox: &inbox).isEmpty)
+  }
+  inbox = try JSONDecoder().decode(Inbox.self, from: JSONEncoder().encode(inbox))
+  #expect(try pair.receive([notes[0]], at: noon + 86400, inbox: &inbox).first?.content == gift)
+}
+
+@Test func onlyGoToBedTurningInAndAGiftShowANotification() {
+  let showing = everyKind.filter(\.shows).map { String(describing: $0).prefix { $0 != "(" } }
+  #expect(showing == ["said", "turnInAsk", "turnInAnswer", "gift"])
+}
+
+@Test func nothingOutsideTheSealSaysWhoSentIt() throws {
+  let pair = Pair()
+  let first = try pair.send(.said(.goodnight, night: night))[0].bytes
+  let second = try pair.send(.said(.goodnight, night: night))[0].bytes
+  for key in [try pair.adit.publicKey(), try pair.sam.publicKey()] {
+    #expect(first.range(of: key) == nil)
+  }
+  // Two of the same note share the version and nothing else.
+  #expect(zip(first, second).dropFirst().filter { $0 == $1 }.count < 30)
+}
+
+/// A note must not say when it was written: its receiver would learn the sender was up then.
+@Test func aNoteCarriesNoMomentOfWriting() throws {
+  let pair = Pair()
+  let early = try Sealer(pair.sam).open(pair.send(.said(.goodnight, night: night), at: noon)[0])
+  let late = try Sealer(pair.sam).open(
+    pair.send(.said(.goodnight, night: night), at: noon + 3599)[0])
+  #expect(early.runsOut == late.runsOut)
+  #expect(early.data.count == late.data.count)
+}
+
+@Test func theInvitationKeepsEverythingPrivateAfterTheHash() throws {
+  let invitation = Invitation(
+    look: look, name: "Adit Åse 🌙",
+    box: BoxAddress(number: randomBytes(16).urlSafe, publicKey: try PhoneKeys().publicKey()),
+    pass: WritePass(secret: randomBytes(32).urlSafe), timeZone: "America/Toronto")
+  let link = try invitation.link(from: try #require(URL(string: "https://example.com/w")))
+  #expect(Invitation(link: link) == invitation)
+  let text = link.absoluteString
+  let sent = String(text.prefix { $0 != "#" })
+  #expect(sent == "https://example.com/w/hills/arch/blue")
+  #expect(link.query() == nil)
+}
+
+@Test(arguments: [
+  "https://example.com/w/hills/arch/blue", "https://example.com/w/hills/arch/blue#nonsense",
+  "https://example.com/#e30", "https://example.com/w/hills/star/blue#e30",
+])
+func aBrokenLinkIsNoInvitation(text: String) throws {
+  #expect(Invitation(link: try #require(URL(string: text))) == nil)
+}
