@@ -8,10 +8,10 @@ extension Recipe {
     "free-time", [.line], rank: .freeTime, about: [.reminder], off: .planLines,
     needs: [.appsUnlocked, .planLine(.freeTime)],
     shows: { context in
-      context.during(context.moment(.freeTime)?.at, context.moment(.freeTime)?.ends)
+      context.during(context.snapshot.freeTime?.start, context.snapshot.freeTime?.end)
     },
     words: { context in
-      context.moment(.freeTime)?.ends.map { (context.words.freeUntil(context.clock($0)), nil) }
+      context.snapshot.freeTime.map { (context.words.freeUntil(context.clock($0.end)), nil) }
     })
 
   /// When free time ends, for someone with the tasks line who hasn't written any.
@@ -22,7 +22,7 @@ extension Recipe {
       guard !context.snapshot.tasks.contains(where: { $0.night == context.snapshot.night })
       else { return nil }
       return context.during(
-        context.moment(.freeTime)?.ends, context.moment(.tomorrowsTasks)?.at)
+        context.snapshot.freeTime?.end, context.moment(.tomorrowsTasks)?.at)
     },
     words: { context in
       context.wakeAfterTonight.map {
