@@ -160,7 +160,7 @@
     }
 
     @ViewBuilder private func header(centered: Bool, corner: PageButton?) -> some View {
-      let lit = context.now.lock.span != nil && !context.night
+      let lit = SkySpan.of(context.now, home: page.layout == .home) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
