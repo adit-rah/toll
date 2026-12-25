@@ -3,7 +3,7 @@ import Promises
 import Words
 
 /// The Friends tab before there's anyone to show: not used yet, somewhere else, still being looked
-/// for, or a window that has just gone up.
+/// for. A window that has just gone up opens over it.
 public enum FriendsDoor {
   /// Nil when there are friends to show, which another feature draws. `above` and `below` are what it
   /// still has to show with nobody up: a gift, and links that were sent.
@@ -11,7 +11,6 @@ public enum FriendsDoor {
     let friends = now.friendsNow
     if now.lock.isNight { return friends.friends.isEmpty ? later(.friends, tab: .friends) : nil }
     if let page = whereItIs(.friends, now, tab: .friends) { return page }
-    if let hung = hung(.friends, now, tab: .friends) { return hung }
     guard friends.friends.isEmpty else { return nil }
     let words = InviteWords()
     return Page(
@@ -45,6 +44,13 @@ public enum FriendsDoor {
     public let note: Phrase
     public let main: PageButton
     public let other: PageButton
+  }
+
+  /// What opens over the tab: a window that has just gone up.
+  public static func over(_ now: Snapshot) -> PageID? {
+    let friends = now.friendsNow
+    guard !now.lock.isNight, friends.place == .here || friends.place == .looking else { return nil }
+    return friends.justHung.first.flatMap { friends.windows[$0] } == nil ? nil : .hung
   }
 
   public static func waiting(_ now: Snapshot) -> Waiting? {
@@ -90,7 +96,7 @@ public enum FriendsDoor {
   }
 
   /// The window that has just gone up, next to their own. Nil when there's none to show.
-  static func hung(_ id: PageID, _ now: Snapshot, tab: Page.Tab?) -> Page? {
+  static func hung(_ id: PageID, _ now: Snapshot) -> Page? {
     let friends = now.friendsNow
     guard let new = friends.justHung.first, let theirs = friends.windows[new] else { return nil }
     let words = InviteWords()
@@ -111,12 +117,12 @@ public enum FriendsDoor {
       }
     let waiting: [Part] = isWaiting ? [.words(words.goesWhenReady), .note(words.newHere)] : []
     return Page(
-      id, .list, wayOut: tab == nil ? .close : nil, title: words.hungAWindow(person),
+      id, .list, wayOut: .close, title: words.hungAWindow(person),
       parts: [.framed([Mine.window(now), theirs])] + waiting
         + (isFree && !isWaiting ? [.words(words.oneMore)] : []) + notSaved(now),
       main: main,
       others: isWaiting
-        ? [PageButton("retry", words.tryAgain), leave] : isFree ? [leave] : [], tab: tab)
+        ? [PageButton("retry", words.tryAgain), leave] : isFree ? [leave] : [])
   }
 
   static func notSaved(_ now: Snapshot) -> [Part] {

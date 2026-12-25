@@ -94,6 +94,10 @@ extension Snapshot {
     return date > now && own.timeIntervalSince(date) <= Numbers.earliestLockSeconds
   }
 
+  func owns(_ window: WindowID) -> Bool {
+    facts.value(.ownWindows, at: now)?.contains { $0.window == window } ?? false
+  }
+
   func friend(_ id: UUID?) -> Friend? { friendsNow.friends.first { $0.id == id } }
 
   /// Friends who can be written to, in this person's order.
