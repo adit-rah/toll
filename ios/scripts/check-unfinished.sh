@@ -22,6 +22,16 @@ if [ "${1:-}" = "--source" ]; then
       echo "::error::parts still stand in, or their list is gone: $list"; status=1
     fi ;;
   esac
+  # "It's urgent" when the lock can't answer: on the bare page, and in the app when it has no lock.
+  # Anything but the lock's own way out opens apps with no timer that locks them again.
+  case " $loaded " in *" Trouble "*)
+    for file in BareLock RealLock; do
+      file=ios/Packages/TollFeatures/Sources/TollFeatures/App/$file.swift
+      if ! sed 's|//.*||' "$file" 2>/dev/null | grep -qF 'BareWayOut()'; then
+        echo "::error::\"It's urgent\" can still unlock with no timer: $file doesn't use BareWayOut"; status=1
+      fi
+    done ;;
+  esac
   for package in $loaded; do
     if [ "$package" = Next ]; then echo "::error::Next isn't finished, and the app loads it"; status=1; fi
     if [ "$package" != Promises ] && grep -q 'name: "StandIns"' "ios/Packages/$package/Package.swift"; then
