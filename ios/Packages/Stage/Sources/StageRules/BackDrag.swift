@@ -46,7 +46,7 @@ extension PageInput {
   public var isTouch: Bool {
     switch self {
     case .tap, .toggle, .choose, .step, .move: true
-    case .type, .time, .day, .answered, .leftAlone: false
+    case .type, .time, .day, .answered, .failed, .leftAlone: false
     }
   }
 }
