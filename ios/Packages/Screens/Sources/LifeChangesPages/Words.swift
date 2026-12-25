@@ -58,6 +58,25 @@ public struct LifeChangeWords: WordBook {
     }
   }
 
+  var shiftsTitle: Phrase { "When do you work?".line }
+  var shiftsLead: Phrase { "Apps lock 30 minutes before you sleep each day.".line }
+  var sleepTitle: Phrase { "When do you sleep?".line }
+  var saveShifts: Phrase { "Save my shifts".line }
+  var askEachDay: Phrase { "Ask me each day".line }
+  func name(of kind: Shifts.Kind) -> Phrase {
+    switch kind {
+    case .day: "Day shift".line
+    case .night: "Night shift".line
+    case .off: "Off".line
+    }
+  }
+  func name(of end: ShiftTimes.End) -> Phrase {
+    switch end {
+    case .asleep: "Asleep".line
+    case .awake: "Awake".line
+    }
+  }
+
   public var lines: [Line] {
     let longest = "September 30"
     return [
@@ -73,7 +92,11 @@ public struct LifeChangeWords: WordBook {
       .init(ramadanTitle, .headline), .init(ramadanLead, .text), .init(firstDay, .label),
       .init(firstDayMayDiffer, .text), .init(locksAgain, .text), .init(shared.save, .button),
       .init(shared.done, .button),
+      .init(shiftsTitle, .headline), .init(shiftsLead, .text), .init(sleepTitle, .headline),
+      .init(saveShifts, .button), .init(askEachDay, .button),
     ] + RamadanTimes.Field.allCases.map { .init(name(of: $0), .label) }
+      + Shifts.Kind.allCases.map { .init(name(of: $0), .label) }
+      + ShiftTimes.End.allCases.map { .init(name(of: $0), .label) }
   }
 }
 
