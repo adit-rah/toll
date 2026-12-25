@@ -37,8 +37,9 @@ private final class Silent: Mouth {
     // The walk is worthless if it sends nothing.
     #expect(walked.parts.contains(VoiceCommand.part))
     #expect(walked.questions.contains(.chooseContact))
-    // The developer row's part is the app's own, and so are the questions that need the lock.
-    let taken = Set(keepers().map(\.part)).union(["app", NotBuilt.developerPart])
+    // The developer row's part is the app's own, and so are the questions that need the lock. The host
+    // takes what's said about the app itself, as `TroubleCardTests` tries.
+    let taken = Set(keepers().map(\.part)).union(["app", "trouble", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
       .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
