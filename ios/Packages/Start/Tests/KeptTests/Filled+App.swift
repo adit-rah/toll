@@ -107,6 +107,7 @@ enum Made {
     history.usualOpen = time
     history.friendSound = false
     history.faultTold = true
+    history.unsettled = ["day"]
     let friend = Friend(
       id: id(3), name: "Quill", look: look, timeZone: "Asia/Kolkata", goesOutAt: time,
       saidGoodnight: night, pinned: true, isQuiet: true, mayTellMe: true, since: night)

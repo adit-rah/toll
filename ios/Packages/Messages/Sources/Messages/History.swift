@@ -51,9 +51,7 @@ public struct History: Codable, Sendable, Equatable {
   /// Gifts that haven't been shown yet.
   public var gifts: [Gift] = []
   /// What was lost from the file and isn't yet turned into dates.
-  var unsettled: [String]?
-  /// The fields something couldn't be read from, this time. Not saved.
-  public private(set) var damaged: Set<String> = []
+  public var unsettled: [String]?
 
   public struct Gift: Codable, Sendable, Equatable {
     public var friend: Friend
@@ -115,7 +113,6 @@ public struct History: Codable, Sendable, Equatable {
       damaged.insert(CodingKeys.kinds.rawValue)
       stop(id)
     }
-    self.damaged = damaged
     func broke(_ key: CodingKeys) -> Bool { damaged.contains(key.rawValue) }
     // Which messages they stopped can't be told, so all of them.
     if broke(.off) || broke(.kinds) && counts.isEmpty { stopEverything() }
