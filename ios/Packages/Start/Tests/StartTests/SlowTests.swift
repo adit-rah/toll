@@ -12,12 +12,14 @@ private let calendar = Calendar(identifier: .gregorian)
 @Suite struct SlowTests {
   private let hours = UsualHours(every: .init(lock: TimeOfDay(23, 0), unlock: TimeOfDay(7, 0)))
 
+  private let planRead = Gate()
+
   private var slow: Phone {
     var phone = Phone()
     phone.isEarlier = false
     phone.earlier = .nothing
     phone.backup = SettingsCopy(usual: hours, rules: NightRules(), daytime: [], phone: "old")
-    phone.planTakes = .seconds(2)
+    phone.planWaits = planRead
     phone.settingsTake = .seconds(2)
     phone.planFile = .aPlan
     return phone
@@ -32,6 +34,7 @@ private let calendar = Calendar(identifier: .gregorian)
     #expect(first.plan == nil && first.reading == [.plan, .messages])
     #expect(!first.off.contains(.plan) && !first.off.contains(.messages))
     #expect(!first.maySetUp && first.planState(at: now) == .reading)
+    planRead.open()
 
     let all = try #require(await starter.rest(at: now, in: calendar))
     #expect(all.plan != nil && all.messages != nil && all.reading.isEmpty && !all.maySetUp)
@@ -49,6 +52,7 @@ private let calendar = Calendar(identifier: .gregorian)
       calendar: { calendar })
     await host.refresh()
     #expect(!host.isKnown)
+    planRead.open()
     await host.fillIn()
     #expect(host.isKnown && host.snapshot().plan != nil)
   }

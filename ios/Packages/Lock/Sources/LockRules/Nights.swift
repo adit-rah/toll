@@ -99,7 +99,7 @@ extension LockBook {
       .filter { $0.span.contains(now) }.min { $0.span.lock < $1.span.lock }
   }
 
-  private func plannedSpan(_ night: Night, in calendar: Calendar) -> Span? {
+  func plannedSpan(_ night: Night, in calendar: Calendar) -> Span? {
     tonight.flatMap { $0.night == night ? $0.span : nil } ?? usualSpan(night, in: calendar)
   }
 
