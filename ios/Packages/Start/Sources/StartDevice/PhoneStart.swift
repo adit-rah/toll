@@ -43,10 +43,19 @@
 
     private let appLock: AppLock
 
-    public init(places: EraseOnPhone.Places, lock: AppLock) {
+    public init(lock: AppLock) {
       appLock = lock
       folders = Folders.onPhone(isApp: true)
-      self.places = places
+      places = EraseOnPhone.Places(
+        stopAll: {
+          await PlaceMonitor.shared.stopWatching()
+          return true
+        },
+        names: { await PlaceMonitor.shared.names() },
+        stop: {
+          await PlaceMonitor.shared.stopWatching($0)
+          return true
+        })
     }
 
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }

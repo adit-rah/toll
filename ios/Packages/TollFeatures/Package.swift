@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The app's root: it opens the package `Next`. `TollData` stops watching the earlier version's places.
+// The app's root: it opens the package `Next`. It also joins the lock to the app's start.
 let package = Package(
   name: "TollFeatures",
   platforms: [.iOS("26.5")],
@@ -12,7 +12,6 @@ let package = Package(
     .package(path: "../Promises"),
     .package(path: "../SavedFiles"),
     .package(path: "../Start"),
-    .package(path: "../TollData"),
   ],
   targets: [
     .target(
@@ -25,7 +24,6 @@ let package = Package(
         .product(name: "SavedFiles", package: "SavedFiles"),
         .product(name: "Start", package: "Start"),
         .product(name: "StartDevice", package: "Start"),
-        .product(name: "TollData", package: "TollData"),
       ]
     )
   ]

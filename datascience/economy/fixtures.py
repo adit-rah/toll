@@ -19,7 +19,6 @@ from .suggest import HARD, HOLD, OFF, SMOOTH, Rule, Week, late_onset, suggest
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "fixtures" / "buffer-suggestion.json"
-SWIFT = HERE.parents[1] / "ios/Packages/TollCore/Tests/TollCoreTests/Fixtures/buffers/suggestion.json"
 
 
 def w(minutes: int, verdict: str, pauses: int | None = None) -> Week:
@@ -119,7 +118,7 @@ def text() -> str:
 
 def main() -> None:
     body = text()
-    for path in (OUT, SWIFT):
+    for path in (OUT,):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body)
         print(path)

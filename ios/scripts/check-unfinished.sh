@@ -34,7 +34,7 @@ if [ "${1:-}" = "--source" ]; then
   fi
   # The phone test's lines outside its package are compiled whatever the app loads.
   left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Config \
-    ios/Packages/TollFeatures/Sources ios/Packages/TollCore/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
+    ios/Packages/TollFeatures/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
   if [ -n "$left" ]; then echo "::error::PhoneTest isn't finished, and it is in" $left; status=1; fi
   [ "$status" = 0 ] && echo "ok: nothing unfinished"
   exit $status

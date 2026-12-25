@@ -11,9 +11,6 @@ let package = Package(
     .library(name: "LockDevice", targets: ["LockDevice"]),
     // The same with what only the app needs: the picker, and asking about access.
     .library(name: "LockInApp", targets: ["LockInApp"]),
-    // The earlier version's lock. Only `TollCore` still loads it, and it goes with that.
-    .library(name: "Lock", targets: ["Lock"]),
-    .library(name: "LockOnPhone", targets: ["LockOnPhone"]),
   ],
   dependencies: [.package(path: "../Promises")],
   targets: [
@@ -25,8 +22,5 @@ let package = Package(
       dependencies: [
         "LockRules", "LockDevice", "Promises", .product(name: "StandIns", package: "Promises"),
       ]),
-    .target(name: "Lock"),
-    .target(name: "LockOnPhone", dependencies: ["Lock"]),
-    .testTarget(name: "LockTests", dependencies: ["Lock"]),
   ]
 )

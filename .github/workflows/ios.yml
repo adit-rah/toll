@@ -117,18 +117,16 @@ jobs:
       - name: swift-format
         run: |
           swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor
-          # Today's app has a few old warnings, and goes. The new parts start with none.
+          # The sleep model's package has a few old warnings. The new parts start with none.
           for package in ios/Packages/*/; do
-            case ${package%/} in */Toll*|*/SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
+            case ${package%/} in */SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
           done
       - name: Version not behind the tags
         run: |
           git fetch --tags --quiet origin
           ios/scripts/next-version.sh --check
-      - name: Lock and TollCore tests
-        run: |
-          swift test --package-path ios/Packages/Lock
-          swift test --package-path ios/Packages/TollCore
+      - name: Lock tests
+        run: swift test --package-path ios/Packages/Lock
       - name: SleepModel tests and artifact check
         run: |
           swift test --package-path ios/Packages/SleepModel
