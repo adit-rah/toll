@@ -44,6 +44,10 @@ enum DemoPages: Feature {
     case .parts3: parts3(id, now)
     case .parts4: parts4(id, now)
     case .parts5: parts5(id, now)
+    case .parts6: parts6(id, now)
+    case .parts7: parts7(id)
+    case .parts8: parts8(id)
+    case .goodnight: goodnight(id)
     }
   }
 }

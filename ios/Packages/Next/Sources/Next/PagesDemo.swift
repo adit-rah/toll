@@ -11,7 +11,7 @@ struct PagesDemo: View {
     let windows = PageWindows(runs: false)
     StageView(
       features: FeatureList().adding(DemoPages.self), start: PageID(scene.rawValue),
-      host: DemoHost(scene), ink: windows.ink
+      host: DemoHost(scene), sky: windows.sky
     ) {
       windows.view($0)
     }

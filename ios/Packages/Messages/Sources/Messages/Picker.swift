@@ -75,7 +75,6 @@ struct Picker {
         today != nil
           || history.allows(
             recipe.id, everyDays: recipe.everyDays, at: context.now, calendar: context.calendar),
-        !context.answeredToday(recipe.id),
         let message = messenger.approved(recipe, context), message.message.title != line,
         message.message.shows.start <= context.now, context.now < message.message.shows.end
       else { return nil }

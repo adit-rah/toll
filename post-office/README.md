@@ -182,6 +182,7 @@ hides network addresses (Oblivious HTTP), which is a second server.
 | Held elsewhere | `friendsHere` is `elsewhere`, on an iPhone that hasn't had it | "Friends is on your other iPhone." **Use Friends on this iPhone?** "The other one will stop, and links you haven't had an answer to will stop working." |
 | Moved | the same, or `movedAway`, on an iPhone that had it | "Friends has moved to your other iPhone." Nothing old is shown as if it were new, and nothing is sent. **Use Friends on this iPhone?** |
 | Off | `closeBox` was called | As not set up |
+| Not at night | `openBox` throws `PostError.notNow` | Between midnight and 5:00 am nothing is asked, a move included. Say that it's the hour, never that the phone is offline (that's `offline`). The choice is kept; nothing moves until it's tapped again |
 
 Turning Friends off goes through the holder check like everything else. On an iPhone it has moved from,
 only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen says to turn it off on

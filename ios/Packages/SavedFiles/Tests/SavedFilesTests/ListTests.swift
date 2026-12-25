@@ -43,7 +43,10 @@ struct ListTests {
   /// Sleep from Apple Health is in these, and so is what someone said about theirs.
   @Test func whatIsAboutHealthSaysSo() {
     let names = Saved.all.filter(\.file.aboutHealth).map(\.file.id)
-    #expect(names.sorted() == ["model.json", "nights.jsonl", "plan.json", "setup-draft.json"])
+    #expect(
+      names.sorted() == [
+        "health.json", "model.json", "nights.jsonl", "plan.json", "setup-draft.json", "setup.json",
+      ])
   }
 
   /// A gift is owned, and all else the app keeps goes.

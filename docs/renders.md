@@ -40,7 +40,7 @@ A screen behind a tap is a scenario plus AXe steps, one per line of the `scenari
 new-list: tap --label "<a row>" --wait-timeout 5
 new-type: gesture scroll-down; gesture scroll-down
 ```
-A `tap --label` may give just the start of a label, up to its first full stop or comma, with a straight or a curly apostrophe: `tap --label "It's urgent"` finds "It’s urgent, Unlocks now". A refused step is sent again, twice; one that still fails says so beside its picture in `README.md`, and the picture is then the page as it was before.
+A `tap --label` may give just the start of a label, up to its first full stop or comma, with a straight or a curly apostrophe: `tap --label "It's urgent"` finds "It’s urgent, Unlocks now". A refused step is sent again, twice; one that still fails says so beside its picture in `README.md`, and the picture is then the page as it was before. A night page that has faded to black is brought back before the next step, and `wait <seconds>` is a step.
 
 The runner's AXe is held at 2.2.0 (`render.yml`): 2.3.0 refused every input. On a Mac, use 2.2.0 from AXe's releases rather than Homebrew's newest.
 
@@ -51,7 +51,7 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5` and `xxxl` (
 ## How it works, and why it takes the time it does
 - **Runner.** GitHub's free macOS runner (3 cores). The simulator starts booting first and boots behind the setup and build; the device script also opens Settings once, so the simulator's slow first app launch happens during the build rather than the first screenshot. AXe is downloaded once, checked against its checksum and cached.
 - **Build.** Debug, arm64 simulator, no index store, about 2–3 minutes cold. A build cache restored from `main` was tried and measured: it saved what restoring it cost, so it is not used.
-- **Capture.** Each screen gets a fresh install, so no scenario sees another's data, and is captured once its accessibility tree has content and reads the same twice in a row (at most `SETTLE`, 12 s). The app takes 5–15 s to its first frame on the runner.
+- **Capture.** Each screen gets a fresh install, so no scenario sees another's data, and is captured once its accessibility tree has content and reads the same twice in a row and the picture has stopped changing (each at most `SETTLE`, 12 s). A screen that stays blank is tried once more from a fresh install; still blank, `README.md` says it failed, and the picture is kept as `blank.png`. The app takes 5–15 s to its first frame on the runner.
 
 ## What it cannot show
 - Real app names and icons: picker tokens do not exist in the simulator.

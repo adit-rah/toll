@@ -89,7 +89,7 @@ public final class Planner: PlanPart {
     if state.started == nil {
       state.moves.reference = moment().times?.asleep
       state.started = night
-      state.history.append(.init(at: now, what: .started(lock: week.lock)))
+      state.history.append(.init(at: now, what: .started(lock: week.lock), after: week.lock))
     }
     let byHand = hours?.byWeekday.values.contains { $0.byHand } == true
     if byHand, state.waits.handLock != week.lock {
@@ -192,5 +192,6 @@ extension State.Moves {
     holdUntil = nil
     sooner = nil
     verdict = nil
+    saidAsFar = false
   }
 }
