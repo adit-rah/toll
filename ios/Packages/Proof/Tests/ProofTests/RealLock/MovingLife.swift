@@ -193,7 +193,9 @@ struct MovingLife {
     else { return }
     await run([(evening, .phone(.opened))])
     let status = phone.status(at: evening)
-    let isOff = status.tonight != nil || status.state.isPausedOrAway
+    var isOff = status.tonight != nil || status.state.isPausedOrAway
+    // The app couldn't open just then, and they took the way out.
+    if case .unlocked(.urgent, _) = status.state { isOff = true }
     phone.expect(
       status.isLocked || isOff, "no lock after the clock was put right", "\(status.state)")
     await run([(morning, .phone(.opened))])

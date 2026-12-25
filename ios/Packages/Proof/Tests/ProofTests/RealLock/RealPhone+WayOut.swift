@@ -27,8 +27,9 @@ extension RealPhone {
     guard let end = opened.locksAgain else { return }
     // The lock's own "It's urgent", for the same tap, comes through after all.
     if chance(40) {
+      let tapped = wall
       arrive(at: Date(timeIntervalSinceReferenceDate: real + Double(1 + roll(20))))
-      wake(.tap, .unlock(.urgent))
+      wake(.tap, .unlock(.urgent), asked: tapped)
     }
     if chance(30) { calledEarly(end, iphone) }
   }

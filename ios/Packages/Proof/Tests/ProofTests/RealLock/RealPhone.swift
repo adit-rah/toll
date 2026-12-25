@@ -66,18 +66,20 @@ final class RealPhone: LockPart, @unchecked Sendable {
   var wall: Date { Date(timeIntervalSinceReferenceDate: real + ahead) }
 
   @discardableResult
-  func wake(_ wake: LockWake, _ ask: LockCommand? = nil) -> LockResult? {
+  func wake(_ wake: LockWake, _ ask: LockCommand? = nil, asked: Date? = nil) -> LockResult? {
+    // A command that was stuck carries the time of the tap, and not of when it gets through.
+    let wall = asked ?? wall
     let shutBefore = phone.isShut()
     let couldRead = RealWatch.canRead(phone)
     let id = UUID(
       uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
     var result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
     broken?.spoil(&result, phone, run, ask, at: wall)
-    let asked = ask.map { "\($0)".prefix(90) } ?? ""
+    let told = ask.map { "\($0)".prefix(90) } ?? ""
     let status = result?.status ?? run.status(at: wall)
     var answered = "\(status.state)"
     if case .refused(let why, _) = result?.answer { answered = "refused \(why), " + answered }
-    watch.step("\(wall.ISO8601Format()) \(wake) \(asked) -> \(phone.shield) \(answered)")
+    watch.step("\(wall.ISO8601Format()) \(wake) \(told) -> \(phone.shield) \(answered)")
     watch.judge(
       phone, result, ask,
       .init(wasShut: shutBefore, couldRead: couldRead, isRefusing: real < refusingUntil),
