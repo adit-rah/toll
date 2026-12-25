@@ -14,6 +14,7 @@ import StandIns
   private let clock: @Sendable () -> Date
   private let isNew: Bool
   private let slept: Int?
+  private let snag: Snag.What?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -28,6 +29,7 @@ import StandIns
     person = scenario.made
     isNew = scenario.state == .new
     slept = scenario.slept
+    snag = scenario.snag
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
@@ -80,6 +82,10 @@ import StandIns
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
     if let slept { report(slept, in: &snapshot) }
+    if let snag {
+      snapshot.snag = .standIn(snag, at: now)
+      snapshot.snagToTell = snag
+    }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
@@ -143,5 +149,21 @@ import StandIns
     case .deleteTask(let id): tasks.removeAll { $0.id == id }
     default: break
     }
+  }
+}
+
+extension Snag {
+  /// What a phone with this trouble would report.
+  fileprivate static func standIn(_ what: What, at now: Date) -> Snag {
+    let hasStopped = what == .crashed
+    return Snag(
+      app: "1.0", iOS: "26.5", phone: "iPhone18,1",
+      events: [
+        Event(
+          what, times: 2, last: now, file: hasStopped ? nil : "plan.json",
+          error: what == .notSaved ? "NSCocoaErrorDomain 640" : nil)
+      ],
+      files: [File(name: "plan.json", bytes: 5_000), File(name: "messages.json", bytes: 12_000)],
+      frames: hasStopped ? ["Toll + 81240", "SwiftUI + 90112"] : [])
   }
 }

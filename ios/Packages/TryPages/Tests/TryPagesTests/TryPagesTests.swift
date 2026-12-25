@@ -45,6 +45,14 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(snapshot.lock.state == state.lock(at: snapshot.now))
   }
 
+  @Test func onlyAPhoneWithTroubleTellsOfIt() throws {
+    let troubled = StandInApp(try #require(Scenario("page-snag+not-saved")), clock: stopped)
+    #expect(troubled.snapshot().snagToTell == .notSaved)
+    #expect(troubled.snapshot().snag?.events.map(\.what) == [.notSaved])
+    let well = StandInApp(try #require(Scenario("page-snag")), clock: stopped).snapshot()
+    #expect(well.snagToTell == nil && well.snag == nil)
+  }
+
   @Test func aNewPhoneKnowsNothing() throws {
     let app = StandInApp(try #require(Scenario("page-tonight+new")), clock: stopped)
     let snapshot = app.snapshot()
