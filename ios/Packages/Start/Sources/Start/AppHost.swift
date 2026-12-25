@@ -61,6 +61,9 @@ public final class AppHost {
   /// Someone tries again, and is told only if it lasts again.
   public func waitAgain() { isStuck = false }
 
+  /// Files that had stopped the app are read once more, at the next `refresh`.
+  public func readAgain() async { await starter.readAgain() }
+
   /// Fills in whatever was still being read. Comes back when it's all in, and calls `stuck` when that
   /// takes too long to say nothing.
   public func fillIn(stuck: @escaping () -> Void = {}) async {
@@ -190,7 +193,9 @@ public final class AppHost {
     case .open(let page): toOpen = page
     // Listed as standing in: no part takes these yet.
     // "Try again" on a page: everything is read again.
-    case .own(let asked) where asked == Self.tryAgain: await refresh()
+    case .own(let asked) where asked == Self.tryAgain:
+      await readAgain()
+      await refresh()
     case .own(let asked):
       for keeper in keepers where keeper.part == asked.part { keeper.carryOut(asked) }
     case .window, .evening: break

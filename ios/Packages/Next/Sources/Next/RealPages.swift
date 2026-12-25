@@ -105,7 +105,7 @@ struct RealPages: View {
   }
 
   func tryAgain() async {
-    NextLaunch.readAgain()
+    await app.readAgain()
     app.waitAgain()
     steps += 1
     await read()

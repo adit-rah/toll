@@ -44,9 +44,9 @@ private final class LentLock: StartingLock {
 
 private struct Deaf: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
-  func call(_ number: String) async {}
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
   func share(_ shared: Shared) async {}
 }
 
@@ -96,7 +96,8 @@ private struct Deaf: AskingPhone {
   @MainActor @Test func theAppSaysThatItsStuckAndTryingAgainHelps() async {
     let (pretend, lock) = phone(held: true)
     let host = AppHost(
-      Starter(pretend), phone: Deaf(), sky: .toronto, clock: { now }, calendar: { calendar })
+      Starter(pretend), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
+      calendar: { calendar })
     await host.refresh()
     #expect(host.isStuck && !host.isKnown)
     host.waitAgain()
@@ -113,7 +114,8 @@ private struct Deaf: AskingPhone {
     let gate = Gate()
     let (pretend, _) = phone(held: false) { $0.planWaits = gate }
     let host = AppHost(
-      Starter(pretend), phone: Deaf(), sky: .toronto, clock: { now }, calendar: { calendar })
+      Starter(pretend), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
+      calendar: { calendar })
     await host.refresh()
     #expect(!host.isStuck && !host.isKnown)
     var saidStuck = false

@@ -92,6 +92,9 @@ public actor Starter {
   /// "It's urgent" with no lock to ask.
   public nonisolated func openEverything() async { await phone.openEverything() }
 
+  /// Before a start that someone asked for with "Try again".
+  public nonisolated func readAgain() async { await phone.readAgain() }
+
   /// The page that says something was lost has been seen.
   public func sawLost() async { await phone.setLost(false) }
 
