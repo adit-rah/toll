@@ -74,6 +74,17 @@ extension Post {
     try put(box, Self.keysName + number)
   }
 
+  /// The boxes that friends, links and removals are kept for.
+  func named() throws(PostError) -> Set<String> {
+    var numbers: Set<String> = []
+    for prefix in [Self.friendName, Self.linkName, Self.removedName] {
+      for name in try names(prefix) {
+        if let number = name.split(separator: ".").first { numbers.insert(String(number)) }
+      }
+    }
+    return numbers
+  }
+
   // MARK: off
 
   /// Off everywhere, or being turned off from this iPhone and the server not yet told. That it's

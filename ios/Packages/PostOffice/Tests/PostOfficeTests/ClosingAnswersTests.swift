@@ -19,45 +19,82 @@ private func moved(_ server: Reached, _ wire: Unplugged, _ clock: Clock) async t
   return (phone, other, box)
 }
 
-@Test func eachEndOfClosingIsSaidAndThePhonesMarkGoesWithTheLastOne() async throws {
+@Test func eachBoxSeenGetsItsOwnAnswerAndTheMarkStaysWhileOneWaits() async throws {
   for server in try reached() {
     let wire = Unplugged(server.wire)
     let phone = HeldPhone(wire, Clock(server.now), server.calendar)
-    #expect(await phone.post.goOnClosingBox() == .closed)
-    _ = try await phone.open()
+    #expect(try await phone.post.boxesSeen().isEmpty)
+    let box = try await phone.open()
+    let seen = try await phone.post.boxesSeen()
+    #expect(seen == [box.number])
     wire.plug(false)
-    await #expect(throws: PostError.offline) { try await phone.post.closeBox() }
-    #expect(await phone.post.goOnClosingBox() == .waiting)
-    #expect(phone.kept.read("post.device") != nil)
+    #expect(await phone.post.close(seen) == [box.number: .waiting])
+    #expect(await !phone.post.letGo())
+    #expect(phone.kept.read("post.device") != nil, "closing takes it")
     wire.plug(true)
-    #expect(await phone.post.goOnClosingBox() == .closed)
+    #expect(await phone.post.goOnClosing(seen) == [box.number: .closed])
+    #expect(try await phone.post.boxesSeen().isEmpty)
+    #expect(await phone.post.letGo())
+    #expect(phone.kept.read("post.device") == nil)
+    #expect(await phone.post.goOnClosing(seen) == [box.number: .closed])
+  }
+}
+
+@Test func aBoxHeldElsewhereIsSaidAndLookingMakesNothing() async throws {
+  for server in try reached() {
+    let wire = Unplugged(server.wire)
+    let (phone, other, box) = try await moved(server, wire, Clock(server.now))
+    #expect(await phone.post.close([box.number]) == [box.number: .elsewhere])
+    #expect(await phone.post.goOnClosing([box.number]) == [box.number: .elsewhere])
+    await #expect(throws: PostError.movedAway) { try await phone.post.closeBox() }
+    #expect(await phone.post.letGo())
+    #expect(phone.kept.read("post.device") == nil)
+    #expect(try await phone.post.friendsHere() == .elsewhere)
+    #expect(phone.kept.read("post.device") == nil, "looking makes nothing")
+    #expect(try await other.post.friendsHere() == .here)
+    #expect(await other.post.letGo())
+    #expect(other.kept.read("post.device") != nil, "the box in use is here")
+  }
+}
+
+/// Said to be elsewhere, let go, and then iCloud takes the keys: nothing is written down again.
+@Test func askingAboutABoxWithNoKeysLeavesNothingBehind() async throws {
+  for server in try reached() {
+    let wire = Unplugged(server.wire)
+    let (phone, _, box) = try await moved(server, wire, Clock(server.now))
+    #expect(await phone.post.close([box.number]) == [box.number: .elsewhere])
+    #expect(await phone.post.letGo())
+    for name in phone.keys.names(startingWith: "") { phone.keys.write(nil, to: name) }
+    #expect(await phone.post.goOnClosing([box.number]) == [box.number: .noKeys])
+    #expect(phone.keys.names(startingWith: "").isEmpty)
     #expect(phone.kept.read("post.device") == nil)
   }
 }
 
-@Test func closingOverAnotherIPhoneTakesAnAskOfItsOwn() async throws {
+@Test func knownToBeElsewhereIsSaidWithoutTheKeys() async throws {
   for server in try reached() {
     let wire = Unplugged(server.wire)
-    let clock = Clock(server.now)
-    let (phone, other, box) = try await moved(server, wire, clock)
+    let (phone, _, box) = try await moved(server, wire, Clock(server.now))
+    _ = try await phone.post.read(friends: [])
+    for name in phone.keys.names(startingWith: "") { phone.keys.write(nil, to: name) }
+    #expect(try await phone.post.boxesSeen() == [box.number])
+    #expect(await phone.post.close([box.number]) == [box.number: .elsewhere])
     await #expect(throws: PostError.movedAway) { try await phone.post.closeBox() }
-    #expect(phone.kept.read("post.device") == nil)
-    #expect(try await phone.post.friendsHere() == .elsewhere)
-    #expect(phone.kept.read("post.device") == nil, "looking makes nothing")
-    #expect(await phone.post.goOnClosingBox() == .elsewhere)
-
-    // Asked to without internet, it isn't done over the other one's head later.
-    wire.plug(false)
-    await #expect(throws: PostError.offline) { try await phone.post.closeBox(takingOver: true) }
-    wire.plug(true)
-    #expect(await phone.post.goOnClosingBox() == .elsewhere)
-    #expect(try await other.post.friendsHere() == .here)
-
-    try await phone.post.closeBox(takingOver: true)
-    #expect(phone.keys.read("post.keys." + box.number) == nil)
-    #expect(phone.kept.read("post.device") == nil)
-    await #expect(throws: PostError.self) { _ = try await other.post.collect() }
   }
+}
+
+@Test func aFriendWithoutTheKeysIsNotDone() async throws {
+  let server = HolderRule()
+  let old = HeldPhone(server, Clock(noon))
+  let box = try await old.open()
+  try await old.post.allow(heldPass())
+  let phone = HeldPhone(server, Clock(noon))
+  carry(old, to: phone, only: "post.friend.")
+  #expect(try await phone.post.boxesSeen() == [box.number])
+  #expect(await !phone.post.finishClosingBox())
+  #expect(await phone.post.close([box.number]) == [box.number: .noKeys])
+  for name in phone.keys.names(startingWith: "post.friend.") { phone.keys.write(nil, to: name) }
+  #expect(try await phone.post.boxesSeen() == [box.number], "its closing is written down")
 }
 
 @Test func withoutItsKeysABoxIsNotCalledClosedAndIsWhenTheyCome() async throws {
@@ -71,12 +108,33 @@ private func moved(_ server: Reached, _ wire: Unplugged, _ clock: Clock) async t
       phone.keys.write(nil, to: name)
     }
     await #expect(throws: PostError.looking) { try await phone.post.closeBox() }
-    #expect(await phone.post.goOnClosingBox() == .noKeys)
-    #expect(await !phone.post.finishClosingBox())
+    #expect(await phone.post.goOnClosing([box.number]) == [box.number: .noKeys])
     for name in cloud.names(startingWith: "") { phone.keys.write(cloud.read(name), to: name) }
     wire.forget()
-    #expect(await phone.post.goOnClosingBox() == .closed)
+    #expect(await phone.post.goOnClosing([box.number]) == [box.number: .closed])
     #expect(wire.paths == ["/close"])
     #expect(phone.keys.read("post.keys." + box.number) == nil)
+  }
+}
+
+/// Another box set up and moved here after deleting without internet: the old one still closes.
+@Test func aBoxDeletedWithoutInternetIsClosedBeforeAnotherIsSetUpHere() async throws {
+  for server in try reached() {
+    let wire = Unplugged(server.wire)
+    let clock = Clock(server.now)
+    let phone = HeldPhone(wire, clock, server.calendar)
+    let old = try await phone.open()
+    wire.plug(false)
+    #expect(await phone.post.close([old.number]) == [old.number: .waiting])
+    clock.now = server.now + 60
+    let other = HeldPhone(server.wire, clock, server.calendar)
+    let box = try await other.open()
+    carry(other, to: phone)
+    wire.plug(true)
+    wire.forget()
+    #expect(try await phone.open() == box)
+    #expect(wire.paths.first == "/close")
+    #expect(phone.keys.read("post.keys." + old.number) == nil)
+    #expect(await phone.post.goOnClosing([old.number, box.number]) == [old.number: .closed])
   }
 }

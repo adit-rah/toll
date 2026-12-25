@@ -187,10 +187,11 @@ only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen s
 the iPhone that holds it. "Delete everything" there deletes only what's on that iPhone. The other
 iPhones are told it's off only once the server has closed it.
 
-`closeBox` always asks the server, and keys go only when it says the box is closed or gone. Without
-internet, `goOnClosingBox` asks later, only about what was being closed, and says where it has got to:
-closed, held elsewhere, waiting, or without the keys to ask. Setting Friends up here again ends it.
-`closeBox(takingOver: true)` closes a box another iPhone holds, and only when someone asks for that.
+`closeBox` always asks the server, and keys go only when it says the box is closed or gone. Deleting
+everything asks about every box there's any sign of (`boxesSeen`, `close`, then `goOnClosing` at later
+launches), and each gets its own answer: closed, held elsewhere, waiting, or without the keys to ask.
+`letGo` erases this iPhone's mark once nothing is left that takes it. Setting Friends up here again
+closes what was waiting first.
 
 Limits, each with a test that marks it:
 
