@@ -44,24 +44,18 @@ extension Post {
     return try holds(state) ? .here : .elsewhere
   }
 
+  /// Asks the server, whatever this iPhone believes about who holds the box. `movedAway` is its word
+  /// that another one does: then only what's on this iPhone goes. `offline` is written down, and
+  /// `finishClosingBox` asks again.
   public func closeBox() async throws(PostError) {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard let state = try load() else { return }
-    // Turned off from the iPhone that holds it, or moved there first: from any other, only what's
-    // on that iPhone goes. Out of reach, it's written down and told later.
-    guard try holds(state) else {
-      try forget()
-      throw .movedAway
-    }
-    do throws(PostError) {
-      try await confirmHeld()
-    } catch .movedAway {
-      throw .movedAway
-    } catch {}
+    let made = try madeKeys()
+    let current = try stored()
+    guard !made.isEmpty || current != nil else { return }
     // Written down first: from here nothing more leaves this phone.
-    for number in try madeKeys().keys { try startClosing(number) }
-    try startClosing(number(of: state))
+    for number in made.keys { try startClosing(number) }
+    if let current { try startClosing(number(of: current)) }
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     try forget()
@@ -145,14 +139,19 @@ extension Post {
   /// from must not turn off the one that holds the box.
   private func close(_ box: BoxState, take: Bool = false) async throws(PostError) {
     let number = try number(of: box)
-    do {
+    do throws(PostError) {
       var fields: [String: Any] = ["key": try ownerKey(of: box).urlSafe]
       if take { fields["take"] = true }
-      try await signed("/close", box, fields, also: [404])
-    } catch .refused {
-    } catch .movedAway {
-      try stopClosing(number)
-      throw .movedAway
+      let reply = try await signed("/close", box, fields, also: [403, 404])
+      // Keys go only on the server's own word: anything else in the way leaves them.
+      struct Said: Decodable { let error: String }
+      let code = (try? JSONDecoder().decode(Said.self, from: reply.body))?.error
+      guard reply.status < 300 || code == "refused" || code == "boxGone" else { throw .offline }
+    } catch .boxGone {
+      // Closed before now.
+    } catch {
+      if error == .movedAway { try stopClosing(number) }
+      throw error
     }
     try turnOff(number)
     try stopClosing(number)
