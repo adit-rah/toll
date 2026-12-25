@@ -5,10 +5,12 @@ import Promises
 struct KeepingLock: LockPart {
   let lock: any StartingLock
   let phone: any StartingPhone
+  let door: Door
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     let answer = await lock.send(command, at: now)
-    await phone.keepSettings(of: lock)
+    // Let go meanwhile, so what would be kept is about to be deleted.
+    if !door.isShut { await phone.keepSettings(of: lock) }
     return answer
   }
 

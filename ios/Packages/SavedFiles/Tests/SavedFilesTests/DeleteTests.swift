@@ -268,29 +268,18 @@ struct DeleteTests {
         })
   }
 
-  /// Nothing was ready, and the disk is full until the files are gone.
-  @Test func roomThatErasingMakesIsUsedForTheNote() async throws {
+  /// Nothing was ready and there's no room to write what's to go.
+  @Test func whatCantBeWrittenDownIsntBegun() async throws {
     let disk = Self.full()
     try disk.remove(URL(filePath: Self.ready))
-    let phone = PretendPhone(folders: Self.folders, disk: disk)
-    // It dies right after the files.
-    let dying = BusyPhone(phone: phone) { what in
-      if what == .files { disk.set(.none) }
-      if what == .choices {
-        disk.stop()
-        phone.change { $0.dies = 0 }
-      }
-    }
+    let (delete, phone) = try Self.make(disk)
+    let before = disk.files
     disk.set(.full)
-    let delete = try #require(DeleteEverything(phone: dying, shared: Self.shared, disk: disk))
-    _ = await delete.start(at: Self.now)
+    let result = await delete.start(at: Self.now)
+    #expect(!result.began && !result.isDone && result.canStartAgain && result.stays.isEmpty)
+    #expect(phone.now.done.isEmpty && disk.files == before)
     disk.set(.none)
-    #expect(disk.files.keys.sorted() == ["/shared/erasing.json"])
-    phone.change { $0.dies = nil }
-    let next = try #require(
-      DeleteEverything(phone: phone, shared: Self.shared, disk: disk))
-    #expect(await next.goOn(at: Self.now)?.isDone == true)
-    #expect(phone.now.left.isEmpty && disk.files.isEmpty)
+    #expect(await delete.goOn(at: Self.now) == nil)
   }
 
   @Test func aNoteFromANewerVersionIsntInTheWay() async throws {

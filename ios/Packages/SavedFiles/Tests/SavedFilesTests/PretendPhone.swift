@@ -67,7 +67,7 @@ final class PretendPhone: ErasingPhone {
   func names(of what: Erased) async -> [String]? {
     let kept = now
     if kept.isNameless { return nil }
-    return what == .notifications ? kept.reminders : []
+    return what == .notifications ? kept.reminders : ["one"]
   }
 
   func erase(_ what: Erased, named: [String]) async -> Bool {
