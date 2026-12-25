@@ -1,0 +1,156 @@
+import Foundation
+import Promises
+import Words
+
+/// For whoever sets when apps lock. Nothing here says or guesses when they sleep.
+extension Setup {
+  // MARK: - The pages
+
+  /// Also what the pages about sleep become for them.
+  static func lockPage(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    state.daysDiffer ? lockDays(id, state, now) : lockTimes(id, state, now)
+  }
+
+  private static func lockTimes(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    let draft = lockDraft(state, now)
+    var parts = [steppers("", draft.week)]
+    if let weekend = draft.weekend {
+      parts =
+        [.heading(words.weeknights)] + parts
+        + [.heading(words.weekend), steppers("weekend-", weekend)]
+    } else {
+      parts.append(differ(words.lockWeekendsDiffer))
+    }
+    return Page(
+      id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
+      main: PageButton("use", shared.useTheseTimes, .main),
+      others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .outline)])
+  }
+
+  static func lockDays(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    let hours = dayDraft(state, now)
+    let rows = evenings(now).compactMap { day in
+      hours.byWeekday[day].map {
+        Row("evening-\(day)", words.evening(day), end: .opens(words.range($0)))
+      }
+    }
+    return Page(
+      id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: [.rows(rows)],
+      main: PageButton("use", shared.useTheseTimes, .main))
+  }
+
+  static func lockDay(_ state: State, _ now: Snapshot) -> Page {
+    let hours = dayDraft(state, now).byWeekday[state.evening] ?? usualLock
+    return Page(
+      .lockDay, .above, wayOut: .back, title: words.evening(state.evening),
+      parts: [steppers("", hours)], main: PageButton("back", shared.ok, .main))
+  }
+
+  /// The week in the order their calendar has it.
+  static func evenings(_ now: Snapshot) -> [Int] {
+    (0..<7).map { (now.calendar.firstWeekday - 1 + $0) % 7 + 1 }
+  }
+
+  private static func steppers(_ id: String, _ hours: UsualHours.Hours) -> Part {
+    let around = around(hours)
+    return .steppers([
+      stepper(id + "lock", words.lock, Phrase(Format.time(hours.lock)), \.asleep, of: around),
+      stepper(id + "unlock", words.unlock, Phrase(Format.time(hours.unlock)), \.awake, of: around),
+    ])
+  }
+
+  // MARK: - The hours
+
+  private static var usualLock: UsualHours.Hours {
+    .init(lock: Numbers.asleep.adding(-Numbers.lockBefore), unlock: Numbers.awake)
+  }
+
+  /// What they chose here, or the times typed before. Nil when there's neither.
+  static func ownHours(_ state: State, _ now: Snapshot) -> UsualHours? {
+    if let chosen = state.kept.locks { return chosen }
+    return state.kept.week.map { week in
+      let typed = Draft(week: week, weekend: state.kept.weekend)
+      let known = locks(for: typed, bed: nil, now)
+      return UsualHours(weeknights: known.week, weekend: known.weekend ?? known.week)
+    }
+  }
+
+  /// What a page starts from. After setup the lock knows best: its times may have changed elsewhere.
+  private static func lockHours(_ state: State, _ now: Snapshot) -> UsualHours {
+    if !state.kept.finished, let own = ownHours(state, now) { return own }
+    if let usual = now.usual, !usual.byWeekday.isEmpty { return usual }
+    let known = LockTimes(now.plan) ?? LockTimes(week: usualLock)
+    return UsualHours(weeknights: known.week, weekend: known.weekend ?? known.week)
+  }
+
+  static func lockDraft(_ state: State, _ now: Snapshot) -> LockTimes {
+    if let draft = state.lockDraft { return draft }
+    let hours = lockHours(state, now)
+    let week = hours.byWeekday[2] ?? usualLock
+    return LockTimes(week: week, weekend: hours.byWeekday[6])
+  }
+
+  static func dayDraft(_ state: State, _ now: Snapshot) -> UsualHours {
+    state.dayDraft ?? lockHours(state, now)
+  }
+
+  static func moveLock(_ id: String, by minutes: Int, _ state: inout State, _ now: Snapshot) {
+    let isUnlock = id.hasSuffix("unlock")
+    if state.daysDiffer {
+      var hours = dayDraft(state, now)
+      let shown = hours.byWeekday[state.evening] ?? usualLock
+      hours.byWeekday[state.evening] = moved(shown, isUnlock, by: minutes)
+      state.dayDraft = hours
+      return
+    }
+    var draft = lockDraft(state, now)
+    if id.hasPrefix("weekend") {
+      draft.weekend = moved(draft.weekend ?? draft.week, isUnlock, by: minutes)
+    } else {
+      draft.week = moved(draft.week, isUnlock, by: minutes)
+    }
+    state.lockDraft = draft
+  }
+
+  /// The lock can be as long as it would be around the longest sleep, and no longer.
+  private static func around(_ hours: UsualHours.Hours) -> SleepTimes {
+    SleepTimes(asleep: hours.lock.adding(Numbers.lockBefore), awake: hours.unlock)
+  }
+
+  private static func moved(_ hours: UsualHours.Hours, _ isUnlock: Bool, by minutes: Int)
+    -> UsualHours.Hours
+  {
+    guard let next = around(hours).moving(isUnlock ? \.awake : \.asleep, by: minutes) else {
+      return hours
+    }
+    return .init(lock: next.asleep.adding(-Numbers.lockBefore), unlock: next.awake)
+  }
+
+  static func setWeekendLock(_ differs: Bool, _ state: inout State, _ now: Snapshot) {
+    var draft = lockDraft(state, now)
+    draft.weekend =
+      differs
+      ? .init(
+        lock: draft.week.lock.adding(Numbers.weekendAsleepLater),
+        unlock: draft.week.unlock.adding(Numbers.weekendAwakeLater)) : nil
+    state.lockDraft = draft
+  }
+
+  static func useLocks(_ state: inout State, _ now: Snapshot) {
+    if state.daysDiffer {
+      state.kept.locks = dayDraft(state, now)
+    } else {
+      let draft = lockDraft(state, now)
+      state.kept.locks = UsualHours(weeknights: draft.week, weekend: draft.weekend ?? draft.week)
+    }
+    (state.lockDraft, state.dayDraft) = (nil, nil)
+  }
+
+  /// For whoever takes "just the lock" back: their plan follows their sleep again.
+  static func takeBackLocks(_ state: inout State) -> [PageStep] {
+    guard state.kept.sentLocks, !state.choosesLock else { return [] }
+    (state.kept.sentLocks, state.kept.locks) = (false, nil)
+    if state.kept.week != nil { return typedTimes(&state) }
+    return [.send(.plan(.lockTimes(UsualHours(byWeekday: [:]))))]
+  }
+}

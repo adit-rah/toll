@@ -66,6 +66,8 @@ public struct Scenario: Equatable, Sendable {
     case overdue, waiting, unlocked, urgent
     /// Locked, with this week's 5-minute unlocks used up.
     case noneLeft = "none-left"
+    /// The lock works, and the plan can't be read.
+    case unreadable
     /// The morning after a lock that came 14 minutes late.
     case late
 
@@ -78,7 +80,7 @@ public struct Scenario: Equatable, Sendable {
       case .apps: .notSetUp(.apps)
       case .times: .notSetUp(.times)
       case .broken: .broken(.accessOff)
-      case .open, .late: .open
+      case .open, .late, .unreadable: .open
       case .skipped: .skipped
       case .paused: .paused(.chosen, until: nil)
       case .away: .away

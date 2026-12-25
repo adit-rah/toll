@@ -14,6 +14,7 @@ import StandIns
   private let clock: @Sendable () -> Date
   private let isNew: Bool
   private let hasNoneLeft: Bool
+  private let cannotRead: Bool
   private let slept: Int?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
@@ -29,6 +30,7 @@ import StandIns
     person = scenario.made
     isNew = scenario.state == .new
     hasNoneLeft = scenario.state == .noneLeft
+    cannotRead = scenario.state == .unreadable
     slept = scenario.slept
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
@@ -83,6 +85,7 @@ import StandIns
       friendsNow: friends.now(at: now))
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     if let slept { report(slept, in: &snapshot) }
+    if cannotRead { snapshot.planState = .unreadable }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
