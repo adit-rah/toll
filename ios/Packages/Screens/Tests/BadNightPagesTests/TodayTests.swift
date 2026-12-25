@@ -77,12 +77,23 @@ struct TodayTests {
     let night = Night(year: 2026, month: 12, day: 23)
     var state = BadNight.State()
     let steps = BadNight.tap(.tap("home-screen"), on: .planForToday, &state, now)
-    #expect(steps.last == .ask(.widgetGallery))
+    #expect(steps.last == .go(PageID("setup-widget-steps")))
     var own = OwnState()
     for case .send(.own(let command)) in steps { _ = own.keepRoughDay(command) }
     #expect(own[.roughDay] == RoughDay(night: night, onHomeScreen: true, said: now.now))
     let other = OwnState()
     #expect(other[.roughDay] == nil)
+  }
+
+  /// iPhone can't open its own list of widgets, so without one they're shown the way.
+  @Test func withNoWidgetYetTheyAreShownHowToAddOne() {
+    func after(_ there: Bool?) -> PageStep? {
+      var (state, now) = (BadNight.State(), at(8))
+      now.allowed[.widgetGallery] = there
+      return BadNight.tap(.tap("home-screen"), on: .planForToday, &state, now).last
+    }
+    #expect(after(nil) == .go(PageID("setup-widget-steps")))
+    #expect(after(true) == .close)
   }
 
   @Test func theWordsKeepTheRules() {
@@ -92,7 +103,7 @@ struct TodayTests {
   @Test func nothingIsWrongOnAnyPage() {
     let robot = Robot(BadNight.self)
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.healthSigns])
+    #expect(robot.opens == [.healthSigns, .widgetSteps])
   }
 }
 

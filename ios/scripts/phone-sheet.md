@@ -23,6 +23,9 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | delete | What happens to the apps when the app is deleted or offloaded during a lock | 4 | ios/ | | | | | |
 | calls | A call and a message arrive in a locked chat app | 4 | ios/ | | | | | |
 | alarms | 20 nights on two locked iPhones, no alarm late | 17 | ios/ | | | | | |
+| alarm-flight | Two iPhones, app closed throughout. A: on Friday morning choose another time for Saturday, over a day ahead, change the time zone by 5 hours with no alarm in between: note which hour Saturday rings by. B: the same, and stop one alarm after the change: Saturday rings by the new clock | 17 | ios/Packages/Alarm/ ios/Packages/Next/ | | | | | |
+| alarm-weeks | Take the alarm off one Saturday, change the time zone, and never open the app. After one ordinary alarm is stopped with Stop, the next Saturday rings by the new clock. If no alarm at all was stopped, note the hour | 17 | ios/Packages/Alarm/ ios/Packages/Next/ | | | | | |
+| alarm-im-up | With the app swiped away and apps locked, tap "I'm up" on a ringing alarm: it goes quiet, apps unlock, the app opens. Its words can be read on its button | 17 | ios/Packages/Alarm/ ios/Packages/Next/ | | | | | |
 | widget-refresh | A button on the locked app, 20 times: the widget changes within 5 minutes | 21 | ios/ | | | | | |
 | memory | The monitor stays under its memory limit when it asks for a refresh | 4 | ios/ | | | | | |
 | drawing | Every widget size, tinted and in StandBy, on the oldest iPhone supported | 32 | ios/ | | | | | |
@@ -40,3 +43,5 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | voice-call | Decline a call within a minute: quiet at once, then it goes on softly. Take one for over a minute: it stays quiet, and Play goes on with the time that is left. Let a timer ring and stop it: it goes on | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
 | help-extension | Choose a contact whose number has an extension, then call them from “Call or text for help”: the call goes to that number, and the extension follows after a pause | 39 | ios/Packages/Screens/Sources/CantSleepPages/ ios/Packages/Start/ | | | | | |
 | voice-alarm | Play 5 minutes before an alarm, and again while one rings: never over the alarm, and the alarm sounds as loud as ever | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| bare-page | Crash the app twice while it opens, and freeze it twice: the next opening is the bare page each time, and its "It's urgent" unlocks apps | 47 | ios/ | | | | | |
+| no-false-alarm | A week of ordinary use, with a restart, an update, a flat battery and swiping the app away: the bare page never comes | 47 | ios/ | | | | | |

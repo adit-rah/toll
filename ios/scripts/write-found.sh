@@ -5,7 +5,8 @@
 # first: test-rules.sh, the workflows, render.sh and Xcode Cloud.
 set -eu
 export LC_ALL=C
-cd "$(dirname "$0")/../Packages"
+packages=$(cd "$(dirname "$0")/../Packages" && pwd)
+cd "$packages"
 
 # Left alone when nothing changed, so it isn't compiled again.
 keep() { [ "$(cat "$1" 2>/dev/null)" = "$2" ] || printf '%s\n' "$2" >"$1"; }
@@ -27,6 +28,20 @@ list=SavedFiles/Sources/SavedFiles
 rows $list/Found.swift Saved Rows "" $list/SavedList+*.swift
 audit=SavedFiles/Tests/SavedFilesTests/Audit
 rows $audit/FoundWriters.swift Writer Writers "@testable import SavedFiles" $audit/Writers+*.swift
+
+
+# The app's own parts: one file each in StartKeepers/Parts, named for the type.
+parts=Start/Sources/StartKeepers
+made=$(
+  echo "// Written by ios/scripts/write-found.sh from Parts/. Don't edit it, or commit it."
+  printf 'import Start\n\nextension PartContext {\n  @MainActor public var found: [any HostedPart] {\n    [\n'
+  for file in "$parts"/Parts/*.swift; do
+    name=${file##*/}
+    echo "      ${name%.swift}(self),"
+  done
+  printf '    ]\n  }\n}\n'
+)
+keep "$parts/Found.swift" "$made"
 
 cd Screens
 out=Sources/AllPages/Found.swift

@@ -76,9 +76,10 @@ WALLS = [
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
-                                           "Next/NextDevice"}),
+                                           "Next/NextDevice", "Trouble/OpeningOnPhone"}),
+    # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
     # The last writes the engine's picture out as it came.
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages",
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
@@ -192,8 +193,9 @@ def extension_faults(ios):
     return found
 
 
-# A clock drawn inside another can redraw both without end, and nothing else on the screen gets a turn: v0.3.3
-# and v0.3.8 did at their first screen. A pair is listed here once it has been seen to rest on a simulator.
+# A minute clock around Home's own minute clock kept v0.3.3 and v0.3.8 redrawing at their first screen, and
+# nothing else got a turn. The same two alone in an empty app rest, so what else it takes isn't known, and every
+# clock inside a clock is refused. A pair is listed here once its pages have been seen to rest on a simulator.
 MAY_NEST = {("WindowView.swift", "Changes(", ".animation(")}
 
 

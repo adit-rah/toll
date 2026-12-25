@@ -43,7 +43,7 @@ public struct SettingsCopy: Codable, Sendable, Equatable {
 
 /// The file those are in. It goes in a backup, so nothing else may be added to it.
 public struct SettingsFile: Sendable {
-  private let store: SavedStore<SettingsCopy>
+  let store: SavedStore<SettingsCopy>
 
   public init?(shared: URL, disk: any Disk = PhoneDisk()) {
     guard let store = SavedStore<SettingsCopy>(.settings, in: shared, disk: disk)

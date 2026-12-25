@@ -8,9 +8,9 @@ on:
     workflows: ["ios"]
     types: [completed]
     branches: [main]
-  # What today's one build missed goes out the next day.
+  # What was merged too soon after a build goes out with the next.
   schedule:
-    - cron: "23 9 * * *"
+    - cron: "23 */3 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -52,12 +52,15 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Xcode Cloud's hours are limited: by itself, one release a day (UTC). By hand, when asked.
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
-            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '.[].published_at' | grep -q "^$(date -u +%F)"; then
-            echo "One release a day by itself, and today's has gone. Run this by hand for another."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          # Xcode Cloud's hours are limited: by itself, one release every 3 hours. By hand, when asked.
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '[.[].published_at] | max // empty')
+            # Ten minutes short of 3 hours, so a schedule that runs late now and then doesn't skip a turn.
+            if [ -n "$last" ] && [ $(($(date -u +%s) - $(date -u -d "$last" +%s))) -lt $((170 * 60)) ]; then
+              echo "The last release was at $last, less than 3 hours ago. Run this by hand for another."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           # On main the ios workflow builds whenever the app differs from the newest release, so a green
           # run with no difference has nothing to release.

@@ -57,6 +57,17 @@ struct PartTests {
     #expect(try Self.nights(disk) == (0..<365).filter { ![7, 9, 200].contains($0) })
   }
 
+  /// What someone wants forgotten may be in a copy.
+  @Test func copiesCanGoByThemselves() throws {
+    let disk = try Self.disk([7: { $0["night"] = "Monday" }])
+    let store = try #require(
+      SavedStore(.nights, in: Self.kept, format: Format(new: AllNights()), disk: disk))
+    #expect(store.change { _ in } == .saved)
+    #expect(disk.files[Self.aside] != nil)
+    store.deleteCopies()
+    #expect(disk.files[Self.aside] == nil && disk.files[Self.path] != nil)
+  }
+
   @Test func aNightThatCantBeTrueCostsOneNight() throws {
     let disk = try Self.disk([
       1: { $0["night"] = ["year": 2090, "month": 1, "day": 1] },
