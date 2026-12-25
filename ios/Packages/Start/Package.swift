@@ -22,6 +22,9 @@ let package = Package(
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
+    // For a test: it writes and reads a filled-in value of everything that's kept.
+    .package(path: "../Friends"),
+    .package(path: "../PostOffice"),
     .package(path: "../Screens"),
     .package(path: "../SleepRecord"),
     .package(path: "../Voice"),
@@ -67,6 +70,20 @@ let package = Package(
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
+      ]),
+    // Nothing that's kept is lost by reading it back.
+    .testTarget(
+      name: "KeptTests",
+      dependencies: [
+        promises, saved,
+        .product(name: "Friends", package: "Friends"),
+        .product(name: "HealthPages", package: "Screens"),
+        .product(name: "LockRules", package: "Lock"),
+        .product(name: "Messages", package: "Messages"),
+        .product(name: "PlanEngine", package: "PlanEngine"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
+        .product(name: "SetupPages", package: "Screens"),
       ]),
   ]
 )

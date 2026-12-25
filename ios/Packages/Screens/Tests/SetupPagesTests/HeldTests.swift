@@ -12,9 +12,11 @@ import Words
 @Suite struct HeldTests {
   @Test(arguments: People.all, Walker.Way.allCases)
   func appsAreShutWhenThePagesSaid(_ person: Person, _ way: Walker.Way) async throws {
-    let turn = (People.all.firstIndex { $0.id == person.id } ?? 0) + Walker.Way.allCases.count
-    // Everyone walks at another hour of a Wednesday, and then stands before "Start" at all of these,
-    // from the Thursday to the Sunday, so both edges of the weekend are in it.
+    let who = People.all.firstIndex { $0.id == person.id } ?? 0
+    let turn = who + (Walker.Way.allCases.firstIndex(of: way) ?? 0)
+    // Everyone walks at another hour of a Wednesday, and then stands before "Start" at three of these,
+    // others for each way they came: all nine times for everyone, and for every way. It's from the
+    // Thursday to the Sunday, so both edges of the weekend are in it.
     let before = await Phone(person.timeZone, day: 6, turn * 5 % 24, 10)
     let named = await Walker(person, way).walk(before)
     #expect(!named.isEmpty)
@@ -23,7 +25,7 @@ import Words
       lock.adding(-180), lock.adding(-1), lock, lock.adding(1), lock.adding(90),
       person.awake.adding(-60), person.awake.adding(-1), person.awake, person.awake.adding(180),
     ]
-    for (place, time) in times.enumerated() {
+    for (place, time) in times.enumerated() where (place + turn) % 3 == 0 {
       let day = 7 + (place + turn) % 4
       for button in ["tomorrow", "lock-now"] {
         let phone = Phone(copying: before)

@@ -32,10 +32,7 @@ final class NewLock: LockPart {
 
   /// For a moment still to come: what this phone will say if nobody touches it until then.
   func status(at now: Date) -> LockStatus {
-    guard let seen = iPhone.now, now > seen else { return iPhone.run.status(at: now) }
-    let later = MadeIPhone(copying: iPhone)
-    later.live(to: now)
-    return later.run.status(at: now)
+    iPhone.status(at: now)
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     iPhone.live(to: now)
@@ -88,6 +85,8 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     var starting: [String] = []
     var shutSince: Date?
     var wasShut: [Span] = []
+    /// What the lock said when it was last asked. Everyone asks at the same moment, many times over.
+    var said: (at: Date, status: LockStatus)?
   }
   private let state: Mutex<State>
 
@@ -99,18 +98,19 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
   init(copying other: MadeIPhone) {
     var copy = other.state.withLock { $0 }
     copy.wasShut = []
+    copy.said = nil
     state = Mutex(copy)
   }
 
   var calendar: Calendar {
     get { state.withLock { $0.calendar } }
-    set { state.withLock { $0.calendar = newValue } }
+    set { change { $0.calendar = newValue } }
   }
   /// iPhone lifts every lock when this goes.
   var access: Access {
     get { state.withLock { $0.access } }
     set {
-      state.withLock {
+      change {
         $0.access = newValue
         if newValue != .allowed { $0.shields = [] }
       }
@@ -124,6 +124,26 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
         return state.wasShut
       }
       return state.wasShut + [Span(lock: since, unlock: now)]
+    }
+  }
+
+  func status(at now: Date) -> LockStatus {
+    if let said = state.withLock({ $0.said }), said.at == now { return said.status }
+    var phone = self
+    if let seen = self.now, now > seen {
+      phone = MadeIPhone(copying: self)
+      phone.live(to: now)
+    }
+    let status = phone.run.status(at: now)
+    state.withLock { $0.said = (now, status) }
+    return status
+  }
+
+  /// Whatever changes the phone, the lock is asked again after it.
+  private func change<Answer>(_ body: (inout State) -> Answer) -> Answer {
+    state.withLock {
+      $0.said = nil
+      return body(&$0)
     }
   }
 
@@ -161,10 +181,10 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
 
   func live(to end: Date) {
     while let now, let next = nextCall(after: now), next.at <= end {
-      state.withLock { $0.now = next.at }
+      change { $0.now = next.at }
       for call in next.calls { hear(call) }
     }
-    state.withLock { $0.now = end }
+    change { $0.now = end }
   }
 
   /// The next minute iPhone calls the lock, and every call it makes then.
@@ -201,19 +221,19 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
       } else {
         next(hours.start, after: now) == nil && next(hours.end, after: now) != nil
       }
-    state.withLock {
+    change {
       $0.timers[name] = hours
       if isInside { $0.starting.append(name) }
     }
     return true
   }
   func stop(_ names: [String]) {
-    state.withLock { state in for name in names { state.timers[name] = nil } }
+    change { state in for name in names { state.timers[name] = nil } }
   }
   func shut(_ shield: String, _ apps: AppChoice) {
-    state.withLock { if $0.access == .allowed { $0.shields.insert(shield) } }
+    change { if $0.access == .allowed { $0.shields.insert(shield) } }
   }
-  func open(_ shield: String) { state.withLock { _ = $0.shields.remove(shield) } }
+  func open(_ shield: String) { change { _ = $0.shields.remove(shield) } }
   func isShut(_ shield: String) -> Bool { state.withLock { $0.shields.contains(shield) } }
   func canRead(_ apps: AppChoice) -> Bool { apps.data != nil }
 
@@ -221,9 +241,9 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     state.withLock { $0.files[name].map(OnDisk.data) ?? .nothing }
   }
   func put(_ data: Data, at name: String) -> Bool {
-    state.withLock { $0.files[name] = data }
+    change { $0.files[name] = data }
     return true
   }
-  func remove(_ name: String) { state.withLock { $0.files[name] = nil } }
+  func remove(_ name: String) { change { $0.files[name] = nil } }
   func hasEarlierLock() -> Bool { false }
 }
