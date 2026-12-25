@@ -152,7 +152,7 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
       let trials = try #require(now.own.trials)
       let stage: Trials.Stage? =
         switch state {
-        case .free, .kept: nil
+        case .free, .kept, .ended: nil
         case .started: .waiting
         case .on: .running
         case .ready: .ready

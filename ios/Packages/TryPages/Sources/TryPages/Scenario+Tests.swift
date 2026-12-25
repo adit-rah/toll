@@ -10,6 +10,8 @@ extension Scenario {
     /// Started this evening.
     case started = "test-started"
     case on = "test-on"
+    /// They ended it on the sixth day.
+    case ended = "test-ended"
     /// The last night is known, and nothing is decided.
     case ready = "test-ready"
     /// Decided: they kept the coffee.
@@ -19,7 +21,7 @@ extension Scenario {
     private var daysAgo: Int {
       switch self {
       case .free, .started: 0
-      case .on: 6
+      case .on, .ended: 6
       case .ready: 11
       case .kept: 12
       }
@@ -51,6 +53,7 @@ extension Scenario {
         if ago == daysAgo { trials.carryOut(.start(pair), around, using: &dice) }
         trials.look(at: around)
       }
+      if self == .ended { trials.carryOut(.end, around, using: &dice) }
       if self == .kept { trials.carryOut(.keep([.lateCoffee]), around, using: &dice) }
     }
   }

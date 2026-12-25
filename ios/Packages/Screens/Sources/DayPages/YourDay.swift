@@ -70,6 +70,7 @@ public enum YourDay: Feature {
 
   // MARK: Which calendar
 
+  /// Drawn with boxes, though ticking one takes the tick off the other.
   /// Before iPhone has asked, there's no list to show yet. After a no, there's nothing to choose.
   private static func which(_ id: PageID, _ state: State, _ now: Snapshot) -> Page? {
     guard let day = now.own.day, now.allowed[.calendar] != false else { return nil }
@@ -83,7 +84,7 @@ public enum YourDay: Feature {
       parts: asked
         ? [
           .choices(
-            id: "calendar", choices, chosen: ticked.map { [$0] } ?? [], many: false)
+            id: "calendar", choices, chosen: ticked.map { [$0] } ?? [], many: true)
         ] : [],
       main: asked
         ? PageButton("picked", shared.done, .main, enabled: ticked != nil)
