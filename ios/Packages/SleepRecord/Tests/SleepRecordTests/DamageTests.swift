@@ -79,6 +79,7 @@ struct DamageTests {
     var said = 0
     var irregular = 0
     var moved = 0
+    var worst = 0
     for trial in 0..<1000 {
       let person = People.all[trial % People.all.count]
       let now = at(29, 18, zone: person.timeZone)
@@ -121,6 +122,7 @@ struct DamageTests {
             let shorter =
               key.id == FactKey<TimeOfDay>.awake.id ? new.minutes(to: was) : was.minutes(to: new)
             if shorter > 20 { moved += 1 }
+            worst = max(worst, shorter)
           }
         }
         continue
@@ -147,6 +149,7 @@ struct DamageTests {
     // It isn't kept by saying nothing.
     #expect(said > 1000)
     #expect(irregular > 100 && moved * 10 < irregular)
+    #expect(worst <= 70, "\(worst)")
   }
 
   @Test func nightsNobodyKnowsLeaveThePlanToAsk() {

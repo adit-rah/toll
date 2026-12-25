@@ -8,11 +8,12 @@ public enum Numbers {
   /// Stretches this close are one sleep.
   static let joinAlways: TimeInterval = 60 * 60
   /// Further apart, a later stretch still belongs to a sleep that's `half` long or more when it
-  /// begins before noon, however short it is. A doze in the evening doesn't.
+  /// begins before `evening`, however short or long it is. A doze in the evening doesn't.
   static let joinBroken: TimeInterval = 3 * 60 * 60
   static let half: TimeInterval = 90 * 60
+  static let evening = 18
   /// A sleep begun in these hours is one by day: a shorter stretch after it is still part of it,
-  /// at any hour. A longer one is the night, and what came before was a nap.
+  /// at any hour. A longer one begun in the evening is the night, and what came before was a nap.
   static let byDay = 6..<18
 
   static let shortestNight: TimeInterval = 3 * 60 * 60
