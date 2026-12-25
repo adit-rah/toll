@@ -73,11 +73,11 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
       ["kept/messages.json", "shared/start.json"]),
-    Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
@@ -94,6 +94,8 @@ struct Writer {
       ours + "SavedFiles/AnswersFile.swift", 1,
       ["kept/setup.json", "kept/health.json", "kept/night.json"]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
+    Writer(
+      "Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift", 1, ["kept/zones.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),

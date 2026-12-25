@@ -29,7 +29,15 @@ func asleep(
 }
 
 func read(_ samples: [SleepSample], now: Date = at(30, 12), zone: String = toronto) -> [SleepDay] {
-  Nights.read(samples, zone: zone, now: now)
+  Nights.read(samples, phone: stayed(zone, until: now), now: now)
+}
+
+/// A phone that was first looked at in September and has stayed in `zone`.
+func stayed(_ zone: String = toronto, until now: Date) -> ZoneLog {
+  var log = ZoneLog()
+  log.saw(zone, at: now.addingTimeInterval(-90 * 86_400))
+  log.saw(zone, at: now)
+  return log
 }
 
 func day(_ asleep: Date, _ wake: Date, zone: String = toronto) -> SleepDay {

@@ -42,8 +42,11 @@ extension LockBook {
       let wait = LockNumbers.wait
       var without = self
       without.endEarlyLock()
-      let usual = without.next(after: now, in: calendar)?.span.lock
-      moments += [locked.locksAgain, usual, on.span.unlock].map { $0.map { $0 - wait } }
+      // After the clock was set, that one may have begun already. Then it can be ended once it's over.
+      let usual =
+        without.due(at: now, in: calendar) ?? without.next(after: now, in: calendar)
+      moments += [locked.locksAgain, usual?.span.lock, usual?.span.unlock, on.span.unlock]
+        .map { $0.map { $0 - wait } }
     }
     moments += seen.map { $0.at + LockNumbers.placeLasts }
     if rules.unlocksAWeek != nil, !counted.isEmpty || !countedByDay.isEmpty {

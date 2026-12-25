@@ -259,11 +259,10 @@ public struct LockRun<Phone: LockPhone> {
     if !keeps { phone.set(book.shut) }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
 
-    if let answer = book.answer(at: now, in: calendar, isShut: phone.isShut()) {
-      phone.leave(answer)
-    }
-
-    let status = book.status(at: now, in: calendar)
+    // Kept as they were, apps can be open though the file says locked.
+    let isShut = phone.isShut()
+    if let answer = book.answer(at: now, in: calendar, isShut: isShut) { phone.leave(answer) }
+    let status = book.status(at: now, in: calendar, isShut: isShut)
     let answer = done.map { done -> LockAnswer in
       switch done {
       case .refused(let refusal): .refused(refusal, status)

@@ -8,6 +8,10 @@ public struct SafetyCheck: SafetyChecking {
   /// Drawn on the plan after a bad night. Not to be reworded.
   public static let drivingWarning = Phrase("If you feel sleepy, don’t drive.")
 
+  /// Later than this before they usually sleep, a nap takes sleep from the night. For the nap card and
+  /// the nap page alike.
+  public static let napBeforeSleepMinutes = 520
+
   public init() {}
 
   public func check(_ message: Message, for situation: Situation, at now: Date)

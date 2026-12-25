@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 import ScreenCheck
+import StageRules
 import Testing
 
 @testable import AllPages
@@ -38,6 +39,46 @@ import Testing
     }
     let built = Set(AllPages.features.flatMap { $0.pages })
     #expect(Set(opens.subtracting(built).map(\.rawValue)) == Self.notYet)
+  }
+
+  @Test("Nothing someone needs is only in a top corner")
+  func aThumbReachesIt() {
+    for feature in AllPages.features { #expect(Self.outOfReach(feature) == [], "\(feature)") }
+  }
+
+  @Test("No heading is parted from what it heads")
+  func headingsStay() {
+    for feature in AllPages.features { #expect(Self.parted(feature) == [], "\(feature)") }
+  }
+
+  /// Pages where a heading is left at the top while what follows it sits at the foot.
+  private static func parted<F: Feature>(_ feature: F.Type) -> Set<String> {
+    var found: Set<String> = []
+    for now in Moments.all {
+      for id in F.pages {
+        let page = F.page(id, F.start(id, now), now)
+        for text in [TextSize.large, .accessibility5] {
+          for light in [LightLevel.lists, .locked] {
+            let arranged = Arrangement.of(page, light, text)
+            if arranged.top.last?.kind == .heading, !arranged.anchored.isEmpty {
+              found.insert(id.rawValue)
+            }
+          }
+        }
+      }
+    }
+    return found
+  }
+
+  private static func outOfReach<F: Feature>(_ feature: F.Type) -> Set<String> {
+    var found: Set<String> = []
+    for now in Moments.all {
+      for id in F.pages {
+        let page = F.page(id, F.start(id, now), now)
+        found.formUnion(Reach.onlyAtTheTop(page).map { "\(id.rawValue): \($0)" })
+      }
+    }
+    return found
   }
 
   private static func walk<F: Feature>(_ feature: F.Type) -> (faults: [String], opens: Set<PageID>)
