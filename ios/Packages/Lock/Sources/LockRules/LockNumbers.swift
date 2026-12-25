@@ -66,4 +66,7 @@ public enum LockNumbers {
   static let pastKept = 20
   static let faultsKept = 60
   static let nightsKept = 40
+  /// How many files that couldn't be read are kept, and how long.
+  package static let asides = 3
+  static let asideLasts: TimeInterval = 60 * 86_400
 }

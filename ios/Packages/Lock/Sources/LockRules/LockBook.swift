@@ -65,6 +65,9 @@ public struct LockBook: Codable, Equatable, Sendable {
   /// Ends of the ways out that a look has already taken in, so none opens apps twice.
   var wayOuts: [Date] = []
   var faults: [LockFault] = []
+  /// Since when each file that couldn't be read has been kept. The file itself can't say: one that can't
+  /// be opened keeps the date it had.
+  var asides: [Int: Date] = [:]
   /// The phone this was written on. A backup can bring it to another one.
   var phone: String?
 

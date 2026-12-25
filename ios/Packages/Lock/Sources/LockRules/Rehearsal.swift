@@ -36,6 +36,8 @@ final class Rehearsal<Phone: LockPhone>: LockPhone {
   func peek() -> LockRead { saved }
   func setAside() -> String? { "" }
   func putBack(_ aside: String) {}
+  func asides() -> Set<Int> { [] }
+  func removeAside(_ number: Int) {}
   func removeAnswer() {}
   func leave(_ answer: WidgetAnswer) {}
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {

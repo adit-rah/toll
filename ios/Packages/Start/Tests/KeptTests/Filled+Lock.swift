@@ -64,6 +64,7 @@ extension Made {
       ], refused: ["day.1"], doubts: ["check.1": date], isUnsure: true)
     book.wayOuts = [later]
     book.faults = [LockFault(kind: .clockMoved, at: date, detail: "60")]
+    book.asides = [2: date]
     book.phone = "a phone"
     return book
   }

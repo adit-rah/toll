@@ -21,6 +21,9 @@ public protocol LockPhone {
   func setAside() -> String?
   /// No new one could be written, so it goes back: it may open again later.
   func putBack(_ aside: String)
+  /// Which of the files put aside are there, from 1 to `LockNumbers.asides`.
+  func asides() -> Set<Int>
+  func removeAside(_ number: Int)
   /// Takes away what the widget reads. The lock goes on when that fails.
   func removeAnswer()
   func leave(_ answer: WidgetAnswer)
