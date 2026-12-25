@@ -1,0 +1,149 @@
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk build/render-derived/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkst
+    cd ios/Toll.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o build/render-derived/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+
+SwiftDriver AllPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AllPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIF
+
+SwiftCompile normal arm64 Compiling\ Found.swift ios/Packages/Screens/Sources/AllPages/Found.swift (in target 'AllPages' from project 'Screens')
+
+SwiftCompile normal arm64 ios/Packages/Screens/Sources/AllPages/Found.swift (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Found.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ AllPages (in target 'AllPages' from project 'Screens')
+
+SwiftCompile normal arm64 (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for AllPages (in target 'AllPages' from project 'Screens')
+
+SwiftDriver\ Compilation\ Requirements AllPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AllPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.SwiftFileList -DSWIFT_PAC
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/AllPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.abi.json (in target 'AllPages' from pro
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.abi.json build/render-derived/Build/Pr
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/AllPages.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.swiftsourceinfo (in targ
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.swiftsourceinfo build/render-derived/B
+
+SwiftDriverJobDiscovery normal arm64 Compiling Found.swift (in target 'AllPages' from project 'Screens')
+
+SwiftDriver\ Compilation AllPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AllPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.SwiftFileList -DSWIFT_PACKAGE -DDEBUG 
+
+SwiftDriver TollFeatures normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name TollFeatures -Onone @build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.SwiftFileList -DSWIFT_PACKA
+
+ExtractAppIntentsMetadata (in target 'AllPages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name AllPages --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-fa
+2026-12-25 16:25:37.188 appintentsmetadataprocessor[27351:34259298] Starting App Intents metadata extraction
+2026-12-25 16:25:37.233 appintentsmetadataprocessor[27351:34259298] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftCompile normal arm64 Compiling\ LockQuestions.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/LockQuestions.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/LockQuestions.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile LockQuestions.swift
+
+SwiftCompile normal arm64 Compiling\ RealLock.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/RealLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/RealLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile RealLock.swift
+
+SwiftCompile normal arm64 Compiling\ AppDelegate.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/AppDelegate.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/AppDelegate.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile AppDelegate.swift
+
+SwiftCompile normal arm64 Compiling\ Launch.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/Launch.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/Launch.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Launch.swift
+
+SwiftCompile normal arm64 Compiling\ RootView.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/RootView.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/RootView.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile RootView.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ TollFeatures (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    
+
+SwiftCompile normal arm64 Compiling\ StuckPage.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/StuckPage.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/StuckPage.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile StuckPage.swift
+
+SwiftCompile normal arm64 Compiling\ BareLock.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:69:16: error: type 'AllPages' has no member 'bare'
+67 |     let evening = Date(timeIntervalSince1970: 1_798_068_000)
+68 |     return BareApp(
+69 |       AllPages.bare, at: AllPages.barePage,
+   |                `- error: type 'AllPages' has no member 'bare'
+70 |       door: DrawnLock(isLocked: asked[flag + 1] == "new-bare"), phone: PlainPhone(),
+71 |       snag: .didntOpen(
+
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:69:35: error: type 'AllPages' has no member 'barePage'
+67 |     let evening = Date(timeIntervalSince1970: 1_798_068_000)
+68 |     return BareApp(
+69 |       AllPages.bare, at: AllPages.barePage,
+   |                                   `- error: type 'AllPages' has no member 'barePage'
+70 |       door: DrawnLock(isLocked: asked[flag + 1] == "new-bare"), phone: PlainPhone(),
+71 |       snag: .didntOpen(
+
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:57:16: error: type 'AllPages' has no member 'bare'
+55 |   private static func over(_ snag: Snag, _ again: @escaping () -> Void) -> BareApp {
+56 |     BareApp(
+57 |       AllPages.bare, at: AllPages.barePage, door: BareLock(), phone: PlainPhone(), snag: snag,
+   |                `- error: type 'AllPages' has no member 'bare'
+58 |       clock: { Date() }, calendar: .autoupdatingCurrent, again: again)
+59 |   }
+
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:57:35: error: type 'AllPages' has no member 'barePage'
+55 |   private static func over(_ snag: Snag, _ again: @escaping () -> Void) -> BareApp {
+56 |     BareApp(
+57 |       AllPages.bare, at: AllPages.barePage, door: BareLock(), phone: PlainPhone(), snag: snag,
+   |                                   `- error: type 'AllPages' has no member 'barePage'
+58 |       clock: { Date() }, calendar: .autoupdatingCurrent, again: again)
+59 |   }
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c ios/Packages/TollFeatures/Sources/TollFeatures/App/AppDelegate.swift -primary-file ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift ~/me/remot
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile BareLock.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling RealLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ BareLock.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+	SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+	Building project Toll with scheme Toll and configuration Debug
+(3 failures)
