@@ -25,7 +25,7 @@ public struct Scenario: Equatable, Sendable {
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
-  /// Something wrong with the app itself: `not-saved`, `lost` or `crashed`.
+  /// Something wrong with the app itself: `not-saved`, `file-lost` or `crashed`.
   public var snag: Snag.What?
 
   public init(page: PageID) { self.page = page }
@@ -39,7 +39,9 @@ public struct Scenario: Equatable, Sendable {
     for word in words {
       if let minutes = ["slept": 433, "short": 250][word] {
         slept = minutes
-      } else if let what = ["not-saved": Snag.What.notSaved, "lost": .lost, "crashed": .crashed][
+      } else if let what = [
+        "not-saved": Snag.What.notSaved, "file-lost": .lost, "crashed": .crashed,
+      ][
         word]
       {
         snag = what

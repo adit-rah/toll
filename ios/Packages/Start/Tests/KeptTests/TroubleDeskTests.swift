@@ -56,7 +56,8 @@ struct TroubleDeskTests {
       await desk.heard(at: now)
       await desk.look()
       let kept = Folders(shared: folder).kept
-      #expect(try FileManager.default.contentsOfDirectory(atPath: kept.path).isEmpty)
+      let names = try FileManager.default.contentsOfDirectory(atPath: kept.path)
+      #expect(names.isEmpty)
       #expect(next(desk) == nil)
     }
   }
