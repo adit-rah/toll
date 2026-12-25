@@ -15,7 +15,7 @@
       else { return nil }
       switch store.read() {
       case .shut, .newer: return nil
-      case .value(var log):
+      case .value(var log), .part(var log, _):
         log.saw(zone, at: now)
         seen = log
       case .nothing, .unreadable: break
