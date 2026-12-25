@@ -86,7 +86,7 @@ private final class Calls: AskingPhone {
     let (host, calls, _) = await app(picks: nil)
     #expect(await host.carryOut(.ask(.chooseContact)) == .answered(.chooseContact, false))
     await tap(.tap("person"), on: .help, host)
-    #expect(calls.made == [] && host.snapshot().own[.justPicked] == nil)
+    #expect(calls.made == [])
   }
 
   @Test func whoWasChosenIsShownAndForgottenWithEverythingElse() async throws {

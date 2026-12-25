@@ -98,8 +98,10 @@ struct Writer {
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
-      ["kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
-        "kept/leaving.json", "kept/kept-times.json",]),
+      [
+        "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
+        "kept/leaving.json", "kept/kept-times.json",
+      ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(
       "Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift", 1, ["kept/zones.json"]),
