@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
 # The app before the parts. They keep their own rules until the piece that replaces each one lands.
-OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
+OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 
 # What each package's own code may import: "package/target" wins over "package". Tests aren't checked.
 # A package missing from here fails, so a new part starts by saying what it may load.
