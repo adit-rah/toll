@@ -1,0 +1,83 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  struct PageButtonView: View {
+    let button: PageButton
+    let context: Context
+    /// Lower, for a button inside a card.
+    var inCard = false
+
+    private var height: Double {
+      if context.night { return Metrics.HalfAsleep.button }
+      return inCard ? Metrics.tap + 4 : Metrics.Button.height
+    }
+
+    var body: some View {
+      Button {
+        context.send(.tap(button.id))
+      } label: {
+        Say(button.label, context.night ? .lockedButton : .button)
+          .multilineTextAlignment(.center)
+          .foregroundStyle(ink)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 8)
+          .frame(maxWidth: .infinity, minHeight: height)
+          .background { shape }
+      }
+      .buttonStyle(Pressed())
+      .disabled(!button.enabled)
+      .opacity(button.enabled ? 1 : 0.4)
+    }
+
+    private var filled: Color? {
+      button.kind == .main ? context.palette.mainButton?.color : nil
+    }
+
+    private var ink: Color {
+      if button.kind == .delete { return Colors.delete.color }
+      return filled == nil ? context.ink : context.palette.onMainButton.color
+    }
+
+    @ViewBuilder private var shape: some View {
+      let corner = Metrics.Button.corner
+      if let filled {
+        RoundedRectangle(cornerRadius: corner, style: .continuous).fill(filled)
+      } else {
+        switch button.kind {
+        case .outline, .main:
+          Outline(color: context.palette.secondButtonLine.color, corner: corner)
+        case .delete: Outline(color: Colors.delete.color, corner: corner)
+        case .words: EmptyView()
+        }
+      }
+    }
+  }
+
+  /// The page's buttons: one under another, or two equal answers beside each other.
+  struct ButtonStack: View {
+    let buttons: [PageButton]
+    var sideBySide = false
+    let context: Context
+    var inCard = false
+
+    var body: some View {
+      VStack(spacing: Metrics.Gap.stackedButtons) {
+        if sideBySide, buttons.count > 1 {
+          HStack(spacing: Metrics.Gap.stackedButtons) {
+            ForEach(buttons.prefix(2)) { one($0) }
+          }
+          ForEach(buttons.dropFirst(2)) { one($0) }
+        } else {
+          ForEach(buttons) { one($0) }
+        }
+      }
+    }
+
+    private func one(_ button: PageButton) -> some View {
+      PageButtonView(button: button, context: context, inCard: inCard)
+    }
+  }
+#endif

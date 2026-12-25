@@ -11,6 +11,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
+    .package(path: "../Stage"),
   ],
   targets: [
     .target(
@@ -20,6 +21,8 @@ let package = Package(
         .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "Stage", package: "Stage"),
+        .product(name: "StageRules", package: "Stage"),
       ])
   ]
 )

@@ -1,0 +1,39 @@
+/// Every number of the stage that can be adjusted. Sizes and gaps of the look live in `Look`.
+public enum StageNumbers {
+  // How long each movement lasts, in seconds.
+  public static let tilt = 0.6
+  public static let step = 0.3
+  public static let set = 0.9
+  public static let rise = 1.2
+  public static let push = 0.35
+  public static let dim = 0.25
+  public static let open = 0.4
+  /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
+  public static let fade = 0.3
+
+  /// A button that has just arrived ignores taps for this long.
+  public static let deafOnArrival = 0.3
+  /// Past this many points, letting go locks.
+  public static let dragToLock = 80.0
+
+  /// Words on a picture are dark from this hour to that one, by the clock of the place.
+  public static let dayFromHour = 7
+  public static let dayUntilHour = 17
+
+  /// The picture under a question never gets shorter than this before it goes.
+  public static let smallestPicture = 120.0
+  /// The picture at the first accessibility sizes.
+  public static let pictureStrip = 96.0
+  /// The screen the sizes are drawn on.
+  public static let drawnHeight = 844.0
+  public static let drawnSafeBottom = 34.0
+  /// Under the lowest button on a phone with no bar of its own at the bottom.
+  public static let bottomWithoutBar = 16.0
+  /// The first words start this far under the safe top.
+  public static let topInset = 17.0
+  public static let wayOutTop = 5.0
+  /// Words keep this far from the light.
+  public static let clearOfTheLight = 7.0
+  /// The last line of a list that scrolls fades over this.
+  public static let scrollFade = 40.0
+}

@@ -1,20 +1,27 @@
 import Promises
-import StandIns
+import Stage
+import StageRules
 import SwiftUI
 
-/// What a render of the new app opens on: `new-<what>`, such as `new-page-tonight` (docs/renders.md).
+/// What a render of the new app opens on: `new-<what>`, such as `new-home` (docs/renders.md). Each is
+/// a page written as data, drawn by the stage.
 public struct NextRoot: View {
-  let scene: String
+  let scene: DemoScene
 
   /// Nil when the launch didn't ask for the new app.
   public init?(arguments: [String]) {
     guard let flag = arguments.firstIndex(of: "-TollDemo"), arguments.indices.contains(flag + 1),
       arguments[flag + 1].hasPrefix("new-")
     else { return nil }
-    scene = String(arguments[flag + 1].dropFirst(4))
+    scene = DemoScene(rawValue: String(arguments[flag + 1].dropFirst(4))) ?? .parts
   }
 
   public var body: some View {
-    Text(scene)
+    StageView(
+      features: FeatureList().adding(DemoPages.self), start: PageID(scene.rawValue),
+      host: DemoHost(scene)
+    ) {
+      PlainBackdrop($0)
+    }
   }
 }

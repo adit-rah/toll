@@ -1,0 +1,50 @@
+import Foundation
+import Look
+import Promises
+
+/// The five light levels, and paper. The clock and the lock choose; there's no light or dark setting.
+public enum LightLevel: Sendable, Equatable {
+  case day, evening, lists, locked, awake, paper
+
+  public var palette: Palette {
+    switch self {
+    case .day: .day
+    case .evening: .evening
+    case .lists: .lists
+    case .locked: .locked
+    case .awake: .awakeAtNight
+    case .paper: .paper
+    }
+  }
+
+  /// From the lock to the unlock: bigger, lower, still and dim.
+  public var isNight: Bool { self == .locked || self == .awake }
+
+  public static func of(_ page: Page, _ now: Snapshot) -> LightLevel {
+    switch page.light {
+    case .awakeAtNight: return .awake
+    case .paper: return .paper
+    case .usual: break
+    }
+    // A picture of another hour, such as a friend's or one in the shop, is lit by that hour.
+    if page.layout != .list, let picture = page.picture {
+      switch picture {
+      case .friend(let window):
+        switch window.hour {
+        case .morning, .day: return .day
+        case .evening: return .evening
+        case .night: return .locked
+        }
+      case .window(_, at: let time):
+        return isDay(hour: time.hour) ? .day : .evening
+      }
+    }
+    if now.lock.isNight { return .locked }
+    if page.layout == .list { return .lists }
+    return isDay(hour: now.calendar.component(.hour, from: now.now)) ? .day : .evening
+  }
+
+  static func isDay(hour: Int) -> Bool {
+    hour >= StageNumbers.dayFromHour && hour < StageNumbers.dayUntilHour
+  }
+}
