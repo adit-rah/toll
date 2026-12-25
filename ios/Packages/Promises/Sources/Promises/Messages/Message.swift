@@ -70,6 +70,12 @@ public struct Message: Codable, Sendable, Equatable, Identifiable {
     case lockFault, lockTime, sleepTimes, sleepLength, comparison, nap, earlierLock, test,
       planChange
     case suggestion, question, reminder, health, driving, friends, windows
+    /// Being told to get out of bed, which a health answer takes away.
+    case getUp
+    /// An offer about tonight and nothing after it, so it isn't a lasting change.
+    case tonightOnly
+    /// Gives back a later night they had. Its second line says when they fall asleep.
+    case goingBack
   }
 }
 

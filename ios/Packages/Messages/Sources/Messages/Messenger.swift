@@ -1,0 +1,179 @@
+import Foundation
+import Promises
+import SafetyCheck
+import Synchronization
+
+/// Decides what to say. The app and the widget both ask it, so they always say the same thing.
+public final class Messenger: MessagePart {
+  private let kept: Mutex<History>
+  private let saved: @Sendable (History) -> Void
+  let words: Words
+  let calendar: @Sendable () -> Calendar
+  let recipes: [Recipe]
+  private let safety = SafetyCheck()
+  private let health: @Sendable () -> HealthAnswer
+  /// Whether the plan is holding an earlier lock back until the health question is answered.
+  let planAsks: @Sendable (Date) -> Bool
+
+  /// `calendar` is only for answers, which arrive without a snapshot. `save` is called after every
+  /// change to the history; a reader that couldn't read the file passes one that does nothing.
+  /// The health question's rule is the plan's: it's asked here, never worked out again.
+  public convenience init(
+    appName: String, plan: any PlanPart, history: History = .init(),
+    calendar: @escaping @Sendable () -> Calendar,
+    save: @escaping @Sendable (History) -> Void = { _ in }
+  ) {
+    self.init(
+      appName: appName, health: { plan.healthAnswer() },
+      planAsks: { plan.questions(at: $0).contains(.health) }, history: history,
+      calendar: calendar, save: save)
+  }
+
+  init(
+    appName: String, health: @escaping @Sendable () -> HealthAnswer,
+    planAsks: @escaping @Sendable (Date) -> Bool = { _ in false }, history: History = .init(),
+    calendar: @escaping @Sendable () -> Calendar,
+    save: @escaping @Sendable (History) -> Void = { _ in }
+  ) {
+    words = Words(appName: appName)
+    kept = Mutex(history)
+    recipes = Recipe.all
+    self.health = health
+    self.planAsks = planAsks
+    self.calendar = calendar
+    saved = save
+  }
+
+  public var history: History { kept.withLock { $0 } }
+
+  @discardableResult
+  func change<T>(_ edit: (inout History) -> T) -> T {
+    let (result, after, changed) = kept.withLock { history in
+      let before = history
+      let result = edit(&history)
+      return (result, history, history != before)
+    }
+    if changed { saved(after) }
+    return result
+  }
+
+  /// Settings, setup and the app's own visits.
+  public func update(_ edit: (inout History) -> Void) { change(edit) }
+
+  func context(_ snapshot: Snapshot, event: FriendEvent? = nil) -> Context {
+    Context(snapshot, history, words, health: health(), event: event)
+  }
+
+  /// A recipe's message for this moment, if the switches and the safety check let it through.
+  func approved(_ recipe: Recipe, _ context: Context) -> ApprovedMessage? {
+    let off = context.history.off
+    guard !off.contains(recipe.off),
+      !(recipe.surfaces.contains(.friend) && off.contains(.friendNotes)),
+      let message = recipe.message(in: context)
+    else { return nil }
+    // Nothing that asks, offers or sells after the lock time, whatever a recipe says.
+    if !message.topics.isDisjoint(with: Self.neverAtNight) {
+      let at = max(context.now, message.shows.start)
+      if at == context.now ? context.isNight : context.isNight(at) { return nil }
+    }
+    var situation = context.situation
+    // Until the health question is answered, what a "yes" would stop is held back.
+    if !context.health.mayOfferEarlierNapOrTest, !message.topics.isDisjoint(with: Self.needsHealth)
+    {
+      situation.insert(.healthCaution)
+    }
+    return safety.check(message, for: situation, at: context.now)
+  }
+
+  static let neverAtNight: Set<Message.Topic> = [
+    .question, .suggestion, .windows, .test, .planChange, .earlierLock,
+  ]
+  /// The lock's faults and the driving warning come as often whatever anyone says.
+  static func takesFewer(_ topics: Set<Message.Topic>) -> Bool {
+    topics.isDisjoint(with: [.lockFault, .driving])
+  }
+
+  static let needsHealth: Set<Message.Topic> = [.earlierLock, .nap, .test, .getUp]
+
+  func recipe(for id: Message.ID) -> Recipe? {
+    recipes.first { id == $0.id || id.hasPrefix("\($0.id).") }
+  }
+
+  /// The first by rank, then by the order of the list, among those true right now.
+  private func best(_ surface: Recipe.Surface, _ context: Context) -> ApprovedMessage? {
+    let found = recipes.enumerated().compactMap { order, recipe -> (Int, ApprovedMessage)? in
+      guard recipe.surfaces.contains(surface), let message = approved(recipe, context),
+        message.message.shows.start <= context.now, context.now < message.message.shows.end
+      else { return nil }
+      return (order, message)
+    }
+    return found.min { ($0.1.message.rank, $0.0) < ($1.1.message.rank, $1.0) }?.1
+  }
+
+  public func message(for snapshot: Snapshot) -> ApprovedMessage? {
+    best(.line, context(snapshot))
+  }
+
+  public func question(for snapshot: Snapshot) -> ApprovedMessage? {
+    Picker(self).question(context(snapshot))
+  }
+
+  /// The home screen's card, when no question is waiting.
+  public func card(for snapshot: Snapshot) -> ApprovedMessage? {
+    let context = context(snapshot)
+    let picker = Picker(self)
+    guard picker.question(context) == nil else { return nil }
+    // Never the same thing twice on one page.
+    return picker.card(context, unlike: best(.line, context)?.message.title)
+  }
+
+  /// A card or a question came on screen. It's the only one today.
+  public func shown(_ id: Message.ID, at now: Date) {
+    let day = Context.date(of: now, calendar())
+    // A friend's note takes no card's place, and a gift that has been seen stops waiting.
+    if recipe(for: id)?.surfaces.contains(.friend) == true {
+      return change { $0.gifts.removeAll { "gift.\($0.friend.id.uuidString)" == id } }
+    }
+    settleCard(before: day)
+    change {
+      guard $0.today?.id != id || $0.today?.day != day else { return }
+      $0.today = .init(day: day, id: id)
+      $0.record(shown: id, at: now)
+    }
+  }
+
+  /// A card shown on an earlier day and never touched counts as ignored, so it shows less.
+  func settleCard(before day: Night) {
+    guard let today = history.today, today.day < day, today.settled != true,
+      recipe(for: today.id)?.surfaces.contains(.card) == true
+    else { return }
+    change {
+      $0.today?.settled = true
+      let kind = $0.kinds[today.id]
+      if let answered = kind?.answeredAt, answered >= kind?.lastShown ?? answered { return }
+      $0.record(.ignored, to: today.id, at: kind?.lastShown ?? .distantPast, calendar: calendar())
+    }
+  }
+
+  public func answered(_ id: Message.ID, _ answer: Answer, at now: Date) async {
+    let recipe = self.recipe(for: id)
+    if answer == .fewer, let recipe, !Self.takesFewer(recipe.topics) { return }
+    let isQuestion = recipe?.surfaces.contains(.question) == true
+    change {
+      $0.record(answer, to: id, at: now, calendar: calendar())
+      guard isQuestion, answer != .fewer else { return }
+      if answer == .notNow || answer == .ignored {
+        $0.skipsInARow += 1
+        if $0.skipsInARow >= Numbers.skipsBeforeQuiet {
+          $0.questionsQuietUntil = calendar().date(
+            byAdding: .day, value: Numbers.questionQuietDays, to: now)
+          $0.skipsInARow = 0
+        }
+      } else {
+        $0.skipsInARow = 0
+        // One that comes round again is not crossed off for good.
+        if recipe?.everyDays == nil { $0.answeredQuestions.insert(id) }
+      }
+    }
+  }
+}

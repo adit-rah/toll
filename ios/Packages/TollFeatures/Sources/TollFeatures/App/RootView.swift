@@ -1,88 +1,53 @@
+import Next
 import SwiftUI
 import TollCore
 import TollUI
 import UIKit
 
-#if UNFINISHED
-  import Next
-#endif
-
-/// The one window: setup until it is finished, then Home.
+/// The one window: the new app. A debug launch with `-TollDemo <scenario>` shows an earlier screen.
 public struct RootView: View {
   let model: AppModel
   @Environment(\.scenePhase) private var scenePhase
-  @AppStorage(Appearance.key) private var appearance = Appearance.standard
 
   public init(model: AppModel) {
     self.model = model
-    TollChrome.apply()
   }
 
   public var body: some View {
-    // Night's palette from the lock's start to its end (D166), checked each minute so it comes
-    // and goes with Dusk open; TollCore decides when.
-    TimelineView(.everyMinute) { context in
-      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    if let render = NextRoot(arguments: CommandLine.arguments) {
+      render
+    } else {
+      #if DEBUG
+        if let demo = DemoScenario.current {
+          earlier(demo)
+        } else {
+          next
+        }
+      #else
+        next
+      #endif
     }
-    .onChange(of: scenePhase, initial: true) { _, phase in
-      if phase == .active { model.foreground() }
-      // Confirmations and the note after "Not now" show once (#160, D137).
-      if phase == .background {
-        model.headsUpTurnedOn = false
-        model.dawnTurnedOn = false
-        model.notNowNote = false
+  }
+
+  private var next: some View {
+    NextRoot(
+      timeZone: TimeZone.current.identifier, now: { Date() },
+      endOldLock: { await OldLock.end() })
+  }
+
+  #if DEBUG
+    private func earlier(_ demo: DemoScenario) -> some View {
+      TollChrome.apply()
+      // Night's palette from the lock's start to its end (D166), checked each minute. Demo launches
+      // follow the simulator, so renders show both appearances (docs/renders.md).
+      return TimelineView(.everyMinute) { _ in
+        DemoRoot(app: model, scenario: demo).tollPalette(night: demo.night, scheme: nil)
+      }
+      .onChange(of: scenePhase, initial: true) { _, phase in
+        if phase == .active { model.foreground() }
       }
     }
-  }
-
-  private func night(at now: Date) -> Bool {
-    #if DEBUG
-      if let demo = DemoScenario.current { return demo.night }
-    #endif
-    return Palette.at(model.state, now: now, calendar: .current) == .night
-  }
-
-  /// Demo launches follow the simulator, so renders show both appearances (docs/renders.md).
-  private var scheme: ColorScheme? {
-    #if DEBUG
-      if DemoScenario.current != nil { return nil }
-    #endif
-    return appearance.scheme
-  }
-
-  @ViewBuilder private var content: some View {
-    #if UNFINISHED
-      if let next = NextRoot(arguments: CommandLine.arguments) { next } else { today }
-    #else
-      today
-    #endif
-  }
-
-  @ViewBuilder private var today: some View {
-    #if DEBUG
-      if let demo = DemoScenario.current {
-        DemoRoot(app: model, scenario: demo)
-      } else {
-        live
-      }
-    #else
-      live
-    #endif
-  }
-
-  /// Setup until Done, then the tabs. Ready and the first Tonight stand on the same sky, so the
-  /// crossfade changes only the words on it (D156, #294).
-  private var live: some View {
-    let finished = model.state.setupFinishedAt != nil
-    return ZStack {
-      if finished {
-        LiveHome(model: model).transition(.opacity)
-      } else {
-        SetupFlow(app: model).transition(.opacity)
-      }
-    }
-    .animation(Motion.firstAppearance, value: finished)
-  }
+  #endif
 }
 
 /// Home on the live state, with the screens it pushes and its sheets. Extensions change the state
