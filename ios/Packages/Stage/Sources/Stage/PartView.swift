@@ -33,7 +33,7 @@
         Say(words, .heading).accessibilityAddTraits(.isHeader)
       case .words(let words): Say(words, .lead)
       case .note(let words): Say(words, .small)
-      case .warning(let words): WarningView(words: words)
+      case .warning(let words, _, _): WarningView(words: words)
       case .rows(let rows): RowsView(rows: rows, context: context)
       case .choices(let id, let choices, let chosen, let many):
         ChoicesView(id: id, choices: choices, chosen: chosen, many: many, context: context)
@@ -53,7 +53,7 @@
         }
       case .appNames(let shown, let more):
         AppNamesView(shown: shown, more: more, context: context)
-      case .windows(let id, let choices, let chosen):
+      case .windows(let id, let choices, let chosen, _):
         WindowChoicesView(id: id, choices: choices, chosen: chosen, context: context)
       case .friendWindows(let tiles): FriendTilesView(tiles: tiles, context: context)
       case .framed(let windows): FramedView(windows: windows, context: context)
@@ -68,6 +68,10 @@
         WidgetView(message: message, wide: wide, context: context)
           .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       case .dragToLock: DragWords(part: part, context: context)
+      // Pages may be written with these already. Their drawing follows.
+      case .timePicker, .dayPicker, .listening, .progress, .steps, .bullets, .shapes, .frameColors,
+        .linkPreview, .group:
+        EmptyView()
       }
     }
   }

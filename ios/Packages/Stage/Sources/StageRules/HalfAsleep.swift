@@ -14,12 +14,14 @@ public enum HalfAsleep {
     var choices = 0
     for part in page.parts {
       switch part {
-      case .steppers, .field, .chart, .timeBar, .windows, .segments, .dayBar:
+      case .steppers, .field, .chart, .timeBar, .windows, .segments, .dayBar, .timePicker,
+        .dayPicker,
+        .listening, .progress, .shapes, .frameColors, .linkPreview:
         faults.append("asks for work or shows something new")
       case .choices(_, let some, _, let many):
         choices += some.count
         if many { faults.append("asks a question with several answers") }
-      case .rows(let rows):
+      case .rows(let rows), .group(_, let rows):
         if rows.contains(where: { if case .toggle = $0.end { true } else { false } }) {
           faults.append("has a switch")
         }
