@@ -210,17 +210,14 @@ struct IPhoneTests {
       let phone = try phone(of: lived)
       phone.saved = .earlier
       phone.oldShut = true
-      var start = LockStart(
-        .init(
-          usual: UsualHours(every: .init(lock: .init(22, 30), unlock: .init(7))),
-          apps: AppChoice(data: Data([1]), count: 6)))
-      let span = Span(lock: try lived.date(7, 22, 30), unlock: try lived.date(8, 7))
-      start.night = .init(night: .dec(7), span: span)
+      let start = LockStart(
+        usual: UsualHours(every: .init(lock: .init(22, 30), unlock: .init(7))),
+        apps: AppChoice(data: Data([1]), count: 6))
       phone.steps = steps
       lived.run.begin(with: start, id: UUID(), at: lived.now)
       let wasStopped = phone.steps.map { $0 < 0 } ?? false
       phone.steps = nil
-      lived.use(to: span.unlock)
+      lived.use(to: try lived.date(8, 7))
       #expect(phone.shield == .open, "\(steps) steps")
       if !wasStopped { return }
     }

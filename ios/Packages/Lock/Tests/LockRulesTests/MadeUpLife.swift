@@ -74,21 +74,11 @@ struct MadeUpLife {
   }
 
   private mutating func begin(paused: Bool) throws {
-    let hours = hours(moved: 0)
-    var start = LockStart(.init(usual: hours, apps: AppChoice(data: Data([1]), count: 5)))
-    let night = Night(containing: lived.now, in: lived.calendar)
-    for night in [night, night.adding(-1, in: lived.calendar)] {
-      let own = hours.byWeekday[night.weekday(in: lived.calendar)]
-      let span = own.flatMap { night.span(lock: $0.lock, unlock: $0.unlock, in: lived.calendar) }
-      if let span, span.contains(lived.now), span.seconds <= LockNumbers.longest {
-        start.night = .init(night: night, span: span)
-        promised = span.unlock.timeIntervalSince(lived.now)
-      }
-    }
-    if paused { start.paused = .init(from: lived.now, until: nil) }
+    let start = LockStart(
+      usual: hours(moved: 0), apps: AppChoice(data: Data([1]), count: 5), isPaused: paused)
     lived.phone.saved = .earlier
     lived.run.begin(with: start, id: UUID(), at: lived.now)
-    wrong = lived.broken()
+    wrong = lived.isShut ? "an update locked apps in the middle of a night" : lived.broken()
   }
 
   private mutating func chance(_ percent: Int) -> Bool {

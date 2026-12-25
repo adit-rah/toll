@@ -104,16 +104,14 @@ public struct LockRun<Phone: LockPhone> {
     }
   }
 
-  /// The first look for someone who had the lock before this one. Inside tonight's hours it locks at
-  /// once, to the end they had. It's written down before apps lock: stopped in between, a lock that
-  /// nobody wrote down would never end.
+  /// The first look for someone who had the lock before this one. Nothing locks before the next lock
+  /// time.
   @discardableResult
   public func begin(with start: LockStart, id: UUID, at now: Date) -> LockResult? {
     guard case .earlier = phone.read() else { return wake(.app, id: id, at: now) }
     _ = phone.began(.app, at: now)
     defer { phone.ended() }
-    let result = run(
-      LockBook(start, id: id, at: now, in: calendar), .app, nil, id, at: now, isFirst: true)
+    let result = run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)
     endOld()
     return result
   }
@@ -144,7 +142,7 @@ public struct LockRun<Phone: LockPhone> {
 
   private func run(
     _ original: LockBook, _ wake: LockWake, _ ask: LockAsk?, _ id: UUID, at now: Date,
-    beside: Bool = false, isFirst: Bool = false
+    beside: Bool = false
   ) -> LockResult {
     var before = original
     var there = Set(phone.runningTimers())
@@ -180,8 +178,7 @@ public struct LockRun<Phone: LockPhone> {
       var without = before
       without.settle(at: now, in: calendar, wake, limits)
       return finish(
-        book, before, ask, done, there, at: now, beside: beside, writesFirst: isFirst,
-        otherwise: without)
+        book, before, ask, done, there, at: now, beside: beside, otherwise: without)
     }
   }
 
@@ -247,7 +244,7 @@ public struct LockRun<Phone: LockPhone> {
   private func finish(
     _ book: LockBook, _ before: LockBook, _ ask: LockAsk?,
     _ done: LockBook.Done?, _ there: Set<String>, at now: Date,
-    beside: Bool, writesFirst: Bool, otherwise: LockBook
+    beside: Bool, otherwise: LockBook
   ) -> LockResult {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
@@ -256,7 +253,7 @@ public struct LockRun<Phone: LockPhone> {
     if isDeleted { book.access = before.access }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
 
-    let writesFirst = writesFirst || book.unlock?.isOpen == true
+    let writesFirst = book.unlock?.isOpen == true
     if !writesFirst { phone.set(book.shield, book.shut) }
     let isSaved =
       phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside)

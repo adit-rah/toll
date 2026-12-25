@@ -7,7 +7,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 
 ## What's in the app today
 - **The first page** of the new app (`Next`): a list of what can be tried. The stand-in lock is for a made-up person and locks no app. **The lock on this iPhone** is the real one, on a plain page: allow Screen Time, choose apps, set the times.
-- **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version it unlocks what that locked, stops its timers, and locks nothing until it's set up. Nothing that version saved is changed. Its times and apps aren't carried over yet.
+- **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version it unlocks what that locked, stops its timers, and locks nothing until it's set up. Nothing that version saved is changed. Its times and apps aren't carried over yet; when they are, the lock starts at the next lock time.
 - **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) no longer open. Their code is there until it's deleted, and a debug launch can still draw them. Don't add to them or copy their look.
 
 ## Rules that changed in December 2026
