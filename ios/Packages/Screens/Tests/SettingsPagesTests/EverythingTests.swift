@@ -20,6 +20,8 @@ import Testing
   /// By the file's name in the list. What an earlier version left goes together.
   static let shown: [String: Shown] = [
     "plan.json": .goes(.plan), "all-nights.json": .goes(.plan),
+    "sunday.json": .goes(.plan), "leaving.json": .goes(.plan), "kept-times.json": .goes(.plan),
+    "zones.json": .goes(.plan), "opening": .ownNote,
     "setup.json": .goes(.plan), "health.json": .goes(.plan), "start.json": .goes(.windows),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
@@ -64,18 +66,22 @@ import Testing
   // MARK: Facts
 
   /// None is saved, and none is about the person: why the lock said no to a tap, the question on the
-  /// home screen, what the plan's newest offer says there, and the mornings the plan will wake them,
-  /// which the alarm's own page shows.
+  /// home screen, what the plan's newest offer says there, the shop's prices, and the alarms still to
+  /// ring, which the alarm's own page shows.
   static let notAboutThem: Set<String> = [
-    "lock.refused", "home.question", "plan.offerSaid", "alarm.planned",
+    "lock.refused", "home.question", "plan.offerSaid", "windows.giftPrices", "alarm.planned",
+    "alarms.held",
   ]
+
+  /// Apple keeps what they bought, and their windows have a page. It stays, as deleting says.
+  static let theirWindows: Set<String> = ["windows.own"]
 
   /// Where the plan itself stands, which its own pages say. Deleting one alone would change nothing, or
   /// lift a stop that's there for their health: the answers behind them have rows here, and all of it
   /// goes with "Delete everything".
   static let thePlansOwn: Set<String> = [
     "plan.moved", "plan.earlierStopped", "plan.reviewDue", "plan.reviewsMonthly", "plan.asks",
-    "plan.lastReview",
+    "plan.lastReview", "plan.asksAfternoons",
   ]
 
   /// Every fact any package declares, read from the code.
@@ -104,7 +110,7 @@ import Testing
     let declared = try Self.declared()
     #expect(declared.contains("asleep.settled") && declared.contains("home.question"))
     let onThePage = Set(KnownRow.all.flatMap(\.facts))
-    let elsewhere = Self.notAboutThem.union(Self.thePlansOwn)
+    let elsewhere = Self.notAboutThem.union(Self.thePlansOwn).union(Self.theirWindows)
     #expect(declared.subtracting(onThePage).subtracting(elsewhere) == [])
     #expect(elsewhere.isSubset(of: declared) && elsewhere.isDisjoint(with: onThePage))
     #expect(onThePage.subtracting(declared) == [])
@@ -131,6 +137,8 @@ import Testing
       fact(.recentWakeUps, [WakeUp(night, time)]), fact(.sleepTracked, true),
       fact(.recentSleepStarts, [SleepStart(night, TimeOfDay(0, 40))]), fact(.wantsMoreSleep, true),
       fact(.opensCurtains, true),
+      fact(.twelveWeeks, TwelveWeeks(.shorter, before: 420, after: 400)),
+      fact(.illNights, [night]),
       fact(.leaveOpen, LeaveOpenAsk(times: 5, weeks: 2, yes: .skipTonight)),
       fact(.fewerNights, FewerNightsAsk(weeks: 8, late: [6, 7], yes: .skipTonight)),
     ]
@@ -145,6 +153,14 @@ import Testing
       var state = WorkedOut.State()
       let row = page.rows.first { $0.id != "sky" }?.id ?? ""
       #expect(WorkedOut.tap(.tap(row), on: .workedOut, &state, now) == [.go(.known)])
+      if id == FactKey.illNights.id {
+        // The one the plan can't let go of alone, and its page says when it goes.
+        let page = WorkedOut.page(.known, state, now)
+        #expect(
+          !page.buttons.contains("Delete")
+            && page.texts.contains { $0.contains("when you delete everything") })
+        continue
+      }
       #expect(WorkedOut.page(.known, state, now).buttons.last == "Delete")
       let steps = WorkedOut.tap(.tap("delete"), on: .known, &state, now)
       #expect(steps.count > 1 && steps.last == .back, "\(id)")

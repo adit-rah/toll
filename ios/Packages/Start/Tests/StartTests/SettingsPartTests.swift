@@ -3,6 +3,7 @@ import Promises
 import Proof
 import SavedFiles
 import SettingsPages
+import Start
 import StartKeepers
 import Synchronization
 import Testing
@@ -85,7 +86,8 @@ private final class ShutDisk: Disk {
     try await with {
       let now = try now()
       let first = part()
-      let order = HomeOrder(order: [.tasks, .lastNight], hidden: [.lastNight])
+      let order = HomeOrder(
+        order: [.tasks, .lastNight, .thisWeek, .test, .daytimeLock], hidden: [.lastNight])
       #expect(try await send(.home(order), to: first, now) == .done)
       #expect(try await send(.back(now.night), to: first, now) == .done)
       #expect(try await send(.set(fact: naps.id, .yes(true)), to: first, now) == .done)
@@ -107,7 +109,8 @@ private final class ShutDisk: Disk {
       await tell(.healthSigns, ["sleepyByDay"], part)
       await tell(.lieAwake, ["no"], part)
       #expect(try onDisk().contains("lieAwake"))
-      #expect(try !onDisk().contains("health") && !onDisk().contains("sleepyByDay"))
+      let saved = try onDisk()
+      #expect(!saved.contains("health") && !saved.contains("sleepyByDay"))
     }
   }
 
@@ -184,8 +187,10 @@ private final class ShutDisk: Disk {
     #expect(try await send(.turn(.cards, on: false), to: nobody, now) == nil)
     #expect(try await send(.understood, to: nobody, now) == nil)
     #expect(try await send(.copyNights(true), to: nobody, now) == nil)
+    let seen = shown(nobody, now)
+    let page = Switches.page(.notifications, Switches.start(.notifications, seen), seen)
     #expect(
-      Switches.page(.notifications, .init(), shown(nobody, now)).parts.allSatisfy {
+      page.parts.allSatisfy {
         if case .rows = $0 { false } else { true }
       })
 

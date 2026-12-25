@@ -51,6 +51,9 @@ struct KnownWords: WordBook {
   let ranLater = Phrase("Nights that ran later")
   func ranLater(_ nights: Int) -> Phrase { "\(Format.nights(nights)) ran later".phrase }
   func times(_ count: Int) -> Phrase { Format.count(count, "time").phrase }
+  let twelveWeeks = Phrase("Your first 12 weeks")
+  let illNights = Phrase("Nights you were ill")
+  let goesWithEverything = Phrase("This goes when you delete everything.")
   let tomorrow = Phrase("Tomorrow starts")
   let outside = Phrase("You went outside today")
   let test = Phrase("10-day test")
@@ -124,6 +127,7 @@ struct KnownWords: WordBook {
     case .enough: Phrase("You sleep enough")
     case .test: test
     case .awakeLonger: Phrase("Awake longer or worrying more")
+    case .afternoons: Phrase("Your afternoons")
     case .reviewed: answered
     }
   }
@@ -146,7 +150,8 @@ struct KnownWords: WordBook {
       healthCheck, answered, asleep, awake, freeDays, freeMornings, whenAsleep, whenAwake,
       fellAsleep, gotUp,
       asleepAt(time), later(minutes: 60), later(minutes: 75), later(minutes: 20), slept, lastNight,
-      nightsCounted, ranLater, ranLater(1), times(5), tomorrow, outside, test, youStartedIt,
+      nightsCounted, ranLater, ranLater(1), times(5), twelveWeeks, illNights, tomorrow, outside,
+      test, youStartedIt,
       running, sky,
       fromNights, fromHealth, fromCalendar, fromTimeZone, beforeItKnows,
       within(minutes: 35, nights: 22), from(nights: 1), Phrase("An alarm"), Phrase("2 answers"),
@@ -154,6 +159,7 @@ struct KnownWords: WordBook {
     return [workedOut, gone].map { Line($0, .headline) }
       + [
         staysHere, noTimesAtNight, deleteLater, healthDeleted, steady, goesTogether,
+        goesWithEverything,
         skyIsOnlyThePicture,
       ]
       .map { Line($0, .text) }

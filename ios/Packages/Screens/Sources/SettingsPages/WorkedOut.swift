@@ -93,8 +93,13 @@ public enum WorkedOut: Feature {
     if thing.row.isFromNights { parts.append(.note(words.goesTogether)) }
     if thing.row == .health { parts.append(.note(words.healthDeleted)) }
     // The city always has to be somewhere. Deleting goes back to the time zone's.
-    let mayDelete = !now.lock.isNight && (thing.row != .sky || now.sky.corrected)
-    if now.lock.isNight { parts.append(.note(words.deleteLater)) }
+    let mayDelete =
+      !now.lock.isNight && thing.row.goesAlone && (thing.row != .sky || now.sky.corrected)
+    if !thing.row.goesAlone {
+      parts.append(.note(words.goesWithEverything))
+    } else if now.lock.isNight {
+      parts.append(.note(words.deleteLater))
+    }
     return Page(
       .known, .list, wayOut: .back, title: thing.name, lead: thing.detail, parts: parts, main: main,
       others: mayDelete ? [PageButton("delete", words.delete, .delete)] : [])
@@ -120,7 +125,7 @@ public enum WorkedOut: Feature {
     }
     guard let row = state.row, let thing = row.thing(now) else { return [] }
     switch input {
-    case .tap("delete") where !now.lock.isNight:
+    case .tap("delete") where !now.lock.isNight && row.goesAlone:
       let back = row.bringsBack(thing, now)
       state.undo =
         back.isEmpty
@@ -183,8 +188,9 @@ extension KnownRow {
       facts.flatMap { own(.forget(fact: $0)) }
     // The plan forgets its nights for any one of these.
     case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights,
-      .lateNights:
+      .lateNights, .twelveWeeks:
       [forget(.asleep)]
+    case .illNights: []
     }
   }
 
@@ -226,7 +232,7 @@ extension KnownRow {
       return now.known(.firstStartTomorrow).map { set(.time($0)) } ?? []
     case .sky: return [.send(.window(.setSky(now.sky)))]
     case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .fellAsleep, .mornings,
-      .nights, .lateNights:
+      .nights, .lateNights, .twelveWeeks, .illNights:
       break
     }
     return []

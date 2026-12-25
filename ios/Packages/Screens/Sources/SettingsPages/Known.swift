@@ -9,7 +9,7 @@ enum KnownRow: Hashable, Sendable {
   /// Another answer they gave the plan.
   case answer(PlanQuestion)
   case asleep, awake, asleepFree, awakeFree, slept, lastNight, fellAsleep, mornings, nights
-  case lateNights, tomorrow, outside, test, sky
+  case lateNights, twelveWeeks, illNights, tomorrow, outside, test, sky
 
   /// What they said comes before what was measured.
   static let all: [KnownRow] =
@@ -18,7 +18,7 @@ enum KnownRow: Hashable, Sendable {
     .map(answer)
     + [
       .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .fellAsleep, .mornings,
-      .nights, .lateNights, .tomorrow, .outside, .test, .sky,
+      .nights, .lateNights, .twelveWeeks, .illNights, .tomorrow, .outside, .test, .sky,
     ]
 
   /// The facts it shows, by name.
@@ -43,6 +43,8 @@ enum KnownRow: Hashable, Sendable {
     case .mornings: [FactKey.recentWakeUps.id]
     case .nights: [FactKey.nightsKnown.id, FactKey.nightsRanLater.id, FactKey.sleepTracked.id]
     case .lateNights: [FactKey.fewerNights.id]
+    case .twelveWeeks: [FactKey.twelveWeeks.id]
+    case .illNights: [FactKey.illNights.id]
     case .tomorrow: [FactKey.firstStartTomorrow.id]
     case .outside: [FactKey.beenOutside.id]
     case .test: [FactKey.testRunning.id]
@@ -50,6 +52,9 @@ enum KnownRow: Hashable, Sendable {
     case .answer, .sky: []
     }
   }
+
+  /// The plan has no way yet to let go of these nights and nothing else.
+  var goesAlone: Bool { self != .illNights }
 
   var id: String {
     if case .answer(let question) = self { return "answer-\(question.rawValue)" }
@@ -60,61 +65,10 @@ enum KnownRow: Hashable, Sendable {
   var isFromNights: Bool {
     switch self {
     case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights,
-      .lateNights:
+      .lateNights, .twelveWeeks:
       true
     default: false
     }
-  }
-}
-
-/// The names the parts that make these facts have for them.
-extension FactKey where Value == TimeOfDay {
-  static var leavesHome: Self { .init("leaves.weekday") }
-  static var firstStartTomorrow: Self { .init("tomorrow.firstStart") }
-}
-extension FactKey where Value == Bool {
-  static var leavingChanges: Self { .init("leaves.changes") }
-  static var drinksCoffeeLate: Self { .init("coffee.late") }
-  static var naps: Self { .init("naps") }
-  static var weekendsAreTheirs: Self { .init("weekends.theirs") }
-  static var beenOutside: Self { .init("outside.today") }
-  static var testRunning: Self { .init("test.running") }
-  static var opensCurtains: Self { .init("plan.opensCurtains") }
-  static var sleepSettled: Self { .init("asleep.settled") }
-}
-extension FactKey where Value == Int {
-  static var nightsRanLater: Self { .init("recent.ranLater") }
-  static var weekendLaterMinutes: Self { .init("weekend.later") }
-  static var nightsKnown: Self { .init("nights.known") }
-  static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
-}
-extension FactKey where Value == Night {
-  static var bigDay: Self { .init("big.day") }
-}
-
-extension Snapshot {
-  func known<V>(_ key: FactKey<V>) -> V? { facts.value(key, at: now) }
-
-  /// The days a calendar numbers so, 1 for Sunday.
-  func weekdays(_ numbers: [Int]) -> Phrase {
-    let week = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: now) }
-    return numbers.sorted().compactMap { number in
-      week.first { calendar.component(.weekday, from: $0) == number }
-        .map { Format.weekday($0, in: calendar) }
-    }.joined(separator: ", ").phrase
-  }
-
-  /// An answer that's left only in the plan.
-  func planHolds(_ question: PlanQuestion) -> [String]? {
-    switch question {
-    case .wantsMore: known(.wantsMoreSleep).map { [$0 ? "yes" : "no"] }
-    case .outside: known(.opensCurtains) == true ? ["no"] : nil
-    default: nil
-    }
-  }
-
-  func answers(_ question: PlanQuestion) -> [String]? {
-    own[.told]?[question.rawValue].flatMap { $0.isEmpty ? nil : $0 }
   }
 }
 
@@ -124,7 +78,7 @@ extension PlanQuestion {
   var isAskedOnce: Bool {
     switch self {
     case .sooner, .helping, .keptEightWeeks, .asFarAsItGoes, .notWorking, .unlockedOften, .start,
-      .times, .awakeLonger:
+      .times, .awakeLonger, .afternoons:
       true
     default: false
     }
@@ -275,6 +229,14 @@ extension KnownRow {
     case .lateNights:
       return now.known(.fewerNights).map {
         thing(words.ranLater, words.fromNights, now.weekdays($0.late), .none)
+      }
+    case .twelveWeeks:
+      return now.known(.twelveWeeks).map {
+        thing(words.twelveWeeks, words.fromNights, Format.length(minutes: $0.after), .none)
+      }
+    case .illNights:
+      return now.known(.illNights).map {
+        thing(words.illNights, told, Format.nights($0.count).phrase, .none)
       }
     case .tomorrow:
       return now.known(.firstStartTomorrow).map {
