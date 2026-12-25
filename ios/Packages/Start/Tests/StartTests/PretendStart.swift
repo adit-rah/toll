@@ -14,7 +14,7 @@ struct Phone: Equatable, Sendable {
   var erasing: [Erased] = []
   /// Nil until the new lock has begun. The inner nil is a lock that began with nothing.
   var began: HandOver??
-  var oldTimers = true
+  var oldReminders = true
   var oldPlaces = true
 
   // What goes wrong.
@@ -100,7 +100,7 @@ final class PretendStart: StartingPhone {
 
   func clearEarlier() async {
     _ = ask("clear")
-    change { $0.oldTimers = false }
+    change { $0.oldReminders = false }
   }
 
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {

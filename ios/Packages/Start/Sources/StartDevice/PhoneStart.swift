@@ -55,10 +55,7 @@
     /// Through the one object that watches them: a second watcher would not be safe.
     public func stopEarlierPlaces() async { _ = await places() }
 
-    public func clearEarlier() async {
-      EarlierOnPhone.takeDownLock()
-      await EarlierOnPhone.takeDownTheRest()
-    }
+    public func clearEarlier() async { await EarlierOnPhone.takeDownTheRest() }
 
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }

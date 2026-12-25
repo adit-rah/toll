@@ -42,7 +42,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     let expected = PretendStart.earlierApp(isSetUp: true).handOver(at: now, in: calendar)
     #expect(pretend.phone.began == .some(expected))
     #expect(expected.chosen.usual != nil)
-    #expect(!pretend.phone.oldTimers && !pretend.phone.oldPlaces)
+    #expect(!pretend.phone.oldReminders && !pretend.phone.oldPlaces)
   }
 
   @Test func itComesOverOnce() async {
@@ -67,7 +67,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     let app = await start(pretend)
     #expect(app.lock != nil)
     #expect(pretend.phone.began == nil)
-    #expect(pretend.phone.oldTimers && pretend.phone.oldPlaces)
+    #expect(pretend.phone.oldReminders && pretend.phone.oldPlaces)
     #expect(!pretend.asked.contains("read"))
   }
 
@@ -147,12 +147,12 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     #expect(app.lock != nil)
   }
 
-  @Test func aBeginningThatIsNotSavedKeepsTheEarlierTimers() async {
+  @Test func aBeginningThatIsNotSavedKeepsTheEarlierReminders() async {
     let pretend = phone { $0.saves = false }
     let app = await start(pretend)
     #expect(app.off.isSuperset(of: [.handOver, .lock]))
     #expect(app.lock == nil)
-    #expect(pretend.phone.oldTimers)
+    #expect(pretend.phone.oldReminders)
   }
 
   @Test(arguments: [AppPart.plan, .messages, .friends])
@@ -175,7 +175,7 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     Phone(erasing: Erased.allCases),
     Phone(earlier: .lost),
     Phone(earlier: .nothing),
-    Phone(isEarlier: false, oldTimers: false, oldPlaces: false),
+    Phone(isEarlier: false, oldReminders: false, oldPlaces: false),
   ]
 
   /// Killed after any number of changes, the next launch ends where one that was left alone does.

@@ -86,7 +86,8 @@ public protocol StartingPhone: Sendable {
   func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found
   /// The places it watched. Nothing of the new lock's is watched yet when this is asked.
   func stopEarlierPlaces() async
-  /// Its shields, timers and reminders. The new lock's are left.
+  /// Its reminders and background task. Its shields and timers are the lock's to lift, at its first
+  /// wake, which may be before the app has ever been opened.
   func clearEarlier() async
   /// `keeps` is false while the lock stands in. Its times are ones nobody chose, so then the plan and
   /// the messages save nothing and send nothing.
