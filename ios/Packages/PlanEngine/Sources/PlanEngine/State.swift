@@ -32,9 +32,10 @@ struct State: Codable, Sendable, Equatable {
   var tonight: OneNight?
   var clocks: ClockSteps?
   var testRunning = false
-  /// Something big they told it about, and a full week.
+  /// Something big they told it about, a full week, and Ramadan.
   var big: ComingUp?
   var busy: Busy?
+  var ramadan: Fasting?
   /// The night the plan last sent the lock an earlier time.
   var sentEarlier: Night?
   /// Nights before this one have been forgotten.
@@ -184,6 +185,7 @@ extension State {
     testRunning = try get(.testRunning, false)
     big = try c.decodeIfPresent(ComingUp.self, forKey: .big)
     busy = try c.decodeIfPresent(Busy.self, forKey: .busy)
+    ramadan = try c.decodeIfPresent(Fasting.self, forKey: .ramadan)
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)

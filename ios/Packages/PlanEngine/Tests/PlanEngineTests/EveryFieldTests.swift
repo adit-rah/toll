@@ -69,6 +69,11 @@ import Testing
     s.testRunning = true
     s.big = ComingUp(first: night, last: night)
     s.busy = .init(until: night, off: true)
+    s.ramadan = .init(
+      times: Ramadan(
+        first: night, suhoor: time, backToSleep: time, up: time, lock: time,
+        secondLockName: "x"),
+      before: UsualHours(every: .init(lock: time, unlock: time)), onTheLock: true)
     s.forgotAt = date
     s.unsure = [.health]
     return s

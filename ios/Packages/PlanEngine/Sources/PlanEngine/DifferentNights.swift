@@ -110,5 +110,8 @@ extension Moment {
         facts[.secondAlarm] = Fact(again, source: .told, asOf: now)
       }
     }
+    if let fasting = state.ramadan {
+      facts[.ramadan] = Fact(fasting.times, source: .told, asOf: now)
+    }
   }
 }

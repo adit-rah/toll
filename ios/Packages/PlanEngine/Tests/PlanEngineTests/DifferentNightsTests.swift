@@ -20,7 +20,7 @@ import Testing
   }
 }
 
-/// Something big and a full week.
+/// Something big, a full week, and Ramadan.
 @Suite struct ComingUpTests {
   private func world() async -> World {
     let world = World()
@@ -84,5 +84,39 @@ import Testing
     _ = await world.planner.send(.dontWait, at: world.at(4, 14))
     _ = await world.planner.send(.calendarWeek(days), at: world.at(5, 13))
     #expect(waiting(5) == nil)
+  }
+
+  private func ramadan(_ first: Night) -> Ramadan {
+    Ramadan(
+      first: first, suhoor: .init(5, 10), backToSleep: .init(6, 15), up: .init(8, 30),
+      lock: .init(23, 30), secondLockName: "Back to sleep")
+  }
+
+  @Test func ramadanTakesTheLockTheEveningBeforeAndGivesTheOldTimesBack() async throws {
+    let world = await world()
+    let before = try #require(world.lock.usual())
+    let asked = await world.planner.send(.ramadan(ramadan(world.night(10))), at: world.at(2, 13))
+    #expect(asked == .done)
+    #expect(world.lock.usual() == before)
+    await world.planner.settle(at: world.at(9, 13))
+    #expect(world.lock.usual()?.byWeekday[1]?.lock == TimeOfDay(23, 30))
+    #expect(world.lock.usual()?.byWeekday[1]?.unlock == TimeOfDay(5, 10))
+    let kinds = world.planner.tonight(world.night(12))?.lines.map(\.line.kind) ?? []
+    #expect(!kinds.contains(.goOutside) && !kinds.contains(.lastCoffee))
+    #expect(world.planner.offer(at: world.at(12, 18)) == nil)
+    await world.planner.settle(at: world.at(39, 13))
+    #expect(world.lock.usual() == before)
+    #expect(world.lock.sent.last == .deleteDaytime(Ramadan.secondLockID))
+    #expect(world.planner.facts(at: world.at(39, 13)).value(.ramadan, at: world.at(39, 13)) == nil)
+  }
+
+  @Test func endingItEarlyPutsTheOldTimesBackAtOnce() async throws {
+    let world = await world()
+    let before = try #require(world.lock.usual())
+    _ = await world.planner.send(.ramadan(ramadan(world.night(3))), at: world.at(2, 13))
+    #expect(world.lock.usual() != before)
+    _ = await world.planner.send(.set(.ramadan, false), at: world.at(6, 13))
+    #expect(world.lock.usual() == before)
+    #expect(!world.planner.situation(at: world.at(6, 13)).contains(.ramadan))
   }
 }

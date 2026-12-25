@@ -34,6 +34,9 @@ extension Planner {
         return .done
       }
     case .told(let question, let values): return await told(question, values, at: now)
+    case .set(.ramadan, false):
+      await endRamadan(at: now)
+      read(at: now) { $0.endHeld(.ramadan) }
     case .set(.somethingBig, false):
       read(at: now) {
         $0.endHeld(.somethingBig)
@@ -43,7 +46,7 @@ extension Planner {
     case .comingUp(let first, let last): return comingUp(first, last, at: now)
     case .calendarWeek(let days): return calendarWeek(days, at: now)
     case .dontWait: return dontWait(at: now)
-    case .ramadan: return .notApplied(.notSetUp)
+    case .ramadan(let times): return await fast(times, at: now)
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)
@@ -60,9 +63,11 @@ extension Planner {
       // After the write, which may just have made one.
       deleteCopies()
     case .forgetEverything:
+      await endRamadan(at: now)
       read(at: now) { $0.forgetEverything() }
       deleteCopies()
     case .startOver:
+      await endRamadan(at: now)
       read(at: now) {
         var fresh = State()
         fresh.answers = $0.state.answers
@@ -244,6 +249,7 @@ extension Planner {
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
   public func settle(at now: Date) async {
+    await ramadanStep(at: now)
     await takeBack(at: now)
     let step: (Span, Night)? = read(at: now) { moment in
       // Once a night: if they've since gone back to their own time, that stands.
