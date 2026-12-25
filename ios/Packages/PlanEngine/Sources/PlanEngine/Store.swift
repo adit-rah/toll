@@ -24,6 +24,7 @@ struct Loaded {
   var readable = true
   /// Written by a newer version of the app, which only that version may change.
   var newer = false
+  var undo: Undo?
   /// The checked nights, kept until the stored ones change.
   var checked: (days: [SleepDay], nights: [CleanNight])?
 

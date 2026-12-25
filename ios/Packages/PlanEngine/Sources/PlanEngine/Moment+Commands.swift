@@ -251,7 +251,13 @@ extension Moment {
     case .enough: state.answers.enough = yes
     case .sooner:
       if let value { state.moves.sooner = .init(steps: state.moves.steps, answer: value) }
+      // Lying awake longer is the same report, whichever way it was asked.
+      if value == "longer" { heardAwake(true) }
+    case .awakeLonger: if let yes { heardAwake(yes) }
+    case .reviewed: state.waits.reviewed = Review.sunday(at: now, in: calendar)
     case .helping, .keptEightWeeks:
+      if value == "monthly" { state.answers.monthlyReviews = true }
+      if value == "weekly" { state.answers.monthlyReviews = false }
       state.waits.helping = Review.sunday(at: now, in: calendar)
     case .asFarAsItGoes:
       state.answers.enough = true
