@@ -1,69 +1,6 @@
 import Foundation
 import Promises
 
-/// The phone, as the lock needs it. Everything here happens while one file is held, so two programs
-/// never decide at once.
-public protocol LockPhone {
-  /// Leaves a mark that this wake began. True when the last one never ended.
-  func began(_ wake: LockWake, at now: Date) -> Bool
-  func ended()
-  /// What couldn't be read is put aside first.
-  func read() -> LockRead
-  /// The same, touching nothing.
-  func peek() -> LockRead
-  /// False when it couldn't be saved. `beside` is for a file of this version's own, next to the one a
-  /// newer version wrote.
-  func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool
-  /// Takes away every file of this lock's, the book first. False when one is still there.
-  func forget() -> Bool
-  func runningTimers() -> [String]
-  /// False when iPhone refused it. One with a name that's running takes its place.
-  func start(_ timer: LockTimer) -> Bool
-  func stop(_ names: [String])
-  /// Lifts what the lock before this one holds shut (`OldNames.shields`), and nothing else. True when it
-  /// held any.
-  @discardableResult
-  func liftOld() -> Bool
-  /// Shuts these apps and opens every other. One choice for each lock that's on: iPhone keeps an app
-  /// shut while any of them has it.
-  func set(_ apps: [AppChoice])
-  /// Whether iPhone still holds apps shut for this lock.
-  func isShut() -> Bool
-  func reading(for book: LockBook) -> LockReading
-}
-
-public enum LockRead {
-  case book(LockBook, lost: [String])
-  /// Written by a newer version of the app: read as well as it can be, and never written over. `mine` is
-  /// what this version kept beside it.
-  case newer(LockBook, mine: LockBook?)
-  /// Nothing of this lock is there yet, and the one before it left its files. The app reads those and
-  /// calls `begin`.
-  case earlier
-  /// Nothing is there. `hadOne` when something says there was. Otherwise the app calls `begin`.
-  case none(LockSpare?, hadOne: Bool)
-  /// It's there and can't be read now, such as before the phone is first unlocked after a restart.
-  case unreadable(LockSpare?)
-  /// The place both programs keep their files is missing.
-  case nowhere
-
-  /// This lock has never been here.
-  package var isFirst: Bool {
-    switch self {
-    case .earlier, .none(_, hadOne: false): true
-    case .book, .newer, .none, .unreadable, .nowhere: false
-    }
-  }
-
-  fileprivate func mayHaveOld(_ wake: LockWake) -> Bool {
-    switch self {
-    case .book, .newer: false
-    case .earlier: wake != .app
-    case .none, .unreadable, .nowhere: true
-    }
-  }
-}
-
 public struct LockRun<Phone: LockPhone> {
   let phone: Phone
   let calendar: Calendar
@@ -124,7 +61,7 @@ public struct LockRun<Phone: LockPhone> {
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
       if wasCutOff { book.note(.wakeCutOff, at: now) }
-      return run(book, wake, command, id, at: now)
+      return run(book, wake, command, id, at: now, wasCutOff: wasCutOff)
     case .earlier:
       guard let command, command.isWayOut else { return nil }
       return withoutFile(nil, wake, command, at: now)
@@ -161,7 +98,7 @@ public struct LockRun<Phone: LockPhone> {
 
   private func run(
     _ original: LockBook, _ wake: LockWake, _ command: LockCommand?, _ id: UUID, at now: Date,
-    beside: Bool = false
+    beside: Bool = false, wasCutOff: Bool = false, isAgain: Bool = false
   ) -> LockResult {
     var before = original
     var there = Set(phone.runningTimers())
@@ -172,10 +109,17 @@ public struct LockRun<Phone: LockPhone> {
       there = Set(before.timers.running.map(\.timer).filter { !$0.isAhead(of: now) }.map(\.name))
     }
     before.timers.running.removeAll { !there.contains($0.timer.name) }
-    before.take(phone.reading(for: before), at: now, in: calendar)
+    let reading = phone.reading(for: before)
+    let ahead = before.isAhead(reading, at: now)
+    before.take(reading, at: now, in: calendar)
     before.follow(to: calendar)
-    let now = before.timers.meant(by: wake, at: now, in: calendar)
+    let now = LockBook.meant(
+      byWayOut: wake, at: before.timers.meant(by: wake, at: now, in: calendar))
     before.timers.hear(wake, at: now)
+    there.formUnion(LockBook.wayOut(calling: wake))
+    // Then someone may have used the way out, and nothing here says so. Changing nothing is safe.
+    let isBlind = before.timers.isUnsure && there.allSatisfy { LockBook.endOfWayOut($0) == nil }
+    before.takeWayOuts(there, ahead: ahead, id: id, at: max(now, phone.clock(since: now)))
     let missed = before.timers.missed(at: now, in: calendar)
     for name in missed { before.note(.wakeMissed, at: now, name) }
 
@@ -197,7 +141,13 @@ public struct LockRun<Phone: LockPhone> {
         limits = stricter
         continue
       }
-      if let result = finish(book, done, there, at: now, beside: beside) { return result }
+      let keeps = isBlind && !wasCutOff && book.shut == original.shut
+      if let result = finish(book, done, there, keeps: keeps, at: now, beside: beside) {
+        guard !isAgain, !book.shut.isEmpty, isOpenedMeanwhile(there) else { return result }
+        var again = run(result.book, wake, nil, id, at: now, beside: beside, isAgain: true)
+        again.answer = result.answer
+        return again
+      }
       guard let command, !command.isWayOut else {
         return unsaved(book, original, command, at: now)
       }
@@ -242,6 +192,8 @@ public struct LockRun<Phone: LockPhone> {
     }
     // Unknown to this version.
     spare += there.subtracting(names).subtracting(book.timers.running.map(\.timer.name)).sorted()
+    // It locks again as well, until this unlock's own timer runs.
+    spare.removeAll { LockBook.endOfWayOut($0) != nil }
 
     for timer in wanted where !refused.contains(timer.name) {
       let isRunning = book.timers.running.contains { $0.timer == timer }
@@ -268,11 +220,15 @@ public struct LockRun<Phone: LockPhone> {
   /// Opening comes before the writing and shutting after it, so a look that's cut off leaves them open.
   /// Nil when it couldn't be written down.
   private func finish(
-    _ book: LockBook, _ done: LockBook.Done?, _ there: Set<String>, at now: Date, beside: Bool
+    _ book: LockBook, _ done: LockBook.Done?, _ there: Set<String>, keeps: Bool, at now: Date,
+    beside: Bool
   ) -> LockResult? {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
-    let unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
+    var unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
+    if let open = book.unlock, open.hasNoTimer {
+      unwanted = unwanted.filter { (LockBook.endOfWayOut($0) ?? .distantFuture) > open.locksAgain }
+    }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
     book.rememberTheClock(in: calendar)
 
@@ -283,7 +239,7 @@ public struct LockRun<Phone: LockPhone> {
     guard phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside) else {
       return nil
     }
-    phone.set(book.shut)
+    if !keeps { phone.set(book.shut) }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
 
     let status = book.status(at: now, in: calendar)

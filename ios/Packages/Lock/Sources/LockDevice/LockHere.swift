@@ -84,7 +84,8 @@ public struct LockHere: Sendable {
     known.ticks = PhoneClock.ticks()
     known.access = access?()
     #if os(iOS)
-      return PhoneLock(AppleScreenTime(), SharedFolder(), in: .current, known)
+      return PhoneLock(
+        AppleScreenTime(), SharedFolder(), in: .current, known, clock: { Date() })
     #else
       return nil
     #endif
