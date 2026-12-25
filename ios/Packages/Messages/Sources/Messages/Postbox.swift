@@ -124,9 +124,8 @@ public actor Postbox: Outbox {
       // One whose time has come is going out, and taking it back now could lose it.
       if let at = Self.time(of: id), at <= snapshot.now { return false }
       let fromFriend = friends.contains { id.hasPrefix($0) }
-      return !fromFriend || !snapshot.situation.isDisjoint(with: .justTheLock)
-        // Travel can move a waiting gift or invitation into the night.
-        || movedIntoNight(id, snapshot)
+      // Travel can move a waiting gift or invitation into the night.
+      return !fromFriend || movedIntoNight(id, snapshot)
     }
     await centre.remove(gone)
     await expire(at: snapshot.now)
