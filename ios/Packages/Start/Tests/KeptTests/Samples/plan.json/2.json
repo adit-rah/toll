@@ -1,0 +1,391 @@
+{
+  "schema" : 1,
+  "value" : {
+    "added" : [
+      "alarm"
+    ],
+    "answers" : {
+      "alarm" : true,
+      "awakeStops" : true,
+      "bedTime" : {
+        "minutes" : 1305
+      },
+      "coffee" : "morning",
+      "easyStart" : true,
+      "enough" : true,
+      "health" : true,
+      "justTheLock" : true,
+      "keepsUp" : [
+        "cantStopThinking"
+      ],
+      "lieAwake" : true,
+      "monthlyReviews" : true,
+      "outside" : true,
+      "saidAfternoons" : true,
+      "sleepsInDay" : true,
+      "sleepyByDay" : true,
+      "troubleOften" : true,
+      "under18" : true,
+      "wantsMore" : true
+    },
+    "clocks" : {
+      "minutes" : 60,
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      }
+    },
+    "days" : [
+      {
+        "asleep" : 800000000.25,
+        "from" : "steps",
+        "wake" : 800003600.25,
+        "zone" : "Europe\/Paris"
+      }
+    ],
+    "earlyWake" : {
+      "agreed" : 800000000.25,
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "time" : {
+        "minutes" : 390
+      }
+    },
+    "event" : {
+      "firstStart" : 800003600.25,
+      "lastEnd" : 800000000.25,
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      }
+    },
+    "forgotAt" : 800000000.25,
+    "forgotLast" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "history" : [
+      {
+        "after" : {
+          "minutes" : 390
+        },
+        "at" : 800000000.25,
+        "before" : {
+          "minutes" : 1305
+        },
+        "what" : {
+          "changed" : {
+            "_0" : {
+              "earlier" : {
+                "lock" : {
+                  "minutes" : 1305
+                }
+              }
+            }
+          }
+        },
+        "why" : {
+          "answered" : {
+            "_0" : "sooner"
+          }
+        }
+      }
+    ],
+    "lockTimes" : {
+      "byWeekday" : {
+        "1" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "2" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "3" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "4" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "5" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "6" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1385
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        },
+        "7" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1385
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        }
+      }
+    },
+    "long" : {
+      "began" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "closed" : true,
+      "found" : {
+        "after" : 425,
+        "before" : 400,
+        "change" : "longer"
+      },
+      "nights" : [
+        {
+          "minutes" : 400,
+          "night" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        }
+      ]
+    },
+    "moves" : {
+      "backTo" : {
+        "minutes" : 1305
+      },
+      "baseAsleep" : {
+        "minutes" : 1305
+      },
+      "baseLock" : {
+        "minutes" : 1305
+      },
+      "earlier" : 15,
+      "holdUntil" : {
+        "day" : 10,
+        "month" : 10,
+        "year" : 2026
+      },
+      "reference" : {
+        "minutes" : 1305
+      },
+      "saidAsFar" : true,
+      "sooner" : {
+        "answer" : "yes",
+        "steps" : 1
+      },
+      "steps" : 1,
+      "verdict" : {
+        "failed" : true,
+        "holding" : true,
+        "review" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      },
+      "wentBack" : true
+    },
+    "own" : {
+      "dimLights" : {
+        "ends" : {
+          "minutes" : 390
+        },
+        "time" : {
+          "minutes" : 1305
+        }
+      }
+    },
+    "removed" : [
+      "lastCoffee"
+    ],
+    "schema" : 9,
+    "sentEarlier" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "since" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "situations" : [
+      {
+        "from" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "raw" : 4,
+        "to" : {
+          "day" : 10,
+          "month" : 10,
+          "year" : 2026
+        }
+      }
+    ],
+    "started" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "testRunning" : true,
+    "tonight" : {
+      "change" : {
+        "lateEvent" : {
+          "lock" : 800000000.25
+        }
+      },
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      }
+    },
+    "typed" : {
+      "week" : {
+        "asleep" : {
+          "minutes" : 1305
+        },
+        "awake" : {
+          "minutes" : 390
+        }
+      },
+      "weekend" : {
+        "asleep" : {
+          "minutes" : 1305
+        },
+        "awake" : {
+          "minutes" : 390
+        }
+      }
+    },
+    "unsure" : [
+      "waits.awake"
+    ],
+    "waits" : {
+      "answered" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "askedWeekend" : true,
+      "awake" : [
+        {
+          "review" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "yes" : true
+        }
+      ],
+      "declined" : {
+        "earlyStart" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      },
+      "handLock" : {
+        "minutes" : 1305
+      },
+      "helping" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "kept" : {
+        "weekends" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      },
+      "lastChange" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "lateNo" : {
+        "lock" : 800000000.25,
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "times" : 2
+      },
+      "lockByHand" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "quietUntil" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "reviewed" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "steadyMornings" : true,
+      "unlockedAsked" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "wakeByHand" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      }
+    },
+    "zone" : "Europe\/Paris",
+    "zoneChanged" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    }
+  }
+}
