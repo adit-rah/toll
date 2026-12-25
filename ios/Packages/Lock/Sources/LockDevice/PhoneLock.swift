@@ -77,8 +77,11 @@ public struct PhoneLock: LockPhone {
   public func isShut() -> Bool {
     (0..<LockNumbers.shields).contains { screenTime.isShut(Self.shield($0)) }
   }
-  public func liftOld() {
+  @discardableResult
+  public func liftOld() -> Bool {
+    let wasShut = OldNames.shields.contains { screenTime.isShut($0) }
     for name in OldNames.shields { screenTime.open(name) }
+    return wasShut
   }
 
   public func reading(for book: LockBook) -> LockReading {

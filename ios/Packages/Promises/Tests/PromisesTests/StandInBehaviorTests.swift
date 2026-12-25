@@ -135,6 +135,18 @@ struct StandInBehaviorTests {
     #expect(await lock.send(.unlock(.urgent), at: after).status.isLocked == false)
   }
 
+  @Test(arguments: [UnlockKind.fiveMinutes, .urgent])
+  func urgentWhileOpenStartsAgain(first: UnlockKind) async throws {
+    let lock = StandInLock(person)
+    let night = try at(person, 24, 1)
+    _ = await lock.send(.unlock(first), at: night)
+    let tap = night + (first == .urgent ? 270 : 330)
+    let left = lock.status(at: tap).unlocksLeft
+    let after = await lock.send(.unlock(.urgent), at: tap).status
+    #expect(after.state == .unlocked(.urgent, locksAgain: tap + 300) && after.unlocksLeft == left)
+    #expect(lock.status(at: tap + 300).isLocked)
+  }
+
   /// Any commands at any times: a lock is never past its unlock time, and an unlock always ends.
   @Test(arguments: People.all.map(\.id))
   func anythingInAnyOrder(id: String) async throws {

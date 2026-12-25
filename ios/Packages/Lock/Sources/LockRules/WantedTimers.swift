@@ -126,7 +126,9 @@ extension LockBook {
   }
 
   /// The name holds the local time and how far that is from Greenwich, so after a flight, or with a
-  /// clock that was set, it's a new timer. An unlock's holds its id too: stopping the last one's can't stop this one's.
+  /// clock that was set, it's a new timer. An unlock's holds its id too: stopping the last one's can't stop
+  /// this one's. Around an hour that comes twice, two ends can share both times, and only the second look
+  /// tells them apart.
   private func once(
     _ kind: String, _ span: Span, in calendar: Calendar, _ secondLook: Int? = nil,
     at now: Date = .distantPast
@@ -139,7 +141,8 @@ extension LockBook {
     }
     let zone = calendar.timeZone.secondsFromGMT(for: span.lock) / 60
     return LockTimer(
-      name: "\(kind).\(ends.joined(separator: "-")).\(zone)", hours: .once(span),
+      name: "\(kind).\(ends.joined(separator: "-")).\(zone)\(look.map { ".\($0)" } ?? "")",
+      hours: .once(span),
       secondLook: look ?? secondLook)
   }
 }

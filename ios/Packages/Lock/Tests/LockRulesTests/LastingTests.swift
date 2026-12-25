@@ -83,10 +83,14 @@ struct LastingTests {
     #expect(lived.status.unlocksLeft == nil && lived.status.apps == 0)
   }
 
-  @Test func newTimesThatIncludeNowLockAtOnce() throws {
+  @Test func newTimesThatIncludeNowStartTomorrow() throws {
     let lived = try Lived.setUp()
     try lived.go(7, 22, 30)
     lived.send(.setUsual(UsualHours(every: .init(lock: .init(22), unlock: .init(7)))))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(8, 21, 59))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(8, 22))
     #expect(lived.isShut)
   }
 

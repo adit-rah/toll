@@ -9,7 +9,16 @@ extension LockBook {
     guard isSetUp else { return .notSetUp }
     if case .undo(let from) = command { return undo(from, at: now, in: calendar) }
     guard night == nil else { return .alreadyLocked }
-    guard let target = target(at: now, in: calendar) else { return .notSetUp }
+    if command == .useUsualTonight {
+      tonight = nil
+      return nil
+    }
+    // Only a lock by hand joins hours that have begun.
+    let isByHand = if case .lockNow = command { true } else { false }
+    guard
+      let target = (isByHand ? begun(at: now, in: calendar) : nil)
+        ?? target(at: now, in: calendar)
+    else { return .notSetUp }
     let chosen = tonight.flatMap { $0.night == target.night ? $0 : nil }
     // Measured from the usual time, so asking twice can't go twice as far.
     let own = usualSpan(target.night, in: calendar) ?? target.span
@@ -22,6 +31,7 @@ extension LockBook {
       guard unlock.timeIntervalSince(now) >= LockNumbers.shortest else { return .tooLate }
       guard canLock else { return .notSetUp }
       guard limits.mayLock else { return .timerRefused }
+      tellAgain(target.night, in: calendar)
       tonight = Tonight(
         night: target.night, span: span, why: .byHand, from: from, at: now,
         before: chosen.map { .init(span: $0.span, why: $0.why, at: $0.at) },
@@ -45,11 +55,11 @@ extension LockBook {
       guard span.lock > now else { return .tooLate }
       guard span.seconds >= LockNumbers.shortest else { return .tooShort }
       let night = night(of: span, in: calendar)
+      // One night at a time: a later one can't undo a skip that's still to come.
+      if let tonight, tonight.night < night, tonight.span.unlock > now { return .tooEarly }
       return choose(span, .planned, night, usualSpan(night, in: calendar) ?? span, at: now)
     case .skipTonight:
       tonight = Tonight(night: target.night, span: target.span, why: .skipped, at: now)
-    case .useUsualTonight:
-      if chosen != nil { tonight = nil }
     default: break
     }
     return nil
@@ -87,6 +97,10 @@ extension LockBook {
     var before = self
     before.endEarlyLock()
     guard before.due(at: now, in: calendar) == nil else { return .nothingToUndo }
+    // It joined hours that had been let go, and they're let go again.
+    if let begun = before.begun(at: now, in: calendar), before.isOver(begun.span) {
+      before.letGo(begun, at: now, because: before.tonight?.isSkipped == true)
+    }
     self = before
     return nil
   }

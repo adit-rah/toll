@@ -20,8 +20,10 @@ public protocol LockPhone {
   /// False when iPhone refused it. One with a name that's running takes its place.
   func start(_ timer: LockTimer) -> Bool
   func stop(_ names: [String])
-  /// Lifts what the lock before this one holds shut (`OldNames.shields`), and nothing else.
-  func liftOld()
+  /// Lifts what the lock before this one holds shut (`OldNames.shields`), and nothing else. True when it
+  /// held any.
+  @discardableResult
+  func liftOld() -> Bool
   /// Shuts these apps and opens every other. One choice for each lock that's on: iPhone keeps an app
   /// shut while any of them has it.
   func set(_ apps: [AppChoice])
@@ -62,14 +64,6 @@ public enum LockRead {
   }
 }
 
-public struct LockResult {
-  public var book: LockBook
-  /// What's true after it, also when the file can't say so.
-  public var status: LockStatus
-  /// Nil when nothing was asked.
-  public var answer: LockAnswer?
-}
-
 public struct LockRun<Phone: LockPhone> {
   let phone: Phone
   let calendar: Calendar
@@ -89,7 +83,19 @@ public struct LockRun<Phone: LockPhone> {
     defer { phone.ended() }
     if command == .deleteEverything { return deleteEverything(at: now) }
     // The book knows nothing of these, and a way out leaves no shield of ours.
-    if command?.isWayOut == true { phone.liftOld() }
+    let hasOpenedOld = command?.isWayOut == true && phone.liftOld()
+    var result = look(wake, command, wasCutOff, id: id, at: now)
+    if hasOpenedOld, case .refused(.notLocked, let status) = result?.answer {
+      result?.answer = .done(status)
+    }
+    return result
+  }
+
+  private func look(
+    _ wake: LockWake, _ command: LockCommand?, _ wasCutOff: Bool, id: UUID, at now: Date
+  )
+    -> LockResult?
+  {
     let read = phone.read()
     // Nothing else will ever open what the earlier lock shut. Only the app waits, to read what that one
     // left, and ends it in `begin`.
