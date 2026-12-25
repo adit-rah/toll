@@ -87,7 +87,7 @@ private final class Developers: Keeper {
   func forget() {}
 }
 
-private struct Silently: AskingPhone {
+struct Silently: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
   func call(_ number: String) async -> Bool { true }
   func text(_ number: String) async -> Bool { true }

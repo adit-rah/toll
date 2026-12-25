@@ -11,6 +11,8 @@ public struct PartContext {
   /// closes.
   public let kept: URL?
   public let disk: any Disk
+  /// iPhone's alarms. Nil where nothing should ring, such as in a test.
+  public let alarms: (any AlarmPart)?
   /// The one voice of a running app. Nil where nothing should speak, such as in a test.
   public let speaker: MakeSpeaker?
   /// iPhone's own list of contacts. Nil where there is none.
@@ -20,11 +22,12 @@ public struct PartContext {
   public typealias ChooseContact = @MainActor () async -> SomeoneToCall?
 
   public init(
-    kept: URL?, disk: any Disk = PhoneDisk(), speaker: MakeSpeaker? = nil,
-    chooseContact: ChooseContact? = nil
+    kept: URL?, disk: any Disk = PhoneDisk(), alarms: (any AlarmPart)? = nil,
+    speaker: MakeSpeaker? = nil, chooseContact: ChooseContact? = nil
   ) {
     self.kept = kept
     self.disk = disk
+    self.alarms = alarms
     self.speaker = speaker
     self.chooseContact = chooseContact
   }

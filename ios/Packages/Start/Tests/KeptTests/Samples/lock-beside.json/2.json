@@ -1,0 +1,444 @@
+{
+  "access" : "allowed",
+  "apps" : {
+    "count" : 4,
+    "data" : "AQID",
+    "keptOpen" : "CQ=="
+  },
+  "appsReadable" : false,
+  "appsVoid" : true,
+  "clock" : {
+    "at" : 800000000.25,
+    "ticks" : {
+      "boot" : "one",
+      "seconds" : 90.5
+    }
+  },
+  "counted" : [
+    800000000.25
+  ],
+  "countedByDay" : [
+    800003600.25
+  ],
+  "daytime" : [
+    {
+      "from" : {
+        "minutes" : 540
+      },
+      "id" : "01010203-0405-0607-0809-0A0B0C0D0E0F",
+      "name" : "Work",
+      "on" : true,
+      "place" : "02010203-0405-0607-0809-0A0B0C0D0E0F",
+      "to" : {
+        "minutes" : 1020
+      },
+      "weekdays" : [
+        2
+      ]
+    }
+  ],
+  "daytimeApps" : [
+    {
+      "apps" : {
+        "count" : 4,
+        "data" : "AQID",
+        "keptOpen" : "CQ=="
+      },
+      "id" : "01010203-0405-0607-0809-0A0B0C0D0E0F"
+    }
+  ],
+  "daytimeAppsGone" : [
+    "01010203-0405-0607-0809-0A0B0C0D0E0F"
+  ],
+  "daytimeAppsVoid" : [
+    "01010203-0405-0607-0809-0A0B0C0D0E0F"
+  ],
+  "daytimeOn" : [
+    {
+      "id" : "01010203-0405-0607-0809-0A0B0C0D0E0F",
+      "isAway" : true,
+      "span" : {
+        "lock" : 800000000.25,
+        "unlock" : 800003600.25
+      }
+    }
+  ],
+  "deletedApps" : {
+    "apps" : {
+      "count" : 4,
+      "data" : "AQID",
+      "keptOpen" : "CQ=="
+    },
+    "id" : "06010203-0405-0607-0809-0A0B0C0D0E0F",
+    "until" : 800003600.25
+  },
+  "ended" : {
+    "at" : 800000000.25,
+    "night" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    }
+  },
+  "faults" : [
+    {
+      "at" : 800000000.25,
+      "detail" : "60",
+      "kind" : "clockMoved"
+    }
+  ],
+  "freeUntil" : 800003600.25,
+  "later" : [
+    {
+      "saveDaytime" : {
+        "_0" : {
+          "from" : {
+            "minutes" : 540
+          },
+          "id" : "01010203-0405-0607-0809-0A0B0C0D0E0F",
+          "name" : "Work",
+          "on" : true,
+          "place" : "02010203-0405-0607-0809-0A0B0C0D0E0F",
+          "to" : {
+            "minutes" : 1020
+          },
+          "weekdays" : [
+            2
+          ]
+        }
+      }
+    }
+  ],
+  "laterApps" : [
+    {
+      "apps" : {
+        "count" : 4,
+        "data" : "AQID",
+        "keptOpen" : "CQ=="
+      },
+      "id" : "01010203-0405-0607-0809-0A0B0C0D0E0F"
+    }
+  ],
+  "night" : {
+    "early" : true,
+    "from" : "focus",
+    "isAway" : true,
+    "night" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "since" : 800000000.25,
+    "span" : {
+      "lock" : 800000000.25,
+      "unlock" : 800003600.25
+    },
+    "undoUntil" : 800003600.25
+  },
+  "nights" : [
+    {
+      "end" : {
+        "late" : {
+          "minutes" : 3
+        }
+      },
+      "firstUse" : 800000000.25,
+      "from" : "widget",
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "planned" : {
+        "lock" : 800000000.25,
+        "unlock" : 800003600.25
+      },
+      "start" : {
+        "late" : {
+          "minutes" : 12
+        }
+      },
+      "unlockedAt" : [
+        800003600.25
+      ],
+      "unlocks" : 2,
+      "urgent" : 1,
+      "version" : 7,
+      "whyNotDue" : "away"
+    }
+  ],
+  "note" : {
+    "blocked" : true,
+    "end" : {
+      "late" : {
+        "minutes" : 3
+      }
+    },
+    "firstUse" : 800000000.25,
+    "from" : "widget",
+    "lockedAt" : 800000000.25,
+    "night" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "planned" : {
+      "lock" : 800000000.25,
+      "unlock" : 800003600.25
+    },
+    "start" : {
+      "late" : {
+        "minutes" : 12
+      }
+    },
+    "unlockedAt" : [
+      800003600.25
+    ],
+    "unlocks" : 2,
+    "urgent" : 1,
+    "whyNotDue" : "away"
+  },
+  "past" : {
+    "choices" : [
+      {
+        "at" : 800003600.25,
+        "before" : {
+          "at" : 800000000.25,
+          "span" : {
+            "lock" : 800000000.25,
+            "unlock" : 800003600.25
+          },
+          "why" : {
+            "turnIn" : {
+              "with" : "04010203-0405-0607-0809-0A0B0C0D0E0F"
+            }
+          }
+        },
+        "from" : "siri",
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "span" : {
+          "lock" : 800000000.25,
+          "unlock" : 800003600.25
+        },
+        "undoUntil" : 800000000.25,
+        "why" : {
+          "turnIn" : {
+            "with" : "03010203-0405-0607-0809-0A0B0C0D0E0F"
+          }
+        }
+      }
+    ],
+    "ended" : [
+      {
+        "at" : 800003600.25,
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      }
+    ],
+    "pauses" : [
+      {
+        "at" : 800003600.25,
+        "from" : 800003600.25,
+        "isSettingUp" : true,
+        "until" : 800000000.25,
+        "why" : "ill"
+      }
+    ]
+  },
+  "pause" : {
+    "at" : 800000000.25,
+    "from" : 800000000.25,
+    "isSettingUp" : true,
+    "until" : 800003600.25,
+    "why" : "ill"
+  },
+  "pauseEnded" : 800000000.25,
+  "phone" : "a phone",
+  "places" : [
+    {
+      "id" : "02010203-0405-0607-0809-0A0B0C0D0E0F",
+      "isHome" : true,
+      "latitude" : 1.5,
+      "longitude" : 2.5,
+      "meters" : 80,
+      "name" : "Home"
+    }
+  ],
+  "recorded" : {
+    "day" : 9,
+    "month" : 10,
+    "year" : 2026
+  },
+  "rules" : {
+    "onlyAtHome" : true,
+    "unlocksAWeek" : 5
+  },
+  "said" : [
+    {
+      "at" : 800000000.25,
+      "seconds" : 3600
+    }
+  ],
+  "seen" : [
+    {
+      "at" : 800000000.25,
+      "id" : "02010203-0405-0607-0809-0A0B0C0D0E0F",
+      "isInside" : true
+    }
+  ],
+  "setUpAt" : 800000000.25,
+  "skippedToday" : [
+    {
+      "id" : "01010203-0405-0607-0809-0A0B0C0D0E0F",
+      "isAsked" : true,
+      "until" : 800000000.25
+    }
+  ],
+  "timers" : {
+    "doubts" : {
+      "check.1" : 800000000.25
+    },
+    "refused" : [
+      "day.1"
+    ],
+    "running" : [
+      {
+        "heard" : 800003600.25,
+        "since" : 800000000.25,
+        "timer" : {
+          "hours" : {
+            "daily" : {
+              "from" : {
+                "minutes" : 1305
+              },
+              "to" : {
+                "minutes" : 390
+              }
+            }
+          },
+          "name" : "night.1",
+          "secondLook" : 5
+        }
+      }
+    ]
+  },
+  "tonight" : {
+    "at" : 800000000.25,
+    "before" : {
+      "at" : 800003600.25,
+      "span" : {
+        "lock" : 800000000.25,
+        "unlock" : 800003600.25
+      },
+      "why" : {
+        "turnIn" : {
+          "with" : "04010203-0405-0607-0809-0A0B0C0D0E0F"
+        }
+      }
+    },
+    "from" : "siri",
+    "night" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "span" : {
+      "lock" : 800000000.25,
+      "unlock" : 800003600.25
+    },
+    "undoUntil" : 800003600.25,
+    "why" : {
+      "turnIn" : {
+        "with" : "03010203-0405-0607-0809-0A0B0C0D0E0F"
+      }
+    }
+  },
+  "unlock" : {
+    "endsEarlyLock" : true,
+    "hasNoTimer" : true,
+    "id" : "05010203-0405-0607-0809-0A0B0C0D0E0F",
+    "isCounted" : true,
+    "isOpen" : true,
+    "kind" : "urgent",
+    "locksAgain" : 800003600.25,
+    "opens" : 800000000.25
+  },
+  "usual" : {
+    "byWeekday" : {
+      "1" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1305
+        },
+        "unlock" : {
+          "minutes" : 390
+        }
+      },
+      "2" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1305
+        },
+        "unlock" : {
+          "minutes" : 390
+        }
+      },
+      "3" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1305
+        },
+        "unlock" : {
+          "minutes" : 390
+        }
+      },
+      "4" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1305
+        },
+        "unlock" : {
+          "minutes" : 390
+        }
+      },
+      "5" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1305
+        },
+        "unlock" : {
+          "minutes" : 390
+        }
+      },
+      "6" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1385
+        },
+        "unlock" : {
+          "minutes" : 480
+        }
+      },
+      "7" : {
+        "byHand" : true,
+        "lock" : {
+          "minutes" : 1385
+        },
+        "unlock" : {
+          "minutes" : 480
+        }
+      }
+    }
+  },
+  "wayOuts" : [
+    800003600.25
+  ],
+  "zone" : "Europe\/Paris"
+}

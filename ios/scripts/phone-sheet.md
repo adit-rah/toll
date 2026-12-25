@@ -23,6 +23,9 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | delete | What happens to the apps when the app is deleted or offloaded during a lock | 4 | ios/ | | | | | |
 | calls | A call and a message arrive in a locked chat app | 4 | ios/ | | | | | |
 | alarms | 20 nights on two locked iPhones, no alarm late | 17 | ios/ | | | | | |
+| alarm-flight | Two iPhones, app closed throughout. A: on Friday morning choose another time for Saturday, over a day ahead, change the time zone by 5 hours with no alarm in between: note which hour Saturday rings by. B: the same, and stop one alarm after the change: Saturday rings by the new clock | 17 | ios/Packages/Alarm/ ios/Packages/Next/ | | | | | |
+| alarm-weeks | Take the alarm off one Saturday, change the time zone, and never open the app. After one ordinary alarm is stopped with Stop, the next Saturday rings by the new clock. If no alarm at all was stopped, note the hour | 17 | ios/Packages/Alarm/ ios/Packages/Next/ | | | | | |
+| alarm-im-up | With the app swiped away and apps locked, tap "I'm up" on a ringing alarm: it goes quiet, apps unlock, the app opens. Its words can be read on its button | 17 | ios/Packages/Alarm/ ios/Packages/Next/ | | | | | |
 | widget-refresh | A button on the locked app, 20 times: the widget changes within 5 minutes | 21 | ios/ | | | | | |
 | widget-closed | With the app closed, 20 taps on a widget button: each does it, and the first says how long it took | 21 | ios/ | | | | | |
 | rain | The rain window left open on a nightstand for an evening: battery used, and how warm; its widget draws | 34 | ios/Packages/Windows/ | | | | | |

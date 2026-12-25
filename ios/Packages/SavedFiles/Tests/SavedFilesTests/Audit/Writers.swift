@@ -100,7 +100,7 @@ struct Writer {
       ours + "SavedFiles/AnswersFile.swift", 1,
       [
         "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
-        "kept/leaving.json", "kept/kept-times.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/alarm.json", "kept/bad-night.json",
       ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(
@@ -183,6 +183,8 @@ struct Writer {
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Stops the alarm that's ringing, and sets none.
+    "Packages/Alarm/Sources/AlarmDevice/AlarmStopped.swift",
     // Asks Apple Health to read, and writes nothing.
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",

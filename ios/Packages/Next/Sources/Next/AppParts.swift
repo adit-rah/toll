@@ -1,6 +1,9 @@
+import Alarm
+import AlarmDevice
 import CantSleepPages
 import ContactsUI
 import Foundation
+import Look
 import Promises
 import SavedFiles
 import SavedFilesDevice
@@ -10,6 +13,7 @@ import StartKeepers
 import UIKit
 import Voice
 import VoiceDevice
+import Words
 
 /// What only the app can ask iPhone, since it alone loads the lock.
 public struct LockAsks: Sendable {
@@ -38,19 +42,33 @@ public struct LockAsks: Sendable {
 
   init(_ asks: LockAsks) {
     let folder = Folders.onPhone(isApp: true)?.kept
+    let (fill, words) = (Colors.mainButton, Colors.onMainButton)
+    let alarms = Alarms(
+      PhoneAlarms(
+        words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
+        onTint: (words.red, words.green, words.blue)))
+    let ringing = Ringing()
+    let found = PartContext(
+      kept: folder, alarms: alarms,
+      speaker: { topic in
+        PhoneVoice.speaker(topic: topic, alarm: { ringing.alarm?.ring(near: $0) })
+      }, chooseContact: { await ContactChoice.ask() }
+    ).found
+    ringing.alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
     developers = DeveloperKeeper()
     let own: [any HostedPart] = [
       SetupKeeper(kept: folder), HealthKeeper(kept: folder),
       LockFeelKeeper(), developers,
     ]
-    // No alarm for the voice to be quiet before: the app doesn't set one yet.
-    let context = PartContext(
-      kept: folder, speaker: { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) },
-      chooseContact: { await ContactChoice.ask() })
-    keepers = own + context.found
+    keepers = own + found
     sends = Sends()
     phone = AskingFromApp(asks: asks, sends: sends)
   }
+}
+
+/// The voice is quiet around an alarm. Both are made at once, so the voice looks for it when it speaks.
+@MainActor private final class Ringing {
+  weak var alarm: AlarmKeeper?
 }
 
 /// How an answer from iPhone reaches the lock. Set once the app's host is made.

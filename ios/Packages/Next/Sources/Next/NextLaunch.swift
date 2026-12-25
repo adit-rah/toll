@@ -1,3 +1,4 @@
+import AlarmDevice
 import Foundation
 import PhoneTestDevice
 import Promises
@@ -20,7 +21,8 @@ public enum NextLaunch {
   public static func resume(
     stopPlaces: @escaping @Sendable () async -> Bool,
     placeNames: @escaping @Sendable () async -> [String]?,
-    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks
+    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
+    clock: @escaping @Sendable () -> Date
   ) {
     appParts = AppParts(asks)
     PhoneTestLaunch.resume()
@@ -30,20 +32,20 @@ public enum NextLaunch {
     starter = Starter(phone)
     // A widget's button starts the app behind and waits for this.
     WidgetButtons.handle { command, now in await carryOut(command, at: now) }
-    Task { await parts() }
+    Task {
+      // Before the parts are read, so that "I'm up" on a ringing alarm waits for nothing.
+      await ImUp.listen { await gotUp(at: $0) }
+      AlarmStopped.listen { await matchAlarms(clock) }
+      await parts()
+      // Whatever woke the app. With a page on its way, that one's reading does it over.
+      await matchAlarms(clock)
+    }
   }
 
-  /// A widget's button, through the same doors as the app's own. The lock is asked as soon as the
-  /// start has it, whatever else is still being read.
+  /// A widget's button, through the same doors as the app's own.
   private static func carryOut(_ command: AppCommand, at now: Date) async -> Tapper.Done {
-    if case .lock(let asked) = command, let lock = await parts()?.lock {
-      let answer = await lock.send(asked, at: now)
-      return Tapper.Done(answer: answer, status: answer.status)
-    }
-    // A host for this button alone. With the pages' keepers it would take them away from the pages.
-    guard let host = made(clock: { now }, keepers: []) else { return Tapper.Done() }
-    await host.refresh()
-    _ = await host.carryOut(.send(command))
+    let answer = await made(clock: { now })?.carryOut(fromOutside: command)
+    if let answer { return Tapper.Done(answer: answer, status: answer.status) }
     return Tapper.Done(status: await parts()?.lock?.status(at: now))
   }
 
@@ -56,20 +58,26 @@ public enum NextLaunch {
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
-    guard let parts = appParts, let host = made(clock: clock, keepers: parts.keepers) else {
-      return nil
-    }
+    guard let host = made(clock: clock), let parts = appParts else { return nil }
     parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     return (host, parts.developers)
   }
 
-  private static func made(clock: @escaping @Sendable () -> Date, keepers: [any HostedPart])
-    -> AppHost?
-  {
+  /// "I'm up", tapped on the alarm. The alarm knows nothing of the lock: this is where they meet.
+  private static func gotUp(at now: Date) async {
+    await made(clock: { now })?.carryOut(fromOutside: .lock(.imUp))
+  }
+
+  /// The alarms, to where the phone is and what time it is now, with or without a page.
+  private static func matchAlarms(_ clock: @escaping @Sendable () -> Date) async {
+    await made(clock: clock)?.wake()
+  }
+
+  private static func made(clock: @escaping @Sendable () -> Date) -> AppHost? {
     guard let starter, let parts = appParts else { return nil }
     let phone = phone
     return AppHost(
-      starter, phone: parts.phone, keepers: keepers, sky: .toronto, clock: clock,
+      starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health)
   }
