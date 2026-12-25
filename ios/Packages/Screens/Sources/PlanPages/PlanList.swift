@@ -95,7 +95,8 @@ enum PlanList {
     return Row(
       line.kind.rawValue, time: time, now.name(of: line.kind, words),
       detail: detail(line, plan, now, words),
-      end: now.lock.isNight ? .nothing(nil) : .opens(nil), strong: line.kind == .lock)
+      end: now.lock.isNight ? .nothing(nil) : .opens(nil), strong: line.kind == .lock,
+      locked: line.kind == .lock)
   }
 
   private static func detail(

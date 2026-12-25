@@ -72,8 +72,11 @@ public enum Questions: Feature {
     case .askCoffee: return unasked(.lastCoffee)
     case .askWakes: return unasked(.alarm)
     case .askOutside: return plan.line(.goOutside) != nil
+    // These two say something has happened, so only the plan's asking shows them.
     case .askAsFar, .askKept:
+      let question: PlanQuestion = id == .askAsFar ? .asFarAsItGoes : .keptEightWeeks
       return !careful && now.situation.isDisjoint(with: [.justTheLock, .troubleSleeping])
+        && now.facts.value(.planAsks, at: now.now)?.contains(question) == true
     case .offer:
       // Someone careful is offered no change of times, not even back to a later one.
       return !careful && now.offer != nil && said(now) != nil

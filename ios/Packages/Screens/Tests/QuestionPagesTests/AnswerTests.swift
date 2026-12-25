@@ -126,7 +126,10 @@ private func choices(_ page: Page) -> [String] {
   }
 
   @Test func theTwoQuestionsAboutHowItsGoing() async {
+    let unasked = await Phone(.askAsFar)
+    #expect(unasked.drawn.main == nil)
     let far = await Phone(.askAsFar)
+    far.asking = [.asFarAsItGoes]
     #expect(far.drawn.title?.text == "Your lock is 90\u{a0}minutes earlier now.")
     #expect(far.drawn.main?.label.text == "Choose a wake-up time")
     #expect(
@@ -138,6 +141,7 @@ private func choices(_ page: Page) -> [String] {
       ("monthly", "monthly"), ("sundays", "weekly"), ("not-really", "notReally"),
     ] {
       let kept = await Phone(.askKept)
+      kept.asking = [.keptEightWeeks]
       #expect(kept.drawn.title?.text.hasPrefix("You’ve kept your plan") == true)
       await kept.put(.tap(tap))
       #expect(kept.sent == [.plan(.told(question: "keptEightWeeks", answers: [answer]))])

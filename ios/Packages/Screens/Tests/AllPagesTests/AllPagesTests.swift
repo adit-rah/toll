@@ -8,7 +8,6 @@ import Testing
   /// Pages other features open that nobody has built yet. It only gets shorter, and a store build
   /// needs it empty.
   static let notYet: Set<String> = [
-    "alarm-time",
     "facts-from",
     "free-time",
     "how-sleep-works",

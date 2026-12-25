@@ -84,13 +84,22 @@ final class Phone {
     _ = await planner.send(.told(question: question.rawValue, answers: [answer]), at: now)
   }
 
+  /// What a test says the plan is asking, as the app would put it.
+  var asking: [PlanQuestion] = []
+
+  private var facts: Facts {
+    var facts = planner.facts(at: now)
+    facts[.planAsks] = Fact(asking, source: .told, asOf: now)
+    return facts
+  }
+
   var snapshot: Snapshot {
     Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       plan: planner.plan(at: now),
       tonight: planner.tonight(Night(containing: now, in: calendar)),
       offer: planner.offer(at: now), situation: planner.situation(at: now),
-      facts: planner.facts(at: now), sky: .toronto, own: own)
+      facts: facts, sky: .toronto, own: own)
   }
 
   var drawn: Page { Questions.page(page, state, snapshot) }
