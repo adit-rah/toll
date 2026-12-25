@@ -31,6 +31,15 @@ extension Made {
     book.counted = [date]
     book.countedByDay = [later]
     book.ended = Ended(night: night, at: date)
+    book.past.ended = [Ended(night: night, at: later)]
+    book.past.choices = [
+      .init(
+        night: night, span: span, why: .turnIn(with: id(3)), from: .siri, at: later,
+        before: .init(span: span, why: .turnIn(with: id(4)), at: date), undoUntil: date)
+    ]
+    book.past.pauses = [
+      Pause(why: .ill, from: later, until: date, at: later, isSettingUp: true)
+    ]
     book.setUpAt = date
     book.freeUntil = later
     book.pauseEnded = date
