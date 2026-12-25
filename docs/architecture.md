@@ -46,6 +46,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
+| `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |
 
