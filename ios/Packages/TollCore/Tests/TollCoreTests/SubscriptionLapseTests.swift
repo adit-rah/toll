@@ -49,8 +49,6 @@ struct SubscriptionLapseTests {
     #expect(s.runtime.active.isEmpty)
     #expect(off.windows == [], "Off runs nothing")
     #expect(s.trial.subscription?.ended == date(2026, 12, 17, 15))
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 12, 18, 9), calendar: london)
-    #expect(home.hero == .off(.unchecked(since: until)))
   }
 
   /// Opening Dusk checks: renewed, it's straight back on, schedules and all.
@@ -103,8 +101,6 @@ struct SubscriptionLapseTests {
       apply(store(.revoked, expires: date(2027, 1, 10, 15)), &s, date(2026, 12, 17, 1)) == nil)
     run(&s, date(2026, 12, 17, 1, 1), .entitlement)
     #expect(s.runtime.active.isEmpty)
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 12, 17, 9), calendar: london)
-    #expect(home.hero == .off(.monthly(today: false)))
   }
 
   /// Billing retry: Apple has stopped access, so Dusk is Off and says why, with Manage
@@ -118,36 +114,13 @@ struct SubscriptionLapseTests {
         date(2026, 12, 12, 15)) == nil)
     run(&s, date(2026, 12, 12, 15))
     #expect(s.trial.entitled)
-    let day = HomeSnapshot(state: s, log: [], now: date(2026, 12, 12, 15), calendar: london)
-    #expect(day.band.card == .billing)
-    #expect(day.billingUntil == grace)
-    #expect(TonightBand.Item.billing.kind == .problem)
     run(&s, date(2026, 12, 12, 23), .windowStart)
-    let night = HomeSnapshot(state: s, log: [], now: date(2026, 12, 12, 23), calendar: london)
-    #expect(night.band.card == nil, "nothing about paying at night")
     run(&s, date(2026, 12, 13, 7, 30), .windowEnd)
     #expect(
       apply(store(.inBillingRetry, expires: date(2026, 12, 10, 15)), &s, date(2026, 12, 21, 9))
         == nil)
     run(&s, date(2026, 12, 21, 9))
     #expect(!s.trial.entitled)
-    let off = HomeSnapshot(state: s, log: [], now: date(2026, 12, 21, 9), calendar: london)
-    #expect(off.hero == .off(.billing))
-    #expect(off.band.card == nil, "the state says it once")
-  }
-
-  /// Your sleep after Monthly lapsed shows the weeks, not the free nights from long ago (D163).
-  @Test func yourSleepAfterMonthlyShowsTheWeek() {
-    var s = subscriber(until: date(2026, 12, 1, 15))
-    run(&s, date(2026, 12, 15, 9))
-    #expect(!s.trial.entitled)
-    let sleep = YourSleep(
-      state: s, log: [], history: [], now: date(2026, 12, 15, 9), calendar: london)
-    #expect(sleep.weekTitle != Copy.Purchase.eyebrow)
-    s.trial.subscription = nil
-    let free = YourSleep(
-      state: s, log: [], history: [], now: date(2026, 12, 15, 9), calendar: london)
-    #expect(free.weekTitle == Copy.Purchase.eyebrow)
   }
 
   /// The heads-up is only for a night that will lock.
@@ -162,19 +135,6 @@ struct SubscriptionLapseTests {
       !HeadsUp.entitled(
         s.trial, at: date(2026, 12, 17, 22, 30), schedule: schedule, calendar: london,
         config: config))
-  }
-
-  /// Subscribed in the free nights: no pill, and their skips stop counting, as for a buyer.
-  @Test func aSubscriberInTheFreeNightsSeesNoPill() {
-    var s = setUp()
-    s.setupFinishedAt = date(2026, 12, 13, 15)
-    s.trial.start = date(2026, 12, 13, 15)
-    let now = date(2026, 12, 15, 15)
-    #expect(HomeSnapshot(state: s, log: [], now: now, calendar: london).pill != nil)
-    s.trial.subscription = Subscription(status: .active, until: date(2027, 1, 13, 15))
-    run(&s, now)
-    #expect(HomeSnapshot(state: s, log: [], now: now, calendar: london).pill == nil)
-    #expect(!s.trial.counting)
   }
 
   /// A clock set forward ends nothing early: trusted time decides (D130), as for the free nights.

@@ -12,9 +12,7 @@ def weeks(levels, wobble=WOBBLE):
 
 
 def test_the_committed_fixtures_are_what_the_reference_writes():
-    body = fixtures.text()
-    assert fixtures.OUT.read_text() == body
-    assert fixtures.SWIFT.read_text() == body
+    assert fixtures.OUT.read_text() == fixtures.text()
 
 
 def test_trimmed_and_winsorized_set_a_fifth_aside():

@@ -158,48 +158,6 @@ public struct TollConfig: Codable, Sendable, Equatable {
     public var correctDays = 7
   }
 
-  /// Your sleep's measures and their trends (#87): the person's first nights against their last
-  /// week. Night to night, falling asleep varies by about 30 minutes, so a change is said only when
-  /// it clears both a floor and the person's own noise (a Welch test at `z`); in simulation, with
-  /// heavy-tailed nights of no real change, that claims a change about 4% of the time.
-  public struct Trends: Codable, Sendable, Equatable {
-    public init() {}
-    /// The first nights with a value set where the person started.
-    public var baselineNights = 7
-    /// The nights up to last night that say where they are now.
-    public var recentNights = 7
-    /// A measure shows once the recent nights hold this many values: a person's average time of
-    /// falling asleep is already reliable after three nights.
-    public var minShow = 3
-    /// A change is compared only with this many recent values, apart from the first nights.
-    public var minRecent = 5
-    /// Each value and comparison is a mean with this share of the highest and lowest nights set
-    /// aside, so one wild night can't make or hide a change (#165).
-    public var trim = 0.2
-    /// The chance of saying a change that isn't there at the first weekly look; the k-th look's is
-    /// this times k^−spendPower, so over every look it stays under 5% (`datascience/reports/trends.md`).
-    public var miss = 0.02
-    public var spendPower = 2.0
-    /// The first nights' own noise stands for their error once it is more than this times the
-    /// weeks' since: a person who calmed down isn't told of a change in level that isn't there
-    /// (#173). 0 never.
-    public var firstNoiseRatio = 1.5
-    /// The smallest change worth saying, for times and minutes asleep.
-    public var floorMinutes = 15.0
-    /// For reaches a night.
-    public var floorReaches = 0.5
-    /// How steady a time is takes longer to know (weeks, not days), so it reads two weeks.
-    public var steadyNights = 14
-    public var minSteady = 7
-    public var minSteadyRecent = 10
-    public var floorSteady = 10.0
-    /// Each night's steadiness is its distance from the middle of the nights this many days either
-    /// side of it, so a usual time that moves reads in Asleep by, not as unsteady nights (#173).
-    public var steadyAround = 3
-    /// Each measure's chart: the last this many nights.
-    public var chartNights = 14
-  }
-
   /// The buffers' targets (`BufferSuggestion`, #145). A new person gets the recommended baseline
   /// (D97): Health can't say how long someone takes to fall asleep. With enough of their own weeks
   /// a side's target is fitted from them, inside the founder's bounds. The numbers are
@@ -260,64 +218,6 @@ public struct TollConfig: Codable, Sendable, Equatable {
 
     /// The most a week's start moves either way, for the words that promise it.
     public var mostMinutes: Int { offsets.map(abs).max() ?? 0 }
-  }
-
-  public struct Sky: Codable, Sendable, Equatable {
-    public init() {}
-    /// Nights the lock ran that make a quiet landmark morning, the only times the sky can be
-    /// shared (D79).
-    public var landmarks = [7, 30, 100, 365]
-    /// The hour, on the phone's clock, each of the sky's three lights starts when the screen opens:
-    /// the evening's dusk glow, the night's almost none, the morning's pale blue-grey.
-    public var eveningFromHour = 16
-    public var nightFromHour = 21
-    public var morningFromHour = 5
-    /// Tonight's sky (D144) is a day sky from this hour until the evening's.
-    public var tonightDayFromHour = 8
-    /// Its background stars as nights are lit (in Dark; Light has no sky): from the first count and
-    /// opacity to the second, about 95% of the way by three times `tonightGrowthNights`, then
-    /// level. Each star's radius is between the two radii; `tonightGlowShare` of them are a little
-    /// larger with a soft glow. Your sky's stars, drawn whole with a halo, stay the brightest.
-    public var tonightStarsFrom = 25
-    public var tonightStarsUpTo = 60
-    public var tonightBrightnessFrom = 0.45
-    public var tonightBrightnessUpTo = 0.85
-    public var tonightGrowthNights = 33.0
-    public var tonightRadiusFrom = 0.8
-    public var tonightRadiusUpTo = 1.6
-    public var tonightGlowShare = 0.1
-    /// By day, in Dark only: a faint scatter of the first few stars. 0 for none.
-    public var tonightDayStars = 6
-    public var tonightDayBrightness = 0.25
-    /// Tonight's nebula (D145): each cloud drifts at most this many points from its place, once
-    /// round in `tonightNebulaPeriod` seconds, redrawn this many times a second. Slow enough to be
-    /// barely noticed: under a point a second.
-    public var tonightNebulaDrift = 8.0
-    public var tonightNebulaPeriod = 80.0
-    public var tonightNebulaFrameRate = 10.0
-    /// Tonight's stars answer a tilt of the phone (D169), each layer moving at most this many points:
-    /// the dust, farthest, most, and the few glowing stars, nearest, least.
-    public var tonightTiltDust = 6.0
-    public var tonightTiltFaint = 4.0
-    public var tonightTiltBright = 2.0
-    /// How large a tilt gets about three quarters of the way there, as a share of gravity (0.35 is
-    /// about 20 degrees); how long the stars take to follow it, and to settle back once the phone is
-    /// held still; and how many times a second it's read.
-    public var tonightTiltReach = 0.35
-    public var tonightTiltFollowSeconds = 0.2
-    public var tonightTiltRestSeconds = 4.0
-    public var tonightTiltRate = 30.0
-    /// Tonight's sky inside the night's hours, under the Night palette (D166): false keeps the
-    /// hour's warm sky behind Night's words; true is true black with the stars alone.
-    public var tonightBlackAtNight = false
-    /// Pulling Tonight or Your sleep past the top (D154): the space above the sky has a far and a
-    /// near layer of stars, which come down at these shares of the pull (the sky's edge comes down
-    /// at the whole of it), from a field this many points tall, with this many stars in each.
-    public var overscrollFarDepth = 0.35
-    public var overscrollNearDepth = 0.7
-    public var overscrollField = 480.0
-    public var overscrollFarStars = 90
-    public var overscrollNearStars = 40
   }
 
   /// Before bed's three helpers in the gap (D80). The breath is about 6 a minute: the tone gets
@@ -425,10 +325,8 @@ public struct TollConfig: Codable, Sendable, Equatable {
   public var gap = Gap()
   public var after = After()
   public var health = Health()
-  public var trends = Trends()
   public var suggestion = Suggestion()
   public var timing = Timing()
-  public var sky = Sky()
   public var helpers = Helpers()
   public var flows = OneTimeFlows()
   public var band = Band()

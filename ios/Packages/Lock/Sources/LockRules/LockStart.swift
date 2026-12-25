@@ -16,11 +16,14 @@ public struct LockStart: Equatable, Sendable {
   public var counted: [Date]
   /// It wasn't locking before, so nothing locks until they turn it on.
   public var isPaused: Bool
+  /// Nil is until it's turned on.
+  public var pausedUntil: Date?
 
   public init(
     usual: UsualHours?, rules: NightRules = NightRules(), apps: AppChoice,
     daytime: [DaytimeLock] = [], daytimeApps: [UUID: AppChoice] = [:], places: [SavedPlace] = [],
-    counted: [Date] = [], isPaused: Bool = false
+    counted: [Date] = [], isPaused: Bool = false,
+    pausedUntil: Date? = nil
   ) {
     self.usual = usual
     self.rules = rules
@@ -30,6 +33,7 @@ public struct LockStart: Equatable, Sendable {
     self.places = places
     self.counted = counted
     self.isPaused = isPaused
+    self.pausedUntil = pausedUntil
   }
 }
 
@@ -58,6 +62,6 @@ extension LockBook {
     // Nights that began before this one are the old lock's to tell.
     let hasBegun = usualSpan(today, in: calendar).map { $0.lock < now } ?? false
     recorded = goingOn ?? (hasBegun ? today : today.adding(-1, in: calendar))
-    if start.isPaused { pause = Pause(why: .chosen, from: now, until: nil, at: now) }
+    if start.isPaused { pause = Pause(why: .chosen, from: now, until: start.pausedUntil, at: now) }
   }
 }

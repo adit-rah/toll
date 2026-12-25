@@ -1,6 +1,5 @@
 import PhoneTestDevice
 import SwiftUI
-import Words
 
 /// The app. It opens on the list of what can be tried. A part adds its row to `TryList` when there's
 /// something of it to see.
@@ -38,7 +37,13 @@ public struct NextRoot: View {
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)
     case let other?:
-      if let window = WindowScene(other) { window } else { Text(other) }
+      if let window = WindowScene(other) {
+        window
+      } else if let demo = DemoScene(rawValue: other) {
+        PagesDemo(scene: demo)
+      } else {
+        Text(other)
+      }
     }
   }
 }

@@ -1,0 +1,90 @@
+import Foundation
+import Look
+
+/// Layout decisions that are only arithmetic.
+public enum Fit {
+  /// The share of its size an average letter takes across.
+  static let letter = 0.55
+
+  public static func width(of words: String, size: Double, _ text: TextSize) -> Double {
+    Double(words.count) * size * letter * text.scale
+  }
+
+  /// Whether boxes of these words, each with `inside` points either side, fit in one line.
+  public static func fitsInARow(
+    _ words: [String], size: Double, inside: Double, gap: Double, width available: Double,
+    _ text: TextSize
+  ) -> Bool {
+    guard !words.isEmpty else { return true }
+    // Boxes in a row are the same width, so the longest decides.
+    let widest = words.map { width(of: $0, size: size, text) }.max() ?? 0
+    let each = max(Metrics.tap, widest + inside * 2)
+    return each * Double(words.count) + gap * Double(words.count - 1) <= available
+  }
+
+  /// Two steppers side by side need room for a time each.
+  public static func stackSteppers(count: Int, width: Double, _ text: TextSize) -> Bool {
+    count > 1
+      && !fitsInARow(
+        Array(repeating: "11:30 pm", count: count), size: TypeStyle.number.size,
+        inside: Metrics.Card.inside, gap: Metrics.Gap.choices, width: width, text)
+  }
+
+  public static func stackSegments(_ names: [String], width: Double, _ text: TextSize) -> Bool {
+    !fitsInARow(names, size: TypeStyle.small.size, inside: 8, gap: 0, width: width, text)
+  }
+
+  public static func stackPair(_ labels: [String], width: Double, _ text: TextSize) -> Bool {
+    !fitsInARow(
+      labels, size: TypeStyle.button.size, inside: 12, gap: Metrics.Gap.stackedButtons,
+      width: width, text)
+  }
+
+  /// A row's time goes above its name from the first accessibility size.
+  public static func timeAboveName(_ text: TextSize) -> Bool { text.isAccessibility }
+
+  /// The picture above a question. It gives up height first, for a small phone or large words.
+  public static func pictureHeight(screen: Double, _ text: TextSize) -> Double {
+    if text.dropsPicture { return 0 }
+    if text.isAccessibility { return StageNumbers.pictureStrip }
+    let lost = max(0, StageNumbers.drawnHeight - screen)
+    let grown = (text.scale - 1) * Metrics.Page.pictureAbove / 2
+    return max(
+      StageNumbers.smallestPicture, Metrics.Page.pictureAbove - lost - max(0, grown))
+  }
+
+  /// How wide words may be where they sit on the sky, so they never run behind the light.
+  public static func wordsOnSky(screen: Double, lightIsUp: Bool, lightAt share: Double) -> Double {
+    let full = screen - Metrics.margin * 2
+    guard lightIsUp else { return full }
+    let clear =
+      screen * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight - Metrics.margin
+    return min(full, clear)
+  }
+
+  /// Under the lowest button. Everything is measured from the safe bottom.
+  public static func bottomPadding(safeBottom: Double) -> Double {
+    safeBottom >= StageNumbers.drawnSafeBottom ? 0 : StageNumbers.bottomWithoutBar
+  }
+
+  public static func listNeedsGround(wordsEnd: Double, listTop: Double) -> Bool {
+    listTop - wordsEnd < StageNumbers.clearSkyUnderWords
+  }
+
+  /// Where a row lands when it's dragged `points` down from place `index`.
+  public static func moveTarget(from index: Int, dragged points: Double, row: Double, count: Int)
+    -> Int
+  {
+    guard row > 0, count > 0 else { return index }
+    return min(count - 1, max(0, index + Int((points / row).rounded())))
+  }
+
+  /// Windows to choose from: a list of them, or so many across when each has a price or a note.
+  public static func windowColumns(count: Int, anyDetail: Bool, _ text: TextSize) -> Int {
+    if !anyDetail || text.isAccessibility { return 1 }
+    return count == 3 ? 3 : 2
+  }
+
+  /// Friends' windows are two across, and a list once words are large.
+  public static func friendColumns(_ text: TextSize) -> Int { text.isAccessibility ? 1 : 2 }
+}

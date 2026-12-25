@@ -20,7 +20,7 @@ struct CopyTermsTests {
 
   @Test func copyHasNoBannedTerms() throws {
     let literals = try Self.copyLiterals()
-    #expect(literals.count > 200, "the scan read the Copy files")
+    #expect(literals.count > 100, "the scan read the Copy files")
     var found: [String] = []
     for (file, literal) in literals {
       let text = literal.lowercased()

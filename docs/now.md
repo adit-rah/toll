@@ -8,7 +8,8 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 ## What's in the app today
 - **The first page** of the new app (`Next`): a list of what can be tried. The stand-in lock is for a made-up person and locks no app. **The lock on this iPhone** is the real one, on a plain page: allow Screen Time, choose apps, set the times.
 - **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version it unlocks what that locked, stops its timers, and locks nothing until it's set up. Nothing that version saved is changed. Its times and apps aren't carried over yet; when they are, the lock starts at the next lock time.
-- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) no longer open. Their code is there until it's deleted, and a debug launch can still draw them. Don't add to them or copy their look.
+- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. `TollCore` still holds some rules only they used (buying, Fit, block limits, Dawn's light); they go with it.
+- **The earlier version's lock** is still in the repo as `Lock`, `TollCore` and `TollData`, and nothing runs it. The app doesn't ask for Health or location, or talk to the App Store.
 
 ## Rules that changed in December 2026
 | Before | Now |
@@ -23,7 +24,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 
 ## Which documents still hold
 - **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
-- **History, not instructions:** `decisions.md`, `design.md`, `icon/`. The old screens' flows, design brief and audit are deleted. Git has them, and older comments still name them.
+- **History, not instructions:** `decisions.md`, `icon/`. The old screens' flows, design documents and audit are deleted. Git has them, and older comments still name them.
 - `flows/data.md` lists the files the earlier version keeps. It goes when the new parts keep their own.
 - **Out of date until the store pages are rewritten:** `app-store.md`, `release-notes.md`, `privacy.md`. Submit nothing from them.
 - `device-protocol.md` has 606 checks and will be replaced by about 15 that can stop a release. `apple-setup.md` is right about IDs and wrong about products and the age rating.

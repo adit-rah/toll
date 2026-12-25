@@ -78,6 +78,18 @@ struct BeginTests {
     #expect(lived.isShut && lived.broken() == nil)
   }
 
+  /// They had turned the earlier lock off for some days.
+  @Test func aPauseThatHasAnEndEnds() throws {
+    let lived = try updated(8, 15, isShut: false)
+    var start = start
+    (start.isPaused, start.pausedUntil) = (true, try lived.date(10, 12))
+    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    lived.use(to: try lived.date(9, 23, 30))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(10, 22, 30))
+    #expect(lived.isShut && lived.broken() == nil)
+  }
+
   /// The fault of version 0.3.8: when the free nights ran out it stopped locking and didn't say so.
   @Test func itStillLocksAfterSixtyNightsWithNothingBought() throws {
     let lived = try updated(1, 15, isShut: false)

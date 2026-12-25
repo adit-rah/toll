@@ -35,22 +35,12 @@ struct TrialEndOrderTests {
       entitled: true, door: nil, active: active)
   }
 
-  func home(_ state: DuskState, _ now: Date) -> HomeSnapshot {
-    HomeSnapshot(
-      state: state, log: week, now: now, calendar: london,
-      flow: Flows.due(state, now: now, calendar: london, history: healthNights())?.id)
-  }
-
   @Test func unboughtTheMorningIsThePurchaseAlone() {
     var s = state
     let morning = date(2026, 11, 24, 8, 10)
     run(&s, morning)
     #expect(!s.trial.entitled)
     #expect(Flows.nightsEnded(s, now: morning, calendar: london) == 7)
-    let tonight = home(s, morning)
-    #expect(tonight.hero == .off(.freeNights(today: true)))
-    #expect(tonight.band.isEmpty)
-    #expect(tonight.lastNight == nil)
     // Not the next day either while it stays unbought.
     #expect(Flows.due(s, now: date(2026, 11, 25, 15), calendar: london) == nil)
   }
@@ -63,10 +53,6 @@ struct TrialEndOrderTests {
     let after = date(2026, 11, 24, 8, 15)
     run(&s, after)
     #expect(s.trial.entitled)
-    let tonight = home(s, after)
-    #expect(tonight.band.card == nil)
-    let last = try #require(tonight.lastNight)
-    #expect(last.landmark?.nights == 7)
     #expect(Flows.due(s, now: date(2026, 11, 24, 15), calendar: london) == nil)
     #expect(
       Flows.due(s, now: date(2026, 11, 25, 8, 10), calendar: london, history: healthNights())?.id
