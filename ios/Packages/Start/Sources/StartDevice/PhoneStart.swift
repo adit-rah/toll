@@ -42,6 +42,9 @@
       await BitLonger.during({ await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
     }
 
+    /// For someone who asks: files that stopped the app before are read once more.
+    public func readAgain() { folders?.tryAgain() }
+
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }
 
     public func finishDeletion(at now: Date) async -> EraseResult? {
