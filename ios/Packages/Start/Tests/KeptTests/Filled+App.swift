@@ -77,6 +77,7 @@ enum Made {
     state.since = night
     state.forgotLast = night
     state.forgotAt = date
+    state.unsure = [.health]
     return state
   }
 
