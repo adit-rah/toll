@@ -59,6 +59,19 @@ struct LockRuleTests {
     #expect(wrong([.timeBar(bar)], paused))
   }
 
+  @Test func aTimeBeingPickedIsNoClaimAndOneOnlyShownIs() {
+    func picker(steps: Bool) -> Part {
+      .steppers([
+        Stepper(
+          "lock", Phrase("Lock"), Phrase("11:40 pm"), less: Phrase("Earlier"),
+          more: Phrase("Later"), steps: steps)
+      ])
+    }
+    let paused = LockState.paused(.chosen, until: nil)
+    #expect(!wrong([picker(steps: true)], paused))
+    #expect(wrong([picker(steps: false)], paused))
+  }
+
   @Test(arguments: [
     "Your apps won’t lock tonight.", "Nothing will lock.", "Choose when apps lock.",
     "Your usual lock time is 11:10 pm.", "Apps would lock from 11:10 pm to 7:00 am.",

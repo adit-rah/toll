@@ -138,7 +138,8 @@ private func things(_ page: Page) -> [Thing] {
       things.append(Thing([message.title, message.detail].compactMap { $0 }))
       things += message.buttons.map { Thing($0.label) }
     case .steps(let lines), .bullets(let lines): things += lines.map(Thing.init)
-    case .steppers: break
+    // A time being picked is someone's answer, not a claim. One that only shows a time is read.
+    case .steppers(let steppers): things += steppers.filter { !$0.steps }.map(Thing.init)
     case .choices(_, let choices, _, _), .segments(_, let choices, _):
       things += choices.map(Thing.init)
     default:
