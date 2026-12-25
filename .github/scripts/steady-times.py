@@ -7,7 +7,8 @@ unchanged file has the time it had when the build was saved, and a changed one h
 import os
 import subprocess
 
-listed = subprocess.run(["git", "ls-files", "-s", "-z", "--", "ios"], capture_output=True, check=True)
+here = f"safe.directory={os.getcwd()}"  # a job's container runs as another user
+listed = subprocess.run(["git", "-c", here, "ls-files", "-s", "-z", "--", "ios"], capture_output=True, check=True)
 for entry in listed.stdout.split(b"\0"):
     if not entry:
         continue
