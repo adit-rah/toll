@@ -16,8 +16,9 @@ struct WindowScene: View {
 
   var body: some View {
     switch name[1] {
-    case "widgets": widgets
-    case "friends": friends
+    // Dark, so the one-color shapes, which are white, can be seen.
+    case "widgets": widgets.preferredColorScheme(.dark)
+    case "friends": friends.preferredColorScheme(.dark)
     default: page
     }
   }
@@ -65,7 +66,6 @@ struct WindowScene: View {
               .clipShape(.rect(cornerRadius: 24))
             WindowView(facts, style: .oneColor, runs: false)
               .frame(width: 158, height: 158)
-              .background(.black)
               .clipShape(.rect(cornerRadius: 24))
           }
         }

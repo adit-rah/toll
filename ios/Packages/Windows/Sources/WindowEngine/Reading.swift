@@ -89,7 +89,7 @@ extension Element {
     switch paint {
     case .solid(let tint): return under.mixed(tint, strength)
     case .radial: return under
-    case .linear(let stops):
+    case .vertical(let stops):
       let share = (p.y - box.y) / box.height
       let i = stops.firstIndex { $0.at >= share } ?? stops.count - 1
       let (a, b) = (stops[max(0, i - 1)], stops[i])

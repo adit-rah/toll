@@ -25,7 +25,7 @@ enum Words {
     if designed > 0.01 {
       var element = Element(
         .words, .rect(Box(x: 0, y: 0, width: width, height: end), corner: 0),
-        .linear([
+        .vertical([
           Stop(0, palette.sky[0], designed), Stop(0.7, palette.sky[0], designed * 0.91),
           Stop(1, palette.sky[0], 0),
         ]))
@@ -65,7 +65,7 @@ enum Words {
       shade.append(
         Element(
           .words, .rect(Box(x: 0, y: 0, width: stage.width, height: end + 40), corner: 0),
-          .linear([
+          .vertical([
             Stop(0, away, amount), Stop(end / (end + 40), away, amount), Stop(1, away, 0),
           ])))
     }

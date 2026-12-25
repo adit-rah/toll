@@ -88,7 +88,7 @@ public struct WindowEngine: Sendable {
       var all = Element(
         .sky,
         .rect(Box(x: 0, y: 0, width: stage.width, height: stage.horizon + 2), corner: 0),
-        .linear(zip(Palette.skyStops, palette.sky).map { Stop($0, $1) }))
+        .vertical(zip(Palette.skyStops, palette.sky).map { Stop($0, $1) }))
       sky.append(all)
       // Under the land, so no size can show a gap.
       all.role = .ground
@@ -129,7 +129,7 @@ public struct WindowEngine: Sendable {
       picture.above.append(
         Element(
           .ground, .rect(Box(x: 0, y: y, width: stage.width, height: rest), corner: 0),
-          .linear([
+          .vertical([
             Stop(0, palette.near, 0), Stop(fade, palette.near, 0.95), Stop(1, palette.near, 1),
           ])))
       picture.grain = Tuning.grain

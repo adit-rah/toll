@@ -12,7 +12,7 @@ public struct Stop: Hashable, Sendable {
 public enum Paint: Hashable, Sendable {
   case solid(Tint)
   /// Top to bottom of the shape's own bounds.
-  case linear([Stop])
+  case vertical([Stop])
   /// From the middle of the shape's bounds out to their edges.
   case radial([Stop])
 }

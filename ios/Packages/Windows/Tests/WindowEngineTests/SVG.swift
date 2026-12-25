@@ -46,7 +46,7 @@ enum SVG {
       let fill: String
       switch element.paint {
       case .solid(let t): fill = hex(t)
-      case .linear(let list):
+      case .vertical(let list):
         definitions +=
           "<linearGradient id=\"\(id)\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\(stops(list))</linearGradient>"
         fill = "url(#\(id))"

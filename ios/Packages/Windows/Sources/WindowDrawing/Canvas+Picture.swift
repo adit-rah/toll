@@ -65,7 +65,7 @@
       let shading: Shading
       switch element.paint {
       case .solid(let tint): shading = .color(tint.color())
-      case .linear(let stops):
+      case .vertical(let stops):
         shading = .linearGradient(
           gradient(stops), startPoint: CGPoint(x: box.x, y: box.y),
           endPoint: CGPoint(x: box.x, y: box.maxY))

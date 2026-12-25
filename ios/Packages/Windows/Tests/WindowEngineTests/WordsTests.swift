@@ -23,7 +23,7 @@ private func behind(_ picture: Picture, _ p: Point) -> Tint {
     }
     switch element.paint {
     case .solid(let tint): color = color.mixed(tint, opacity)
-    case .linear(let stops), .radial(let stops):
+    case .vertical(let stops), .radial(let stops):
       let i = stops.firstIndex { $0.at >= share } ?? stops.count - 1
       let (a, b) = (stops[max(0, i - 1)], stops[i])
       let t = b.at > a.at ? ((share - a.at) / (b.at - a.at)).clamped() : 1

@@ -87,7 +87,7 @@ struct Palette {
   /// One color, or "offset color" pairs from top to bottom.
   func paint(_ list: [String]) -> Paint {
     if list.count == 1, !list[0].contains(" ") { return .solid(named(list[0][...])) }
-    return .linear(
+    return .vertical(
       list.map { entry in
         let words = entry.split(separator: " ")
         return Stop(

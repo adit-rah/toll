@@ -85,8 +85,8 @@ struct Builder {
           }
         })
     }
-    if case .linear(let stops) = element.paint {
-      copy.paint = .linear(stops.reversed().map { Stop(1 - $0.at, $0.tint, $0.opacity) })
+    if case .vertical(let stops) = element.paint {
+      copy.paint = .vertical(stops.reversed().map { Stop(1 - $0.at, $0.tint, $0.opacity) })
     }
     copy.opacity *= strength
     copy.clip = Box(x: 0, y: horizon, width: stage.width, height: stage.height - horizon)
