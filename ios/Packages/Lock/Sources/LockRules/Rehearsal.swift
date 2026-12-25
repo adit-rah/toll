@@ -34,7 +34,8 @@ final class Rehearsal<Phone: LockPhone>: LockPhone {
   func ended() {}
   func read() -> LockRead { saved }
   func peek() -> LockRead { saved }
-  func setAside() -> Bool { true }
+  func setAside() -> String? { "" }
+  func putBack(_ aside: String) {}
   func removeAnswer() {}
   func leave(_ answer: WidgetAnswer) {}
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {

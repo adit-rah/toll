@@ -58,7 +58,8 @@ public struct PhoneLock: LockPhone {
     files?.write(book, spare: spare, beside: beside) ?? false
   }
   public func forget() -> Bool { files?.forget() ?? false }
-  public func setAside() -> Bool { files?.setAside() ?? false }
+  public func setAside() -> String? { files?.setAside() }
+  public func putBack(_ aside: String) { files?.putBack(aside) }
   public func removeAnswer() { files?.disk.remove(LockFiles.answer) }
   public func leave(_ answer: WidgetAnswer) { files?.leave(answer) }
 

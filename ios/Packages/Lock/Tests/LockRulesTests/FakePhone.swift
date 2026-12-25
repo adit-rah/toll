@@ -142,10 +142,15 @@ class FakePhone: LockPhone {
   func removeAnswer() { if isAlive() { answer = nil } }
   func leave(_ answer: WidgetAnswer) { if isAlive(), canWrite { self.answer = answer } }
 
-  func setAside() -> Bool {
-    guard isAlive(), saved == .unreadable else { return false }
-    (data, saved, hadOne) = (nil, .nothing, true)
-    return true
+  private var aside: Data?
+  func setAside() -> String? {
+    guard isAlive(), saved == .unreadable else { return nil }
+    (aside, data, saved, hadOne) = (data, nil, .nothing, true)
+    return "aside"
+  }
+  func putBack(_ aside: String) {
+    guard isAlive(), saved == .nothing else { return }
+    (data, saved) = (self.aside, .unreadable)
   }
   func isOldShut() -> Bool { oldShut }
 

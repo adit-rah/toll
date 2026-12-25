@@ -16,8 +16,11 @@ public protocol LockPhone {
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool
   /// Takes away every file of this lock's, the book first. False when one is still there.
   func forget() -> Bool
-  /// Puts a book that can't be opened out of the way, as it is, so a new one can begin.
-  func setAside() -> Bool
+  /// Puts a book that can't be opened out of the way, as it is, so a new one can begin. Where it is
+  /// now, or nil when it's still there.
+  func setAside() -> String?
+  /// No new one could be written, so it goes back: it may open again later.
+  func putBack(_ aside: String)
   /// Takes away what the widget reads. The lock goes on when that fails.
   func removeAnswer()
   func leave(_ answer: WidgetAnswer)

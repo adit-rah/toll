@@ -119,6 +119,20 @@ extension LockRun {
       })
   }
 
+  /// A new book for one that's lost. `aside` is where the old one went. Without room for the new one
+  /// nothing they chose is kept, but apps that were shut are open.
+  func beginAgain(_ command: LockCommand, _ id: UUID, at now: Date, _ aside: String?) -> LockResult
+  {
+    let wasShut = phone.isShut()
+    var book = LockBook.afterLoss
+    book.note(.fileLost, at: now)
+    var result = run(book, .app, command, id, at: now)
+    guard case .refused(.readOnly, let status) = result.answer else { return result }
+    if let aside { phone.putBack(aside) }
+    if wasShut, !phone.isShut() { result.answer = .done(status) }
+    return result
+  }
+
   private func opensLater(_ end: Date?, _ wake: LockWake, at now: Date) -> Bool {
     if let end {
       return end > now && end <= now + LockNumbers.longest

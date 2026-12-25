@@ -48,10 +48,10 @@ public struct LockRun<Phone: LockPhone> {
     case .unreadable(let spare):
       // Someone is at the phone, so it has been unlocked since it was restarted, and this file still
       // can't be opened. It's kept, and they begin again.
-      if wake == .app, command?.beginsAgain(isShut: phone.isShut()) == true, phone.setAside() {
-        var book = LockBook.afterLoss
-        book.note(.fileLost, at: now)
-        return run(book, wake, command, id, at: now)
+      if wake == .app, let command, command.beginsAgain(isShut: phone.isShut()),
+        let aside = phone.setAside()
+      {
+        return beginAgain(command, id, at: now, aside)
       }
       lookAgainSoon(at: now)
       return withoutFile(spare, wake, command, at: now)
@@ -70,6 +70,7 @@ public struct LockRun<Phone: LockPhone> {
       // write some of it down again.
       guard hadOne else { return command.map { withoutFile(nil, wake, $0, at: now) } }
       guard command != nil || wake == .app else { return nil }
+      if let command, phone.isShut() { return beginAgain(command, id, at: now, nil) }
       return run(book, wake, command, id, at: now)
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
@@ -110,7 +111,7 @@ public struct LockRun<Phone: LockPhone> {
     if !old.isEmpty { phone.stop(old.sorted()) }
   }
 
-  private func run(
+  func run(
     _ original: LockBook, _ wake: LockWake, _ command: LockCommand?, _ id: UUID, at now: Date,
     beside: Bool = false, wasCutOff: Bool = false, isAgain: Bool = false
   ) -> LockResult {

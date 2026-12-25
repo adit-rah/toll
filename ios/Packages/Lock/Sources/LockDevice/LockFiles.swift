@@ -87,9 +87,13 @@ struct LockFiles {
   private static let aside = (1...3).map { "lock.aside-\($0).json" }
 
   /// For a book that can't even be opened.
-  func setAside() -> Bool {
-    let free = Self.aside.first { disk.look(at: $0) == .nothing }
-    return disk.move(Self.book, to: free ?? Self.aside[2])
+  func setAside() -> String? {
+    let name = Self.aside.first { disk.look(at: $0) == .nothing } ?? Self.aside[2]
+    return disk.move(Self.book, to: name) ? name : nil
+  }
+  func putBack(_ aside: String) {
+    guard disk.look(at: Self.book) == .nothing else { return }
+    _ = disk.move(aside, to: Self.book)
   }
 
   /// The first two that were lost stay, and the newest.
