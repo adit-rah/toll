@@ -28,7 +28,7 @@ enum PhoneTestWake {
   static func took(_ name: DeviceActivityName, _ phase: Phase) -> Bool {
     guard name.rawValue.hasPrefix("phonetest.") else { return false }
     if name != activity {
-      if phase == .start { add("monitor.woke") }
+      if phase == .start { add("monitor.woke", bootSession()) }
     } else if phase != .start {
       add("memory.woke")
       act(phase)
@@ -72,7 +72,7 @@ enum PhoneTestWake {
   private static func finish(_ pending: Pending) {
     store.clearAllSettings()
     try? FileManager.default.removeItem(at: pendingFile)
-    let late = max(0, Int(Date().timeIntervalSince(pending.due)))
+    let late = Int(min(max(0, Date().timeIntervalSince(pending.due)), 1e9))
     if pending.kind == "five" && !pending.relocked { add("five.missed") }
     add(pending.kind == "update" ? "update.unlocked" : "lock.ended", ["late=\(late)"])
   }
@@ -108,6 +108,30 @@ enum PhoneTestWake {
       // Without a timer there is no lock.
       finish(pending)
     }
+  }
+
+  /// Whether an extension may read the boot session id and the raw counter. The id is kept to
+  /// compare and never written where it's shared.
+  private static func bootSession() -> [String] {
+    var size = 0
+    var idError: Int32 = 0
+    var same: String?
+    var bytes: [UInt8] = []
+    if sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) != 0 {
+      idError = errno
+    } else {
+      bytes = [UInt8](repeating: 0, count: size)
+      if sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) != 0 { idError = errno }
+    }
+    if idError == 0 {
+      let file = folder.appending(path: "boot-session-monitor")
+      let now = Data(bytes)
+      same = (try? Data(contentsOf: file)).map { $0 == now ? "same=1" : "same=0" }
+      try? now.write(to: file, options: .atomic)
+    }
+    var spec = timespec()
+    let counterError = clock_gettime(CLOCK_MONOTONIC_RAW, &spec) == 0 ? 0 : errno
+    return ["idError=\(idError)", "counterError=\(counterError)"] + [same].compactMap { $0 }
   }
 
   private static var bootTime: Int {

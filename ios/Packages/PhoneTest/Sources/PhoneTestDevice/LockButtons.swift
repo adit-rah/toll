@@ -7,6 +7,7 @@
   struct LockButtons: View {
     let question: Question
     let model: TestModel
+    @State private var removed: (how: String, install: String)?
 
     var body: some View {
       switch question {
@@ -30,6 +31,10 @@
       default: EmptyView()
       }
       Button("End all test locks") { model.endAll() }
+        // The Keychain is another process, so it isn't asked while the page draws.
+        .task {
+          if question == .delete { removed = await Task.detached { Deleted.mark }.value }
+        }
     }
 
     private var lockButton: some View {
@@ -38,7 +43,7 @@
 
     @ViewBuilder private var delete: some View {
       // Asked only once the app has been installed again, which is after it was removed.
-      if let mark = Deleted.mark, mark.install != Phone.install {
+      if let mark = removed, mark.install != Phone.install {
         Text("Did your apps open after you removed this app?")
         Button("Yes, they opened") { answer(mark.how, opened: true) }
         Button("No, they stayed locked") { answer(mark.how, opened: false) }
@@ -80,6 +85,7 @@
     private func answer(_ how: String, opened: Bool) {
       model.note("delete.answer", ["how": how, "opened": opened ? "1" : "0"])
       Deleted.mark = nil
+      removed = nil
       TestLock.endAll()
     }
   }

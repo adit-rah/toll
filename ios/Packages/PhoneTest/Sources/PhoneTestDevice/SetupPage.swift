@@ -7,6 +7,7 @@
     let model: TestModel
     @State private var checks: [String: Check] = [:]
     @State private var running = false
+    @State private var report = Report.header
 
     var body: some View {
       List {
@@ -37,10 +38,12 @@
     }
 
     /// What's on file, plus this page's answers in case the file couldn't take them.
-    private var report: String {
-      let kept = Journal.entries().filter { !$0.kind.hasPrefix("setup.") }
-      return Report.file(
-        [model.facts] + kept + SetupChecks.names.compactMap { checks[$0]?.entry })
+    private func gather() async {
+      let phone = model.facts
+      let answers = SetupChecks.names.compactMap { checks[$0]?.entry }
+      report = await Task.detached {
+        Report.file([phone] + Journal.entries().filter { !$0.kind.hasPrefix("setup.") } + answers)
+      }.value
     }
 
     private func run(asking: Bool) async {
@@ -51,8 +54,11 @@
       for name in SetupChecks.names {
         let check = await SetupChecks.run(name, asking: asking)
         checks[name] = check
-        Journal.add(check.entry.kind, check.entry.fields)
-        if name == "groupMonitor" && check.answer == .yes { TestLock.monitorHeard() }
+        await Task.detached {
+          Journal.add(check.entry.kind, check.entry.fields)
+          if name == "groupMonitor" && check.answer == .yes { TestLock.monitorHeard() }
+        }.value
+        await gather()
       }
       model.reload()
     }
@@ -71,6 +77,7 @@
       case "screenTime": "Screen Time permission"
       case "groupApp": "App Group, read by the app"
       case "groupMonitor": "App Group, read by the monitor"
+      case "restart": "Telling a restart from a clock change"
       case "notifications": "Notifications"
       case "health": "Health"
       case "alarms": "Alarms"

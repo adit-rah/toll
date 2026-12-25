@@ -36,10 +36,11 @@
 
   /// Every check stands alone and gives up after a while, so one that hangs or fails can't hide the
   /// others.
-  @MainActor
+  /// Off the main thread: several of these wait on another process.
   enum SetupChecks {
     static let names = [
-      "screenTime", "groupApp", "groupMonitor", "notifications", "health", "alarms", "keychain",
+      "screenTime", "groupApp", "groupMonitor", "restart", "notifications", "health", "alarms",
+      "keychain",
       "push",
     ]
 
@@ -49,6 +50,7 @@
         case "screenTime": await screenTime(asking)
         case "groupApp": groupApp()
         case "groupMonitor": await groupMonitor()
+        case "restart": restart()
         case "notifications": await notifications(asking)
         case "health": await health(asking)
         case "alarms": await alarms(asking)
@@ -59,7 +61,7 @@
     }
 
     private static func within(
-      _ name: String, seconds: Int, _ work: @escaping @MainActor () async -> Check
+      _ name: String, seconds: Int, _ work: @escaping @Sendable () async -> Check
     ) async -> Check {
       let (answers, continuation) = AsyncStream.makeStream(of: Check.self)
       Task { continuation.yield(await work()) }
@@ -126,6 +128,44 @@
         if heard { return Check("groupMonitor", .yes) }
       }
       return Check("groupMonitor", .cantTell, "the monitor wrote nothing in 15 s")
+    }
+
+    /// The app reads the boot session id and the counter here; the monitor did when it was woken.
+    private static func restart() -> Check {
+      let app = BootSession.id()
+      let counter = BootSession.counterError()
+      let last = Journal.kept(String.self, as: "boot-session")
+      if let id = app.id { Journal.keep(id, as: "boot-session") }
+      var said = [
+        "app: " + read(app.error, counter, same: app.id.flatMap { id in last.map { $0 == id } })
+      ]
+      let woke = Journal.entries().last {
+        $0.kind == "monitor.woke" && $0.at >= Date().addingTimeInterval(-60)
+      }
+      var failed = app.id == nil || counter != 0
+      var heard = false
+      if let woke, let idError = woke.number("idError"),
+        let counterError = woke.number("counterError")
+      {
+        heard = true
+        failed = failed || idError != 0 || counterError != 0
+        said.append(
+          "monitor: " + read(Int32(idError), Int32(counterError), same: woke.flag("same")))
+      } else {
+        said.append("monitor: not heard")
+      }
+      let answer: Check.Answer = failed ? .no : heard ? .yes : .cantTell
+      return Check("restart", answer, said.joined(separator: "; "))
+    }
+
+    private static func read(_ id: Int32, _ counter: Int32, same: Bool?) -> String {
+      var words =
+        id == 0 ? "id read" : "id refused, error \(id) \(String(cString: strerror(id)))"
+      if let same { words += same ? ", same as last time" : ", not the same as last time" }
+      return words
+        + (counter == 0
+          ? ", counter read"
+          : ", counter refused, error \(counter) \(String(cString: strerror(counter)))")
     }
 
     private static func notifications(_ asking: Bool) async -> Check {
@@ -210,7 +250,7 @@
     }
 
     /// The app's delegate passes on what iPhone answers. The token is never read.
-    private static func push() async -> Check {
+    @MainActor private static func push() async -> Check {
       let answer = Task { @MainActor () -> String? in
         for await note in NotificationCenter.default.notifications(named: .init("phonetest.push")) {
           return note.userInfo?["error"] as? String ?? ""

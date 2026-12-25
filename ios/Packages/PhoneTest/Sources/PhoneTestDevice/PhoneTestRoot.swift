@@ -98,12 +98,13 @@
   @MainActor
   public enum PhoneTestLaunch {
     public static func resume() {
-      TestLock.look()
+      // Never on the main thread: the app opens whatever Screen Time or the files do.
+      Task.detached { TestLock.look() }
       Task { await Places.shared.watch() }
     }
 
     static func cameBack() async {
-      TestLock.look()
+      await Task.detached { TestLock.look() }.value
       await Health.readIfBack()
       await Health.lookForDaylight()
     }
@@ -122,17 +123,26 @@
     }
 
     func look() async {
-      TestLock.look()
-      Journal.add("phone", facts.fields)
+      let fields = facts.fields
+      await Task.detached {
+        TestLock.look()
+        Journal.add("phone", fields)
+      }.value
       await Health.readIfBack()
       await Health.lookForDaylight()
-      reload()
+      await refresh()
     }
 
     func reload() {
-      extensions = Phone.extensions
-      verdicts = Judge.verdicts(Journal.entries())
-      file = Journal.report()
+      Task { await refresh() }
+    }
+
+    /// The whole file is read and judged off the main thread, so the page draws first.
+    private func refresh() async {
+      let read = await Task.detached {
+        (Phone.extensions, Judge.verdicts(Journal.entries()), Journal.report())
+      }.value
+      (extensions, verdicts, file) = read
     }
 
     var facts: Entry {

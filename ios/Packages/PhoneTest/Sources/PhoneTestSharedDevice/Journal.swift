@@ -45,8 +45,20 @@
       _ = line.withCString { write(handle, $0, strlen($0)) }
     }
 
+    /// The file is never locked: an extension only appends, so reading can't wait for one.
     public static func entries() -> [Entry] {
-      Entry.all(in: (try? String(contentsOf: file, encoding: .utf8)) ?? "")
+      Entry.all(in: String(decoding: tail(file), as: UTF8.self))
+    }
+
+    /// No more than the newest 2 MB, so a file gone wrong can't fill the memory. Damaged lines are
+    /// skipped.
+    private static func tail(_ url: URL) -> Data {
+      let limit: UInt64 = 2_000_000
+      guard let handle = try? FileHandle(forReadingFrom: url) else { return Data() }
+      defer { try? handle.close() }
+      let size = (try? handle.seekToEnd()) ?? 0
+      try? handle.seek(toOffset: size > limit ? size - limit : 0)
+      return (try? handle.read(upToCount: Int(limit))) ?? Data()
     }
 
     /// A copy to share, as a text file.
@@ -72,7 +84,7 @@
 
     public static func kept<Value: Codable>(_ type: Value.Type, as name: String) -> Value? {
       let url = folder.appending(path: name + ".json")
-      return (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(type, from: $0) }
+      return try? JSONDecoder().decode(type, from: tail(url))
     }
   }
 #endif

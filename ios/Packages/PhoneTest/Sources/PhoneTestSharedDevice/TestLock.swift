@@ -78,15 +78,23 @@
       Journal.kept(String.self, as: "monitor-heard") == Phone.install
     }
 
+    /// One change at a time: the look at launch runs beside the buttons, and must not take a lock
+    /// apart while it's being put up.
+    private static let turn = NSRecursiveLock()
+
     public static func lock(_ kind: Kind = .plain) throws {
-      try start(kind, relocked: true)
-      shield()
+      try turn.withLock {
+        try start(kind, relocked: true)
+        shield()
+      }
     }
 
     /// Locked again by the timer's warning, 10 minutes before its end.
     public static func unlockForFiveMinutes() throws {
-      try start(.five, relocked: false)
-      store.clearAllSettings()
+      try turn.withLock {
+        try start(.five, relocked: false)
+        store.clearAllSettings()
+      }
     }
 
     private static func start(_ kind: Kind, relocked: Bool) throws {
@@ -118,14 +126,21 @@
 
     /// The one way out of every test lock. The records stay.
     public static func endAll() {
-      Journal.keep(Pending?.none, as: "pending")
-      store.clearAllSettings()
-      DeviceActivityCenter().stopMonitoring([activity])
+      turn.withLock {
+        Journal.keep(Pending?.none, as: "pending")
+        store.clearAllSettings()
+        DeviceActivityCenter().stopMonitoring([activity])
+      }
     }
 
     /// Run whenever the app is looked at: ends a lock that's over, and starts its timer again if
     /// something else in the app stopped it.
+    /// It waits on Screen Time and on files, so call it off the main thread.
     public static func look() {
+      turn.withLock { lookNow() }
+    }
+
+    private static func lookNow() {
       let now = Date()
       // No lock on file, so nothing may be shielded: after a reinstall, this lifts what was left.
       guard var current = pending else { return store.clearAllSettings() }
@@ -138,7 +153,8 @@
         Journal.keep(current, as: "pending")
         shield()
       }
-      let over = Int(now.timeIntervalSince(current.due))
+      // Held within bounds: a damaged date must not trap.
+      let over = Int(min(max(now.timeIntervalSince(current.due), -1e9), 1e9))
       if current.kind == .update {
         Journal.add(
           "update.opened",

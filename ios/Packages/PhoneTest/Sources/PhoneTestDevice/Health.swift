@@ -7,9 +7,9 @@
   /// Reads Health to learn whether it can be read. No sample, and no count of them, is written down.
   @MainActor
   enum Health {
-    private static let store = HKHealthStore()
-    private static let sleep = HKCategoryType(.sleepAnalysis)
-    private static let daylight = HKQuantityType(.timeInDaylight)
+    nonisolated private static let store = HKHealthStore()
+    nonisolated private static let sleep = HKCategoryType(.sleepAnalysis)
+    nonisolated private static let daylight = HKQuantityType(.timeInDaylight)
 
     static func ask() async -> Bool {
       guard HKHealthStore.isHealthDataAvailable(),
@@ -41,12 +41,14 @@
       Journal.add("health.whileLocked", ["read": locked ? await read() : "phone-not-locked"])
     }
 
-    static func readIfBack() async {
-      guard Journal.kept(Bool.self, as: "health") == true,
-        UIApplication.shared.isProtectedDataAvailable,
-        Journal.entries().last(where: { $0.kind.hasPrefix("health.") })?.kind
+    nonisolated private static func isWaiting() async -> Bool {
+      Journal.kept(Bool.self, as: "health") == true
+        && Journal.entries().last(where: { $0.kind.hasPrefix("health.") })?.kind
           == "health.whileLocked"
-      else { return }
+    }
+
+    static func readIfBack() async {
+      guard UIApplication.shared.isProtectedDataAvailable, await isWaiting() else { return }
       Journal.keep(Bool?.none, as: "health")
       Journal.add("health.unlocked", ["read": await read()])
     }
@@ -57,7 +59,7 @@
     }
 
     /// Written once, the first time the walk's daylight can be read.
-    static func lookForDaylight() async {
+    nonisolated static func lookForDaylight() async {
       guard let walk = Journal.kept(Date.self, as: "walk") else { return }
       let predicate = HKQuery.predicateForSamples(
         withStart: walk.addingTimeInterval(-600), end: nil)
