@@ -41,17 +41,17 @@ public enum Changes: Feature {
     case .tap("on"): return [.send(.lock(.resume)), .go(.tonight)]
     case .tap("dont-pause"): return [.send(.lock(.resume)), .back]
     case .tap("choose-apps"): return [.go(.lockedApps)]
-    case .tap("time"): return [.go(.lockTimes)]
-    case .tap("apps"): return [.go(.lockedApps)]
-    case .tap("no-help"): return [.go(.tonight)]
+    case .choose("why", "time"): return [.go(.lockTimes)]
+    case .choose("why", "apps"): return [.go(.lockedApps)]
+    case .tap("no-help"), .choose("why", _): return [.go(.tonight)]
 
-    case .tap("ill"): return [.go(.ill)]
-    case .tap("away"): return [.go(.away)]
-    case .tap("baby"): return [.go(.newBaby)]
-    case .tap("hard-time"): return [.go(.hardTime)]
-    case .tap("shifts"): return [.go(.shifts)]
-    case .tap("big"): return [.go(.somethingBig)]
-    case .tap("ramadan"): return [.go(.ramadan)]
+    case .tap("ill"), .choose("changed", "ill"): return [.go(.ill)]
+    case .tap("away"), .choose("changed", "away"): return [.go(.away)]
+    case .tap("baby"), .choose("changed", "baby"): return [.go(.newBaby)]
+    case .tap("hard-time"), .choose("changed", "hard-time"): return [.go(.hardTime)]
+    case .tap("shifts"), .choose("changed", "shifts"): return [.go(.shifts)]
+    case .tap("big"), .choose("changed", "big"): return [.go(.somethingBig)]
+    case .tap("ramadan"), .choose("changed", "ramadan"): return [.go(.ramadan)]
 
     case .tap("keep-locking"):
       // Someone who had paused is saying that apps should lock again.

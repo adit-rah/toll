@@ -116,7 +116,10 @@ import Words
         "Dusk is off until", "you turn it on", "Your apps won’t lock.",
       ])
     #expect(page.texts == ["What didn’t work?"])
-    #expect(page.buttons == ["The time", "The apps", "It didn’t help", "Turn Dusk back on"])
+    #expect(page.choices.map(\.name.text) == ["The time", "The apps", "It didn’t help"])
+    #expect(page.buttons == ["Turn Dusk back on"])
+    #expect(Self.tap(.choose("why", "time"), on: .pausedOpen, at(20, 30)) == [.go(.lockTimes)])
+    #expect(Self.tap(.choose("why", "apps"), on: .pausedOpen, at(20, 30)) == [.go(.lockedApps)])
   }
 
   // MARK: Something's changed
@@ -125,11 +128,21 @@ import Words
     let page = Self.page(.whatsChanged, at(20, 30))
     #expect(page.title?.text == "What changed?")
     #expect(page.lead?.text == "Choose one to see what Dusk will do.")
-    #expect(
-      page.rowLines == [
-        "I have a new baby", "I’m ill", "I’m away", "I’m going through a hard time",
-        "I work shifts", "Something big is coming up", "It’s Ramadan",
-      ])
+    let all = [
+      "I have a new baby", "I’m ill", "I’m away", "I’m going through a hard time",
+      "I work shifts", "Something big is coming up", "It’s Ramadan",
+    ]
+    #expect(page.choices.map(\.name.text) == all)
+    // At night the same ones, as a list, and each opens the same page.
+    let night = locked()
+    let rows = Self.page(.whatsChanged, night).rows
+    #expect(rows.map(\.name.text) == all)
+    #expect(rows.map(\.id) == page.choices.map(\.id))
+    for id in rows.map(\.id) {
+      let steps = Self.tap(.tap(id), on: .whatsChanged, night)
+      #expect(steps.count == 1)
+      #expect(steps == Self.tap(.choose("changed", id), on: .whatsChanged, at(20, 30)))
+    }
   }
 
   @Test func illIsThePictureAndBothAnswersKeepTheirWord() {
@@ -164,7 +177,7 @@ import Words
     #expect(
       Self.tap(.tap("normal"), on: .ill, now)
         == [.send(.plan(.set(.ill, false))), .send(.lock(.resume)), .go(.tonight)])
-    #expect(Self.page(.whatsChanged, now).rowLines[1] == "I’m ill / Since December 23")
+    #expect(Self.page(.whatsChanged, now).choices[1].detail?.text.plain == "Since December 23")
     // A pause they chose for another reason isn't ended by getting better.
     now.lock = at(20, 30, state: .paused(.chosen, until: nil)).lock
     #expect(!Self.tap(.tap("normal"), on: .ill, now).contains(.send(.lock(.resume))))

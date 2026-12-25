@@ -62,9 +62,12 @@ extension Changes {
           above: words.offUntil, value: words.youTurnItOn, below: words.wontLock, locked: false,
           opens: nil),
         .heading(words.whatDidntWork),
-        .button(PageButton("time", words.theTime, .outline)),
-        .button(PageButton("apps", words.theApps, .outline)),
-        .button(PageButton("no-help", words.didntHelp, .outline)),
+        .choices(
+          id: "why",
+          [
+            Choice("time", words.theTime), Choice("apps", words.theApps),
+            Choice("no-help", words.didntHelp),
+          ], chosen: [], many: false),
       ],
       main: PageButton("on", words.turnBackOn, .main), tab: .tonight)
   }
@@ -72,21 +75,25 @@ extension Changes {
   // MARK: - Something's changed
 
   static func whatsChanged(_ now: Snapshot) -> Page {
-    func row(_ id: String, _ name: Phrase, _ situation: Situation) -> Row {
+    func one(_ id: String, _ name: Phrase, _ situation: Situation) -> Choice {
       let since = now.situation.contains(situation) ? now.since(situation) : nil
       let detail = since.map { words.since(Format.monthDay($0, in: now.calendar)) }
       let on = now.situation.contains(situation) ? words.on : nil
-      return Row(id, name, detail: detail, end: .opens(detail == nil ? on : nil))
+      return Choice(id, name, detail: detail ?? on)
     }
+    let all = [
+      one("baby", words.newBaby, .newBaby), one("ill", words.imIll, .ill),
+      one("away", words.imAway, .away), one("hard-time", words.hardTime, .hardTime),
+      one("shifts", words.shifts, .shifts), one("big", words.somethingBig, .somethingBig),
+      one("ramadan", words.ramadan, .ramadan),
+    ]
     return Page(
       .whatsChanged, .list, wayOut: .back, title: words.whatChanged, lead: words.chooseOne,
+      // Seven boxes are too much at night, when a page has three at most.
       parts: [
-        .rows([
-          row("baby", words.newBaby, .newBaby), row("ill", words.imIll, .ill),
-          row("away", words.imAway, .away), row("hard-time", words.hardTime, .hardTime),
-          row("shifts", words.shifts, .shifts), row("big", words.somethingBig, .somethingBig),
-          row("ramadan", words.ramadan, .ramadan),
-        ])
+        now.lock.isNight
+          ? .rows(all.map { Row($0.id, $0.name, detail: $0.detail, end: .opens(nil)) })
+          : .choices(id: "changed", all, chosen: [], many: false)
       ])
   }
 
