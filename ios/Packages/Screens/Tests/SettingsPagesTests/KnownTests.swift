@@ -14,6 +14,8 @@ import Testing
     now.facts[.drinksCoffeeLate] = Fact(true, source: .told, asOf: now.now)
     now.facts[.asleep] = Fact(TimeOfDay(23, 40), within: 35, source: nights, asOf: now.now)
     now.facts[.awake] = Fact(TimeOfDay(7), within: 20, source: nights, asOf: now.now)
+    // They haven't met the health question, or it would have a row.
+    now.facts[.healthAnswer] = Fact(.notAsked, source: .told, asOf: now.now)
     now.sky = SkyPlace(
       city: "New York", latitude: 40.7, longitude: -74, timeZone: "America/New_York",
       snowyWinters: true)
@@ -119,11 +121,14 @@ import Testing
         .contains("You get into bed / You told Dusk / 11:30 pm"))
   }
 
-  /// Without an answer to the health question the app stays as careful as with a yes.
-  @Test func deletingTheHealthAnswerNeverMakesItLessCareful() {
+  /// The plan keeps nothing of it, so the question comes again before anything a clear no allows.
+  @Test func deletingTheHealthAnswerLeavesItNotAsked() {
     #expect(
-      KnownRow.health.delete() == [.send(.plan(.told(question: "health", answers: ["skip"])))])
-    #expect(HealthAnswer(told: ["skip"]) == .careful)
+      KnownRow.health.delete() == [
+        .send(.plan(.told(question: "health", answers: []))),
+        .send(.plan(.forget(fact: "health.answer"))),
+      ])
+    #expect(!HealthAnswer.notAsked.mayOfferEarlierNapOrTest)
     // It never says on the list which of them it was.
     var now = at(18, 20)
     now.situation.insert(.healthCaution)

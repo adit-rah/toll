@@ -60,9 +60,9 @@ import Testing
 
   // MARK: Facts
 
-  /// Neither is saved, and neither is about the person: why the lock said no to a tap, and the
-  /// question on the home screen.
-  static let notAboutThem: Set<String> = ["lock.refused", "home.question"]
+  /// None is saved, and none is about the person: why the lock said no to a tap, the question on the
+  /// home screen, and the mornings the plan will wake them, which the alarm's own page shows.
+  static let notAboutThem: Set<String> = ["lock.refused", "home.question", "alarm.planned"]
 
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
@@ -111,7 +111,8 @@ import Testing
       fact(.weekendsAreTheirs, true), fact(.testRunning, true), fact(.leavingChanges, true),
       fact(.leavesHome, time), fact(.firstStartTomorrow, time), fact(.nightsRanLater, 9),
       fact(.weekendLaterMinutes, 75), fact(.nightsKnown, 28), fact(.weeknightSleepMinutes, 430),
-      fact(.bigDay, night),
+      fact(.bigDay, night), fact(.healthAnswer, .clear),
+      fact(.recentWakeUps, [WakeUp(night, time)]),
     ]
     // Whether a time has settled is said on that time's own page.
     let covered = Set(all.map(\.0)).union([FactKey.sleepSettled.id])

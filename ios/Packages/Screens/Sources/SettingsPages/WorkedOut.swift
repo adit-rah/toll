@@ -159,21 +159,26 @@ extension KnownRow {
     [.send(.plan(.told(question: question.rawValue, answers: answers)))]
   }
 
+  private func forget<V>(_ fact: FactKey<V>) -> PageStep {
+    .send(.plan(.forget(fact: fact.id)))
+  }
+
   func delete() -> [PageStep] {
     switch self {
     case .coffee: tell(.coffee, [])
-    // Without an answer it's as careful as with a yes.
-    case .health: tell(.health, ["skip"])
+    // As if it was never asked: it's asked again before anything a clear no would allow.
+    case .health: tell(.health, []) + [forget(.healthAnswer)]
+    case .answer(.healthSigns): tell(.healthSigns, []) + [forget(.fallsAsleepInDay)]
     case .answer(.troubleHowOften): [.send(.plan(.set(.troubleSleeping, false)))]
     case .answer(let question): tell(question, [])
     case .test: tell(.test, ["off"])
-    case .lastNight: [.send(.plan(.forget(fact: FactKey.lastNightMinutes.id)))]
+    case .lastNight: [forget(.lastNightMinutes)]
     case .sky: own(.forget(fact: "sky"))
     case .leaves, .naps, .weekends, .bigDay, .tomorrow, .outside:
       facts.flatMap { own(.forget(fact: $0)) }
     // The plan forgets its nights for any one of these.
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .nights:
-      [.send(.plan(.forget(fact: FactKey.asleep.id)))]
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .mornings, .nights:
+      [forget(.asleep)]
     }
   }
 
@@ -203,12 +208,17 @@ extension KnownRow {
     case .answer(.troubleHowOften):
       return tell(.troubleHowOften, now.answers(.troubleHowOften) ?? [])
     case .answer(let question): return now.answers(question).map { tell(question, $0) } ?? []
-    case .health: return now.answers(.health).map { tell(.health, $0) } ?? []
+    case .health:
+      // A page is only told whether it was a clear no.
+      let clear = now.known(.healthAnswer) == .clear && !now.situation.contains(.healthCaution)
+      return tell(.health, now.answers(.health) ?? [clear ? "no" : "skip"])
+    case .answer(.healthSigns):
+      return tell(.healthSigns, now.answers(.healthSigns) ?? [HealthSign.sleepyByDay.rawValue])
     case .test: return tell(.test, ["on"])
     case .tomorrow:
       return now.known(.firstStartTomorrow).map { set(.time($0)) } ?? []
     case .sky: return [.send(.window(.setSky(now.sky)))]
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .nights: break
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .mornings, .nights: break
     }
     return []
   }

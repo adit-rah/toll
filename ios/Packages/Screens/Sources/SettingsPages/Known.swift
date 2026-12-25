@@ -7,15 +7,16 @@ enum KnownRow: Hashable, Sendable {
   case leaves, coffee, naps, weekends, bigDay, health
   /// Another answer they gave the plan.
   case answer(PlanQuestion)
-  case asleep, awake, asleepFree, awakeFree, slept, lastNight, nights, tomorrow, outside, test, sky
+  case asleep, awake, asleepFree, awakeFree, slept, lastNight, mornings, nights, tomorrow, outside,
+    test, sky
 
   /// What they said comes before what was measured.
   static let all: [KnownRow] =
     [.leaves, .coffee, .naps, .weekends, .bigDay, .health]
     + PlanQuestion.allCases.filter { $0 != .coffee && $0 != .health }.map(answer)
     + [
-      .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .nights, .tomorrow, .outside,
-      .test, .sky,
+      .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .mornings, .nights, .tomorrow,
+      .outside, .test, .sky,
     ]
 
   /// The facts it shows, by name.
@@ -33,6 +34,7 @@ enum KnownRow: Hashable, Sendable {
     case .awakeFree: [FactKey.awakeWeekend.id]
     case .slept: [FactKey.weeknightSleepMinutes.id]
     case .lastNight: [FactKey.lastNightMinutes.id, FactKey.lastNight.id]
+    case .mornings: [FactKey.recentWakeUps.id]
     case .nights: [FactKey.nightsKnown.id, FactKey.nightsRanLater.id]
     case .tomorrow: [FactKey.firstStartTomorrow.id]
     case .outside: [FactKey.beenOutside.id]
@@ -50,7 +52,7 @@ enum KnownRow: Hashable, Sendable {
   /// Worked out from their nights, so they go together and are learned together.
   var isFromNights: Bool {
     switch self {
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .nights: true
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .mornings, .nights: true
     default: false
     }
   }
@@ -144,9 +146,12 @@ extension KnownRow {
       let day = night.noon(in: now.calendar).map { Format.monthDay($0, in: now.calendar).phrase }
       return thing(words.bigDay, told, day, .page(.somethingBig))
     case .health:
-      guard now.situation.contains(.healthCaution) || now.answers(.health) != nil else {
-        return nil
-      }
+      // A plan that can't be read is careful whatever was answered.
+      let stands =
+        (now.planState == .unreadable ? nil : now.known(.healthAnswer)) ?? .notAsked
+      guard
+        stands != .notAsked || now.situation.contains(.healthCaution) || now.answers(.health) != nil
+      else { return nil }
       return thing(words.healthCheck, told, words.answered, .page(.healthCheck))
     case .answer(.healthSigns):
       // The plan keeps one of the signs, which may be all that's left of the answer.
@@ -190,6 +195,15 @@ extension KnownRow {
       return minutes.map {
         thing(words.lastNight, words.fromHealth, Format.length(minutes: $0), .none)
       }
+    case .mornings:
+      guard let ups = now.known(.recentWakeUps)?.map(\.time), let first = ups.min(),
+        let last = ups.max()
+      else { return nil }
+      let sayable = now.sayable(first) && now.sayable(last)
+      return thing(
+        words.gotUp, words.from(nights: ups.count),
+        sayable ? (first == last ? Format.time(first) : Format.range(first, last)).phrase : nil,
+        .none)
     case .nights:
       let later = now.known(.nightsRanLater)
       guard let count = now.known(.nightsKnown) else {

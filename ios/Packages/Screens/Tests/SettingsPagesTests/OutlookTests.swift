@@ -86,7 +86,10 @@ import Testing
     _ = WorkedOut.tap(.tap("answer-healthSigns"), on: .workedOut, &state, now)
     #expect(
       WorkedOut.tap(.tap("delete"), on: .known, &state, now)
-        == [.send(.plan(.told(question: "healthSigns", answers: []))), .back])
+        == [
+          .send(.plan(.told(question: "healthSigns", answers: []))),
+          .send(.plan(.forget(fact: "health.sleepyByDay"))), .back,
+        ])
     // Once it's unticked there's nothing left to show.
     now.facts[.fallsAsleepInDay] = Fact(false, source: .told, asOf: now.now)
     #expect(row() == nil)

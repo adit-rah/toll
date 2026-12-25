@@ -21,6 +21,7 @@ import Testing
     "your-plan",
     "friend-settings",
     "hard-time",
+    "health-check",
     "just-the-lock",
     "new-baby",
     "ramadan",
