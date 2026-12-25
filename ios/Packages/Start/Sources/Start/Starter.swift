@@ -14,7 +14,12 @@ public actor Starter {
 
   /// For every launch and every return to the front. Asked twice at once, it runs once.
   public func start(at now: Date, in calendar: Calendar) async -> Started {
-    if let finished { return finished }
+    if let finished {
+      // What every return to the front does, whether or not the app has just started.
+      await finished.realLock?.look(at: now)
+      await finished.plan?.settle(at: now)
+      return finished
+    }
     if let running { return await running.value }
     let task = Task { [phone] in await Self.run(phone, at: now, in: calendar) }
     running = task
@@ -48,6 +53,7 @@ public actor Starter {
       if case .real(let lock) = seat {
         keeps = true
         await handOver(to: lock, phone, &app, at: now, in: calendar)
+        if app.lock != nil { app.realLock = lock }
       }
     } else {
       app.off.insert(.lock)
@@ -55,6 +61,7 @@ public actor Starter {
 
     // The plan keeps a health answer, so it needs the covered folder.
     if isCovered, let lock = app.lock { app.plan = await phone.plan(lock: lock, keeps: keeps) }
+    await app.plan?.settle(at: now)
     if let plan = app.plan { app.messages = await phone.messages(plan: plan, keeps: keeps) }
     app.friends = await phone.friends()
 

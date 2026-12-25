@@ -61,6 +61,7 @@ public struct FriendParts: Sendable {
 /// What the screens are given. A part that's nil is off.
 public struct Started: Sendable {
   public internal(set) var lock: (any LockPart)?
+  var realLock: (any StartingLock)?
   public internal(set) var plan: (any PlanPart)?
   public internal(set) var messages: MessageParts?
   public internal(set) var friends: FriendParts?

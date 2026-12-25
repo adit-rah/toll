@@ -47,8 +47,9 @@ final class PretendStart: StartingPhone {
 
   var phone: Phone { state.withLock { $0.phone } }
   var asked: [String] { state.withLock { $0.asked } }
+  var looks: Int { asked.filter { $0 == "look" }.count }
 
-  private func ask(_ what: String) -> Phone {
+  fileprivate func ask(_ what: String) -> Phone {
     state.withLock {
       $0.asked.append(what)
       return $0.phone
@@ -148,7 +149,7 @@ struct PretendLock: StartingLock {
     phone.change { $0.began = .some(earlier) }
   }
 
-  func look(at now: Date) async {}
+  func look(at now: Date) async { _ = phone.ask("look") }
 
   func status(at now: Date) -> LockStatus { rest.status(at: now) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
