@@ -4,7 +4,9 @@
   ios/scripts/check-phone-sheet.py           fails and says which rows
   ios/scripts/check-phone-sheet.py --test    plants an empty, a failed and an out-of-date row
 
-For the store release only: nothing that sends test builds runs it. It needs the tags, so fetch them.
+For the store release only: nothing that sends test builds runs it. Nothing cuts a store release yet,
+so this script is that step: run it on the commit to be sent, and send it only if it passes. It needs
+the tags, so fetch them.
 """
 import datetime
 import re

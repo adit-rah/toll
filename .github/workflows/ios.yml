@@ -47,12 +47,20 @@ jobs:
     container: swift:6.3-noble
     steps:
       - uses: actions/checkout@v5
-      - run: apt-get update -qq && apt-get install -yqq python3 >/dev/null
+      - run: apt-get update -qq && apt-get install -yqq python3 python3-pil >/dev/null
+      - name: The checks on pictures and the phone sheet still catch what they should
+        run: |
+          python3 ios/scripts/check-text.py --test
+          python3 ios/scripts/compare-renders.py --test
+          python3 ios/scripts/check-phone-sheet.py --test
       - name: Walls between the parts
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+      # A branch runs fewer of the made-up lives and friend groups; main runs them all.
       - name: Tests
+        env:
+          PROOF_QUICK: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
         run: ios/scripts/test-rules.sh
 
   # Compile check and package tests. Xcode Cloud owns signing and TestFlight.

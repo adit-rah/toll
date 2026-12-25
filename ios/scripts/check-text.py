@@ -11,7 +11,7 @@
 It reads ui.json and screen.png together: the tree says where each piece of text is, and the picture
 says whether it ends in "…". Render at the largest text (variant ax5) on the smallest iPhone
 (device "iPhone SE (3rd generation)") to see the worst case.
-A card laid over other text is reported too: the tree can't say what's hidden, so look at the render.
+Text under a card laid over it is left out: it can't be seen.
 """
 import json
 import sys
@@ -27,6 +27,8 @@ TEXT = {"StaticText", "Heading", "Button", "TextField", "CheckBox", "Link"}
 SLACK = 2
 # How far a pixel must be from the background, out of 255, to be ink.
 INK = 60
+# The room the smallest letter takes, in square points.
+SMALLEST_LETTER = 60
 
 
 def words(node):
@@ -37,6 +39,50 @@ def holds_text(node):
     return any(c.get("type") in TEXT and words(c) or holds_text(c) for c in node.get("children") or [])
 
 
+def covered(parent):
+    """The places among a node's children of what nobody can see, though VoiceOver's tree lists it.
+    A card laid on another is a later neighbour: either beside a whole group, or, in one flat list,
+    starting again at the top with a full-width heading, with what scrolls after it. And what a
+    button holds outside its own frame isn't drawn."""
+    children = parent.get("children") or []
+    framed = [(n, c, box(c["frame"])) for n, c in enumerate(children) if "frame" in c]
+    if parent.get("type") == "Button":
+        outer = box(parent["frame"])
+        return {n for n, _, a in framed if shared(a, outer) < 0.5 * area(a)}
+    hidden = set()
+    for n, under, a in framed:
+        if under.get("type") != "Group":
+            continue
+        over = [(c, b) for m, c, b in framed if m > n and c.get("type") in {"Button", "ScrollArea"} and shared(a, b)]
+        if any(c["type"] == "ScrollArea" for c, _ in over):
+            card = (min(b[0] for _, b in over), min(b[1] for _, b in over),
+                    max(b[2] for _, b in over), max(b[3] for _, b in over))
+            if shared(a, card) > 0.8 * area(a):
+                hidden.add(n)
+    if "frame" in parent:
+        outer = box(parent["frame"])
+        for n, child, a in framed:
+            heading = abs(a[1] - outer[1]) <= SLACK and a[2] - a[0] >= 0.8 * (outer[2] - outer[0])
+            below = [m for m, _, b in framed if m < n and b[1] > a[1] + SLACK]
+            if n and heading and below and any(c.get("type") == "ScrollArea" for c in children[n + 1:]):
+                hidden.update(range(n))
+    return hidden
+
+
+def area(a):
+    return max(0, a[2] - a[0]) * max(0, a[3] - a[1])
+
+
+def shared(a, b):
+    return area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+
+
+def spoken_only(node):
+    """A button whose words could never be drawn in it: a description for VoiceOver on a picture."""
+    frame = node.get("frame") or {}
+    return node.get("type") == "Button" and len(words(node)) * SMALLEST_LETTER > frame["width"] * frame["height"]
+
+
 def texts(node, scroll=None, tabs=False):
     """Every innermost piece of text, with the scrolling area it moves with."""
     if node.get("type") == "ScrollArea":
@@ -45,9 +91,12 @@ def texts(node, scroll=None, tabs=False):
     frame = node.get("frame") or {}
     if (node.get("type") in TEXT and words(node) and not tabs and not holds_text(node)
             and frame.get("width", 0) > 4 and frame.get("height", 0) > 4):
-        yield words(node), frame, scroll
-    for child in node.get("children") or []:
-        yield from texts(child, scroll, tabs)
+        yield words(node), frame, scroll, spoken_only(node)
+    children = node.get("children") or []
+    hidden = covered(node)
+    for n, child in enumerate(children):
+        if n not in hidden:
+            yield from texts(child, scroll, tabs)
 
 
 def box(frame):
@@ -55,7 +104,7 @@ def box(frame):
 
 
 def off_screen(found, width, height):
-    for label, frame, scroll in found:
+    for label, frame, scroll, _ in found:
         left, top, right, bottom = box(frame)
         # What scrolls may start above or below the screen. Nothing may start beside it.
         sideways = left < -SLACK or right > width + SLACK
@@ -69,13 +118,13 @@ def described(a, b):
     small, big = sorted((a, b), key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
     inside = (big[0] <= small[0] + SLACK and big[1] <= small[1] + SLACK
               and big[2] >= small[2] - SLACK and big[3] >= small[3] - SLACK)
-    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])
     return a == b or (inside and area(big) > 4 * area(small))
 
 
 def overlapping(found):
-    for n, (label, frame, scroll) in enumerate(found):
-        for other, second, also in found[n + 1:]:
+    drawn = [(label, frame, scroll) for label, frame, scroll, spoken in found if not spoken]
+    for n, (label, frame, scroll) in enumerate(drawn):
+        for other, second, also in drawn[n + 1:]:
             a, b = box(frame), box(second)
             across = min(a[2], b[2]) - max(a[0], b[0])
             down = min(a[3], b[3]) - max(a[1], b[1])
@@ -145,7 +194,7 @@ def ends_in_dots(picture):
 
 def cut_short(found, screenshot, width):
     scale = screenshot.width / width
-    for label, frame, _ in found:
+    for label, frame, _, _ in found:
         if label.endswith(("…", "...")):
             continue
         area = tuple(round(v * scale) for v in box(frame))
@@ -188,7 +237,7 @@ def check(renders):
     return 1 if count else 0
 
 
-def plant(folder, items, dots=False):
+def plant(folder, items, dots=False, card=""):
     """A made-up render: text blocks drawn as strokes, at 2 pixels a point."""
     picture = Image.new("RGB", (750, 1334), "white")
     draw = ImageDraw.Draw(picture)
@@ -201,6 +250,19 @@ def plant(folder, items, dots=False):
         if dots:
             for n in range(3):
                 draw.rectangle([left + 132 + n * 10, top + 20, left + 135 + n * 10, top + 24], fill="black")
+    if card == "beside":
+        over = dict(x=0, y=90, width=375, height=120)
+        under = {"type": "Group", "frame": over, "children": children}
+        children = [under, {"type": "ScrollArea", "frame": over, "children": [
+            {"type": "StaticText", "AXLabel": "On the card", "frame": dict(x=16, y=100, width=300, height=40)}]}]
+    if card == "flat":
+        heading = dict(x=0, y=90, width=375, height=40)
+        children += [
+            {"type": "Button", "AXLabel": "Card", "frame": heading, "children": [
+                {"type": "StaticText", "AXLabel": "Card heading", "frame": dict(x=16, y=90, width=300, height=40)},
+                {"type": "StaticText", "AXLabel": "Folded away", "frame": dict(x=16, y=160, width=300, height=40)}]},
+            {"type": "ScrollArea", "frame": dict(x=0, y=130, width=375, height=90), "children": []}]
+        children = [{"type": "Group", "frame": dict(x=0, y=90, width=375, height=130), "children": children}]
     folder.mkdir(parents=True)
     picture.save(folder / "screen.png")
     screen = dict(x=0, y=0, width=375, height=667)
@@ -211,14 +273,16 @@ def test():
     fine = [("Apps lock at night", 16, 100, 300, 40), ("And open in the morning", 16, 160, 300, 40)]
     cases = [
         ("whole text passes", fine, False, None),
+        ("text under a card beside it is left out", fine, False, None, "beside"),
+        ("text under a card in one list is left out", fine, False, None, "flat"),
         ("cut short", fine[:1], True, "cut short"),
         ("on top of each other", [fine[0], ("Another line", 16, 120, 300, 40)], False, "on top of each other"),
         ("off the screen", [("Too far right", 300, 100, 200, 40)], False, "off the screen"),
     ]
     failed = 0
-    for name, items, dots, expected in cases:
+    for name, items, dots, expected, *card in cases:
         with tempfile.TemporaryDirectory() as folder:
-            plant(Path(folder) / "screen", items, dots)
+            plant(Path(folder) / "screen", items, dots, *card)
             got = faults(Path(folder) / "screen")
             ok = got == [] if expected is None else any(g.startswith(expected) for g in got)
             print("ok:" if ok else "FAILED:", name, "" if ok else got)
