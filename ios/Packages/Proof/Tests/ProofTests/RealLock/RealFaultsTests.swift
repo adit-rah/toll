@@ -46,10 +46,10 @@ struct RealFaultsTests {
     let result = try #require(mine.wake())
     #expect(mine.phone.isShut())
     #expect(mine.widget.isLocked)
-    #expect(result.book.status(at: mine.now, in: mine.phone.calendar).isLocked)
+    #expect(result.status.isLocked)
     // Nothing knows which apps to lock again, so none are opened for a while.
     let asked = try #require(mine.wake(.unlock(.fiveMinutes)))
-    guard case .refused(.notSetUp, _) = asked.answer else {
+    guard case .refused(.readOnly, _) = asked.answer else {
       Issue.record("\(String(describing: asked.answer))")
       return
     }

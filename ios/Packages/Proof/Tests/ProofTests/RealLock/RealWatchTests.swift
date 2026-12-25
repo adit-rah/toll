@@ -1,0 +1,78 @@
+import Foundation
+import Promises
+import Testing
+
+@testable import LockRules
+
+/// The watch over the real lock is shown what a wrong lock would do, to see that it says so.
+struct RealWatchTests {
+  @Test func aLockThatOpensForNoReasonIsCaught() throws {
+    var night = try Night11()
+    night.phone.set([])
+    #expect(night.sees(.open).contains { $0.hasPrefix("opened early") })
+  }
+
+  @Test(arguments: [LockState.Fault.filesUnusable, .timersRefused, .accessOff, .appsGone])
+  func aFaultSaidWhenThereIsNoneIsCaught(fault: LockState.Fault) throws {
+    var night = try Night11()
+    night.phone.set([])
+    let found = night.sees(.broken(fault))
+    #expect(found.contains { $0.hasPrefix("says a fault there isn't") })
+    #expect(found.contains { $0.hasPrefix("opened early") })
+  }
+
+  @Test func aFaultThatIsNotSaidIsCaught() throws {
+    var night = try Night11()
+    night.phone.access = .off
+    #expect(night.sees(.open).contains { $0.hasPrefix("access off isn't said") })
+  }
+
+  @Test func openingWithAFullDiskAndSayingSoIsRight() throws {
+    var night = try Night11()
+    night.phone.canWrite = false
+    night.phone.set([])
+    #expect(night.sees(.broken(.filesUnusable)) == [])
+  }
+}
+
+/// A phone the real lock has shut at 11:30 pm, watched.
+private struct Night11 {
+  let phone: FakePhone
+  var watch = RealWatch()
+  private var result: LockResult
+  private let now: Date
+
+  init() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "America/Toronto"))
+    phone = FakePhone(calendar)
+    func at(_ hour: Int, _ minute: Int = 0) throws -> Date {
+      let parts = DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute)
+      return try #require(calendar.date(from: parts))
+    }
+    let run = LockRun(phone, in: calendar)
+    run.wake(.app, .choose(AppChoice(data: Data([1]), count: 6)), id: UUID(), at: try at(14))
+    let hours = UsualHours(every: .init(lock: .init(23), unlock: .init(7)))
+    run.wake(.app, .setUsual(hours), id: UUID(), at: try at(14))
+    now = try at(23, 30)
+    result = try #require(run.wake(.app, id: UUID(), at: now))
+    #expect(phone.isShut())
+    judge()
+    #expect(watch.faults.isEmpty)
+  }
+
+  private mutating func judge() {
+    watch.judge(
+      phone, result, nil, .init(wasShut: true), wake: .app,
+      real: now.timeIntervalSinceReferenceDate, wall: now)
+  }
+
+  /// What the watch finds when the lock says this, with the phone as it is now.
+  mutating func sees(_ state: LockState) -> [String] {
+    let was = result.status
+    result.status = LockStatus(
+      state, span: was.span, apps: was.apps, unlocksLeft: was.unlocksLeft, version: was.version)
+    judge()
+    return watch.faults.map(\.kind)
+  }
+}

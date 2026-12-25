@@ -48,6 +48,8 @@ final class RealPhone: LockPart, @unchecked Sendable {
     real = max(real, now.timeIntervalSinceReferenceDate)
     phone.ticks = Ticks(boot: "\(boots)", seconds: real)
     if real >= fullUntil { phone.canWrite = true }
+    let isRefusing = real < refusingUntil
+    phone.refuses = { _ in isRefusing }
     if isSetUp { return }
     isSetUp = true
     wake(.app, .choose(AppChoice(data: Data([1]), count: 6)))
@@ -60,16 +62,19 @@ final class RealPhone: LockPart, @unchecked Sendable {
   @discardableResult
   private func wake(_ wake: LockWake, _ ask: LockCommand? = nil) -> LockResult? {
     let shutBefore = phone.isShut()
+    let couldRead = RealWatch.canRead(phone)
     let id = UUID(
       uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
     let result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
     let asked = ask.map { "\($0)".prefix(90) } ?? ""
-    let status = result?.answer?.status ?? run.status(at: wall)
+    let status = result?.status ?? run.status(at: wall)
     var answered = "\(status.state)"
     if case .refused(let why, _) = result?.answer { answered = "refused \(why), " + answered }
     watch.step("\(wall.ISO8601Format()) \(wake) \(asked) -> \(phone.shield) \(answered)")
     watch.judge(
-      phone, result, ask, shutBefore: shutBefore, wake: wake, real: real, wall: wall)
+      phone, result, ask,
+      .init(wasShut: shutBefore, couldRead: couldRead, isRefusing: real < refusingUntil),
+      wake: wake, real: real, wall: wall)
     return result
   }
 
@@ -141,16 +146,16 @@ final class RealPhone: LockPart, @unchecked Sendable {
       watch.step("the file is damaged")
     default: break
     }
-    let until = refusingUntil
-    let now = real
-    phone.refuses = { _ in now < until }
   }
 
   func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) {
     lock.withLock {
       arrive(at: now)
       if event != .woke { watch.step("\(wall.ISO8601Format()) \(event)") }
-      if isBad { misbehave() }
+      if isBad {
+        misbehave()
+        arrive(at: now)
+      }
       switch event {
       case .restarted:
         boots += 1
@@ -168,7 +173,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
         hear()
       case .access(let on):
         phone.access = on ? .allowed : .off
-        watch.accessChanged()
+        watch.accessChanged(to: phone.access)
         hear()
         // iPhone calls nothing for this; without a look the file would go on saying "locked".
         wake(.app)
