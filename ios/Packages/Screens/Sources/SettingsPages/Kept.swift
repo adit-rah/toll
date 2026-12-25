@@ -7,8 +7,6 @@ public enum SettingsCommand: Codable, Sendable, Equatable {
 
   case deleteEverything
   case tryDeletingAgain
-  /// Closes the box another iPhone holds. Never part of deleting everything.
-  case closeFriendsFromHere
   /// They've read what stays, so it isn't said again.
   case understood
   case turn(MessageSwitch, on: Bool)

@@ -5,7 +5,7 @@ import Words
 /// Deleting everything: asked once, with exactly what goes and what stays, and then how it went. The
 /// app's start does the deleting, with or without internet.
 public enum DeleteAll: Feature {
-  public static let pages: [PageID] = [.deleteEverything, .deleting, .closeFriends]
+  public static let pages: [PageID] = [.deleteEverything, .deleting]
   public struct State: Equatable, Sendable {}
 
   static let words = DeleteWords()
@@ -16,12 +16,6 @@ public enum DeleteAll: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     switch id {
     case .deleting: progress(now)
-    case .closeFriends:
-      Page(
-        .closeFriends, .list, wayOut: .back, title: words.closeQuestion, lead: words.cantUndo,
-        parts: [.bullets([words.closeStops, words.closeForgets])],
-        main: PageButton("close", words.closeIt, .delete),
-        others: [PageButton("cancel", shared.cancel, .outline)])
     default:
       Page(
         .deleteEverything, .list, wayOut: .back, title: words.question, lead: words.cantUndo,
@@ -41,8 +35,6 @@ public enum DeleteAll: Feature {
     case .tap("delete"): own(.deleteEverything) + [.go(.deleting)]
     case .tap("cancel"): [.back]
     case .tap("again"): own(.tryDeletingAgain)
-    case .tap("close-friends"): [.go(.closeFriends)]
-    case .tap("close"): own(.closeFriendsFromHere) + [.go(.deleting)]
     case .tap("set-up"):
       (now.own[.deleting]?.ending.isRead == true ? own(.understood) : []) + [.go(.setup)]
     default: []
@@ -74,8 +66,7 @@ public enum DeleteAll: Feature {
     case .heldElsewhere:
       return Page(
         .deleting, .list, title: words.done, lead: words.friendsElsewhere,
-        parts: [.words(words.noOtherPhone)], main: setUp,
-        others: [PageButton("close-friends", words.closeFromHere, .outline)])
+        parts: [.words(words.noOtherPhone)], main: setUp)
     case .couldntCheck:
       return Page(
         .deleting, .list, title: words.done, lead: words.couldntCheck, main: setUp)

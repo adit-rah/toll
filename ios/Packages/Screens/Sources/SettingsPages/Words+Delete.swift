@@ -69,28 +69,24 @@ struct DeleteWords: WordBook {
   }
 
   let friendsElsewhere = Phrase("Friends is on another iPhone of yours, and stays there.")
-  let noOtherPhone = Phrase(
-    "To delete Friends too, delete everything on that iPhone. "
-      + "If you no longer have it, you can close Friends from here.")
-  let closeFromHere = Phrase("Close Friends from here")
-  let closeQuestion = Phrase("Close Friends on your other iPhone?")
-  let closeStops = Phrase("Friends stops working on that iPhone, and notes no longer reach you.")
-  let closeForgets = Phrase("Your box on our server is erased, with any notes in it.")
-  let closeIt = Phrase("Close Friends")
+  var noOtherPhone: Phrase {
+    ("To delete Friends too, delete everything on that iPhone. If you don’t, its box on our server "
+      + "closes by itself after \(Format.count(Numbers.boxDays, "day")) without a visit.").phrase
+  }
   var couldntCheck: Phrase {
     ("iCloud couldn’t say if Friends is still on. If it is, its box on our server closes by "
       + "itself after \(Format.count(Numbers.boxDays, "day")) without a visit.").phrase
   }
 
   var lines: [Line] {
-    [working, done, notAll, closeQuestion].map { Line($0, .headline) }
+    [working, done, notAll].map { Line($0, .headline) }
       // As drawn. With a much longer name it would no longer fit a headline.
       + [question].map { Line($0, .text) }
       + ([
         cantUndo, appsFirst, asNew, triesAgain, boxWaits, beforeSetup, friendsElsewhere,
-        noOtherPhone, closeStops, closeForgets, couldntCheck,
+        noOtherPhone, couldntCheck,
       ] + Goes.allCases.map(goes) + Stays.allCases.map(stays)).map { Line($0, .text) }
-      + [delete, setUpAgain, tryAgain, closeFromHere, closeIt].map { Line($0, .button) }
+      + [delete, setUpAgain, tryAgain].map { Line($0, .button) }
       + ([whatGoes, whatStays, whatsLeft] + Deleting.Step.allCases.map(left)).map {
         Line($0, .label)
       }

@@ -55,16 +55,12 @@ import Testing
       Settings.page(.settings, .init(), now).rowLines.first?.hasPrefix("Locked apps") == true)
   }
 
-  @Test func friendsOnAnotherIPhoneAreNeverClosedByTheFirstTap() {
-    let elsewhere = Deleting(.heldElsewhere)
-    let page = Self.page(.deleting, elsewhere)
+  @Test func friendsOnAnotherIPhoneAreSaidToStayThere() {
+    let page = Self.page(.deleting, Deleting(.heldElsewhere))
     #expect(page.lead?.text == "Friends is on another iPhone of yours, and stays there.")
-    #expect(Self.tap("close-friends", on: .deleting, elsewhere) == [.go(.closeFriends)])
-    #expect(Self.page(.closeFriends).main?.kind == .delete)
-    #expect(Self.tap("close", on: .closeFriends).asked == [.closeFriendsFromHere])
-    for id in ["delete", "again", "set-up"] {
-      #expect(!Self.tap(id, on: .deleting, elsewhere).asked.contains(.closeFriendsFromHere))
-    }
+    #expect(page.texts.first?.contains("delete everything on that iPhone") == true)
+    #expect(page.texts.first?.contains("after 90 days without a visit") == true)
+    #expect(page.buttons == ["Set up again"])
   }
 
   @Test func whatHadToBeReadIsMarkedReadOnlyOnceTheyMoveOn() {

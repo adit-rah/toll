@@ -14,7 +14,6 @@ extension PageID {
   public static let deleteEverything = PageID("delete-everything")
   /// How the deleting went. The app opens on it while something is left.
   public static let deleting = PageID("deleting")
-  static let closeFriends = PageID("close-friends")
   public static let notifications = PageID("notifications")
   public static let editHome = PageID("edit-home")
   public static let about = PageID("about")

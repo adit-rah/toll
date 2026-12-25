@@ -60,7 +60,7 @@ import Testing
     var after = now
     after.facts.delete("leaves.weekday")
     let page = WorkedOut.page(.workedOut, state, after)
-    guard case .undo(let id, _, let until) = page.parts.last else {
+    guard case .undo(let id, _, let until) = page.parts.first else {
       Issue.record("no way back")
       return
     }
@@ -72,7 +72,7 @@ import Testing
     // It runs out.
     _ = Self.tap(.tap("delete"), on: .known, &state, now)
     after.now += 11
-    if case .undo = WorkedOut.page(.workedOut, state, after).parts.last {
+    if case .undo = WorkedOut.page(.workedOut, state, after).parts.first {
       Issue.record("still offered")
     }
   }

@@ -46,8 +46,9 @@ public enum WorkedOut: Feature {
     return Page(
       .workedOut, .list, wayOut: .back, title: words.workedOut,
       lead: now.lock.isNight ? words.noTimesAtNight : words.staysHere,
-      parts: rows(things.filter(isTold)) + rows(things.filter { !isTold($0) })
-        + (undo.map { [.undo(id: "undo", words.undo, until: $0.until)] } ?? []),
+      // Above the rows, where it's seen before it runs out.
+      parts: (undo.map { [.undo(id: "undo", words.undo, until: $0.until)] } ?? [])
+        + rows(things.filter(isTold)) + rows(things.filter { !isTold($0) }),
       others: [PageButton("delete-all", words.deleteAll, .delete)])
   }
 
