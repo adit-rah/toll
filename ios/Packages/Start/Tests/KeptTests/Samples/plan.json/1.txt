@@ -8,6 +8,23 @@ PlanEngine.KeepsUp can be notSleepyYet
 PlanEngine.KeepsUp can be onlyFreeTime
 PlanEngine.KeepsUp can be scheduleChanges
 PlanEngine.KeepsUp can be troubleSleeping
+PlanEngine.Unsure can be answers.awakeStops
+PlanEngine.Unsure can be answers.health
+PlanEngine.Unsure can be answers.justTheLock
+PlanEngine.Unsure can be answers.keepsUp
+PlanEngine.Unsure can be answers.sleepsInDay
+PlanEngine.Unsure can be answers.sleepyByDay
+PlanEngine.Unsure can be answers.troubleOften
+PlanEngine.Unsure can be answers.under18
+PlanEngine.Unsure can be forgotAt
+PlanEngine.Unsure can be forgotLast
+PlanEngine.Unsure can be lockTimes
+PlanEngine.Unsure can be moves.wentBack
+PlanEngine.Unsure can be since
+PlanEngine.Unsure can be situations
+PlanEngine.Unsure can be started
+PlanEngine.Unsure can be typed
+PlanEngine.Unsure can be waits.awake
 Promises.PlanChange can be clocksChange(lock: Date)
 Promises.PlanChange can be earlier(lock: TimeOfDay)
 Promises.PlanChange can be earlyStart(Span)
@@ -180,6 +197,7 @@ value.typed.week.asleep.minutes: whole number
 value.typed.week.awake.minutes: whole number
 value.typed.weekend.asleep.minutes: whole number
 value.typed.weekend.awake.minutes: whole number
+value.unsure[]: text
 value.waits.answered.day: whole number
 value.waits.answered.month: whole number
 value.waits.answered.year: whole number
