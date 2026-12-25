@@ -125,7 +125,7 @@ struct StandInTests {
     let snapshot = Snapshot.standIn(at: .init(22))
     #expect(lock.status(at: snapshot.now).state == .open)
     #expect(await lock.send(.lockNow(from: .widget), at: snapshot.now).status.isLocked)
-    #expect(await lock.send(.undo, at: snapshot.now).status.state == .open)
+    #expect(await lock.send(.undo(from: .app), at: snapshot.now).status.state == .open)
     let morning = Snapshot.standIn(at: .init(12, 30))
     #expect(
       await lock.send(.lockNow(from: .app), at: morning.now)
