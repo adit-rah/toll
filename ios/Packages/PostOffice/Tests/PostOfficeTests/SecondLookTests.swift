@@ -9,7 +9,7 @@ import Testing
 // Each test here states a promise and fails while the promise doesn't hold.
 
 /// The server's four calls in memory, with its rule for versions, as post-office/src/calls.ts has it.
-private final class Server: Wire {
+private final class Server: FakeServer {
   struct Box: Sendable {
     var version = 0
     var passes: [String] = []
@@ -34,7 +34,7 @@ private final class Server: Wire {
     var have: [String]?
   }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let asked = try JSONDecoder().decode(Asked.self, from: body)
     let gone = Answer(status: 404, body: Data(#"{"error":"boxGone"}"#.utf8))
     return try boxes.withLock { boxes in

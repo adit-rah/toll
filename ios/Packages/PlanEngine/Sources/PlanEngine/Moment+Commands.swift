@@ -66,7 +66,16 @@ extension Moment {
   /// What an answer to an offer leaves behind.
   mutating func settle(_ offer: PlanOffer, yes: Bool) {
     let change = offer.change
-    state.history.append(.init(at: now, what: yes ? .changed(change) : .kept(change)))
+    let times = times(of: change)
+    let weekdayOnly: Bool =
+      switch change {
+      case .oneWeekday, .weekends: true
+      default: false
+      }
+    note(
+      yes ? .changed(change) : .kept(change), before: times.before,
+      after: yes ? times.after : times.before,
+      why: yes ? (weekdayOnly ? .sleepsLater : .saidYes) : .saidKeep)
     if change.isTonightOnly {
       if !yes {
         if case .clocksChange = change {
@@ -129,6 +138,7 @@ extension Moment {
   }
 
   mutating func change(_ kind: PlanLineKind, removed: Bool) {
+    let before = time(of: kind)
     if removed {
       state.removed.insert(kind)
       state.added.remove(kind)
@@ -137,17 +147,20 @@ extension Moment {
       state.removed.remove(kind)
       state.added.insert(kind)
     }
-    state.history.append(.init(at: now, what: removed ? .removed(kind) : .added(kind)))
+    note(
+      removed ? .removed(kind) : .added(kind), before: before, after: time(of: kind),
+      why: .theyChose)
   }
 
   mutating func setByHand(_ kind: PlanLineKind, _ time: TimeOfDay, ends: TimeOfDay?) -> PlanAnswer {
     if let week = weeknight ?? proposed?.byWeekday[1], isAfterLock(kind, time, ends, week) {
       return .needsANewTime(kind)
     }
+    let before = self.time(of: kind)
     state.own[kind.rawValue] = Own(time: time, ends: ends)
     state.removed.remove(kind)
     state.added.insert(kind)
-    state.history.append(.init(at: now, what: .byHand(kind, time)))
+    note(.byHand(kind, time), before: before, after: time, why: .theyChose)
     return .done
   }
 
@@ -177,7 +190,8 @@ extension Moment {
       answered = true
     }
     if situation.contains(.healthCaution) {
-      state.answers.health = on
+      // Taking it off never answers a health check nobody was asked.
+      if on || state.answers.health == true { state.answers.health = on }
       answered = true
     }
     if situation.contains(.troubleSleeping) {
@@ -206,7 +220,7 @@ extension Moment {
     } else if !answered {
       return
     }
-    state.history.append(.init(at: now, what: .situation(situation, on)))
+    note(.situation(situation, on))
   }
 
   mutating func hear(_ question: PlanQuestion, _ values: [String]) {
@@ -217,6 +231,7 @@ extension Moment {
     case .troubleHowOften: state.answers.troubleOften = value == "often"
     case .justTheLock: state.answers.justTheLock = yes
     case .health: state.answers.health = HealthAnswer(told: values) == .careful
+    case .healthSigns: hearSigns(values)
     case .under18: state.answers.under18 = yes
     case .coffee: state.answers.coffee = value.flatMap(Coffee.init(rawValue:))
     case .wakes: state.answers.alarm = value.map { $0 == "alarm" }
@@ -232,12 +247,24 @@ extension Moment {
       if let value { state.moves.sooner = .init(steps: state.moves.steps, answer: value) }
     case .helping, .keptEightWeeks:
       state.waits.helping = Review.sunday(at: now, in: calendar)
-    case .asFarAsItGoes: state.answers.enough = true
+    case .asFarAsItGoes:
+      state.answers.enough = true
+      state.moves.saidAsFar = true
     case .notWorking:
       // Awake a lot at night: their sleep is left alone.
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test: state.testRunning = value == "on"
-    case .start, .times, .unlockedOften: break
+    case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
+    case .start, .times: break
+    }
+  }
+
+  /// Signs lead to a doctor and the driving warning. They never answer the health check.
+  private mutating func hearSigns(_ values: [String]) {
+    if values.contains(HealthSign.sleepyByDay.rawValue) {
+      state.answers.sleepyByDay = true
+    } else if state.answers.sleepyByDay != nil {
+      state.answers.sleepyByDay = false
     }
   }
 }
@@ -256,35 +283,5 @@ extension PlanChange {
     case .earlier: "earlier"
     case .steadyMornings: "steadyMornings"
     }
-  }
-}
-
-extension Moment {
-  /// Something it worked out, dropped. It may learn it again from the nights that follow.
-  mutating func forget(_ fact: String) {
-    if fact.hasPrefix("lastNight") {
-      state.forgotLast = night
-    } else if fact.hasPrefix("asleep") || fact.hasPrefix("awake") {
-      state.since = night
-      state.typed = nil
-      // The night stops moving until there's a new baseline to check it against. Where it started
-      // from is the lock's time, not a sleep time, so the way back is kept.
-      state.moves.steps = 0
-      state.moves.reference = nil
-      state.moves.baseAsleep = nil
-      state.moves.baseLock = nil
-      state.moves.holdUntil = nil
-      state.moves.sooner = nil
-      state.moves.verdict = nil
-    }
-  }
-
-  /// Every night, answer and change it kept. The lock keeps its times.
-  mutating func forgetEverything() {
-    var fresh = State()
-    fresh.since = night
-    fresh.zone = state.zone
-    fresh.started = night
-    state = fresh
   }
 }

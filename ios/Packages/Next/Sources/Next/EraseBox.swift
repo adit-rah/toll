@@ -1,21 +1,26 @@
 import PostOffice
 import Promises
+import SavedFiles
 import SavedFilesDevice
 
 extension EraseOnPhone.Box {
-  /// "Delete everything" closes the box friends' notes come to, now or whenever there's internet.
+  /// "Delete everything" closes the box friends' notes come to, now or whenever there's internet. It
+  /// must be the one `Post` the app has: setting Friends up waits for it in there.
   init(_ post: Post) {
     self.init(
-      close: {
-        do throws(PostError) {
-          try await post.closeBox()
-          return true
-        } catch {
-          // Another iPhone has taken it over, so there's nothing to close from here.
-          return error == .movedAway
-        }
-      },
-      finish: { await post.finishClosingBox() },
-      forget: { await post.forgetClosingBox() })
+      delete: { await post.deleteBoxes()?.mapValues(BoxAnswer.init) },
+      goOn: { await post.goOnClosing()?.mapValues(BoxAnswer.init) })
+  }
+}
+
+extension BoxAnswer {
+  init(_ answer: BoxClosing) {
+    self =
+      switch answer {
+      case .closed: .closed
+      case .elsewhere: .elsewhere
+      case .waiting: .waiting
+      case .noKeys: .noKeys
+      }
   }
 }

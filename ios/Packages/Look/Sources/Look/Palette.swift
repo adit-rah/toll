@@ -22,6 +22,14 @@ public enum Colors {
   /// An outline and its words, never a fill.
   public static let delete = RGB(0xffab9d)
 
+  /// The frames of friends' windows, as the windows draw them, for choosing one.
+  public static let frameNight = RGB(0x2f3750)
+  public static let frameWhite = RGB(0xdfe5f2)
+  public static let frameWood = RGB(0x9a7450)
+  public static let frameBlue = RGB(0x5876b8)
+  public static let frameRed = RGB(0x9c4a40)
+  public static let frameGreen = RGB(0x4d7564)
+
   public static let rowLineAlpha = 0.14
   public static let cardLineAlpha = 0.27
   public static let secondButtonLineAlpha = 0.33

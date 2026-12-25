@@ -15,6 +15,7 @@
     private var range: ClosedRange<Double> {
       var values =
         chart.marks.flatMap { [$0.from, $0.to].compactMap { $0 } } + chart.lines.map(\.at)
+        + chart.series.compactMap(\.average)
       if let band = chart.band { values += [band.lowerBound, band.upperBound] }
       let low = Double(values.min() ?? 0)
       let high = Double(values.max() ?? 1)
@@ -22,13 +23,19 @@
       return (low - room)...(high + room)
     }
 
-    private func share(_ value: Int) -> Double {
+    func share(_ value: Int) -> Double {
       (Double(value) - range.lowerBound) / (range.upperBound - range.lowerBound)
     }
 
     var body: some View {
       VStack(alignment: .leading, spacing: 8) {
-        if chart.kind == .dots { dots } else { nights }
+        switch chart.kind {
+        case .dots where chart.series.contains(where: { $0.average != nil }): compared
+        case .dots: dots
+        case .nights: nights
+        case .bars: bars
+        }
+        if !chart.series.isEmpty, !chart.series.contains(where: { $0.average != nil }) { legend }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(chart.spoken.voice)

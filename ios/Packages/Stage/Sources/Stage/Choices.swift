@@ -119,6 +119,9 @@
           }
           Say(card.title, card.isOneLine ? .name : card.locked ? .number : .heading)
           if let detail = card.detail { Say(detail, .small) }
+          if card.apps > 0 {
+            AppIcons(shown: card.apps, context: context).padding(.top, 8)
+          }
         }
         Spacer(minLength: 0)
         if card.isOneLine {
@@ -148,12 +151,14 @@
             context.send(.choose(id, choice.id))
           } label: {
             Say(choice.name, picked ? .name : .body)
-              .foregroundStyle(picked ? context.palette.onMainButton.color : context.ink)
               .padding(.horizontal, 8)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                  .fill(picked ? context.ink : .clear))
+              // An outline and heavier words. A white fill is the page's one button.
+              .background {
+                if picked {
+                  Outline(color: context.ink, width: Metrics.Card.chosenLine, corner: 10)
+                }
+              }
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
