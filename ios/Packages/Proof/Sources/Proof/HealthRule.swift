@@ -4,29 +4,73 @@ import Promises
 /// What the health question takes away. After yes, unsure or skip: an earlier lock, a nap, a test, a
 /// changed plan and "Get up for a while". Before a clear no: an earlier lock, a nap and a test.
 ///
-/// A Snapshot says only whether to take care, so never asked and no are drawn the same. A plan that
-/// has put an offer in it has had its clear no.
+/// Without the fact that says they answered no, they count as never asked. A plan that has put an offer
+/// in a Snapshot has had its clear no.
 private func isCareful(_ situation: Situation) -> Bool { situation.contains(.healthCaution) }
 
+private func hadClearNo(_ now: Snapshot) -> Bool {
+  !isCareful(now.situation)
+    && (now.offer != nil || now.facts.value(.healthAnswer, at: now.now) == .clear)
+}
+
+/// Said to everyone after a very short night. It names a nap to warn about one.
+private let warning = "coffee and naps don’t replace sleep."
+
 private func offered(_ text: String, careful: Bool) -> Bool {
-  let text = text.lowercased()
+  let text = text.lowercased().replacingOccurrences(of: warning, with: "")
+  // Most words offer nothing, and a walk reads a great many.
   guard ["nap", "earlier", "test", "get up"].contains(where: text.contains) else { return false }
   return text.contains(/\bnaps?\b|\bearlier\b|\btests?\b/)
     || careful && text.contains("get up for a while")
+}
+
+/// Someone with trouble sleeping is never offered a nap, whatever they said to the health question.
+private func isNapForTroubleSleeping(_ text: String, _ now: Snapshot) -> Bool {
+  now.situation.contains(.troubleSleeping)
+    && text.lowercased().replacingOccurrences(of: warning, with: "").contains(/\bnaps?\b/)
 }
 
 private func offers(_ command: AppCommand, careful: Bool) -> Bool {
   switch command {
   case .evening(.nap): true
   case .plan(.told(let question, let answers)):
-    ["sooner", "test", "wantsMore", "easyStart"].contains(question) && answers != ["no"]
+    // No answers takes an earlier one back.
+    ["sooner", "test", "wantsMore", "easyStart"].contains(question) && !answers.isEmpty
+      && answers != ["no"]
   case .plan(.answer(_, yes: true)): careful
   default: false
   }
 }
 
-/// Drawn, and they take tests away. Word for word: said any other way, they're judged again.
-private let takesTestsAway: Set = ["Skip, and turn tests off", "Tests are off."]
+/// Drawn, and they offer nothing: they take something away, or name what's off. Whole sentences,
+/// word for word, so said any other way they're judged again.
+private let offerNothing: Set = [
+  "Skip, and turn tests off", "Tests are off.", "You nap",
+  "Without an answer, tests and earlier nights stay off.",
+  "Suggestions and tests stop until then.", "Suggestions and tests stop until you’re better.",
+  "Suggestions and tests stop while you’re away.",
+]
+/// The same with the day they come back.
+private var comesBack: Regex<(Substring, Substring, Substring, Substring)> {
+  /Suggestions and tests (start again on|stop until) (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\./
+}
+
+/// What's known about sleep, which a page may tell until the question is answered.
+private let toldUnanswered: Set = [
+  "Daylight in the morning is linked with earlier nights.",
+  "An earlier night can give you more sleep.",
+]
+
+/// The words without the sentences that may always be said.
+private func judged(_ text: String, careful: Bool) -> String {
+  text.matches(of: /[^.!?]+[.!?]*/)
+    .map { $0.output.trimmingCharacters(in: .whitespacesAndNewlines) }
+    .filter {
+      !offerNothing.contains($0) && $0.wholeMatch(of: comesBack) == nil
+        && (careful || !toldUnanswered.contains($0))
+    }
+    .joined(separator: " ")
+}
 
 /// A stepper's own buttons, "Earlier" and "Later", move an hour the person is choosing: no offer.
 private func canOffer(_ value: Any) -> [String] {
@@ -42,14 +86,18 @@ private func canOffer(_ value: Any) -> [String] {
 /// The page's words that offer it.
 func healthWords(_ page: Page, _ now: Snapshot) -> [String] {
   let careful = isCareful(now.situation)
-  guard careful || now.offer == nil else { return [] }
-  return canOffer(page).filter { !takesTestsAway.contains($0) && offered($0, careful: careful) }
+  return canOffer(page).filter {
+    let said = judged($0, careful: careful)
+    return isNapForTroubleSleeping(said, now)
+      || !hadClearNo(now) && offered(said, careful: careful)
+  }
 }
 
 /// Whether tapping something that sends this takes someone there.
 func healthForbids(_ command: AppCommand, _ now: Snapshot) -> Bool {
   let careful = isCareful(now.situation)
-  return (careful || now.offer == nil) && offers(command, careful: careful)
+  if case .evening(.nap) = command, now.situation.contains(.troubleSleeping) { return true }
+  return !hadClearNo(now) && offers(command, careful: careful)
 }
 
 /// The same for a message, by what it says it's about, by its buttons and by its words. Only after

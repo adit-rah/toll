@@ -70,6 +70,12 @@ public enum Fit {
     return min(full, clear)
   }
 
+  /// How wide words may be on a widget's card: they end before its light.
+  public static func wordsOnCard(width: Double, lightAt share: Double) -> Double {
+    width * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight
+      - Metrics.widgetMargin
+  }
+
   /// Under the lowest button. Everything is measured from the safe bottom.
   public static func bottomPadding(safeBottom: Double) -> Double {
     safeBottom >= StageNumbers.drawnSafeBottom ? 0 : StageNumbers.bottomWithoutBar
@@ -88,6 +94,12 @@ public enum Fit {
     if many { return .box(chosen) }
     return chosen ? .tick : nil
   }
+
+  /// Whether what scrolls ends in a fade: whenever any of it is past the edge.
+  public static func fades(below: Double) -> Bool { below > 1 }
+
+  /// The tick in a box of this side, with room around it.
+  public static func tick(in side: Double) -> Double { side * StageNumbers.tickShare }
 
   public static func listNeedsGround(wordsEnd: Double, listTop: Double) -> Bool {
     listTop - wordsEnd < StageNumbers.clearSkyUnderWords
