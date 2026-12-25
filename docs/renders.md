@@ -28,6 +28,7 @@ Expect 7–8 minutes for one or two screens, most of it the runner setting up. `
 |---|---|
 | `new-list` | The first page |
 | `new-lock` | The stand-in lock |
+| `new-page-<id>` | Any page a feature draws, over stand-ins. After the id, any of a person (`night-owl`), an hour (`0114`) and a lock state (`locked`, `new`; all in `Scenario.State`), each behind a `+`, such as `new-page-tonight+night-owl+0114+locked` |
 | `new-type` | The tight type styles, two lines each |
 | `new-window-<window>-<time>` | One window (`roofs`, `sea`, `plain`) at a time such as `2030` |
 | `new-window-widgets` · `new-window-friends` | Windows at widget sizes, and as friends see them |

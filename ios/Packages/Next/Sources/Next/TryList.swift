@@ -1,5 +1,6 @@
 import PhoneTestDevice
 import SwiftUI
+import TryPages
 
 /// Everything that can be tried, each saying what's real and what's a stand-in.
 struct TryList: View {
@@ -34,6 +35,14 @@ struct TryList: View {
       List {
         Section {
           NavigationLink("Is my iPhone set up right?") { PhoneTestHome() }
+        }
+        Section {
+          NavigationLink("Try the whole app") {
+            PageTrial(Scenario(page: .tonight), clock: now)
+          }
+          NavigationLink("Every page") { PageBrowser(now: now) }
+        } footer: {
+          Text("Real: the screens that are built. Stand-in: everything behind them.")
         }
         Section("What you can try") {
           NavigationLink {
