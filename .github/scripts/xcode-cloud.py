@@ -4,6 +4,7 @@ outside ios/ so changing it never makes a release.
 
   xcode-cloud.py watch [TAG]    wait for TAG's Xcode Cloud run, report its errors, then TestFlight's
   xcode-cloud.py rebuild TAG    start a new Xcode Cloud run for TAG, then watch it
+  xcode-cloud.py audience       exit 1 unless founders are the only people TestFlight gives builds to
   xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
 
 The key comes from ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY (the .p8's text). Standard library and
@@ -25,6 +26,7 @@ import urllib.request
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = os.environ.get("ASC_BUNDLE_ID", "com.advan.toll")
+FOUNDERS = "Founders"  # the one TestFlight group a build may go to
 LOGS = pathlib.Path("xcode-cloud-logs")
 summary: list[str] = []
 
@@ -215,8 +217,48 @@ def store(app: str) -> int:
     return 0
 
 
+def founders_only(groups: list[dict]) -> list[str]:
+    """What stops a release, given each group's name, testers, public link and whether it is internal.
+    Pure, so it can be tested. This repository's logs are public: name no group and no person."""
+    problems = []
+    if not any(g["name"] == FOUNDERS and g["testers"] for g in groups):
+        problems.append(f"There is no TestFlight group called “{FOUNDERS}” with someone in it.")
+    for g in groups:
+        if g["public_link"]:
+            problems.append("A TestFlight group has a public link switched on.")
+        if g["name"] != FOUNDERS and g["testers"]:
+            kind = "internal" if g["internal"] else "external"
+            problems.append(f"Another {kind} group has {g['testers']} tester(s).")
+        if g["name"] == FOUNDERS and not g["internal"]:
+            problems.append(f"“{FOUNDERS}” is an external group. It should be internal, so it gets every build.")
+    return problems
+
+
+def audience(app: str) -> int:
+    groups = []
+    for group in every(f"/v1/apps/{app}/betaGroups?limit=200")[0]:
+        a = group["attributes"]
+        testers, _ = every(f"/v1/betaGroups/{group['id']}/betaTesters?limit=200&fields[betaTesters]=state")
+        groups.append({"name": a.get("name"), "internal": bool(a.get("isInternalGroup")),
+                       "public_link": bool(a.get("publicLinkEnabled")), "testers": len(testers)})
+    problems = founders_only(groups)
+    if not problems:
+        say("Only the founders get TestFlight builds.")
+        return 0
+    say("### No build was released\n")
+    say("TestFlight would give it to more people than the founders, or it can't be told:\n")
+    for problem in problems:
+        say(f"- {problem}")
+        print(f"::error::{problem}", flush=True)
+    say("\nFix the groups in App Store Connect, then run the release workflow by hand (docs/releasing.md).")
+    return 1
+
+
 def main() -> int:
     verb = sys.argv[1] if len(sys.argv) > 1 else "watch"
+    if verb == "audience":
+        apps = call(f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"]
+        return audience(apps[0]["id"]) if apps else 1
     if verb == "store":
         apps = call(f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"]
         return store(apps[0]["id"]) if apps else 1

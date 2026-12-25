@@ -39,6 +39,9 @@ trap finish EXIT
 
 UDID=${UDID:-$("$ROOT/ios/scripts/render-device.sh")}
 
+# Renders show unfinished pieces; a released build leaves them out (check-unfinished.sh).
+export TOLL_UNFINISHED=1
+
 # Debug, one simulator architecture, no index store (only the editor reads it). The build folder is kept,
 # so on a Mac the next run builds incrementally.
 echo "Building for ${UDID}..." >&2

@@ -1,25 +1,9 @@
 name: model
 
+# Called by ios.yml when the model changed, so its checks count toward the gate.
 on:
-  push:
-    paths:
-      - "datascience/**"
-      - "ios/Packages/SleepModel/**"
-      - "ios/scripts/sync-model.sh"
-      - "ios/scripts/check-model-artifact.sh"
-      - ".github/workflows/model.yml"
-  pull_request:
-    paths:
-      - "datascience/**"
-      - "ios/Packages/SleepModel/**"
-      - "ios/scripts/sync-model.sh"
-      - "ios/scripts/check-model-artifact.sh"
-      - ".github/workflows/model.yml"
+  workflow_call:
   workflow_dispatch:
-
-concurrency:
-  group: model-${{ github.ref }}
-  cancel-in-progress: true
 
 # The sleep model (datascience/README.md): the Python reference, the committed artifact and fixtures,
 # the simulator's pass criteria, and the Swift package against the fixtures on Linux. The macOS build

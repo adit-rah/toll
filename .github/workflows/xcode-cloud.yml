@@ -18,6 +18,10 @@ on:
         description: "Start a new Xcode Cloud build of the tag first"
         type: boolean
         default: false
+      audience:
+        description: "Instead: check that only founders get TestFlight builds"
+        type: boolean
+        default: false
       store:
         description: "Instead: check the in-app purchase in App Store Connect"
         type: boolean
@@ -42,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           fetch-depth: 0
       - name: Xcode Cloud and TestFlight
         env:
@@ -50,7 +54,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           TAG: ${{ inputs.tag }}
-          VERB: ${{ inputs.store && 'store' || inputs.rebuild && 'rebuild' || 'watch' }}
+          VERB: ${{ inputs.audience && 'audience' || inputs.store && 'store' || inputs.rebuild && 'rebuild' || 'watch' }}
         run: python3 .github/scripts/xcode-cloud.py "$VERB" $TAG
       - name: Log bundles
         if: always()
