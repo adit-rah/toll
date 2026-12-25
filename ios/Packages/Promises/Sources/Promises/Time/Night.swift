@@ -50,13 +50,20 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// This night's lock, from a lock time to the first unlock time after it. Someone who sleeps 9 am to
   /// 4 pm has a lock that runs past noon, so the unlock isn't simply this night's 4 pm. By the clock,
-  /// not by adding hours: a night with a clock change is an hour longer or shorter.
+  /// not by adding hours: a night with a clock change is an hour longer or shorter. Nil when all of it
+  /// falls in an hour the clocks skip: both ends are then one moment, and the next such unlock time is
+  /// a day too far.
   public func span(lock: TimeOfDay, unlock: TimeOfDay, in calendar: Calendar) -> Span? {
     guard let start = date(at: lock, in: calendar) else { return nil }
     let first = [0, 1, 2].lazy.compactMap { day -> Date? in
       Night(containing: start, in: calendar).adding(day, in: calendar).moment(unlock, in: calendar)
     }.first { $0 > start }
-    return first.map { Span(lock: start, unlock: $0) }
+    guard let end = first else { return nil }
+    let byTheClock = (unlock.minutes - lock.minutes + 1440) % 1440
+    let zone = calendar.timeZone
+    let added = max(0, zone.secondsFromGMT(for: start) - zone.secondsFromGMT(for: end))
+    let longest = (byTheClock == 0 ? 1440 : byTheClock) * 60 + added
+    return end.timeIntervalSince(start) > Double(longest) ? nil : Span(lock: start, unlock: end)
   }
 
   public func adding(_ nights: Int, in calendar: Calendar) -> Self {

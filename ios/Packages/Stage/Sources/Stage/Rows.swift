@@ -161,7 +161,7 @@
     @ViewBuilder private var mark: some View {
       switch row.mark {
       case .window(let window):
-        context.window(.friend(window), false)
+        context.window(.friend(window), false, [])
           .frame(width: 56, height: 64 * 1.1)
           .accessibilityHidden(true)
       case .slice(let kind):
@@ -215,7 +215,8 @@
                 .fill(on ? context.behind : context.ink)
                 .overlay {
                   if on {
-                    Image(systemName: "checkmark").imageScale(.small).fontWeight(.bold)
+                    Image(systemName: "checkmark")
+                      .font(.system(size: StageNumbers.knobTick, weight: .bold))
                       .foregroundStyle(context.ink)
                   }
                 }

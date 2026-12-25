@@ -40,7 +40,7 @@
     private func picture(_ window: WindowID) -> some View {
       let parts = context.now.calendar.dateComponents([.hour, .minute], from: context.now.now)
       let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
-      return context.window(.window(window, at: time), false)
+      return context.window(.window(window, at: time), false, [])
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityHidden(true)
     }
@@ -69,9 +69,11 @@
           : AnyLayout(HStackLayout(spacing: 16))
         layout {
           picture(choice.id).frame(width: 90, height: 120)
+          let mark = Fit.mark(many: false, chosen: choice.id == chosen)
+          if let mark, context.text.isAccessibility { MarkView(mark: mark, context: context) }
           names(choice)
-          if let mark = Fit.mark(many: false, chosen: choice.id == chosen) {
-            if !context.text.isAccessibility { Spacer(minLength: 0) }
+          if let mark, !context.text.isAccessibility {
+            Spacer(minLength: 0)
             MarkView(mark: mark, context: context)
           }
         }
@@ -125,7 +127,7 @@
             if index > 0 { context.palette.rowLine.color.frame(height: Metrics.Row.line) }
             button(tile) {
               HStack(spacing: 20) {
-                context.window(.friend(tile.window), false).frame(width: 104, height: 118)
+                context.window(.friend(tile.window), false, []).frame(width: 104, height: 118)
                 names(tile)
                 Spacer(minLength: 0)
               }
@@ -143,7 +145,8 @@
           ForEach(tiles) { tile in
             button(tile) {
               VStack(alignment: .leading, spacing: 12) {
-                context.window(.friend(tile.window), false).aspectRatio(shape, contentMode: .fit)
+                context.window(.friend(tile.window), false, []).aspectRatio(
+                  shape, contentMode: .fit)
                 names(tile)
               }
               .frame(maxWidth: .infinity, alignment: .leading)
@@ -179,7 +182,7 @@
     var body: some View {
       HStack(spacing: Metrics.Friend.between) {
         ForEach(Array(windows.enumerated()), id: \.offset) { _, window in
-          context.window(.friend(window), false)
+          context.window(.friend(window), false, [])
             .aspectRatio(Metrics.Friend.width / Metrics.Friend.height, contentMode: .fit)
             .frame(maxWidth: windows.count == 1 ? 200 : Metrics.Friend.width)
         }
@@ -197,51 +200,12 @@
     var body: some View {
       let parts = context.now.calendar.dateComponents([.hour, .minute], from: context.now.now)
       let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
-      context.window(.window(id, at: time), moves)
+      context.window(.window(id, at: time), moves, [])
         .frame(width: 168, height: 296)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .frame(maxWidth: .infinity)
     }
   }
 
-  /// A widget, drawn as it will look.
-  struct WidgetView: View {
-    let message: Message
-    let wide: Bool
-    let context: Context
-
-    var body: some View {
-      VStack(alignment: .leading, spacing: 2) {
-        Say(message.title, .heading)
-        if let detail = message.detail { Say(detail, .small) }
-        Spacer(minLength: 16)
-        if !message.buttons.isEmpty {
-          HStack(spacing: 8) {
-            ForEach(Array(message.buttons.enumerated()), id: \.offset) { index, button in
-              Say(button.label, .small)
-                .foregroundStyle(index == 0 ? Colors.onMainButton.color : Colors.text.color)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .background {
-                  if index == 0 {
-                    RoundedRectangle(cornerRadius: 12).fill(Colors.mainButton.color)
-                  } else {
-                    Outline(color: Colors.text.opacity(0.33).color, corner: 12)
-                  }
-                }
-            }
-          }
-        }
-      }
-      .foregroundStyle(Colors.text.color)
-      .padding(Metrics.widgetMargin)
-      .frame(width: wide ? nil : 158, alignment: .leading)
-      .frame(maxWidth: wide ? .infinity : nil, minHeight: 158, alignment: .topLeading)
-      // As tall as it is on the Home Screen, and never stretched to fill a short page.
-      .fixedSize(horizontal: false, vertical: true)
-      .background(context.window(nil, false).accessibilityHidden(true))
-      .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-      .accessibilityElement(children: .combine)
-    }
-  }
+/// A widget, drawn as it will look.
 #endif

@@ -1,11 +1,15 @@
 @preconcurrency import DeviceActivity
 import Foundation
-import TollCore
 
 /// Answers the phone test's setup page, which sets a timer to see whether the monitor wakes and can
 /// write where the app reads. It locks nothing. Goes when the phone test goes.
 enum PhoneTestWake {
-  private static var folder: URL { AppGroup.containerURL.appending(path: "phone-test") }
+  private static var folder: URL? {
+    let named = Bundle.main.object(forInfoDictionaryKey: "TollAppGroup") as? String
+    return FileManager.default.containerURL(
+      forSecurityApplicationGroupIdentifier: named ?? "group.com.advan.toll")?
+      .appending(path: "phone-test")
+  }
 
   /// True when the wake was the phone test's, so nothing else should act on it.
   static func took(_ name: DeviceActivityName) -> Bool {
@@ -27,7 +31,7 @@ enum PhoneTestWake {
       bytes = [UInt8](repeating: 0, count: size)
       if sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) != 0 { idError = errno }
     }
-    if idError == 0 {
+    if idError == 0, let folder {
       let file = folder.appending(path: "boot-session-monitor")
       let now = Data(bytes)
       same = (try? Data(contentsOf: file)).map { $0 == now ? "same=1" : "same=0" }
@@ -39,6 +43,7 @@ enum PhoneTestWake {
   }
 
   private static func add(_ kind: String, _ pairs: [String]) {
+    guard let folder else { return }
     let line = ([Date().formatted(.iso8601), kind] + pairs).joined(separator: " ") + "\n"
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let file = open(
