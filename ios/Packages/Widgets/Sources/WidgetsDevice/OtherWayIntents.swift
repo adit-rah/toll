@@ -19,6 +19,26 @@
     }
   }
 
+  /// "Lock now" under a friend's "Go to bed". It does what the Friends page does.
+  public struct BedIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Lock now"
+    public static let isDiscoverable = false
+    public static let supportedModes: IntentModes = .background
+
+    @Parameter(title: "Friend") public var friend: String
+
+    public init() {}
+
+    public init(_ friend: UUID) {
+      self.friend = friend.uuidString
+    }
+
+    public func perform() async throws -> some IntentResult {
+      if let id = UUID(uuidString: friend) { await WidgetButtons.goToBed(asked: id) }
+      return .result()
+    }
+  }
+
   /// The same from Control Center, the Action button and a Watch, where nothing is said back.
   public struct ControlLockIntent: LiveActivityIntent {
     public static let title: LocalizedStringResource = "Lock now"

@@ -41,10 +41,12 @@ private func note(_ friends: [FriendsWidgetNote.Entry]) -> FriendsWidgetNote? {
 }
 
 private func card(
-  _ note: FriendsWidgetNote?, _ at: Date, places: Int = 3, locked: Bool = false
+  _ note: FriendsWidgetNote?, _ at: Date, places: Int = 3, locked: Bool = false,
+  mayLock: DateInterval? = DateInterval(start: date(10, 20), end: date(11, 7))
 ) -> FriendsCard {
   FriendsCard.make(
-    note, places: places, locked: locked, at: at, in: toronto, usual: nil, words: words)
+    note, places: places, locked: locked, mayLock: mayLock, at: at, in: toronto, usual: nil,
+    words: words)
 }
 
 @Test func withNoFileItShowsNobody() {
@@ -88,6 +90,19 @@ private func card(
   #expect(card(all, date(10, 23), locked: true).goToBed?.button == nil)
   #expect(card(all, date(10, 23), places: 1).goToBed == nil)
   #expect(card(all, date(11, 9)).goToBed == nil)
+}
+
+/// The app says when a friend's lock may be offered. Without that, or outside it, there's no button.
+@Test func noButtonUnlessTheAppSaysSo() {
+  let all = note([friend("Sam", bed: date(11, 9))])
+  #expect(card(all, date(10, 23), mayLock: nil).goToBed?.button == nil)
+  #expect(card(all, date(10, 19)).goToBed?.button == nil)
+  let made = FriendsTimeline.make(
+    all, places: 3, mayLock: DateInterval(start: date(10, 22, 7), end: date(10, 23)),
+    from: date(10, 22), in: toronto, usual: nil, words: words)
+  let offered = made.entries.filter { $0.card.goToBed?.button != nil }
+  #expect(offered.map(\.at).min() == date(10, 22, 7))
+  #expect(made.entries.last { $0.at > date(10, 23) }?.card.goToBed?.button == nil)
 }
 
 @Test func aLightGoesOutAtTheMinuteChosen() {

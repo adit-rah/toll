@@ -55,7 +55,8 @@ struct FriendsScene: View {
     let now = night.date(at: TimeOfDay(hour, minute), in: calendar) ?? .distantPast
     let card = FriendsCard.make(
       nobody ? nil : Self.note(asks: asks, until: now.addingTimeInterval(3600)), places: places,
-      at: now, in: calendar, usual: nil, words: FriendsWords(name: .current))
+      mayLock: DateInterval(start: now, duration: 3600), at: now, in: calendar, usual: nil,
+      words: FriendsWords(name: .current))
     return FriendsFace(card, columns: columns, at: now, sky: .toronto) { $0 }
   }
 
