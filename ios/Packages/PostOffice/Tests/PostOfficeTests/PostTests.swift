@@ -8,15 +8,14 @@ import Testing
 @Test func someoneWhoNeverInvitesAnyoneNeverConnects() async throws {
   let server = Stub()
   let phone = Phone(server)
-  #expect(try await phone.post.collect().isEmpty)
+  await #expect(throws: PostError.boxGone) { _ = try await phone.post.collect() }
   #expect(try await phone.post.read(friends: [], at: noon).isEmpty)
-  try await phone.post.allow(pass)
-  try await phone.post.refuse(pass)
+  await #expect(throws: PostError.boxGone) { try await phone.post.allow(pass) }
+  await #expect(throws: PostError.boxGone) { try await phone.post.refuse(pass) }
   try await phone.post.deliverWidgets(to: Data([1]))
-  try await phone.post.flush(at: noon, in: toronto)
+  try await phone.post.flush()
   try await phone.post.closeBox()
-  let sent = try await phone.post.send(
-    .takeDown, to: somebody, pass: pass, notAfter: noon + 60, at: noon, in: toronto)
+  let sent = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: noon + 60)
   #expect(sent == .not)
   #expect(server.asked.isEmpty)
 }
@@ -105,19 +104,19 @@ func eachAnswerIsUnderstood(status: Int, body: String, error: PostError) async t
   let server = Stub()
   let phone = Phone(server)
   let address = try await phone.post.openBox(deliverTo: nil)
-  _ = try await phone.post.send(
-    .takeDown, to: somebody, pass: pass, notAfter: noon + 86400, at: moment(1, 15, 3), in: toronto)
+  server.reply(.offline, .offline, .offline)
+  _ = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: noon + 86400)
   server.always(.offline)
   await #expect(throws: PostError.offline) { try await phone.post.closeBox() }
   #expect(try await phone.post.box() == nil)
   #expect(phone.kept.read(Post.outboxName) == nil)
   server.always(.status(204))
   let before = server.paths.count
-  _ = try await phone.post.collect()
+  await #expect(throws: PostError.boxGone) { _ = try await phone.post.collect() }
   #expect(server.paths.dropFirst(before) == ["/close"])
   #expect(phone.keys.read(Post.boxName) == nil)
-  _ = try await phone.post.collect()
-  try await phone.post.flush(at: noon, in: toronto)
+  #expect(try await phone.post.read(friends: [], at: noon).isEmpty)
+  try await phone.post.flush()
   #expect(server.paths.count == before + 1)
   // Friends again is a new box, with nothing of the old one.
   #expect(try await phone.post.openBox(deliverTo: nil).number != address.number)

@@ -36,8 +36,8 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
   var day = Calendar(identifier: .gregorian)
   day.timeZone = try #require(
     TimeZone(secondsFromGMT: (12 - Int(now.timeIntervalSince1970 / 3600) % 24) * 3600))
-  let adit = Phone(wire, now: { Date() })
-  let sam = Phone(wire, now: { Date() })
+  let adit = Phone(wire, clock: Clock(now), calendar: day)
+  let sam = Phone(wire, clock: Clock(now), calendar: day)
   let night = Night(year: 2027, month: 1, day: 15)
   let look = WindowLook(window: WindowID(rawValue: "snowfield"), shape: .arch, frame: .blue)
 
@@ -61,7 +61,7 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
     .init(name: "Samname", box: samBox, pass: samPass, look: look, timeZone: nil))
   #expect(
     try await sam.post.send(
-      answer, to: invited.box, pass: invited.pass, notAfter: now + 86400, at: now, in: day)
+      answer, to: invited.box, pass: invited.pass, notAfter: now + 86400)
       == .gone)
 
   let first = try await adit.post.read(friends: [], at: now)
@@ -72,7 +72,7 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
   let back = NoteContent.hello(
     .init(name: "Aditname", box: aditBox, pass: aditPass, look: look, timeZone: nil))
   _ = try await adit.post.send(
-    back, to: samBox, pass: samPass, notAfter: now + 86400, at: now, in: day)
+    back, to: samBox, pass: samPass, notAfter: now + 86400)
   #expect(try await sam.post.read(friends: [aditBox.publicKey], at: now).map(\.content) == [back])
   // The link is dead.
   let again = SealedNote(bytes: randomBytes(SealedNote.length), shows: false)
@@ -87,7 +87,7 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
   ] {
     for content in kinds {
       let sent = try await from.post.send(
-        content, to: box, pass: pass, notAfter: now + 86400, at: now, in: day)
+        content, to: box, pass: pass, notAfter: now + 86400)
       #expect(sent == .gone, "\(content)")
     }
     let got = try await to.post.read(friends: [sender.publicKey], at: now)

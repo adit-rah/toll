@@ -27,27 +27,19 @@ extension Post {
   static let outboxName = "post.outbox"
   static let inboxName = "post.inbox"
 
-  /// Whether a note may leave this phone now. In the small hours nothing does: a note arriving then
-  /// would say its sender was up.
-  public static func mayGo(at now: Date, in calendar: Calendar) -> Bool {
-    let hour = calendar.component(.hour, from: now)
-    return !(Numbers.quietFrom..<Numbers.quietUntil).contains(hour)
-  }
-
   /// Seals something for one friend and sends it, or keeps it to send later. After `notAfter` it's
   /// dropped instead: a goodnight is no use in the morning.
   public func send(
-    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date, at now: Date,
-    in calendar: Calendar
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
   ) async throws(PostError) -> Sent {
     guard let state = try load(), !state.closing else { return .not }
     let notes: [SealedNote]
-    do { notes = try Sealer(state.keys).seal(content, to: box.publicKey, at: now) } catch {
+    do { notes = try Sealer(state.keys).seal(content, to: box.publicKey, at: now()) } catch {
       throw .notANote
     }
     let id = randomBytes(16).urlSafe
     try await queue(.init(id: id, notes: notes, box: box, pass: pass, notAfter: notAfter))
-    let dropped = try await flush(at: now, in: calendar)
+    let dropped = try await flush()
     if dropped.contains(id) { return .not }
     return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
   }
@@ -62,14 +54,15 @@ extension Post {
 
   /// Sends what's waiting. Called when the app is opened or woken. Returns the ids it gave up on.
   @discardableResult
-  public func flush(at now: Date, in calendar: Calendar) async throws(PostError) -> Set<String> {
+  public func flush() async throws(PostError) -> Set<String> {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()
+    let now = now()
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
-    guard Self.mayGo(at: now, in: calendar) else { return dropped }
+    guard mayGoNow else { return dropped }
     letters: for letter in outbox.letters {
       var letter = letter
       while let note = letter.notes.first {
@@ -121,7 +114,8 @@ extension Post {
     // Looked at first: the server erases what it hands over, so nothing is collected that couldn't
     // be recorded.
     _ = try loadInbox()
-    let notes = try await collect()
+    let notes: [SealedNote]
+    do { notes = try await collect() } catch .boxGone { return [] }
     guard !notes.isEmpty, let state = try load(), !state.closing else { return [] }
     let sealer = Sealer(state.keys)
     var inbox = try loadInbox()

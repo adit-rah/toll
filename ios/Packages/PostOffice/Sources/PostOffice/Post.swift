@@ -24,7 +24,8 @@ public actor Post: PostPart {
   let keys: any Safe
   /// Notes waiting to go, and notes already taken. Stays on this phone.
   let kept: any Safe
-  private let now: @Sendable () -> Date
+  let now: @Sendable () -> Date
+  private let calendar: @Sendable () -> Calendar
   private let pause: @Sendable (Int) async -> Void
   /// How far the server's clock is from this phone's, learned when it says so.
   private var ahead = 0.0
@@ -34,12 +35,14 @@ public actor Post: PostPart {
   public init(
     wire: any Wire, keys: any Safe, kept: any Safe,
     now: @escaping @Sendable () -> Date = { Date() },
+    calendar: @escaping @Sendable () -> Calendar = { Calendar.autoupdatingCurrent },
     pause: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
   ) {
     self.wire = wire
     self.keys = keys
     self.kept = kept
     self.now = now
+    self.calendar = calendar
     self.pause = pause
   }
 
@@ -66,7 +69,7 @@ public actor Post: PostPart {
 
   /// Apple's second address, for widget refreshes. It does nothing until there's a box.
   public func deliverWidgets(to token: Data) async throws(PostError) {
-    try await change { $0.widget = token }
+    do { try await change { $0.widget = token } } catch .boxGone {}
   }
 
   public func allow(_ pass: WritePass) async throws(PostError) {
@@ -106,22 +109,34 @@ public actor Post: PostPart {
 
   // MARK: notes
 
+  /// The only way anything reaches a friend. Between midnight and 5:00 am by this phone's clock it
+  /// sends nothing and throws `offline`, which every caller already answers by keeping the note for
+  /// later.
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   {
     let body = try encode([
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
     ])
-    _ = try await answer("/leave", body, signature: nil)
+    _ = try read(try await send("/leave", body, signature: nil, forAFriend: true))
   }
+
+  /// Whether something for a friend may leave at this moment.
+  public static func mayGo(at now: Date, in calendar: Calendar) -> Bool {
+    let hour = calendar.component(.hour, from: now)
+    return !(Numbers.quietFrom..<Numbers.quietUntil).contains(hour)
+  }
+
+  var mayGoNow: Bool { Self.mayGo(at: now(), in: calendar()) }
 
   public func collect() async throws(PostError) -> [SealedNote] {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard let state = try load() else { return [] }
+    // No box, no connection.
+    guard let state = try load() else { throw .boxGone }
     if state.closing {
       try await finishClosing()
-      return []
+      throw .boxGone
     }
     if state.behind { try await tell() }
     let data: Data
@@ -143,7 +158,7 @@ public actor Post: PostPart {
   private func change(_ edit: (inout BoxState) -> Void) async throws(PostError) {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load(), !state.closing else { return }
+    guard var state = try load(), !state.closing else { throw .boxGone }
     edit(&state)
     state.behind = true
     try save(state)
@@ -193,18 +208,14 @@ public actor Post: PostPart {
     throw .offline
   }
 
-  private func answer(_ path: String, _ body: Data, signature: String?) async throws(PostError)
-    -> Data
-  {
-    try read(try await send(path, body, signature: signature))
-  }
-
   /// Tries again when nothing comes back or the server fails. A refusal is never tried again.
-  private func send(_ path: String, _ body: Data, signature: String?) async throws(PostError)
-    -> Answer
-  {
+  private func send(
+    _ path: String, _ body: Data, signature: String?, forAFriend: Bool = false
+  ) async throws(PostError) -> Answer {
     var waits = Numbers.retryAfter[...]
     while true {
+      // Looked at before every try: a retry can cross midnight.
+      if forAFriend, !mayGoNow { throw .offline }
       if let reply = try? await wire.post(path, body: body, signature: signature),
         reply.status < 500
       {

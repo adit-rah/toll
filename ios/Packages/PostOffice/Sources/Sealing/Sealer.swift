@@ -54,10 +54,8 @@ public struct Sealer: Sendable {
     return try (0..<parts).map { part in
       let data = Data(whole.dropFirst(part * Self.room).prefix(Self.room))
       var body = id
-      body.append(contentsOf: withUnsafeBytes(of: UInt32(clamping: runsOut).bigEndian, Array.init))
-      body.append(contentsOf: [
-        UInt8(part), UInt8(parts), UInt8(data.count >> 8), UInt8(data.count & 0xff),
-      ])
+      body += withUnsafeBytes(of: UInt32(clamping: runsOut).bigEndian) { Data($0) }
+      body += Data([UInt8(part), UInt8(parts), UInt8(data.count >> 8), UInt8(data.count & 0xff)])
       body.append(data)
       body.append(Data(count: Self.room - data.count))
       // Only the first of a gift's pieces asks for a notification.

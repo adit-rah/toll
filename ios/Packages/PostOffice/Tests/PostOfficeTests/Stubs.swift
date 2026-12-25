@@ -6,7 +6,7 @@ import Testing
 
 @testable import PostOffice
 
-let noon = Date(timeIntervalSince1970: 1_800_014_400)  // 7:00 am in Toronto, 12:00 UTC
+let noon = Date(timeIntervalSince1970: 1_800_032_400)  // Noon in Toronto
 let toronto: Calendar = {
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = TimeZone(identifier: "America/Toronto") ?? .gmt
@@ -51,15 +51,29 @@ final class Stub: Wire {
   }
 }
 
+/// A clock a test can turn.
+final class Clock: Sendable {
+  private let time: Mutex<Date>
+  init(_ start: Date = noon) { time = Mutex(start) }
+  var now: Date {
+    get { time.withLock { $0 } }
+    set { time.withLock { $0 = newValue } }
+  }
+}
+
 struct Phone {
   let wire: any Wire
   let keys = MemorySafe()
   let kept = MemorySafe()
+  let clock: Clock
   let post: Post
 
-  init(_ wire: any Wire, now: @escaping @Sendable () -> Date = { noon }) {
+  init(_ wire: any Wire, clock: Clock = Clock(), calendar: Calendar = toronto) {
     self.wire = wire
-    post = Post(wire: wire, keys: keys, kept: kept, now: now, pause: { _ in })
+    self.clock = clock
+    post = Post(
+      wire: wire, keys: keys, kept: kept, now: { clock.now }, calendar: { calendar },
+      pause: { _ in })
   }
 }
 

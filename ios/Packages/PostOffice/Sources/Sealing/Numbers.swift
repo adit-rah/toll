@@ -5,10 +5,10 @@ public enum Numbers {
   public static let daysToLive = 2
   /// The most notes one thing can be split into. Only a gift's receipt needs more than one.
   public static let mostParts = 12
-  /// Nothing leaves this phone from the start of this hour of its own day to the start of the next
-  /// one, so no note's arrival says its sender was up in the night.
+  /// Nothing leaves this phone for a friend from the start of the first hour until the start of the
+  /// second, by its own clock: a note arriving then would say its sender was awake.
   public static let quietFrom = 0
-  public static let quietUntil = 7
+  public static let quietUntil = 5
   /// Pauses before trying the server again, in seconds.
   public static let retryAfter = [1, 4]
   public static let requestTimeout = 10.0

@@ -87,6 +87,12 @@ hides network addresses (Oblivious HTTP), which is a second server.
 - Times are no finer than needed, and `/leave` answers the same whether its owner is asleep, awake or
   has just collected. There's no delivered, seen or online.
 
+## The night
+
+Nothing leaves a phone for a friend between midnight and 5:00 am by that phone's clock: a note arriving
+then would say its sender was awake. The phone's side keeps to it in the one call that reaches a friend,
+so nothing built on top can forget. The server doesn't check, since it would need each phone's time zone.
+
 ## Other things to know
 
 - A note collected is erased at once. If the answer is lost on the way, the note is lost with it.
