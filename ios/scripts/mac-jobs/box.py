@@ -6,7 +6,10 @@ NAME = re.compile(r"jobs/(\d{8}T\d{6}Z-[0-9a-f]{8})\.json")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,150}")
 VARIANTS = ("light", "dark", "ax5", "dark-ax5", "xxxl")
-KINDS = ("compile", "render")
+PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9]{0,40}")
+FILTER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]*( [A-Za-z0-9_][A-Za-z0-9_./-]*)*")
+# In the order they're done.
+KINDS = ("compile", "test", "render")
 LONGEST = 20_000
 
 
@@ -45,8 +48,12 @@ def read(job_id, text, ios):
     kind, branch, commit = said.get("kind"), said.get("branch"), said.get("commit")
     if kind not in KINDS or not good_branch(branch):
         raise Rubbish("no known kind, or no usable branch")
+    package, only = said.get("package") or "", said.get("filter") or ""
+    if kind == "test" and not (isinstance(package, str) and PACKAGE.fullmatch(package)):
+        raise Rubbish("a test needs a package")
     job = {"id": job_id, "kind": kind, "branch": branch, "commit": "", "scenarios": "",
-           "variants": "light", "device": ""}
+           "variants": "light", "device": "",
+           "package": package if kind == "test" else "", "filter": ""}
     if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
         raise Rubbish("commit must be the full 40 characters", job)
     job["commit"] = commit
@@ -56,6 +63,10 @@ def read(job_id, text, ios):
             raise Rubbish(f"{field} must be text", job)
         if field != "ios" and value.strip():
             job[field] = value.strip()
+    if kind == "test" and only:
+        if not isinstance(only, str) or len(only) > 200 or not FILTER.fullmatch(only):
+            raise Rubbish("a filter is names, with a space between them", job)
+        job["filter"] = only
     if set(job["variants"].split()) - set(VARIANTS):
         raise Rubbish(f"variants are any of: {' '.join(VARIANTS)}", job)
     if job["device"] and not re.fullmatch(r"[A-Za-z0-9 ().-]{1,60}", job["device"]):
@@ -66,11 +77,11 @@ def read(job_id, text, ios):
 
 
 def line_of(job):
-    return job["kind"], job["branch"]
+    return job["kind"], job["branch"], job["package"]
 
 
 def waiting(jobs, finished):
-    """What's left to do, in order: compiles first, then the oldest. And what a newer job replaced."""
+    """What's left to do, in order: compiles, tests, pictures, and the oldest of each first. And what a newer job replaced."""
     newest = {}
     for job in jobs:
         newest[line_of(job)] = max(job["id"], newest.get(line_of(job), ""))

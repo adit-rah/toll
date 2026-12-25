@@ -9,13 +9,16 @@ import time
 import answers
 import box
 import guest
+import tested
 from post import Unreachable
+from took import Took
 from work import Work, end_leftovers
 
 LOOK = 15
 HERE = 300
 TRIES = 2
 FAILURES = 3
+TEST = 7 * 60
 
 
 class Shift:
@@ -30,7 +33,7 @@ class Shift:
         self.stopping, self.failures, self.last_state = False, 0, None
         self.checked, self.jobs = {}, {}
         self.answered = set(folder.read("done.json", []))
-        self.times = {}
+        self.times, self.took = {}, Took(folder)
         end_leftovers(folder.read("running.json", []))
         shutil.rmtree(folder.at("tmp"), ignore_errors=True)
         os.makedirs(folder.at("tmp"))
@@ -105,6 +108,11 @@ class Shift:
     # Starting.
     def _start(self):
         for job in self.waiting():
+            if job["kind"] == "test":
+                # Beside pictures only while memory is plentiful. Never beside a compile: they share a line.
+                if not self.building and not (self.drawing and self.tight()) and self._may(job):
+                    self._begin(self._test, job)
+                continue
             has_app = os.path.isdir(self.app(job))
             if job["kind"] == "render" and has_app:
                 if not self.drawing and self._may(job):
@@ -156,6 +164,18 @@ class Shift:
         }
         out = self.folder.at("out", job["id"] + "-build")
         self.building = {"job": job, "tree": tree, "works": [self.work(self.folder, tree, out, log, True, settings)]}
+
+    def _test(self, job):
+        tree = self.folder.at("slots", "tests")
+        self.post.check_out(tree, job["commit"])
+        if not os.path.isdir(os.path.join(tree, "ios/Packages", job["package"], "Tests")):
+            return self._refuse(job, f"That commit has no package `{job['package']}` with tests.")
+        log = self.folder.at("logs", f"{job['id']}-test.log")
+        settings = {"PACKAGE": job["package"], "FILTER": job["filter"], "JOBS": "4" if self.tight() else ""}
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test.sh")
+        one = self.work(self.folder, tree, self.folder.at("out", job["id"]), log, False, settings,
+                        script=script, limit=TEST)
+        self.building = {"job": job, "tree": tree, "works": [one], "log": log}
 
     def _draw(self, job):
         tree = self._tree(1, job)
@@ -209,7 +229,22 @@ class Shift:
                     self.say(f"{item['job']['id']}: {error}")
                     self._failed(item["job"], "Its result couldn't be put together.")
 
+    def _tested(self, item):
+        job, one = item["job"], item["works"][0]
+        with open(item["log"], errors="replace") as file:
+            log = file.read()
+        found = tested.verdict(log, one.process.returncode, one.timed_out, TEST // 60)
+        if not found:
+            return self._failed(job, "The tests stopped oddly.")
+        passed, why = found
+        self.say(f"{job['id']}: tests {'passed' if passed else 'failed'} in {one.seconds()} s")
+        self.failures = 0
+        self.took.add("test", one.seconds())
+        self._answer(job, lambda to: tested.write(to, job, passed, why, log, one.seconds(), self.xcode, item["tree"]))
+
     def _built(self, item):
+        if item["job"]["kind"] == "test":
+            return self._tested(item)
         job, one = item["job"], item["works"][0]
         try:
             with open(os.path.join(item["tree"], "build", "render-derived.log"), errors="replace") as file:
@@ -220,7 +255,7 @@ class Shift:
         self.say(f"{job['id']}: build {'passed' if passed else 'failed'} in {one.seconds()} s")
         if passed:
             self.failures = 0
-            self._took("compile", one.seconds())
+            self.took.add("compile", one.seconds())
             made = os.path.join(item["tree"], "build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app")
             home = os.path.dirname(self.app(job))
             shutil.rmtree(home, ignore_errors=True)
@@ -247,7 +282,7 @@ class Shift:
         if bad:
             return self._failed(job, "It took over 30 minutes." if bad[0].timed_out else "The pictures stopped early.")
         self.failures = 0
-        self._took("render", took)
+        self.took.add("render", took)
         seconds = {"compile": self.times.get(job["id"], 0), "pictures": took}
         self._answer(job, lambda to: answers.gathered(to, job, item["outs"], item["lines"], seconds))
 
@@ -269,13 +304,13 @@ class Shift:
         shutil.rmtree(fresh, ignore_errors=True)
         make(fresh)
         answers.scrub(fresh, self.folder.root)
-        word = "Renders" if job["kind"] == "render" else "Compile"
+        word = {"render": "Renders", "test": "Tests"}.get(job["kind"], "Compile")
         subject = f"{word} of {job['commit'][:7]} (job {job['id']})"
         waiting = self.folder.read("answers.json", {})
         final = self.folder.at("answers", job["id"])
         shutil.rmtree(final, ignore_errors=True)
         os.replace(fresh, final)
-        waiting[job["id"]] = [answers.PLACE[job["kind"]] + job["branch"], subject]
+        waiting[job["id"]] = [answers.place(job), subject]
         self.folder.write("answers.json", waiting)
         self._outside(self._send)
 
@@ -297,20 +332,8 @@ class Shift:
         self.answered.add(job_id)
 
     # Notes to itself and to those who ask.
-    def _took(self, kind, seconds):
-        took = self.folder.read("took.json", {})
-        took[kind] = (took.get(kind, []) + [seconds])[-20:]
-        self.folder.write("took.json", took)
-
     def minutes(self):
-        """About how long all that's asked for will take, from how long the last ones did."""
-        took = self.folder.read("took.json", {})
-        usual = {kind: sum(took[kind]) / len(took[kind]) if took.get(kind) else otherwise
-                 for kind, otherwise in (("compile", 60), ("render", 180))}
-        jobs = self.waiting() + [item["job"] for item in (self.building, self.drawing) if item]
-        building = usual["compile"] * len(jobs)
-        drawing = usual["render"] * sum(job["kind"] == "render" for job in jobs)
-        return round(max(building, drawing) / 60)
+        return self.took.minutes(self.waiting() + [i["job"] for i in (self.building, self.drawing) if i])
 
     def _count(self, job, by):
         tries = self.folder.read("tries.json", {})

@@ -1,8 +1,9 @@
 #!/bin/bash
-# Asks the Mac to compile a commit or draw its screens (docs/local-mac.md, "Asking the Mac"). Needs only git.
+# Asks the Mac to compile a commit, test a package or draw its screens (docs/local-mac.md, "Asking the Mac"). Needs only git.
 #
 #   ios/scripts/ask-mac.sh compile <branch> [options]
 #   ios/scripts/ask-mac.sh render  <branch> [options]     prints the job's id
+#   ios/scripts/ask-mac.sh test    <branch> <package> [--filter "<names>"] [options]
 #   --commit <sha>      default: the branch's newest on GitHub
 #   --scenarios <text>  one per line, as in docs/renders.md (default: all in render.sh)
 #   --variants <text>   any of light dark ax5 dark-ax5 xxxl (default: light)
@@ -14,17 +15,22 @@ set -euo pipefail
 usage() { sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 64; }
 [ $# -ge 2 ] || usage
 KIND=$1 BRANCH=$2; shift 2
-case $KIND in compile | render) ;; *) usage ;; esac
+PACKAGE="" FILTER=""
+case $KIND in
+  compile | render) ;;
+  test) case ${1:-} in "" | -* | *[!A-Za-z0-9]*) usage ;; esac; PACKAGE=$1; shift ;;
+  *) usage ;;
+esac
 COMMIT="" SCENARIOS="" VARIANTS=light DEVICE="" BY="" WAIT="" OUT=""
 while [ $# -gt 0 ]; do
   case $1 in
     --wait) WAIT=1; shift; case ${1:-} in "" | --*) ;; *) OUT=$1; shift ;; esac; continue ;;
-    --commit | --scenarios | --variants | --device | --by) [ $# -ge 2 ] || usage ;;
+    --commit | --filter | --scenarios | --variants | --device | --by) [ $# -ge 2 ] || usage ;;
     *) usage ;;
   esac
   case $1 in
     --commit) COMMIT=$2 ;; --scenarios) SCENARIOS=$2 ;; --variants) VARIANTS=$2 ;;
-    --device) DEVICE=$2 ;; --by) BY=$2 ;;
+    --filter) FILTER=$2 ;; --device) DEVICE=$2 ;; --by) BY=$2 ;;
   esac
   shift 2
 done
@@ -37,6 +43,8 @@ tidy() { rm -f "$INDEX"; for ref in here jobs answer; do g update-ref -d "$MINE/
 trap tidy EXIT
 PLACE=renders/mac/$BRANCH
 [ "$KIND" = render ] || PLACE=renders/mac-compile/$BRANCH
+[ "$KIND" != test ] || PLACE=renders/mac-test/$PACKAGE/$BRANCH
+LINE="$KIND $BRANCH ${PACKAGE:+$PACKAGE }"
 [ -n "$OUT" ] || OUT=$ROOT/build/mac/$KIND
 
 # Whether the Mac said it's there in the last 11 minutes.
@@ -60,8 +68,8 @@ if [ -n "$COMMIT" ]; then COMMIT=$(g rev-parse --verify "$COMMIT^{commit}"); els
 ID=$(date -u +%Y%m%dT%H%M%SZ)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
 JOB=$(python3 -c '
 import json, sys
-print(json.dumps(dict(zip(("kind", "branch", "commit", "scenarios", "variants", "device", "by"), sys.argv[1:]))))
-' "$KIND" "$BRANCH" "$COMMIT" "$SCENARIOS" "$VARIANTS" "$DEVICE" "$BY")
+print(json.dumps(dict(zip(("kind", "branch", "commit", "scenarios", "variants", "device", "by", "package", "filter"), sys.argv[1:]))))
+' "$KIND" "$BRANCH" "$COMMIT" "$SCENARIOS" "$VARIANTS" "$DEVICE" "$BY" "$PACKAGE" "$FILTER")
 
 # One file more on mac/jobs. If someone else pushed first, theirs is fetched and this goes on top.
 sent=""
@@ -77,7 +85,7 @@ for _ in $(seq 10); do
   GIT_INDEX_FILE=$INDEX g update-index --add --cacheinfo "100644,$blob,jobs/$ID.json"
   tree=$(GIT_INDEX_FILE=$INDEX g write-tree)
   commit=$(g -c user.name="${BY:-ask-mac}" -c user.email=ask-mac@users.noreply.github.com \
-    commit-tree "$tree" ${parent[@]+"${parent[@]}"} -m "$KIND $BRANCH ${COMMIT:0:7}")
+    commit-tree "$tree" ${parent[@]+"${parent[@]}"} -m "$LINE${COMMIT:0:7}")
   if g push -q origin "$commit:refs/heads/mac/jobs" 2>/dev/null; then sent=1; break; fi
   sleep $((RANDOM % 3 + 1))
 done
@@ -99,7 +107,7 @@ while :; do
         "GitHub does it then." >&2
     fi
     g fetch -q --no-write-fetch-head origin "+refs/heads/mac/jobs:$MINE/jobs" 2>/dev/null || true
-    newer=$(g log --format=%s --name-only "$MINE/jobs" | awk -v want="$KIND $BRANCH " -v id="jobs/$ID.json" '
+    newer=$(g log --format=%s --name-only "$MINE/jobs" | awk -v want="$LINE" -v id="jobs/$ID.json" '
       /^jobs\// { if (hit && $0 > id) { print; exit } next } NF { hit = index($0, want) == 1 }')
     if [ -n "$newer" ]; then echo "Replaced by $newer" >&2; exit 3; fi
   fi
