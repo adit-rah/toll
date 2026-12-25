@@ -24,6 +24,11 @@ extension History {
     }
   }
 
+  /// Their switch for it is off. Friends' notes have one of their own besides.
+  func hasSwitchedOff(_ recipe: Recipe) -> Bool {
+    off.contains(recipe.off) || recipe.surfaces.contains(.friend) && off.contains(.friendNotes)
+  }
+
   /// A friend's note is counted with every other of its kind, whoever sent it.
   static func kind(_ id: String) -> String { String(id.prefix { $0 != "." }) }
 
@@ -48,7 +53,12 @@ extension History {
 
   /// Answered or "Not now": it isn't asked or shown again that day, wherever it was said.
   func holds(_ id: String, at moment: Date, calendar: Calendar) -> Bool {
-    held[id].map { Context.date(of: $0, calendar) >= Context.date(of: moment, calendar) } ?? false
+    // Until a lost day is settled, nothing is said at all.
+    if unsettled?.contains(Unsettled.day.rawValue) == true { return true }
+    let day = Context.date(of: moment, calendar)
+    return [held[id], held[Self.everything]].contains {
+      $0.map { Context.date(of: $0, calendar) >= day } ?? false
+    }
   }
 
   public mutating func record(shown id: String, at now: Date) {
@@ -81,6 +91,7 @@ extension History {
   /// Counts what went unanswered, starts a quiet week after three in a row, and forgets old lines.
   mutating func settle(at now: Date, calendar: Calendar) {
     forgive(now, calendar: calendar)
+    settleLost(at: now, calendar: calendar)
     for line in sent where line.at <= now {
       let id = Self.kind(line.id)
       let last = kinds[id]?.lastShown ?? .distantPast

@@ -9,7 +9,7 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
-  private let keepers: [any HostedPart]
+  let keepers: [any HostedPart]
   private let sleep: (any SleepReading)?
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
@@ -54,10 +54,16 @@ public final class AppHost {
   /// At launch and at every return to the front.
   public func refresh() async {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
-    for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
+    for keeper in keepers {
+      keeper.changed = { [weak self] in
+        self?.changed()
+        self?.replan()
+      }
+    }
     take(await starter.start(at: clock(), in: calendar()))
     // Put on the Home Screen or taken off it while the app was away.
     allowed[.widgetGallery] = await phone.ask(.widgetGallery)
+    replan()
   }
 
   /// Someone tries again, and is told only if it lasts again.
@@ -78,6 +84,7 @@ public final class AppHost {
     defer { late.cancel() }
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     await readSleep()
+    replan()
   }
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.
@@ -87,6 +94,7 @@ public final class AppHost {
     }
     plan.read(nights: nights, at: clock())
     changed()
+    replan()
   }
 
   private func take(_ new: Started) {
@@ -120,6 +128,9 @@ public final class AppHost {
       deletion: started.deletion,
       friendsNow: started.friends?.friends.now(at: now) ?? .init())
     for part in keepers { part.fill(&snapshot) }
+    if let off = started.messages?.messages.switchedOff(), !off.isEmpty {
+      snapshot.own[OwnKey<Set<String>>("settings.off")] = off
+    }
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,
@@ -146,16 +157,21 @@ public final class AppHost {
   public func carryOut(_ step: PageStep) async -> PageInput? {
     switch step {
     // A command nobody takes is a failure the page is told of, never silence.
-    case .send(let command): return await send(command) ? nil : .failed(step)
+    case .send(let command):
+      let isTaken = await send(command)
+      replan()
+      return isTaken ? nil : .failed(step)
     // iPhone never says whether they said yes: the answer only means asked, and the nights read.
     case .ask(.health) where sleep != nil:
       await sleep?.ask()
       await readSleep()
       allowed[.health] = true
+      replan()
       return .answered(.health, true)
     case .ask(let question):
       if let answer = await answer(question) {
         allowed[question] = answer
+        replan()
         return .answered(question, answer)
       }
     case .call(let number): return await phone.call(number) ? nil : .failed(step)
@@ -202,11 +218,17 @@ public final class AppHost {
         await starter.openEverything()
       }
       await started.messages?.messages.heard(command, at: now)
+      while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+      // For whoever watches, when there's no message to plan.
+      _ = snapshot()
+      await replan(appIsOpen: false)?.value
       return answer
     }
     // A part that's still being read would lose what was tapped.
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     _ = await send(command)
+    _ = snapshot()
+    await replan(appIsOpen: false)?.value
     return nil
   }
 
@@ -218,6 +240,7 @@ public final class AppHost {
     guard !started.reading.contains(.plan) else { return }
     _ = snapshot()
     for part in keepers { await part.settled() }
+    await replan(appIsOpen: false)?.value
   }
 
   private func answer(_ question: SystemQuestion) async -> Bool? {
@@ -268,6 +291,8 @@ public final class AppHost {
     case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
     // Only messages take an answer, and they hear every command below.
     case .answer: break
+    // Without messages there's nowhere to write it, and the switch must not move.
+    case .turn: taken = started.messages != nil
     case .open(let page): toOpen = page
     // "Try again" on a page: everything is read again.
     case .own(let asked) where asked == Self.tryAgain:

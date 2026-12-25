@@ -86,6 +86,13 @@ struct SamplesTests {
   /// aside either.
   private static let leavesOutByItself: Set = ["messages.json"]
 
+  /// Where a lost entry may have held an "off", `messages.json` also goes quiet. MessagesTests holds
+  /// that it only ever gets quieter.
+  private static func isQuieting(_ path: String) -> Bool {
+    [".off", ".unsettled", ".answeredQuestions", ".friendSound"].contains { path.hasPrefix($0) }
+      || path.hasPrefix(".kinds.") && path.hasSuffix(".fewer")
+  }
+
   /// Each value in turn holds something nobody expects.
   @Test func oneBrokenValueCostsItsEntry() throws {
     for (name, filled) in try NothingForgottenTests.filled() {
@@ -107,7 +114,10 @@ struct SamplesTests {
           // Anything else is as it was.
           let entry = ".\(at[depth])"
           func rest(_ fields: [String: String]) -> [String: String] {
-            fields.filter { $0.key != entry && !$0.key.hasPrefix(entry + ".") }
+            fields.filter {
+              $0.key != entry && !$0.key.hasPrefix(entry + ".")
+                && !(name == "messages.json" && Self.isQuieting($0.key))
+            }
           }
           #expect(rest(read.fields) == rest(whole), "\(place) cost something else")
         }
