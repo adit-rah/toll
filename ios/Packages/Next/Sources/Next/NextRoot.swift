@@ -15,6 +15,6 @@ public struct NextRoot: View {
   }
 
   public var body: some View {
-    Text(scene)
+    if let window = WindowScene(scene) { window } else { Text(scene) }
   }
 }
