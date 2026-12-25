@@ -76,6 +76,7 @@ let package = Package(
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),
+        .product(name: "SleepRecord", package: "SleepRecord"),
         .product(name: "Voice", package: "Voice"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
