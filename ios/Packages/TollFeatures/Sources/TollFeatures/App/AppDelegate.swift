@@ -1,5 +1,6 @@
 import BackgroundTasks
 import Next
+import TollData
 import UIKit
 
 @MainActor
@@ -10,7 +11,10 @@ public final class TollAppDelegate: NSObject, UIApplicationDelegate {
   ) -> Bool {
     // A refresh the earlier version asked iOS for has no one to run it now.
     BGTaskScheduler.shared.cancelAllTaskRequests()
-    NextLaunch.resume()
+    NextLaunch.resume(places: {
+      await PlaceMonitor.shared.stopWatching()
+      return true
+    })
     return true
   }
 

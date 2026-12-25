@@ -80,6 +80,11 @@ struct AuditTests {
 
   @Test func aWaitEndsByItself() throws {
     var audit = try Self.audit()
+    audit.writers.removeAll { $0.writes == ["kept/messages.json"] }
+    audit.waiting.append(
+      Writer.Waiting(until: .words("Messenger("), writes: ["kept/messages.json"]))
+    audit.sources.removeAll { $0.code.contains("Messenger(") }
+    #expect(!audit.faults().contains("nothing writes kept/messages.json"))
     audit.sources.append(
       try Scan.source("Packages/Next/Sources/Next/A.swift", "let m = Messenger(history: h)\n"))
     #expect(audit.faults() == ["nothing writes kept/messages.json"])

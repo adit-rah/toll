@@ -9,6 +9,13 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 UNFINISHED="Next StandIns PhoneTest"
 
+# The parts the app starts with something standing in for them. A real release needs none.
+LIST="$ROOT/ios/Packages/Start/Sources/StartDevice/StandingIn.swift"
+[ -f "$LIST" ] || { echo "::error::the list of stand-ins is gone, so this check is blind"; exit 1; }
+if ! grep -qF 'static let parts: [AppPart] = []' "$LIST"; then
+  echo "::error::parts still stand in, see ${LIST#"$ROOT/"}"; exit 1
+fi
+
 if [ "${1:-}" = "--source" ]; then
   cd "$ROOT"
   loaded=$(.github/scripts/what-changed.sh --loaded)

@@ -73,6 +73,8 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    // Keeps what `Messenger` says was said.
+    Writer("Packages/Start/Sources/StartDevice/PhoneStart.swift", 1, ["kept/messages.json"]),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
@@ -122,7 +124,6 @@ struct Writer {
   }
 
   static let waiting = [
-    Waiting(until: .words("Messenger("), writes: ["kept/messages.json"]),
     Waiting(
       until: .folder("Packages/Lock/Sources/LockDevice"),
       writes: lockFiles.union(lockWithiPhone)),
