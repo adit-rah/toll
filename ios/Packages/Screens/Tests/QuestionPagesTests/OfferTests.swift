@@ -52,3 +52,73 @@ private func said(_ page: Page) -> [String] {
     #expect(page.main?.label.text == "Lock at 12:10 am")
   }
 }
+
+/// The same offers, from what the calendar said and by the real plan.
+@Suite struct CalendarOfferTests {
+  private func offered(_ phone: Phone) throws -> (page: Page, now: Snapshot) {
+    var now = phone.snapshot
+    let offer = try #require(now.offer)
+    now.facts[.offerSaid] = Fact(
+      OfferSaid(offer.id, phone.planner.words(for: offer, name: "Dusk", at: phone.now)),
+      source: .told, asOf: phone.now)
+    return (Questions.page(.offer, Questions.start(.offer, now), now), now)
+  }
+
+  private func evening(lastEnd: (Int, Int)? = nil, firstStart: (Int, Int)? = nil) async -> Phone {
+    let phone = await Phone(.offer)
+    func time(_ day: Int, _ of: (Int, Int)?) -> Date? {
+      of.map {
+        phone.at(day, $0.0, $0.1)
+        return phone.now
+      }
+    }
+    let end = time(1, lastEnd)
+    let start = time(2, firstStart)
+    phone.at(1, 17)
+    phone.planner.calendarTimes(lastEnd: end, firstStart: start, at: phone.now)
+    return phone
+  }
+
+  @Test func anEarlyStartReadsAsDrawn() async throws {
+    let phone = await evening(firstStart: (7, 30))
+    let page = try offered(phone).page
+    #expect(page.title?.text.hasPrefix("Lock at") == true)
+    #expect(
+      page.lead?.text.replacingOccurrences(of: "\u{a0}", with: " ")
+        .hasPrefix("You have something at 7:30 am tomorrow.") == true)
+    #expect(said(page).suffix(3) == ["Yes, for tonight", "Keep my usual times", "Not now"])
+  }
+
+  @Test func aLateEventCanBeTakenKeptOrSkipped() async throws {
+    let phone = await evening(lastEnd: (23, 30))
+    let (page, now) = try offered(phone)
+    #expect(
+      said(page) == [
+        "Lock at midnight tonight?", "You have an event until 11:30 pm.", "Lock at midnight",
+        "Keep 11:10 pm", "Skip tonight",
+      ])
+    var state = Questions.start(.offer, now)
+    let offer = try #require(now.offer)
+    #expect(
+      Questions.tap(.tap("skip"), on: .offer, &state, now) == [
+        .send(.lock(.skipTonight)), .send(.plan(.answer(offer.id, yes: false))), .close,
+      ])
+  }
+
+  @Test func skipIsOnlyForALateEvent() async throws {
+    let phone = await evening(firstStart: (7, 30))
+    let now = try offered(phone).now
+    var state = Questions.start(.offer, now)
+    #expect(Questions.tap(.tap("skip"), on: .offer, &state, now).isEmpty)
+  }
+
+  @Test func someoneCarefulIsAskedNothing() async {
+    let phone = await Phone(.offer, health: "yes")
+    phone.at(1, 17)
+    phone.planner.calendarTimes(
+      lastEnd: phone.now.addingTimeInterval(6.5 * 3600),
+      firstStart: phone.now.addingTimeInterval(14 * 3600), at: phone.now)
+    #expect(phone.planner.offer(at: phone.now) == nil)
+    #expect(phone.drawn.main == nil)
+  }
+}
