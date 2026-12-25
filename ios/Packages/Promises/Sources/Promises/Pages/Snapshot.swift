@@ -42,6 +42,8 @@ public struct Snapshot: Sendable {
   public var deletion: Deletion?
   /// What went wrong with the app itself. Nil when there's nothing to tell.
   public var snag: Snag?
+  /// What of it is worth a card now. Nil at night, and once they've been told that day.
+  public var snagToTell: Snag.What?
 
   public init(
     now: Date, calendar: Calendar, lock: LockStatus, usual: UsualHours? = nil,
@@ -52,7 +54,8 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    friendsNow: FriendsNow = .init(), snag: Snag? = nil
+    friendsNow: FriendsNow = .init(), snag: Snag? = nil,
+    snagToTell: Snag.What? = nil
   ) {
     self.now = now
     self.calendar = calendar
@@ -79,6 +82,7 @@ public struct Snapshot: Sendable {
     self.own = own
     self.deletion = deletion
     self.snag = snag
+    self.snagToTell = snagToTell
   }
 
   public var night: Night { Night(containing: now, in: calendar) }
