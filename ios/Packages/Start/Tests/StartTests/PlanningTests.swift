@@ -137,6 +137,7 @@ private struct Evenings: LockPart {
     return LockStatus(.open, span: span, apps: 3, unlocksLeft: 3, version: 1)
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer { .done(status(at: now)) }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func nights() -> [NightRecord] { [] }
   func usual() -> UsualHours? { hours }
   func rules() -> NightRules { .init() }

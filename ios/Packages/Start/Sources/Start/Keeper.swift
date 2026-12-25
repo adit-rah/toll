@@ -28,12 +28,6 @@ public protocol WatchingPart: HostedPart {
   func look(_ started: Started, _ snapshot: Snapshot)
 }
 
-/// A part that needs the parts themselves as well as what the pages are shown: it's told whenever
-/// they're read, and after a command from outside the pages.
-@MainActor public protocol WatchingPart: HostedPart {
-  func look(_ started: Started, _ snapshot: Snapshot)
-}
-
 public enum PartAnswer: Sendable, Equatable {
   case done
   case refused(LockAnswer.Refusal)

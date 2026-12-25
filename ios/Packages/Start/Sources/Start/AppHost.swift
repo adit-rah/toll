@@ -196,13 +196,6 @@ public final class AppHost {
     for case let part as any WatchingPart in keepers {
       _ = await part.carryOut(command, at: clock())
     }
-    let answer = await carry(command)
-    // No page is read after this, so those who watch are shown how things stand now.
-    if started.lock != nil, !started.reading.contains(.plan) { _ = snapshot() }
-    return answer
-  }
-
-  private func carry(_ command: AppCommand) async -> LockAnswer? {
     if case .lock(let asked) = command {
       // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
       while started.lock == nil, asked != .unlock(.urgent),

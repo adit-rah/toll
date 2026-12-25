@@ -46,7 +46,7 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
     let lockMoved = lock.map { $0 != status } ?? false
     lock = status
     var dayMoved = false
-    if let file, let plan = started.plan, plan.canRead() {
+    if let file, started.lock != nil, let plan = started.plan, plan.canRead() {
       let now = snapshot.now
       if plan.plan(at: now) == nil {
         dayMoved = written != nil

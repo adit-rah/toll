@@ -36,6 +36,7 @@ private struct Deaf: AskingPhone {
   let shared = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   let lock: MadeLock
   let host: AppHost
+  let keeper: WidgetDayKeeper
   var now = date(12, 9)
   var redraws = 0
 
@@ -52,7 +53,7 @@ private struct Deaf: AskingPhone {
       var home: Home?
     }
     let box = Box()
-    let keeper = WidgetDayKeeper(PartContext(kept: kept, redraw: { box.home?.redraws += 1 }))
+    keeper = WidgetDayKeeper(PartContext(kept: kept, redraw: { box.home?.redraws += 1 }))
     host = AppHost(
       Starter(PretendStart(phone, real: lock)), phone: Deaf(), keepers: [keeper], sky: .toronto,
       clock: { box.home?.now ?? date(12, 9) }, calendar: { calendar })
@@ -93,17 +94,29 @@ private struct Deaf: AskingPhone {
   /// A week of minutes. iPhone wakes the lock's own extension, never the app, when an answer runs out.
   func liveAWeek(_ note: Comment) async {
     var wrong: [String] = []
+    var padlocks = 0
     let end = now.addingTimeInterval(7 * 24 * 3600)
     while now < end {
       if answer.map({ now >= $0.trueUntil }) ?? true { await lock.look(at: now) }
       let status = lock.status(at: now)
       let card = widget()
-      if card.padlock != status.isLocked { wrong.append("\(now): locked \(status.isLocked)") }
-      if !card.padlock, let said = card.span, said != status.span {
+      padlocks += card.padlock ? 1 : 0
+      if card.padlock, !status.isLocked { wrong.append("\(now): a padlock, and it's open") }
+      // Locked, it shows the padlock, or is the dark one for someone awake.
+      if status.isLocked, !card.padlock, !card.dimmed, card.lead != nil {
+        wrong.append("\(now): locked, and it says \(card.voice)")
+      }
+      if status.isLocked, card.buttons.contains(where: { $0.tap != .undo }) {
+        wrong.append("\(now): locked, with a button")
+      }
+      if let said = card.span, said != status.span {
         wrong.append("\(now): says \(said.lock), is \(String(describing: status.span?.lock))")
       }
       now.addTimeInterval(60)
+      // So that the other tests get their turn.
+      if Int(now.timeIntervalSince1970) % 3600 == 0 { await Task.yield() }
     }
+    #expect(padlocks > 0, note)
     #expect(wrong.count == 0, "\(note): \(wrong.prefix(5))")
   }
 }
@@ -157,7 +170,8 @@ private struct Deaf: AskingPhone {
     _ = await home.host.carryOut(fromOutside: .lock(.lockNow(from: .widget)))
     #expect(home.day?.from == home.now)
     #expect(home.redraws > redraws)
-    _ = await home.host.carryOut(.send(.lock(.deleteEverything)))
+    // Deleting everything has every part forget, before the files go.
+    await home.keeper.forget()
     #expect(home.day == nil)
   }
 }
@@ -165,11 +179,10 @@ private struct Deaf: AskingPhone {
 /// The button under a friend's "Go to bed" is offered only while the friends' own pages would.
 @Test func aFriendMayLockOnlyWithinSixHoursAndOnlyOnceHealthAllows() throws {
   let now = date(12, 12)
-  let span = Span(
-    night: Night(year: 2026, month: 10, day: 12), lock: date(12, 23), unlock: date(13, 7))
+  let span = Span(lock: date(12, 23), unlock: date(13, 7))
   var snapshot = Snapshot(
     now: now, calendar: calendar,
-    lock: LockStatus(.open, span: span, apps: 3, unlocksLeft: nil, version: 0))
+    lock: LockStatus(.open, span: span, apps: 3, unlocksLeft: nil, version: 0), sky: .toronto)
   #expect(FriendPages.friendMayLock(snapshot) == nil)
   snapshot.facts[.healthAnswer] = Fact(.clear, source: .told, asOf: now)
   let window = try #require(FriendPages.friendMayLock(snapshot))
