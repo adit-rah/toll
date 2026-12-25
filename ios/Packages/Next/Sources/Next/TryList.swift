@@ -34,6 +34,7 @@ struct TryList: View {
         Section {
           NavigationLink("Is my iPhone set up right?") { PhoneTestHome() }
         }
+        BreakIt()
         Section {
           NavigationLink("Try the whole app") {
             PageTrial(Scenario(page: .tonight), clock: now)
