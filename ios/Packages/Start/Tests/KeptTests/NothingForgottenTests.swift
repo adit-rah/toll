@@ -20,7 +20,11 @@ struct NothingForgottenTests {
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
-      "plan.json": [Filled(Made.state, new: State())],
+      "plan.json": [
+        Filled(
+          PlanContents(Made.state), new: PlanContents(), starts: [State()],
+          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+      ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       "settings.json": [Filled(Made.settings, format: Format())],
@@ -46,7 +50,7 @@ struct NothingForgottenTests {
       "post.link.": [Filled(Made.link)],
       "post.removed.": [Filled(Made.removal)],
       "post.device": [Filled(Made.device)],
-      "post.outbox": [Filled(Made.outbox, new: Outbox())],
+      "post.outbox": [Filled(Made.outbox, new: PostOffice.Outbox())],
       "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
     ]
   }
@@ -62,6 +66,7 @@ struct NothingForgottenTests {
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
     "phone.mark": "One word",
+    "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
     "window-gift.": "Apple's receipt, as Apple wrote it",
@@ -101,10 +106,10 @@ struct NothingForgottenTests {
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
   }
 
-  /// What these remember is in no file yet. The code that opens one names its type, and that ends
+  /// What these pages remember is in no file yet. The code that opens one names its type, and that ends
   /// the wait.
   private static func isInNoFile(_ name: String, in code: [Code]) -> Bool {
-    ["LeavingKept", "SundayKept", "PlanContents"].contains(name)
+    ["LeavingKept", "SundayKept"].contains(name)
       && !code.contains { $0.text.contains("File<\(name)>") || $0.text.contains("Store<\(name)>") }
   }
 
@@ -117,7 +122,7 @@ struct NothingForgottenTests {
     let own = code.flatMap(\.readThemselves)
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
-    let wrappers: Set = ["Maybe", "Readable"]
+    let wrappers: Set = ["Maybe", "Readable", "Entry", "Lossy"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
     for name in Set(own).subtracting(wrappers).subtracting(around)

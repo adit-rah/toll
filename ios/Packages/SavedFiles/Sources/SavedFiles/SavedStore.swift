@@ -102,6 +102,15 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     return ran && isGone
   }
 
+  /// The older copies beside it, when what someone wants forgotten may be in them.
+  public func deleteCopies() {
+    _ = disk.hold(url) {
+      for old in disk.names(in: folder) ?? [] where Aside.number(of: old, from: name) != nil {
+        try? disk.remove(folder.appendingPathComponent(old))
+      }
+    }
+  }
+
   private var url: URL { folder.appendingPathComponent(name) }
 
   /// What's there, and whether the file has something that writing the value would lose.

@@ -26,12 +26,23 @@
     private let places: EraseOnPhone.Places
 
     private let appLock: AppLock
+    private let tidying: Mutex<Upkeep?>
 
     public init(places: EraseOnPhone.Places, lock: AppLock) {
       appLock = lock
       folders = Folders.onPhone(isApp: true)
       self.places = places
+      tidying = Mutex(folders.flatMap { .onPhone($0, lock: lock) })
     }
+
+    /// What can wait, once the first page has been there for a while. Called again it does nothing until
+    /// the next day.
+    public func tidy(at now: Date) async {
+      guard let upkeep = tidying.withLock({ $0 }) else { return }
+      await BitLonger.during({ await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
+    }
+
+    public func readAgain() async { folders?.tryAgain() }
 
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }
 
@@ -60,6 +71,8 @@
     }
 
     public func letGo() async {
+      // First, so that no job puts back something that's being deleted.
+      await tidying.withLock { $0 }?.stop()
       gate.withLock {
         $0.shut()
         $0 = Gate()
@@ -136,10 +149,8 @@
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }
       let gate = gate.withLock { $0 }
-      return folders.map {
-        Planner(
-          store: GatedPlan(file: PlanFile(folder: $0.kept), gate: gate), lock: lock,
-          calendar: { Calendar.autoupdatingCurrent })
+      return folders.flatMap { GatedPlan(kept: $0.kept, gate: gate) }.map {
+        Planner(store: $0, lock: lock, calendar: { Calendar.autoupdatingCurrent })
       }
     }
 
@@ -148,8 +159,7 @@
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
       guard let folders,
-        let store = SavedStore(
-          .messages, in: folders.kept, format: Format(new: History())),
+        let store = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History

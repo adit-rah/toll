@@ -122,6 +122,8 @@ extension FactKey where Value == Bool {
   public static var reviewDue: Self { .init("plan.reviewDue") }
   /// Whether they asked for it once a month.
   public static var reviewsMonthly: Self { .init("plan.reviewsMonthly") }
+  /// Whether it's time to ask, once, how their afternoons are after 4 weeks.
+  public static var asksAfternoons: Self { .init("plan.asksAfternoons") }
 }
 
 extension FactKey where Value == [PlanQuestion] {
@@ -132,6 +134,31 @@ extension FactKey where Value == [PlanQuestion] {
 extension FactKey where Value == Night {
   /// The last Sunday whose review was looked through.
   public static var lastReview: Self { .init("plan.lastReview") }
+}
+
+/// How long they slept over the plan's first 12 weeks, against the 12 before it, in minutes.
+public struct TwelveWeeks: Codable, Sendable, Equatable {
+  public enum Change: String, Codable, Sendable { case longer, shorter, same }
+  public let change: Change
+  public let before: Int
+  public let after: Int
+
+  public init(_ change: Change, before: Int, after: Int) {
+    self.change = change
+    self.before = before
+    self.after = after
+  }
+}
+
+extension FactKey where Value == TwelveWeeks {
+  /// Only in the 4 weeks after week 12, only from a tracker, and never where sleep times stay
+  /// hidden.
+  public static var twelveWeeks: Self { .init("plan.twelveWeeks") }
+}
+
+extension FactKey where Value == [Night] {
+  /// Nights they said they were ill.
+  public static var illNights: Self { .init("plan.illNights") }
 }
 
 /// Turns something outside the app into facts. It keeps no raw steps and no calendar titles.

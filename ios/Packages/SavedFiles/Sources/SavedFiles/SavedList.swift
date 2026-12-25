@@ -14,6 +14,11 @@ extension Saved {
     SavedFile(
       "plan.json", holds: "Your plan, your answers and the sleep times it was made from",
       writer: .plan, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  /// So that a flight doesn't move the nights slept before it.
+  public static let zones = Saved(
+    SavedFile(
+      "zones.json", holds: "Which time zones this iPhone has been in lately, and when",
+      writer: .app, kept: .days(95)), .kept, opens: .unlocked)
   public static let messages = Saved(
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
@@ -65,6 +70,11 @@ extension Saved {
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
     goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+  /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
+  static let opening = Saved(
+    SavedFile(
+      "opening", holds: "Whether this version of the app opened properly the last few times",
+      writer: .app, kept: .untilDeleted), .own, opens: .always)
   static let upkeep = Saved(
     SavedFile(
       "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
@@ -76,8 +86,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
-    eraseReady, upkeep, whichPhone,
+    plan, zones, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
+    eraseReady, upkeep, opening, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
