@@ -4,7 +4,10 @@ import Promises
 struct Answers: Codable, Sendable, Equatable {
   var keepsUp: Set<KeepsUp> = []
   var troubleOften: Bool?
+  /// The health check's answer: true for yes or skip.
   var health: Bool?
+  /// The one sign that's kept, because the driving warning needs it.
+  var sleepyByDay: Bool?
   var justTheLock: Bool?
   var under18: Bool?
   var coffee: Coffee?
@@ -40,6 +43,7 @@ extension Answers {
     keepsUp = try c.decodeIfPresent(Set<KeepsUp>.self, forKey: .keepsUp) ?? []
     troubleOften = try c.decodeIfPresent(Bool.self, forKey: .troubleOften)
     health = try c.decodeIfPresent(Bool.self, forKey: .health)
+    sleepyByDay = try c.decodeIfPresent(Bool.self, forKey: .sleepyByDay)
     justTheLock = try c.decodeIfPresent(Bool.self, forKey: .justTheLock)
     under18 = try c.decodeIfPresent(Bool.self, forKey: .under18)
     coffee = try c.decodeIfPresent(Coffee.self, forKey: .coffee)

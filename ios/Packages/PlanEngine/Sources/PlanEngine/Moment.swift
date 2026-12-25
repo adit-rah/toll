@@ -66,9 +66,10 @@ struct Moment {
 
   /// The hours the lock would get from these times, before anyone agrees.
   var proposed: UsualHours? {
-    times.map {
-      Lines.hours(week: $0, weekend: weekendTimes, answers: state.answers)
-    }
+    state.lockTimes
+      ?? times.map {
+        Lines.hours(week: $0, weekend: weekendTimes, answers: state.answers)
+      }
   }
 
   /// Sleep was measured, so it can be checked whether it followed the lock.

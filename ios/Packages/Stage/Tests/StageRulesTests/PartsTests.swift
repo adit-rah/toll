@@ -114,4 +114,22 @@ private enum ColdPage: Feature {
     #expect(phrase.drawn(atLargeText: true) == "Play something")
     #expect(phrase.voice == phrase.text)
   }
+
+  @Test func buttonsUnderAListStayPutOnlyWhileAllOfItShows() {
+    #expect(Fit.buttonsStay(list: 400, buttons: 120, room: 600))
+    #expect(!Fit.buttonsStay(list: 500, buttons: 120, room: 600))
+    // Not measured yet: nothing is pinned over a list nobody has seen.
+    #expect(!Fit.buttonsStay(list: 0, buttons: 0, room: 0))
+  }
+
+  @Test func aPageOfChoicesKeepsItsButtonsTogetherForTheStageToPlace() {
+    let ask = page(
+      .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: true)],
+      main: PageButton("go", Phrase("Continue"), .main),
+      others: [PageButton("none", Phrase("None of these"), .outline)])
+    let large = Arrangement.of(ask, .lists, .accessibility5)
+    #expect(large.choosing)
+    #expect(large.pinned.map(\.id) == ["go", "none"])
+    #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
+  }
 }

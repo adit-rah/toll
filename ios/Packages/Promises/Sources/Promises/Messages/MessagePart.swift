@@ -7,8 +7,17 @@ public protocol MessagePart: Sendable {
   /// The one question waiting, one a day at most, never a notification.
   func question(for snapshot: Snapshot) -> ApprovedMessage?
   func answered(_ id: Message.ID, _ answer: Answer, at now: Date) async
+  /// Every command someone's tap sends, wherever it was. Some of them answer a question, and it
+  /// mustn't be asked again that day.
+  func heard(_ command: AppCommand, at now: Date) async
 
   typealias Answer = MessageAnswer
+}
+
+extension MessagePart {
+  public func heard(_ command: AppCommand, at now: Date) async {
+    if case .answer(let id, let answer) = command { await answered(id, answer, at: now) }
+  }
 }
 
 public enum MessageAnswer: String, Codable, Sendable {

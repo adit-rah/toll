@@ -42,14 +42,18 @@ A screen behind a tap is a scenario plus AXe steps, one per line of the `scenari
 new-list: tap --label "<a row>" --wait-timeout 5
 new-type: gesture scroll-down; gesture scroll-down
 ```
+A `tap --label` may give just the start of a label, up to its first full stop or comma, with a straight or a curly apostrophe: `tap --label "It's urgent"` finds "It’s urgent, Unlocks now". A refused step is sent again, twice; one that still fails says so beside its picture in `README.md`, and the picture is then the page as it was before. A night page that has faded to black is brought back before the next step, and `wait <seconds>` is a step.
+
+The runner's AXe is held at 2.2.0 (`render.yml`): 2.3.0 refused every input. On a Mac, use 2.2.0 from AXe's releases rather than Homebrew's newest.
+
 Steps are AXe commands without `axe` and `--udid` (`tap --label`, `tap --id`, `gesture scroll-up|down`, `type 'text'`, `swipe …`). Where `gesture scroll-down` doesn't move a page, repeat `swipe --start-x 200 --start-y 440 --end-x 200 --end-y 90 --duration 0.15`; each swipe takes about 20 s on the runner, so split long lines across dispatches. Find labels in a scenario's `ui.json`. For a state no tap reaches, add a scenario.
 
 Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5` and `xxxl` (the largest size below the accessibility sizes). The device is the newest "iPhone N" unless a dispatch names another in `device` (`RENDER_DEVICE` locally), such as `iPhone SE (3rd generation)` for the smallest screen; each run replaces the branch's renders, so fetch one device's before dispatching the next. Pushes render `light`; ask for `ax5` (and `dark` for colour) whenever a change touches layout or type.
 
 ## How it works, and why it takes the time it does
-- **Runner.** GitHub's free macOS runner (3 cores). The simulator starts booting first and boots behind the setup and build; the device script also opens Settings once, so the simulator's slow first app launch happens during the build rather than the first screenshot. AXe is cached after its first install.
+- **Runner.** GitHub's free macOS runner (3 cores). The simulator starts booting first and boots behind the setup and build; the device script also opens Settings once, so the simulator's slow first app launch happens during the build rather than the first screenshot. AXe is downloaded once, checked against its checksum and cached.
 - **Build.** Debug, arm64 simulator, no index store, about 2–3 minutes cold. A build cache restored from `main` was tried and measured: it saved what restoring it cost, so it is not used.
-- **Capture.** Each screen gets a fresh install, so no scenario sees another's data, and is captured once its accessibility tree has content and reads the same twice in a row (at most `SETTLE`, 12 s). The app takes 5–15 s to its first frame on the runner.
+- **Capture.** Each screen gets a fresh install, so no scenario sees another's data, and is captured once its accessibility tree has content and reads the same twice in a row and the picture has stopped changing (each at most `SETTLE`, 12 s). A screen that stays blank is tried once more from a fresh install; still blank, `README.md` says it failed, and the picture is kept as `blank.png`. The app takes 5–15 s to its first frame on the runner.
 
 ## What it cannot show
 - Real app names and icons: picker tokens do not exist in the simulator.
