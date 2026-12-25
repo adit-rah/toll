@@ -5,7 +5,7 @@ import Promises
 extension Offers {
   static func tonight(_ moment: Moment) -> PlanOffer? {
     let waits = moment.state.waits
-    guard moment.situation.intersection(silencing).isEmpty,
+    guard moment.situation.intersection(silencing).isEmpty, !moment.waitsForMonday,
       !recent(waits.lockByHand, within: Numbers.handQuiet, of: moment.night)
     else { return nil }
     return (events(moment) + [clocks(moment)].compactMap { $0 }).first {

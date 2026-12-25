@@ -63,4 +63,11 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   case forget(fact: String)
   case forgetEverything
   case startOver
+  /// Something big is coming: the date of the day, or of the first and last. At most 6 weeks.
+  case comingUp(first: Night, last: Night)
+  /// This week's days, each from its first start to its last end. Times only.
+  case calendarWeek([DateInterval])
+  /// Don't wait for Monday after a full week.
+  case dontWait
+  case ramadan(Ramadan)
 }
