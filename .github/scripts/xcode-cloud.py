@@ -268,6 +268,8 @@ def main() -> int:
         capture_output=True, text=True, check=True).stdout.strip()
     app, ci = product()
     if verb == "rebuild":
+        if audience(app):  # a new build reaches testers like a release does
+            return 1
         rebuild(ci, tag)
     deadline = time.time() + 75 * 60
     run = None

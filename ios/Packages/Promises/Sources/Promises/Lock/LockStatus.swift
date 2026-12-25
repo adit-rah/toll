@@ -11,8 +11,20 @@ public struct LockStatus: Codable, Sendable, Equatable {
   public let unlocksLeft: Int?
   /// The version of the lock that decided this. Every night records it.
   public let version: Int
+  /// What makes tonight different. Nil on a usual night.
+  public let tonight: Changed?
+  /// Daytime locks that are on now.
+  public let daytime: [DaytimeOn]
+  /// Something saved during the lock that starts when apps unlock: new times, or a pause.
+  public let waiting: Waiting?
 
-  public init(_ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int) {
+  public init(
+    _ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int,
+    tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil
+  ) {
+    self.tonight = tonight
+    self.daytime = daytime
+    self.waiting = waiting
     self.state = state
     self.span = span
     self.apps = apps
@@ -37,6 +49,28 @@ public struct LockStatus: Codable, Sendable, Equatable {
   }
 }
 
+public enum Changed: Codable, Sendable, Equatable {
+  case byHand, later, planned, skipped
+  case turnIn(with: UUID)
+}
+
+public struct DaytimeOn: Codable, Sendable, Equatable, Identifiable {
+  public let id: UUID
+  public let name: String
+  public let until: Date
+
+  public init(id: UUID, name: String, until: Date) {
+    self.id = id
+    self.name = name
+    self.until = until
+  }
+}
+
+public enum Waiting: Codable, Sendable, Equatable {
+  case newTimes
+  case pause(PauseReason, until: Date?)
+}
+
 public enum LockState: Codable, Sendable, Equatable {
   case notSetUp(Missing)
   /// It was working and now it can't lock.
@@ -51,6 +85,9 @@ public enum LockState: Codable, Sendable, Equatable {
   /// The lock time has passed and no program has recorded a lock. Nothing may say "locked" here.
   case due
   case locked(Locked)
+  /// The unlock time has passed and no program has unlocked yet. Any button does, so every page shows
+  /// it as unlocked and says what to do.
+  case overdue(since: Date)
   /// "I need 5 minutes" was chosen. Still locked.
   case waiting(opens: Date)
   /// It always locks again by itself.
