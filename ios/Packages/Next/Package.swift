@@ -9,8 +9,10 @@ let package = Package(
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Windows"),
+    .package(path: "../Messages"),
   ],
   targets: [
     .target(
@@ -18,10 +20,14 @@ let package = Package(
       dependencies: [
         .product(name: "Look", package: "Look"),
         .product(name: "Words", package: "Look"),
+        .product(name: "PlanEngine", package: "PlanEngine"),
+        .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "WindowDrawing", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
+        .product(name: "Messages", package: "Messages"),
+        .product(name: "MessagesDevice", package: "Messages"),
       ])
   ]
 )

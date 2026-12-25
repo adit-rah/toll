@@ -26,6 +26,9 @@ MAY_IMPORT = {
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},
+    "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
+    "Messages/SafetyCheck": {"Foundation", "Promises"},
+    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
 }
