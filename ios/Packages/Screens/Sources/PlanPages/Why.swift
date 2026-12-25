@@ -12,7 +12,7 @@ enum Why {
     guard let line = now.plan?.line(kind) else {
       // Not read is not left out.
       if now.planState == .reading || now.planState == .unreadable {
-        let lead: Phrase? = now.planState == .unreadable ? words.cantRead : nil
+        let lead: Phrase? = now.planState == .unreadable ? words.shared.planCantBeRead : nil
         return Page(
           .why(kind), .list, wayOut: .close, title: now.name(of: kind, words), lead: lead)
       }

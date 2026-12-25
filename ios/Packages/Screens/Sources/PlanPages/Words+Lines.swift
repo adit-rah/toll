@@ -14,7 +14,7 @@ extension PlanPageWords {
   }
 
   private var buttons: [Phrase] {
-    [tryAgain, add, addIt, somethingIsntWorking, whereFrom, change, takeOut, undo]
+    [add, addIt, somethingIsntWorking, whereFrom, change, takeOut, undo]
   }
 
   private var texts: [Phrase] {
@@ -22,7 +22,7 @@ extension PlanPageWords {
     return PlanLineKind.allCases.compactMap(health)
       + PlanLineKind.allCases.map { next($0, at) }
       + [
-        noPlanYet, cantRead, stillLock(at), chooseBeforeTheLock, nothingChanged, hereInTheDay,
+        noPlanYet, chooseBeforeTheLock, nothingChanged, hereInTheDay,
         howSureFair, generalRule,
         fridayAndSaturday(at), setYourOwnAlarm(at), on("September 30", youSaidKeep),
       ]

@@ -16,9 +16,6 @@ public struct PlanPageWords: WordBook {
 
   // MARK: The plan
 
-  var cantRead: Phrase { "Your plan can’t be read right now.".phrase }
-  func stillLock(_ at: String) -> Phrase { "Your apps still lock at \(at).".phrase }
-  var tryAgain: Phrase { "Try again".phrase }
   var noPlanYet: Phrase { "Your plan isn’t set up yet.".phrase }
   var notInYourPlan: Phrase { "Not in your plan".phrase }
   var add: Phrase { "Add".phrase }
