@@ -10,7 +10,6 @@ import UIKit
 /// stand-in list.
 struct RealPages: View {
   @State private var host: RealHost?
-  @State private var isReady = false
   @Environment(\.scenePhase) private var phase
 
   init(now: @escaping @Sendable () -> Date) {
@@ -19,7 +18,7 @@ struct RealPages: View {
 
   var body: some View {
     Group {
-      if let host, isReady {
+      if let host, host.isKnown {
         let windows = PageWindows(runs: true)
         StageView(
           features: AllPages.list, start: .tonight, host: host,
@@ -29,16 +28,19 @@ struct RealPages: View {
         }
       } else if host == nil {
         Text("The app’s parts weren’t started.").padding()
-      } else {
-        ProgressView()
+      } else if let host {
+        // Not shown as pages, which would take what isn't read yet for none. The way out is here.
+        VStack(spacing: 24) {
+          ProgressView("Still reading your plan…")
+          Button("It’s urgent") {
+            Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
+          }
+        }
       }
     }
-    .task {
-      await host?.app.refresh()
-      isReady = true
-    }
+    .task { await host?.read() }
     .onChange(of: phase) { _, phase in
-      if phase == .active { Task { await host?.app.refresh() } }
+      if phase == .active { Task { await host?.read() } }
     }
   }
 }
@@ -51,6 +53,19 @@ struct RealPages: View {
   private var steps = 0
 
   init(_ app: AppHost) { self.app = app }
+
+  var isKnown: Bool {
+    _ = steps
+    return app.isKnown
+  }
+
+  /// What's ready first, and then whatever was still being read.
+  func read() async {
+    await app.refresh()
+    steps += 1
+    await app.fillIn()
+    steps += 1
+  }
 
   func snapshot() -> Snapshot {
     _ = steps

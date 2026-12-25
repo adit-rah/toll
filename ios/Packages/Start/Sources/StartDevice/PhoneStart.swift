@@ -134,6 +134,8 @@
 
     public func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
       guard keeps else { return StandIn.messages() }
+      // Taken before the read, so that a part let go during a slow one can't write.
+      let gate = gate.withLock { $0 }
       guard let folders, let store = SavedStore<History>(.messages, in: folders.kept),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
@@ -144,7 +146,6 @@
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil
       }
-      let gate = gate.withLock { $0 }
       let messenger = Messenger(
         appName: appName, plan: plan, history: history,
         calendar: { Calendar.autoupdatingCurrent }, save: { if gate.isOpen { store.write($0) } })

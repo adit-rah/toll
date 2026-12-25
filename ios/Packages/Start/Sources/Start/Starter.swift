@@ -41,6 +41,16 @@ public actor Starter {
     return await alone { await $0.run(at: now, in: calendar) }
   }
 
+  /// What `start` gives once the parts that were still being read have answered. Nil when none were.
+  public func rest(at now: Date, in calendar: Calendar) async -> Started? {
+    let kept = kept
+    guard kept.planning != nil || kept.writing != nil || kept.meeting != nil else { return nil }
+    _ = await kept.planning?.value
+    _ = await kept.writing?.value
+    _ = await kept.meeting?.value
+    return await start(at: now, in: calendar)
+  }
+
   /// The one way to delete while the app is open. The parts are let go first, so none of them writes
   /// back what's being erased, and the screens take the new ones. It waits a while for a start that's
   /// under way, and no longer: deleting opens apps, and nothing may hold that back.
@@ -177,9 +187,14 @@ public actor Starter {
     app.plan = kept.plan
     app.messages = kept.messages
     app.friends = kept.friends
+    if kept.planning != nil { app.reading.formUnion([.plan, .messages]) }
+    if kept.writing != nil { app.reading.insert(.messages) }
+    if kept.meeting != nil { app.reading.insert(.friends) }
+    if app.reading.contains(.plan) { app.maySetUp = false }
     if app.plan == nil { app.off.insert(.plan) }
     if app.messages == nil { app.off.insert(.messages) }
     if app.friends == nil { app.off.insert(.friends) }
+    app.off.subtract(app.reading)
     return app
   }
 

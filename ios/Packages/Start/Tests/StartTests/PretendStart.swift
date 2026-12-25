@@ -27,6 +27,9 @@ struct Phone: Equatable, Sendable {
   var hasPlan = true
   var hasMessages = true
   var hasFriends = true
+  /// How late these two answer.
+  var planTakes = Duration.zero
+  var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
   var lostItsFiles = false
   /// What came with a backup.
@@ -101,7 +104,8 @@ final class PretendStart: StartingPhone {
   func letGo() async { _ = ask("let go") }
   /// Only a phone with a backup is noted, so the order of the others reads as their steps.
   func settings() async -> SettingsCopy? {
-    phone.backup == nil ? nil : ask("settings").backup
+    try? await Task.sleep(for: phone.settingsTake)
+    return phone.backup == nil ? nil : ask("settings").backup
   }
   func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {
     _ = ask("all nights")
@@ -147,7 +151,8 @@ final class PretendStart: StartingPhone {
   }
 
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
-    ask(keeps ? "plan" : "made-up plan").hasPlan ? StandInPlan(People.losesTrack) : nil
+    try? await Task.sleep(for: phone.planTakes)
+    return ask(keeps ? "plan" : "made-up plan").hasPlan ? StandInPlan(People.losesTrack) : nil
   }
 
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {

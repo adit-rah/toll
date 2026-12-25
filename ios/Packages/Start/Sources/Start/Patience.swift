@@ -1,7 +1,7 @@
 import Synchronization
 
-/// How long the start waits for one part before it opens without it. Nothing here waits on the
-/// network, so longer than this is something stuck.
+/// How long the first screen waits for one part before the start goes on without it. It isn't
+/// measured, and nothing is lost by it: the part is "still reading", and fills in when it answers.
 let partPatience = Duration.milliseconds(500)
 
 /// What `task` gave, or nil when it's still at work after `limit`. It goes on, and the next return

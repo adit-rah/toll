@@ -81,7 +81,11 @@ public struct Started: Sendable {
   public internal(set) var messages: MessageParts?
   public internal(set) var friends: FriendParts?
   public internal(set) var off: Set<AppPart> = []
-  /// False while deleting could still erase whatever is set up next.
+  /// Parts that haven't answered yet. They're not off and there isn't "none" of anything in them:
+  /// nobody knows yet. `Starter.rest` gives them when they're in.
+  public internal(set) var reading: Set<AppPart> = []
+  /// False while deleting could still erase whatever is set up next, and while the plan hasn't been
+  /// read, so that nothing is set up over it.
   public internal(set) var maySetUp = true
   /// "Delete everything" couldn't even be written down, which means the iPhone is full. Everything
   /// is still there.

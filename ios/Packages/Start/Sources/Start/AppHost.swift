@@ -34,9 +34,23 @@ public final class AppHost {
     self.calendar = calendar
   }
 
+  /// False until the lock and the plan have been read. Pages shown before that would take a plan
+  /// that's slow to read for none.
+  public private(set) var isKnown = false
+
   /// At launch and at every return to the front.
   public func refresh() async {
-    started = await starter.start(at: clock(), in: calendar())
+    take(await starter.start(at: clock(), in: calendar()))
+  }
+
+  /// Fills in whatever was still being read. Comes back when it's all in.
+  public func fillIn() async {
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+  }
+
+  private func take(_ new: Started) {
+    started = new
+    isKnown = !new.reading.contains(.plan)
   }
 
   public func snapshot() -> Snapshot {
