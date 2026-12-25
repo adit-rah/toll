@@ -208,13 +208,6 @@ public struct Context: Sendable {
     return during(wake, max(noon, few))
   }
 
-  /// Whether they've already answered this one today.
-  func answeredToday(_ id: String) -> Bool {
-    history.kinds[id]?.answeredAt.map {
-      Night(containing: $0, in: calendar) == snapshot.night
-    } ?? false
-  }
-
   func meets(_ need: Recipe.Need) -> Bool {
     switch need {
     case .appsUnlocked: !lock.isLocked

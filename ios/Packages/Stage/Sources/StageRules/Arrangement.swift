@@ -39,6 +39,7 @@ public enum Block: Sendable, Equatable {
     guard case .part(let part) = self else { return false }
     switch part {
     case .choices, .button, .undo, .shapes, .frameColors: return true
+    case .warning(_, _, let action): return action != nil
     case .rows(let rows), .group(_, let rows): return rows.contains { $0.isTappable }
     default: return false
     }
@@ -53,6 +54,17 @@ public enum Block: Sendable, Equatable {
     switch part {
     case .words, .note, .bigTime, .dragToLock: return true
     default: return false
+    }
+  }
+}
+
+extension Part {
+  fileprivate var isChosenFrom: Bool {
+    switch self {
+    case .choices: true
+    case .rows(let rows), .group(_, let rows):
+      rows.contains { if case .tick = $0.end { true } else { false } }
+    default: false
     }
   }
 }
@@ -78,6 +90,12 @@ public struct Arrangement: Sendable, Equatable {
   public var centered: Bool
   /// The small button that stays beside the title. After the lock it moves down within reach.
   public var corner: PageButton?
+  /// Centered across, but not down: a list read awake in the night starts at the top.
+  public var atTop: Bool
+  /// The sentence comes after the buttons, so large text can't push them off.
+  public var leadLast: Bool
+  /// People choose from a list here, so the buttons stay put only while all of it is in sight.
+  public var choosing: Bool
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
     -> Arrangement
@@ -120,7 +138,8 @@ public struct Arrangement: Sendable, Equatable {
     let sideBySide =
       asked && !Fit.stackPair(pinned.prefix(2).map(\.label.text), width: width, text)
 
-    if text.isAccessibility {
+    let choosing = page.parts.contains { $0.isChosenFrom }
+    if text.isAccessibility && !choosing {
       if page.layout == .home, let main = page.main {
         // The button follows the big time, so it's never pushed off.
         anchored.insert(.buttons([main]), at: 0)
@@ -139,7 +158,9 @@ public struct Arrangement: Sendable, Equatable {
     }
     return Arrangement(
       top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
-      centered: light == .awake, corner: corner)
+      centered: light == .awake, corner: corner, atTop: light == .awake && page.layout == .list,
+      leadLast: text.isAccessibility && light == .awake && page.layout == .list
+        && page.main == nil && !page.others.isEmpty, choosing: choosing)
   }
 
   static func joined(_ parts: [Part]) -> [Block] {
@@ -164,7 +185,7 @@ public struct Arrangement: Sendable, Equatable {
 
 extension Card {
   /// One line that opens something, such as "Your weekly review is ready": smaller, with an arrow.
-  public var isOneLine: Bool { label == nil && detail == nil && opens != nil }
+  public var isOneLine: Bool { label == nil && detail == nil && opens != nil && apps == 0 }
 }
 
 extension LightLevel {

@@ -34,7 +34,9 @@ extension Part {
       .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
       []
     case .warning(_, _, let action): action.map { $0.enabled ? [.tap($0.id)] : [] } ?? []
-    case .timePicker(let id, _, let value): [.time(id, value.adding(5))]
+    case .timePicker(let id, _, let value, let limits):
+      // Five minutes later, or earlier where the wheel stops there.
+      [.time(id, value.adding(limits?.nearest(value.adding(5)) == value ? -5 : 5))]
     case .dayPicker(let id, _, let value, _): [.day(id, value.addingTimeInterval(24 * 60 * 60))]
     case .shapes(let id, let choices, let chosen):
       choices.filter { $0.id != chosen.rawValue }.map { .choose(id, $0.id) }

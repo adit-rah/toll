@@ -46,6 +46,11 @@ extension History {
     return Context.date(of: now, calendar) >= due
   }
 
+  /// Answered or "Not now": it isn't asked or shown again that day, wherever it was said.
+  func holds(_ id: String, at moment: Date, calendar: Calendar) -> Bool {
+    held[id].map { Context.date(of: $0, calendar) >= Context.date(of: moment, calendar) } ?? false
+  }
+
   public mutating func record(shown id: String, at now: Date) {
     kinds[Self.kind(id), default: .init()].lastShown = now
     kinds[Self.kind(id), default: .init()].shown += 1
@@ -97,6 +102,7 @@ extension History {
     }
     let old = now.addingTimeInterval(-Double(Numbers.forgetDays) * 86_400)
     sent.removeAll { $0.at < old }
+    held = held.filter { $0.value >= old }
   }
 
   /// A clock that was once set far ahead leaves dates in the future. None may keep it quiet for
@@ -116,6 +122,7 @@ extension History {
       if let answered = kind.answeredAt, answered > slack { kinds[id]?.answeredAt = nil }
     }
     sent.removeAll { $0.at > slack }
+    held = held.filter { $0.value <= slack }
     for index in gifts.indices where gifts[index].at ?? now > slack { gifts[index].at = nil }
     let today = Context.date(of: now, calendar)
     if let shown = self.today?.day, shown > today.adding(1, in: calendar) { self.today = nil }

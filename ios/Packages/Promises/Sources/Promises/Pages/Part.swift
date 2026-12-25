@@ -43,8 +43,8 @@ public enum Part: Sendable, Equatable {
   case widget(Message, wide: Bool)
   /// Drag down to lock. The button on the same page does the same.
   case dragToLock(id: String, before: Phrase, past: Phrase)
-  /// iPhone's own wheel. The name is what VoiceOver calls it.
-  case timePicker(id: String, name: Phrase, value: TimeOfDay)
+  /// iPhone's own wheel. The name is what VoiceOver calls it. It stops at the limits.
+  case timePicker(id: String, name: Phrase, value: TimeOfDay, within: TimeLimits? = nil)
   /// The same wheel for a day, none before `from`.
   case dayPicker(id: String, name: Phrase, value: Date, from: Date)
   /// The bars that move while the microphone is on, with the word under them.
@@ -73,6 +73,26 @@ public enum WindowShowing: Sendable, Equatable {
   case pictures
   /// Small, in one line that scrolls.
   case strip
+}
+
+/// The earliest and latest a wheel may be left at. The latest may be past midnight.
+public struct TimeLimits: Sendable, Equatable {
+  public let earliest: TimeOfDay
+  public let latest: TimeOfDay
+
+  public init(_ earliest: TimeOfDay, _ latest: TimeOfDay) {
+    self.earliest = earliest
+    self.latest = latest
+  }
+
+  /// The time itself, or the limit nearer to it round the clock.
+  public func nearest(_ time: TimeOfDay) -> TimeOfDay {
+    func after(_ other: TimeOfDay) -> Int { (other.minutes - earliest.minutes + 1440) % 1440 }
+    let span = after(latest)
+    let offset = after(time)
+    if offset <= span { return time }
+    return offset - span < 1440 - offset ? latest : earliest
+  }
 }
 
 public struct FrameColor: Sendable, Equatable {

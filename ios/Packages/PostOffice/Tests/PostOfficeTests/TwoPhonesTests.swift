@@ -107,7 +107,7 @@ private func becomeFriendsAndWrite(
   async throws
 {
   let url = try #require(local)
-  let wire = URLSessionWire(base: url)
+  let wire = URLSessionWire(base: url, patience: patient)
   let now = Date()
   // By day wherever this runs, so nothing is held back.
   var day = Calendar(identifier: .gregorian)

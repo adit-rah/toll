@@ -20,8 +20,12 @@ extension Moment {
       ask.append(.sooner)
     }
     if let review = Review(self) {
-      if unlockedOften(before: review.night) { ask.append(.unlockedOften) }
-      if state.moves.earlier >= Numbers.mostEarlier, short, !situation.contains(.troubleSleeping) {
+      let toldUs = Offers.recent(
+        state.waits.unlockedAsked, within: Numbers.keepWaits, of: review.night)
+      if unlockedOften(before: review.night), !toldUs { ask.append(.unlockedOften) }
+      if state.moves.earlier >= Numbers.mostEarlier, short, !state.moves.saidAsFar,
+        !situation.contains(.troubleSleeping)
+      {
         ask.append(.asFarAsItGoes)
       }
       let answeredLately = Offers.recent(

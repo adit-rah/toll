@@ -1,0 +1,35 @@
+import Synchronization
+
+/// How long the first screen waits for one part before the start goes on without it. It isn't
+/// measured, and nothing is lost by it: the part is "still reading", and fills in when it answers.
+let partPatience = Duration.milliseconds(500)
+
+/// What `task` gave, or nil when it's still at work after `limit`. It goes on, and the next return
+/// to the front asks it again, so a part is never made twice.
+func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration = partPatience) async -> T? {
+  await withCheckedContinuation { (waiting: CheckedContinuation<T?, Never>) in
+    let once = Once(waiting)
+    let timer = Task {
+      try? await Task.sleep(for: limit)
+      once.resume(nil)
+    }
+    Task {
+      once.resume(await task.value)
+      timer.cancel()
+    }
+  }
+}
+
+private final class Once<T: Sendable>: Sendable {
+  private let waiting: Mutex<CheckedContinuation<T?, Never>?>
+
+  init(_ continuation: CheckedContinuation<T?, Never>) { waiting = Mutex(continuation) }
+
+  func resume(_ value: T?) {
+    let one = waiting.withLock { held in
+      defer { held = nil }
+      return held
+    }
+    one?.resume(returning: value)
+  }
+}

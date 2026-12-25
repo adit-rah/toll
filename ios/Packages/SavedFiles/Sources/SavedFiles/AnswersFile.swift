@@ -1,0 +1,43 @@
+import Foundation
+
+/// What was found of what someone answered.
+public enum Answers<Value: Sendable & Equatable>: Sendable, Equatable {
+  /// Nothing was ever written.
+  case none
+  case kept(Value)
+  /// There's a file, and it can't be read now: the phone is locked, it's broken or a newer version
+  /// wrote it. That's never "not asked" and never "no".
+  case unread
+
+  public var value: Value? { if case .kept(let value) = self { value } else { nil } }
+}
+
+/// What the pages of one part keep for themselves, in a file of its own. `Value` is that part's.
+public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
+  private let store: SavedStore<Value>
+
+  /// `saved` is `.setup` or `.health`.
+  public init?(_ saved: Saved, kept: URL, disk: any Disk = PhoneDisk()) {
+    guard saved.place == .kept, let store = SavedStore<Value>(saved, in: kept, disk: disk) else {
+      return nil
+    }
+    self.store = store
+  }
+
+  /// Again each time the app opens, for as long as it's `unread`.
+  public func read() -> Answers<Value> {
+    switch store.read() {
+    case .nothing: .none
+    case .value(let value): .kept(value)
+    case .shut, .newer, .unreadable: .unread
+    }
+  }
+
+  /// After every answer. What couldn't be read is kept beside it. False when it couldn't be saved: go on
+  /// with the answer, and keep it again later.
+  @discardableResult
+  public func keep(_ value: Value) -> Bool {
+    if store.read().value == value { return true }
+    return store.write(value) == .saved
+  }
+}
