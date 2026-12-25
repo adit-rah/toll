@@ -10,6 +10,8 @@
     let model: TestModel
     @State private var now = ""
     @State private var isAsking = false
+    @State private var number = ""
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
       Group {
@@ -19,6 +21,18 @@
           Button("Show what came over") { run { await RealTests.carried($0) } }
           answers("Are the lock and unlock times the same?", "carried.answer", "times")
           answers("Are the same apps chosen, and as many?", "carried.answer", "apps")
+        case .reach:
+          Button("It’s urgent") { run { await RealTests.urgent($0) } }
+          send("Lock now", .lockNow(from: .app))
+          send("End the lock I started", .endEarlyLock)
+          ReachAnswers(model: model)
+          TextField("Your own number", text: $number).keyboardType(.phonePad)
+          Text("With the lock on and Phone shut:")
+          link("Call this number", "tel:")
+          answers("Did the call start?", "reach.answer", "call")
+          Text("With the lock on and Messages shut:")
+          link("Text this number", "sms:")
+          answers("Could you send the text?", "reach.answer", "text")
         case .urgent:
           send("Lock now", .lockNow(from: .app))
           send("I need 5 minutes", .unlock(.fiveMinutes))
@@ -51,6 +65,13 @@
       .task { await look() }
     }
 
+    private func link(_ title: String, _ scheme: String) -> some View {
+      Button(title) {
+        if let own = Reach.ownNumber(number), let url = URL(string: scheme + own) { openURL(url) }
+      }
+      .disabled(Reach.ownNumber(number) == nil)
+    }
+
     private func send(_ title: String, _ command: LockCommand) -> some View {
       Button(title) { run { await RealTests.send(command, to: $0) } }
     }
@@ -80,6 +101,30 @@
       await RealTests.noteNights(parts)
       now = await RealTests.words(parts)
       model.reload()
+    }
+  }
+
+  private struct ReachAnswers: View {
+    let model: TestModel
+
+    var body: some View {
+      ForEach(Reach.ways, id: \.key) { way in
+        Text(way.title)
+        ForEach(Reach.apps, id: \.self) { app in
+          HStack {
+            Text(app)
+            Spacer()
+            answer("Yes", "1", Reach.key(way.key, app))
+            answer("No", "0", Reach.key(way.key, app))
+          }
+        }
+      }
+    }
+
+    private func answer(_ title: String, _ yes: String, _ asked: String) -> some View {
+      Button(title) { model.note("reach.answer", ["asked": asked, "yes": yes]) }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("\(title), \(asked.replacingOccurrences(of: "-", with: " "))")
     }
   }
 #endif

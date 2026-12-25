@@ -13,6 +13,7 @@ public enum Judge {
     switch question {
     case .setup: return setup(mine)
     case .carried: return carried(mine)
+    case .reach: return reach(mine)
     case .urgent: return urgent(mine)
     // Whether the app was closed is read from its own entries.
     case .ontime: return onTime(mine, opened: kind(entries, "app.opened").map(\.at))

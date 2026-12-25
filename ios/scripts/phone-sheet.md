@@ -10,6 +10,11 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 
 | id | what to see | piece | covers | who | phone | version | date | result |
 |----|-------------|-------|--------|-----|-------|---------|------|--------|
+| help-urgent | Before the four below: lock now, tap “It’s urgent” on the locked page. Every chosen app opens. Keep it ready for the rest | 12 | ios/ | | | | | |
+| help-pick | In the app list pick Phone, then FaceTime, then Messages: can each be picked, and with the lock on is each shut? (Phone test, “Can you still call and text?”, for this and the next three) | 12 | ios/ | | | | | |
+| help-all | Pick “All Apps & Categories”: with the lock on, are Phone, FaceTime and Messages shut? Once with all three under Settings, Screen Time, Always Allowed, once with them taken off | 12 | ios/ | | | | | |
+| help-call | While Phone is shut, a call link from the app to your own number or your voicemail goes through. Never an emergency or crisis number | 12 | ios/ | | | | | |
+| help-text | While Messages is shut, a text link from the app to your own number goes through. Never a crisis number | 12 | ios/ | | | | | |
 | nights | Five ordinary nights lock and unlock on time | 12 | ios/ | | | | | |
 | widget-lock | Lock from the widget 50 times on each of 3 iPhones, also after force quit and restart: locked within 2 seconds, at most 3 failures in 150 | 21 | ios/ | | | | | |
 | five-minutes | Unlock for 5 minutes with the app closed locks again every time, also after a restart | 15 | ios/ | | | | | |

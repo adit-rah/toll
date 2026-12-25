@@ -97,4 +97,25 @@ struct RealLockTests {
     let changed = [looked("1", on: "0"), said("times", "1"), said("apps", "0")]
     #expect(Judge.verdict(.carried, changed).result == .fail)
   }
+
+  @Test func aLinkThatDoesntGoThroughWhileShutFailsAndShortNumbersAreRefused() {
+    func said(_ asked: String, _ yes: Bool) -> Entry {
+      entry("reach.answer", ["asked": asked, "yes": yes ? "1" : "0"])
+    }
+    let looked = Reach.ways.flatMap { way in
+      Reach.apps.map { said(Reach.key(way.key, $0), true) }
+    }
+    #expect(Judge.verdict(.reach, looked).result == .cantTell)
+    let through = looked + [said("call", true), said("text", true)]
+    #expect(Judge.verdict(.reach, through).result == .pass)
+    #expect(Judge.verdict(.reach, looked + [said("call", false)]).result == .fail)
+    let nothingShut = Reach.ways.flatMap { way in
+      Reach.apps.map { said(Reach.key(way.key, $0), false) }
+    }
+    #expect(Judge.verdict(.reach, nothingShut).result == .pass)
+    #expect(Reach.ownNumber("911") == nil)
+    #expect(Reach.ownNumber("9-8-8") == nil)
+    #expect(Reach.ownNumber("112") == nil)
+    #expect(Reach.ownNumber("+1 (555) 010-0100") == "+15550100100")
+  }
 }
