@@ -35,6 +35,7 @@ extension Planner {
       }
     case .told(let question, let values): return await told(question, values, at: now)
     case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
+    case .comingUp, .calendarWeek, .dontWait, .ramadan: return .notApplied(.notSetUp)
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)
