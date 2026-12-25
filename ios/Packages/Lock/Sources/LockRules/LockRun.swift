@@ -172,7 +172,7 @@ public struct LockRun<Phone: LockPhone> {
       there = Set(before.timers.running.map(\.timer).filter { !$0.isAhead(of: now) }.map(\.name))
     }
     before.timers.running.removeAll { !there.contains($0.timer.name) }
-    before.take(phone.reading(for: before), at: now)
+    before.take(phone.reading(for: before), at: now, in: calendar)
     before.follow(to: calendar)
     let now = before.timers.meant(by: wake, at: now, in: calendar)
     before.timers.hear(wake, at: now)
