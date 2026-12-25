@@ -19,17 +19,23 @@ extension Lived {
     if phone.refusedForRoom > 0 { return "no room for a timer" }
     if let one = phone.refusedAsWrong.first { return "a timer no iPhone takes: \(one)" }
     if status.isLocked != isShut { return "says \(status.state) and it's \(phone.shield)" }
-    // What's written down isn't what's true until there's room again, so only the phone is judged.
+    // Then only a lost file's lock is still on, to the end that was written beside it.
     if !phone.canWrite || !hasFile {
-      let end = status.span?.unlock ?? .distantPast
-      return isShut && now >= end ? "locked past its end" : nil
+      guard isShut else { return nil }
+      guard let end = status.span?.unlock else {
+        return phone.timers.keys.contains { $0.hasPrefix("check.") || $0.hasPrefix("end.") }
+          ? nil : "nothing unlocks"
+      }
+      if now >= end { return "locked past its end" }
+      return phone.timers.values.contains { $0.timer.frees(end, in: calendar) }
+        ? nil : "nothing unlocks at \(end)"
     }
     switch status.state {
     case .due: return "due, and it isn't locked"
     case .overdue: return "overdue, and it isn't open"
     default: break
     }
-    if phone.shield == .shut, book.shield == .shut, phone.shut != book.shut {
+    if phone.shut != book.shut {
       return "the wrong apps are locked"
     }
     if phone.saved == .book, phone.oldShut { return "two locks at once" }
@@ -44,9 +50,7 @@ extension Lived {
       where !phone.timers.values.contains(where: { $0.timer.frees(span.unlock, in: calendar) }) {
         return "nothing unlocks at \(span.unlock)"
       }
-    } else if phone.access == .allowed, book.shield != .leave,
-      book.night?.isAway == false || book.daytimeOn.contains(where: { !$0.isAway })
-    {
+    } else if phone.access == .allowed, book.isHolding {
       guard let unlock = book.unlock, unlock.isOpen else { return "open for no reason" }
       if unlock.locksAgain.timeIntervalSince(now) > 300 { return "open for over 5 minutes" }
       let locks = phone.timers.values.contains {

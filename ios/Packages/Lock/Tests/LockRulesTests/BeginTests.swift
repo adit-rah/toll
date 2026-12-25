@@ -78,6 +78,20 @@ struct BeginTests {
     #expect(lived.isShut && lived.broken() == nil)
   }
 
+  /// The fault of version 0.3.8: when the free nights ran out it stopped locking and didn't say so.
+  @Test func itStillLocksAfterSixtyNightsWithNothingBought() throws {
+    let lived = try updated(1, 15, isShut: false)
+    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    let first = try lived.date(1, 22, 30)
+    for night in 0..<60 {
+      let lock = try #require(lived.calendar.date(byAdding: .day, value: night, to: first))
+      lived.use(to: lock)
+      #expect(lived.isShut && lived.status.isLocked, "night \(night)")
+      lived.use(to: lock.addingTimeInterval(8.5 * 3600))
+      #expect(!lived.isShut, "morning \(night)")
+    }
+  }
+
   @Test func stoppedHalfwayTheNextOpeningFinishes() throws {
     for steps in 0..<60 {
       let lived = try updated(8, 1, isShut: true)

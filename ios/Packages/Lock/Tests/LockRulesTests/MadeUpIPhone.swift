@@ -94,7 +94,7 @@ final class MadeUpIPhone: FakePhone {
     get { files[LockFiles.looking] != nil }
     set { files[LockFiles.looking] = newValue ? Data() : nil }
   }
-  override var shield: LockBook.Shield {
+  override var shield: Shield {
     get { shields.keys.contains { !OldNames.shields.contains($0) } ? .shut : .open }
     set {
       if newValue != .shut { shields = shields.filter { OldNames.shields.contains($0.key) } }
@@ -127,7 +127,7 @@ final class MadeUpIPhone: FakePhone {
   }
   override func runningTimers() -> [String] { lock.runningTimers() }
   override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
-  override func set(_ shield: LockBook.Shield, _ apps: [AppChoice]) { lock.set(shield, apps) }
+  override func set(_ apps: [AppChoice]) { lock.set(apps) }
   override func isShut() -> Bool { lock.isShut() }
   override func liftOld() { lock.liftOld() }
   override func reading(for book: LockBook) -> LockReading { lock.reading(for: book) }

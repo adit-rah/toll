@@ -6,6 +6,7 @@ import LockDevice
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
+    if PhoneTestWake.took(activity) { return }
     LockHere.look(.timer(activity.rawValue, isStart: true))
   }
 

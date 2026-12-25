@@ -49,7 +49,7 @@ extension MadeUpLife {
       if lived.phone.saved == .book, chance(50) {
         lived.phone.saved = .unreadable
         for call in lived.phone.calls(at: lived.now) {
-          lived.run.wake(call, id: UUID(), at: lived.now)
+          lived.run.wake(call, id: lived.newID(), at: lived.now)
         }
         lived.phone.saved = .book
       }

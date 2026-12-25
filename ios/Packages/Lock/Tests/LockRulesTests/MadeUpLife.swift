@@ -33,7 +33,7 @@ struct MadeUpLife {
   private(set) var tally = Tally(lives: 1)
 
   enum Told {
-    case look(LockCommand?, LockWake, LockAnswer?, LockBook.Shield, LockState, Date, stopped: Bool)
+    case look(LockCommand?, LockWake, LockAnswer?, FakePhone.Shield, LockState, Date, stopped: Bool)
     case happened(String)
   }
   /// The last things that happened, newest last.
@@ -67,6 +67,7 @@ struct MadeUpLife {
     try lived.go(1 + number % 28, 15, month: 1 + number % 12)
     lived.phone.ticks = Ticks(boot: "0", seconds: 0)
     self.dice = dice
+    lived.ids = Dice(seed: UInt64(number) &* 31 &+ 7)
     // A third had the lock before this one, and the new version arrives at some moment of their day.
     if number % 3 == 1 {
       lived.now += Double(Int.random(in: 0..<1440, using: &self.dice)) * 60
@@ -83,7 +84,7 @@ struct MadeUpLife {
     let start = LockStart(
       usual: hours(moved: 0), apps: AppChoice(data: Data([1]), count: 5), isPaused: paused)
     lived.phone.saved = .earlier
-    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    lived.run.begin(with: start, id: lived.newID(), at: lived.now)
     wrong = lived.isShut ? "an update locked apps in the middle of a night" : lived.broken()
   }
 
@@ -121,7 +122,7 @@ struct MadeUpLife {
         hear()
       }
       // Opened now and then, whatever else. After that nothing may be left wrong.
-      if chance(30) {
+      if chance(30), wrong == nil {
         look(nil, .app)
         if hasBadDisk, wrong == nil { setUpAgain() }
       }
@@ -182,7 +183,9 @@ struct MadeUpLife {
       return
     }
     wrong = lived.broken()
-    if wrong == nil, let ask, ask.isWayOut, answer?.refusal == nil, lived.isShut {
+    // Getting up ends the night. A daytime lock that has begun goes on, and "It's urgent" opens it.
+    let isStillOn = ask == .imUp && !lived.book.daytimeOn.isEmpty
+    if wrong == nil, let ask, ask.isWayOut, answer?.refusal == nil, lived.isShut, !isStillOn {
       wrong = "\(ask) didn't open"
     }
     // What was written down is behind until there's room again.

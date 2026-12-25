@@ -16,12 +16,14 @@ struct FileTests {
     for saved in [FakePhone.Saved.nowhere, .unreadable, .nothing] {
       let lived = try locked()
       lived.phone.saved = saved
-      let timers = lived.phone.timers.keys.sorted()
+      let timers = Array(lived.phone.timers.keys)
       for wake in [LockWake.tap, .place, .timer("midday", isStart: true)] {
         lived.ask(nil, wake)
         #expect(lived.isShut && lived.phone.saved == saved)
-        let now = lived.phone.timers.keys.filter { !$0.hasPrefix("retry") }.sorted()
-        #expect(now == timers)
+        // Of its own it only adds the one that looks again, and the one that opens apps in the end.
+        let new = Set(lived.phone.timers.keys).subtracting(timers)
+        #expect(new.allSatisfy { $0.hasPrefix("retry.") || $0.hasPrefix("end.8.7.0.0-") })
+        #expect(timers.allSatisfy(lived.phone.timers.keys.contains))
       }
     }
   }
@@ -67,16 +69,14 @@ struct FileTests {
     lived.phone.saved = .nothing
     lived.phone.hadOne = true
     lived.ask(nil)
-    #expect(lived.isShut && lived.book.faults.contains { $0.kind == .fileLost })
     // Apps are shut, so that's what it says, and it asks for them to be chosen again.
-    #expect(lived.status.isLocked && lived.book.needsApps)
+    #expect(lived.isShut && lived.status.isLocked && lived.book.needsApps)
     #expect(lived.send(.unlock(.urgent))?.refusal == nil)
     #expect(!lived.isShut)
     lived.ask(.choose(AppChoice(data: Data([1]), count: 3)))
-    lived.use(to: lived.now + 600)
-    #expect(lived.isShut)
+    #expect(lived.book.faults.contains { $0.kind == .fileLost } && !lived.book.needsApps)
     lived.use(to: try lived.date(8, 7))
-    #expect(!lived.isShut)
+    #expect(!lived.isShut && lived.status.state == .notSetUp(.times))
   }
 
   @Test func aNewerFileIsReadAndNeverWritten() throws {
@@ -123,10 +123,12 @@ struct FileTests {
     try lived.go(7, 22)
     #expect(lived.send(.lockNow(from: .app))?.refusal == .readOnly)
     #expect(!lived.isShut)
+    // Nothing locks that isn't written down.
     lived.use(to: try lived.date(8, 1))
-    #expect(lived.isShut)
-    lived.use(to: try lived.date(8, 7, 1))
-    #expect(!lived.isShut)
+    #expect(!lived.isShut && lived.broken() == nil)
+    lived.phone.canWrite = true
+    lived.ask(nil)
+    #expect(lived.isShut && lived.broken() == nil)
   }
 
   @Test func anotherPhoneForgetsTheLock() throws {

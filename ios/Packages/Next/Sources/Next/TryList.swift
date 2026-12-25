@@ -1,3 +1,4 @@
+import PhoneTestDevice
 import SwiftUI
 
 /// Everything that can be tried, each saying what's real and what's a stand-in.
@@ -19,6 +20,9 @@ struct TryList: View {
   var body: some View {
     NavigationStack {
       List {
+        Section {
+          NavigationLink("Is my iPhone set up right?") { PhoneTestHome() }
+        }
         Section("What you can try") {
           if let lock {
             NavigationLink {

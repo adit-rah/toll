@@ -177,16 +177,25 @@ struct IPhoneTests {
     #expect(lived.isShut && phone.files == files && phone.timers.keys == timers)
   }
 
-  /// Every file is gone, and only the names of the timers still say when mornings are.
+  /// Every file is gone, and what's left is a timer that only ever starts after an unlock time.
   @Test func aLostLockEndsAtTheUsualTime() throws {
     let (lived, phone) = try setUp()
     lived.use(to: try lived.date(8, 1))
     phone.files = [:]
     lived.ask(nil)
-    let unlock = try lived.date(8, 7)
-    #expect(lived.isShut && lived.book.night?.span.unlock == unlock)
-    lived.use(to: unlock)
+    #expect(lived.isShut && lived.status.isLocked && lived.broken() == nil)
+    lived.use(to: try lived.date(8, 7, 1))
     #expect(!lived.isShut)
+  }
+
+  /// The same, and nothing is set that would open them.
+  @Test func aLostLockThatNothingWouldEndOpens() throws {
+    let (lived, phone) = try setUp()
+    lived.use(to: try lived.date(8, 1))
+    phone.files = [:]
+    phone.timers = [:]
+    lived.ask(nil, .timer("midday", isStart: false))
+    #expect(!lived.isShut && lived.status.state == .broken(.appsGone) && lived.book.needsApps)
   }
 
   /// Back from a newer version: what this one kept beside its file is from long ago.

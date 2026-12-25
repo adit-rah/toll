@@ -17,18 +17,32 @@ extension LockRun {
     }
   }
 
-  /// Nothing can be read, so nothing can be written down either. The ways out still open apps.
-  func withoutFile(_ spare: LockSpare?, _ command: LockCommand?, at now: Date)
-    -> LockResult?
-  {
-    guard let command else { return nil }
-    let isShut = phone.isShut()
-    let opens = isShut && command.isWayOut
-    if opens { phone.set(.open, []) }
-    let status = LockStatus.withoutFile(
-      isShut && !opens, until: spare?.until, isKept: !opens, at: now)
-    let why = command.isWayOut ? LockAnswer.Refusal.notLocked : .readOnly
+  /// The lock's file can't be read. What's shut stays shut only while iPhone has a timer that opens it.
+  /// The ways out open it as always.
+  func withoutFile(
+    _ spare: LockSpare?, _ wake: LockWake, _ command: LockCommand?, at now: Date
+  ) -> LockResult {
+    let wasShut = phone.isShut()
+    let isWayOut = command?.isWayOut == true
+    let staysShut = wasShut && !isWayOut && opensLater(spare?.until, wake, at: now)
+    if wasShut, !staysShut { phone.set([]) }
+    let status = LockStatus.withoutFile(staysShut, until: spare?.until, at: now)
     return LockResult(
-      book: LockBook(), answer: opens ? .done(status) : .refused(why, status))
+      book: LockBook(), status: status,
+      answer: command.map { _ in
+        guard isWayOut else { return .refused(.readOnly, status) }
+        return wasShut ? .done(status) : .refused(.notLocked, status)
+      })
+  }
+
+  private func opensLater(_ end: Date?, _ wake: LockWake, at now: Date) -> Bool {
+    if let end {
+      return end > now && end <= now + LockNumbers.longest
+        && isSet(LockBook().endTimer(end, in: calendar))
+    }
+    // Nothing says when. These only ever start after an unlock time, and then apps open.
+    func isAfterAnEnd(_ name: String) -> Bool { name.hasPrefix("check.") || name.hasPrefix("end.") }
+    if case .timer(let name, _) = wake, isAfterAnEnd(name) { return false }
+    return phone.runningTimers().contains(where: isAfterAnEnd)
   }
 }

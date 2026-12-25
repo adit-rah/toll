@@ -4,13 +4,10 @@ import Promises
 extension LockBook {
   /// What's true at `now`, from what was written down. It never says apps are locked unless a program
   /// locked them, or that they're unlocked for a while when that time is over.
-  ///
-  /// `isKept` is false when what was just done couldn't be written down.
-  public func status(at now: Date, in calendar: Calendar, isKept: Bool = true) -> LockStatus {
+  public func status(at now: Date, in calendar: Calendar) -> LockStatus {
     let due = due(at: now, in: calendar)
     let next = due ?? next(after: now, in: calendar)
     let night = night?.night ?? next?.night
-    let isOpen = unlock?.isOpen == true
     return LockStatus(
       state(at: now, due, in: calendar), span: spanOn ?? next?.span, apps: appsShown,
       unlocksLeft: unlocksLeft(at: now, in: calendar), version: LockNumbers.version,
@@ -19,7 +16,7 @@ extension LockBook {
         DaytimeOn(
           id: on.id, name: daytime.first { $0.id == on.id }?.name ?? "", until: on.span.unlock)
       }, waiting: waiting(at: now),
-      hasNoTimerToLock: !isKept || isOpen && (unlock?.hasNoTimer == true || !knowsWhatToLock))
+      hasNoTimerToLock: unlock?.isOpen == true && unlock?.hasNoTimer == true)
   }
 
   /// How many apps are locked, or will be tonight.
@@ -44,12 +41,11 @@ extension LockBook {
   }
 
   private func state(at now: Date, _ due: Due?, in calendar: Calendar) -> LockState {
-    // What's on comes before what's missing: after a lost file apps can be shut with nothing set up.
-    if access == .allowed, shield != .leave || isLeftShut, let last = lastUnlock {
+    if access == .allowed, isHolding || isAwayFromAll, let last = lastUnlock {
       return stateOn(until: last, at: now)
     }
     if let trouble { return trouble }
-    // A daytime lock whose own apps iPhone no longer knows, and that was opened since.
+    // A daytime lock whose own apps iPhone no longer knows.
     if isAnythingOn { return .broken(.appsGone) }
     if let due, due.span.unlock.timeIntervalSince(now) >= LockNumbers.shortest {
       let ignoresPlace = tonight?.night == due.night && tonight?.why == .byHand
@@ -79,6 +75,10 @@ extension LockBook {
     return !isAnythingOn && !timers.refused.isEmpty ? .broken(.timersRefused) : nil
   }
 
+  private var isAwayFromAll: Bool {
+    night?.isAway != false && daytimeOn.allSatisfy(\.isAway)
+  }
+
   private func stateOn(until last: Date, at now: Date) -> LockState {
     if now >= last { return .overdue(since: last) }
     if let unlock {
@@ -88,7 +88,7 @@ extension LockBook {
       }
       if now < unlock.locksAgain { return .waiting(opens: unlock.opens) }
     }
-    if shield == .open { return .away }
+    if !isHolding { return .away }
     let undo = night?.undoUntil.flatMap { $0 > now ? $0 : nil }
     let since = ([night?.since] + daytimeOn.map(\.span.lock)).compactMap { $0 }.min()
     return .locked(
@@ -104,46 +104,40 @@ extension LockBook {
 }
 
 extension LockBook {
-  /// The same, put right by whether iPhone holds apps shut now. A look that couldn't be written down
-  /// leaves the two apart, and then the phone is right.
+  /// The same, put right by whether iPhone holds apps shut now. Where the two differ, the phone is right.
   func status(at now: Date, in calendar: Calendar, isShut: Bool) -> LockStatus {
     let written = status(at: now, in: calendar)
     // Without access iPhone holds nothing, whatever it answers.
-    guard access == .allowed, !written.agrees(isShut) else { return written }
-    // What the last look must have made of it.
-    var settled = self
-    settled.settle(at: now, in: calendar, .app)
-    let status = settled.status(at: now, in: calendar)
-    if status.agrees(isShut) { return status }
-    if case .overdue = written.state, isShut { return written }
-    return status.saying(isShut ? .overdue(since: now) : .due)
+    guard access == .allowed else { return written }
+    if case .overdue = written.state { return isShut ? written : written.saying(.open) }
+    if written.isLocked == isShut { return written }
+    // Apps are opened when a look can't be written down.
+    return isShut ? written.saying(.overdue(since: now)) : written.unsaved
   }
 }
 
 extension LockStatus {
-  fileprivate func agrees(_ isShut: Bool) -> Bool {
-    if case .overdue = state { return false }
-    return isLocked == isShut
-  }
-  fileprivate func saying(_ state: LockState) -> LockStatus {
+  fileprivate func saying(_ state: LockState, hasNoTimerToLock: Bool = false) -> LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: unlocksLeft, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
   }
-}
 
-extension LockStatus {
-  /// With no file to go by, only the phone can say whether apps are locked.
-  static func withoutFile(_ isShut: Bool, until: Date?, isKept: Bool = true, at now: Date)
-    -> LockStatus
-  {
-    let end = until ?? now + LockNumbers.longest
-    let state: LockState =
-      if !isShut { .broken(.filesUnusable) } else if end <= now { .overdue(since: end) } else {
-        .locked(Locked(since: now))
-      }
+  /// The last look couldn't be written down, so apps are open, and nothing says when they lock again.
+  package var unsaved: LockStatus {
+    switch state {
+    case .broken, .notSetUp: saying(state, hasNoTimerToLock: true)
+    default: saying(.broken(.filesUnusable), hasNoTimerToLock: true)
+    }
+  }
+
+  /// With no file to go by, only the phone says whether apps are locked.
+  static func withoutFile(_ isShut: Bool, until end: Date?, at now: Date) -> LockStatus {
+    var state = LockState.broken(.filesUnusable)
+    if isShut { state = .locked(Locked(since: now)) }
+    if isShut, let end, end <= now { state = .overdue(since: end) }
     return LockStatus(
-      state, span: isShut ? Span(lock: min(now, end), unlock: end) : nil, apps: 0,
-      unlocksLeft: nil, version: LockNumbers.version, hasNoTimerToLock: !isKept)
+      state, span: isShut ? end.map { Span(lock: min(now, $0), unlock: $0) } : nil, apps: 0,
+      unlocksLeft: nil, version: LockNumbers.version, hasNoTimerToLock: !isShut)
   }
 }

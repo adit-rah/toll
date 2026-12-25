@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import StandIns
 import Testing
 
 @testable import LockRules
@@ -13,9 +14,18 @@ final class Lived {
     set { phone.calendar = newValue }
   }
 
+  /// A made-up life has its own, so it can be lived again to the letter.
+  var ids: Dice?
+  func newID() -> UUID {
+    guard let next = ids?.next() else { return UUID() }
+    return UUID(uuidString: String(format: "%08X-0000-0000-0000-000000000000", next >> 32))
+      ?? UUID()
+  }
+
   init(copying other: Lived) {
     phone = other.phone.copy()
     now = other.now
+    ids = other.ids
   }
 
   /// `IPHONE=1` runs every test over Apple's own kind of calls and real files instead.
@@ -47,7 +57,7 @@ final class Lived {
 
   @discardableResult
   func ask(_ ask: LockCommand?, _ wake: LockWake = .app) -> LockAnswer? {
-    run.wake(wake, ask, id: UUID(), at: now)?.answer
+    run.wake(wake, ask, id: newID(), at: now)?.answer
   }
   @discardableResult
   func send(_ command: LockCommand, _ wake: LockWake = .app) -> LockAnswer? {
@@ -69,7 +79,7 @@ final class Lived {
     for _ in 0..<10 {
       let calls = phone.calls(at: now)
       if calls.isEmpty { return }
-      for call in calls { run.wake(call, id: UUID(), at: now) }
+      for call in calls { run.wake(call, id: newID(), at: now) }
     }
     Issue.record("the timers never came to rest at \(now): \(phone.timers.keys)")
   }
@@ -100,6 +110,7 @@ final class Lived {
     switch phone.read() {
     case .book(let book, _): book
     case .newer(let book, let mine): mine ?? book
+    case .none(_, hadOne: true): .afterLoss
     default: LockBook()
     }
   }
