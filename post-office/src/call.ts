@@ -15,6 +15,8 @@ export class Refusal extends Error {
   status: number;
   code: string;
   extra: Fields;
+  /** The box that was asked about, once it's been read. */
+  box: string | undefined;
   constructor(status: number, code: string, extra: Fields = {}) {
     super(code);
     this.status = status;
@@ -25,7 +27,11 @@ export class Refusal extends Error {
 
 export const notANote = () => new Refusal(400, "notANote");
 export const refused = () => new Refusal(403, "refused");
-export const boxGone = () => new Refusal(404, "boxGone");
+export const boxGone = () => new Refusal(404, "gone");
+
+/** The phone acts on nothing but this: the word, and the box it asked about. */
+export const said = (box: unknown, word: string, extra: Fields = {}, status = 200) =>
+  Response.json({ ...extra, box, word }, { status });
 
 export const boxNumber = /^[A-Za-z0-9_-]{22}$/;
 export const thirtyTwoBytes = /^[A-Za-z0-9_-]{43}$/;
@@ -83,7 +89,7 @@ export const markOf = (fields: Fields) => (fields.holder == null ? null : text(f
  */
 export async function heldHere(call: Call, number: string): Promise<void> {
   const holder = await call.env.DB.prepare("SELECT mark FROM holders WHERE box = ?").bind(number).first<{ mark: string }>();
-  if (holder && holder.mark !== markOf(call.fields)) throw new Refusal(409, "elsewhere");
+  if (holder && holder.mark !== markOf(call.fields)) throw new Refusal(409, "moved");
 }
 
 export const find = (env: Env, number: string) =>

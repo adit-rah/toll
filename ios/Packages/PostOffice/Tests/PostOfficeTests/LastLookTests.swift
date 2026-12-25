@@ -9,7 +9,7 @@ import Testing
 // Each test here states a promise and fails while the promise doesn't hold.
 
 /// The server's rules for passes, as post-office/src/open.ts has them.
-private final class Office: Wire {
+private final class Office: FakeServer {
   private struct State {
     var box: (version: Int, passes: [String])?
     var cancelled: Set<String> = []
@@ -37,7 +37,7 @@ private final class Office: Wire {
     var have: [String]?
   }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let asked = try JSONDecoder().decode(Asked.self, from: body)
     return try state.withLock { state in
       if state.down { throw Offline() }

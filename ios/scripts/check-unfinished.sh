@@ -15,6 +15,13 @@ if [ "${1:-}" = "--source" ]; then
   # TollFeatures is always loaded, so not seeing it means this check is blind, not that all is well.
   case " $loaded " in *" TollFeatures "*) ;; *) echo "::error::can't tell what the app loads"; exit 1 ;; esac
   status=0
+  # The parts the app starts with something standing in for them. A real release needs none.
+  list=ios/Packages/Start/Sources/StartDevice/StandingIn.swift
+  case " $loaded " in *" Start "*)
+    if ! grep -qF 'static let parts: [AppPart] = []' "$list" 2>/dev/null; then
+      echo "::error::parts still stand in, or their list is gone: $list"; status=1
+    fi ;;
+  esac
   for package in $loaded; do
     if [ "$package" = Next ]; then echo "::error::Next isn't finished, and the app loads it"; status=1; fi
     if [ "$package" != Promises ] && grep -q 'name: "StandIns"' "ios/Packages/$package/Package.swift"; then

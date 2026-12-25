@@ -66,8 +66,8 @@ struct DeleteTests {
     let result = await delete.start(at: Self.now)
     #expect(result.left == [.box] && result.canStartAgain && !result.isDone)
     #expect(result.stays.map(\.file.id).contains("post.keys."))
-    // The keys to the box are all that stays, and the note.
-    #expect(phone.now.boxKeys && !phone.now.isLocked)
+    // What the box needs is all that stays, and the note.
+    #expect(phone.now.boxKeys && phone.now.ownKey && !phone.now.isLocked)
     #expect(disk.files.keys.sorted() == ["/shared/erasing.json"])
 
     // Someone sets the app up again meanwhile. None of it goes.
@@ -80,9 +80,11 @@ struct DeleteTests {
     #expect(disk.files.keys.sorted() == [Self.ready, "/shared/kept/plan.json"])
   }
 
-  /// They made a new box before the note was gone. Only a closing that was begun is finished.
+  /// They made a new box before the note was gone. Setting up settled the old one, so there's nothing
+  /// more to say.
   @Test func aNewBoxIsNeverClosed() async throws {
-    let (delete, phone) = try Self.make(Self.full())
+    let disk = Self.full()
+    let (delete, phone) = try Self.make(disk)
     phone.change { $0.isOnline = false }
     _ = await delete.start(at: Self.now)
     phone.change {
@@ -90,19 +92,8 @@ struct DeleteTests {
       $0.boxKeys = true
       $0.isOnline = true
     }
-    #expect(await delete.goOn(at: Self.now)?.isDone == true)
-    #expect(phone.now.boxKeys)
-  }
-
-  @Test func aBoxTheServerErasedByItselfIsForgotten() async throws {
-    let (delete, phone) = try Self.make(Self.full())
-    phone.change { $0.isOnline = false }
-    _ = await delete.start(at: Self.now)
-    // A clock set back or a little forward changes nothing.
-    #expect(await delete.goOn(at: Self.now - 86_400 * 400)?.left == [.box])
-    #expect(await delete.goOn(at: Self.now + 86_400 * 97)?.left == [.box])
-    #expect(await delete.goOn(at: Self.now + 86_400 * 99)?.isDone == true)
-    #expect(!phone.now.boxKeys)
+    #expect(await delete.goOn(at: Self.now) == nil)
+    #expect(phone.now.boxKeys && disk.files["/shared/erasing.json"] == nil)
   }
 
   /// Wherever it dies, the next launch ends with nothing left and apps unlocked.
@@ -137,6 +128,56 @@ struct DeleteTests {
     phone.change { $0.stuck = [] }
     #expect(await delete.goOn(at: Self.now)?.isDone == true)
     #expect(disk.files.isEmpty)
+  }
+
+  @Test(arguments: [Erased.notifications, .places, .tasks, .widgets])
+  func whatSetupNeverWaitsForIsTriedAgainByItself(_ what: Erased) async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.stuck = [what] }
+    let result = await delete.start(at: Self.now)
+    #expect(result.left == [what] && result.canStartAgain && !result.isDone)
+    let before = phone.now.done.count
+    #expect(await delete.goOn(at: Self.now)?.left == [what])
+    // Nothing made since is erased again.
+    #expect(phone.now.done.dropFirst(before) == [what.rawValue])
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(await delete.goOn(at: Self.now) == nil)
+  }
+
+  @Test func aReminderMadeAfterSetupSurvivesEveryRetry() async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.stuck = [.notifications] }
+    #expect(await delete.start(at: Self.now).canStartAgain)
+    phone.change { $0.reminders.append("new") }
+    #expect(await delete.goOn(at: Self.now)?.left == [.notifications])
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(phone.now.reminders == ["new"])
+  }
+
+  @Test func whileRemindersCantBeToldApartNobodySetsUp() async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change {
+      $0.stuck = [.notifications]
+      $0.isNameless = true
+    }
+    #expect(await delete.start(at: Self.now).canStartAgain == false)
+    #expect(await delete.goOn(at: Self.now)?.canStartAgain == false)
+    // Everything there before setup begins is old.
+    phone.change { $0.isNameless = false }
+    #expect(await delete.goOn(at: Self.now)?.canStartAgain == true)
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(phone.now.reminders.isEmpty)
+  }
+
+  @Test(arguments: [Erased.alarms, .choices])
+  func whatSetupWritesKeepsItShut(_ what: Erased) async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.stuck = [what] }
+    let result = await delete.start(at: Self.now)
+    #expect(result.left == [what] && !result.canStartAgain)
   }
 
   @Test func aTimerThatLocksAgainMeanwhileIsUndone() async throws {
@@ -180,20 +221,6 @@ struct DeleteTests {
     return parts.indices.map { "/" + parts[...$0].joined(separator: "/") }
   }
 
-  /// The day they asked counts, however often it's tried again.
-  @Test func theWaitForTheBoxStartsWhenTheyAsked() async throws {
-    let (delete, phone) = try Self.make(Self.full())
-    phone.change {
-      $0.isOnline = false
-      $0.stuck = [.files]
-    }
-    _ = await delete.start(at: Self.now)
-    _ = await delete.goOn(at: Self.now + 86_400 * 50)
-    phone.change { $0.stuck = [] }
-    #expect(await delete.goOn(at: Self.now + 86_400 * 60)?.left == [.box])
-    #expect(await delete.goOn(at: Self.now + 86_400 * 99)?.isDone == true)
-  }
-
   /// The note can't be opened, so nobody knows what's left. Whatever was written could be erased.
   @Test func nobodyStartsWhileTheNoteIsShut() async throws {
     let disk = Self.full()
@@ -218,29 +245,18 @@ struct DeleteTests {
         })
   }
 
-  /// Nothing was ready, and the disk is full until the files are gone.
-  @Test func roomThatErasingMakesIsUsedForTheNote() async throws {
+  /// Nothing was ready and there's no room to write what's to go.
+  @Test func whatCantBeWrittenDownIsntBegun() async throws {
     let disk = Self.full()
     try disk.remove(URL(filePath: Self.ready))
-    let phone = PretendPhone(folders: Self.folders, disk: disk)
-    // It dies right after the files.
-    let dying = BusyPhone(phone: phone) { what in
-      if what == .files { disk.set(.none) }
-      if what == .choices {
-        disk.stop()
-        phone.change { $0.dies = 0 }
-      }
-    }
+    let (delete, phone) = try Self.make(disk)
+    let before = disk.files
     disk.set(.full)
-    let delete = try #require(DeleteEverything(phone: dying, shared: Self.shared, disk: disk))
-    _ = await delete.start(at: Self.now)
+    let result = await delete.start(at: Self.now)
+    #expect(!result.began && !result.isDone && result.canStartAgain && result.stays.isEmpty)
+    #expect(phone.now.done.isEmpty && disk.files == before)
     disk.set(.none)
-    #expect(disk.files.keys.sorted() == ["/shared/erasing.json"])
-    phone.change { $0.dies = nil }
-    let next = try #require(
-      DeleteEverything(phone: phone, shared: Self.shared, disk: disk))
-    #expect(await next.goOn(at: Self.now)?.isDone == true)
-    #expect(phone.now.left.isEmpty && disk.files.isEmpty)
+    #expect(await delete.goOn(at: Self.now) == nil)
   }
 
   @Test func aNoteFromANewerVersionIsntInTheWay() async throws {

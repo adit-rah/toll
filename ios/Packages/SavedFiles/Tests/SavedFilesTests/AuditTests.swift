@@ -80,8 +80,16 @@ struct AuditTests {
 
   @Test func aWaitEndsByItself() throws {
     var audit = try Self.audit()
+    // As if the file's writer weren't written yet, waited for under a name nothing has.
+    let written = try #require(
+      audit.writers.firstIndex { $0.writes.contains("kept/messages.json") })
+    let writer = audit.writers[written]
+    audit.writers[written] = Writer(writer.path, writer.calls, ["shared/start.json"])
+    audit.waiting.append(
+      Writer.Waiting(until: .words("Notekeeper("), writes: ["kept/messages.json"]))
+    #expect(!audit.faults().contains("nothing writes kept/messages.json"))
     audit.sources.append(
-      try Scan.source("Packages/Next/Sources/Next/A.swift", "let m = Messenger(history: h)\n"))
+      try Scan.source("Packages/Next/Sources/Next/A.swift", "let m = Notekeeper(history: h)\n"))
     #expect(audit.faults() == ["nothing writes kept/messages.json"])
   }
 
@@ -98,6 +106,13 @@ struct AuditTests {
     // Nor with the whole part gone.
     audit.sources.removeAll { $0.path.hasPrefix("Packages/Lock/Sources/LockDevice/") }
     #expect(audit.faults().contains("nothing writes \(name)"))
+  }
+
+  @Test func theWaitForGiftsEndsWithTheirName() throws {
+    var audit = try Self.audit()
+    audit.sources.append(
+      try Scan.source("Packages/New/Sources/New/A.swift", "let n = \"window-gift.\\(id)\"\n"))
+    #expect(audit.faults() == ["nothing writes iCloudKeychain/window-gift."])
   }
 
   @Test func aCommentOrASentenceIsNoWrite() throws {

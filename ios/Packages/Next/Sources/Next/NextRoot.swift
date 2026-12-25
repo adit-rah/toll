@@ -30,7 +30,15 @@ public struct NextRoot: View {
     lock = nil
   }
 
+  @Environment(\.scenePhase) private var phase
+
   public var body: some View {
+    content.onChange(of: phase) { _, phase in
+      if phase == .active, scene == nil { Task { await NextLaunch.parts() } }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
     switch scene {
     case nil, "list":
       TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening()
