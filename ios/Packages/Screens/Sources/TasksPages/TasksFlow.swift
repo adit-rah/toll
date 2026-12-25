@@ -168,10 +168,14 @@ public enum TasksFlow: Feature {
     ]
     if state.heardNothing { parts.append(.note(words.heardNothing)) }
     if refused { parts.append(.note(words.cannotListen)) }
-    let say = PageButton("say", words.sayInstead, .outline, symbol: .microphone)
+    if !refused {
+      parts.append(
+        .button(PageButton("say", words.sayInstead, .outline, symbol: .microphone)))
+    }
+    // Where a thumb reaches, between the two and not in the top corner.
+    parts.append(.button(PageButton("help", shared.callOrTextForHelp, .words)))
     return Page(
-      .tasks, .list, wayOut: .close, title: words.whatForTomorrow, parts: parts, main: main,
-      others: (refused ? [] : [say]) + [help])
+      .tasks, .list, wayOut: .close, title: words.whatForTomorrow, parts: parts, main: main)
   }
 
   private static func listening() -> Page {

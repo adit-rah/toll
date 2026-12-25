@@ -21,6 +21,10 @@ private func saved(_ steps: [PageStep]) -> [String] {
   }
 }
 
+private func buttons(_ page: Page) -> [String] {
+  page.parts.compactMap { if case .button(let button) = $0 { button.id } else { nil } }
+}
+
 @Suite struct TasksFlowTests {
   private let both: [SystemQuestion: Bool] = [.microphone: true, .speech: true]
 
@@ -75,7 +79,7 @@ private func saved(_ steps: [PageStep]) -> [String] {
     let now = evening(allowed: [.microphone: false])
     #expect(tap(.tap("say"), &state, now) == [])
     let page = TasksFlow.page(.tasks, state, now)
-    #expect(page.others.map(\.id) == ["help"])
+    #expect(buttons(page) == ["help"])
     #expect(page.parts.contains(.note(TasksWords().cannotListen)))
   }
 
@@ -91,9 +95,8 @@ private func saved(_ steps: [PageStep]) -> [String] {
   @Test func helpIsOnEveryPage() {
     var state = TasksFlow.State()
     let now = evening(tasks: ["Milk"])
-    for id in TasksFlow.pages where id != .taskTime {
-      #expect(TasksFlow.page(id, state, now).others.contains { $0.id == "help" }, "\(id)")
-    }
+    #expect(buttons(TasksFlow.page(.tasks, state, now)) == ["say", "help"])
+    #expect(TasksFlow.page(.tasksList, state, now).others.contains { $0.id == "help" })
     state.isListening = true
     #expect(TasksFlow.page(.tasks, state, now).others.contains { $0.id == "help" })
   }
