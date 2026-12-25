@@ -79,7 +79,6 @@ struct Writer {
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
       ["kept/messages.json", "shared/start.json"]),
-    Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),

@@ -7,6 +7,14 @@ import StandIns
 public struct Scenario: Equatable, Sendable {
   public var page: PageID
   public var person: String = People.losesTrack.id
+  /// `friday` for the evening before a Saturday, else a Wednesday.
+  public var isFriday = false
+  /// `no-alarms`: alarms are turned off in iPhone's settings.
+  public var hasNoAlarms = false
+  /// `alarm`: they chose to be woken at 7:00 am.
+  public var hasAlarm = false
+  /// `sleepy`: they said they fall asleep in the day.
+  public var isSleepy = false
   public var time = TimeOfDay(18, 20)
   /// Nil is whatever the lock would be at that hour.
   public var state: State?
@@ -34,6 +42,14 @@ public struct Scenario: Equatable, Sendable {
         person = word
       } else if let time = Self.time(word) {
         self.time = time
+      } else if word == "friday" {
+        isFriday = true
+      } else if word == "no-alarms" {
+        hasNoAlarms = true
+      } else if word == "alarm" {
+        hasAlarm = true
+      } else if word == "sleepy" {
+        isSleepy = true
       } else if let state = State(rawValue: word) {
         self.state = state
       } else if let friends = FriendsState(rawValue: word) {
@@ -50,7 +66,11 @@ public struct Scenario: Equatable, Sendable {
     return TimeOfDay(number / 100, number % 100)
   }
 
-  public var made: Person { People.all.first { $0.id == person } ?? People.losesTrack }
+  public var made: Person {
+    var made = People.all.first { $0.id == person } ?? People.losesTrack
+    made.sleepyByDay = isSleepy
+    return made
+  }
 
   public enum State: String, CaseIterable, Sendable {
     /// A phone with nothing set up, allowed or hung yet.

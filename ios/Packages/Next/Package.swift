@@ -10,6 +10,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Dictation"),
     .package(path: "../Evening"),
+    .package(path: "../Alarm"),
     .package(path: "../Friends"),
     .package(path: "../Look"),
     .package(path: "../PhoneTest"),
@@ -33,6 +34,7 @@ let package = Package(
         // Not used yet: here so both are built for iPhone.
         .product(name: "Dictation", package: "Dictation"),
         .product(name: "EveningDevice", package: "Evening"),
+        .product(name: "AlarmDevice", package: "Alarm"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "Look", package: "Look"),
