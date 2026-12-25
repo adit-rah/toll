@@ -1,17 +1,15 @@
 #!/bin/sh
-# Prints TestFlight's "What to test" for a `next-*` tag, at most 5 lines: the merged commits' own words
-# since the tag before it.
-set -euf
+# Prints TestFlight's "What to test" for a release tag, at most 5 lines: the merged commits' own words
+# since the release before it.
+set -eu
 tag=${1:?which tag}
-changed=$(cd "$(dirname "$0")/../../../.github/scripts" && pwd)/what-changed.sh
 cd "$(git rev-parse --show-toplevel)"
-previous=$(git tag -l 'next-*' | sort | awk -v tag="$tag" '$0 < tag' | tail -1)
+previous=$(git tag -l 'v[0-9]*' --merged "$tag" | grep -vx "$tag" | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -1)
 if [ -z "$previous" ]; then
-  echo "The first build of this copy. Open a row on the list and try it."
+  echo "Try what's on the first page."
   exit 0
 fi
-# shellcheck disable=SC2046
-changes=$(git log --no-merges --format=%s "$previous..$tag" -- $("$changed" --preview-paths) |
+changes=$(git log --no-merges --format=%s "$previous..$tag" -- ios ':!ios/scripts' ':!ios/Packages/*/Tests' |
   grep -v '^Failing test' | sed 's/ (#[0-9]*)$//' | cut -c1-200)
 if [ -z "$changes" ]; then
   echo "Nothing new to try since the last build."

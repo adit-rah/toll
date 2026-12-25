@@ -1,15 +1,17 @@
 # Releasing
 
-A TestFlight build is a `vX.Y.Z` tag on `main`. Xcode Cloud builds the tag; `ios/ci_scripts/ci_post_clone.sh` makes the tag the app's version, and the build number comes from Xcode Cloud.
+A TestFlight build is a `vX.Y.Z` tag on `main`. Xcode Cloud builds the tag; `ios/ci_scripts/ci_post_clone.sh` makes the tag the app's version, and the build number comes from Xcode Cloud. It also writes TestFlight's "What to test": the merged commits' first lines since the release before, at most 5 (`ios/ci_scripts/what-to-test.sh`).
 
 ## It happens by itself
 When a merge to `main` changes the app (`ios/**`), the `ios` workflow builds and tests it. If that passes, the `release` workflow creates the next tag and a GitHub prerelease with generated notes, and Xcode Cloud picks the tag up. Nobody chooses a number.
+
+- **Once a day:** Xcode Cloud's free hours are limited ([25 a month](https://developer.apple.com/xcode-cloud/get-started/)), so by itself `release` makes at most one release a day (UTC). What a later merge changed goes out the next day, at 09:23 UTC or with the day's first merge. Run the workflow by hand for another.
 
 - **The number:** `ios/scripts/next-version.sh` adds one to the patch of the newest `vX.Y.Z` tag. Run it to see what the next release will be.
 - **A minor release** (0.2.x → 0.3.0): raise `MARKETING_VERSION` in `ios/Config/Base.xcconfig` to `0.3.0` in the pull request. The next release is then `v0.3.0`, and patches count from there.
 - **Drift is caught:** every `ios` run that builds checks that `Base.xcconfig` is not behind the newest tag (`next-version.sh --check`), and fails if it is.
 - **Not twice:** a commit that already has a tag is not released again, nor is a commit whose app is the one the newest release has. When several merges land close together, only the newest commit on `main` is released, and it carries them all.
-- **An unfinished piece sends nobody a build:** a merge that only touches packages the app doesn't load yet, tests or scripts is built and tested, and not released.
+- **What sends a build:** a change to anything the app loads, `Next` and its parts included. A merge that only touches other packages, tests or `ios/scripts` is built and tested, and not released.
 - **A document can't hide a release:** `main` is compared with its newest release, not with the push before (`.github/scripts/what-changed.sh`). A document merged right after a change to the app builds and releases that change. A document alone makes no build.
 
 ## Nothing red merges
@@ -18,8 +20,18 @@ One check decides, `gate`, from the `ios` workflow. `.github/scripts/merge.sh <b
 ## Only founders get a build
 Before it tags, `release` asks App Store Connect who TestFlight would give the build to (`xcode-cloud.py audience`). It makes no tag, so no build, unless every tester is an internal one, there are at most two, and no group has a public link. No answer counts as a no. To check by hand: Actions → **xcode-cloud** → Run workflow, tick **audience**. Letting in more people is a founder's decision and an edit to `FOUNDERS` in that script.
 
-## Nothing unfinished ships
-An unfinished piece joins the package `Next`, which is left out when the app is built: `ios/Packages/TollFeatures/Package.swift` loads it only when `TOLL_UNFINISHED=1`; renders set that, releases don't. `ios/scripts/check-unfinished.sh` then looks for it in the built app.
+## Nothing unfinished reaches the App Store
+There are two kinds of build.
+
+| | Founders' build | Store build |
+|---|---|---|
+| Tag | `vX.Y.Z`, made by `release` | `store-vX.Y.Z`, made by a person |
+| Xcode Cloud archive | TestFlight (Internal Testing Only) | TestFlight and App Store |
+| Unfinished parts (`Next`, `StandIns`) | allowed | the build fails |
+
+- **In doubt, it can't be submitted.** While the app holds anything unfinished, `release` makes no tag unless every enabled Xcode Cloud workflow that archives is *Internal Testing Only* (`xcode-cloud.py internal`); an audience it can't read counts as eligible. Only a workflow that starts on `store-` tags and nothing else may be eligible. Apple never accepts an internal-only build for external testers or the App Store. The run that watches the build fails if it says otherwise.
+- **A store build checks itself:** `ci_post_clone.sh` runs `ios/scripts/check-unfinished.sh --source` for a `store-` tag, and fails the build. There is no store workflow yet.
+- **By hand from Xcode** neither check runs: upload only as *TestFlight Internal Only*.
 
 ## Seeing what Xcode Cloud did
 The `xcode-cloud` workflow follows each release past GitHub (`.github/scripts/xcode-cloud.py`, through the App Store Connect API). After `release` tags, it waits for Xcode Cloud's build of the tag, lists each action's result and Apple's error lines in its run summary, attaches failed actions' log bundles as the `xcode-cloud-logs` artifact, and then waits for TestFlight to process the build. The run fails when either does, so a broken release shows next to the merge that made it.

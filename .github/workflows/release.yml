@@ -8,6 +8,9 @@ on:
     workflows: ["ios"]
     types: [completed]
     branches: [main]
+  # What today's one build missed goes out the next day.
+  schedule:
+    - cron: "23 9 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -22,7 +25,7 @@ jobs:
   release:
     # Only main, only after the compile check and tests passed on that exact commit.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
@@ -46,6 +49,13 @@ jobs:
           # A newer commit on main will release itself; an older green run must not jump ahead of it.
           if [ "$commit" != "$(git rev-parse origin/main)" ]; then
             echo "Not main's newest commit; leaving it to the newer run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Xcode Cloud's hours are limited: by itself, one release a day (UTC). By hand, when asked.
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '.[].published_at' | grep -q "^$(date -u +%F)"; then
+            echo "One release a day by itself, and today's has gone. Run this by hand for another."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -73,6 +83,14 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: python3 .github/scripts/xcode-cloud.py audience
+      # While anything unfinished is in the app, only a build nobody can submit goes out.
+      - name: An unfinished build can't reach the App Store
+        if: steps.version.outputs.skip != 'true'
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 .github/scripts/xcode-cloud.py internal
       - name: Release
         if: steps.version.outputs.skip != 'true'
         env:
