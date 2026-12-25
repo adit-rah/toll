@@ -131,8 +131,8 @@ def pairs(app):
     do("git", "worktree", "add", "-q", "--detach", W / "earlier", "v0.3.8", must=True)
     do(sys.executable, HERE / "open-saved.py", W / "earlier", W / "saved", must=True)
     files = pathlib.Path(app["data"]) / "tmp/group.com.advan.toll"
-    for outer, inner in [("minute", "minute"), ("none", "minute"), ("minute", "none"),
-                         *((o, i) for i in ("frames", "steady", "now", "minute") for o in KINDS if (o, i) != ("minute", "minute"))]:
+    for outer, inner in [("fixed", "fixed"), ("minute", "now"), ("now", "minute"), ("fixed", "minute"), ("steady", "minute"), ("frames", "minute"),
+                         ("minute", "fixed"), ("now", "now"), ("fixed", "now"), ("steady", "now"), ("frames", "now"), ("minute", "minute")]:
         files.mkdir(parents=True, exist_ok=True)
         for file in (W / "saved/recent-bought").iterdir():
             shutil.copy(file, files)
@@ -140,10 +140,11 @@ def pairs(app):
 
 
 def alone(app):
-    for wrap in ("plain", "tabs", "apart"):
-        for outer in KINDS:
-            for inner in KINDS:
-                yield f"{wrap}: {outer} > {inner}", ("-wrap", wrap, "-outer", outer, "-inner", inner), 3, False
+    for wrap, outer, inner in [("tabs", "none", "minute"), ("tabs", "minute", "minute"), ("tabs", "fixed", "fixed"), ("plain", "fixed", "fixed"),
+                               ("plain", "minute", "minute"), ("tabs", "minute", "fixed"), ("tabs", "fixed", "minute"), ("tabs", "minute", "now"),
+                               ("tabs", "now", "minute"), ("tabs", "now", "now"), ("tabs", "steady", "steady"), ("tabs", "steady", "frames"),
+                               ("apart", "minute", "minute"), ("apart", "fixed", "fixed")]:
+        yield f"{wrap}: {outer} > {inner}", ("-wrap", wrap, "-outer", outer, "-inner", inner), 10, False
 
 
 def probe():

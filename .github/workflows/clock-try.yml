@@ -5,21 +5,9 @@ on:
     branches: ["claude/crash-038-clock-try"]
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
-    concurrency:
-      group: mac-side-1
-      queue: max
-    runs-on: macos-26
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-        with: { fetch-depth: 0, fetch-tags: true }
-      - run: cp -R probe "$RUNNER_TEMP/" && sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u "$RUNNER_TEMP/probe/look.py" build earlier
-      - uses: actions/upload-artifact@v4
-        with: { name: app, path: app.tar.gz, retention-days: 2 }
   pairs:
-    needs: build
     concurrency:
       group: mac-side-1
       queue: max
@@ -29,7 +17,7 @@ jobs:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0, fetch-tags: true }
       - uses: actions/download-artifact@v4
-        with: { name: app }
+        with: { name: app, run-id: '51847760757', github-token: '${{ github.token }}' }
       - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u probe/look.py pairs
   alone:
     needs: pairs
