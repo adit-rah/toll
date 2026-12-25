@@ -158,7 +158,9 @@
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
       guard let folders,
-        let store = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
+        let store = gate.waiting.store(
+          .messages, beside: .waitingMessages, in: folders.kept, format: Format<History>.messages,
+          join: .messages),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History
@@ -175,6 +177,8 @@
         messages: messenger,
         outbox: Postbox(messenger, centre: GatedCentre(centre: PhoneNotifications(), gate: gate)))
     }
+
+    public func saveWhatWaits() async { gate.withLock { $0 }.waiting.tryAgain() }
 
     public func friends() async -> FriendParts? {
       StandingIn.parts.contains(.friends) ? StandIn.friends() : nil

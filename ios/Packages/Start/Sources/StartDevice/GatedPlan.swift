@@ -1,4 +1,5 @@
 import Foundation
+import Keeping
 import PlanEngine
 import Promises
 import SavedFiles
@@ -6,11 +7,14 @@ import SavedFiles
 /// plan.json, until the plan that uses it is let go. One odd value in it costs that value, and the plan
 /// hears which.
 struct GatedPlan: PlanStore {
-  let store: SavedStore<PlanContents>
+  let store: KeptStore<PlanContents>
   let gate: Gate
 
   init?(kept: URL, gate: Gate, disk: any Disk = PhoneDisk()) {
-    guard let store = SavedStore(.plan, in: kept, format: .plan, disk: disk) else { return nil }
+    guard
+      let store = gate.waiting.store(
+        .plan, beside: .waitingPlan, in: kept, format: .plan, join: .whole(), disk: disk)
+    else { return nil }
     (self.store, self.gate) = (store, gate)
   }
 
