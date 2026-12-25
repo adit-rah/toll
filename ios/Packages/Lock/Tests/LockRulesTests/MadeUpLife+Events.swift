@@ -39,7 +39,7 @@ extension MadeUpLife {
   mutating func somethingHappens() {
     switch Int.random(in: 0..<6, using: &dice) {
     case 0:
-      let zone = Self.places.randomElement(using: &dice) ?? "GMT"
+      let zone = (around?.zones ?? Self.places).randomElement(using: &dice) ?? "GMT"
       lived.calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
       story.append(.happened("flies to \(zone)"))
     case 1:
