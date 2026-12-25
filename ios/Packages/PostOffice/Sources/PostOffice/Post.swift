@@ -91,7 +91,9 @@ public actor Post: PostPart, LettersPart {
     let here = try holds(box)
     if here, box.holder == mine.id {
       do throws(PostError) {
-        _ = try await tell()
+        // Asked even with nothing to say: what's kept here can be behind, and the person has just
+        // chosen this iPhone. It's here only on the server's answer.
+        _ = try await tell(anyway: true)
       } catch .movedAway {
         try await move(box)
       }
