@@ -22,6 +22,9 @@ private final class HeldLock: StartingLock {
   }
 
   var isFirstTime: Bool { lock.isFirstTime }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    lock.would(command, at: now)
+  }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     await wait()
     await lock.begin(with: start, nights: nights, at: now)

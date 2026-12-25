@@ -23,6 +23,9 @@ private final class LentLock: StartingLock {
     while isHeld.withLock({ $0 }) { try? await Task.sleep(for: .milliseconds(5)) }
   }
   var isFirstTime: Bool { lock.isFirstTime }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    lock.would(command, at: now)
+  }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     await wait()
     await lock.begin(with: start, nights: nights, at: now)
