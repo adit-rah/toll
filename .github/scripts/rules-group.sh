@@ -10,7 +10,9 @@ plans="Messages PlanEngine"
 saved="Promises SavedFiles TryPages"
 
 case $1 in
-  kit) group=Proof ;;
+  # The kit's own tests, and its lives on the real lock: two halves of Proof, told apart by
+  # PROOF_PART in test-rules.sh.
+  kit | lives) group=Proof ;;
   pages) group=$pages ;;
   plans) group=$plans ;;
   saved) group=$saved ;;
