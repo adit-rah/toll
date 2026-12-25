@@ -67,6 +67,18 @@ import Testing
     s.tonight = .init(night: night, change: .lateEvent(lock: date))
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
+    s.big = ComingUp(first: night, last: night)
+    s.busy = .init(until: night, off: true)
+    s.working = .init(
+      shifts: Shifts(
+        byWeekday: [1: .night], times: [.night: .init(asleep: time, awake: time)],
+        askEachDay: true),
+      before: UsualHours(every: .init(lock: time, unlock: time)))
+    s.ramadan = .init(
+      times: Ramadan(
+        first: night, suhoor: time, backToSleep: time, up: time, lock: time,
+        secondLockName: "x"),
+      before: UsualHours(every: .init(lock: time, unlock: time)), onTheLock: true)
     s.forgotAt = date
     s.unsure = [.health]
     return s

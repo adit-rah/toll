@@ -34,8 +34,23 @@ extension Planner {
         return .done
       }
     case .told(let question, let values): return await told(question, values, at: now)
+    case .set(.ramadan, false):
+      await endRamadan(at: now)
+      read(at: now) { $0.endHeld(.ramadan) }
+    case .set(.shifts, false):
+      await endShifts(at: now)
+      read(at: now) { $0.set(.shifts, false) }
+    case .set(.somethingBig, false):
+      read(at: now) {
+        $0.endHeld(.somethingBig)
+        $0.state.big = nil
+      }
     case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
-    case .comingUp, .calendarWeek, .dontWait, .ramadan: return .notApplied(.notSetUp)
+    case .comingUp(let first, let last): return comingUp(first, last, at: now)
+    case .calendarWeek(let days): return calendarWeek(days, at: now)
+    case .dontWait: return dontWait(at: now)
+    case .ramadan(let times): return await fast(times, at: now)
+    case .shifts(let shifts): return await work(shifts, at: now)
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)
@@ -52,9 +67,13 @@ extension Planner {
       // After the write, which may just have made one.
       deleteCopies()
     case .forgetEverything:
+      await endRamadan(at: now)
+      await endShifts(at: now)
       read(at: now) { $0.forgetEverything() }
       deleteCopies()
     case .startOver:
+      await endRamadan(at: now)
+      await endShifts(at: now)
       read(at: now) {
         var fresh = State()
         fresh.answers = $0.state.answers
@@ -66,6 +85,7 @@ extension Planner {
         fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
+        fresh.big = $0.state.big
         fresh.started = $0.night
         $0.state = fresh
       }
@@ -235,6 +255,7 @@ extension Planner {
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
   public func settle(at now: Date) async {
+    await ramadanStep(at: now)
     await takeBack(at: now)
     let step: (Span, Night)? = read(at: now) { moment in
       // Once a night: if they've since gone back to their own time, that stands.
