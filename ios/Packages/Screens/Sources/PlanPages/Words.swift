@@ -32,6 +32,7 @@ public struct PlanPageWords: WordBook {
   func until(_ at: String) -> Phrase { "Until \(at)".phrase }
   var appsLock: Phrase { "Apps lock".phrase }
   func lockName(_ apps: Int) -> Phrase { apps > 0 ? shared.appsLock(apps) : appsLock }
+  var nightLock: Phrase { "Night lock".phrase }
   var appsUnlock: Phrase { "Apps unlock".phrase }
   /// Only a lock that will come is said to be done for them.
   func lockDetail(_ lock: LockStatus) -> Phrase {

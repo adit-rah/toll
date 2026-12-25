@@ -48,11 +48,11 @@ public enum Questions: Feature {
     case .askKept:
       return Page(
         id, .above, wayOut: .close, title: words.keptEightWeeks, lead: words.isItHelping,
-        parts: [.button(PageButton("not-now", words.shared.notNow))],
         main: PageButton("monthly", words.monthly, .main),
         others: [
           PageButton("sundays", words.everySunday, .outline),
           PageButton("not-really", words.notReally, .outline),
+          PageButton("not-now", words.shared.notNow),
         ])
     default: return offer(now, words)
     }

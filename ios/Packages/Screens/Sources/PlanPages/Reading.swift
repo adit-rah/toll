@@ -20,7 +20,7 @@ extension Snapshot {
 
   func name(of kind: PlanLineKind, _ words: PlanPageWords) -> Phrase {
     switch kind {
-    case .lock: words.lockName(lock.apps)
+    case .lock: lock.outlook.keepsItsTime ? words.lockName(lock.apps) : words.nightLock
     case .unlock: words.shared.wakeUp
     case .alarm: words.alarm
     case .goOutside:
