@@ -119,6 +119,11 @@ extension FactKey where Value == Bool {
   public static var wantsMoreSleep: Self { .init("plan.wantsMore") }
 }
 
+extension FactKey where Value == [PlanQuestion] {
+  /// What the plan is asking just now. The app puts it in the snapshot.
+  public static var planAsks: Self { .init("plan.asks") }
+}
+
 /// Turns something outside the app into facts. It keeps no raw steps and no calendar titles.
 public protocol Sensing: Sendable {
   func facts(at now: Date) async -> Facts

@@ -53,11 +53,6 @@ public struct OfferSaid: Codable, Sendable, Equatable {
   }
 }
 
-extension FactKey where Value == [PlanQuestion] {
-  /// What the plan is asking just now. The app puts it in the snapshot.
-  public static var planAsks: Self { .init("plan.asks") }
-}
-
 extension FactKey where Value == OfferSaid {
   public static var offerSaid: Self { .init("plan.offerSaid") }
 }

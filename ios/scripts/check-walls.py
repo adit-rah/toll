@@ -28,6 +28,7 @@ MAY_IMPORT = {
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
     "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
+    "Screens/SundayPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",

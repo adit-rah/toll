@@ -1,4 +1,5 @@
 import Foundation
+import PlanEngine
 import Promises
 import Words
 
@@ -17,7 +18,8 @@ extension Looking {
         day(night.adding(1, in: now.calendar)), from: time.map(afterNoon),
         second: night.isWeekend(in: now.calendar))
     }
-    let times = week.wakes.map { afterNoon($0.time) } + (week.usualWake.map { [afterNoon($0)] } ?? [])
+    let times =
+      week.wakes.map { afterNoon($0.time) } + (week.usualWake.map { [afterNoon($0)] } ?? [])
     let band = week.usualWake.map {
       (afterNoon($0) - 30)...(afterNoon($0) + 30)
     }

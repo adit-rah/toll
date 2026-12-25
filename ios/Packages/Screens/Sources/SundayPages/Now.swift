@@ -61,7 +61,10 @@ struct Looking {
 }
 
 extension Snapshot {
-  func timeOfDay(_ date: Date) -> TimeOfDay { TimeOfDay(of: date, in: calendar) }
+  func timeOfDay(_ date: Date) -> TimeOfDay {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+  }
 
   func date(of night: Night) -> Date {
     night.date(at: TimeOfDay(12), in: calendar) ?? now

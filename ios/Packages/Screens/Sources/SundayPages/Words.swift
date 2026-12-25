@@ -29,6 +29,8 @@ public struct SundayWords: WordBook {
   var weekdays: Phrase { "Weekdays".phrase }
   var weekends: Phrase { "Weekends".phrase }
 
+  var yourWeek: Phrase { "Your week".phrase }
+
   // MARK: The first Sunday
 
   func isRight(_ at: String) -> Phrase { "Is \(at) about right?".phrase }
@@ -40,6 +42,7 @@ public struct SundayWords: WordBook {
 
   // MARK: Lying awake
 
+  var oneQuestion: Phrase { "One question".phrase }
   /// The one place the question's words are.
   var awake: Phrase { "Are you awake longer at night, or worrying more about sleep?".phrase }
 
@@ -57,22 +60,25 @@ public struct SundayWords: WordBook {
   var wontAsk: Phrase { "\(name) won’t ask again for 4 weeks".phrase }
   var somethingIsntWorking: Phrase { "Something isn’t working".phrase }
 
+  var staysAsItIs: Phrase { "Your plan stays as it is".phrase }
   var tryNext: Phrase { "What would you like to try next?".phrase }
 
   // MARK: Why there's no change
 
   func why(_ still: HoldingStill?) -> Phrase {
-    switch still {
-    case nil, .nothingToChange: "\(name) isn’t suggesting a change to your plan this week."
-    case .newChangeSettling: "\(name) is waiting a while before it suggests another change."
-    case .testRunning: "A 10-day test is running, so your plan stays as it is."
-    case .trip: "You’re away or have just changed time zones, so your plan stays as it is."
-    case .situation: "\(name) isn’t suggesting changes just now."
-    case .notEnoughNights: "\(name) needs a few more nights before it suggests anything."
-    case .theyChoseByHand: "You set your own lock time lately, so \(name) is leaving it there."
-    case .asFarAsItGoes: "\(name) won’t move your lock any earlier."
-    case .wentBack: "\(name) won’t suggest an earlier night again."
-    }.phrase
+    let said =
+      switch still {
+      case nil, .nothingToChange: "\(name) isn’t suggesting a change to your plan this week."
+      case .newChangeSettling: "\(name) is waiting a while before it suggests another change."
+      case .testRunning: "A 10-day test is running, so your plan stays as it is."
+      case .trip: "You’re away or have just changed time zones, so your plan stays as it is."
+      case .situation: "\(name) isn’t suggesting changes just now."
+      case .notEnoughNights: "\(name) needs a few more nights before it suggests anything."
+      case .theyChoseByHand: "You set your own lock time lately, so \(name) is leaving it there."
+      case .asFarAsItGoes: "\(name) won’t move your lock any earlier."
+      case .wentBack: "\(name) won’t suggest an earlier night again."
+      }
+    return said.phrase
   }
   var heldThisWeek: Phrase { "\(name) won’t suggest an earlier night this week.".phrase }
 
@@ -170,27 +176,29 @@ public struct SundayWords: WordBook {
     let ats = ["12:35\u{a0}am", "midnight", "noon"]
     let headlines =
       [
-        firstWeek, awake, lockEarlier(15), tryNext, heldThisWeek, justTheLock, whatIsnt, sooner,
-        nothingToAsk, yourSleep,
+        firstWeek, lockEarlier(15), tryNext, justTheLock, whatIsnt, sooner, nothingToAsk, yourSleep,
+        yourWeek, oneQuestion, staysAsItIs,
       ] + ats.flatMap { [gotUp($0, 7, of: 7), isRight($0), locksAt($0, tonight: false)] }
-      + stills.map(why) + [lockedOn(0, of: 1), lockedOn(7, of: 7)]
-    let texts = [
-      changedNothing, nothingToCheck, wantedMore, wentWell, justTheLockLead,
-      nextReview("September\u{a0}30"), lockedEarlier(15, weeks: 1), lockedEarlier(90, weeks: 12),
-      cantSee, needsWatch, gotUpChart, asleepChart,
-    ] + justTheLockPoints + ats.map(fellAsleep)
-    let buttons = [
-      tooEarly, chooseLater, aboutRight, tooLate, chooseEarlier, fromTonight, fromTomorrow,
-      keepPlan, wontAsk, somethingIsntWorking, useJustTheLock, keepWholePlan, cantSleep,
-      movesLater, mornings, anotherWakeUp, appsLater, changeTheLock, daysChanged, newJob,
-      awakeALot, leavesSleep, yesSooner, aboutTheSame, lieLonger,
-    ] + ats.map(yesAt)
+      + [lockedOn(0, of: 1), lockedOn(7, of: 7)]
+    let texts =
+      [
+        awake, heldThisWeek, changedNothing, nothingToCheck, wantedMore, wentWell, justTheLockLead,
+        nextReview("September\u{a0}30"), lockedEarlier(15, weeks: 1),
+        lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart,
+      ] + justTheLockPoints + ats.map(fellAsleep) + stills.map(why)
+    let buttons =
+      [
+        tooEarly, chooseLater, aboutRight, tooLate, chooseEarlier, fromTonight, fromTomorrow,
+        keepPlan, somethingIsntWorking, useJustTheLock, keepWholePlan, cantSleep, mornings,
+        anotherWakeUp, appsLater, changeTheLock, daysChanged, newJob, awakeALot, yesSooner,
+        aboutTheSame, lieLonger,
+      ] + ats.map(yesAt)
     let kinds = PlanLineKind.allCases.compactMap { nextName($0, "12:35\u{a0}am") }
     let labels =
       kinds.map(next) + [
         weekdays, weekends, yourPlan, soFar, changes(1, since: "September"),
         changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
-        lastReview("September\u{a0}30"), help, midnight,
+        lastReview("September\u{a0}30"), help, midnight, wontAsk, movesLater, leavesSleep,
       ]
     return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }

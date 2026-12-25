@@ -104,7 +104,7 @@ import Words
     let phone = await secondSunday()
     let lockedAt = Snapshot(
       now: phone.now, calendar: phone.calendar,
-      lock: LockStatus(.locked, apps: 6, unlocksLeft: 3, version: 1), sky: .toronto)
+      lock: LockStatus(.due, span: nil, apps: 6, unlocksLeft: 3, version: 1), sky: .toronto)
     var state = Sunday.State()
     for page in Sunday.pages where page != .sleep {
       #expect(Sunday.page(page, state, lockedAt).choiceIDs == [])

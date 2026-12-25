@@ -21,7 +21,10 @@ enum SleepPages {
     }
     var parts: [Part] = [.rows(rows)]
     var below: [Row] = []
-    if looking.first, !looking.ready {
+    // Once apps are locked, a page shows no time but the lock and the unlock.
+    if now.lock.isNight {
+      below.append(Row("help", words.help))
+    } else if looking.first, !looking.ready {
       parts += [.words(words.firstWeek), .note(words.nothingToCheck)]
     } else {
       parts += sleep(looking, words)
@@ -39,7 +42,8 @@ enum SleepPages {
 
   private static func next(_ looking: Looking, _ words: SundayWords) -> Phrase? {
     let now = looking.now
-    guard let next = now.tonight?.next(after: now.now), let time = next.line.time else {
+    guard !now.lock.isNight, let next = now.tonight?.next(after: now.now), let time = next.line.time
+    else {
       return nil
     }
     return words.nextName(next.line.kind, Format.time(time)).map(words.next)

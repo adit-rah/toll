@@ -23,7 +23,7 @@ enum ReviewPages {
       .sunday, .list, wayOut: .close, step: step(.sunday, looking),
       title: woke.map {
         words.gotUp(Format.time($0), week.near, of: week.wakes.count)
-      },
+      } ?? words.yourWeek,
       parts: parts, main: PageButton("next", words.shared.next, .main))
   }
 
@@ -48,7 +48,8 @@ enum ReviewPages {
   static func awake(_ looking: Looking, _ words: SundayWords) -> Page {
     guard looking.asksAwake else { return nothing(.sundayAwake, words) }
     return Page(
-      .sundayAwake, .list, wayOut: .back, step: step(.sundayAwake, looking), title: words.awake,
+      .sundayAwake, .list, wayOut: .back, step: step(.sundayAwake, looking),
+      title: words.oneQuestion, lead: words.awake,
       parts: [
         .choices(
           id: "awake", [Choice("yes", words.shared.yes), Choice("no", words.shared.no)],
@@ -90,7 +91,7 @@ enum ReviewPages {
     let held = now.facts.value(.earlierStopped, at: now.now) == false
     return Page(
       .sundayNext, .list, wayOut: .back, step: step,
-      title: held ? words.heldThisWeek : words.why(now.holdingStill),
+      title: words.staysAsItIs, lead: held ? words.heldThisWeek : words.why(now.holdingStill),
       main: PageButton("done", words.shared.done, .main),
       others: [PageButton("broken", words.somethingIsntWorking, .outline)])
   }

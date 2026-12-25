@@ -79,7 +79,7 @@ final class Phone {
   private func night(_ day: Int, _ from: SleepDay.From) -> SleepDay {
     at(day, 23, 40)
     return SleepDay(
-      asleep: now, wake: now.addingTimeInterval(7 * 3600 + 20 * 60),
+      asleep: now, wake: now.addingTimeInterval(6 * 3600 + 20 * 60),
       zone: People.losesTrack.timeZone, from: from)
   }
 
