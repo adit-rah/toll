@@ -37,7 +37,9 @@ extension Setup {
   static func typeTimes(_ state: State, _ now: Snapshot) -> Page {
     if state.choosesLock { return lockPage(.typeTimes, state, now) }
     let draft = draft(state, now)
-    var parts = pair("", draft.week) + [differ(words.weekendsDiffer)]
+    // Each as wide as the page, one above the other, so a thumb reaches both.
+    let cards = sides("", draft.week).map { Part.steppers([$0]) }
+    var parts = cards + [differ(words.weekendsDiffer)]
     if let lock = typedLocks(Draft(week: draft.week), state, now) {
       parts.append(.note(note(lock.week.lock, for: draft.week)))
     }
@@ -127,15 +129,17 @@ extension Setup {
   }
 
   private static func pair(_ id: String, _ times: SleepTimes, steps: Bool = true) -> [Part] {
+    [.steppers(sides(id, times, steps: steps))]
+  }
+
+  private static func sides(_ id: String, _ times: SleepTimes, steps: Bool = true) -> [Stepper] {
     [
-      .steppers([
-        stepper(
-          id + "asleep", shared.fallAsleep, Phrase(Format.time(times.asleep)), \.asleep, of: times,
-          steps: steps),
-        stepper(
-          id + "awake", shared.wakeUp, Phrase(Format.time(times.awake)), \.awake, of: times,
-          steps: steps),
-      ])
+      stepper(
+        id + "asleep", shared.fallAsleep, Phrase(Format.time(times.asleep)), \.asleep, of: times,
+        steps: steps),
+      stepper(
+        id + "awake", shared.wakeUp, Phrase(Format.time(times.awake)), \.awake, of: times,
+        steps: steps),
     ]
   }
 
