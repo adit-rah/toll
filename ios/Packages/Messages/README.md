@@ -5,9 +5,9 @@ Saying nothing is often right.
 
 | Target | What's in it |
 | --- | --- |
-| `Messages` | Recipes, the queue, the card picker, limits, the notification and alarm plans. No Apple frameworks: the time, the calendar and the history are handed in. |
+| `Messages` | Recipes, the queue, the card picker, limits, the notification plan. No Apple frameworks: the time, the calendar and the history are handed in. |
 | `SafetyCheck` | Removes a message, or swaps in a fixed one, for someone's situation. The only code that can approve one. |
-| `MessagesDevice` | iPhone's notifications and alarm. No rules. |
+| `MessagesDevice` | iPhone's notifications. No rules. |
 
 ## Adding a message
 
@@ -88,4 +88,3 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
 - Hand every command a tap sends to `heard`. A message answered or put off isn't shown again that
   day, anywhere. A page with an offer on it says `.answer(message: "offer", .notNow)` for "Not now".
 - `History` is saved by the caller through `save:`, in `History.file`.
-- `WakeAlarm.update(clock, for: snapshot)` after anything changes.

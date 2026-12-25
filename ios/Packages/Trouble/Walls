@@ -1,0 +1,7 @@
+# What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
+# The first two run before anything else in the app, so they load nothing of it.
+Opening: Foundation Synchronization
+OpeningOnPhone: Foundation Darwin Opening
+Trouble: Foundation Promises Synchronization
+Keeping: Foundation SavedFiles Synchronization
+PlainPages: Foundation Observation SwiftUI UIKit Promises StageRules Words Trouble

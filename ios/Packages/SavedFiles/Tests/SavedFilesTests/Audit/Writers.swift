@@ -73,6 +73,7 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 3,
@@ -83,7 +84,6 @@ struct Writer {
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
-    Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
@@ -98,8 +98,13 @@ struct Writer {
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
-      ["kept/setup.json", "kept/health.json", "kept/night.json"]),
+      [
+        "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/alarm.json", "kept/bad-night.json",
+      ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
+    Writer(
+      "Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift", 1, ["kept/zones.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
@@ -174,11 +179,14 @@ struct Writer {
     ours + "SavedFilesDevice/Folders+Phone.swift",
     "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
+    "Packages/Start/Sources/StartKeepers/MadePart.swift",
     "Packages/Start/Sources/StartKeepers/NightChoices.swift",
     "Packages/Start/Sources/StartKeepers/SetupKeeper.swift",
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Stops the alarm that's ringing, and sets none.
+    "Packages/Alarm/Sources/AlarmDevice/AlarmStopped.swift",
     // Asks Apple Health to read, and writes nothing.
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",

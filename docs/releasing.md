@@ -5,7 +5,7 @@ A TestFlight build is a `vX.Y.Z` tag on `main`. Xcode Cloud builds the tag; `ios
 ## It happens by itself
 When a merge to `main` changes the app (`ios/**`), the `ios` workflow builds and tests it. If that passes, the `release` workflow creates the next tag and a GitHub prerelease with generated notes, and Xcode Cloud picks the tag up. Nobody chooses a number.
 
-- **Once a day:** Xcode Cloud's free hours are limited ([25 a month](https://developer.apple.com/xcode-cloud/get-started/)), so by itself `release` makes at most one release a day (UTC). What a later merge changed goes out the next day, at 09:23 UTC or with the day's first merge. Run the workflow by hand for another.
+- **Every 3 hours at most:** Xcode Cloud's free hours are limited ([25 a month](https://developer.apple.com/xcode-cloud/get-started/)) and a release takes about 6 minutes of them, so by itself `release` leaves 3 hours between two. What a later merge changed goes out with the next. Run the workflow by hand for another.
 
 - **The number:** `ios/scripts/next-version.sh` adds one to the patch of the newest `vX.Y.Z` tag. Run it to see what the next release will be.
 - **A minor release** (0.2.x → 0.3.0): raise `MARKETING_VERSION` in `ios/Config/Base.xcconfig` to `0.3.0` in the pull request. The next release is then `v0.3.0`, and patches count from there.

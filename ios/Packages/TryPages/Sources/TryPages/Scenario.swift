@@ -7,6 +7,14 @@ import StandIns
 public struct Scenario: Equatable, Sendable {
   public var page: PageID
   public var person: String = People.losesTrack.id
+  /// `friday` for the evening before a Saturday, else a Wednesday.
+  public var isFriday = false
+  /// `no-alarms`: alarms are turned off in iPhone's settings.
+  public var hasNoAlarms = false
+  /// `alarm`: they chose to be woken at 7:00 am.
+  public var hasAlarm = false
+  /// `sleepy`: they said they fall asleep in the day.
+  public var isSleepy = false
   public var time = TimeOfDay(18, 20)
   /// Nil is whatever the lock would be at that hour.
   public var state: State?
@@ -15,9 +23,6 @@ public struct Scenario: Equatable, Sendable {
   /// How things stand with friends, where no tap can bring it about.
   public var friends: FriendsState?
 
-  public enum FriendsState: String, CaseIterable, Sendable {
-    case offline, joining, hung, elsewhere, looking
-  }
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
   /// Something wrong with the app itself: `not-saved`, `lost` or `crashed`.
@@ -42,6 +47,14 @@ public struct Scenario: Equatable, Sendable {
         person = word
       } else if let time = Self.time(word) {
         self.time = time
+      } else if word == "friday" {
+        isFriday = true
+      } else if word == "no-alarms" {
+        hasNoAlarms = true
+      } else if word == "alarm" {
+        hasAlarm = true
+      } else if word == "sleepy" {
+        isSleepy = true
       } else if let state = State(rawValue: word) {
         self.state = state
       } else if let health = Health(rawValue: word) {
@@ -62,6 +75,7 @@ public struct Scenario: Equatable, Sendable {
 
   public var made: Person {
     var made = People.all.first { $0.id == person } ?? People.losesTrack
+    made.sleepyByDay = isSleepy
     if health != nil { made.situation.insert(.healthCaution) }
     return made
   }

@@ -14,6 +14,11 @@ extension Saved {
     SavedFile(
       "plan.json", holds: "Your plan, your answers and the sleep times it was made from",
       writer: .plan, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  /// So that a flight doesn't move the nights slept before it.
+  public static let zones = Saved(
+    SavedFile(
+      "zones.json", holds: "Which time zones this iPhone has been in lately, and when",
+      writer: .app, kept: .days(95)), .kept, opens: .unlocked)
   public static let messages = Saved(
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
@@ -38,6 +43,28 @@ extension Saved {
     SavedFile(
       "night.json", holds: "Who you chose to call first, and what the voice names",
       writer: .app, kept: .untilDeleted), .kept)
+  public static let sunday = Saved(
+    SavedFile(
+      "sunday.json", holds: "What you answered on a Sunday look at your plan", writer: .app,
+      kept: .untilDeleted), .kept)
+  public static let leaving = Saved(
+    SavedFile(
+      "leaving.json", holds: "When you usually leave home", writer: .app, kept: .untilDeleted),
+    .kept)
+  public static let roughDay = Saved(
+    SavedFile(
+      "bad-night.json", holds: "That you said you slept badly, and what you asked for that day",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
+  public static let alarm = Saved(
+    SavedFile(
+      "alarm.json",
+      holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
+      writer: .app,
+      kept: .untilDeleted), .kept)
+  public static let keptTimes = Saved(
+    SavedFile(
+      "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
+      kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -98,8 +125,9 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
-    eraseReady, told, waitingPlan, waitingMessages, upkeep, opening, whichPhone,
+    plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
+    roughDay, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
+    waitingMessages, upkeep, opening, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

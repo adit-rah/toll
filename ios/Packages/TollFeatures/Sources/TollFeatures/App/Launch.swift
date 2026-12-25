@@ -70,6 +70,6 @@ import UIKit
         await PlaceMonitor.shared.stopWatching($0)
         return true
       },
-      lock: .here, asks: .here)
+      lock: .here, asks: .here, clock: { Date() })
   }
 }

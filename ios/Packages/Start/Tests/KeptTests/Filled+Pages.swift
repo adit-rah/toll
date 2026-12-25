@@ -1,11 +1,43 @@
+import Alarm
 import CantSleepPages
+import Foundation
 import Promises
+import QuestionPages
 import StartKeepers
+import SundayPages
 
+@testable import BadNightPages
 @testable import HealthPages
 @testable import SetupPages
+@testable import SleepRecord
 
 extension Made {
+  static var sunday: SundayKept {
+    SundayKept(justTheLockAsked: true, keptPlan: Night(year: 2026, month: 12, day: 20))
+  }
+
+  static var zones: ZoneLog {
+    var zones = ZoneLog()
+    zones.saw("America/Toronto", at: Date(timeIntervalSince1970: 1_797_800_000))
+    return zones
+  }
+
+  static var leaving: LeavingKept {
+    var kept = LeavingKept()
+    kept.weekday = TimeOfDay(8, 15)
+    kept.weekend = TimeOfDay(10, 0)
+    kept.differsEveryDay = true
+    return kept
+  }
+
+  static let alarm = AlarmChoices(
+    weekend: TimeOfDay(8, 30), once: .init(night, morning, chosen: date), nap: later)
+
+  static let roughDay = RoughDayKeeper.Kept(
+    day: RoughDay(night: night, onHomeScreen: true, said: date))
+
+  static let keptTimes = ["lastCoffee 840 1350"]
+
   static let nightChoices = NightChoices.Kept(
     callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
 

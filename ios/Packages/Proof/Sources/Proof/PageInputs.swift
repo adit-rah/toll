@@ -15,7 +15,7 @@ extension Page {
     for input in taps(at: now) {
       switch input {
       // A row that's dragged also has its tap, and a stepper has two buttons under one name.
-      case .move, .leftAlone, .answered, .failed: break
+      case .move, .leftAlone, .answered, .failed, .heard: break
       case .step(let id, _):
         if found.last != id { found.append(id) }
       case .type(_, let text) where text.isEmpty: break

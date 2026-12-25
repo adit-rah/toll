@@ -16,6 +16,7 @@ let package = Package(
     .library(name: "StartDevice", targets: ["StartDevice"]),
   ],
   dependencies: [
+    .package(path: "../Alarm"),
     .package(path: "../Lock"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
@@ -41,7 +42,9 @@ let package = Package(
     .target(
       name: "StartKeepers",
       dependencies: [
-        "Start", promises, saved, .product(name: "CantSleepPages", package: "Screens"),
+        "Start", promises, saved, .product(name: "Alarm", package: "Alarm"),
+        .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
@@ -69,6 +72,8 @@ let package = Package(
       name: "StartTests",
       dependencies: [
         "Start", "StartKeepers", promises, earlier, saved,
+        .product(name: "Alarm", package: "Alarm"),
+        .product(name: "BadNightPages", package: "Screens"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "AllPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
@@ -87,6 +92,8 @@ let package = Package(
       name: "KeptTests",
       dependencies: [
         "StartDevice", "StartKeepers", promises, saved,
+        .product(name: "Alarm", package: "Alarm"),
+        .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "Trouble", package: "Trouble"),
@@ -96,8 +103,10 @@ let package = Package(
         .product(name: "Messages", package: "Messages"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "QuestionPages", package: "Screens"),
         .product(name: "Sealing", package: "PostOffice"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "SundayPages", package: "Screens"),
       ]),
   ]
 )

@@ -6,6 +6,8 @@ public struct Snapshot: Sendable {
   public var now: Date
   public var calendar: Calendar
   public var lock: LockStatus
+  /// What the lock would answer to a command now, changing nothing. Nil when nobody can be asked.
+  public var would: (@Sendable (LockCommand) -> LockAnswer)?
   public var usual: UsualHours?
   public var rules: NightRules
   public var daytime: [DaytimeLock]
@@ -15,6 +17,8 @@ public struct Snapshot: Sendable {
   public var past: [PastNight]
   public var planState: PlanState
   /// The plan when it's here. Nil says nothing about why: ask `planState` before saying there's none.
+  /// Its lines are for the night that's going on, until apps unlock. From then on, for the evening
+  /// ahead. `Snapshot.tonightsNight` says which. The morning just had is read with `morning(_:)`.
   public var plan: Plan? {
     get { if case .here(let plan) = planState { plan } else { nil } }
     set { planState = newValue.map(PlanState.here) ?? .notMade }
@@ -28,6 +32,11 @@ public struct Snapshot: Sendable {
   public var situation: Situation
   public var facts: Facts
   public var tasks: [TomorrowsTask]
+  /// Tonight's free time, as they've changed it. It never runs past the lock. Nil when there's none,
+  /// or nobody has worked it out, so no page says there's none.
+  public var freeTime: DateInterval?
+  /// The last one that's over, while it's still to be asked how it went.
+  public var lastFreeTime: DateInterval?
   public var window: WindowID
   public var sky: SkyPlace
   public var friends: [Friend]
@@ -42,7 +51,8 @@ public struct Snapshot: Sendable {
   public var deletion: Deletion?
   /// What went wrong with the app itself. Nil when there's nothing to tell.
   public var snag: Snag?
-  /// What of it is worth a card now. Nil at night, and once they've been told that day.
+  /// What there is to say now: never at night, never twice in a day for one fault. Nil when there's
+  /// nothing to say now, which doesn't mean nothing went wrong. `snag` is what the report shows.
   public var snagToTell: Snag.What?
 
   public init(
@@ -54,9 +64,15 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    friendsNow: FriendsNow = .init(), snag: Snag? = nil,
-    snagToTell: Snag.What? = nil
+    friendsNow: FriendsNow = .init(),
+    would: (@Sendable (LockCommand) -> LockAnswer)? = nil, snag: Snag? = nil,
+    freeTime: DateInterval? = nil, lastFreeTime: DateInterval? = nil, snagToTell: Snag.What? = nil
   ) {
+    self.snagToTell = snagToTell
+    self.would = would
+    self.snag = snag
+    self.freeTime = freeTime
+    self.lastFreeTime = lastFreeTime
     self.now = now
     self.calendar = calendar
     self.lock = lock
@@ -82,7 +98,6 @@ public struct Snapshot: Sendable {
     self.own = own
     self.deletion = deletion
     self.snag = snag
-    self.snagToTell = snagToTell
   }
 
   public var night: Night { Night(containing: now, in: calendar) }
