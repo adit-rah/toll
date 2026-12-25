@@ -30,6 +30,7 @@ Runs wait their turn: pictures and experiments take 2 of the 5 Macs at most. A n
 |---|---|
 | `new-list` | The first page |
 | `new-lock` | The stand-in lock |
+| `new-bare` · `new-bare-open` | The page after two openings that failed, with apps locked or not |
 | `new-page-<id>` | Any page a feature draws, over stand-ins. After the id, any of a person (`night-owl`), an hour (`0114`) and a lock state (`locked`, `new`; all in `Scenario.State`), each behind a `+`, such as `new-page-tonight+night-owl+0114+locked` |
 | `new-page-<id>+none-left` | Locked, with no 5-minute unlocks left this week |
 | `new-page-<id>+health-yes` · `+health-unsure` · `+health-skip` | Someone who gave that answer to the health question. All three count as yes. With none of them, nobody has asked |

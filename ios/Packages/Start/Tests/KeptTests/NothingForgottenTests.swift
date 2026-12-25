@@ -17,24 +17,27 @@ import Testing
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
 struct NothingForgottenTests {
   /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
-  private static func filled() throws -> [String: [Filled]] {
+  static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
       "plan.json": [Filled(Made.state, new: State())],
-      "messages.json": [Filled(Made.history, new: History())],
-      "all-nights.json": [Filled(Made.allNights, new: AllNights())],
-      "settings.json": [Filled(Made.settings)],
-      "start.json": [on],
-      "setup.json": [Filled(Made.setup, new: SetupKept())],
-      "health.json": [Filled(Made.health, new: HealthKept())],
-      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept())],
-      "upkeep.json": [Filled(Made.upkeep)],
-      "erasing.json": [Filled(Made.eraseNote)],
-      "erasing-ready.json": [Filled(Made.eraseNote)],
+      "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
+      "settings.json": [Filled(Made.settings, format: Format())],
+      "start.json": [Filled(true, format: Format())],
+      "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
+      "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
+      "upkeep.json": [Filled(Made.upkeep, format: Format())],
+      "erasing.json": [Filled(Made.eraseNote, format: Format())],
+      "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
       "lock.json": [lockBook],
       "lock-beside.json": [lockBook],
       "lock-spare.json": [Filled(LockSpare(until: Made.date))],
-      "friends.json": [Filled(Made.friendsList, new: Circle(), starts: [Made.newPerson])],
+      "friends.json": [
+        Filled(
+          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: Format())
+      ],
       "post.box": [Filled(Made.boxState)],
       "post.keys.": [Filled(Made.madeKeys)],
       "post.off.": [on],
@@ -59,8 +62,10 @@ struct NothingForgottenTests {
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
     "phone.mark": "One word",
+    "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
+    "opening": "One short line, which it takes apart itself",
     "window-gift.": "Apple's receipt, as Apple wrote it",
   ]
 

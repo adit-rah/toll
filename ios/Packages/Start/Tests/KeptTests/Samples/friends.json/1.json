@@ -1,0 +1,318 @@
+{
+  "schema" : 1,
+  "value" : {
+    "answered" : [
+      {
+        "link" : {
+          "answer" : "one",
+          "box" : {
+            "number" : "a box",
+            "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+          },
+          "look" : {
+            "frame" : "wood",
+            "shape" : "arch",
+            "window" : "sea"
+          },
+          "pass" : {
+            "secret" : "a pass"
+          },
+          "timeZone" : "Asia\/Kolkata"
+        },
+        "notBefore" : 800000000.25
+      }
+    ],
+    "asked" : [
+      {
+        "answer" : "an answer",
+        "isOver" : true,
+        "link" : "https:\/\/example.com\/roofs\/panes\/white#made-up",
+        "made" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "name" : "Quill",
+        "pass" : {
+          "secret" : "a pass"
+        }
+      }
+    ],
+    "box" : {
+      "number" : "a box",
+      "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+    },
+    "extra" : "chosen",
+    "left" : [
+      "AQID"
+    ],
+    "letters" : [
+      {
+        "box" : {
+          "number" : "a box",
+          "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+        },
+        "content" : {
+          "said" : {
+            "_0" : "bigDay",
+            "night" : {
+              "day" : 9,
+              "month" : 10,
+              "year" : 2026
+            }
+          }
+        },
+        "notAfter" : 800000000.25,
+        "pass" : {
+          "secret" : "a pass"
+        }
+      }
+    ],
+    "mustClose" : true,
+    "opened" : [
+      "one"
+    ],
+    "people" : [
+      {
+        "box" : {
+          "number" : "a box",
+          "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+        },
+        "bringsWindowOn" : {
+          "day" : 10,
+          "month" : 10,
+          "year" : 2026
+        },
+        "changesOn" : {
+          "day" : 10,
+          "month" : 10,
+          "year" : 2026
+        },
+        "goToBed" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "goToBedIsDone" : true,
+        "goodnight" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "isGone" : true,
+        "isNew" : true,
+        "isPinned" : true,
+        "isQuiet" : true,
+        "isSure" : true,
+        "mayTellMe" : false,
+        "myPass" : {
+          "secret" : "a pass"
+        },
+        "name" : "Quill",
+        "next" : {
+          "goesOutAt" : {
+            "minutes" : 1305
+          },
+          "look" : {
+            "frame" : "wood",
+            "shape" : "arch",
+            "window" : "sea"
+          },
+          "timeZone" : "Asia\/Kolkata"
+        },
+        "notes" : [
+          {
+            "night" : {
+              "day" : 9,
+              "month" : 10,
+              "year" : 2026
+            },
+            "note" : "bigDay",
+            "order" : 5,
+            "zone" : "Asia\/Kolkata"
+          }
+        ],
+        "orders" : {
+          "look" : 8
+        },
+        "owesHello" : true,
+        "remembered" : "AQID",
+        "seen" : {
+          "goesOutAt" : {
+            "minutes" : 1305
+          },
+          "look" : {
+            "frame" : "wood",
+            "shape" : "arch",
+            "window" : "sea"
+          },
+          "timeZone" : "Asia\/Kolkata"
+        },
+        "sent" : [
+          {
+            "night" : {
+              "day" : 9,
+              "month" : 10,
+              "year" : 2026
+            },
+            "note" : "sleepIn",
+            "order" : 6,
+            "zone" : "Asia\/Kolkata"
+          }
+        ],
+        "since" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "swaps" : [
+          {
+            "count" : 3,
+            "night" : {
+              "day" : 9,
+              "month" : 10,
+              "year" : 2026
+            }
+          }
+        ],
+        "theirPass" : {
+          "secret" : "a pass"
+        },
+        "told" : {
+          "goesOutAt" : {
+            "minutes" : 1305
+          },
+          "look" : {
+            "frame" : "wood",
+            "shape" : "arch",
+            "window" : "sea"
+          },
+          "timeZone" : "Asia\/Kolkata"
+        }
+      }
+    ],
+    "place" : "here",
+    "presents" : [
+      {
+        "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
+        "id" : "one",
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "receipt" : "AQID",
+        "window" : "sea"
+      }
+    ],
+    "returning" : [
+      {
+        "hello" : {
+          "answering" : "an answer",
+          "box" : {
+            "number" : "a box",
+            "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+          },
+          "look" : {
+            "frame" : "wood",
+            "shape" : "arch",
+            "window" : "sea"
+          },
+          "pass" : {
+            "secret" : "a pass"
+          },
+          "timeZone" : "Asia\/Kolkata"
+        },
+        "id" : "one",
+        "linkPass" : {
+          "secret" : "a pass"
+        },
+        "name" : "Quill"
+      }
+    ],
+    "settings" : {
+      "goesOutAt" : {
+        "minutes" : 1305
+      },
+      "goodnight" : "byItself",
+      "look" : {
+        "frame" : "wood",
+        "shape" : "arch",
+        "window" : "sea"
+      },
+      "mayTellMe" : false,
+      "sharesTimeZone" : false,
+      "showFirst" : {
+        "myOrder" : {
+          "_0" : [
+            "03010203-0405-0607-0809-0A0B0C0D0E0F"
+          ]
+        }
+      }
+    },
+    "toDrop" : [
+      {
+        "number" : "a box",
+        "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+      }
+    ],
+    "toEnd" : [
+      {
+        "secret" : "a pass"
+      }
+    ],
+    "toRefuse" : [
+      {
+        "secret" : "a pass"
+      }
+    ],
+    "turnIns" : {
+      "agreed" : {
+        "at" : 800000000.25,
+        "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      },
+      "mine" : [
+        {
+          "at" : 800000000.25,
+          "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
+          "night" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        }
+      ],
+      "refused" : [
+        {
+          "at" : 800000000.25,
+          "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
+          "night" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        }
+      ],
+      "theirs" : [
+        {
+          "at" : 800000000.25,
+          "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
+          "night" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        }
+      ]
+    },
+    "unanswered" : {
+      "one" : "Quill"
+    },
+    "wish" : "useMine"
+  }
+}

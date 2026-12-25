@@ -1,0 +1,45 @@
+{
+  "schema" : 1,
+  "value" : {
+    "goingOn" : [
+      {
+        "day" : 8,
+        "month" : 5,
+        "year" : 2026
+      }
+    ],
+    "hasEarlier" : true,
+    "records" : [
+      {
+        "end" : {
+          "late" : {
+            "minutes" : 3
+          }
+        },
+        "firstUse" : 800000000.25,
+        "from" : "widget",
+        "night" : {
+          "day" : 8,
+          "month" : 5,
+          "year" : 2026
+        },
+        "planned" : {
+          "lock" : 800000000.25,
+          "unlock" : 800003600.25
+        },
+        "start" : {
+          "late" : {
+            "minutes" : 12
+          }
+        },
+        "unlockedAt" : [
+          800003600.25
+        ],
+        "unlocks" : 2,
+        "urgent" : 1,
+        "version" : 7,
+        "whyNotDue" : "away"
+      }
+    ]
+  }
+}

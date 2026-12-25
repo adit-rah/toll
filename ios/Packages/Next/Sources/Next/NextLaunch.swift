@@ -28,6 +28,12 @@ public enum NextLaunch {
     Task { await parts() }
   }
 
+  /// Work on the saved files that can wait until the first page has been there for a while.
+  public static func tidy(at now: Date) async { await phone?.tidy(at: now) }
+
+  /// Before "Try again" asks for everything anew.
+  static func readAgain() { phone?.readAgain() }
+
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
   static let health = PhoneSleep()

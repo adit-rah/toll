@@ -21,10 +21,15 @@ public struct TodaysShape: Job {
   }
 }
 
+/// A file that can be written again in today's shape.
 public protocol Reshaping: Sendable {
   /// `more` when it was written now.
   func reshape() -> Went
 }
+
+extension NightsFile: Reshaping { public func reshape() -> Went { store.reshape() } }
+extension SettingsFile: Reshaping { public func reshape() -> Went { store.reshape() } }
+extension AnswersFile: Reshaping { public func reshape() -> Went { store.reshape() } }
 
 extension SavedStore: Reshaping {
   /// Only a whole one. With something broken in it, writing it would make a lost answer look like one
