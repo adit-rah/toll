@@ -46,6 +46,27 @@ private final class Silent: Mouth {
     #expect(walked.questions.subtracting(answered) == [])
   }
 
+  /// Kinds of command no part takes yet. It only gets shorter.
+  static let notTaken: Set<String> = ["evening", "window"]
+
+  @Test func everyCommandAPageCanSendHasAPartThatTakesIt() async {
+    var walked = Walked()
+    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+    var phone = Phone()
+    phone.seat = .standIn
+    let host = AppHost(
+      Starter(PretendStart(phone)), phone: Silently(), keepers: keepers() + [Developers()],
+      sky: .toronto, clock: { .distantPast }, calendar: { .current })
+    await host.refresh()
+    var dropped: Set<String> = []
+    for command in walked.commands {
+      if await host.carryOut(.send(command)) != nil {
+        dropped.insert(String("\(command)".prefix { $0 != "(" }))
+      }
+    }
+    #expect(dropped == Self.notTaken)
+  }
+
   @Test func noTapLeadsNowhere() {
     var walked = Walked()
     let features = AllPages.features + [NotBuilt.self]
@@ -55,10 +76,28 @@ private final class Silent: Mouth {
   }
 }
 
+/// The app's own, behind the developers' row.
+private final class Developers: Keeper {
+  let part = NotBuilt.developerPart
+  var changed: () -> Void = {}
+  func carryOut(_ command: OwnCommand) {}
+  func write(into own: inout OwnState) {}
+  func forget() {}
+}
+
+private struct Silently: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
+  func share(_ shared: Shared) async {}
+}
+
 private struct Walked {
   var parts: Set<String> = []
   var questions: Set<SystemQuestion> = []
   var opens: Set<PageID> = []
+  var commands: [AppCommand] = []
 
   mutating func walk<F: Feature>(_ feature: F.Type) {
     for moment in Pages.moments {
@@ -82,7 +121,10 @@ private struct Walked {
         questions.insert(question)
         steps += feature.tap(.answered(question, true), on: page, &next, now)
       }
-      for case .send(.own(let command)) in steps { parts.insert(command.part) }
+      for case .send(let command) in steps where !commands.contains(command) {
+        commands.append(command)
+        if case .own(let own) = command { parts.insert(own.part) }
+      }
       for case .go(let next) in steps { opens.insert(next) }
       return next
     }
