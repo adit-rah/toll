@@ -232,6 +232,8 @@ extension State.Waits {
     lateNo = try c.decodeIfPresent(State.LateNo.self, forKey: .lateNo)
     declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+    awake = try c.decodeIfPresent([State.Awake].self, forKey: .awake)
+    reviewed = try c.decodeIfPresent(Night.self, forKey: .reviewed)
     unlockedAsked = try c.decodeIfPresent(Night.self, forKey: .unlockedAsked)
   }
 }

@@ -10,19 +10,27 @@ final class TestLock: LockPart {
   private struct Kept {
     var usual: UsualHours?
     var records: [NightRecord] = []
+    var tonight: Span?
   }
   private let kept = Mutex(Kept())
   private let calendar: Calendar
 
   init(_ calendar: Calendar) { self.calendar = calendar }
 
+  /// Tonight’s lock moved, as from the home screen.
+  func move(tonight span: Span) { kept.withLock { $0.tonight = span } }
   func record(_ record: NightRecord) { kept.withLock { $0.records.append(record) } }
 
   func status(at now: Date) -> LockStatus {
     let night = Night(containing: now, in: calendar)
-    let span = usual()?.byWeekday[night.weekday(in: calendar)].flatMap {
-      night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
+    let moved = kept.withLock { $0.tonight }.flatMap {
+      Night(containing: $0.lock, in: calendar) == night ? $0 : nil
     }
+    let span =
+      moved
+      ?? usual()?.byWeekday[night.weekday(in: calendar)].flatMap {
+        night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
+      }
     return LockStatus(.open, span: span, apps: 6, unlocksLeft: 3, version: 1)
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {

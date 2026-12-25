@@ -31,9 +31,7 @@ extension Planner {
       return .expired
     }
     if let hours = last.hours, hours != lock.usual() {
-      if case .refused(let why, _) = await lock.send(.setUsual(hours), at: now) {
-        return .notApplied(why)
-      }
+      if let why = await move(to: hours, at: now) { return .notApplied(why) }
     }
     read(at: now) {
       let kind = last.kind
