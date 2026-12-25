@@ -103,8 +103,8 @@ extension Made {
   static let device = Device(
     alert: bytes, widget: bytes, untold: true, number: "one", moved: "two", others: ["three"],
     closing: ["four": 5.5])
-  static var outbox: Outbox {
-    var outbox = Outbox()
+  static var outbox: PostOffice.Outbox {
+    var outbox = PostOffice.Outbox()
     outbox.letters = [
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
