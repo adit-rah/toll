@@ -26,6 +26,9 @@ public struct WidgetAnswer: Codable, Sendable, Equatable {
   /// The identifier of the time zone it was written in.
   public let zone: String
 
+}
+
+extension WidgetAnswer {
   /// Takes out what the file mustn't hold: names someone typed, why they paused, and who they're
   /// turning in with. That someone is away may be said, as the state and nothing more: no place, no
   /// distance and not since when.
