@@ -20,6 +20,9 @@ private final class NoLock: LockPart {
     let state: LockState = locked.withLock { $0 } ? .due : .open
     return LockStatus(state, span: nil, apps: 1, unlocksLeft: nil, version: 1)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    .refused(.tooEarly, status(at: now))
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     .refused(.tooEarly, status(at: now))
   }

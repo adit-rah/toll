@@ -25,6 +25,9 @@ public struct LockRun<Phone: LockPhone> {
     if hasOpenedOld, case .refused(.notLocked, let status) = result?.answer {
       result?.answer = .done(status)
     }
+    if let done = result, done.answer?.status.canTellNext == true {
+      result?.answer = done.answer?.saying(next: done.book.nextLock(after: now, in: calendar))
+    }
     return result
   }
 
@@ -40,6 +43,13 @@ public struct LockRun<Phone: LockPhone> {
     switch read {
     case .nowhere: return withoutFile(nil, wake, command, at: now)
     case .unreadable(let spare):
+      // Someone is at the phone, so it has been unlocked since it was restarted, and this file still
+      // can't be opened. It's kept, and they begin again.
+      if wake == .app, case .choose(_, for: nil)? = command, !phone.isShut(), phone.setAside() {
+        var book = LockBook.afterLoss
+        book.note(.fileLost, at: now)
+        return run(book, wake, command, id, at: now)
+      }
       lookAgainSoon(at: now)
       return withoutFile(spare, wake, command, at: now)
     case .none(let spare, let hadOne):

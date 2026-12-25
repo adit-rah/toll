@@ -16,6 +16,8 @@ public protocol LockPhone {
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool
   /// Takes away every file of this lock's, the book first. False when one is still there.
   func forget() -> Bool
+  /// Puts a book that can't be opened out of the way, as it is, so a new one can begin.
+  func setAside() -> Bool
   func runningTimers() -> [String]
   /// False when iPhone refused it. One with a name that's running takes its place.
   func start(_ timer: LockTimer) -> Bool
@@ -24,6 +26,8 @@ public protocol LockPhone {
   /// held any.
   @discardableResult
   func liftOld() -> Bool
+  /// Whether the lock before this one still holds any shut.
+  func isOldShut() -> Bool
   /// Shuts these apps and opens every other. One choice for each lock that's on: iPhone keeps an app
   /// shut while any of them has it.
   func set(_ apps: [AppChoice])

@@ -26,6 +26,8 @@ struct MadeUpLife {
   /// Calls iPhone hasn't made yet, on a phone that's late with them.
   var late: [(at: Double, call: LockWake)] = []
   var wrong: String?
+  /// Asks what every command would do before it's sent, and now and then what locks next.
+  var asksFirst = false
   /// How this phone misbehaves, in calls of a hundred.
   let loses: Int
   let refuses: Int
@@ -174,6 +176,7 @@ struct MadeUpLife {
     lived.phone.steps = chance(stops) ? Int.random(in: 0..<20, using: &dice) : nil
     let wasPromised = promised
     let was = lived.book.night
+    let said = saidBefore(ask)
     let answer = lived.ask(ask, wake)
     let wasStopped = lived.phone.steps.map { $0 < 0 } ?? false
     lived.phone.steps = nil
@@ -189,7 +192,8 @@ struct MadeUpLife {
       if let ask, Self.mayEnd.contains(ask) { promised = nil }
       return
     }
-    wrong = lived.broken()
+    wrong = wrong ?? lived.broken()
+    if let said, said != answer { wrong = wrong ?? "said \(said), did \(answer as Any)" }
     // Getting up ends the night. A daytime lock that has begun goes on, and "It's urgent" opens it.
     let isStillOn = ask == .imUp && !lived.book.daytimeOn.isEmpty
     if wrong == nil, let ask, ask.isWayOut, answer?.refusal == nil, lived.isShut, !isStillOn {

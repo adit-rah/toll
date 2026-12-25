@@ -129,6 +129,10 @@ extension LockHere: LockPart {
   public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await ask(command, at: now) ?? .refused(.readOnly, status(at: now))
   }
+  public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    lock().map { LockRun($0, in: .current).would(command, id: UUID(), at: now) }
+      ?? .refused(.readOnly, status(at: now))
+  }
   public func nights() -> [NightRecord] { book.nights }
   public func usual() -> UsualHours? { book.usual }
   public func rules() -> NightRules { book.rules }

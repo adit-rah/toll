@@ -34,6 +34,10 @@ public enum LockNumbers {
   /// How long the last known place still says where someone is.
   static let placeLasts: TimeInterval = 24 * 3600
 
+  /// How far the lock looks for the next one, and how many moments it goes through at most.
+  static let ahead: TimeInterval = 8 * 86_400
+  static let momentsAhead = 60
+
   static let nightPatterns = 3
   static let daytimePatterns = 3
   /// What iPhone allows the app and its extensions together.

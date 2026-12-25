@@ -22,6 +22,15 @@ extension LockBook {
       .compactMap { span(of: lock, startingIn: $0, in: calendar) }
   }
 
+  /// The next time its hours begin, also when that time is skipped or paused.
+  func nextStart(of lock: DaytimeLock, after now: Date, in calendar: Calendar) -> Date? {
+    guard lock.on else { return nil }
+    let night = Night(containing: now, in: calendar)
+    return (-1...8).lazy
+      .compactMap { span(of: lock, startingIn: night.adding($0, in: calendar), in: calendar)?.lock }
+      .first { $0 > now }
+  }
+
   /// A morning start belongs to the evening before it, as every moment does, but its weekday is the
   /// day it's on.
   private func span(of lock: DaytimeLock, startingIn night: Night, in calendar: Calendar) -> Span? {
