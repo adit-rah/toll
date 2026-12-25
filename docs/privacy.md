@@ -65,6 +65,10 @@ When Dusk shows a map, your iPhone fetches the map of the area shown from Apple 
 
 At some landmarks, Dusk offers to share a picture of your sky and your number of nights. It is made on your iPhone and goes only where you send it with the share sheet.
 
+## Writing to us
+
+You can write to us from Dusk, and Dusk may ask you a few questions about itself, once. Before anything goes, a page shows every word of it: what you wrote or answered, your app version and your iOS version. "Send it" opens an email you can still change, or iPhone's share sheet, and nothing is sent until you send it there. Dusk adds nothing about your nights, your sleep, your apps, your places or your friends. An email also shows us your address. Two people read it, and we delete it after 90 days, or when you ask.
+
 ## Contact
 
 Write to the address on Dusk's support page, at /support/ on Dusk's website.

@@ -2,6 +2,7 @@ import Alarm
 import Foundation
 import Promises
 import StandIns
+import TellUsPages
 
 /// The app with every part standing in. What's done to it stays done until it's let go.
 @MainActor public final class StandInApp {
@@ -20,6 +21,7 @@ import StandIns
   private let slept: Int?
   private let test: Scenario.TestState?
   private let day: Scenario.DayState?
+  private let snag: Snag.What?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -40,6 +42,7 @@ import StandIns
     slept = scenario.slept
     test = scenario.test
     day = scenario.day
+    snag = scenario.snag
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
@@ -101,8 +104,13 @@ import StandIns
       friendsNow: friends.now(at: now))
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
+    snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
+    if let snag {
+      snapshot.snag = .standIn(snag, at: now)
+      snapshot.snagToTell = snag
+    }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
@@ -144,7 +152,7 @@ import StandIns
     case .evening(let command): change(command, at: now)
     case .open(let page): toOpen = (page, (toOpen?.count ?? 0) + 1)
     // Nothing here says anything, and what a feature keeps for itself has no part to go to.
-    case .answer, .own: break
+    case .answer, .own, .turn: break
     }
   }
 
@@ -180,5 +188,21 @@ extension LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
+  }
+}
+
+extension Snag {
+  /// What a phone with this trouble would report.
+  fileprivate static func standIn(_ what: What, at now: Date) -> Snag {
+    let hasStopped = what == .crashed
+    return Snag(
+      app: "1.0", iOS: "26.5", phone: "iPhone18,1",
+      events: [
+        Event(
+          what, times: 2, last: now, file: hasStopped ? nil : "plan.json",
+          error: what == .notSaved ? "NSCocoaErrorDomain 640" : nil)
+      ],
+      files: [File(name: "plan.json", bytes: 5_000), File(name: "messages.json", bytes: 12_000)],
+      frames: hasStopped ? ["Toll + 81240", "SwiftUI + 90112"] : [])
   }
 }

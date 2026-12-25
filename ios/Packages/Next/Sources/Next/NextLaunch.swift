@@ -67,7 +67,8 @@ public enum NextLaunch {
     return AppHost(
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
-      past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health)
+      past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
+      trouble: phone?.trouble())
   }
 
   /// The phone test's way to the lock and to deleting: the same ones the screens use.

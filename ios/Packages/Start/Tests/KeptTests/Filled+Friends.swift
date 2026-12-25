@@ -80,7 +80,7 @@ extension Made {
         id: "one", friend: id(3), window: .openSea, receipt: bytes, night: night, isPutAway: true)
     ]
     circle.given = [
-      .init(friend: id(3), window: .openSea, receipt: bytes, again: date, wait: 6)
+      .init(friend: id(3), window: .openSea, receipt: bytes, again: date, wait: 6, isUnsent: true)
     ]
     circle.unread = ["letters": [.fields(["later": .whole(5)])]]
     circle.opened = ["one"]

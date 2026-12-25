@@ -1,13 +1,14 @@
 import Promises
+import TellUsPages
 
 extension Setup {
   static func answer(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
-    case .tap("home"): return [.go(.tonight)]
+    case .tap("home"): return [.go(TellUs.afterSetup(now))]
     // Whoever sees the widget on the Home Screen says so.
-    case .answered(.widgetGallery, true): return [.go(.tonight)]
+    case .answered(.widgetGallery, true): return [.go(TellUs.afterSetup(now))]
     case .tap("begin"): return [.go(.sleepTimes)]
     case .tap("health"):
       return now.allowed[.health] == true ? useHealth(&state, now) : [.ask(.health)]
