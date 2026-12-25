@@ -15,6 +15,10 @@ public struct Scenario: Equatable, Sendable {
   /// How things stand with friends, where no tap can bring it about.
   public var friends: FriendsState?
 
+  /// Where someone is with a 10-day test, and with the calendar that's work.
+  public var test: TestState?
+  public var day: DayState?
+
   public enum FriendsState: String, CaseIterable, Sendable {
     case offline, joining, hung, elsewhere, looking
   }
@@ -42,6 +46,10 @@ public struct Scenario: Equatable, Sendable {
         self.health = health
       } else if let friends = FriendsState(rawValue: word) {
         self.friends = friends
+      } else if let test = TestState(rawValue: word) {
+        self.test = test
+      } else if let day = DayState(rawValue: word) {
+        self.day = day
       } else {
         return nil
       }

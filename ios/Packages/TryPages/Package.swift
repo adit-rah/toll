@@ -5,14 +5,21 @@ import PackageDescription
 // stand-ins that keep what was done to them. `Next` draws it.
 let promises = Target.Dependency.product(name: "Promises", package: "Promises")
 let standIns = Target.Dependency.product(name: "StandIns", package: "Promises")
+let day = Target.Dependency.product(name: "TheDay", package: "TheDay")
+let trials = Target.Dependency.product(name: "Trials", package: "Trials")
 
 let package = Package(
   name: "TryPages",
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "TryPages", targets: ["TryPages"])],
-  dependencies: [.package(path: "../Promises")],
+  dependencies: [
+    .package(path: "../Promises"),
+    .package(path: "../TheDay"),
+    .package(path: "../Trials"),
+  ],
   targets: [
-    .target(name: "TryPages", dependencies: [promises, standIns]),
-    .testTarget(name: "TryPagesTests", dependencies: ["TryPages", promises, standIns]),
+    .target(name: "TryPages", dependencies: [promises, standIns, day, trials]),
+    .testTarget(
+      name: "TryPagesTests", dependencies: ["TryPages", promises, standIns, day, trials]),
   ]
 )

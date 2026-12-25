@@ -17,6 +17,8 @@ import StandIns
   private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
   private let slept: Int?
+  private let test: Scenario.TestState?
+  private let day: Scenario.DayState?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -34,6 +36,8 @@ import StandIns
     cannotRead = scenario.state == .unreadable
     standing = scenario.friends
     slept = scenario.slept
+    test = scenario.test
+    day = scenario.day
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
@@ -97,6 +101,8 @@ import StandIns
       snapshot.friendsNow = FriendsNow()
     }
     stand(&snapshot.friendsNow)
+    test?.stand(&snapshot)
+    day?.stand(&snapshot)
     return snapshot
   }
 
