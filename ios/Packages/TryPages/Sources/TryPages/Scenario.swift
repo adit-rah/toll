@@ -25,6 +25,8 @@ public struct Scenario: Equatable, Sendable {
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
+  /// Four tasks written the evening before the hour shown.
+  public var hasTasks = false
 
   public init(page: PageID) { self.page = page }
 
@@ -45,6 +47,8 @@ public struct Scenario: Equatable, Sendable {
         isFriday = true
       } else if word == "no-alarms" {
         hasNoAlarms = true
+      } else if word == "tasks" {
+        hasTasks = true
       } else if word == "alarm" {
         hasAlarm = true
       } else if word == "sleepy" {

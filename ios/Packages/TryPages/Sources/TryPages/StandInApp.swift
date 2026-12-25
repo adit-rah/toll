@@ -50,6 +50,13 @@ import StandIns
       alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
     }
     if scenario.hasNoAlarms { allowed[.alarms] = false }
+    if scenario.hasTasks {
+      let night = Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+      tasks = [
+        "Email Priya about the deck", "Pay the phone bill", "Book the dentist",
+        "Worried about work",
+      ].map { TomorrowsTask(id: UUID(), text: $0, night: night) }
+    }
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
