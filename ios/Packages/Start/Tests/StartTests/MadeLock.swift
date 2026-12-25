@@ -40,10 +40,15 @@ final class MadeLock: StartingLock {
   }
 
   private let iPhone = IPhone()
+  /// Where its files are when not in memory.
+  private let folder: (any LockDisk)?
   private let kept = Mutex((takes: Duration.zero, begins: [String]()))
   private let calendar: Calendar
 
-  init(_ calendar: Calendar) { self.calendar = calendar }
+  init(_ calendar: Calendar, in folder: URL? = nil) {
+    self.calendar = calendar
+    self.folder = folder.map { SharedFolder(at: $0) }
+  }
 
   var isShut: Bool { !iPhone.state.withLock { $0.shields }.isEmpty }
   /// Anything at all of the lock's on the phone.
@@ -59,9 +64,9 @@ final class MadeLock: StartingLock {
     var known = PhoneLock.Known()
     known.phone = "this"
     known.access = .allowed
-    return LockRun(PhoneLock(iPhone, iPhone, in: calendar, known), in: calendar)
+    return LockRun(PhoneLock(iPhone, folder ?? iPhone, in: calendar, known), in: calendar)
   }
-  private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: calendar, .init()) }
+  private var lock: PhoneLock { PhoneLock(iPhone, folder ?? iPhone, in: calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
 
