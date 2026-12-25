@@ -130,7 +130,10 @@ extension LockBook {
   }
 
   private func isTonightAfter(_ pause: Pause, at now: Date) -> Bool {
-    tonight.map { !$0.isSkipped && $0.at >= pause.at && $0.span.unlock > now } ?? false
+    // One that was missed is over, though its hours aren't.
+    tonight.map {
+      !$0.isSkipped && $0.at >= pause.at && $0.span.unlock > now && !isOver($0.span)
+    } ?? false
   }
 }
 

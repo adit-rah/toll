@@ -58,6 +58,38 @@ struct AnswerTests {
     #expect(lived.phone.answer?.trueUntil == (try lived.date(7, 23, 10)))
   }
 
+  /// The clock was set on into the usual hours, and the early lock kept its length. Once those are over
+  /// it can be ended again.
+  @Test func anEarlyLockAfterTheUsualOne() throws {
+    let lived = try Lived.setUp(lock: .init(21), unlock: .init(5))
+    lived.phone.ticks = Ticks(boot: "1", seconds: 0)
+    lived.use(to: try lived.date(7, 18))
+    lived.send(.lockNow(from: .app))
+    lived.now += 4 * 3600
+    lived.ask(nil)
+    guard case .locked(let locked) = lived.status.state else { return #expect(Bool(false)) }
+    #expect(locked.early && locked.locksAgain == nil)
+    let answer = try #require(lived.phone.answer)
+    #expect(answer.trueUntil == (try lived.date(8, 5)) - LockNumbers.wait)
+    lived.now = answer.trueUntil
+    guard case .locked(let later) = lived.status.state else { return #expect(Bool(false)) }
+    #expect(later.locksAgain == (try lived.date(8, 21)))
+  }
+
+  /// They moved one lock while paused, and the phone was off until its last minutes. It isn't coming,
+  /// so the pause is what's true, at the first look as at the next.
+  @Test func aMovedLockThatWasMissedInAPause() throws {
+    let lived = try Lived.setUp()
+    lived.send(.pause(.chosen, until: try lived.date(9, 12)))
+    lived.send(.tonight(Span(lock: try lived.date(7, 23), unlock: try lived.date(8, 6))))
+    lived.now = try lived.date(8, 5, 50)
+    for _ in 0..<2 {
+      lived.ask(nil)
+      #expect(!lived.isShut)
+      #expect(lived.status.state == .paused(.chosen, until: try lived.date(9, 12)))
+    }
+  }
+
   @Test func withNothingSetItStaysTrue() throws {
     let lived = Lived()
     try lived.go(7, 14)
