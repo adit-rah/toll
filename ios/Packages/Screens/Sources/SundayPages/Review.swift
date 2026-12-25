@@ -7,10 +7,15 @@ import Words
 /// there's none.
 enum ReviewPages {
   static func first(_ looking: Looking, _ words: SundayWords) -> Page {
+    looking.freeWeek.map { freeTime($0, looking, words) } ?? held(.sunday, looking, words)
+  }
+
+  /// What held, which comes first unless there's free time to tell.
+  static func held(_ id: PageID, _ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
     guard looking.ready, let week = looking.week, let lock = looking.usualLock else {
       return Page(
-        .sunday, .list, wayOut: .close, title: words.firstWeek, lead: words.nothingToCheck)
+        id, .list, wayOut: .close, title: words.firstWeek, lead: words.nothingToCheck)
     }
     if looking.first { return firstSunday(week, lock, words) }
     var sentences: [Phrase] = []
@@ -20,7 +25,7 @@ enum ReviewPages {
     var parts: [Part] = looking.wakeChart(week, words).map { [.chart($0)] } ?? []
     parts += sentences.map { .words($0) }
     return Page(
-      .sunday, .list, wayOut: .close, step: step(.sunday, looking),
+      id, .list, wayOut: id == .sunday ? .close : .back, step: step(id, looking),
       title: woke.map {
         words.gotUp(Format.time($0), week.near, of: week.wakes.count)
       } ?? words.yourWeek,
@@ -143,8 +148,10 @@ enum ReviewPages {
   }
 
   /// The pages this Sunday has, so each can say which it is.
-  private static func step(_ id: PageID, _ looking: Looking) -> Phrase? {
-    let pages: [PageID] = [.sunday] + (looking.asksAwake ? [.sundayAwake] : []) + [.sundayNext]
+  static func step(_ id: PageID, _ looking: Looking) -> Phrase? {
+    let pages: [PageID] =
+      [.sunday] + (looking.freeWeek == nil ? [] : [.sundayHeld])
+      + (looking.asksAwake ? [.sundayAwake] : []) + [.sundayNext]
     // Once it's answered the question is gone, and the last page is counted without it.
     guard let index = pages.firstIndex(of: id) else { return nil }
     return Phrase("\(index + 1) of \(pages.count)")

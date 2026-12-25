@@ -13,7 +13,6 @@ import Testing
     "only-at-home",
     "notifications",
     "daytime-lock-new",
-    "free-time",
     "tasks",
     "tell-us",
     "why-lastCoffee",

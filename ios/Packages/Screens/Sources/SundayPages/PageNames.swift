@@ -2,6 +2,8 @@ import Promises
 
 extension PageID {
   public static let sunday = PageID("sunday")
+  /// What held, when free time was told before it.
+  public static let sundayHeld = PageID("sunday-held")
   public static let sundayAwake = PageID("sunday-awake")
   public static let sundayNext = PageID("sunday-next")
   public static let sundayDone = PageID("sunday-done")

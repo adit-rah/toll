@@ -15,7 +15,7 @@ extension Snapshot {
     lock.pretend(state)
     let plan = StandInPlan(person, offer: offer)
     let ahead = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
-    return Snapshot(
+    var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       plan: plan.plan(at: now), tonight: plan.tonight(ahead), offer: plan.offer(at: now),
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
@@ -23,6 +23,13 @@ extension Snapshot {
       sky: .toronto, friends: StandInFriends.some(person.friends),
       myLook: .init(window: .rooftops, shape: .panes, frame: .white),
       allowed: allowed)
+    if let free = snapshot.tonight?.lines.first(where: { $0.line.kind == .freeTime }),
+      let end = free.ends, free.at < end
+    {
+      snapshot.freeTime = DateInterval(start: free.at, end: end)
+      snapshot.lastFreeTime = end <= now ? snapshot.freeTime : nil
+    }
+    return snapshot
   }
 }
 

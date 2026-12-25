@@ -191,3 +191,39 @@ import Words
     #expect(phone.drawn.title?.text.contains("10:00") == true)
   }
 }
+
+@Suite struct FreeWeekTests {
+  /// Two weeks of evenings, the later one longer on Tuesday and Saturday.
+  private func week() async -> (Phone, Snapshot) {
+    let phone = await Phone()
+    await phone.reviewed(7)
+    phone.wrote(0..<14)
+    phone.at(14, 12)
+    var snapshot = phone.snapshot
+    snapshot.freeNights = (0..<14).map { day in
+      let extra = day >= 7 && (day % 7 == 2 || day % 7 == 6) ? 60 : 0
+      return FreeNight(phone.night(day), minutes: day >= 7 && day % 7 == 0 ? 60 : 30 + extra)
+    }
+    return (phone, snapshot)
+  }
+
+  @Test func theWeeksHoursComeFirstWithTheDaysThatMadeTheDifference() async {
+    let (_, snapshot) = await week()
+    let page = Sunday.page(.sunday, Sunday.State(), snapshot)
+    let said = page.everything
+    #expect(said.contains("You had 6 hours of free time."))
+    #expect(said.contains { $0.hasSuffix("than last week, mostly on Tuesday and Saturday.") })
+    var state = Sunday.State()
+    let steps = Sunday.tap(.tap("next"), on: .sunday, &state, snapshot)
+    #expect(steps == [.go(.sundayHeld)])
+    let held = Sunday.page(.sundayHeld, state, snapshot)
+    #expect(held.everything.contains { $0.hasPrefix("2 of ") })
+  }
+
+  @Test func withNothingKnownOfTheWeekItStartsWithWhatHeld() async {
+    var (_, snapshot) = await week()
+    snapshot.freeNights = []
+    let page = Sunday.page(.sunday, Sunday.State(), snapshot)
+    #expect(!page.everything.contains { $0.contains("free time") })
+  }
+}

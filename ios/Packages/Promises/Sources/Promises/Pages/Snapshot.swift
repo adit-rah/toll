@@ -28,6 +28,12 @@ public struct Snapshot: Sendable {
   public var situation: Situation
   public var facts: Facts
   public var tasks: [TomorrowsTask]
+  /// Tonight's free time, as they've changed it. It never runs past the lock. Nil when there's none.
+  public var freeTime: DateInterval?
+  /// The last one that's over, while it's still to be asked how it went.
+  public var lastFreeTime: DateInterval?
+  /// Past evenings' free time, for those it's known for, oldest first.
+  public var freeNights: [FreeNight] = []
   public var window: WindowID
   public var sky: SkyPlace
   public var friends: [Friend]
@@ -50,7 +56,8 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    friendsNow: FriendsNow = .init()
+    friendsNow: FriendsNow = .init(), freeTime: DateInterval? = nil,
+    lastFreeTime: DateInterval? = nil
   ) {
     self.now = now
     self.calendar = calendar
@@ -76,6 +83,8 @@ public struct Snapshot: Sendable {
     self.allowed = allowed
     self.own = own
     self.deletion = deletion
+    self.freeTime = freeTime
+    self.lastFreeTime = lastFreeTime
   }
 
   public var night: Night { Night(containing: now, in: calendar) }

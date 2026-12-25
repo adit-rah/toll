@@ -40,7 +40,7 @@ extension Looking {
       spoken: words.asleepChart)
   }
 
-  private func day(_ night: Night) -> Phrase {
+  func day(_ night: Night) -> Phrase {
     let name = Format.weekday(now.date(of: night), in: now.calendar)
     return Phrase(String(name.prefix(1)), spoken: name)
   }

@@ -6,7 +6,7 @@ import Words
 /// sooner. Every answer changes the plan, or the next page says why not.
 public enum Sunday: Feature {
   public static let pages: [PageID] = [
-    .sleep, .sunday, .sundayAwake, .sundayNext, .sundayDone, .askSooner, .notWorking,
+    .sleep, .sunday, .sundayHeld, .sundayAwake, .sundayNext, .sundayDone, .askSooner, .notWorking,
   ]
 
   public struct State: Equatable, Sendable {}
@@ -21,6 +21,7 @@ public enum Sunday: Feature {
     if now.lock.isNight { return ReviewPages.nothing(id, words) }
     switch id {
     case .sunday: return ReviewPages.first(looking, words)
+    case .sundayHeld: return ReviewPages.held(.sundayHeld, looking, words)
     case .sundayAwake: return ReviewPages.awake(looking, words)
     case .sundayNext: return ReviewPages.next(looking, words)
     case .sundayDone: return ReviewPages.done(looking, words)

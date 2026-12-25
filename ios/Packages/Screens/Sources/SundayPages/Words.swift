@@ -31,6 +31,20 @@ public struct SundayWords: WordBook {
 
   var yourWeek: Phrase { "Your week".phrase }
 
+  // MARK: Free time
+
+  func hadFreeTime(_ length: Phrase) -> Phrase {
+    Phrase("You had \(length.text) of free time.", spoken: "You had \(length.voice) of free time.")
+  }
+  func freeTimeChanged(by length: Phrase, more: Bool, mostly days: [String]) -> Phrase {
+    let than = "\(more ? "more" : "less") than last week"
+    let on = days.isEmpty ? "" : ", mostly on \(days.joined(separator: " and "))"
+    return Phrase(
+      "That’s \(length.text) \(than)\(on).", spoken: "That’s \(length.voice) \(than)\(on).")
+  }
+  var sameFreeTime: Phrase { "About the same as last week.".phrase }
+  var freeChart: Phrase { "Your free time, night by night.".phrase }
+
   // MARK: The first Sunday
 
   func isRight(_ at: String) -> Phrase { "Is \(at) about right?".phrase }
@@ -182,13 +196,17 @@ public struct SundayWords: WordBook {
       [
         firstWeek, lockEarlier(15), tryNext, justTheLock, whatIsnt, sooner, nothingToAsk, yourSleep,
         yourWeek, oneQuestion, staysAsItIs, staysTheSame,
+        hadFreeTime(Format.length(minutes: 2100)), hadFreeTime(Format.length(minutes: 1435)),
       ] + ats.flatMap { [gotUp($0, 7, of: 7), isRight($0), locksAt($0, tonight: false)] }
       + [lockedOn(0, of: 1), lockedOn(7, of: 7), locksAt("12:35\u{a0}am", on: "September\u{a0}30")]
     let texts =
       [
         awake, heldThisWeek, changedNothing, nothingToCheck, wantedMore, wentWell, justTheLockLead,
         nextReview("September\u{a0}30"), lockedEarlier(15, weeks: 1),
-        lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart,
+        lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart, sameFreeTime,
+        freeChart,
+        freeTimeChanged(
+          by: Format.length(minutes: 1435), more: true, mostly: ["Wednesday", "Thursday"]),
       ] + justTheLockPoints + ats.map(fellAsleep) + stills.map(why)
     let buttons =
       [
