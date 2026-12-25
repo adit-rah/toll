@@ -119,7 +119,7 @@ struct NapTests {
     #expect(steps == [.send(.evening(.nap(minutes: 20)))])
     // Before iPhone has listed it.
     let own = "Set your own alarm for 1:40 pm."
-    #expect(nap(state, now).first == own)
+    #expect(nap(state, now) == [own, "Wait until you’re fully awake before you drive.", "OK"])
     for case .send(let command) in steps { _ = now.own.keepAlarm(command, at: now.now) }
     #expect(nap(state, now).first == own)
     now.facts[.alarmsHeld] = Fact(.init(rings: [end]), source: .told, asOf: now.now)

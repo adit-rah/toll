@@ -86,14 +86,17 @@ public enum BadNight: Feature {
 
   private static func napPage(_ state: State, _ now: Snapshot) -> Page {
     if let alarm = now.napAlarm {
-      if case .on(let ring) = alarm { return napping(words.willRing(now.clock(ring)), state, now) }
+      if case .on(let ring) = alarm {
+        let stop = PageButton("stop", words.stopAlarm)
+        return napping(words.willRing(now.clock(ring)), stop, state, now)
+      }
       if case .setYourOwn(let ring, _) = alarm {
-        return napping(words.alarm.setYourOwn(now.clock(ring)), state, now)
+        return napping(words.alarm.setYourOwn(now.clock(ring)), nil, state, now)
       }
     }
     // Started here, and nothing shows it arrived.
     if let ends = state.napEnds, ends > now.now {
-      return napping(words.alarm.setYourOwn(now.clock(ends)), state, now)
+      return napping(words.alarm.setYourOwn(now.clock(ends)), nil, state, now)
     }
     guard mayNap(now) else { return planForToday(.nap, now) }
     let ends = now.clock(AlarmChoices.napEnds(Numbers.napMinutes, from: now.now))
@@ -107,11 +110,14 @@ public enum BadNight: Feature {
       others: [PageButton("skip-nap", words.skipIt)])
   }
 
-  private static func napping(_ title: Phrase, _ state: State, _ now: Snapshot) -> Page {
+  /// There's something to stop only when iPhone holds it.
+  private static func napping(
+    _ title: Phrase, _ stop: PageButton?, _ state: State, _ now: Snapshot
+  ) -> Page {
     Page(
       .nap, .above, title: title, lead: words.waitUntilAwake, parts: warning(state, now),
       main: PageButton("done", shared.ok, .main),
-      others: [PageButton("stop", words.stopAlarm)])
+      others: stop.map { [$0] } ?? [])
   }
 
   // MARK: - What a tap does
