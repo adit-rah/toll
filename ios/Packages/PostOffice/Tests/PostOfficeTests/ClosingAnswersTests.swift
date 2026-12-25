@@ -138,3 +138,56 @@ private func moved(_ server: Reached, _ wire: Unplugged, _ clock: Clock) async t
     #expect(await phone.post.goOnClosing([old.number, box.number]) == [old.number: .closed])
   }
 }
+
+/// Stopped anywhere while closing, friends, links and removals and all, it's finished at a later launch.
+@Test func stoppedAtEveryStepNothingOfAClosedBoxStays() async throws {
+  for stopAt in 0..<60 {
+    let power = Power()
+    let server = HolderRule()
+    let (keys, local) = (FragileSafe(power: power), FragileSafe(power: power))
+    func app() -> Post {
+      Post(
+        wire: server, keys: keys, kept: local, links: links, now: { noon },
+        calendar: { toronto }, pause: { _ in })
+    }
+    let box = try await app().openBox(deliverTo: nil, after: .startFresh)
+    let gone = heldPass()
+    try await app().allow(heldPass())
+    try await app().allow(gone)
+    try await app().refuse(gone)
+    _ = try await app().invite(look: heldLook, timeZone: nil)
+
+    power.cut(after: stopAt)
+    _ = await app().close([box.number])
+    power.restore()
+    // No answer was written down, so the next launch deletes again, with whatever is still seen.
+    let seen = try await app().boxesSeen().union([box.number])
+    #expect(await app().close(seen) == [box.number: .closed], "\(stopAt)")
+    let left = keys.inside.names(startingWith: "post.")
+    #expect(left == ["post.off." + box.number], "\(stopAt)")
+    #expect(try await app().boxesSeen().isEmpty, "\(stopAt)")
+    #expect(await app().letGo(), "\(stopAt)")
+    #expect(local.inside.read("post.device") == nil, "\(stopAt)")
+  }
+}
+
+private struct Refusing: Safe {
+  struct Refused: Error {}
+  let inside: MemorySafe
+  func read(_ name: String) throws -> Data? { inside.read(name) }
+  func names(startingWith prefix: String) throws -> [String] {
+    inside.names(startingWith: prefix)
+  }
+  func write(_ data: Data?, to name: String) throws { throw Refused() }
+}
+
+@Test func whatCannotBeWrittenDownGetsNoAnswer() async throws {
+  let server = HolderRule()
+  let phone = HeldPhone(server, Clock(noon))
+  let box = try await phone.open()
+  let post = Post(
+    wire: server, keys: Refusing(inside: phone.keys), kept: Refusing(inside: phone.kept),
+    links: links, now: { noon }, calendar: { toronto }, pause: { _ in })
+  #expect(await post.close([box.number]).isEmpty)
+  #expect(server.boxes.box(box.number) != nil)
+}

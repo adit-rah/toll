@@ -45,34 +45,35 @@ extension Post {
     if isElsewhere || isKnown { throw .movedAway }
   }
 
-  /// Every box there's any sign of, here or in iCloud, but those the server has said are closed.
+  /// Every box there's any sign of, here or in iCloud, but those the server has said are closed and
+  /// nothing is left of. One whose forgetting was stopped half way is seen until it's finished.
   public func boxesSeen() throws(PostError) -> Set<String> {
-    var numbers = try named()
-    numbers.formUnion(try madeKeys().keys)
-    if let state = try stored() { numbers.insert(try number(of: state)) }
+    var left = try named()
+    left.formUnion(try madeKeys().keys)
+    if let state = try stored() { left.insert(try number(of: state)) }
     let mine = try knownDevice()
-    numbers.formUnion([mine?.number, mine?.moved].compactMap(\.self))
-    numbers.formUnion(mine?.closing?.keys.map { $0 } ?? [])
-    var open: Set<String> = []
-    for number in numbers where try !isMarkedOff(number) { open.insert(number) }
-    return open
+    left.formUnion(mine?.closing?.keys.map { $0 } ?? [])
+    for number in [mine?.number, mine?.moved].compactMap(\.self) where try !isMarkedOff(number) {
+      left.insert(number)
+    }
+    return left
   }
 
-  /// Closes these, for deleting everything, and says where each has got to.
+  /// Closes these, for deleting everything, and says where each has got to. Empty when it couldn't
+  /// even be written down: nothing has begun, so this is what to ask again. An answer means it has.
   public func close(_ boxes: Set<String>) async -> [String: BoxClosing] {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     unsigned = []
-    let allWaiting = Dictionary(uniqueKeysWithValues: boxes.map { ($0, BoxClosing.waiting) })
     do throws(PostError) {
       // All written down before the first is asked about.
       for number in boxes where try !isMarkedOff(number) { try startClosing(number) }
     } catch {
-      return allWaiting
+      return [:]
     }
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
-    do throws(PostError) { try forget() } catch { return allWaiting }
+    do throws(PostError) { try forget() } catch { return [:] }
     var answers: [String: BoxClosing] = [:]
     for number in boxes { answers[number] = await closing(number) }
     return answers
@@ -106,6 +107,7 @@ extension Post {
       if try isMarkedOff(number) {
         try stopClosing(number)
         try eraseStored(number)
+        try forgetBox(number)
         return .closed
       }
       guard let keys = try keysTo(number) else {
@@ -127,20 +129,6 @@ extension Post {
     if let made = try madeKeys()[number] { return made.keys }
     guard let state = try stored(), try self.number(of: state) == number else { return nil }
     return state.keys
-  }
-
-  /// Whether nothing is left for this iPhone to close.
-  public func finishClosingBox() async -> Bool {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
-    do throws(PostError) {
-      // Nothing kept, nothing written.
-      if try boxesSeen().isEmpty { return true }
-      do throws(PostError) { try await finishClosing() } catch .movedAway {}
-      return try unseen().isEmpty
-    } catch {
-      return false
-    }
   }
 
   /// Erases this iPhone's own mark, unless the box in use is here or something is still being closed,
@@ -175,10 +163,13 @@ extension Post {
   }
 
   /// Boxes there's word of here with no keys to ask about them: iCloud is late, or was turned off.
-  private func unseen() throws(PostError) -> Set<String> {
+  func unseen() throws(PostError) -> Set<String> {
     var numbers = try boxesSeen()
     if let moved = try knownDevice()?.moved { numbers.remove(moved) }
     if let state = try stored() { numbers.remove(try number(of: state)) }
-    return numbers.subtracting(try madeKeys().keys)
+    numbers.subtract(try madeKeys().keys)
+    var unseen: Set<String> = []
+    for number in numbers where try !isMarkedOff(number) { unseen.insert(number) }
+    return unseen
   }
 }
