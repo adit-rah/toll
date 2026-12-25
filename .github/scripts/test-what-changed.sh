@@ -90,6 +90,13 @@ ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL an empty lis
 echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
 echo "ok: a finished app passes"
+list=ios/Packages/Screens/Tests/AllPagesTests; mkdir -p $list
+echo '  static let notYet: Set<String> = ["shop"]' >$list/AllPagesTests.swift
+refused "a page that opens one nobody built" "isn't built"
+echo '  static let notYet: Set<String> = []' >$list/AllPagesTests.swift
+ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app with pages is refused" >&2; exit 1; }
+echo "ok: a finished app with pages passes"
+rm -r ios/Packages/Screens
 mkdir -p ios/Monitor ios/ShieldAction
 for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestLeft.swift; do
   echo 'enum PhoneTestLeft {}' >"$left"

@@ -1,0 +1,149 @@
+import Promises
+
+/// One thing on a page, after the parts that belong together have been joined.
+public enum Block: Sendable, Equatable {
+  case part(Part)
+  /// A card and the buttons that belong to it, inside its outline.
+  case card(Card, [PageButton])
+  /// The page's own buttons, where large text moves them out of the bottom.
+  case buttons([PageButton])
+
+  public var kind: BlockKind {
+    switch self {
+    case .card: .card
+    case .buttons: .buttons
+    case .part(let part):
+      switch part {
+      case .heading: .heading
+      case .words: .text
+      case .note: .note
+      case .rows: .list
+      case .choices: .choices
+      case .card, .warning: .card
+      case .chart, .dayBar: .chart
+      case .button: .buttons
+      default: .other
+      }
+    }
+  }
+
+  var isTappable: Bool {
+    guard case .part(let part) = self else { return false }
+    switch part {
+    case .choices, .button, .undo: return true
+    case .rows(let rows): return rows.contains { $0.isTappable }
+    default: return false
+    }
+  }
+
+  var isWords: Bool {
+    guard case .part(let part) = self else { return false }
+    switch part {
+    case .words, .note, .bigTime: return true
+    default: return false
+    }
+  }
+}
+
+extension Row {
+  public var isTappable: Bool {
+    if case .nothing = end { return false }
+    return true
+  }
+}
+
+/// Where everything on a page goes. The stage only has to follow it.
+public struct Arrangement: Sendable, Equatable {
+  /// Read first, from the top.
+  public var top: [Block]
+  /// Sits at the bottom of what scrolls, where a thumb reaches.
+  public var anchored: [Block]
+  /// Stays put under what scrolls.
+  public var pinned: [PageButton]
+  /// Two equal answers, beside each other.
+  public var sideBySide: Bool
+  /// The title and lead are centered in the empty space.
+  public var centered: Bool
+
+  public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
+    -> Arrangement
+  {
+    let blocks = joined(page.parts)
+    var top = blocks
+    var anchored: [Block] = []
+    switch page.layout {
+    case .home:
+      // Tonight hangs from the tabs, and the picture takes what's left.
+      let split = blocks.prefix { $0.isWords }.count
+      (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
+    case .whole:
+      let split = blocks.prefix { $0.isWords }.count
+      (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
+    case .above, .list:
+      let bareQuestion = page.layout == .list && page.main == nil && page.others.isEmpty
+      if light.isNight || bareQuestion {
+        let tail = blocks.reversed().prefix { $0.isTappable }.count
+        (top, anchored) = (Array(blocks.dropLast(tail)), Array(blocks.suffix(tail)))
+      }
+    }
+
+    var pinned = [page.main].compactMap { $0 } + page.others
+    // "Well" and "Badly": the one time two buttons are filled.
+    let equal = page.main != nil && page.others.first?.kind == .main
+    let pair = equal ? Array(pinned.prefix(2)) : []
+    let sideBySide =
+      equal && !Fit.stackPair(pair.map(\.label.text), width: width, text)
+
+    if text.isAccessibility {
+      if page.layout == .home, let main = page.main {
+        // The button follows the big time, so it's never pushed off.
+        anchored.insert(.buttons([main]), at: 0)
+        pinned.removeAll { $0 == main }
+        if !pinned.isEmpty { anchored.append(.buttons(pinned)) }
+        pinned = []
+      } else if page.main == nil, pinned.count > 1 {
+        // Equal offers keep their order: pinning the first would put it under the rest.
+        anchored.append(.buttons(pinned))
+        pinned = []
+      } else if pinned.count > 1 {
+        // Only the first stays put. More would cover the page.
+        anchored.append(.buttons(Array(pinned.dropFirst())))
+        pinned = [pinned[0]]
+      }
+    }
+    return Arrangement(
+      top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
+      centered: light == .awake)
+  }
+
+  static func joined(_ parts: [Part]) -> [Block] {
+    var blocks: [Block] = []
+    for part in parts {
+      switch part {
+      case .card(let card):
+        blocks.append(.card(card, []))
+      case .button(let button):
+        if case .card(let card, let buttons) = blocks.last {
+          blocks[blocks.count - 1] = .card(card, buttons + [button])
+        } else {
+          blocks.append(.part(part))
+        }
+      default:
+        blocks.append(.part(part))
+      }
+    }
+    return blocks
+  }
+}
+
+extension Card {
+  /// One line that opens something, such as "Your weekly review is ready": smaller, with an arrow.
+  public var isOneLine: Bool { label == nil && detail == nil && opens != nil }
+}
+
+extension LightLevel {
+  /// After the lock a choice does something at once, so it gets an arrow.
+  public func choicesOpen(chosen: Set<String>, many: Bool) -> Bool {
+    isNight && !many && chosen.isEmpty
+  }
+}

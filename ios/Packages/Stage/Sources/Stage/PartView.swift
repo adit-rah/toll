@@ -1,0 +1,105 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  struct BlockView: View {
+    let block: Block
+    let context: Context
+
+    var body: some View {
+      switch block {
+      case .card(let card, let buttons):
+        CardView(card: card, buttons: buttons, context: context)
+      case .buttons(let buttons):
+        ButtonStack(buttons: buttons, context: context)
+      case .part(let part):
+        PartView(part: part, context: context)
+      }
+    }
+  }
+
+  struct PartView: View {
+    let part: Part
+    let context: Context
+
+    var body: some View {
+      switch part {
+      case .bigTime(let above, let value, let below, let locked, let opens):
+        BigTimeView(
+          above: above, value: value, below: below, locked: locked, opens: opens, context: context)
+      case .heading(let words):
+        Say(words, .heading).accessibilityAddTraits(.isHeader)
+      case .words(let words): Say(words, .lead)
+      case .note(let words): Say(words, .small)
+      case .warning(let words): WarningView(words: words)
+      case .rows(let rows): RowsView(rows: rows, context: context)
+      case .choices(let id, let choices, let chosen, let many):
+        ChoicesView(id: id, choices: choices, chosen: chosen, many: many, context: context)
+      case .card(let card): CardView(card: card, buttons: [], context: context)
+      case .steppers(let steppers): SteppersView(steppers: steppers, context: context)
+      case .timeBar(let bar): TimeBarView(bar: bar, context: context)
+      case .chart(let chart):
+        // Axis labels have no room to grow into; the chart is also said in one sentence.
+        ChartView(chart: chart, context: context).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      case .field(let id, let value, let prompt, _):
+        FieldView(id: id, value: value, prompt: prompt, context: context)
+      case .countdown(let words, let until):
+        CountdownView(words: words, until: until, context: context)
+      case .undo(let id, let words, let until):
+        if context.now.now < until {
+          PageButtonView(button: PageButton(id, words, .outline), context: context)
+        }
+      case .appNames(let shown, let more):
+        AppNamesView(shown: shown, more: more, context: context)
+      case .windows(let id, let choices, let chosen):
+        WindowChoicesView(id: id, choices: choices, chosen: chosen, context: context)
+      case .friendWindows(let tiles): FriendTilesView(tiles: tiles, context: context)
+      case .framed(let windows): FramedView(windows: windows, context: context)
+      case .preview(let id, let moves): PreviewView(id: id, moves: moves, context: context)
+      case .segments(let id, let choices, let chosen):
+        SegmentsView(id: id, choices: choices, chosen: chosen, context: context)
+      case .button(let button): PageButtonView(button: button, context: context)
+      case .dayBar(let slices, let from, let to):
+        DayBarView(slices: slices, from: from, to: to, context: context)
+      case .widget(let message, let wide):
+        // A widget's words stop growing on the home screen too.
+        WidgetView(message: message, wide: wide, context: context)
+          .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+      case .dragToLock: DragWords(part: part, context: context)
+      }
+    }
+  }
+
+  /// The only filled card: the line about driving.
+  struct WarningView: View {
+    let words: Phrase
+
+    var body: some View {
+      Say(words, .name)
+        .foregroundStyle(Colors.onMainButton.color)
+        .padding(Metrics.Card.inside)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+          RoundedRectangle(cornerRadius: Metrics.Card.corner, style: .continuous)
+            .fill(Colors.warning.color))
+    }
+  }
+
+  struct DragWords: View {
+    let part: Part
+    let context: Context
+    @Environment(\.pastTheLine) private var past
+
+    var body: some View {
+      if case .dragToLock(_, let before, let after) = part {
+        Say(past ? after : before, .lead)
+      }
+    }
+  }
+
+  extension EnvironmentValues {
+    @Entry var pastTheLine = false
+  }
+#endif
