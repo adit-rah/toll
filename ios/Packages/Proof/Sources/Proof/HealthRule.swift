@@ -29,7 +29,11 @@ private let takesTestsAway: Set = ["Skip, and turn tests off", "Tests are off."]
 
 /// A stepper's own buttons, "Earlier" and "Later", move an hour the person is choosing: no offer.
 private func canOffer(_ value: Any) -> [String] {
-  if let stepper = value as? Stepper { return phrases(stepper.name) + phrases(stepper.value) }
+  if value is Stepper {
+    return Mirror(reflecting: value).children.flatMap { child in
+      child.label == "less" || child.label == "more" ? [] : phrases(child.value)
+    }
+  }
   if value is Phrase || value is Message { return phrases(value) }
   return Mirror(reflecting: value).children.flatMap { canOffer($0.value) }
 }

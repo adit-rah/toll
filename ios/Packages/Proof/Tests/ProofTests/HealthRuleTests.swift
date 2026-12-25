@@ -50,6 +50,10 @@ struct HealthRuleTests {
       #expect(
         faults([.steppers([hour]), .words(Phrase("Earlier night"))], now) == ["Earlier night"])
     }
+    let limit = Stepper(
+      "lock", Phrase("Lock"), Phrase("11:10 pm"), less: Phrase("Earlier"), more: Phrase("Later"),
+      canMore: false, why: Phrase("An earlier night would help"))
+    #expect(faults([.steppers([limit])], moment(careful: true)) == ["An earlier night would help"])
   }
 
   @Test func sayingTestsAreOffIsNoOfferAndTurningThemOnIs() {
