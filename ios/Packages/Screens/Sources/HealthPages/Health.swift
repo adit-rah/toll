@@ -37,6 +37,7 @@ public enum Health: Feature {
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight { return whileLocked(id, now) }
+    if !hears(now), tellsThePlan.contains(id) { return planAway(id, now) }
     return switch id {
     case .testsOff: testsOff
     case .healthSigns: signs(state)
@@ -54,6 +55,30 @@ public enum Health: Feature {
       id, .above, wayOut: .close, title: title, lead: until == nil ? nil : shared.callsStillWork,
       main: PageButton("done", shared.ok, .main))
   }
+
+  static let tellsThePlan: Set<PageID> = [.healthCheck, .healthSigns]
+
+  /// Whether the plan is here to hear an answer, or there's none yet.
+  static func hears(_ now: Snapshot) -> Bool {
+    now.planState != .reading && now.planState != .unreadable
+  }
+
+  /// Nothing is asked of someone whose earlier answers can't be seen: they could be lost, or be
+  /// answered over.
+  static func planAway(_ id: PageID, _ now: Snapshot) -> Page {
+    guard now.planState == .unreadable else {
+      return Page(id, .list, wayOut: .close, title: shared.yourPlan)
+    }
+    var parts: [Part] = []
+    if now.lock.state == .open, now.lock.apps > 0, let lock = now.lock.span?.lock, lock > now.now {
+      parts.append(.words(shared.appsStillLock(at: now.clock(lock))))
+    }
+    return Page(
+      id, .list, wayOut: .close, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
+      main: PageButton("try-again", shared.tryAgain, .main))
+  }
+
+  static let tryAgain = (try? OwnCommand("app", "tryAgain")).map { [PageStep.send(.own($0))] } ?? []
 
   // MARK: - The health check
 

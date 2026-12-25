@@ -19,6 +19,8 @@ public enum Setup: Feature {
     var kept: SetupKept
     /// Said here, or known to the plan already.
     var hasTrouble: Bool
+    /// The plan couldn't say when this was made, so it's asked again once it can.
+    var isUnheard = false
     /// Times on a page that nobody has agreed to yet.
     var draft: Draft?
     var bed: TimeOfDay?
@@ -48,8 +50,9 @@ public enum Setup: Feature {
   static var shared: SharedWords { words.shared }
 
   /// The pages to open for someone who hasn't finished, the first at the bottom. Empty once they have,
-  /// and for someone who had a lock before this.
+  /// for someone who had a lock before this, and while nobody can say whether there's a plan.
   public static func unfinished(_ now: Snapshot) -> [PageID] {
+    if !hears(now) { return [] }
     guard let kept = now.own[.setup] else { return now.usual == nil ? [.setup] : [] }
     if kept.finished { return [] }
     let reached = landings.firstIndex(of: kept.page) ?? 0
@@ -61,11 +64,18 @@ public enum Setup: Feature {
     let hasTrouble = now.situation.contains(.troubleSleeping)
     // Chosen in Settings, or by another part.
     if now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
-    return State(kept: kept, hasTrouble: hasTrouble)
+    return State(kept: kept, hasTrouble: hasTrouble, isUnheard: !hears(now))
+  }
+
+  /// What the plan knows of them, for pages that were opened before it could be read.
+  private static func heard(_ state: State, _ now: Snapshot) -> State {
+    state.isUnheard && hears(now) ? start(.setup, now) : state
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight { return whileLocked(id, now) }
+    if !hears(now), !needsNoPlan.contains(id) { return planAway(id, now) }
+    let state = heard(state, now)
     return switch id {
     case .sleepTimes: sleepTimes
     case .keepsUp: keepsUp(state)
@@ -105,12 +115,39 @@ public enum Setup: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     if case .leftAlone = input { return now.lock.isNight ? [.fade] : [] }
+    if input == .tap("try-again") { return tryAgain }
+    if !hears(now), !now.lock.isNight, !needsNoPlan.contains(page) { return [] }
+    state = heard(state, now)
     let before = now.own[.setup]
     let steps = answer(input, on: page, &state, now)
     for case .go(let next) in steps where landings.contains(next) { state.kept.page = next }
     // First, so nothing answered is lost if they leave here.
     return (state.kept == before ? [] : state.kept.saving) + steps
   }
+
+  private static let needsNoPlan: Set<PageID> = [.firstWindow, .widget, .widgetSteps]
+
+  /// Whether the plan is here to hear an answer, or there's none yet.
+  static func hears(_ now: Snapshot) -> Bool {
+    now.planState != .reading && now.planState != .unreadable
+  }
+
+  /// Nothing is asked of someone whose earlier answers can't be seen: they could be lost, or be
+  /// answered over.
+  static func planAway(_ id: PageID, _ now: Snapshot) -> Page {
+    guard now.planState == .unreadable else {
+      return Page(id, .list, wayOut: .back, title: shared.yourPlan)
+    }
+    var parts: [Part] = []
+    if now.lock.state == .open, now.lock.apps > 0, let lock = now.lock.span?.lock, lock > now.now {
+      parts.append(.words(shared.appsStillLock(at: now.clock(lock))))
+    }
+    return Page(
+      id, .list, wayOut: .back, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
+      main: PageButton("try-again", shared.tryAgain, .main))
+  }
+
+  static let tryAgain = (try? OwnCommand("app", "tryAgain")).map { [PageStep.send(.own($0))] } ?? []
 
   static func step(_ number: Int) -> Phrase { words.step(number, of: Numbers.steps) }
 }

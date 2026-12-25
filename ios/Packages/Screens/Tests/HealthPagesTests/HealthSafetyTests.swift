@@ -126,6 +126,20 @@ import Words
     #expect(await !phone.isOfferedEarlier())
   }
 
+  /// An answer nobody could keep isn't asked for.
+  @Test(arguments: [PlanState.reading, .unreadable], [PageID.healthCheck, .healthSigns])
+  func nothingIsAskedWhileThePlanIsAway(_ plan: PlanState, _ id: PageID) async {
+    let phone = await Phone()
+    var now = phone.snapshot
+    now.planState = plan
+    var state = Health.State()
+    let page = Health.page(id, state, now)
+    #expect(page.title?.text == "Your plan" && page.wayOut == .close)
+    for tap in ["none", "some", "skip", "no-signs", "signs-set"] {
+      #expect(Health.tap(.tap(tap), on: id, &state, now).isEmpty)
+    }
+  }
+
   @Test func theDrivingWarningIsForWhoeverFallsAsleepByDay() async {
     for sign in HealthSign.allCases {
       let phone = await Phone()

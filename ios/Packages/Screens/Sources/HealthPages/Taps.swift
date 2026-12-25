@@ -4,6 +4,8 @@ extension Health {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    if input == .tap("try-again") { return tryAgain }
+    if !hears(now), !now.lock.isNight, tellsThePlan.contains(page) { return [] }
     switch input {
     case .leftAlone: return now.lock.isNight ? [.fade] : []
     case .tap("done"): return [.close]
