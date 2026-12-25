@@ -161,7 +161,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
         var there = file
         // A file nobody can read isn't one that was deleted. The store keeps it aside.
         if there == nil, case .unreadable = store.read() { there = held.was ?? held.now }
-        file = join.put(held.was ?? there, held.now, there) ?? there
+        file = join.joined(held.was ?? there, held.now, there) ?? there
       }
     } else if isNew || isStillDue(held) {
       wrote = store.write(held.now)
@@ -195,7 +195,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     // Nobody can tell now, or the store keeps aside what nobody can read.
     case .shut, .newer, .unreadable: return true
     }
-    return there != held.now && join.put(held.was ?? there, held.now, there) != nil
+    return there != held.now && join.joined(held.was ?? there, held.now, there) != nil
   }
 
   private func done(in state: inout State) {
