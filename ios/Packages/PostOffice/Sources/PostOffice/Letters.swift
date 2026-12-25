@@ -71,7 +71,8 @@ extension Post {
           letter.notes.removeFirst()
           outbox.failingSince = nil
         } catch .offline {
-          outbox.failingSince = outbox.failingSince ?? now
+          // Midnight passing on the way isn't the server being down.
+          if mayGoNow { outbox.failingSince = outbox.failingSince ?? now }
           break letters
         } catch .tooMany {
           // Tomorrow, if it's still worth sending then.
