@@ -98,6 +98,16 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     return ran ? wrote : .notNow
   }
 
+  /// Puts `value` in the file's place without opening the file: on a locked phone a new one can be made,
+  /// and an old one can't be opened. Only for a file that always holds the newest of something and
+  /// nothing else. The old one is there until the new one has been written and read back.
+  @discardableResult
+  public func overwrite(_ value: Value) -> Wrote {
+    var wrote = Wrote.notNow
+    let ran = disk.hold(url) { wrote = replace(with: value, readsBack: true) }
+    return ran ? wrote : .notNow
+  }
+
   /// The one thing that removes a file nobody can read, or one from a newer version.
   @discardableResult
   public func delete() -> Bool {
@@ -127,6 +137,11 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
       state.lost.isEmpty
     else { return nil }
     return value
+  }
+
+  /// Whether a newer version of the app wrote such a copy.
+  public func isNewer(_ data: Data) -> Bool {
+    if case .newer = format.quick(data) { true } else { false }
   }
 
   private var url: URL { folder.appendingPathComponent(name) }
@@ -166,11 +181,15 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     return format.rest(data)
   }
 
-  private func replace(with value: Value) -> Wrote {
+  private func replace(with value: Value, readsBack: Bool = false) -> Wrote {
     let new = folder.appendingPathComponent(Aside.new(name))
     do {
-      try disk.put(
-        format.encode(value), at: new, opens: saved.opens, inBackup: saved.isInBackup)
+      let data = try format.encode(value)
+      try disk.put(data, at: new, opens: saved.opens, inBackup: saved.isInBackup)
+      // A locked phone can't open it again. There, `put` having ended well is all there is.
+      if readsBack, ![.data(data), .shut].contains(disk.look(at: new)) {
+        throw CocoaError(.fileWriteUnknown)
+      }
       try disk.move(new, over: url)
       return .saved
     } catch {

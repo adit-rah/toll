@@ -15,6 +15,8 @@ protocol Retried: AnyObject, Sendable {
 /// what comes after starts with a new one.
 public final class Waiting: Sendable {
   private let stores = Mutex((isOpen: true, all: [any Retried]()))
+  /// The one way to the disk for everything in here, and for whatever else ends with it.
+  public let door = Door()
   private let clock: @Sendable () -> Date
 
   public init(clock: @escaping @Sendable () -> Date) { self.clock = clock }
@@ -29,7 +31,7 @@ public final class Waiting: Sendable {
       if let one = stores.all.first(where: { $0.id == store.saved.id }) {
         return one as? KeptStore<Value>
       }
-      let kept = KeptStore(store, beside: beside, join: join, clock: clock)
+      let kept = KeptStore(store, beside: beside, join: join, door: door, clock: clock)
       stores.all.append(kept)
       return kept
     }
@@ -52,8 +54,10 @@ public final class Waiting: Sendable {
     }
   }
 
-  /// Before everything is deleted. Nothing in it is written from here on, and it waits for nothing.
+  /// Before everything is deleted. Nothing in it is written from here on, whether it's asked for later,
+  /// waits its turn or is being written now. It doesn't wait for one that's stuck.
   public func shut() {
+    door.shut()
     let all = stores.withLock { stores in
       defer { stores = (false, []) }
       return stores.all

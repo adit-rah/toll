@@ -3,7 +3,7 @@ import Foundation
 /// A change that isn't in its file yet, as it's kept on the disk. Both are written as that file is, so a
 /// later version of the app reads them the same way.
 public struct WaitingSave: Codable, Sendable, Equatable {
-  /// Nil when there was no file.
+  /// Nil when there was no file, and empty when nothing in it could be read.
   public var was: Data?
   public var now: Data
 

@@ -40,12 +40,14 @@ public enum TroubleFlow: Feature {
     case .tap("again"): return tryAgain.map { [.send(.own($0))] } ?? []
     case .tap("urgent"): return [.send(.lock(.unlock(.urgent)))]
     case .tap("help"): return [.go(.help)]
-    case .tap("share"): return [.go(.whatHappened)]
-    case .tap("notNow"): return (heard.map { [.send(.own($0))] } ?? []) + [.back]
+    // They've read the card, whatever they do with the report.
+    case .tap("share"): return (page == .snag ? hasHeard : []) + [.go(.whatHappened)]
+    case .tap("notNow"): return hasHeard + [.back]
     case .tap("send"):
       guard let snag = now.snag else { return [] }
       let sent = PageStep.share(.report(ReportLine.all(snag, in: now.calendar).map(\.text)))
-      return now.snagToTell == nil ? [sent] : (heard.map { [.send(.own($0))] } ?? []) + [sent]
+      // Also from another page or at night: a card in the morning would ask for the same report.
+      return (whatACardSays(now) == nil ? [] : hasHeard) + [sent]
     case .tap("dont"): return [.back]
     case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: return []
@@ -55,13 +57,21 @@ public enum TroubleFlow: Feature {
   /// The same words every page's "Try again" sends.
   private static let tryAgain = try? OwnCommand("app", "tryAgain")
 
-  /// Not told again today, whichever of them it was.
+  /// Not told again today, whichever of them it was. A crash isn't told again at all.
   public static let heard = try? OwnCommand("trouble", "heard")
+  private static var hasHeard: [PageStep] { heard.map { [.send(.own($0))] } ?? [] }
+
+  /// Still there when they come back to the card from the report, and it counts as told.
+  private static func whatACardSays(_ now: Snapshot) -> Phrase? {
+    let wrong = Set(now.snag?.events.map(\.what) ?? [])
+    return now.snagToTell.flatMap(words.told)
+      ?? [.lost, .notSaved, .crashed].first(where: wrong.contains).flatMap(words.told)
+  }
 
   private static func snag(_ now: Snapshot) -> Page {
     let hasReport = now.snag != nil
     return Page(
-      .snag, .list, title: shared.hitASnag, lead: now.snagToTell.flatMap(words.told),
+      .snag, .list, title: shared.hitASnag, lead: whatACardSays(now),
       main: hasReport
         ? PageButton("share", words.share, .main) : PageButton("notNow", words.notNow, .main),
       others: hasReport ? [PageButton("notNow", words.notNow)] : [])

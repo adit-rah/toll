@@ -104,14 +104,21 @@ import Words
       #expect(page.main?.label.text == "Share what happened")
       #expect(page.others.map(\.label.text) == ["Not now"])
     }
-    #expect(tap("share", on: .snag, told(.lost)) == [.go(.whatHappened)])
+    #expect(tap("share", on: .snag, told(.lost)).last == .go(.whatHappened))
   }
 
-  /// Read or shared, it isn't told again that day.
+  /// Read or shared, it isn't told again that day, and a crash never.
   @Test func closingItAndSharingItBothCount() throws {
     let heard = PageStep.send(.own(try #require(TroubleFlow.heard)))
     #expect(tap("notNow", on: .snag, told(.lost)) == [heard, .back])
     #expect(tap("send", on: .whatHappened, told(.lost)).first == heard)
+    // Sharing opens the report. That they go no further with it changes nothing.
+    #expect(tap("share", on: .snag, told(.crashed)) == [heard, .go(.whatHappened)])
+    // The card still says why it's there when they come back to it.
+    var back = told(.crashed)
+    back.snagToTell = nil
+    #expect(page(back, .snag).lead == page(told(.crashed), .snag).lead)
+    #expect(tap("send", on: .whatHappened, back).first == heard)
     // From the bare page there was no card.
     #expect(!tap("send", on: .whatHappened, moment(.open)).contains(heard))
   }

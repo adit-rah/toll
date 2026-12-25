@@ -43,6 +43,24 @@ struct TroubleDeskTests {
     }
   }
 
+  /// Everything was deleted while it was being saved that they've read the card.
+  @Test func afterADeletionNothingIsPutBack() async throws {
+    try await inFolder { folder in
+      let door = Door()
+      let desk = TroubleDesk(
+        folders: Folders(shared: folder), unsaved: { [] },
+        lost: { [Lost(file: "plan.json", at: now)] },
+        about: ("1.0.39 (42)", "26.5", "iPhone18,1"), door: { door })
+      await desk.look()
+      door.shut()
+      await desk.heard(at: now)
+      await desk.look()
+      let kept = Folders(shared: folder).kept
+      #expect(try FileManager.default.contentsOfDirectory(atPath: kept.path).isEmpty)
+      #expect(next(desk) == nil)
+    }
+  }
+
   /// What was written into a file never shows, only its name and about how big it is.
   @Test func aReportHasNamesAndSizesAndNothingInside() async throws {
     try await inFolder { folder in

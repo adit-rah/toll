@@ -68,7 +68,7 @@ extension Saved {
   public static let told = Saved(
     SavedFile(
       "told.json", holds: "Which faults of the app itself you've been told about, and when",
-      writer: .app, kept: .days(7)), .kept)
+      writer: .app, kept: .untilDeleted), .kept)
   /// What someone changed while its own file couldn't be saved. Beside that file, since it says as much,
   /// and with a name of its own: a new file can be made while the phone is locked, and an old one can't
   /// be opened then.

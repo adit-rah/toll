@@ -67,6 +67,25 @@ private let calendar: Calendar = {
     #expect(next([unsaved(for: 60), lost], told) == nil)
   }
 
+  /// iPhone keeps its note of an old crash for as long as it likes.
+  @Test func onlyANewCrashBringsTheCardBack() {
+    let day: TimeInterval = 86_400
+    let old = Fault(.crashed, since: now - day, last: now - 60, times: 2)
+    var told = Told()
+    told.heard([old], at: now)
+    told.heard([lost], at: now + 30 * day)
+    func next(_ fault: Fault, in days: Double) -> Snag.What? {
+      told.next(of: [fault], at: now + days * day, in: calendar, isNight: false)?.what
+    }
+    #expect(next(old, in: 1) == nil && next(old, in: 40) == nil)
+    var again = old
+    (again.last, again.times) = (now + day / 2, 3)
+    #expect(next(again, in: 1) == .crashed)
+    // Only one card a day all the same.
+    again.last = now + 60
+    #expect(next(again, in: 0) == nil)
+  }
+
   @Test func whatWasToldLongAgoIsForgotten() {
     var told = Told()
     told.heard([lost], at: now - 30 * 86_400)

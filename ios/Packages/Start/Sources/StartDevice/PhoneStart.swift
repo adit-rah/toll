@@ -188,7 +188,8 @@
       return TroubleDesk(
         folders: folders, unsaved: { [self] in gate.withLock { $0 }.waiting.unsaved() },
         lost: { [self] in gate.withLock { $0 }.waiting.lost() },
-        crashes: { CrashNotes.newest() }, about: (about.app, about.iOS, about.kind))
+        crashes: { CrashNotes.newest() }, about: (about.app, about.iOS, about.kind),
+        door: { [self] in gate.withLock { $0 }.waiting.door })
     }
 
     public func saveWhatWaits() async { gate.withLock { $0 }.waiting.tryAgain() }

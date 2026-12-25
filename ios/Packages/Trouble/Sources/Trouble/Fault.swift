@@ -53,7 +53,7 @@ public struct Told: Codable, Sendable, Equatable {
   {
     guard !isNight else { return nil }
     let due = faults.filter { fault in
-      fault.isWorthTelling(at: now)
+      fault.isWorthTelling(at: now) && !isOld(fault)
         && self.faults[fault.name].map { calendar.isDate($0, inSameDayAs: now) } != true
     }
     let order: [Snag.What] = [.lost, .notSaved, .crashed]
@@ -64,7 +64,18 @@ public struct Told: Codable, Sendable, Equatable {
   /// the next one doesn't come up behind it.
   public mutating func heard(_ faults: [Fault], at now: Date) {
     let old = now.addingTimeInterval(-7 * 86_400)
-    self.faults = self.faults.filter { $0.value > old }
-    for fault in faults where fault.isWorthTelling(at: now) { self.faults[fault.name] = now }
+    // iPhone goes on keeping its note of a crash, so what's known of one is never forgotten.
+    self.faults = self.faults.filter { $0.value > old || $0.key == Self.lastCrash }
+    for fault in faults where fault.isWorthTelling(at: now) {
+      self.faults[fault.name] = now
+      if fault.what == .crashed { self.faults[Self.lastCrash] = fault.last }
+    }
   }
+
+  /// A crash they've read about, with none since.
+  private func isOld(_ fault: Fault) -> Bool {
+    guard fault.what == .crashed, let last = faults[Self.lastCrash] else { return false }
+    return fault.last <= last
+  }
+  private static let lastCrash = "crashed last"
 }
