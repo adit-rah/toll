@@ -70,6 +70,10 @@
         layout {
           picture(choice.id).frame(width: 90, height: 120)
           names(choice)
+          if let mark = Fit.mark(many: false, chosen: choice.id == chosen) {
+            if !context.text.isAccessibility { Spacer(minLength: 0) }
+            MarkView(mark: mark, context: context)
+          }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
