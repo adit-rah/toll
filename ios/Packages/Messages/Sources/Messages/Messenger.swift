@@ -66,10 +66,7 @@ public final class Messenger: MessagePart {
 
   /// A recipe's message for this moment, if the switches and the safety check let it through.
   func approved(_ recipe: Recipe, _ context: Context) -> ApprovedMessage? {
-    let off = context.history.off
-    guard !off.contains(recipe.off),
-      !(recipe.surfaces.contains(.friend) && off.contains(.friendNotes)),
-      let message = recipe.message(in: context)
+    guard !context.history.hasSwitchedOff(recipe), let message = recipe.message(in: context)
     else { return nil }
     // Nothing that asks, offers or sells after the lock time, whatever a recipe says.
     if !message.topics.isDisjoint(with: Self.neverAtNight) {
@@ -136,7 +133,15 @@ public final class Messenger: MessagePart {
     return picker.card(context, unlike: best(.line, context)?.message.title)
   }
 
+  public func switchedOff() -> Set<String> {
+    Set(history.off.subtracting([.onlyiPhone]).map(\.rawValue))
+  }
+
   public func heard(_ command: AppCommand, at now: Date) async {
+    if case .turn(let name, let on) = command {
+      guard let which = Recipe.OffSwitch(rawValue: name), which != .onlyiPhone else { return }
+      return change { $0.turn(which, on: on) }
+    }
     let said: (String, Answer)? =
       switch command {
       case .answer(let id, let answer): (id, answer)

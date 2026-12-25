@@ -24,6 +24,11 @@ extension History {
     }
   }
 
+  /// Their switch for it is off. Friends' notes have one of their own besides.
+  func hasSwitchedOff(_ recipe: Recipe) -> Bool {
+    off.contains(recipe.off) || recipe.surfaces.contains(.friend) && off.contains(.friendNotes)
+  }
+
   /// A friend's note is counted with every other of its kind, whoever sent it.
   static func kind(_ id: String) -> String { String(id.prefix { $0 != "." }) }
 
