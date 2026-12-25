@@ -21,7 +21,7 @@ enum Tap: Sendable, CaseIterable {
     // Asked at any time, as a real phone may be; what can't be done, the lock refuses.
     switch self {
     case .lockNow: .lockNow(from: .app)
-    case .undo: .undo
+    case .undo: .undo(from: .app)
     case .lockLater:
       span.map { .lockLater($0.lock.addingTimeInterval(Double(15 + dice.roll(120)) * 60)) }
     case .turnIn:
