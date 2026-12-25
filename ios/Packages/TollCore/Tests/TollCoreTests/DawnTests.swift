@@ -68,31 +68,6 @@ struct DawnTests {
     #expect(DawnRules.canStart(DawnPower(level: nil, charging: false)))
   }
 
-  @Test func theSheetSaysWhenAndThePower() throws {
-    let night = try #require(offer(state(), date(2026, 11, 17, 23)))
-    let charging = DawnSheet(
-      night: night, power: DawnPower(level: 0.5, charging: true), now: date(2026, 11, 17, 23),
-      calendar: london)
-    #expect(plain(charging.title) == "Dawn at 6:30 am")
-    #expect(plain(charging.detail) == "Dark until then, full light by 7:00 am.")
-    #expect(charging.powerLine == "Charging")
-    let unplugged = DawnSheet(
-      night: night, power: DawnPower(level: 0.64, charging: false), now: date(2026, 11, 17, 23),
-      calendar: london)
-    #expect(unplugged.powerLine == "Not charging · 64%")
-    #expect(unplugged.canStart)
-    let low = DawnSheet(
-      night: night, power: DawnPower(level: 0.32, charging: false), now: date(2026, 11, 17, 23),
-      calendar: london)
-    #expect(low.power == .low(percent: 32))
-    #expect(low.powerLine == "Plug in to start · 32%")
-    #expect(!low.canStart)
-    let late = DawnSheet(
-      night: night, power: DawnPower(level: 1, charging: true), now: date(2026, 11, 18, 6, 40),
-      calendar: london)
-    #expect(plain(late.title) == "Dawn started at 6:30 am")
-  }
-
   // MARK: The light
 
   @Test func darkUntilTheRiseThenRedAmberWarmWhiteThenFullLightThenOver() {

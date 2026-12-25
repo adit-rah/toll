@@ -27,7 +27,7 @@ extension Copy {
     /// After "Turn on", when iOS's prompt was refused: only iOS Settings can allow it now.
     public static let refused = "Notifications are off for Dusk"
     public static let refusedDetail = "Allow them in iOS Settings to get the heads-up."
-    public static let ok = Morning.ok
+    public static let ok = "OK"
     /// The refused card's second choice (D133): the heads-up can't come, so it says what it does.
     public static let turnOff = "Turn off"
 

@@ -36,7 +36,6 @@ struct HeadsUpChoiceTests {
     #expect(
       !DawnReminder.schedule(s, oled: true, permission: .allowed, now: now, calendar: london)
         .isEmpty)
-    #expect(HomeSnapshot.setupOffer(s) == .headsUp)
   }
 
   /// Turn on, Not now and Settings' switch each answer the offer for good.
@@ -46,7 +45,6 @@ struct HeadsUpChoiceTests {
     #expect(apply(.headsUp(on), &s, date(2026, 11, 17, 8)) == nil)
     #expect(s.headsUp == on)
     #expect(s.dismissed(.headsUp))
-    #expect(HomeSnapshot.setupOffer(s) == nil)
     #expect(schedule(s, date(2026, 11, 17, 8)).isEmpty == !on)
   }
 
@@ -70,7 +68,6 @@ struct HeadsUpChoiceTests {
     #expect(s.schema == DuskState.schema)
     #expect(s.headsUp == nil)
     #expect(schedule(s, date(2026, 11, 17, 15)).isEmpty)
-    #expect(HomeSnapshot.setupOffer(s) == nil)
     #expect(WeekTurn.headsUps(s, now: date(2026, 11, 23, 12, 1), calendar: london) == nil)
     // Written and read again, it's still waiting.
     #expect(DuskStore.decode(try DuskStore.encoder.encode(s)).headsUp == nil)
@@ -93,7 +90,6 @@ struct HeadsUpChoiceTests {
     var s = try fromBefore(stored, reminder: reminder)
     #expect(apply(.settleHeadsUp(permission), &s, date(2026, 11, 17, 8)) == nil)
     #expect(s.headsUp == kept)
-    #expect(HomeSnapshot.setupOffer(s) == (kept ? nil : .headsUp))
     // Once: a later answer from iOS changes nothing.
     #expect(apply(.settleHeadsUp(kept ? .notAsked : .allowed), &s, date(2026, 11, 17, 9)) == nil)
     #expect(s.headsUp == kept)
@@ -105,7 +101,6 @@ struct HeadsUpChoiceTests {
     }
     #expect(apply(.settleHeadsUp(.allowed), &s, date(2026, 11, 17, 8)) == nil)
     #expect(s.headsUp == false)
-    #expect(HomeSnapshot.setupOffer(s) == nil)
   }
 
   // MARK: Once a night

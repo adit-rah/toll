@@ -59,29 +59,6 @@ struct SkipWarningTests {
 
   // MARK: Tonight
 
-  @Test func tonightSaysSoOnceTheyreUsedUp() {
-    var s = state()
-    s.trial.skipped = skipped(7)
-    run(&s, date(2026, 11, 26, 12))
-    _ = apply(.turnOff(.untilOn), &s, date(2026, 11, 26, 12))
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 26, 13), calendar: london)
-    // Seven skipped, and the nights of the 23rd to the 25th used: four left.
-    #expect(home.offNote == "Nights off now use your free nights: 4\u{00A0}left.")
-    var some = state()
-    some.trial.skipped = skipped(5)
-    run(&some, date(2026, 11, 26, 12))
-    _ = apply(.turnOff(.untilOn), &some, date(2026, 11, 26, 12))
-    #expect(
-      HomeSnapshot(state: some, log: [], now: date(2026, 11, 26, 13), calendar: london).offNote
-        == nil)
-    var on = state()
-    on.trial.skipped = skipped(7)
-    run(&on, date(2026, 11, 26, 12))
-    #expect(
-      HomeSnapshot(state: on, log: [], now: date(2026, 11, 26, 13), calendar: london).offNote
-        == nil)
-  }
-
   // MARK: The notification
 
   /// Off until turned on from the first day: the seventh night skipped is the 22nd's, ending on

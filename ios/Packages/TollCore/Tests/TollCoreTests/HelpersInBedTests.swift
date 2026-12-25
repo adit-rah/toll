@@ -17,36 +17,6 @@ struct HelpersInBedTests {
     return state
   }
 
-  func home(_ state: DuskState, _ now: Date) -> HomeSnapshot {
-    HomeSnapshot(state: state, log: [], now: now, calendar: london)
-  }
-
-  @Test func fromBedUntilWake() {
-    let state = locked()
-    // In the gap it's Before sleep's, with its minutes.
-    let before = home(state, date(2026, 11, 17, 22, 20))
-    #expect(!before.helpersInBed && before.untilBed == 10)
-    for now in [date(2026, 11, 17, 22, 30), date(2026, 11, 18, 2, 40), date(2026, 11, 18, 6, 59)] {
-      let night = home(state, now)
-      #expect(night.helpersInBed, "\(now)")
-      #expect(night.untilBed == nil)
-    }
-    // Before the lock, and from wake on.
-    #expect(!home(gap.installed(), date(2026, 11, 17, 21)).helpersInBed)
-    #expect(!home(state, date(2026, 11, 18, 7, 0)).helpersInBed)
-  }
-
-  @Test func notDuringAPauseNorWithTheHelpersOff() {
-    var paused = locked()
-    #expect(apply(.startDoor(), &paused, date(2026, 11, 18, 1)) == nil)
-    run(&paused, date(2026, 11, 18, 1, 2), .doorStart)
-    #expect(!home(paused, date(2026, 11, 18, 1, 2)).helpersInBed)
-
-    var off = locked()
-    #expect(apply(.helpers(Helpers(on: false)), &off, date(2026, 11, 18, 1)) == nil)
-    #expect(!home(off, date(2026, 11, 18, 1)).helpersInBed)
-  }
-
   /// A helper is a log line and nothing else: the shield stays whole and the pauses untouched.
   @Test func openingOneNeverOpensAnApp() {
     var state = locked()
@@ -57,7 +27,6 @@ struct HelpersInBedTests {
       #expect(effects.shield == before.shield && !effects.shield.isOff)
       #expect(state.door == nil && state.supplies == pauses)
     }
-    #expect(home(state, date(2026, 11, 18, 2, 41)).helpersInBed)
   }
 
   /// The record's private field keeps its meaning: the last helper opened before bed.

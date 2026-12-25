@@ -78,10 +78,6 @@ struct GrowthCapTests {
     #expect(Flows.due(state, now: at, calendar: london, history: [])?.id == nil)
     #expect(
       Flows.due(state, now: at, calendar: london, history: healthNights())?.id == Flows.timing.id)
-    let setting = TimingSetting(state, sleep: [], now: at, calendar: london)
-    #expect(setting.kind == .needsSleep)
-    #expect(
-      setting.detail == "Needs sleep in Apple Health on 5 of the last 14 nights. A watch adds it.")
   }
 
   @Test func noStartIsDrawnWithoutHealthsSleep() {

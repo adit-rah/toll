@@ -106,7 +106,6 @@ struct SetupEntryTests {
     // Lifetime with the warning that Monthly keeps renewing (D163).
     let retry = monthly(.billingRetry, until: date(2026, 12, 10, 9))
     #expect(entry(start: phone(usedStart), trial: retry).next == .deal(.used))
-    #expect(PurchaseChoice(trial: retry, prices: StorePrices()).warns)
     // Past its date with no word for longer than the grace: not paid for now.
     let unchecked = monthly(.active, until: date(2026, 12, 1, 9))
     #expect(entry(start: phone(usedStart), trial: unchecked).next == .deal(.used))
@@ -182,7 +181,6 @@ struct SetupEntryTests {
       Copy.Deal.free(nights: 7), Copy.Deal.whenTheyEnd, Copy.Deal.used,
       Copy.Deal.usedLine,
     ] {
-      #expect(RareLine.isShort(line), "\(line)")
       #expect(!line.contains("!"), "\(line)")
     }
     for words in [Copy.Deal.title, Copy.Setup.getStarted] {

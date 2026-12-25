@@ -27,10 +27,8 @@ extension Copy {
     public static func thenLockedUntil(_ time: String) -> String { "Then locked until \(time)" }
     /// Away in the night's hours: the big time is the night's end.
     public static let nightEndsAt = "Night ends at"
-    public static let locksWhenHome = Strip.whenHome
     /// After the free nights (D70, D74): what's off is the app, said with its name.
     public static let isOff = "\(name) is off"
-    public static let yourNight = Strip.yourNight
     public static let noBlocks = "Nothing scheduled"
     /// The way forward from "Nothing scheduled": the night's editor.
     public static let setNight = "Set your night"

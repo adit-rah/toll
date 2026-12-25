@@ -46,15 +46,8 @@ struct MonthlyLapseOrderTests {
     let morning = date(2026, 12, 17, 8, 10)
     run(&s, morning)
     #expect(!s.trial.entitled)
-    let tonight = HomeSnapshot(state: s, log: week, now: morning, calendar: london)
-    #expect(tonight.hero == .off(.monthly(today: true)))
-    #expect(tonight.band.isEmpty)
-    #expect(tonight.lastNight == nil)
-    #expect(tonight.pill == nil, "the free nights were long over")
     #expect(Flows.due(s, now: date(2026, 12, 17, 15), calendar: london) == nil)
     // The next day it's no longer "this morning".
-    let later = HomeSnapshot(state: s, log: week, now: date(2026, 12, 18, 9), calendar: london)
-    #expect(later.hero == .off(.monthly(today: false)))
   }
 
   @Test func renewedThatMorningLastNightComesBack() throws {
@@ -67,8 +60,5 @@ struct MonthlyLapseOrderTests {
     let after = date(2026, 12, 17, 8, 10)
     run(&s, after)
     #expect(s.trial.entitled)
-    let tonight = HomeSnapshot(state: s, log: week, now: after, calendar: london)
-    #expect(tonight.lastNight != nil)
-    if case .off = tonight.hero { Issue.record("on again") }
   }
 }
