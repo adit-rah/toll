@@ -30,6 +30,12 @@ on:
 permissions:
   contents: write
 
+# Newer pictures of a branch replace older ones, waiting or running. A push that asks for none is put in
+# a group of its own, so it cancels nothing.
+concurrency:
+  group: render-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]') || contains(github.event.head_commit.message, '[render ')) && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -40,10 +46,11 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]') ||
       contains(github.event.head_commit.message, '[render ')
-    # On the job, not the workflow: a push that renders nothing must not cancel a render that's running.
+    # Pictures and experiments take 2 of the 5 Macs at most, so a train or a compile soon finds one:
+    # each joins one of two lines by the run's last digit, and waits its turn there holding nothing.
     concurrency:
-      group: render-${{ github.ref }}
-      cancel-in-progress: true
+      group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
+      queue: max
     runs-on: macos-26
     timeout-minutes: 45
     steps:

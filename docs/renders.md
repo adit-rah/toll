@@ -9,6 +9,8 @@ How an agent sees the app. On a Mac, render locally: `docs/local-mac.md`. In a c
 
 Expect 7–8 minutes for one or two screens, most of it the runner setting up. `timings.txt` says where each run's time went.
 
+Runs wait their turn: pictures and experiments take 2 of the 5 Macs at most. A newer run of your branch replaces the older one. A new workflow with a Mac job of its own joins a line too (`render.yml` shows how; `.github/scripts/test-mac-lanes.sh` checks).
+
 ## What comes back
 | File | What it is |
 |---|---|
