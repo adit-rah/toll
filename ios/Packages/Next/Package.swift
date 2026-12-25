@@ -17,6 +17,7 @@ let package = Package(
     .package(path: "../TryPages"),
     .package(path: "../Stage"),
     .package(path: "../SavedFiles"),
+    .package(path: "../SleepRecord"),
     .package(path: "../Start"),
     .package(path: "../Voice"),
     .package(path: "../Windows"),
@@ -57,6 +58,8 @@ let package = Package(
         .product(name: "VoiceDevice", package: "Voice"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
+        .product(name: "SleepRecord", package: "SleepRecord"),
+        .product(name: "SleepRecordDevice", package: "SleepRecord"),
       ])
   ]
 )
