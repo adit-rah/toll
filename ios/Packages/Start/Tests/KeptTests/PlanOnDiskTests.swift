@@ -8,12 +8,7 @@ import Testing
 
 /// The plan and the file it's kept in, together.
 struct PlanOnDiskTests {
-  /// Everything filled in, in the version the app writes.
-  private static let state: State = {
-    var state = Made.state
-    state.schema = State.current
-    return state
-  }()
+  private static let state = Made.state
 
   private func inFolder(_ use: (URL, GatedPlan) throws -> Void) throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -58,6 +53,41 @@ struct PlanOnDiskTests {
       plan.deleteCopies()
       #expect(!FileManager.default.fileExists(atPath: copy.path))
       #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+  }
+
+  /// The file a phone with 0.4.0 has, which that version's own code saved.
+  @Test func thePlanFrom040KeepsEverything() throws {
+    try inFolder { folder, plan in
+      let old = try #require(try Sample(name: "plan.json", number: 1).file())
+      let file = folder.appending(path: "plan.json")
+      try old.data().write(to: file)
+      guard case .contents(let contents, let lost) = plan.read() else {
+        Issue.record("the plan from 0.4.0 can't be read")
+        return
+      }
+      #expect(lost == [])
+      let again = try Tree(try #require(contents.state.encoded))
+      #expect(again.sorted() == old.sorted())
+
+      // The first change writes it in today's shape, and the old one stays beside it.
+      #expect(plan.write(contents))
+      #expect(plan.read() == .contents(contents, lost: []))
+    }
+  }
+
+  /// The first sample says version 9, which nobody has written yet.
+  @Test func aPlanFromANewerVersionIsLeftAlone() throws {
+    try inFolder { folder, plan in
+      let newer = try #require(try Sample(name: "plan.json", number: 1).released()).data()
+      let file = folder.appending(path: "plan.json")
+      try newer.write(to: file)
+      #expect(plan.read() == .unreadable)
+      #expect(!plan.write(PlanContents(Self.state)))
+      let kept = try Data(contentsOf: file)
+      #expect(kept == newer)
+      let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+      #expect(names == ["plan.json"])
     }
   }
 
