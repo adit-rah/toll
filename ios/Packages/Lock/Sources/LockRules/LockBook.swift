@@ -210,8 +210,10 @@ struct Unlock: Codable, Equatable, Sendable {
   var hasNoTimer = false
   /// This ends a lock that was started early, and nothing locks again before the usual time.
   var endsEarlyLock = false
+  /// Only its end is kept, never when it began.
+  var isForHelp: Bool { opens == .distantPast }
   /// Then not even a fault may say that there was one.
-  func hides(_ timer: String) -> Bool { opens == .distantPast && timer.contains(name) }
+  func hides(_ timer: String) -> Bool { isForHelp && timer.contains(name) }
 }
 
 struct SkippedToday: Codable, Equatable, Sendable {

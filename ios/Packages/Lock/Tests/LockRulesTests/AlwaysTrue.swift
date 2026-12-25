@@ -52,7 +52,7 @@ extension Lived {
       }
     } else if phone.access == .allowed, book.isHolding {
       guard let unlock = book.unlock, unlock.isOpen else { return "open for no reason" }
-      let most: TimeInterval = unlock.opens == .distantPast ? 3600 : 300
+      let most: TimeInterval = unlock.isForHelp ? 3600 : 300
       if unlock.locksAgain.timeIntervalSince(now) > most { return "open for over 5 minutes" }
       let locks = phone.timers.values.contains {
         $0.timer.name.hasPrefix("relock.\(unlock.name)")

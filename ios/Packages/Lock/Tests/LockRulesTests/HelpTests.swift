@@ -77,7 +77,7 @@ struct HelpTests {
     #expect(lived.isShut)
   }
 
-  enum Trouble: CaseIterable { case none, refused, forgotten, restart, clockMoved }
+  enum Trouble: CaseIterable { case none, refused, forgotten, restart, clockMoved, movedAndRefused }
 
   /// Two phones that differ in this alone hold the same files afterwards, to the letter.
   @Test(arguments: From.allCases, Trouble.allCases)
@@ -88,7 +88,9 @@ struct HelpTests {
     let phones = [Lived(copying: start), Lived(copying: start)]
     for (lived, asks) in zip(phones, [true, false]) {
       lived.ids = Dice(seed: 1)
-      if trouble == .refused { lived.phone.refuses = { $0.name.hasPrefix("relock") } }
+      if [.refused, .movedAndRefused].contains(trouble) {
+        lived.phone.refuses = { $0.name.hasPrefix("relock") }
+      }
       // Someone waiting for 5 minutes gets help instead of them.
       lived.send(asks ? .unlockForHelp : .keepLocked)
       if !asks, from == .fiveMinutes || from == .urgent { lived.send(.lockAgain) }
@@ -99,7 +101,7 @@ struct HelpTests {
         lived.now += 60
         lived.phone.ticks?.seconds += 60
         if minute == 30, trouble == .restart { lived.phone.ticks = Ticks(boot: "2", seconds: 5) }
-        if minute == 30, trouble == .clockMoved { lived.now += 600 }
+        if minute == 30, [.clockMoved, .movedAndRefused].contains(trouble) { lived.now += 600 }
         lived.hear()
         if minute % 10 == 0 { lived.ask(nil) }
       }
