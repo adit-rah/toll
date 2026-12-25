@@ -4,7 +4,6 @@ import Testing
 
 @testable import Trouble
 
-private let now = Date(timeIntervalSince1970: 1_798_140_000)
 private let calendar: Calendar = {
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = .gmt
