@@ -1,6 +1,8 @@
 import HomePages
+import LearnPages
 import LockSettingsPages
 import Promises
+import SettingsPages
 import StageRules
 
 /// Every feature the app has. A feature that isn't here can't be opened, and its pages aren't checked.
@@ -9,7 +11,14 @@ public enum AllPages {
   public static let features: [any Feature.Type] = [
     Home.self,
     TonightSheets.self,
+    Learn.self,
     LockSettings.self,
+    About.self,
+    Changes.self,
+    DeleteAll.self,
+    Settings.self,
+    Switches.self,
+    WorkedOut.self,
   ]
 
   public static var list: FeatureList {

@@ -1,0 +1,127 @@
+import Foundation
+import Promises
+import Words
+
+/// The fourth tab, and what iPhone lets the app use.
+public enum Settings: Feature {
+  public static let pages: [PageID] = [.settings, .canUse]
+  public struct State: Equatable, Sendable {}
+
+  static let words = SettingsWords()
+  static var shared: SharedWords { SharedWords() }
+
+  public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
+
+  public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    id == .canUse ? canUse(now) : settings(now)
+  }
+
+  public static func tap(
+    _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
+  ) -> [PageStep] {
+    guard case .tap(let id) = input else { return [] }
+    if page == .canUse {
+      guard let question = SystemQuestion(rawValue: id) else { return [] }
+      // The first time, iPhone asks. After that only its own settings can change the answer.
+      return [.ask(now.allowed[question] == nil ? question : .systemSettings)]
+    }
+    return doors[id].map { [.go($0)] } ?? []
+  }
+
+  private static let doors: [String: PageID] = [
+    "deleting": .deleting, "apps": .lockedApps, "times": .typeTimes, "free-time": .freeTime,
+    "changed": .whatsChanged, "pause": .pause, "window": .windows, "friends": .friendSettings,
+    "home": .editHome, "notifications": .notifications, "help": .helpWithSleep, "use": .canUse,
+    "worked-out": .workedOut, "about": .about,
+  ]
+
+  static func settings(_ now: Snapshot) -> Page {
+    func row(_ id: String, _ name: Phrase, _ value: Phrase? = nil) -> Row {
+      Row(id, name, end: .opens(value))
+    }
+    let unfinished = now.own[.deleting].map { $0.ending != .done } ?? false
+    let first = unfinished ? [row("deleting", words.notAllDeleted)] : []
+    return Page(
+      .settings, .list, title: shared.settings,
+      parts: [
+        .rows(
+          first + [
+            row("apps", words.lockedApps, whatLocks(now)),
+            row("times", words.sleepTimes, sleep(now)),
+            row("free-time", shared.freeTime, freeTime(now)), row("changed", words.changed),
+            row("pause", shared.pauseTheApp, now.pause?.waits == false ? words.paused : nil),
+          ]),
+        .rows([
+          row("window", words.window, shared.windowName(now.window)),
+          row("friends", words.friends), row("home", words.editHome),
+          row("notifications", words.notifications),
+        ]),
+        .rows([
+          row("help", shared.helpWithSleep), row("use", words.canUse),
+          row("worked-out", words.workedOut), row("about", words.about),
+        ]),
+      ], tab: .settings)
+  }
+
+  /// "Night, Study".
+  private static func whatLocks(_ now: Snapshot) -> Phrase? {
+    let night = now.usual.map { !$0.byWeekday.isEmpty } == true ? [words.night.text] : []
+    let all = night + now.daytime.filter(\.on).map(\.name)
+    return all.isEmpty ? nil : all.joined(separator: ", ").phrase
+  }
+
+  private static func sleep(_ now: Snapshot) -> Phrase? {
+    guard let asleep = now.known(.asleep), let awake = now.known(.awake), now.sayable(asleep),
+      now.sayable(awake)
+    else { return nil }
+    return Format.range(asleep, awake).phrase
+  }
+
+  private static func freeTime(_ now: Snapshot) -> Phrase? {
+    now.plan?.line(.freeTime)?.time.flatMap { now.sayable($0) ? Format.time($0).phrase : nil }
+  }
+
+  // MARK: - What it can use
+
+  /// Only what iPhone has answered is called on or off. It never says whether reading Apple Health was
+  /// refused, so that line says what was found.
+  static func canUse(_ now: Snapshot) -> Page {
+    func row(_ question: SystemQuestion, _ name: Phrase, _ says: CanUseWords) -> Row {
+      let detail =
+        switch now.allowed[question] {
+        case true: "\(words.on) \(says.on.text)."
+        case false: "\(words.off) \(says.off.text)."
+        case nil: "\(says.on.text)."
+        }
+      return Row(question.rawValue, name, detail: String(detail.dropLast()).phrase)
+    }
+    var rows = [
+      row(.screenTime, words.screenTime, words.locksApps),
+      Row(SystemQuestion.health.rawValue, words.health, detail: health(now)),
+      row(.notifications, words.notificationsName, words.tellsYou),
+      row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))),
+      row(.calendar, words.calendar, words.earlyStarts),
+      row(.location, words.location, words.places),
+    ]
+    // Each of these is asked when it's first needed, and most people never need them.
+    if now.allowed[.reminders] != nil {
+      rows.append(row(.reminders, words.reminders, words.addsTasks))
+    }
+    if now.allowed[.microphone] != nil {
+      rows.append(row(.microphone, words.microphone, words.hearsTasks))
+    }
+    if now.allowed[.speech] != nil { rows.append(row(.speech, words.speech, words.writesTasks)) }
+    return Page(
+      .canUse, .list, wayOut: .back, title: words.canUse,
+      parts: [.rows(rows), .note(words.server), .note(words.opensSettings)])
+  }
+
+  private static func sayable(_ now: Snapshot) -> (TimeOfDay) -> String? {
+    { now.sayable($0) ? Format.time($0) : nil }
+  }
+
+  private static func health(_ now: Snapshot) -> Phrase {
+    guard case .sleep(let nights) = now.plan?.from, nights > 0 else { return words.nothingFound }
+    return words.found(nights: nights)
+  }
+}

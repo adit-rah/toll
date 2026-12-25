@@ -10,7 +10,6 @@ import Testing
   static let notYet: Set<String> = [
     "other-ways",
     "only-at-home",
-    "notifications",
     "daytime-lock-new",
     "cant-sleep",
     "free-time",
@@ -20,6 +19,18 @@ import Testing
     "unlocked",
     "why-lastCoffee",
     "your-plan",
+    "friend-settings",
+    "hard-time",
+    "just-the-lock",
+    "new-baby",
+    "privacy",
+    "ramadan",
+    "setup-times",
+    "shifts",
+    "something-big",
+    "terms",
+    "voice-names",
+    "windows",
   ]
 
   @Test func noTwoFeaturesDrawTheSamePage() {

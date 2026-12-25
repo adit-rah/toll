@@ -1,0 +1,142 @@
+import Foundation
+import Promises
+import Words
+
+/// A pause, being ill and being away: what each does to the lock and the plan, when it ends, and one
+/// tap back.
+public enum Changes: Feature {
+  public static let pages: [PageID] = [.pause, .pausedOpen, .whatsChanged, .ill, .away, .awayDay]
+
+  public struct State: Equatable, Sendable {
+    /// The day on the wheel, until it's saved.
+    var day: Date?
+  }
+
+  static let words = ChangeWords()
+  static var shared: SharedWords { SharedWords() }
+
+  public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
+
+  public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    switch id {
+    case .pausedOpen: pausedOpen(now)
+    case .whatsChanged: whatsChanged(now)
+    case .ill: ill(now)
+    case .away: away(now)
+    case .awayDay: awayDay(state, now)
+    default: pause(now)
+    }
+  }
+
+  // MARK: - What a tap does
+
+  public static func tap(
+    _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
+  ) -> [PageStep] {
+    switch input {
+    case .choose("pause", "tonight"): return [.send(.lock(.skipTonight)), .go(.tonight)]
+    case .choose("pause", "week"):
+      return pause(.chosen, until: now.endOfWeeksPause, now, then: .tonight)
+    case .choose("pause", _): return pause(.chosen, until: nil, now, then: .pausedOpen)
+    case .tap("on"): return [.send(.lock(.resume)), .go(.tonight)]
+    case .tap("dont-pause"): return [.send(.lock(.resume)), .back]
+    case .tap("choose-apps"): return [.go(.lockedApps)]
+    case .tap("time"): return [.go(.lockTimes)]
+    case .tap("apps"): return [.go(.lockedApps)]
+    case .tap("no-help"): return [.go(.tonight)]
+
+    case .tap("ill"): return [.go(.ill)]
+    case .tap("away"): return [.go(.away)]
+    case .tap("baby"): return [.go(.newBaby)]
+    case .tap("hard-time"): return [.go(.hardTime)]
+    case .tap("shifts"): return [.go(.shifts)]
+    case .tap("big"): return [.go(.somethingBig)]
+    case .tap("ramadan"): return [.go(.ramadan)]
+
+    case .tap("keep-locking"):
+      // Someone who had paused is saying that apps should lock again.
+      return [.send(.plan(.set(.ill, true)))] + (now.pause == nil ? [] : [.send(.lock(.resume))])
+        + [.go(.tonight)]
+    case .tap("until-better"):
+      return [.send(.plan(.set(.ill, true)))] + pause(.ill, until: nil, now, then: .pausedOpen)
+    case .tap("normal"):
+      return (page == .ill ? getBetter(now) : comeBack(now)).map { .send($0) } + [.go(.tonight)]
+
+    case .choose("back", "day"): return goAway(until: now.likelyBack)
+    case .choose("back", "other"): return [.go(.awayDay)]
+    case .choose("back", _): return goAway(until: nil)
+    case .tap("change-day"): return [.go(.awayDay)]
+    case .day(_, let day):
+      state.day = day
+      return []
+    case .tap("save"):
+      return goAway(until: Night(evening: state.day ?? now.firstDayBack, now.calendar))
+    default: return []
+    }
+  }
+
+  /// While apps are locked it's kept until they unlock, and the page it was asked on says so.
+  private static func pause(
+    _ reason: PauseReason, until: Date?, _ now: Snapshot, then page: PageID
+  ) -> [PageStep] {
+    [.send(.lock(.pause(reason, until: until)))] + (now.lock.isNight ? [] : [.go(page)])
+  }
+
+  private static func goAway(until night: Night?) -> [PageStep] {
+    [.send(.plan(.set(.away, true)))] + own(.back(night)) + [.go(.tonight)]
+  }
+
+  static func getBetter(_ now: Snapshot) -> [AppCommand] {
+    [.plan(.set(.ill, false))] + (now.pause?.reason == .ill ? [.lock(.resume)] : [])
+  }
+
+  static func comeBack(_ now: Snapshot) -> [AppCommand] {
+    [.plan(.set(.away, false))] + (now.pause?.reason == .away ? [.lock(.resume)] : [])
+      + own(.back(nil)).compactMap { if case .send(let command) = $0 { command } else { nil } }
+  }
+}
+
+struct Pause: Equatable {
+  var reason: PauseReason
+  var until: Date?
+  /// Asked for while apps were locked: it starts when they unlock.
+  var waits: Bool
+}
+
+extension Snapshot {
+  var pause: Pause? {
+    if case .paused(let reason, let until) = lock.state {
+      return Pause(reason: reason, until: until, waits: false)
+    }
+    if case .pause(let reason, let until) = lock.waiting {
+      return Pause(reason: reason, until: until, waits: true)
+    }
+    return nil
+  }
+
+  /// Noon, tomorrow or later. Noon is on the same day whatever the clocks do.
+  func noon(daysAhead: Int) -> Date? {
+    calendar.date(byAdding: .day, value: daysAhead, to: now).flatMap {
+      calendar.date(bySettingHour: 12, minute: 0, second: 0, of: $0)
+    }
+  }
+
+  var firstDayBack: Date { noon(daysAhead: 1) ?? now }
+
+  /// The first Sunday a week off or more.
+  var likelyBack: Night? {
+    (Numbers.awayAtLeastDays..<Numbers.awayAtLeastDays + 7).lazy.compactMap { noon(daysAhead: $0) }
+      .first { calendar.component(.weekday, from: $0) == Numbers.sunday }
+      .map { Night(evening: $0, calendar) }
+  }
+}
+
+extension Night {
+  /// The evening of this day.
+  init(evening day: Date, _ calendar: Calendar) {
+    let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
+    self.init(containing: noon, in: calendar)
+  }
+
+  func noon(in calendar: Calendar) -> Date? { date(at: TimeOfDay(12), in: calendar) }
+}

@@ -1,0 +1,161 @@
+import Foundation
+import Promises
+import StandIns
+import Testing
+
+@testable import SettingsPages
+
+@Suite struct KnownTests {
+  /// The evening in the picture.
+  static func pictured() -> Snapshot {
+    var now = at(18, 20)
+    let nights = Source.measured(nights: 22)
+    now.facts[.leavesHome] = Fact(TimeOfDay(8, 20), source: .told, asOf: now.now)
+    now.facts[.drinksCoffeeLate] = Fact(true, source: .told, asOf: now.now)
+    now.facts[.asleep] = Fact(TimeOfDay(23, 40), within: 35, source: nights, asOf: now.now)
+    now.facts[.awake] = Fact(TimeOfDay(7), within: 20, source: nights, asOf: now.now)
+    now.sky = SkyPlace(
+      city: "New York", latitude: 40.7, longitude: -74, timeZone: "America/New_York",
+      snowyWinters: true)
+    return now
+  }
+
+  static func tap(
+    _ input: PageInput, on id: PageID, _ state: inout WorkedOut.State, _ now: Snapshot
+  ) -> [PageStep] {
+    WorkedOut.tap(input, on: id, &state, now)
+  }
+
+  static func opened(_ row: KnownRow) -> WorkedOut.State { .init(row: row) }
+
+  @Test func theListIsThePicture() {
+    let page = WorkedOut.page(.workedOut, .init(), Self.pictured())
+    #expect(page.title?.text == "What Dusk has worked out")
+    #expect(page.lead?.text == "It stays on this iPhone. Tap one to correct it or delete it.")
+    #expect(
+      page.rowLines == [
+        "You leave home / You told Dusk / 8:20 am", "Coffee / You told Dusk / Before 2:50 pm",
+        "You fall asleep / Within 35 min, 22 nights / 11:40 pm",
+        "You wake up / Within 20 min, 22 nights / 7:00 am",
+        "Your sky / From your time zone / New York",
+      ])
+    #expect(page.others == [PageButton("delete-all", "Delete all of it".phrase, .delete)])
+  }
+
+  @Test func freeDaysAreAsInThePictureAfterThreeMonths() {
+    var now = Self.pictured()
+    now.facts[.asleepWeekend] = Fact(
+      TimeOfDay(0, 40), source: .measured(nights: 90), asOf: now.now)
+    now.facts[.weekendLaterMinutes] = Fact(60, source: .measured(nights: 90), asOf: now.now)
+    let rows = WorkedOut.page(.workedOut, .init(), now).rowLines
+    #expect(rows.contains("On free days / Asleep at 12:40 am / 1 h later"))
+  }
+
+  @Test func oneDeletedLineCanBeBroughtBack() {
+    let now = Self.pictured()
+    var state = Self.opened(.leaves)
+    #expect(
+      Self.tap(.tap("delete"), on: .known, &state, now).asked
+        == [.forget(fact: "leaves.weekday"), .forget(fact: "leaves.changes")])
+    var after = now
+    after.facts.delete("leaves.weekday")
+    let page = WorkedOut.page(.workedOut, state, after)
+    guard case .undo(let id, _, let until) = page.parts.last else {
+      Issue.record("no way back")
+      return
+    }
+    #expect(id == "undo" && until == now.now + 10)
+    #expect(
+      Self.tap(.tap("undo"), on: .workedOut, &state, after).asked
+        == [.set(fact: "leaves.weekday", .time(TimeOfDay(8, 20)))])
+    #expect(state.undo == nil)
+    // It runs out.
+    _ = Self.tap(.tap("delete"), on: .known, &state, now)
+    after.now += 11
+    if case .undo = WorkedOut.page(.workedOut, state, after).parts.last {
+      Issue.record("still offered")
+    }
+  }
+
+  /// The plan unlearns all of it at once, so its page says that first and offers no way back.
+  @Test func whatCameFromTheirNightsSaysWhatGoesWithIt() {
+    let now = Self.pictured()
+    for row in KnownRow.all where row.isFromNights {
+      var state = Self.opened(row)
+      #expect(
+        row.delete() == [.send(.plan(.forget(fact: "asleep.weeknight")))], "\(row)")
+      guard row.thing(now) != nil else { continue }
+      #expect(
+        WorkedOut.page(.known, state, now).texts.contains(KnownWords().goesTogether.text))
+      _ = Self.tap(.tap("delete"), on: .known, &state, now)
+      #expect(state.undo == nil)
+    }
+  }
+
+  @Test func answersAreCorrectedWhereTheyreShown() {
+    var now = Self.pictured()
+    var state = Self.opened(.coffee)
+    #expect(
+      WorkedOut.page(.known, state, now).choices.map(\.name.text) == [
+        "A small cup after lunch", "More than that after lunch", "Only in the morning", "No",
+      ])
+    #expect(
+      Self.tap(.choose("coffee", "morning"), on: .known, &state, now)
+        == [.send(.plan(.told(question: "coffee", answers: ["morning"]))), .back])
+
+    state = Self.opened(.leaves)
+    #expect(Self.tap(.time("time", TimeOfDay(8)), on: .known, &state, now) == [])
+    #expect(
+      Self.tap(.tap("save"), on: .known, &state, now).asked
+        == [.set(fact: "leaves.weekday", .time(TimeOfDay(8)))])
+
+    now.tell([.lieAwake: ["yes"], .bedTime: ["1410"]])
+    state = Self.opened(.answer(.lieAwake))
+    #expect(
+      Self.tap(.choose("yes", "no"), on: .known, &state, now)
+        == [.send(.plan(.told(question: "lieAwake", answers: ["no"]))), .back])
+    #expect(
+      WorkedOut.page(.workedOut, .init(), now).rowLines
+        .contains("You get into bed / You told Dusk / 11:30 pm"))
+  }
+
+  /// Without an answer to the health question the app stays as careful as with a yes.
+  @Test func deletingTheHealthAnswerNeverMakesItLessCareful() {
+    #expect(
+      KnownRow.health.delete() == [.send(.plan(.told(question: "health", answers: ["skip"])))])
+    #expect(HealthAnswer(told: ["skip"]) == .careful)
+    // It never says on the list which of them it was.
+    var now = at(18, 20)
+    now.situation.insert(.healthCaution)
+    #expect(
+      WorkedOut.page(.workedOut, .init(), now).rowLines
+        .contains("Health check / You told Dusk / Answered"))
+  }
+
+  @Test func theSkyCanBeCorrectedAndGoesBackToTheTimeZone() {
+    var now = Self.pictured()
+    #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == [])
+    now.own[.skies] = [now.sky, .toronto]
+    var state = Self.opened(.sky)
+    #expect(WorkedOut.page(.known, state, now).choices.map(\.id) == ["Toronto"])
+    let steps = Self.tap(.choose("sky", "Toronto"), on: .known, &state, now)
+    guard case .send(.window(.setSky(let sky))) = steps.first else {
+      Issue.record("not sent")
+      return
+    }
+    #expect(sky.corrected && sky.city == "Toronto")
+    now.sky = sky
+    #expect(
+      WorkedOut.page(.workedOut, .init(), now).rowLines.last == "Your sky / You told Dusk / Toronto"
+    )
+    #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == ["Delete"])
+  }
+
+  @Test func atNightNoRowHasATimeToWorkOut() {
+    var now = Self.pictured()
+    now.lock = locked().lock
+    let rows = WorkedOut.page(.workedOut, .init(), now).rowLines
+    #expect(rows.first == "You leave home / You told Dusk")
+    #expect(rows.contains("You wake up / Within 20 min, 22 nights / 7:00 am"))
+  }
+}

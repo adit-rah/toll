@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Home", "LockSettings"]
+let features: [String] = ["Home", "Learn", "LockSettings", "Settings"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -18,7 +18,11 @@ let more: [String: [Target.Dependency]] = [
   "LockSettings": [.byName(name: "HomePages")],
 ]
 let moreForTests: [String: [Target.Dependency]] = [
-  "Home": [.product(name: "Messages", package: "Messages")]
+  "Home": [.product(name: "Messages", package: "Messages")],
+  "Settings": [
+    .product(name: "Messages", package: "Messages"),
+    .product(name: "SavedFiles", package: "SavedFiles"),
+  ],
 ]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
@@ -33,6 +37,7 @@ let package = Package(
     .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../Promises"),
+    .package(path: "../SavedFiles"),
     .package(path: "../Stage"),
   ],
   targets: features.flatMap { name -> [Target] in
