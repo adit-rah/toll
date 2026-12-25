@@ -1,7 +1,7 @@
 #!/bin/bash
 # Renders demo scenarios on an iOS simulator (docs/renders.md): for each scenario and variant, a
 # screenshot, the accessibility tree, the app's log and any crash report, plus a README.md index.
-# Needs macOS with Xcode 26+, python3 and AXe (`brew install cameroncooke/axe/axe`).
+# Needs macOS with Xcode 26+, python3 and AXe 2.2.0 (docs/renders.md).
 #
 #   ios/scripts/render.sh [out-dir]          default out-dir: build/renders
 #   SCENARIOS  one per line: `<scenario>` or `<scenario>: <axe step>; <axe step>…`
@@ -105,6 +105,44 @@ except Exception: sys.exit(1)'; then
   echo "${drawn:-never}"
 }
 slug() { printf '%s' "$1" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-//; s/-$//' | cut -c1-60; }
+# A `tap --label` may give the start of a label, with either apostrophe: a row or a choice is read as
+# its name and what's under it. Rewritten to the one label on screen that fits; left alone otherwise.
+resolve() {
+  case $1 in "tap "*--label*) ;; *) printf '%s' "$1"; return ;; esac
+  axe describe-ui --udid "$UDID" 2>/dev/null | python3 -c '
+import json, shlex, sys
+words = shlex.split(sys.argv[1])
+at = words.index("--label") + 1
+def plain(text): return text.replace("\u2019", chr(39))
+def labels(nodes):
+    for node in nodes:
+        if node.get("AXLabel"): yield node["AXLabel"]
+        yield from labels(node.get("children") or [])
+try: found = list(labels(json.load(sys.stdin)))
+except Exception: found = []
+wanted = plain(words[at])
+for fits in (lambda l: l == words[at], lambda l: plain(l) == wanted,
+             lambda l: plain(l).startswith((wanted + ".", wanted + ","))):
+    matching = sorted({l for l in found if fits(l)})
+    if matching:
+        if len(matching) == 1: words[at] = matching[0]
+        break
+print(shlex.join(words), end="")
+' "$1" || printf '%s' "$1"
+}
+# Runs one AXe step. "No input was sent" is safe to send again; any other failure isn't.
+act() {
+  local dir=$1 step=$2 said try
+  for try in 1 2 3; do
+    if said=$(eval "axe $step --udid \"$UDID\"" 2>&1); then
+      printf '%s\n' "$said" >>"$dir/steps.txt"
+      return
+    fi
+    printf '%s\n' "$said" >>"$dir/steps.txt"
+    case $said in *"No input was sent"*) sleep 2 ;; *) break ;; esac
+  done
+  echo "step failed: $step" | tee -a "$dir/steps.txt" >&2
+}
 now() { python3 -c 'import time; print(f"{time.time():.3f}")'; }
 since() { python3 -c "import time; print(f'{time.time() - $1:.2f}')"; }
 # Films a motion line's steps (docs/renders.md, "Motion"): recording starts before the first step
@@ -125,10 +163,12 @@ film() {
   for step in "${parts[@]}"; do
     step=$(trim "$step")
     [ -z "$step" ] && continue
-    printf '%s %s\n' "$(since "$began")" "$step" >>"$dir/motion.txt"
     case $step in
-      wait\ *) sleep "${step#wait }" ;;
-      *) eval "axe $step --udid \"$UDID\"" >>"$dir/steps.txt" 2>&1 || echo "step failed: $step" >>"$dir/steps.txt" ;;
+      wait\ *) printf '%s %s\n' "$(since "$began")" "$step" >>"$dir/motion.txt"; sleep "${step#wait }" ;;
+      *)
+        step=$(resolve "$step")
+        printf '%s %s\n' "$(since "$began")" "$step" >>"$dir/motion.txt"
+        act "$dir" "$step" ;;
     esac
   done
   sleep 1.5
@@ -165,7 +205,7 @@ capture() {
     for step in "${parts[@]}"; do
       step=$(trim "$step")
       [ -z "$step" ] && continue
-      eval "axe $step --udid \"$UDID\"" >>"$dir/steps.txt" 2>&1 || echo "step failed: $step" >>"$dir/steps.txt"
+      act "$dir" "$(resolve "$step")"
       settle >/dev/null
     done
   fi
@@ -217,6 +257,9 @@ for runtime, ds in json.load(sys.stdin)['devices'].items():
     printf '| `%s` |' "$line"
     for v in $VARIANTS; do
       printf ' ![](%s/%s/screen.png)' "$v" "$(slug "$line")"
+      if grep -q '^step failed' "$OUT/$v/$(slug "$line")/steps.txt" 2>/dev/null; then
+        printf ' **a step failed: the picture is not after it** (steps.txt)'
+      fi
       if [ -f "$OUT/$v/$(slug "$line")/motion.mp4" ]; then printf ' [motion](%s/%s/motion.mp4)' "$v" "$(slug "$line")"; fi
       printf ' |'
     done

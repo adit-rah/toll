@@ -58,25 +58,25 @@ jobs:
         run: |
           echo "UDID=$(ios/scripts/render-device.sh)" >> "$GITHUB_ENV"
           echo "FULL_SIZE=$FULL_SIZE" >> "$GITHUB_ENV"
-      # Homebrew takes minutes to tap and install; the installed copy is cached and only reinstalled
-      # when it will not run.
+      # Held at 2.2.0: 2.3.0, what Homebrew installs, refused every tap and swipe on this runner ("The
+      # input was refused"). Before raising it, render a tap and look at the picture.
       - name: Restore AXe
         id: axe
-        uses: actions/cache/restore@v4
-        with: { path: ~/axe, key: axe-v1 }
+        uses: actions/cache@v4
+        with: { path: ~/axe, key: axe-2.2.0 }
       - name: Install AXe
         run: |
-          if [ -x ~/axe/bin/axe ] && ~/axe/bin/axe --version >/dev/null 2>&1; then
-            echo "$HOME/axe/bin" >> "$GITHUB_PATH"
-            exit 0
+          if [ "$(~/axe/axe --version 2>/dev/null)" != "v2.2.0" ]; then
+            archive=$RUNNER_TEMP/axe.tar.gz
+            curl -fsSL -o "$archive" \
+              https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+            echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $archive" | shasum -a 256 -c -
+            rm -rf ~/axe && mkdir ~/axe && tar -xzf "$archive" -C ~/axe
+            # The archive ships unsigned: the frameworks first, then the program that loads them.
+            codesign --force --sign - --timestamp=none ~/axe/Frameworks/*.framework ~/axe/axe
           fi
-          brew install cameroncooke/axe/axe
-          rm -rf ~/axe && cp -RL "$(brew --prefix axe)" ~/axe
-          ~/axe/bin/axe --version && echo "AXE_FRESH=1" >> "$GITHUB_ENV"
-      - name: Save AXe
-        if: env.AXE_FRESH == '1'
-        uses: actions/cache/save@v4
-        with: { path: ~/axe, key: axe-v1 }
+          ~/axe/axe --version
+          echo "$HOME/axe" >> "$GITHUB_PATH"
       # A push can name its variants too: "[render light ax5]" in the commit message.
       - name: Variants from the commit message
         if: github.event_name == 'push'
@@ -103,4 +103,4 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -qm "Renders of ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:$PUSH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$BRANCH"
-          echo "Renders: https://github.com/$GITHUB_REPOSITORY/tree/$BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          echo "Renders: https://github.com/$GITHUB_REPOSITORY/tree/$BRANCH" >> "$GITHUB_STEP_66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1MARY"
