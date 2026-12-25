@@ -98,6 +98,14 @@ jobs:
           grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Packages)/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
+      - name: Size of a release build
+        run: |
+          xcodebuild build -project ios/Toll.xcodeproj -scheme Toll -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/size" \
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO > size.log 2>&1 || { tail -30 size.log; exit 1; }
+          app="$RUNNER_TEMP/size/Build/Products/Release-iphoneos/Toll.app"
+          echo "SIZE total_kb=$(du -sk "$app" | cut -f1)"
+          (cd "$app" && find . -type f -exec du -k {} + | sort -rn | head -12 | sed 's/^/SIZE /')
       # Each target's folder is synchronized, so its PrivacyInfo.xcprivacy is copied by file type,
       # with no line in project.pbxproj; a manifest that stopped being copied would otherwise show
       # only as a warning after an upload (D131).
