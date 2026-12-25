@@ -21,7 +21,7 @@ struct LearnWords: WordBook {
     case .wake: Phrase("Your morning helps set your night.")
     case .goOutside: Phrase("Daylight tells your body it’s morning.")
     case .coffee: Phrase("A lot of coffee can last until bedtime.")
-    case .dimLights: Phrase("Low light tells your body it’s night.")
+    case .dimLights: Phrase(Said.lowLight)
     case .lock: Phrase("\(name) does this part for you.")
     case .asleep: Phrase("This is where extra sleep comes from.")
     case .awakeAtNight: Phrase("A bad night is OK.")
@@ -34,24 +34,19 @@ struct LearnWords: WordBook {
     case .wake:
       Phrase("Getting up at about the same time each day can make evenings easier.")
     case .goOutside:
-      Phrase(
-        "Daylight in the morning is linked with earlier nights. If it’s still dark, go when it’s "
-          + "light.")
+      Phrase("\(Said.daylight) If it’s still dark, go when it’s light.")
     case .coffee:
-      Phrase(
-        "On average it takes about 9 hours to stop cutting into sleep. A small cup early in the "
-          + "afternoon may not matter.")
+      Phrase("\(Said.nineHours) \(Said.smallCup)")
     case .dimLights:
-      Phrase("One small lamp is plenty. Bright light in the evening can keep you up.")
+      Phrase("One small lamp is plenty. \(Said.brightLight)")
     case .lock: nil
     case .asleep:
       Phrase(
-        "Mornings are hard to move. An earlier night can give you more sleep. Go to bed when you "
-          + "feel sleepy, not before.")
+        "Mornings are hard to move. \(Said.earlierNight) Go to bed when you feel sleepy, not before."
+      )
     case .awakeAtNight:
       Phrase(
-        "If you’re awake for a while, get up and do something quiet. Then get up at your usual "
-          + "time. Most bad nights pass.")
+        "\(Said.getUp) Then get up at your usual time. \(Said.nightsPass)")
     }
   }
 
@@ -106,7 +101,7 @@ struct HelpWords: WordBook {
     Phrase("\(name) isn’t a treatment for insomnia or any other sleep disorder.")
   }
   let talkToADoctor = Phrase(
-    "If trouble sleeping keeps coming back, talk to a doctor.\nAsk about CBT-I.")
+    "If trouble sleeping keeps coming back, talk to a doctor.\n\(Said.askAboutCBT)")
   let getUp = Phrase(
     "If you’re lying awake, get up for a while. Go back to bed when you’re sleepy.")
   let whatToDo = Phrase("What to do when I can’t sleep")

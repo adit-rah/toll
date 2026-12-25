@@ -28,6 +28,13 @@ struct Stop: Sendable, Equatable {
   /// In these nobody hears that an earlier night would do them good.
   static let noAdvice: Situation = [.hardTime, .ill]
 
+  static func sleepsInDay(_ now: Snapshot) -> Bool {
+    let hides = !now.situation.isDisjoint(with: noSleepTimes)
+    let asleep = hides ? nil : now.facts.value(.asleep, at: now.now)
+    return (now.plan?.line(.lock)?.time ?? asleep)
+      .map { Numbers.dayHours.contains($0.hour) } == true
+  }
+
   static func of(_ kind: Kind, _ now: Snapshot) -> Stop? {
     let words = LearnWords()
     func line(_ kind: PlanLineKind) -> PlanLine? { now.plan?.line(kind) }
@@ -44,9 +51,7 @@ struct Stop: Sendable, Equatable {
     let asleep = hides ? nil : now.facts.value(.asleep, at: now.now)
     let awake = hides ? nil : now.facts.value(.awake, at: now.now)
     // The words are about mornings and nights, which aren't theirs.
-    let sleepsInDay =
-      (line(.lock)?.time ?? asleep).map { Numbers.dayHours.contains($0.hour) } == true
-    if sleepsInDay, kind != .lock, kind != .coffee { return nil }
+    if sleepsInDay(now), kind != .lock, kind != .coffee { return nil }
 
     switch kind {
     case .wake:

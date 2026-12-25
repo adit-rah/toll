@@ -3,7 +3,7 @@ import Promises
 import Words
 
 public enum About: Feature {
-  public static let pages: [PageID] = [.about, .money, .factsFrom]
+  public static let pages: [PageID] = [.about, .money]
   public struct State: Equatable, Sendable {}
 
   static let words = AboutWords()
@@ -13,10 +13,6 @@ public enum About: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     switch id {
     case .money: money(now)
-    case .factsFrom:
-      Page(
-        .factsFrom, .list, wayOut: .back, title: words.factsFrom, lead: words.factsLead,
-        parts: [.bullets([words.fromYou, words.fromStudies, words.sayHowSure])])
     default: about(now)
     }
   }

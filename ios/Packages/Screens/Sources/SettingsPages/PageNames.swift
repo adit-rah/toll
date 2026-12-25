@@ -18,9 +18,9 @@ extension PageID {
   public static let editHome = PageID("edit-home")
   public static let about = PageID("about")
   public static let money = PageID("money")
-  public static let factsFrom = PageID("facts-from")
 
   // Drawn by other parts.
+  static let factsFrom = PageID("facts-from")
   static let lockedApps = PageID("locked-apps")
   static let lockTimes = PageID("lock-times")
   static let typeTimes = PageID("setup-times")

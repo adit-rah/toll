@@ -80,7 +80,7 @@ import Testing
         "tonight", "locked-apps", "lock-times", "setup", "setup-times", "setup-keeps-up",
         "health-check", "just-the-lock", "free-time", "windows", "friend-settings",
         "help-with-sleep", "tell-us", "new-baby", "hard-time", "shifts",
-        "something-big", "ramadan",
+        "something-big", "ramadan", "facts-from",
       ])
   }
 }

@@ -12,6 +12,7 @@ public enum AllPages {
     Home.self,
     TonightSheets.self,
     Learn.self,
+    Studies.self,
     LockSettings.self,
     About.self,
     Changes.self,
