@@ -1,0 +1,98 @@
+import Promises
+import Words
+
+extension PageID {
+  public static let howSleepWorks = PageID("how-sleep-works")
+  public static let helpWithSleep = PageID("help-with-sleep")
+  // Drawn by other parts.
+  static let yourPlan = PageID("your-plan")
+  static let typeTimes = PageID("setup-times")
+  static let cantSleep = PageID("cant-sleep")
+  static let whatTheVoiceNames = PageID("voice-names")
+  static let justTheLock = PageID("just-the-lock")
+}
+
+/// One day of sleep in 7 stops, at someone's own times, and where to find help.
+public enum Learn: Feature {
+  public static let pages: [PageID] = [.howSleepWorks, .helpWithSleep]
+
+  public struct State: Equatable, Sendable {
+    var stop = 0
+  }
+
+  static let words = LearnWords()
+  static let help = HelpWords()
+  static var shared: SharedWords { SharedWords() }
+
+  public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
+
+  public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    if id == .helpWithSleep { return helpPage(now) }
+    // These are the day's times, and nothing at night gives a time to work out.
+    if now.lock.isNight {
+      return Page(
+        id, .list, wayOut: .back, title: shared.howSleepWorks, lead: words.inTheMorning,
+        main: PageButton("cant-sleep", shared.iCantSleep, .main))
+    }
+    let stops = Stop.all(now)
+    guard !stops.isEmpty else {
+      return Page(
+        id, .list, wayOut: .back, title: shared.howSleepWorks, lead: words.needsTimes,
+        main: PageButton("times", words.enterTimes, .main))
+    }
+    let at = min(state.stop, stops.count - 1)
+    let isLast = at == stops.count - 1
+    return stop(
+      stops[at], id: id, now,
+      progress: .progress(
+        done: at + 1, of: stops.count, spoken: words.progress(at + 1, of: stops.count)),
+      main: isLast
+        ? PageButton("plan", words.seeMyPlan, .main) : PageButton("next", shared.next, .main),
+      others: isLast ? [] : [PageButton("plan", words.skipToMyPlan)])
+  }
+
+  private static func stop(
+    _ stop: Stop, id: PageID, _ now: Snapshot, progress: Part, main: PageButton,
+    others: [PageButton]
+  ) -> Page {
+    var parts: [Part] = [
+      .bigTime(above: stop.above, value: stop.value, below: nil, locked: false, opens: nil),
+      .heading(stop.heading),
+    ]
+    parts += [stop.words, stop.last].compactMap { $0.map { .words($0) } }
+    return Page(
+      id, .whole, wayOut: .back, parts: parts + [progress], main: main, others: others,
+      picture: .window(now.window, at: stop.time))
+  }
+
+  public static func tap(
+    _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
+  ) -> [PageStep] {
+    switch input {
+    case .tap("next"):
+      state.stop += 1
+      return []
+    case .tap("plan"): return [.go(.yourPlan)]
+    case .tap("times"): return [.go(.typeTimes)]
+    case .tap("cant-sleep"): return [.go(.cantSleep)]
+    case .tap("voice"): return [.go(.whatTheVoiceNames)]
+    case .tap("just-the-lock"): return [.go(.justTheLock)]
+    default: return []
+    }
+  }
+
+  // MARK: - Help with sleep
+
+  private static func helpPage(_ now: Snapshot) -> Page {
+    // Someone who said yes to the health question isn't told to get up.
+    let mayGetUp = !now.situation.contains(.healthCaution)
+    return Page(
+      .helpWithSleep, .list, wayOut: .back, title: shared.helpWithSleep,
+      parts: [.words(help.notATreatment), .words(help.talkToADoctor)]
+        + (mayGetUp ? [.words(help.getUp)] : []) + [
+          .button(PageButton("cant-sleep", help.whatToDo, .outline)),
+          .button(PageButton("voice", help.chooseVoice, .outline)),
+          .button(PageButton("just-the-lock", help.justTheLock, .outline)),
+        ])
+  }
+}
