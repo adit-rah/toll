@@ -28,6 +28,9 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let light: Light
   /// Which window the picture is. Nil is the person's own, as it looks now.
   public let picture: Picture?
+  /// VoiceOver says its title and first words as soon as a tap leads here, for a page that says
+  /// something went wrong.
+  public let saysItself: Bool
 
   public init(
     _ id: PageID, _ layout: Layout, wayOut: WayOut? = nil, step: Phrase? = nil,
@@ -35,7 +38,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     lead: Phrase? = nil, corner: PageButton? = nil, parts: [Part] = [], main: PageButton? = nil,
     others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual,
     picture: Picture? = nil, beside: Bool = false, finePrint: Phrase? = nil,
-    everySecond: Bool = false
+    everySecond: Bool = false, saysItself: Bool = false
   ) {
     self.id = id
     self.layout = layout
@@ -53,6 +56,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.tab = tab
     self.light = light
     self.picture = picture
+    self.saysItself = saysItself
   }
 
   public enum Layout: Sendable, Equatable {

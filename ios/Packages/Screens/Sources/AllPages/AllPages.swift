@@ -1,9 +1,13 @@
+import CantSleepPages
+import HealthPages
 import HomePages
 import InvitePages
 import LockSettingsPages
+import LockedPages
 import PlanPages
 import Promises
 import QuestionPages
+import SetupPages
 import StageRules
 import SundayPages
 
@@ -11,13 +15,17 @@ import SundayPages
 public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
+    CantSleepFlow.self,
+    Health.self,
     Home.self,
-    TonightSheets.self,
     Invite.self,
     LockSettings.self,
-    YourPlan.self,
+    LockedFlow.self,
     Questions.self,
+    Setup.self,
     Sunday.self,
+    TonightSheets.self,
+    YourPlan.self,
   ]
 
   public static var list: FeatureList {
