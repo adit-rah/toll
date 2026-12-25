@@ -1,0 +1,124 @@
+import Foundation
+
+/// The few things done to a disk, so a test can fail or stop at each one.
+public protocol Disk: Sendable {
+  func look(at url: URL) -> OnDisk
+  /// Writes a whole new file and waits until it's really there.
+  func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws
+  /// Puts one file in the place of another in one step.
+  func move(_ url: URL, over other: URL) throws
+  /// A second copy. It never replaces a file.
+  func copy(_ url: URL, to other: URL) throws
+  /// Something that's already gone is fine.
+  func remove(_ url: URL) throws
+  /// Everything in a folder. Empty when there's no folder, and nil when it can't be told.
+  func names(in folder: URL) -> [String]?
+  /// Runs `body` while no other program changes the file. False when it couldn't, and then nothing ran.
+  func hold(_ url: URL, _ body: () -> Void) -> Bool
+}
+
+public enum OnDisk: Sendable, Equatable {
+  case nothing
+  case data(Data)
+  /// It's there and can't be opened now, such as before the phone is first unlocked.
+  case shut
+}
+
+/// The phone's own disk.
+public struct PhoneDisk: Disk {
+  public init() {}
+
+  public func look(at url: URL) -> OnDisk {
+    do {
+      return .data(try Data(contentsOf: url))
+    } catch {
+      return isMissing(error, url) ? .nothing : .shut
+    }
+  }
+
+  /// Only a plain "there's no such file" counts. Any other failure means there may be one.
+  private func isMissing(_ error: any Error, _ url: URL) -> Bool {
+    let code = (error as? CocoaError)?.code
+    return code == .fileReadNoSuchFile || code == .fileNoSuchFile
+  }
+
+  public func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
+    try FileManager.default.createDirectory(
+      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    // A half-written one from before may have been made to open less often.
+    try remove(url)
+    #if os(iOS)
+      let options: Data.WritingOptions =
+        switch opens {
+        case .always: .noFileProtection
+        case .afterFirstUnlock: .completeFileProtectionUntilFirstUserAuthentication
+        case .unlocked: .completeFileProtectionUnlessOpen
+        }
+      try data.write(to: url, options: options)
+    #else
+      try data.write(to: url)
+    #endif
+    #if canImport(Darwin)
+      if !inBackup {
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var marked = url
+        try marked.setResourceValues(values)
+      }
+    #endif
+    let file = try FileHandle(forUpdating: url)
+    defer { try? file.close() }
+    #if canImport(Darwin)
+      // The new file has to be there before its name is, whatever order the disk likes.
+      if fcntl(file.fileDescriptor, F_BARRIERFSYNC) == 0 { return }
+    #endif
+    try file.synchronize()
+  }
+
+  public func move(_ url: URL, over other: URL) throws {
+    guard rename(url.path, other.path) == 0 else {
+      throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: other.path])
+    }
+  }
+
+  public func copy(_ url: URL, to other: URL) throws {
+    // A second name needs no room, so it can be made on a full disk.
+    do { try FileManager.default.linkItem(at: url, to: other) } catch {
+      try FileManager.default.copyItem(at: url, to: other)
+    }
+  }
+
+  public func remove(_ url: URL) throws {
+    do { try FileManager.default.removeItem(at: url) } catch let error {
+      guard isMissing(error, url) else { throw error }
+    }
+  }
+
+  public func names(in folder: URL) -> [String]? {
+    do { return try FileManager.default.contentsOfDirectory(atPath: folder.path) } catch {
+      return isMissing(error, folder) ? [] : nil
+    }
+  }
+
+  public func hold(_ url: URL, _ body: () -> Void) -> Bool {
+    #if canImport(Darwin)
+      var ran = false
+      var error: NSError?
+      NSFileCoordinator(filePresenter: nil).coordinate(
+        writingItemAt: url, options: [], error: &error
+      ) { _ in
+        ran = true
+        body()
+      }
+      return ran
+    #else
+      let folder = url.deletingLastPathComponent()
+      try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let file = open(folder.path, O_RDONLY)
+      guard file >= 0, flock(file, LOCK_EX) == 0 else { return false }
+      defer { close(file) }
+      body()
+      return true
+    #endif
+  }
+}

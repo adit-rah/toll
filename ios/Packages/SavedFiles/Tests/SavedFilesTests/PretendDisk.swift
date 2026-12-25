@@ -1,0 +1,131 @@
+import Foundation
+import Synchronization
+
+@testable import SavedFiles
+
+/// A disk that can fail, fill up or lose power at any step, and remembers how each file was made.
+final class PretendDisk: Disk {
+  struct File: Equatable {
+    var data: Data
+    var opens = Saved.Opens.afterFirstUnlock
+    var inBackup = true
+  }
+  enum Trouble: Equatable {
+    case none
+    /// This one step fails, and the program goes on.
+    case failsAt(Int)
+    /// The phone dies at this step: nothing after it happens.
+    case stopsAt(Int)
+    /// No room for anything new. Removing and renaming still work.
+    case full
+  }
+  struct Failed: Error {}
+
+  private struct State {
+    var files: [String: File] = [:]
+    var trouble = Trouble.none
+    var steps = 0
+    /// Locked since a restart: only what opens always can be opened.
+    var isLocked = false
+    var stopped = false
+  }
+  private let state = Mutex(State())
+  private let turn = NSLock()
+
+  init(_ files: [String: File] = [:]) { state.withLock { $0.files = files } }
+
+  var files: [String: File] { state.withLock { $0.files } }
+  var steps: Int { state.withLock { $0.steps } }
+  func put(_ text: String, at path: String) {
+    state.withLock { $0.files[path] = File(data: Data(text.utf8)) }
+  }
+  /// From here on, counted from the next step.
+  func set(_ trouble: Trouble) {
+    state.withLock {
+      $0.trouble = trouble
+      $0.steps = 0
+      $0.stopped = false
+    }
+  }
+  func lock(_ isLocked: Bool) { state.withLock { $0.isLocked = isLocked } }
+
+  /// Whether this step is done, and whether half of it is.
+  private func step(
+    needsRoom: Bool = false, _ body: (inout State) throws -> Void,
+    half: (inout State) -> Void = { _ in }
+  ) throws {
+    try state.withLock { state in
+      if state.stopped { throw Failed() }
+      state.steps += 1
+      let fails =
+        switch state.trouble {
+        case .none: false
+        case .failsAt(let step): step == state.steps
+        case .stopsAt(let step): step == state.steps
+        case .full: needsRoom
+        }
+      if fails {
+        half(&state)
+        if case .stopsAt = state.trouble { state.stopped = true }
+        throw Failed()
+      }
+      try body(&state)
+    }
+  }
+
+  func look(at url: URL) -> OnDisk {
+    state.withLock { state in
+      guard !state.stopped else { return .shut }
+      guard let file = state.files[url.path] else { return .nothing }
+      return state.isLocked && file.opens != .always ? .shut : .data(file.data)
+    }
+  }
+
+  func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
+    let file = File(data: data, opens: opens, inBackup: inBackup)
+    try step(needsRoom: true) {
+      $0.files[url.path] = file
+    } half: {
+      $0.files[url.path] = File(data: data.prefix(data.count / 2), opens: opens, inBackup: inBackup)
+    }
+  }
+
+  func move(_ url: URL, over other: URL) throws {
+    try step { state in
+      guard let file = state.files.removeValue(forKey: url.path) else { throw Failed() }
+      state.files[other.path] = file
+    }
+  }
+
+  func copy(_ url: URL, to other: URL) throws {
+    try step { state in
+      guard let file = state.files[url.path], state.files[other.path] == nil else { throw Failed() }
+      state.files[other.path] = file
+    }
+  }
+
+  func remove(_ url: URL) throws {
+    try step { state in
+      state.files = state.files.filter { $0.key != url.path && !$0.key.hasPrefix(url.path + "/") }
+    }
+  }
+
+  func names(in folder: URL) -> [String]? {
+    state.withLock { state in
+      guard !state.stopped else { return nil }
+      let start = folder.path + "/"
+      return Set(
+        state.files.keys.filter { $0.hasPrefix(start) }
+          .map { String($0.dropFirst(start.count).prefix { $0 != "/" }) }
+      ).sorted()
+    }
+  }
+
+  func hold(_ url: URL, _ body: () -> Void) -> Bool {
+    guard !state.withLock({ $0.stopped }) else { return false }
+    turn.lock()
+    defer { turn.unlock() }
+    body()
+    return true
+  }
+}

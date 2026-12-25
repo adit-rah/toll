@@ -1,0 +1,158 @@
+@testable import SavedFiles
+
+/// All code that writes something down, and what. When a test sends you here: say what the new code
+/// writes, how long it's kept, whether it's in a backup and whether it's about health in `SavedList`,
+/// then add the file here with the number of writes it makes.
+struct Writer {
+  /// From `ios/`.
+  let path: String
+  /// Writes in the file. One more needs another look at the list.
+  let calls: Int
+  let writes: Set<String>
+
+  init(_ path: String, _ calls: Int, _ writes: Set<String>) {
+    self.path = path
+    self.calls = calls
+    self.writes = writes
+  }
+
+  static let all: [Writer] =
+    parts + [
+      // A helper for the lines below it: the names are the callers'.
+      Writer(lock + "Files/AppGroup.swift", 4, []),
+      Writer(
+        lock + "Files/StateFile.swift", 1,
+        ["shared/state.v", "shared/state.partial-", "shared/state.unreadable-"]),
+      Writer(lock + "Files/TransitionLog.swift", 3, ["shared/transitions.jsonl"]),
+      Writer(lock + "Files/WindowsFile.swift", 3, ["shared/windows.json"]),
+      Writer(lock + "Nights/NightLog.swift", 2, ["shared/nights.jsonl"]),
+      Writer(
+        "Packages/Lock/Sources/LockOnPhone/ScheduleAdapter.swift", 4,
+        ["timers/w.", "timers/s.", "timers/t.", "timers/door", "timers/hold"]),
+      Writer(
+        "Packages/Lock/Sources/LockOnPhone/ShieldAdapter.swift", 2,
+        Set((0..<8).map { "shields/block.\($0)" } + ["shields/sleep"])),
+      Writer(core + "TollCore/Persist/DuskStore.swift", 2, ["shared/state.json"]),
+      Writer(core + "TollCore/Persist/EndedLock.swift", 3, ["shared/old-lock-ended"]),
+      Writer(core + "TollCore/Persist/HealthCorrection.swift", 1, ["shared/nights.jsonl"]),
+      Writer(core + "TollCore/Persist/LedgerReadBack.swift", 2, ["shared/ledger-readback.txt"]),
+      Writer(core + "TollCore/Persist/ModelFile.swift", 1, ["shared/model.json"]),
+      Writer(core + "TollCore/Persist/NightLedger+Log.swift", 1, ["shared/nights.jsonl"]),
+      Writer(core + "TollCore/Persist/SetupDraftFile.swift", 1, ["own/setup-draft.json"]),
+      Writer(core + "TollCore/Persist/StoreLog.swift", 2, ["shared/store.jsonl"]),
+      Writer(
+        core + "TollScreenTime/HeadsUpNotifications.swift", 1,
+        ["notifications/headsUp-", "notifications/dawn-", "notifications/skips-"]),
+      // These only clear.
+      Writer(core + "TollScreenTime/OldShields.swift", 1, []),
+      Writer(core + "TollScreenTime/TollLeftovers.swift", 2, []),
+      Writer(data + "Keychain/Keychain.swift", 2, []),
+      Writer(
+        data + "Keychain/NightLedgerStore.swift", 7,
+        [
+          "keychain/nights.", "iCloudKeychain/nights.", "keychain/nights.keep",
+          "iCloudKeychain/nights.keep",
+        ]),
+      Writer(data + "Location/LocationAccess.swift", 1, ["choices/askedAlways"]),
+      Writer(data + "Location/PlaceMonitor.swift", 1, ["places/places"]),
+      Writer(data + "Model/ModelStore.swift", 1, ["shared/model.json"]),
+      Writer(
+        data + "Purchase/StoreRefresh.swift", 1, ["tasks/com.advan.toll.store-refresh"]),
+      Writer(
+        data + "Purchase/TrialClock.swift", 1,
+        ["keychain/trialStart", "iCloudKeychain/trialStart"]),
+      Writer(
+        "Packages/TollFeatures/Sources/TollFeatures/Insights/SkyHeader.swift", 1,
+        ["choices/dusk.sky.seen"]),
+      Writer(
+        "Packages/TollFeatures/Sources/TollFeatures/Settings/SettingsView.swift", 1,
+        ["choices/appearance"]),
+    ]
+
+  private static let parts = [
+    Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
+    Writer(
+      "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
+      ["notifications/message."]),
+    // The one that writes for every `SavedStore`.
+    Writer(ours + "SavedFiles/Disk.swift", 6, []),
+    Writer(ours + "SavedFiles/DeleteEverything.swift", 1, ["shared/erasing.json"]),
+    Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
+    Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
+    // These only clear.
+    Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 3, []),
+    Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 2, []),
+    Writer(
+      "Packages/PostOffice/Sources/PostOfficeDevice/KeychainSafe.swift", 2,
+      [
+        "iCloudKeychain/post.box", "iCloudKeychain/post.removed.", "keychain/post.device",
+        "keychain/post.outbox", "keychain/post.inbox",
+      ]),
+    Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
+    Writer(test + "PhoneTestDevice/Deleted.swift", 1, ["keychain/phone-test.removed"]),
+    Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
+    Writer(test + "PhoneTestDevice/Places.swift", 1, ["places/phonetest"]),
+    // Copies a link for a test.
+    Writer(test + "PhoneTestDevice/OpenButtons.swift", 1, []),
+    Writer(
+      test + "PhoneTestDevice/SetupChecks.swift", 2,
+      ["iCloudKeychain/phone-test.sync", "timers/phonetest."]),
+    Writer(
+      test + "PhoneTestSharedDevice/Journal.swift", 3,
+      ["shared/phone-test/entries.txt", "shared/phone-test-probe", "own/phone-test.txt"]),
+    Writer(
+      test + "PhoneTestSharedDevice/TestLock.swift", 2, ["shields/phonetest", "timers/phonetest."]),
+    Writer(test + "PhoneTestWidgetDevice/TestWidget.swift", 1, ["widget/phone-test"]),
+    Writer(
+      "Monitor/PhoneTestWake.swift", 3,
+      ["shared/phone-test/pending.json", "shared/phone-test/entries.txt"]),
+    Writer(
+      "ShieldAction/PhoneTestTap.swift", 2,
+      [
+        "shared/phone-test/selection.json", "shared/phone-test/pending.json",
+        "shared/phone-test/tokens.json", "shared/phone-test/refresh.json",
+      ]),
+  ]
+
+  /// On the list before the code that writes it is here. Each wait ends by itself: the folder appears,
+  /// or the words do, and from then on the test wants the writer above.
+  struct Waiting {
+    let until: Until
+    let writes: Set<String>
+    enum Until {
+      case folder(String)
+      case words(String)
+    }
+  }
+
+  static let waiting = [
+    Waiting(until: .words("Messenger("), writes: ["kept/messages.json"]),
+    Waiting(
+      until: .folder("Packages/Lock/Sources/LockDevice"),
+      writes: Set(
+        ["kept/lock.json", "kept/lock-spare.json", "shields/lock"]
+          + Saved.lockTimers.map { "timers/\($0)" })),
+    Waiting(
+      until: .folder("Packages/PostOffice"),
+      writes: [
+        "iCloudKeychain/post.box", "iCloudKeychain/post.removed.", "keychain/post.device",
+        "keychain/post.outbox", "keychain/post.inbox",
+      ]),
+    Waiting(
+      until: .folder("Packages/PhoneTest"),
+      writes: Set(Saved.phoneTest.map(\.id))),
+  ]
+
+  /// Not on the phone at all: the post office's server keeps it, and no code here writes it.
+  static let elsewhere: Set<String> = ["server/box"]
+
+  /// Names that look like a file's and aren't one the app writes: what's shipped inside it.
+  static let shipped: Set<String> = []
+
+  private static let lock = "Packages/Lock/Sources/Lock/"
+  private static let core = "Packages/TollCore/Sources/"
+  private static let data = "Packages/TollData/Sources/TollData/"
+  private static let ours = "Packages/SavedFiles/Sources/"
+  private static let test = "Packages/PhoneTest/Sources/"
+}
