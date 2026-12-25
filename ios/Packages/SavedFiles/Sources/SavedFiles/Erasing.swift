@@ -80,7 +80,7 @@ public struct EraseResult: Sendable, Equatable {
   public var isDone: Bool { left.isEmpty }
 
   /// Everything is still there, and can be used as before.
-  static let notBegun = EraseResult()
+  public static let notBegun = EraseResult()
 
   private init() {
     left = Erased.allCases

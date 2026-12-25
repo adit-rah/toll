@@ -48,6 +48,8 @@
       return DeleteEverything(phone: phone, shared: folders.shared)
     }
 
+    public func openEverything() async { EraseOnPhone.openShields() }
+
     public func letGo() async {
       gate.withLock {
         $0.shut()

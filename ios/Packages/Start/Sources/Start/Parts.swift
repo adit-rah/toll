@@ -98,6 +98,9 @@ public protocol StartingPhone: Sendable {
   /// `DeleteEverything.goOn`.
   func finishDeletion(at now: Date) async -> EraseResult?
   func lock() async -> LockSeat?
+  /// Takes every shield off, at once: no file, no timer, nothing to wait for, and nothing locks
+  /// again. The way out when the lock can't be asked, and the only unlock that does without a timer.
+  func openEverything() async
   /// `DeleteEverything.start`. Someone asked for it, and said yes.
   func deleteEverything(at now: Date) async -> EraseResult?
   /// The parts handed out until now write nothing from here on.

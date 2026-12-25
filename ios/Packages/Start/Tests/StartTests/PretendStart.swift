@@ -107,6 +107,10 @@ final class PretendStart: StartingPhone {
     _ = ask("all nights")
   }
 
+  func openEverything() async {
+    _ = ask("open everything")
+  }
+
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
   func isLost() async -> Bool { phone.lost }
   func setLost(_ isLost: Bool) async { change { if !$0.isFull { $0.lost = isLost } } }

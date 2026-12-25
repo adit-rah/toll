@@ -111,6 +111,15 @@ private struct SaysYes: AskingPhone {
     #expect(host.snapshot().past == [night])
   }
 
+  @Test func urgentOpensEverythingWithNoLockToAsk() async {
+    var phone = Phone()
+    phone.seat = .none
+    let pretend = PretendStart(phone)
+    let host = await host(pretend)
+    _ = await host.carryOut(.send(.lock(.unlock(.urgent))))
+    #expect(pretend.asked.contains("open everything"))
+  }
+
   @Test func withNoLockNothingReadsAsSetUp() async {
     var phone = Phone()
     phone.seat = .none

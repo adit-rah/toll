@@ -105,6 +105,9 @@ public final class AppHost {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
       started = await starter.deleteEverything(at: now, in: calendar())
+    // With no lock to ask, the way out is still there.
+    case .lock(.unlock(.urgent)) where started.lock == nil:
+      await starter.openEverything()
     case .lock(let command):
       if case .refused(let why, let status) = await started.lock?.send(command, at: now) {
         refusal = (why, now, status.state)

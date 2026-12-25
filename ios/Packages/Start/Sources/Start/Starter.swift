@@ -9,16 +9,23 @@ import SavedFiles
 /// started is kept and handed out again, so no two ever write one file, and one that couldn't be is
 /// tried again. Every step can be done again, so one that was cut off is finished the next time.
 public actor Starter {
-  private struct Kept {
+  /// One set of parts. A deletion starts a new one, so a run that was stuck meanwhile ends up
+  /// writing into one nobody reads.
+  private final class Kept {
     var lock: LockSeat?
     var doored: DooredLock?
     var plan: (any PlanPart)?
     var messages: MessageParts?
     var friends: FriendParts?
+    /// Parts still being made.
+    var planning: Task<(any PlanPart)?, Never>?
+    var writing: Task<MessageParts?, Never>?
+    var meeting: Task<FriendParts?, Never>?
   }
   private let phone: any StartingPhone
   private var kept = Kept()
-  private var running: Task<Started, Never>?
+  private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
+  private var turns = 0
   private var door = Door()
   private let patience: Duration
 
@@ -30,34 +37,46 @@ public actor Starter {
 
   /// Asked twice at once, it runs once.
   public func start(at now: Date, in calendar: Calendar) async -> Started {
-    if let running { return await running.value }
+    if let running { return await running.task.value }
     return await alone { await $0.run(at: now, in: calendar) }
   }
 
   /// The one way to delete while the app is open. The parts are let go first, so none of them writes
-  /// back what's being erased, and the screens take the new ones.
+  /// back what's being erased, and the screens take the new ones. It waits a while for a start that's
+  /// under way, and no longer: deleting opens apps, and nothing may hold that back.
   public func deleteEverything(at now: Date, in calendar: Calendar) async -> Started {
-    while let running { _ = await running.value }
-    return await alone {
+    while let current = running {
+      if current.isDeletion {
+        _ = await current.task.value
+      } else if await soon(current.task, within: patience) == nil {
+        break
+      }
+    }
+    return await alone(isDeletion: true) {
       await $0.letGo()
       let result = await $0.phone.deleteEverything(at: now)
-      return await $0.run(at: now, in: calendar, after: result)
+      return await $0.run(at: now, in: calendar, after: result ?? .notBegun)
     }
   }
+
+  /// "It's urgent" with no lock to ask.
+  public nonisolated func openEverything() async { await phone.openEverything() }
 
   /// The page that says something was lost has been seen.
   public func sawLost() async { await phone.setLost(false) }
 
-  /// Nothing else starts or deletes until `work` is done.
-  private func alone(_ work: @escaping @Sendable (isolated Starter) async -> Started) async
-    -> Started
-  {
+  /// Nothing else starts until `work` is done.
+  private func alone(
+    isDeletion: Bool = false, _ work: @escaping @Sendable (isolated Starter) async -> Started
+  ) async -> Started {
+    turns += 1
+    let turn = turns
     let task = Task {
       let started = await work(self)
-      running = nil
+      if running?.turn == turn { running = nil }
       return started
     }
-    running = task
+    running = (turn, isDeletion, task)
     return await task.value
   }
 
@@ -87,10 +106,14 @@ public actor Starter {
         await letGo()
         app.maySetUp = false
         app.off.formUnion([.lock, .plan, .messages, .friends])
+        if erased.left.contains(.locks), let seat = await phone.lock() {
+          app.lock = WayOut(seat.part, phone)
+        }
         return app
       }
     }
 
+    let (kept, door) = (kept, door)
     var seat = kept.lock
     if seat == nil { seat = await phone.lock() }
     if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar)) {
@@ -106,8 +129,8 @@ public actor Starter {
       kept.doored =
         switch seat {
         case .real(let lock):
-          DooredLock(KeepingLock(lock: lock, phone: phone, door: door), door)
-        case .standIn(let lock): DooredLock(lock, door)
+          DooredLock(KeepingLock(lock: lock, phone: phone, door: door), door, phone)
+        case .standIn(let lock): DooredLock(lock, door, phone)
         }
     }
     app.lock = seat == nil ? nil : kept.doored
@@ -116,19 +139,39 @@ public actor Starter {
 
     // The plan keeps a health answer, so it needs the covered folder.
     if kept.plan == nil, isCovered, let seat, let lock = app.lock {
-      kept.plan = await phone.plan(lock: lock, keeps: seat.isReal).map { DooredPlan($0, door) }
+      let (phone, keeps) = (phone, seat.isReal)
+      let task = kept.planning ?? Task { await phone.plan(lock: lock, keeps: keeps) }
+      kept.planning = task
+      if let made = await soon(task) {
+        kept.planning = nil
+        kept.plan = made.map { DooredPlan($0, door) }
+      }
     }
-    await kept.plan?.settle(at: now)
-    if kept.messages == nil, let plan = kept.plan, let seat,
-      let parts = await phone.messages(plan: plan, keeps: seat.isReal)
-    {
-      kept.messages = MessageParts(
-        messages: DooredMessages(parts.messages, door), outbox: DooredOutbox(parts.outbox, door))
+    if let plan = kept.plan { _ = await soon(Task { await plan.settle(at: now) }) }
+    if kept.messages == nil, let plan = kept.plan, let seat {
+      let (phone, keeps) = (phone, seat.isReal)
+      let task = kept.writing ?? Task { await phone.messages(plan: plan, keeps: keeps) }
+      kept.writing = task
+      if let made = await soon(task) {
+        kept.writing = nil
+        kept.messages = made.map {
+          MessageParts(
+            messages: DooredMessages($0.messages, door), outbox: DooredOutbox($0.outbox, door))
+        }
+      }
     }
-    if kept.friends == nil, let parts = await phone.friends() {
-      kept.friends = FriendParts(
-        friends: DooredFriends(parts.friends, door), letters: DooredLetters(parts.letters, door),
-        post: DooredPost(parts.post, door))
+    if kept.friends == nil {
+      let phone = phone
+      let task = kept.meeting ?? Task { await phone.friends() }
+      kept.meeting = task
+      if let made = await soon(task) {
+        kept.meeting = nil
+        kept.friends = made.map {
+          FriendParts(
+            friends: DooredFriends($0.friends, door), letters: DooredLetters($0.letters, door),
+            post: DooredPost($0.post, door))
+        }
+      }
     }
 
     app.plan = kept.plan

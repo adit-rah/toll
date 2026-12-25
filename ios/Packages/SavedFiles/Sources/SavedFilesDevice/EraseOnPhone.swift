@@ -60,6 +60,8 @@
     public func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
       switch what {
       case .locks:
+        // Apps first: whatever the lock's part does, or doesn't finish, they're open.
+        _ = openApps()
         await lock()
         return openApps()
       case .box: return await closeBox()
@@ -117,19 +119,21 @@
       return left
     }
 
+    /// Takes every shield off and does nothing else.
+    public static func openShields() {
+      PhoneLocks.clearShields(Saved.shieldNames)
+      ManagedSettingsStore().clearAllSettings()
+    }
+
     /// Clears what holds apps shut and stops every timer, without asking the lock: by now its file is
     /// gone, and it would write a new one.
     private func openApps() -> Bool {
-      func open() {
-        PhoneLocks.clearShields(Saved.shieldNames)
-        ManagedSettingsStore().clearAllSettings()
-      }
       let center = DeviceActivityCenter()
       // Before the timers go, so apps are never locked without one, and after, in case one went off
       // in between.
-      open()
+      Self.openShields()
       center.stopMonitoring()
-      open()
+      Self.openShields()
       return center.activities.isEmpty && !PhoneLocks.holdsAppsShut(Saved.shieldNames)
     }
 

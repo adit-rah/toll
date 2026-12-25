@@ -3,7 +3,7 @@
   import Foundation
   import Promises
   import Start
-  import UIKit
+  @preconcurrency import UIKit
   @preconcurrency import UserNotifications
 
   /// iPhone, asked the few things this version can ask it.
