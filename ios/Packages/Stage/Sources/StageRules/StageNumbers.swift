@@ -37,6 +37,10 @@ public enum StageNumbers {
 
   /// A page that has just arrived ignores taps for this long.
   public static let deafOnArrival = 0.3
+  /// How far the step, such as "2 of 8", moves back toward its arrow.
+  public static let stepPull = 28.0
+  /// A button that can't do anything just now.
+  public static let unavailable = 0.35
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.
