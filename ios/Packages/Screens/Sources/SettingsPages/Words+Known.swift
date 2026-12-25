@@ -45,6 +45,7 @@ struct KnownWords: WordBook {
   }
   let slept = Phrase("You sleep on weeknights")
   let lastNight = Phrase("Last night")
+  let fellAsleep = Phrase("When you fell asleep")
   let gotUp = Phrase("When you got up")
   let nightsCounted = Phrase("Nights counted")
   let ranLater = Phrase("Nights that ran later")
@@ -141,7 +142,8 @@ struct KnownWords: WordBook {
     let time = "12:05\u{a0}am"
     let labels = [
       leaves, itChanges, coffee, before(time), afterLunch, notAfterLunch, naps, weekends, bigDay,
-      healthCheck, answered, asleep, awake, freeDays, freeMornings, whenAsleep, whenAwake, gotUp,
+      healthCheck, answered, asleep, awake, freeDays, freeMornings, whenAsleep, whenAwake,
+      fellAsleep, gotUp,
       asleepAt(time), later(minutes: 60), later(minutes: 75), later(minutes: 20), slept, lastNight,
       nightsCounted, ranLater, ranLater(1), tomorrow, outside, test, youStartedIt, running, sky,
       fromNights, fromHealth, fromCalendar, fromTimeZone, beforeItKnows,

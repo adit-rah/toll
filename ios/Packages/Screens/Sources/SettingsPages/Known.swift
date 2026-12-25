@@ -7,8 +7,8 @@ enum KnownRow: Hashable, Sendable {
   case leaves, coffee, naps, weekends, bigDay, health
   /// Another answer they gave the plan.
   case answer(PlanQuestion)
-  case asleep, awake, asleepFree, awakeFree, slept, lastNight, mornings, nights, tomorrow, outside,
-    test, sky
+  case asleep, awake, asleepFree, awakeFree, slept, lastNight, fellAsleep, mornings, nights
+  case tomorrow, outside, test, sky
 
   /// What they said comes before what was measured.
   static let all: [KnownRow] =
@@ -16,8 +16,8 @@ enum KnownRow: Hashable, Sendable {
     + PlanQuestion.allCases.filter { ![.coffee, .health, .test, .reviewed].contains($0) }
     .map(answer)
     + [
-      .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .mornings, .nights, .tomorrow,
-      .outside, .test, .sky,
+      .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .fellAsleep, .mornings,
+      .nights, .tomorrow, .outside, .test, .sky,
     ]
 
   /// The facts it shows, by name.
@@ -29,14 +29,16 @@ enum KnownRow: Hashable, Sendable {
     case .weekends: [FactKey.weekendsAreTheirs.id]
     case .bigDay: [FactKey.bigDay.id]
     case .answer(.healthSigns): [FactKey.fallsAsleepInDay.id]
+    case .answer(.wantsMore): [FactKey.wantsMoreSleep.id]
     case .asleep: [FactKey.asleep.id, FactKey.sleepSettled.id]
     case .awake: [FactKey.awake.id]
     case .asleepFree: [FactKey.asleepWeekend.id, FactKey.weekendLaterMinutes.id]
     case .awakeFree: [FactKey.awakeWeekend.id]
     case .slept: [FactKey.weeknightSleepMinutes.id]
     case .lastNight: [FactKey.lastNightMinutes.id, FactKey.lastNight.id]
+    case .fellAsleep: [FactKey.recentSleepStarts.id]
     case .mornings: [FactKey.recentWakeUps.id]
-    case .nights: [FactKey.nightsKnown.id, FactKey.nightsRanLater.id]
+    case .nights: [FactKey.nightsKnown.id, FactKey.nightsRanLater.id, FactKey.sleepTracked.id]
     case .tomorrow: [FactKey.firstStartTomorrow.id]
     case .outside: [FactKey.beenOutside.id]
     case .test: [FactKey.testRunning.id]
@@ -53,7 +55,7 @@ enum KnownRow: Hashable, Sendable {
   /// Worked out from their nights, so they go together and are learned together.
   var isFromNights: Bool {
     switch self {
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .mornings, .nights: true
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights: true
     default: false
     }
   }
@@ -136,6 +138,15 @@ extension KnownRow {
     { KnownThing(row: self, name: name, detail: detail, value: value, fix: fix) }
     func from(_ key: FactKey<TimeOfDay>) -> Phrase { words.source(now.facts[key]) }
     let told = SharedWords().youToldTheApp
+    /// How many nights, and the first and last of their times.
+    func between(_ times: [TimeOfDay]?, by order: (TimeOfDay) -> Int) -> (Phrase, Phrase?)? {
+      guard let sorted = times?.sorted(by: { order($0) < order($1) }), let first = sorted.first,
+        let last = sorted.last
+      else { return nil }
+      let sayable = now.sayable(first) && now.sayable(last)
+      let said = first == last ? Format.time(first) : Format.range(first, last)
+      return (words.from(nights: sorted.count), sayable ? said.phrase : nil)
+    }
 
     switch self {
     case .leaves:
@@ -179,7 +190,9 @@ extension KnownRow {
         thing(words.healthSigns, told, words.answer(.healthSigns, $0, time: time), .none)
       }
     case .answer(let question):
-      return now.answers(question).map { answers in
+      let wants =
+        question == .wantsMore ? now.known(.wantsMoreSleep).map { [$0 ? "yes" : "no"] } : nil
+      return (now.answers(question) ?? wants).map { answers in
         thing(
           words.name(of: question), told, words.answer(question, answers, time: time),
           Self.fix(question, answers))
@@ -214,19 +227,20 @@ extension KnownRow {
       return minutes.map {
         thing(words.lastNight, words.fromHealth, Format.length(minutes: $0), .none)
       }
+    case .fellAsleep:
+      // A night runs from noon to noon, so midnight comes after the evening.
+      return between(now.known(.recentSleepStarts)?.map(\.time)) {
+        ($0.minutes + 720) % 1440
+      }.map { thing(words.fellAsleep, $0, $1, .none) }
     case .mornings:
-      guard let ups = now.known(.recentWakeUps)?.map(\.time), let first = ups.min(),
-        let last = ups.max()
-      else { return nil }
-      let sayable = now.sayable(first) && now.sayable(last)
-      return thing(
-        words.gotUp, words.from(nights: ups.count),
-        sayable ? (first == last ? Format.time(first) : Format.range(first, last)).phrase : nil,
-        .none)
+      return between(now.known(.recentWakeUps)?.map(\.time)) { $0.minutes }
+        .map { thing(words.gotUp, $0, $1, .none) }
     case .nights:
       let later = now.known(.nightsRanLater)
       guard let count = now.known(.nightsKnown) else {
-        return later.map { thing(words.ranLater, words.fromNights, "\($0)".phrase, .none) }
+        if let later { return thing(words.ranLater, words.fromNights, "\(later)".phrase, .none) }
+        return now.known(.sleepTracked) == true
+          ? thing(words.nightsCounted, words.fromHealth, nil, .none) : nil
       }
       return thing(
         words.nightsCounted, later.map(words.ranLater) ?? words.fromHealth, "\(count)".phrase,
