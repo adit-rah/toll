@@ -36,6 +36,22 @@ public final class DayKeeper: Keeper, MadePart {
     now = (snapshot.now, snapshot.calendar)
     if let allowed = phone?.allowed { snapshot.allowed[.calendar] = allowed }
     write(into: &snapshot.own)
+    sayGaps(&snapshot)
+  }
+
+  /// Today's free gaps, for the one line on the Home Screen, with what its two buttons send.
+  private func sayGaps(_ snapshot: inout Snapshot) {
+    let gaps = Gap.today(snapshot)
+    guard !gaps.isEmpty, let start = try? OwnCommand(part, DayCommand.startTimer),
+      let notNow = try? OwnCommand(part, DayCommand.notNow)
+    else { return }
+    let ends = snapshot.calendar.dateInterval(of: .day, for: snapshot.now)?.end
+    let now = snapshot.now
+    func fact<V>(_ value: V) -> Fact<V> { Fact(value, source: .told, asOf: now, ends: ends) }
+    snapshot.facts[FactKey<[DateInterval]>("gaps.offered")] = fact(gaps.map(\.offered))
+    snapshot.facts[FactKey<[Date]>("gaps.end")] = fact(gaps.map(\.gap.end))
+    snapshot.facts[FactKey<AppCommand>("gaps.start")] = fact(.own(start))
+    snapshot.facts[FactKey<AppCommand>("gaps.not-now")] = fact(.own(notNow))
   }
 
   public func write(into own: inout OwnState) {

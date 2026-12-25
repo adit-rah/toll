@@ -23,6 +23,30 @@ public struct Gap: Sendable, Equatable {
     return gap
   }
 
+  /// Every one today, and when it's worth offering, for a widget drawn while the app is closed. The
+  /// first they answer is the day's only one.
+  public static func today(_ now: Snapshot) -> [(gap: Gap, offered: DateInterval)] {
+    guard let day = now.own.day, day.work != nil, now.allowed[.calendar] == true,
+      now.situation.isDisjoint(with: notOffered),
+      day.kept.answered != date(now.now, in: now.calendar), day.kept.timer(at: now.now) == nil,
+      let today = now.calendar.dateInterval(of: .day, for: now.now),
+      let first = now.calendar.date(
+        bySettingHour: Numbers.gapHours.lowerBound, minute: 0, second: 0, of: now.now),
+      let last = now.calendar.date(
+        bySettingHour: Numbers.gapHours.upperBound, minute: 0, second: 0, of: now.now)
+    else { return [] }
+    let events = joined(day.busy).filter { today.intersects($0) }
+    return zip(events, events.dropFirst()).compactMap { before, next in
+      guard today.contains(before.end), next.start < today.end,
+        next.start.timeIntervalSince(before.end) >= Double(Numbers.shortestGap) * 60
+      else { return nil }
+      let from = max(before.end, first)
+      let to = min(next.start.addingTimeInterval(-Double(Numbers.leftOfGap) * 60), last)
+      guard from < to else { return nil }
+      return (Gap(start: before.end, end: next.start), DateInterval(start: from, end: to))
+    }
+  }
+
   static func around(_ now: Date, _ busy: [DateInterval], in calendar: Calendar) -> Gap? {
     let today = calendar.dateInterval(of: .day, for: now)
     let events = joined(busy).filter { today?.intersects($0) == true }

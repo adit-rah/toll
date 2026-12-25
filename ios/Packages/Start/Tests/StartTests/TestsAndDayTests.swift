@@ -1,4 +1,6 @@
+import BadNightPages
 import Foundation
+import Messages
 import PlanEngine
 import Promises
 import SavedFiles
@@ -76,7 +78,7 @@ private let running = FactKey<Bool>("test.running")
       Issue.record("The plan wasn't told")
       return
     }
-    #expect(said.count == 11 && said.first == "on")
+    #expect(said.count == 21 && said.first == "on")
     for day in 1...3 {
       _ = shown(keeper, evening(day))
       #expect(keeper.tellsPlan(evening(day)).isEmpty)
@@ -101,6 +103,59 @@ private let running = FactKey<Bool>("test.running")
     #expect(shown(keeper, now).own.trials?.all.isEmpty == true)
   }
 
+  private func says(_ now: Snapshot) -> Message? {
+    let messenger = Messenger(
+      appName: "Appname", plan: StandInPlan(People.losesTrack), calendar: { [calendar = now.calendar] in calendar })
+    return messenger.message(for: now)?.message
+  }
+
+  @Test func theHomeScreenSaysWhatTodayAsksFor() async throws {
+    let keeper = TrialsKeeper(folder.context)
+    _ = shown(keeper, evening())
+    try await send(.start(pair), keeper, evening())
+    #expect(shown(keeper, evening()).facts.value(.testHabit, at: evening().now) == nil)
+    var habits: Set<String> = []
+    for day in 1...10 {
+      let now = shown(keeper, evening(day))
+      let habit = try #require(now.facts.value(.testHabit, at: now.now))
+      habits.insert(habit)
+      #expect(now.facts.value(.testDay, at: now.now) == day)
+      #expect(now.facts.value(.testDays, at: now.now) == 10)
+      if habit == "brightLights" {
+        #expect(says(now)?.title.text == "Dim your lights at 10:00 pm")
+      }
+      // Nobody is told yesterday's in the morning.
+      #expect(now.facts.value(.testHabit, at: now.now.addingTimeInterval(13 * 3600)) == nil)
+    }
+    #expect(habits == ["lateCoffee", "brightLights"])
+  }
+
+  @Test func resultsWaitForTheDayAfterABadNight() async throws {
+    let keeper = TrialsKeeper(folder.context)
+    _ = shown(keeper, evening())
+    try await send(.start(pair), keeper, evening())
+    for day in 1...11 { _ = shown(keeper, evening(day)) }
+    let now = evening(11)
+    #expect(shown(keeper, now).facts.value(.testReady, at: now.now) == 10)
+    var short = now
+    short.facts[.lastNightMinutes] = Fact(250, source: .measured(nights: 1), asOf: now.now)
+    #expect(shown(keeper, short).facts.value(.testReady, at: now.now) == nil)
+    var rough = now
+    rough.situation = [.veryShortNight]
+    #expect(shown(keeper, rough).facts.value(.testReady, at: now.now) == nil)
+    // Said for a week, and then only where the tests are.
+    let later = evening(18)
+    #expect(shown(keeper, later).facts.value(.testReady, at: later.now) == nil)
+  }
+
+  /// Whether they said "Badly" has to be known before the results are spoken of.
+  @Test func theBadNightIsFilledInFirst() throws {
+    let parts = folder.context.found
+    let rough = try #require(parts.firstIndex { $0 is RoughDayKeeper })
+    let trials = try #require(parts.firstIndex { $0 is TrialsKeeper })
+    #expect(rough < trials)
+  }
+
   @Test func deletingEverythingForgetsIt() async throws {
     let keeper = TrialsKeeper(PartContext(kept: nil))
     _ = shown(keeper, evening())
@@ -114,6 +169,8 @@ private final class PretendDay: DayPhone {
   var allowed: Bool?
   var rings: [Date?] = []
   var reads = 0
+  /// The hours its events start at.
+  var events = [10.0]
   func ask() async -> Bool {
     allowed = true
     return true
@@ -121,8 +178,10 @@ private final class PretendDay: DayPhone {
   func calendars() -> [NamedCalendar] { [NamedCalendar(id: "w", name: "Work")] }
   func busy(in id: String, _ day: DateInterval) -> [DateInterval] {
     reads += 1
-    return id == "w"
-      ? [DateInterval(start: day.start.addingTimeInterval(36_000), duration: 3600)] : []
+    guard id == "w" else { return [] }
+    return events.map {
+      DateInterval(start: day.start.addingTimeInterval($0 * 3600), duration: 3600)
+    }
   }
   func ring(at time: Date?) async { rings.append(time) }
 }
@@ -156,6 +215,24 @@ private final class PretendDay: DayPhone {
     _ = shown(keeper, evening())
     #expect(phone.reads == 1)
     #expect(shown(DayKeeper(folder.context, phone: phone), evening()).own.day?.work?.name == "Work")
+  }
+
+  @Test func aGapIsOfferedWithButtonsTheDayTakes() async throws {
+    let phone = PretendDay()
+    phone.allowed = true
+    phone.events = [10, 14]
+    let keeper = DayKeeper(folder.context, phone: phone)
+    var now = evening()
+    now.now = now.now.addingTimeInterval(-6 * 3600)
+    _ = shown(keeper, now)
+    try await send(.pick(.calendar("w")), keeper, now)
+    now = shown(keeper, now)
+    let offered = try #require(now.facts.value(.gapsOffered, at: now.now)?.first)
+    #expect(offered.contains(now.now))
+    let notNow = try #require(now.facts.value(.gapNotNow, at: now.now))
+    #expect(await keeper.carryOut(notNow, at: now.now) == .done)
+    now.facts = evening().facts
+    #expect(shown(keeper, now).facts.value(.gapsOffered, at: now.now) == nil)
   }
 
   @Test func theTimerRingsWhenThePageSaysAndEndingItTakesTheRingAway() async throws {

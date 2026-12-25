@@ -54,6 +54,32 @@ private struct Day {
     #expect(Gap.offered(day.now)?.end == day.at(.init(15, 20)))
   }
 
+  /// What a widget is told ahead of time is what the page says when the time comes.
+  @Test func todaysGapsAreTheSameOnesFromAnyMoment() {
+    var morning = Day().now
+    morning.now = Day().at(.init(7, 30))
+    let all = Gap.today(morning)
+    #expect(all.count == 2)
+    for minutes in stride(from: 7 * 60 + 2, to: 22 * 60, by: 5) {
+      var now = Day().now
+      now.now = Day().at(TimeOfDay(minutes: minutes))
+      let ahead = all.first { $0.offered.start <= now.now && now.now < $0.offered.end }
+      #expect(Gap.offered(now) == ahead?.gap, "at \(minutes)")
+    }
+  }
+
+  @Test func noMoreTodayOnceOneIsAnswered() {
+    var day = Day()
+    day.send(.notNow)
+    #expect(Gap.today(day.now).isEmpty)
+    day = Day()
+    day.now.situation = [.newBaby]
+    #expect(Gap.today(day.now).isEmpty)
+    day = Day()
+    day.now.allowed[.calendar] = nil
+    #expect(Gap.today(day.now).isEmpty)
+  }
+
   @Test func notWhenItIsNearlyOverOrDuringAnEvent() {
     let day = Day()
     #expect(day.gap(at: .init(15, 0)) != nil)

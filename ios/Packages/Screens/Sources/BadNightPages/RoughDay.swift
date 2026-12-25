@@ -52,6 +52,11 @@ public struct RoughDay: Codable, Sendable, Equatable {
   }
 }
 
+extension Snapshot {
+  /// Last night was short, or they said it was bad.
+  public var isRoughDay: Bool { BadNight.needsWarning(BadNight.State(), self) }
+}
+
 extension OwnKey where Value == RoughDay {
   public static var roughDay: Self { .init("bad-night") }
 }

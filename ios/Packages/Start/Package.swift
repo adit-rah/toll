@@ -45,7 +45,8 @@ let package = Package(
       name: "StartKeepers",
       dependencies: [
         "Start", promises, saved, .product(name: "Alarm", package: "Alarm"),
-        .product(name: "BadNightPages", package: "Screens"), .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
