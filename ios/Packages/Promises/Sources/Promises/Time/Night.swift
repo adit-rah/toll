@@ -67,6 +67,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   }
 
   public func adding(_ nights: Int, in calendar: Calendar) -> Self {
+    if let days, abs(nights) < 100_000 { return Night(days: days + nights) }
     let calendar = calendar.counting
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)),
@@ -78,6 +79,8 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// The weekday its evening is on: 1 is Sunday, as in `Calendar`.
   public func weekday(in calendar: Calendar) -> Int {
+    // Day 0 is January 1, 1970, a Thursday.
+    if let days { return ((days + 4) % 7 + 7) % 7 + 1 }
     let calendar = calendar.counting
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
@@ -87,6 +90,36 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// Friday and Saturday nights, the ones with a free morning after them.
   public func isWeekend(in calendar: Calendar) -> Bool { [6, 7].contains(weekday(in: calendar)) }
+}
+
+/// A night as a number of days, without asking `Calendar`: the rules count nights thousands of times, and
+/// each question is slow. Counted from March, so a leap day is its year's last.
+extension Night {
+  private static let daysIn400Years = 146_097
+  /// From March 1 of the year 0 to January 1, 1970.
+  private static let to1970 = 719_468
+
+  /// Days since January 1, 1970. Nil for what no phone would write, such as month 13 in a damaged file.
+  private var days: Int? {
+    guard (1600...9999).contains(year), (1...12).contains(month), (1...31).contains(day) else {
+      return nil
+    }
+    let years = month > 2 ? year : year - 1
+    let months = month > 2 ? month - 3 : month + 9
+    return years * 365 + years / 4 - years / 100 + years / 400
+      + (153 * months + 2) / 5 + day - 1 - Self.to1970
+  }
+
+  private init(days: Int) {
+    let all = days + Self.to1970
+    let left = all % Self.daysIn400Years
+    let years = (left - left / 1460 + left / 36_524 - left / 146_096) / 365
+    let day = left - (365 * years + years / 4 - years / 100)
+    let months = (5 * day + 2) / 153
+    self.init(
+      year: all / Self.daysIn400Years * 400 + years + (months < 10 ? 0 : 1),
+      month: months < 10 ? months + 3 : months - 9, day: day - (153 * months + 2) / 5 + 1)
+  }
 }
 
 extension Calendar {

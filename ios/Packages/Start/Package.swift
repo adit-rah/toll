@@ -20,6 +20,9 @@ let package = Package(
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../SavedFiles"),
+    // For a test: it writes and reads a filled-in value of everything that's kept.
+    .package(path: "../Friends"),
+    .package(path: "../PostOffice"),
   ],
   targets: [
     // The order, and what each failure turns off. It touches nothing itself.
@@ -42,6 +45,18 @@ let package = Package(
         "Start", promises, earlier, saved, .product(name: "StandIns", package: "Promises"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
+      ]),
+    // Nothing that's kept is lost by reading it back.
+    .testTarget(
+      name: "KeptTests",
+      dependencies: [
+        promises, saved,
+        .product(name: "Friends", package: "Friends"),
+        .product(name: "LockRules", package: "Lock"),
+        .product(name: "Messages", package: "Messages"),
+        .product(name: "PlanEngine", package: "PlanEngine"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
       ]),
   ]
 )

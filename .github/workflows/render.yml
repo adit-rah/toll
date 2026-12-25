@@ -24,11 +24,18 @@ on:
         type: boolean
         default: false
   push:
-    branches-ignore: ["main", "renders/**"]
+    branches-ignore: ["renders/**"]
     paths: ["ios/**", ".github/workflows/render.yml"]
 
 permissions:
   contents: write
+  actions: read
+
+# Newer pictures of a branch replace older ones, waiting or running. A push that asks for none is put in
+# a group of its own, so it cancels nothing.
+concurrency:
+  group: render-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]') || contains(github.event.head_commit.message, '[render ')) && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 env:
   HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -36,47 +43,75 @@ env:
   HOMEBREW_NO_ANALYTICS: "1"
 
 jobs:
+  # A branch reads only its own caches and main's, and main draws nothing: so main keeps AXe's archive.
+  # On Linux, where there's no wait; a macOS job restores the same cache.
+  keep-axe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - id: axe
+        uses: actions/cache@v4
+        with: { path: ~/axe.tar.gz, key: axe-archive-2.2.0 }
+      - if: steps.axe.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o ~/axe.tar.gz \
+            https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+
   render:
     if: >-
-      github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]') ||
-      contains(github.event.head_commit.message, '[render ')
-    # On the job, not the workflow: a push that renders nothing must not cancel a render that's running.
+      github.ref != 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[render]') || contains(github.event.head_commit.message, '[render '))
+    # Pictures and experiments take 2 of the 5 Macs at most, so a train or a compile soon finds one:
+    # each joins one of two lines by the run's last digit, and waits its turn there holding nothing.
     concurrency:
-      group: render-${{ github.ref }}
-      cancel-in-progress: true
+      group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
+      queue: max
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Select newest Xcode 26
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-      # A first boot takes minutes; it runs behind every step up to the screenshots.
-      - name: Start booting a simulator
+      # If `ios` has already built this commit, its app is this one.
+      - name: Take the app ios built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-$GITHUB_SHA" \
+            --jq '[.artifacts[] | select(.expired | not)][0].archive_download_url // empty' || true)
+          if [ -n "$url" ] && gh api "$url" > "$RUNNER_TEMP/app.zip"; then
+            mkdir "$RUNNER_TEMP/app"
+            unzip -q "$RUNNER_TEMP/app.zip" -d "$RUNNER_TEMP/app"
+            tar -xzf "$RUNNER_TEMP/app/app.tar.gz" -C "$RUNNER_TEMP/app"
+            echo "APP=$RUNNER_TEMP/app/Toll.app" >> "$GITHUB_ENV"
+          fi
+      # With a built app there is nothing to compile, so it boots now, behind the steps that follow.
+      # Otherwise render.sh boots it after the build.
+      - name: Pick a simulator
         env:
           RENDER_DEVICE: ${{ inputs.device }}
           FULL_SIZE: ${{ inputs.full_size && '1' || '0' }}
         run: |
-          echo "UDID=$(ios/scripts/render-device.sh)" >> "$GITHUB_ENV"
+          boot=0
+          [ -z "${APP:-}" ] || boot=1
+          echo "UDID=$(BOOT=$boot ios/scripts/render-device.sh)" >> "$GITHUB_ENV"
           echo "FULL_SIZE=$FULL_SIZE" >> "$GITHUB_ENV"
       # Held at 2.2.0: 2.3.0, what Homebrew installs, refused every tap and swipe on this runner ("The
       # input was refused"). To try a newer one, on a branch: change the version, the checksum and the cache
       # key, then run this workflow there with `new-unlock: tap --label "It's urgent"`. Keep it only if
       # the picture is Tonight and not the choice still waiting.
       - name: Restore AXe
-        id: axe
         uses: actions/cache@v4
-        with: { path: ~/axe, key: axe-2.2.0 }
+        with: { path: ~/axe.tar.gz, key: axe-archive-2.2.0 }
       - name: Install AXe
         run: |
-          if [ "$(~/axe/axe --version 2>/dev/null)" != "v2.2.0" ]; then
-            archive=$RUNNER_TEMP/axe.tar.gz
-            curl -fsSL -o "$archive" \
-              https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
-            echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $archive" | shasum -a 256 -c -
-            rm -rf ~/axe && mkdir ~/axe && tar -xzf "$archive" -C ~/axe
-            # The archive ships unsigned: the frameworks first, then the program that loads them.
-            codesign --force --sign - --timestamp=none ~/axe/Frameworks/*.framework ~/axe/axe
-          fi
+          [ -f ~/axe.tar.gz ] || curl -fsSL -o ~/axe.tar.gz \
+            https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+          echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $HOME/axe.tar.gz" | shasum -a 256 -c -
+          mkdir ~/axe && tar -xzf ~/axe.tar.gz -C ~/axe
+          # The archive ships unsigned: the frameworks first, then the program that loads them.
+          codesign --force --sign - --timestamp=none ~/axe/Frameworks/*.framework ~/axe/axe
           ~/axe/axe --version
           echo "$HOME/axe" >> "$GITHUB_PATH"
       # A push can name its variants too: "[render light ax5]" in the commit message.

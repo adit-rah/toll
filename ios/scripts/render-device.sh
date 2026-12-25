@@ -23,7 +23,7 @@ best = max(booted or devices, key=lambda d: number(d["name"])) if devices else {
 print(best["udid"], runtime["identifier"], max(phones, key=lambda t: number(t["name"]))["identifier"], best.get("state", "-"))')
 if [ "$UDID" = - ]; then UDID=$(xcrun simctl create toll-render "$TYPE" "$RUNTIME"); fi
 # On a Mac the simulator is usually up already; only a cold one needs the boot and the warm-up.
-if [ "$STATE" = Booted ]; then echo "$UDID"; exit 0; fi
+if [ "$STATE" = Booted ] || [ "${BOOT:-1}" = 0 ]; then echo "$UDID"; exit 0; fi
 # The first app launch after a boot took two minutes on a runner. Opening Settings once, in the
 # background, pays that while the build runs instead of during the first screenshot.
 nohup bash -c 'xcrun simctl boot "$1" 2>/dev/null; xcrun simctl bootstatus "$1" -b &&

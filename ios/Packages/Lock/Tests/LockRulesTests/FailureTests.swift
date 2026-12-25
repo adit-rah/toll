@@ -34,6 +34,16 @@ struct FailureTests {
     #expect(lived.book.nights.last?.start == .late(minutes: 10))
   }
 
+  /// Whoever saves new times hears at once that iPhone took no timer for them, not at the lock time.
+  @Test func aRefusedTimerIsReported() throws {
+    let lived = try Lived.setUp()
+    lived.phone.refuses = { _ in true }
+    let answer = try #require(
+      lived.send(.setUsual(UsualHours(every: .init(lock: .init(22), unlock: .init(6))))))
+    #expect(answer.status.state == .broken(.timersRefused))
+    #expect(lived.book.faults.contains { $0.kind == .timerRefused })
+  }
+
   /// Tonight already had its own times, and its timer goes when they change. It can't be what unlocks.
   @Test func aTimerAboutToBeStoppedUnlocksNothing() throws {
     let lived = try Lived.setUp()
