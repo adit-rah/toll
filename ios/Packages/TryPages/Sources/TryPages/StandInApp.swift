@@ -68,10 +68,10 @@ import SundayPages
     let sunday = night.adding(1 - night.weekday(in: calendar) % 7, in: calendar)
     let review = night.weekday(in: calendar) == 7 ? night : sunday
     func said<V>(_ value: V) -> Fact<V> { Fact(value, source: .told, asOf: now) }
-    snapshot.past = (-35..<0).map { back in
+    snapshot.past = (-62..<0).map { back in
       let day = night.adding(back, in: calendar)
       let start: NightRecord.Start = back == -3 ? .never : .onTime
-      return PastNight(day, NightRecord(night: day, planned: nil, start: start, end: .onTime, version: 1))
+      return PastNight(day, NightRecord(night: day, planned: day.span(lock: TimeOfDay(23, 10), unlock: TimeOfDay(7), in: calendar), start: start, end: .onTime, version: 1))
     }
     let times = [(6, 55), (7, 5), (6, 50), (7, 0), (7, 2), (8, 10), (8, 25)]
     snapshot.facts[.awake] = said(TimeOfDay(7))
@@ -84,6 +84,8 @@ import SundayPages
     })
     snapshot.facts[.sleepTracked] = said(true)
     snapshot.facts[.lastReview] = said(review.adding(-7, in: calendar))
+    snapshot.facts[.asksAfternoons] = said(true)
+    snapshot.facts[.twelveWeeks] = said(TwelveWeeks(.longer, before: 400, after: 425))
     snapshot.facts[.planAsks] = said([.awakeLonger, .sooner])
     snapshot.facts[.lockMoved] = said(LockMoved(minutes: 30, weeks: 2))
     snapshot.facts[.wantsMoreSleep] = said(true)
@@ -99,6 +101,9 @@ import SundayPages
     }
     switch person.id {
     case "typed-times": snapshot.own = OwnState()
+    case "cant-stop-thinking":
+      snapshot.facts[.twelveWeeks] = said(TwelveWeeks(.same, before: 400, after: 405))
+      snapshot.facts[.illNights] = said((-30..<(-23)).map { night.adding($0, in: calendar) })
     case "sleeps-fine":
       snapshot.offer = nil
       snapshot.holdingStill = .newChangeSettling
