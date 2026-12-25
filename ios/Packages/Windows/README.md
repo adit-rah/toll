@@ -30,7 +30,7 @@ Any layer can have:
 | key | what it does |
 |---|---|
 | `when` | All of `tall`, `big`, `snow`, `unlocked`, `night` |
-| `paint`, `day`, `opacity`, `lockedOpacity` | Its colors |
+| `paint`, `day`, `lockedPaint`, `opacity`, `lockedOpacity` | Its colors |
 | `hides` | The light goes down behind it |
 | `beyond` | It's farther off than the light |
 | `mono` | It's in the one-color picture, this strong |

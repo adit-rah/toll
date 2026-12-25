@@ -8,10 +8,10 @@
   "land": {"eve": ["#0c1e3e", "#07132a", "#040b1a"], "late": ["#081731", "#050e20", "#030814"], "lock": ["#050f22", "#030a17", "#02060f"], "day": ["#16406c", "#0c274b", "#081731"], "dawn": ["#123058", "#0a1f3e", "#071429"]},
   "layers": [
     {"kind": "stars", "seed": 14, "count": 40, "deep": 0.95},
-    {"kind": "globe", "radius": [2.1, 36], "paint": ["0.9579 #7fb4ff 0.92", "0.9604 #7fb4ff 0.62", "0.9638 #7fb4ff 0.4", "0.9688 #7fb4ff 0.24", "0.9756 #7fb4ff 0.13", "0.984 #7fb4ff 0.06", "0.9924 #7fb4ff 0.02", "1 #7fb4ff 0"], "lockedOpacity": 0.3, "beyond": true},
+    {"kind": "globe", "radius": [2.1, 36], "paint": ["0.9579 #7fb4ff 0.92", "0.9604 #7fb4ff 0.62", "0.9638 #7fb4ff 0.4", "0.9688 #7fb4ff 0.24", "0.9756 #7fb4ff 0.13", "0.984 #7fb4ff 0.06", "0.9924 #7fb4ff 0.02", "1 #7fb4ff 0"], "lockedPaint": ["0.9579 #2c5aa8 0.92", "0.9604 #2c5aa8 0.62", "0.9638 #2c5aa8 0.4", "0.9688 #2c5aa8 0.24", "0.9756 #2c5aa8 0.13", "0.984 #2c5aa8 0.06", "0.9924 #2c5aa8 0.02", "1 #2c5aa8 0"], "beyond": true},
     {"kind": "drift", "when": ["unlocked", "big"], "speed": 4.5, "rest": 0.5, "margin": 200, "layers": [{"kind": "dots", "d": "0 0 -46 1.6", "paint": ["white"]}]},
     {"kind": "globe", "radius": [2.1], "paint": ["0 near", "0.93 mid", "0.985 far", "1 far"], "hides": true, "mono": 0.36},
-    {"kind": "globe", "radius": [2.1], "paint": ["0.982 #7fb4ff 0", "1 #7fb4ff 0.4"], "day": ["0.982 #a9d4ff 0", "1 #a9d4ff 0.4"], "lockedOpacity": 0.3},
+    {"kind": "globe", "radius": [2.1], "paint": ["0.982 #7fb4ff 0", "1 #7fb4ff 0.4"], "day": ["0.982 #a9d4ff 0", "1 #a9d4ff 0.4"], "lockedPaint": ["0.982 #2c5aa8 0", "1 #2c5aa8 0.7"]},
     {"kind": "glow", "base": 11, "radius": [105, 12], "paint": ["#dbe8ff"], "opacity": 0.45, "when": ["unlocked"]},
     {"kind": "glow", "at": "-0.0075 0 173.1", "radius": [14.7, 6.8], "paint": ["lit"], "opacity": 0.34, "lockedOpacity": 0.11, "afterDark": true},
     {"kind": "glow", "at": "0.1339 0 159", "radius": [11.8, 5.4], "paint": ["lit"], "opacity": 0.34, "lockedOpacity": 0.11, "afterDark": true},

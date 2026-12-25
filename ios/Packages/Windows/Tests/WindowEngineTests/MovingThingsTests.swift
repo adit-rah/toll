@@ -127,3 +127,43 @@ func theSmallLightsOnlyGoOut(id: String) {
   #expect(text.points("0 1 t4 .5 0 b-10 1 0 b") == [Point(2, 8), Point(50, 180), Point(100, 204)])
   #expect(text.read("M 0 0 tx") == nil)
 }
+
+/// How many points of the light's face have a house in front.
+private func covered(_ picture: Picture) -> Int {
+  let all = picture.elements(at: 0)
+  guard let at = all.firstIndex(where: { $0.role == .light }) else { return 0 }
+  let light = all[at].outline.bounds
+  let houses = all[(at + 1)...].filter { $0.role == .land && $0.opacity >= 1 && $0.stroke == nil }
+  var count = 0
+  for x in stride(from: light.x + 0.5, to: light.maxX, by: 1) {
+    for y in stride(from: light.y + 0.5, to: light.maxY, by: 2)
+    where houses.contains(where: { covers($0, Point(x, y)) }) {
+      count += 1
+    }
+  }
+  return count
+}
+
+/// Over the street nothing stands in front of it, until it goes down behind the far end.
+@Test(arguments: [
+  Placement(width: 390, height: 844, horizon: 270, words: Nights.eveningWords),
+  Placement(width: 375, height: 667, horizon: 250, words: Nights.eveningWords),
+  Placement(width: 320, height: 568), Placement(width: 430, height: 932),
+  Placement(width: 338, height: 354, style: .widget),
+  Placement(width: 338, height: 158, style: .widget),
+  Placement(width: 158, height: 158, style: .widget),
+  Placement(width: 170, height: 252, style: .widget, horizon: 166),
+])
+func theLightHangsClearOverTheStreet(place: Placement) {
+  for minutes in stride(from: 300.0, through: 60, by: -10) {
+    let facts = Nights.facts(window("rain"), Nights.usual.lock.addingTimeInterval(-minutes * 60))
+    let picture = WindowEngine().draw(facts, place)
+    let light = picture.below.first { $0.role == .light }?.outline.bounds
+    let horizon = picture.below.first { $0.role == .sky }?.outline.bounds.maxY ?? 0
+    // The far end of the street stands this much above the horizon, smaller in a small picture.
+    let scale = place.height >= 400 ? 1 : place.height >= 200 ? 0.72 : 0.42
+    if let light, light.maxY < horizon - 72 * scale {
+      #expect(covered(picture) == 0, "\(minutes) minutes before")
+    }
+  }
+}

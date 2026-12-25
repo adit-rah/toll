@@ -120,7 +120,7 @@ def lake():
         ["#22315c #56587f #a9707c #e2a07e", "#0d1637 #1a2650 #34386a #5f527f",
          "#060b1f #0a132e #121d40 #1f2a52", "#88b2d4 #7fadcf #b6d0e0 #dde8ec",
          "#7396b8 #b0c2cf #ecccb8 #f8dcb6"],
-        ["#6f6284 #403f64 #1a1d38", "#232a56 #161d3d #090e20", "#0e1430 #0e1631 #060a18",
+        ["#6f6284 #403f64 #1a1d38", "#232a56 #161d3d #090e20", "#0d112e #0e1631 #060a18",
          "#a2b6c8 #64809f #334a68", "#a8b0c1 #71809b #3d4c66"],
         [
             shape("M 0 0 0 H 1 0 V b H 0 0 Z",
@@ -169,10 +169,12 @@ def rain():
     layers = [
         {"kind": "roofline", "base": -3, "low": 20, "high": 56, "widths": [14, 30], "scale": 0.7,
          "pitched": 0.2, "seed": 6, "paint": [haze], "hides": True, "mono": 0.45},
-        shape(rect(0.6, -39, -47, 0.6, 39, -3), haze, hides=True),
+        shape(rect(0.55, -39, -47, 0.6, 39, -3), haze, hides=True),
         shape("M 0 0 12.7 H 1 0 V b H 0 0 Z", ["0 mix(far,sky3,0.35)", "0.25 mid", "1 near"],
               hides=True, mono=0.2),
     ]
+
+    lamp_head = (400 * -2.6 / 17.5, -6 - 400 * (6.6 - eye) / 17.5)
 
     def house(side, z0, z1, high, gable, nearer):
         out = []
@@ -212,7 +214,10 @@ def rain():
                                (y, zc + 0.62))])
                 v = rr.random()
                 dark.append(pane)
-                if v < 0.3 and zc > 8.5:
+                # The lamp stands alone: no lit window beside it.
+                middle = p(x(0), y + 0.8, zc)
+                by_lamp = side < 0 and math.hypot(middle[1] - lamp_head[0], middle[2] - lamp_head[1]) < 50
+                if v < 0.3 and zc > 8.5 and not by_lamp:
                     color = f"mix(lit,{face},{n(min(0.5, zc / 110))})"
                     lit.append(shape(pane, color, goesOut=round(1.4 * v, 3), opacity=0.95,
                                      open=True, **room))
@@ -251,7 +256,7 @@ def rain():
         shape(post_rect(post, top, head, top + 1.6), "near", open=True),
         shape(post_rect(post - 2, foot - 9, post + 2, foot), "near", open=True),
         {"kind": "glow", "at": pt(0.5, head, top + 3), "radius": [48, 48], "paint": ["lit"],
-         "opacity": 0.34, "lockedOpacity": 0.19, "afterDark": True},
+         "opacity": 0.4, "lockedOpacity": 0.22, "afterDark": True},
         shape(post_rect(head - 7, top + 1, head + 4, top + 4.2), "#ffe6bd", day=["near"],
               lockedOpacity=0.55, mono=1),
         {"kind": "shimmer", "seed": 3, "at": pt(0.5, head), "base": foot + 3, "below": 500,
@@ -268,7 +273,7 @@ def rain():
          "#8a9baa #a9b6bf #c4cbcd #d9dad4"],
         ["#56657a #334153 #1a2331", "#27354a #162131 #0b121c", "#121b29 #0b121d #060a11",
          "#97a6b1 #687885 #3e4c5a", "#9dabb5 #6e7d8a #445260"],
-        layers, lightX=0.6, cloudy=True)
+        layers, lightX=0.55, cloudy=True)
 
 
 # Night train
@@ -320,6 +325,8 @@ def train():
                                  0.3, depth=50)] + village),
             going(-4, 2, [hill(14, 7, 15, 0.42, ["0 mid", "1 mix(mid,near,0.8)"], 0.45)]),
             going(-15, gap, wires),
+            # A small picture's sill stands above the hills, so the light goes down behind it.
+            shape("M 0 0 b-96 L 1 0 b-96 V b H 0 0 Z", wall, hides=True, mono=0.36, open=True),
             shape(frame, wall, open=True, mono=0.36),
             shape(rect(0, 0, "b-80", 1, 0, "b-77"), f"mix({wall},sky3,0.25)", open=True),
         ])
@@ -494,14 +501,16 @@ def orbit():
          "#16406c #0c274b #081731", "#123058 #0a1f3e #071429"],
         [
             {"kind": "stars", "seed": 14, "count": 40, "deep": 0.95},
-            {"kind": "globe", "radius": [2.1, air], "paint": rim, "lockedOpacity": 0.3, "beyond": True},
+            {"kind": "globe", "radius": [2.1, air], "paint": rim, "lockedPaint": [c.replace("#7fb4ff", "#2c5aa8") for c in rim],
+             "beyond": True},
             {"kind": "drift", "when": ["unlocked", "big"], "speed": 4.5, "rest": 0.5, "margin": 200,
              "layers": [{"kind": "dots", "d": pt(0, 0, -46) + " 1.6", "paint": ["white"]}]},
             {"kind": "globe", "radius": [2.1],
              "paint": ["0 near", "0.93 mid", "0.985 far", "1 far"], "hides": True, "mono": 0.36},
             # The edge catches the air.
             {"kind": "globe", "radius": [2.1], "paint": ["0.982 #7fb4ff 0", "1 #7fb4ff 0.4"],
-             "day": ["0.982 #a9d4ff 0", "1 #a9d4ff 0.4"], "lockedOpacity": 0.3},
+             "day": ["0.982 #a9d4ff 0", "1 #a9d4ff 0.4"],
+             "lockedPaint": ["0.982 #2c5aa8 0", "1 #2c5aa8 0.7"]},
             {"kind": "glow", "base": 11, "radius": [105, 12], "paint": ["#dbe8ff"],
              "opacity": 0.45, "when": ["unlocked"]},
             *glows,

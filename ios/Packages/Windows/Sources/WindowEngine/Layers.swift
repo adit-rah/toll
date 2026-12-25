@@ -37,6 +37,9 @@ struct Builder {
     var opacity = moment.locked ? layer.lockedOpacity ?? layer.opacity ?? 1 : layer.opacity ?? 1
     if moment.daylight >= 0.5, let day = layer.day { colors = day }
     var paint = palette.paint(colors)
+    if let night = layer.lockedPaint, moment[.lock] > 0 {
+      paint = paint.turned(to: palette.paint(night), moment[.lock])
+    }
     if oneColor {
       paint = .solid(.white)
       opacity = layer.mono ?? 0

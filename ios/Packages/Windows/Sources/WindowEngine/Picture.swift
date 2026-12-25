@@ -15,6 +15,22 @@ public enum Paint: Hashable, Sendable {
   case vertical([Stop])
   /// From the middle of the shape's bounds out to their edges.
   case radial([Stop])
+
+  /// Part of the way to another paint of the same shape.
+  func turned(to other: Paint, _ share: Double) -> Paint {
+    func between(_ a: [Stop], _ b: [Stop]) -> [Stop] {
+      zip(a, b).map {
+        Stop(
+          $0.at, $0.tint.mixed($1.tint, share), $0.opacity + ($1.opacity - $0.opacity) * share)
+      }
+    }
+    switch (self, other) {
+    case (.solid(let a), .solid(let b)): return .solid(a.mixed(b, share))
+    case (.vertical(let a), .vertical(let b)): return .vertical(between(a, b))
+    case (.radial(let a), .radial(let b)): return .radial(between(a, b))
+    default: return self
+    }
+  }
 }
 
 /// What an element is, so a test can find it and nothing else needs to.

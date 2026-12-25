@@ -28,6 +28,10 @@ extension SpecCheck {
     }
     paint(layer.paint, "paint")
     paint(layer.day, "day")
+    paint(layer.lockedPaint, "lockedPaint")
+    need(
+      layer.lockedPaint.map { $0.count == (layer.paint ?? []).count } ?? true,
+      "lockedPaint has as many colors as paint")
     within(layer.opacity, 0...1, "opacity")
     within(layer.lockedOpacity, 0...1, "lockedOpacity")
     within(layer.mono, 0...1, "mono")

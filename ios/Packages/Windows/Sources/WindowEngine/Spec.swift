@@ -42,6 +42,8 @@ public struct WindowSpec: Decodable, Sendable {
     var hides: Bool?
     /// How strong it is in a one-color picture. Without it, it isn't in one.
     var mono: Double?
+    /// Its colors by night, coming in as the sky turns to the locked one.
+    var lockedPaint: [String]?
     /// Also drawn upside down below the horizon, this strong.
     var mirror: Double?
     /// How many points it stands above the horizon. Where words come lower than that, everything
