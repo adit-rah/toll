@@ -226,6 +226,8 @@ struct BeginTests {
     var on = start.daytime[0]
     on.on = true
     lived.send(.saveDaytime(on))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(10, 10))
     #expect(lived.isShut && lived.broken() == nil)
   }
 }

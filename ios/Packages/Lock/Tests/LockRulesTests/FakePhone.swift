@@ -161,7 +161,11 @@ class FakePhone: LockPhone {
     shield = shut.isEmpty ? .open : .shut
   }
   func isShut() -> Bool { shield == .shut }
-  func liftOld() { if isAlive() { oldShut = false } }
+  func liftOld() -> Bool {
+    guard isAlive() else { return false }
+    defer { oldShut = false }
+    return oldShut
+  }
 
   func reading(for book: LockBook) -> LockReading {
     LockReading(

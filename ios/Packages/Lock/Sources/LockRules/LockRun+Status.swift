@@ -1,6 +1,14 @@
 import Foundation
 import Promises
 
+public struct LockResult {
+  public var book: LockBook
+  /// What's true after it, also when the file can't say so.
+  public var status: LockStatus
+  /// Nil when nothing was asked.
+  public var answer: LockAnswer?
+}
+
 extension LockRun {
   /// What's true now, from what was written down and from what iPhone holds shut. It changes nothing.
   public func status(at now: Date) -> LockStatus {
@@ -9,6 +17,8 @@ extension LockRun {
       // It may be gone since the last look, and then that's what's wrong.
       let access = phone.reading(for: book).access
       if access != .allowed { book.access = access }
+      // The end it will keep, also before the first look after a flight.
+      book.follow(to: calendar)
       return book.status(at: now, in: calendar, isShut: phone.isShut())
     }
     switch phone.peek() {

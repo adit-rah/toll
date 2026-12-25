@@ -144,6 +144,45 @@ struct UnlockTests {
     #expect(lived.isShut)
   }
 
+  /// With 30 seconds left of either kind, "It's urgent" gives its whole time again, also when iPhone
+  /// takes no timer for it or the disk is full.
+  @Test(arguments: [UnlockKind.fiveMinutes, .urgent], ["", "relock", "disk"])
+  func urgentWhileOpenStartsAgain(first: UnlockKind, trouble: String) throws {
+    let lived = try night()
+    lived.send(.unlock(first), .tap)
+    if first == .fiveMinutes { lived.use(to: lived.now + 60) }
+    lived.now += 270
+    let left = lived.status.unlocksLeft
+    lived.phone.refuses = { !trouble.isEmpty && $0.name.hasPrefix(trouble) }
+    lived.phone.canWrite = trouble != "disk"
+    let tap = lived.now
+    #expect(lived.send(.unlock(.urgent), .tap)?.refusal == nil)
+    #expect(!lived.isShut)
+    (lived.phone.canWrite, lived.phone.refuses) = (true, { _ in false })
+    if trouble != "disk" {
+      #expect(lived.status.state == .unlocked(.urgent, locksAgain: tap + 300))
+      #expect(lived.status.hasNoTimerToLock == (trouble == "relock"))
+      #expect(lived.status.unlocksLeft == left)
+      lived.use(to: tap + 299)
+      #expect(!lived.isShut)
+      lived.use(to: tap + 360)
+      if trouble == "relock" { lived.ask(nil, .tap) }
+      #expect(lived.isShut && lived.broken() == nil)
+      #expect(!lived.phone.timers.keys.contains { $0.hasPrefix("relock.") })
+    }
+    lived.use(to: try lived.date(8, 7, 1))
+    #expect(!lived.isShut)
+  }
+
+  @Test func urgentAfterImUpChangesNothing() throws {
+    let lived = try night()
+    try lived.pickUp(8, 6, 30)
+    lived.send(.imUp)
+    let before = lived.status
+    #expect(lived.send(.unlock(.urgent)) == .refused(.notLocked, before))
+    #expect(!lived.isShut && lived.status == before)
+  }
+
   @Test func nothingToOpen() throws {
     let lived = try Lived.setUp()
     #expect(lived.send(.unlock(.urgent))?.refusal == .notLocked)

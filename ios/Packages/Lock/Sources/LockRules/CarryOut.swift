@@ -27,6 +27,17 @@ extension LockBook {
   mutating func carryOut(
     _ command: LockCommand, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> Done {
+    let (before, was) = (due(at: now, in: calendar), tonight)
+    let done = work(command, id: id, at: now, in: calendar, limits)
+    if before == nil, !command.mayLockAtOnce, let due = due(at: now, in: calendar) {
+      letGo(due, at: now, because: was?.night == due.night && was?.isSkipped == true)
+    }
+    return done
+  }
+
+  private mutating func work(
+    _ command: LockCommand, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+  ) -> Done {
     if let wrong = isWrong(command) { return .refused(wrong) }
     if waits(command) {
       later.removeAll { $0.replaces(command) }
@@ -41,7 +52,9 @@ extension LockBook {
         laterApps.append(AppsOf(id: id, apps: apps))
         return .fromMorning
       }
+      let isFirst = id.map { ownApps(of: $0) == nil && !self.apps.isChosen } ?? false
       use(apps, for: id)
+      if isFirst, let id { letGoOfDaytime(id, at: now, in: calendar) }
       refusal = nil
     case .refresh(let apps, let id):
       use(apps, for: id)
@@ -58,12 +71,21 @@ extension LockBook {
     case .pause(let why, let until):
       let from = lastUnlock ?? now
       if let until, until <= from { return .refused(.tooLate) }
-      pause = Pause(why: why, from: from, until: until, at: now)
+      pause = Pause(
+        why: why, from: from, until: until, at: now,
+        isSettingUp: usual == nil || pause?.isSettingUp == true)
       return from > now ? .fromMorning : .now
     case .resume:
       if pause?.covers(now) == true { freeUntil = now }
       pause = nil
       pauseEnded = nil
+      refusal = nil
+    case .saveDaytime(let lock):
+      let was = daytime.first { $0.id == lock.id }
+      apply(command, at: now, in: calendar)
+      if was.map({ !$0.on || $0.hours != lock.hours || $0.weekdays != lock.weekdays }) ?? true {
+        letGoOfDaytime(lock.id, at: now, in: calendar)
+      }
       refusal = nil
     default:
       apply(command, at: now, in: calendar)
@@ -78,6 +100,14 @@ extension LockBook {
     _ kind: UnlockKind, _ id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
     guard isHolding else { return .notLocked }
+    let full = now + LockNumbers.unlocked
+    // Someone in need of help gets the whole time again, however little was left.
+    if kind == .urgent, let open = unlock, open.isOpen {
+      if open.locksAgain < full || open.kind != .urgent {
+        unlock = Unlock(id: id, kind: kind, opens: now, locksAgain: full)
+      }
+      return nil
+    }
     // One at a time. Asking again shows the time that's left.
     if let open = unlock, open.isOpen || (kind == .fiveMinutes && !open.endsEarlyLock) {
       return nil
@@ -125,10 +155,13 @@ extension LockBook {
   }
 
   /// When apps would lock without the early one. Nil when that's before the wait would be over.
-  private func usualLockAfterEarly(at now: Date, in calendar: Calendar) -> Date? {
+  func usualLockAfterEarly(at now: Date, in calendar: Calendar) -> Date? {
     var without = self
     without.endEarlyLock()
     let opens = now + LockNumbers.wait
+    guard without.due(at: opens, in: calendar) == nil else { return nil }
+    // New times saved since start when it ends. They can't make a lock early that no longer is.
+    without.applyLater(at: now, aLockEnded: true)
     guard without.due(at: opens, in: calendar) == nil else { return nil }
     return without.next(after: opens, in: calendar)?.span.lock
   }

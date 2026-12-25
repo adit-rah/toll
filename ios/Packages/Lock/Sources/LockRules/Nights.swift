@@ -52,7 +52,7 @@ extension LockBook {
     let chosen = tonight.flatMap { $0.night == night ? $0 : nil }
     if chosen?.isSkipped == true { return nil }
     guard let span = chosen?.span ?? usualSpan(night, in: calendar), span.unlock > now,
-      !isOver(span)
+      !isOver(span) || isAskedFor(chosen)
     else { return nil }
     guard let pause, pause.from < span.unlock, pause.until.map({ span.lock < $0 }) ?? true,
       chosen.map({ $0.at < pause.at }) ?? true
@@ -64,21 +64,43 @@ extension LockBook {
 
   /// It would have begun before the last one ended. After a flight, or with new times, two can overlap,
   /// and apps that unlocked don't lock again for the second.
-  private func isOver(_ span: Span) -> Bool { ended.map { span.lock <= $0.at } ?? false }
+  func isOver(_ span: Span) -> Bool { ended.map { span.lock <= $0.at } ?? false }
+  /// "Lock now", at the very moment the hours it's in were let go.
+  private func isAskedFor(_ chosen: Tonight?) -> Bool {
+    chosen.map { $0.why == .byHand && $0.at == ended?.at } ?? false
+  }
 
-  /// The night a change is about: tonight, skipped or paused or not, or else the next with a lock.
+  /// The lock a change is about: one that's due and couldn't start, or else the next that hasn't begun,
+  /// skipped or paused or not. Never simply this evening's: a lock at 10:30 am has begun by noon.
   func target(at now: Date, in calendar: Calendar) -> Due? {
+    if let due = due(at: now, in: calendar) { return due }
     let today = Night(containing: now, in: calendar)
-    for night in [today, today.adding(1, in: calendar)] {
-      let chosen = tonight.flatMap { $0.night == night ? $0.span : nil }
-      guard let span = chosen ?? usualSpan(night, in: calendar), span.unlock > now,
-        !isOver(span)
+    var best: Due?
+    for night in (tonight.map { [$0.night] } ?? [])
+      + (-1...9).lazy.map({ today.adding($0, in: calendar) })
+    {
+      // Only the night after can still lock sooner.
+      if let best, night > best.night.adding(1, in: calendar) { break }
+      guard let span = plannedSpan(night, in: calendar), span.lock > now, !isOver(span),
+        best.map({ span.lock < $0.span.lock }) ?? true
       else { continue }
-      if night == today || pause?.covers(now) == true || tonight?.night == night {
-        return Due(night: night, span: span)
-      }
+      best = Due(night: night, span: span)
     }
-    return next(after: now, in: calendar)
+    return best
+  }
+
+  /// The lock whose hours hold this moment, also when it was let go, skipped or paused.
+  func begun(at now: Date, in calendar: Calendar) -> Due? {
+    let today = Night(containing: now, in: calendar)
+    return (-1...1).map { today.adding($0, in: calendar) }
+      .compactMap { night in
+        plannedSpan(night, in: calendar).map { Due(night: night, span: $0) }
+      }
+      .filter { $0.span.contains(now) }.min { $0.span.lock < $1.span.lock }
+  }
+
+  private func plannedSpan(_ night: Night, in calendar: Calendar) -> Span? {
+    tonight.flatMap { $0.night == night ? $0.span : nil } ?? usualSpan(night, in: calendar)
   }
 
   // MARK: Places

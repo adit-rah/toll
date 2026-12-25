@@ -187,6 +187,8 @@ struct Pause: Codable, Equatable, Sendable {
   var until: Date?
   /// When it was chosen.
   var at: Date
+  /// There were no times yet when it was chosen: turning the lock on is what sets it up.
+  var isSettingUp: Bool? = nil
 
   func covers(_ now: Date) -> Bool { from <= now && until.map { now < $0 } ?? true }
 }
