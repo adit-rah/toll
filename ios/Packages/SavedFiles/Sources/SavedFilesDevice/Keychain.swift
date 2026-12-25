@@ -82,6 +82,14 @@
       return left()?.isEmpty == true
     }
 
+    private static func isEmpty(_ status: OSStatus) -> Bool {
+      // A simulator build is signed with nothing, so its Keychain refuses. There it counts as empty.
+      #if targetEnvironment(simulator)
+        if status == errSecMissingEntitlement { return true }
+      #endif
+      return status == errSecItemNotFound
+    }
+
     private static func name(of item: [String: Any]) -> KeychainName {
       KeychainName(
         service: item[kSecAttrService as String] as? String,
@@ -97,7 +105,7 @@
       ]
       var found: CFTypeRef?
       let status = SecItemCopyMatching(wanted as CFDictionary, &found)
-      if status == errSecItemNotFound { return [] }
+      if Self.isEmpty(status) { return [] }
       return status == errSecSuccess ? found as? [[String: Any]] : nil
     }
 
@@ -115,8 +123,9 @@
       var wanted = item
       wanted[kSecReturnData] = true
       var found: CFTypeRef?
-      switch SecItemCopyMatching(wanted as CFDictionary, &found) {
-      case errSecItemNotFound: return .nothing
+      let status = SecItemCopyMatching(wanted as CFDictionary, &found)
+      if isEmpty(status) { return .nothing }
+      switch status {
       case errSecSuccess:
         return .found((found as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "")
       default: return .shut

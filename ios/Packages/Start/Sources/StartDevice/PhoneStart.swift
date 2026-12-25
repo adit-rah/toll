@@ -108,7 +108,8 @@
     }
 
     public func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? {
-      guard let folders, let copies = Keychain().earlierNights() else { return nil }
+      guard let folders else { return nil }
+      let copies = Keychain().earlierNights()
       return EarlierFolder(shared: folders.shared).nights(copies: copies, in: calendar)
     }
 
@@ -117,8 +118,9 @@
     }
 
     public func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found {
-      // The copies are part of telling whether it was ever here.
-      guard let folders, let copies = Keychain().earlierNights() else { return .shut }
+      guard let folders else { return .shut }
+      // The copies are part of telling whether it was ever here, and are not waited for.
+      let copies = Keychain().earlierNights()
       let found = EarlierFolder(shared: folders.shared).read(copies: copies, in: calendar)
       guard case .app(let app, let wasEnded) = found, EarlierOnPhone.needsAppsAgain() else {
         return found

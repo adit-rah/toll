@@ -69,6 +69,8 @@ let package = Package(
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),
         .product(name: "Voice", package: "Voice"),
+        .product(name: "PlanEngine", package: "PlanEngine"),
+        .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
