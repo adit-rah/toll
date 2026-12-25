@@ -8,6 +8,9 @@ extension TonightSheets {
     switch now.lock.state {
     case .broken, .notSetUp: return said(.tonightWhy, words.lockingIsOff, nil, words)
     case .paused: return said(.tonightWhy, words.noLockTonight, words.paused, words)
+    case .away: return said(.tonightWhy, words.noLockTonight, words.onlyHome, words)
+    case .open where !now.lock.outlook.willLock:
+      return said(.tonightWhy, words.nothingWillLock, nil, words)
     default: break
     }
     let night = now.lock.isNight
@@ -32,7 +35,7 @@ extension TonightSheets {
       if now.lock.tonight != nil {
         main = PageButton("usual", words.useUsual, .main, enabled: !state.justSent(now))
       }
-      if !skipped {
+      if !skipped, !night {
         others = [PageButton("later-or-skip", words.laterOrSkip, .outline)]
       }
     }

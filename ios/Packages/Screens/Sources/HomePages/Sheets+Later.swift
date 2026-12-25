@@ -7,8 +7,12 @@ extension TonightSheets {
   /// Why tonight can't be moved, or nil when it can.
   private static func noChange(_ id: PageID, _ now: Snapshot, _ words: TonightWords) -> Page? {
     switch now.lock.state {
-    case .open, .due, .away:
-      now.lock.span == nil ? said(id, words.nothingWillLock, nil, words) : nil
+    case .open:
+      now.lock.outlook.willLock ? nil : said(id, words.nothingWillLock, nil, words)
+    case .due:
+      id == .skipTonight
+        ? nil : said(id, words.tooLateToMove, words.lockTimeHasPassed, words)
+    case .away: said(id, words.noLockTonight, words.onlyHome, words)
     case .skipped: said(id, words.noLockTonight, words.youSkipped, words)
     case .broken, .notSetUp: said(id, words.lockingIsOff, nil, words)
     case .paused: said(id, words.noLockTonight, words.paused, words)
@@ -35,10 +39,14 @@ extension TonightSheets {
   /// The wheel's time, on tonight. It may be outside what's allowed, and then nothing is saved.
   static func chosenTime(_ state: State, _ window: ClosedRange<Date>, _ now: Snapshot) -> Date {
     guard let wheel = state.later, let lock = now.lock.span?.lock else { return window.lowerBound }
-    let from = now.calendar.dateComponents([.hour, .minute], from: lock)
-    var minutes = (wheel.minutes - (from.hour ?? 0) * 60 - (from.minute ?? 0) + 1440) % 1440
-    if minutes > 720 { minutes -= 1440 }
-    return lock.addingTimeInterval(Double(minutes) * 60)
+    // What was chosen is a clock time, so it's read off the calendar: counting minutes from the
+    // lock would move it on the night the clocks change.
+    let night = Night(containing: lock, in: now.calendar)
+    let times = [-1, 0, 1].compactMap {
+      night.adding($0, in: now.calendar).date(at: wheel, in: now.calendar)
+    }
+    return times.min { abs($0.timeIntervalSince(lock)) < abs($1.timeIntervalSince(lock)) }
+      ?? window.lowerBound
   }
 
   private static func nextLock(_ now: Snapshot) -> (day: String, at: String)? {
@@ -48,20 +56,17 @@ extension TonightSheets {
   static func later(_ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.lockLater, now, words) { return no }
     guard let span = now.lock.span else { return said(.lockLater, words.notLocked, nil, words) }
-    // Once the lock time has passed, the screen is for someone half asleep: no times to work out.
-    let night = now.lock.isNight
     var choices = Numbers.laterChoices.compactMap { minutes -> Choice? in
       let time = span.lock.addingTimeInterval(Double(minutes) * 60)
       guard time > now.now, time < span.unlock, time <= latest(now, span) else { return nil }
-      let detail = night ? nil : words.appsLockAt(now.clock(time))
+      let detail = words.appsLockAt(now.clock(time))
       return Choice(String(minutes), words.later(minutes), detail: detail)
     }
-    if !night, laterWindow(now) != nil {
+    if laterWindow(now) != nil {
       choices.append(Choice("choose", words.chooseATime, detail: words.upToAnHour))
     }
-    let until = night ? nil : nextLock(now).map { words.noLockUntil($0.day, $0.at) }
-    // Skipping can't be taken back, so it isn't offered once the lock time has passed.
-    if !night { choices.append(Choice("skip", words.shared.skipTonight, detail: until)) }
+    let until = nextLock(now).map { words.noLockUntil($0.day, $0.at) }
+    choices.append(Choice("skip", words.shared.skipTonight, detail: until))
     return Page(
       .lockLater, .above, wayOut: .close, title: words.laterQuestion,
       parts: [.choices(id: "later", choices, chosen: [], many: false)])
@@ -69,7 +74,7 @@ extension TonightSheets {
 
   static func laterTime(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.lockLaterTime, now, words) { return no }
-    guard !now.lock.isNight, let window = laterWindow(now) else {
+    guard let window = laterWindow(now) else {
       return said(.lockLaterTime, words.laterQuestion, nil, words)
     }
     let chosen = chosenTime(state, window, now)

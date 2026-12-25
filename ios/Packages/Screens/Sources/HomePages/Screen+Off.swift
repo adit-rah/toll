@@ -22,7 +22,10 @@ extension Screen {
       parts.append(
         .rows([Row("alarm", time: Phrase(now.clock(alarm.at)), words.alarmStillRings)]))
     }
-    guard let unlock = usualUnlock(of: now.night), unlock > now.now,
+    // Someone who sleeps by day can still be in last night after noon, where the lock no longer
+    // takes a change. Nothing is offered that would do nothing.
+    let ahead = Snapshot.tonightsNight(at: now.now, usual: now.usual, calendar: now.calendar)
+    guard ahead == now.night, let unlock = usualUnlock(of: now.night), unlock > now.now,
       let usual = now.usualLock(of: now.night)
     else { return }
     let label = usual > now.now ? words.lockAfterAll(now.clock(usual)) : shared.lockAppsNow
@@ -40,7 +43,7 @@ extension Screen {
     } else {
       headline(words.locking, words.paused, words.untilTurnedOn)
     }
-    comingUp(locking: false)
+    comingUp()
     main = button("on", isWithinUsualNight ? words.turnOnAndLock : words.turnOn)
   }
 
@@ -54,7 +57,7 @@ extension Screen {
 
   mutating func away() {
     headline(words.onlyHome, words.notTonight)
-    comingUp(locking: false)
+    comingUp()
     if now.mayLockNow { main = button("lock-now", shared.lockAppsNow) }
   }
 }

@@ -17,6 +17,8 @@ extension TonightSheets {
   /// Why locking now isn't offered, or nil when it is.
   static func noLockNow(_ id: PageID, _ now: Snapshot, _ words: TonightWords) -> Page? {
     switch now.lock.state {
+    case .open where !now.lock.outlook.willLock:
+      return said(id, words.nothingWillLock, nil, words)
     case .broken, .notSetUp: return said(id, words.lockingIsOff, nil, words)
     case .locked, .waiting:
       let lead = now.lock.span.map { words.theyUnlock(now.clock($0.unlock)) }
@@ -50,7 +52,7 @@ extension TonightSheets {
     if let no = noLockNow(.sleepInDay, now, words) { return no }
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
     return Page(
-      .sleepInDay, .list, wayOut: .back, title: words.sleepInDay,
+      .sleepInDay, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
       lead: words.wouldLock(unlockTime(now)),
       parts: [.choices(id: "sleep", choices, chosen: [], many: false)])
   }
@@ -86,9 +88,10 @@ extension TonightSheets {
         .endEarly, .list, wayOut: .close, title: words.lockedEarly,
         parts: [.countdown(words.unlockIn, until: opens)], main: keep)
     case .locked(let locked):
-      if let usual = now.usualAfterEarlyLock {
-        let unlock = Choice(
-          "unlock", words.unlockUntil(now.clock(usual)), detail: words.afterAMinute)
+      if now.usualAfterEarlyLock != nil {
+        let label =
+          locked.locksAgain.map { words.unlockUntil(now.clock($0)) } ?? words.unlockUntilLockTime
+        let unlock = Choice("unlock", label, detail: words.afterAMinute)
         choices.insert(unlock, at: 0)
       }
       let title =

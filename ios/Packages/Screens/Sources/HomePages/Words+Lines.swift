@@ -11,7 +11,7 @@ extension TonightWords {
 
   private var headlines: [Phrase] {
     [
-      lockQuestion, goodnight, sleepInDay, lockedEarly, laterQuestion, skipQuestion, notLocked,
+      lockQuestion, goodnight, lockedEarly, laterQuestion, skipQuestion, notLocked,
       alreadyLocked, notYet, nothingWillLock, lockingIsOff, nothingLocks, skipBeforeLockTime,
     ]
   }
@@ -50,7 +50,8 @@ extension TonightWords {
       onlyHome, notTonight, imUp, untilTonight, nowOrInAMinute, yourApps, unlockedValue,
       appsLock(0), appsLock(1), appsLock(6), iPhoneTurnedOff, accessIsOff, appsAreGone,
       timesRefused, cannotRead, noApps, noTimes, unlockedNow, nextTime, lockedLate, whatWeKnow,
-      lastNight, noLock, unlockUntil(at), afterAMinute, unlocksNow, appsUnlock, alarmAndUnlock,
+      lastNight, noLock, unlockUntil(at), unlockUntilLockTime, tooLateToMove, lockTimeHasPassed,
+      afterAMinute, unlocksNow, appsUnlock, alarmAndUnlock,
       usualLockTime, usualWaking, backTo(at), chosenLater, youLockedEarly, turningIn(nil),
       turningIn("Sam"), forEarlyStart, forLateEvent, forClocks, changedTonight, noLockTonight,
       youSkipped, haveSomething(at), later(10), appsLockAt(at), chooseATime, upToAnHour,

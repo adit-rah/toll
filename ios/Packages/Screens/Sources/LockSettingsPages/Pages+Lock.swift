@@ -20,7 +20,9 @@ extension LockSettings {
   static func lockedApps(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
     let night = now.lock.isNight
     var detail: String?
-    if !night, let usual = now.usual, let week = hours(.weeknights, usual) {
+    if case .wontLock(let why) = now.lock.outlook {
+      detail = words.wontLock(why).text
+    } else if !night, let usual = now.usual, let week = hours(.weeknights, usual) {
       let range = Format.range(week.lock, week.unlock)
       detail = weekendLine(usual, words).map { "\(range). \($0)" } ?? range
     }
@@ -54,12 +56,7 @@ extension LockSettings {
   static func nightLock(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
     let night = now.lock.isNight
     let week = hours(.weeknights, now.usual)
-    var lead: Phrase?
-    if night, let span = now.lock.span {
-      lead = words.lockedUntil(now.clockText(span.unlock))
-    } else if let week {
-      lead = words.locks(now.lock.apps, from: clock(week.lock), to: clock(week.unlock))
-    }
+    let lead = lead(now, week, words)
     var times: [Row] = [
       Row(
         "lock", words.lock, end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
@@ -95,6 +92,20 @@ extension LockSettings {
     if !night { parts.append(.rows(LockFeel.rows(now.own, words))) }
     parts.append(.note(limit.map(words.urgentAlways) ?? words.urgentAlwaysWorks))
     return Page(.nightLock, .list, wayOut: .back, title: words.nightLock, lead: lead, parts: parts)
+  }
+
+  /// What's true of the lock now: its times only when a lock will really come of them.
+  private static func lead(
+    _ now: Snapshot, _ week: UsualHours.Hours?, _ words: LockSettingsWords
+  ) -> Phrase? {
+    switch now.lock.outlook {
+    case .locked(let span): span.map { words.lockedUntil(now.clockText($0.unlock)) }
+    case .due: words.notLockedYet
+    case .unlocked, .overdue: words.appsAreUnlocked
+    case .wontLock(let why): words.wontLock(why)
+    case .locks:
+      week.map { words.locks(now.lock.apps, from: clock($0.lock), to: clock($0.unlock)) }
+    }
   }
 
   private static func weekendValue(_ now: Snapshot, _ words: LockSettingsWords) -> Phrase? {

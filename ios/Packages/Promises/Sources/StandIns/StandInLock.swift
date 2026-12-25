@@ -182,7 +182,9 @@ public final class StandInLock: LockPart {
         .init(
           since: next.span.lock, early: tonight?.why == .byHand,
           undoUntil: tonight?.undoUntil.flatMap { $0 > now ? $0 : nil },
-          morning: next.span.unlock.timeIntervalSince(now) <= 3600))
+          morning: next.span.unlock.timeIntervalSince(now) <= 3600,
+          locksAgain: tonight?.why == .byHand
+            ? tonight?.before?.span.lock ?? usualSpan(kept, next.night)?.lock : nil))
     }
     if let pause = kept.pause, pause.from <= now, pause.until.map({ now < $0 }) ?? true {
       return .paused(pause.why, until: pause.until)

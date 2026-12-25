@@ -33,9 +33,10 @@ import Testing
   #expect(server.asked[1].fields.contains("\"alert\":\"ab01\""))
   // The key friends seal to is never sent.
   #expect(server.asked.allSatisfy { !$0.fields.contains(address.publicKey.urlSafe) })
-  // Opening again with nothing new keeps the box and says nothing.
+  // Opening again with nothing new keeps the box, and asks the server all the same: the person has
+  // just chosen this iPhone.
   #expect(try await phone.post.openBox(deliverTo: nil) == address)
-  #expect(server.paths.count == 2)
+  #expect(server.paths == ["/open", "/open", "/open"])
 }
 
 @Test func openingTwiceAtOnceMakesOneBox() async throws {

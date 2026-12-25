@@ -31,6 +31,23 @@ public struct LockSettingsWords: WordBook {
   func lockedUntil(_ at: String) -> Phrase {
     "Apps locked until \(at). Changes start tomorrow.".phrase
   }
+  var notLockedYet: Phrase { "Not locked yet.".phrase }
+  var appsAreUnlocked: Phrase { "Your apps are unlocked.".phrase }
+  var lockingIsOff: Phrase { "Locking is off".phrase }
+  var nothingLocks: Phrase { "Nothing locks yet".phrase }
+  var paused: Phrase { "Locking is paused.".phrase }
+  var onlyHome: Phrase { "Apps lock only at home".phrase }
+  var noLockTonight: Phrase { "No lock tonight".phrase }
+  /// Why there's no lock coming, in place of its times.
+  func wontLock(_ why: LockOutlook.Why) -> Phrase {
+    switch why {
+    case .paused: paused
+    case .away: onlyHome
+    case .skipped: noLockTonight
+    case .noApps, .noTimes: nothingLocks
+    case .accessOff, .appsGone, .timersRefused, .cantTell: lockingIsOff
+    }
+  }
   var startTomorrow: Phrase { "New times start tomorrow.".phrase }
   var appsAfterUnlock: Phrase { "You can change which apps lock after they unlock.".phrase }
   var lock: Phrase { "Lock".phrase }
@@ -68,7 +85,6 @@ public struct LockSettingsWords: WordBook {
   var weekendDiffers: Phrase { "Friday and Saturday are different".phrase }
   var longest: Phrase { "A lock can be 14 hours at most.".phrase }
   var changeAfterUnlock: Phrase { "You can change the times after apps unlock.".phrase }
-  var sleepInDay: Phrase { "Do you usually sleep in the day?".phrase }
   func wouldLock(_ lock: String, to unlock: String) -> Phrase {
     "Apps would lock from \(lock) to \(unlock).".phrase
   }
