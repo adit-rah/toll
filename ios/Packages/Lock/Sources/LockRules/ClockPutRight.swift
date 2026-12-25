@@ -1,66 +1,119 @@
 import Foundation
 import Promises
 
-/// The clock ran ahead and was put right, so some of what's written down has yet to happen. Nothing may
-/// wait for it: a lock, a night or a choice would stay away until that wrong date comes.
-extension LockBook {
-  /// After the locks that are on were moved by as much as the clock was.
-  mutating func forgetTheFuture(at now: Date, in calendar: Calendar) {
-    let today = Night(containing: now, in: calendar)
-    putNightsRight(at: now, today, in: calendar)
-    forgetChoices(at: now, today, in: calendar)
+/// What time used up: locks that ended, choices about one night and pauses that ran out. When the clock is
+/// put right after running ahead, they may be about a lock that's still to come.
+struct Past: Codable, Equatable, Sendable {
+  var ended: [Ended] = []
+  var choices: [Tonight] = []
+  var pauses: [Pause] = []
 
-    if let last = ended, last.at > now { ended = nil }
-    if let free = freeUntil, free > now { freeUntil = nil }
-    if let over = pauseEnded, over > now { pauseEnded = nil }
+  static func adding<T: Equatable>(_ one: T, to all: [T]) -> [T] {
+    all.last == one ? all : (all + [one]).suffix(LockNumbers.pastKept)
+  }
+}
+
+extension LockBook {
+  /// The clock went back since the last look. After a small step everything holds as it is: what's over
+  /// or was chosen a moment ago is about the same locks, and the next lock is further off than that.
+  /// After a longer one the clock had run ahead, and nothing may wait for a date that was wrong. What was
+  /// used up there comes back for the lock it was about. A choice made there holds only if it's for the
+  /// next lock: nobody can tell which other night they meant.
+  mutating func clockWentBack(by seconds: TimeInterval, at now: Date, in calendar: Calendar) {
+    if let until = freeUntil, until > now { freeUntil = nil }
     setUpAt = setUpAt.map { min($0, now) }
     // An unlock that was used stays used, this week.
     counted = counted.map { min($0, now) }
     countedByDay = countedByDay.map { min($0, now) }
+    // They're still where they were.
     for index in seen.indices { seen[index].at = min(seen[index].at, now) }
     timers.forgetTheFuture(at: now)
+    // A pause starts when nothing is locked any more.
+    let free = max(lastUnlock ?? now, now)
+    if let from = pause?.from, from > free { pause?.from = free }
+    if seconds > LockNumbers.clockStep { putRight(at: now, in: calendar) }
   }
 
-  /// The night that's on is the one it began in, and those that never were aren't told.
-  private mutating func putNightsRight(at now: Date, _ today: Night, in calendar: Calendar) {
+  private mutating func putRight(at now: Date, in calendar: Calendar) {
+    let today = Night(containing: now, in: calendar)
     if let on = night, on.night > today {
       let real = min(today, Night(containing: on.span.lock, in: calendar))
       night?.night = real
       if note?.night == on.night { note?.night = real }
       if tonight?.night == on.night { tonight?.night = real }
     }
-    if let last = ended, last.night > today {
-      ended?.night = today.adding(-1, in: calendar)
-    }
     if let note, note.night > today { self.note = nil }
-    guard let last = recorded, last > today else { return }
-    nights.removeAll { night in
-      night.night > today
-        || night.night == today && night.planned.map { $0.unlock > now } ?? true
-    }
-    recorded = today.adding(-1, in: calendar)
+    putEndsRight(at: now, today, in: calendar)
+    putPauseRight(at: now, in: calendar)
+    putChoiceRight(at: now, in: calendar)
+    putNightsRight(at: now, today, in: calendar)
   }
 
-  private mutating func forgetChoices(at now: Date, _ today: Night, in calendar: Calendar) {
-    // Only a skip is ever about a moment to come, and never past midnight.
+  /// What had ended before the clock ran ahead still has, and so has a lock that was on all along.
+  private mutating func putEndsRight(at now: Date, _ today: Night, in calendar: Calendar) {
+    past.ended.removeAll { $0.at > now }
+    if let last = ended, last.at > now {
+      ended =
+        begun(at: now, in: calendar)?.night == last.night
+        ? Ended(night: last.night, at: now) : past.ended.last
+    } else if let last = ended, last.night > today {
+      ended?.night = today.adding(-1, in: calendar)
+    }
+    pauseEnded = pauseEnded.map { min($0, now) }
+
+    // Only a skip is about a moment to come, and never past midnight.
     let midnight =
       calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-    skippedToday.removeAll { $0.until > ($0.isAsked == true ? midnight : now) }
-
-    if let one = tonight, one.night != night?.night, one.at > now {
-      tonight = nil
-      // Still about the next lock, it counts. The next one after that isn't what they chose.
-      if let next = target(at: now, in: calendar), one.night <= next.night { tonight = one }
-      tonight?.at = now
+    skippedToday = skippedToday.compactMap { one in
+      if one.until <= (one.isAsked == true ? midnight : now) { return one }
+      let hasBegun =
+        daytime.first { $0.id == one.id }.map { begun($0, at: now, in: calendar) } ?? false
+      return hasBegun ? SkippedToday(id: one.id, until: now) : nil
     }
-    guard var one = pause else { return }
+  }
+
+  private mutating func putPauseRight(at now: Date, in calendar: Calendar) {
+    past.pauses.removeAll { $0.at > now }
+    guard var one = pause else {
+      pause = past.pauses.last { $0.until.map { $0 > now } ?? true }
+      return
+    }
+    guard one.at > now else { return }
     // As long as it was chosen for, in whole days: "until Sunday at 9" stays 9 o'clock.
-    let days = Int((max(0, one.at.timeIntervalSince(now)) / 86_400).rounded())
+    let days = Int((one.at.timeIntervalSince(now) / 86_400).rounded())
     one.until = one.until.map { calendar.date(byAdding: .day, value: -days, to: $0) ?? $0 }
-    one.at = min(one.at, now)
-    // It starts when nothing is locked any more.
-    one.from = min(one.from, max(lastUnlock ?? now, now))
+    one.at = now
     pause = one
+  }
+
+  /// A choice made there counts for the next lock. The next one after that isn't what they chose.
+  private mutating func putChoiceRight(at now: Date, in calendar: Calendar) {
+    past.choices.removeAll { $0.at > now }
+    if var one = tonight, one.at > now, one.night != night?.night {
+      let isLater = pause.map { one.at > $0.at } ?? true
+      tonight = nil
+      if let next = target(at: now, in: calendar), one.night <= next.night {
+        // One made there after a pause still wins over it.
+        one.at = isLater ? now : now - 1
+        tonight = one
+      }
+    }
+    guard tonight == nil else { return }
+    tonight = past.choices.last { $0.span.lock > now || $0.isSkipped && $0.span.unlock > now }
+  }
+
+  /// A night that isn't over hasn't been told yet, whatever was written down about it there.
+  private mutating func putNightsRight(at now: Date, _ today: Night, in calendar: Calendar) {
+    let isToCome = [today.adding(-1, in: calendar), today].first { night in
+      night != ended?.night && plannedSpan(night, in: calendar).map { $0.unlock > now } ?? false
+    }
+    let first = night?.night ?? isToCome ?? today.adding(1, in: calendar)
+    guard let last = recorded, last >= first else { return }
+    if note == nil, nights.last(where: { $0.night == first })?.whyNotDue == .notSetUp {
+      note = NightNote(night: first, whyNotDue: .notSetUp)
+    }
+    nights.removeAll { $0.night >= first }
+    recorded = first.adding(-1, in: calendar)
   }
 }
 
