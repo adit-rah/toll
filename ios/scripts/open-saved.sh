@@ -37,10 +37,11 @@ try() { # name, what to check out, a change to make
   codesign --force --sign - "$app" 2>/dev/null
   echo "== $1 ($(date -u +%H:%M:%S))"
   for set in ${SETS:-recent-bought raw-v15}; do
+    local args=(); case "$set" in new-*) args=(-TollDemo "$set") ;; esac
     xcrun simctl uninstall "$UDID" "$id" 2>/dev/null; xcrun simctl install "$UDID" "$app"
     local files; files="$(xcrun simctl get_app_container "$UDID" "$id" data)/tmp/group.com.advan.toll"
-    mkdir -p "$files"; cp "$SAVED/$set"/* "$files"/
-    local pid; pid=$(xcrun simctl launch "$UDID" "$id" | sed 's/.*: //')
+    mkdir -p "$files"; cp "$SAVED/$set"/* "$files"/ 2>/dev/null
+    local pid; pid=$(xcrun simctl launch "$UDID" "$id" ${args[@]+"${args[@]}"} | sed 's/.*: //')
     local began=$SECONDS
     for at in ${TIMES:-8 30 70}; do
       while (( SECONDS - began < at )); do sleep 1; done
@@ -63,4 +64,12 @@ try "v0.3.2" v0.3.2
 try "v0.3.3" v0.3.3
 try "v0.3.11" v0.3.11
 SETS="recent-bought raw-v15 00-new" TIMES="8 30" try "main" origin/main
+moving='import sys
+def change(p, a, b):
+  s=open(p).read();assert a in s, a;open(p,"w").write(s.replace(a,b))
+p="ios/Packages/Next/Sources/Next/NextRoot.swift"
+change(p,"{ Date(timeIntervalSince1970: 1_798_068_000) }","{ Date() }")
+change(p,"clock: now, runs: false","clock: now, runs: true")
+change(p,"WindowScene(other)","WindowScene(other, runs: true)")'
+SETS="new-page-tonight new-page-tonight+locked new-window-lake-2030 new-window-rain-0114" TIMES="8 30" try "main, its pages moving" origin/main "$moving"
 xcrun simctl shutdown "$UDID"
