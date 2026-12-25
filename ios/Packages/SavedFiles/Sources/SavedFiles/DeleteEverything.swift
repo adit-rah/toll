@@ -23,11 +23,12 @@ public struct DeleteEverything: Sendable {
     self.disk = disk
   }
 
-  /// Someone asked for it, and said yes.
+  /// Someone asked for it, and said yes. It begins only once that's written down, so that one that's
+  /// cut off is always finished.
   public func start(at now: Date) async -> EraseResult {
     let everything = EraseNote(asked: now, left: Erased.allCases)
-    let isNoted = useReadyNote() || replace(with: everything)
-    return await all(everything, isNoted: isNoted)
+    guard useReadyNote() || replace(with: everything) else { return .notBegun }
+    return await all(everything)
   }
 
   /// For every launch, before anything else is read or written. Nil when nothing was asked or it's done.
@@ -41,11 +42,39 @@ public struct DeleteEverything: Sendable {
       getReady()
       return nil
     }
-    guard begun.isOnlyBox else {
-      return await all(EraseNote(asked: begun.asked ?? now, left: Erased.allCases), isNoted: true)
+    let asked = begun.asked ?? now
+    guard begun.isOnlyLeftovers else {
+      return await all(EraseNote(asked: asked, left: Erased.allCases))
     }
     getReady()
-    return await onlyBoxes(begun)
+    if begun.isOnlyBox { return await onlyBoxes(begun) }
+    var left: [Erased] = []
+    var answers: [String: BoxAnswer]? = [:]
+    for what in begun.left {
+      let isGone: Bool
+      if what == .box {
+        answers = await phone.goOnClosing()
+        isGone = answers?.values.allSatisfy { $0 == .closed } == true
+      } else if let names = begun.names?[what.rawValue] {
+        isGone = await eraseNamed(what, names)
+      } else {
+        isGone = await phone.erase(what)
+      }
+      if !isGone { left.append(what) }
+    }
+    var after = begun
+    after.left = left
+    let boxes =
+      left.contains(.box) ? answers.map { $0.values.filter { $0 != .closed } } ?? [.waiting] : []
+    let result = EraseResult(left: left, isNoteSafe: true, boxes: boxes)
+    after.telling = result.telling
+    // However this goes, the note can only ever reach what was left.
+    if left.isEmpty {
+      note.delete()
+    } else if after != begun {
+      note.write(after)
+    }
+    return result
   }
 
   /// The person has read `heldElsewhere` or `couldntCheck` and isn't told again. It's still asked about
@@ -75,8 +104,16 @@ public struct DeleteEverything: Sendable {
     return news.isEmpty ? nil : result
   }
 
-  private func all(_ everything: EraseNote, isNoted: Bool) async -> EraseResult {
-    var isNoted = isNoted
+  /// Those of the noted ones that are still there. Gone ones aren't asked for again, so a note that
+  /// couldn't be shortened does nothing twice.
+  private func eraseNamed(_ what: Erased, _ names: [String]) async -> Bool {
+    guard let there = await phone.names(of: what) else { return false }
+    let still = names.filter(Set(there).contains)
+    guard !still.isEmpty else { return true }
+    return await phone.erase(what, named: still)
+  }
+
+  private func all(_ everything: EraseNote) async -> EraseResult {
     var left: Set<Erased> = []
     var answers: [String: BoxAnswer]?
     for what in Erased.allCases {
@@ -85,8 +122,6 @@ public struct DeleteEverything: Sendable {
       } else if await !phone.erase(what) {
         left.insert(what)
       }
-      // Erasing makes room for a note that had none.
-      if !isNoted { isNoted = replace(with: everything) }
     }
     left.subtract([.locks, .files, .keychain])
     left.formUnion(await phone.lookAgain())
@@ -95,10 +130,13 @@ public struct DeleteEverything: Sendable {
     let boxes = (answers ?? [:]).values.filter { $0 != .closed }
     if !boxes.isEmpty { left.insert(.box) }
     let rest = Erased.allCases.filter(left.contains)
-    var last = EraseNote(asked: everything.asked, left: rest)
+    // Nothing can have been set up yet, so whatever is there now is from before.
+    var names: [String: [String]] = [:]
+    for what in rest where what.isNamed { names[what.rawValue] = await phone.names(of: what) }
+    var last = EraseNote(asked: everything.asked, left: rest, names: names.isEmpty ? nil : names)
     last.telling = EraseResult(left: rest, isNoteSafe: true, boxes: boxes).telling
     let isSafe = rest.isEmpty ? note.delete() : note.write(last) == .saved
-    return EraseResult(left: rest, isNoteSafe: isSafe, boxes: boxes)
+    return EraseResult(left: rest, isNoteSafe: isSafe, isNamed: last.isNamed, boxes: boxes)
   }
 
   /// Giving the ready note its real name takes no room.
