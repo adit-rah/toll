@@ -1,0 +1,81 @@
+#if os(iOS)
+  import PhoneTest
+  import PhoneTestSharedDevice
+  import Promises
+  import SwiftUI
+
+  /// The buttons of the questions asked of the app's own lock.
+  struct RealButtons: View {
+    let question: Question
+    let model: TestModel
+    @State private var now = ""
+    @State private var isAsking = false
+
+    var body: some View {
+      Group {
+        if question != .widget { Text(now) }
+        switch question {
+        case .urgent:
+          send("Lock now", .lockNow(from: .app))
+          send("I need 5 minutes", .unlock(.fiveMinutes))
+          Button("It’s urgent") { run { await RealTests.urgent($0) } }
+          send("Lock again", .lockAgain)
+          Button("A chosen app stayed blocked") { model.note("urgent.blocked") }
+          send("End the lock I started", .endEarlyLock)
+        case .ontime:
+          Button("Start counting") { model.note("ontime.begin") }
+          answers("Was a chosen app blocked after lock time?", "ontime.answer", "blocked")
+          answers("Did it open after unlock time?", "ontime.answer", "opened")
+        case .erase:
+          send("Lock now", .lockNow(from: .app))
+          Button("Delete everything", role: .destructive) { isAsking = true }
+            .confirmationDialog(
+              "Delete everything the app knows? Your test results go too.",
+              isPresented: $isAsking, titleVisibility: .visible
+            ) {
+              Button("Delete everything", role: .destructive) { run { await RealTests.erase($0) } }
+            }
+          answers("Did a chosen app open?", "erase.answer", "opened")
+          Text("Answer “No” here after your next lock time, if nothing locked then.")
+          answers("Did anything lock?", "erase.answer", "lockedLater")
+        case .widget:
+          Button("A tap did nothing") { model.note("widget.nothing") }
+          Button("A tap was slower than 2 seconds") { model.note("widget.slow") }
+        default: EmptyView()
+        }
+      }
+      .task { await look() }
+    }
+
+    private func send(_ title: String, _ command: LockCommand) -> some View {
+      Button(title) { run { await RealTests.send(command, to: $0) } }
+    }
+
+    @ViewBuilder private func answers(_ asked: String, _ kind: String, _ key: String)
+      -> some View
+    {
+      Text(asked)
+      Button("Yes") { model.note(kind, ["asked": key, "yes": "1"]) }
+      Button("No") { model.note(kind, ["asked": key, "yes": "0"]) }
+    }
+
+    private func run(_ work: @escaping @Sendable (RealParts) async -> String) {
+      guard let parts = model.real else {
+        model.said = "This build has no lock to ask."
+        return
+      }
+      Task {
+        model.said = await work(parts)
+        model.reload()
+        await look()
+      }
+    }
+
+    private func look() async {
+      guard let parts = model.real else { return }
+      await RealTests.noteNights(parts)
+      now = await RealTests.words(parts)
+      model.reload()
+    }
+  }
+#endif

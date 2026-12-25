@@ -1,6 +1,8 @@
 /// What a phone is asked, one page each. The raw value starts every entry's kind.
 public enum Question: String, CaseIterable, Sendable, Identifiable {
   case setup
+  /// Tried on the lock the app ships.
+  case urgent, ontime, erase
   case alarms, note, link, health, daylight, place
   case widget, refresh
   case five, update, app, delete, calls, memory
@@ -10,6 +12,9 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
   public var title: String {
     switch self {
     case .setup: "Is my iPhone set up right?"
+    case .urgent: "“It’s urgent” always opens your apps"
+    case .ontime: "Locks and unlocks on time, app closed"
+    case .erase: "Delete everything"
     case .alarms: "20 alarms on a locked phone"
     case .note: "A quiet notification"
     case .link: "A link that opens the app"
@@ -31,6 +36,15 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     switch self {
     case .setup:
       "Tap Ask and check, allow what iPhone asks, then share the results."
+    case .urgent:
+      "In the 6 hours before your lock time: tap Lock now, then It’s urgent, then Lock again. "
+        + "10 times, once during the wait for 5 minutes. A chosen app should open every time."
+    case .ontime:
+      "Tap Start counting once. Then leave this app closed from 10 minutes before your lock time "
+        + "until 10 minutes after, and the same at your unlock time. 3 nights. Say what you saw."
+    case .erase:
+      "Share your results first. Tap Lock now, then Delete everything. Say whether a chosen app "
+        + "opened, and after your next lock time whether anything locked."
     case .alarms:
       "Set alarms, lock the phone, and press Stop on each as soon as it rings. Say so here if one rang late or not at all."
     case .note:
@@ -44,7 +58,8 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     case .place:
       "Tap where you are, swipe this app away, then walk 300 metres off and back, 10 times in all."
     case .widget:
-      "Add the widget, swipe this app away and tap its button, 50 times. Restart the phone now and then."
+      "Add the widget, swipe this app away and tap Lock now on it, then Undo. 150 times. Restart "
+        + "the phone now and then."
     case .refresh:
       "Lock, open a locked app and tap its button, then look at the widget. 20 times."
     case .five:
@@ -62,12 +77,21 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     }
   }
 
-  /// Whether the page locks apps. Every such lock ends by itself within 15 minutes, which takes
-  /// Screen Time access and the lock timer.
+  /// Asked through the commands the app's own screens send, to the lock it ships.
+  public var usesRealLock: Bool {
+    switch self {
+    case .urgent, .ontime, .erase, .widget: true
+    default: false
+    }
+  }
+
+  /// Whether it needs a lock of its own, which this build doesn't have: no page and no button.
   public var locks: Bool {
     switch self {
-    case .five, .update, .app, .delete, .calls, .memory, .widget, .refresh: true
-    case .setup, .alarms, .note, .link, .health, .daylight, .place: false
+    case .five, .update, .app, .delete, .calls, .memory, .refresh: true
+    case .setup, .urgent, .ontime, .erase, .widget, .alarms, .note, .link, .health, .daylight,
+      .place:
+      false
     }
   }
 
@@ -76,9 +100,9 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     switch self {
     case .five, .update, .memory, .delete, .calls: [.monitor]
     case .app: [.monitor, .shieldAction]
-    case .widget: [.monitor, .widget]
+    case .widget: [.widget]
     case .refresh: [.monitor, .widget, .shieldAction]
-    case .setup, .alarms, .note, .link, .health, .daylight, .place: []
+    case .setup, .urgent, .ontime, .erase, .alarms, .note, .link, .health, .daylight, .place: []
     }
   }
 }

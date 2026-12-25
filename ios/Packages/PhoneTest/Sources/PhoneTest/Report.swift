@@ -18,7 +18,7 @@ public enum Report {
     let ran = phones.filter { seen.insert($0).inserted }
     var lines = ran.isEmpty ? ["Phone: unknown"] : ran.map { "Phone: \($0)" }
     lines += ["", "| Question | Answer | What was seen |", "| --- | --- | --- |"]
-    lines += Judge.verdicts(entries).map {
+    lines += Judge.verdicts(entries).filter { !$0.question.locks }.map {
       "| \($0.question.title) | \($0.result.rawValue) | \($0.seen.replacingOccurrences(of: "|", with: "/")) |"
     }
     return lines.joined(separator: "\n") + "\n"

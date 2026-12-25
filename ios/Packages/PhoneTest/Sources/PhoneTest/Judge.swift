@@ -12,6 +12,10 @@ public enum Judge {
     if mine.isEmpty { return Verdict(question, .cantTell, "not run") }
     switch question {
     case .setup: return setup(mine)
+    case .urgent: return urgent(mine)
+    // Whether the app was closed is read from its own entries.
+    case .ontime: return onTime(mine, opened: kind(entries, "app.opened").map(\.at))
+    case .erase: return erase(mine)
     case .alarms: return alarms(mine)
     case .note: return note(mine)
     case .link: return link(mine)
