@@ -8,6 +8,7 @@ let package = Package(
   platforms: [.iOS("26.5")],
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
+    .package(path: "../Alarm"),
     .package(path: "../Friends"),
     .package(path: "../Look"),
     .package(path: "../PhoneTest"),
@@ -29,6 +30,7 @@ let package = Package(
     .target(
       name: "Next",
       dependencies: [
+        .product(name: "AlarmDevice", package: "Alarm"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "Look", package: "Look"),
@@ -59,11 +61,11 @@ let package = Package(
         .product(name: "VoiceDevice", package: "Voice"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
-        .product(name: "SleepRecord", package: "SleepRecord"),
-        .product(name: "SleepRecordDevice", package: "SleepRecord"),
         .product(name: "WidgetRules", package: "Widgets"),
         .product(name: "WidgetViews", package: "Widgets"),
         .product(name: "WidgetsDevice", package: "Widgets"),
+        .product(name: "SleepRecord", package: "SleepRecord"),
+        .product(name: "SleepRecordDevice", package: "SleepRecord"),
         "NextDevice",
       ]),
     // What a render needs of iPhone: a file it's told by, and a log line.

@@ -17,7 +17,7 @@ import Testing
     (a.troubleOften, a.health, a.sleepyByDay, a.justTheLock) = (true, true, true, true)
     (a.under18, a.alarm, a.outside, a.lieAwake) = (true, true, true, true)
     (a.sleepsInDay, a.easyStart, a.wantsMore, a.enough) = (true, true, true, true)
-    (a.awakeStops, a.monthlyReviews) = (true, true)
+    (a.awakeStops, a.monthlyReviews, a.saidAfternoons) = (true, true, true)
     (a.coffee, a.bedTime) = (.morning, time)
     return a
   }
@@ -67,6 +67,9 @@ import Testing
     s.tonight = .init(night: night, change: .lateEvent(lock: date))
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
+    s.long = LongLook(
+      nights: [.init(night: night, minutes: 400)],
+      found: TwelveWeeks(.longer, before: 400, after: 425), began: night, closed: true)
     s.forgotAt = date
     s.unsure = [.health]
     return s
