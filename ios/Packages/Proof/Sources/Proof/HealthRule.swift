@@ -22,11 +22,19 @@ private func offered(_ text: String, careful: Bool) -> Bool {
     || careful && text.contains("get up for a while")
 }
 
+/// Someone with trouble sleeping is never offered a nap, whatever they said to the health question.
+private func isNapForTroubleSleeping(_ text: String, _ now: Snapshot) -> Bool {
+  now.situation.contains(.troubleSleeping)
+    && text.lowercased().replacingOccurrences(of: warning, with: "").contains(/\bnaps?\b/)
+}
+
 private func offers(_ command: AppCommand, careful: Bool) -> Bool {
   switch command {
   case .evening(.nap): true
   case .plan(.told(let question, let answers)):
-    ["sooner", "test", "wantsMore", "easyStart"].contains(question) && answers != ["no"]
+    // No answers takes an earlier one back.
+    ["sooner", "test", "wantsMore", "easyStart"].contains(question) && !answers.isEmpty
+      && answers != ["no"]
   case .plan(.answer(_, yes: true)): careful
   default: false
   }
@@ -76,13 +84,17 @@ private func canOffer(_ value: Any) -> [String] {
 /// The page's words that offer it.
 func healthWords(_ page: Page, _ now: Snapshot) -> [String] {
   let careful = isCareful(now.situation)
-  guard !hadClearNo(now) else { return [] }
-  return canOffer(page).filter { offered(judged($0, careful: careful), careful: careful) }
+  return canOffer(page).filter {
+    let said = judged($0, careful: careful)
+    return isNapForTroubleSleeping(said, now)
+      || !hadClearNo(now) && offered(said, careful: careful)
+  }
 }
 
 /// Whether tapping something that sends this takes someone there.
 func healthForbids(_ command: AppCommand, _ now: Snapshot) -> Bool {
   let careful = isCareful(now.situation)
+  if case .evening(.nap) = command, now.situation.contains(.troubleSleeping) { return true }
   return !hadClearNo(now) && offers(command, careful: careful)
 }
 
