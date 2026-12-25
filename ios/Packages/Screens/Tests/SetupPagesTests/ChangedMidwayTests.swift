@@ -6,7 +6,8 @@ import Testing
 
 /// What changes on the phone while setup is open.
 @Suite struct ChangedMidwayTests {
-  /// Whatever was answered and whichever page is open, nothing is asked, sent or promised.
+  /// Whatever was answered and whichever page is open, nothing is asked, sent or promised. The one way
+  /// on is to the lock and nothing else, once iPhone has said it can't give the plan.
   @Test(arguments: Setup.pages, [PlanState.reading, .unreadable])
   func noPageAsksWhileThePlanIsAway(_ page: PageID, _ plan: PlanState) async {
     let phone = await StartTests.atThePlan(typed: true, 23, 30)
@@ -16,16 +17,19 @@ import Testing
     let drawn = Setup.page(page, state, now)
     guard drawn.title?.text == "Your plan" else {
       // These need no plan, and tell it nothing.
-      #expect([.firstWindow, .widget, .widgetSteps].contains(page))
+      let canGoOn: [PageID] = [.firstWindow, .widget, .widgetSteps]
+      #expect((canGoOn + (plan == .unreadable ? [.justTheLock] : [])).contains(page))
       return
     }
-    #expect(drawn.wayOut == .back && drawn.others.isEmpty)
+    #expect(drawn.wayOut == .back)
+    #expect(drawn.others.map(\.id) == (plan == .unreadable ? ["lock-only"] : []))
     for id in [
       "begin", "health", "type", "use", "use-found", "use-both", "answered", "lock-only", "go-on",
       "bed-set", "choose", "no-lock", "start", "tomorrow", "lock-now", "just-lock", "whole-plan",
     ] {
       let steps = Setup.tap(.tap(id), on: page, &state, now)
-      #expect(steps.isEmpty, "\(id)")
+      let goesOn = id == "lock-only" && plan == .unreadable
+      #expect(steps == (goesOn ? [.go(.justTheLock)] : []), "\(id)")
     }
     #expect(state == phone.state)
   }

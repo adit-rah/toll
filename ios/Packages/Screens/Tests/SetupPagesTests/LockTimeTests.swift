@@ -27,7 +27,7 @@ import Testing
       await phone.carryOut(.plan(.told(question: "keepsUp", answers: ["cantStopThinking"])))
     }
     phone.state.kept.sawApps = true
-    await phone.carryOut(.lock(.choose(AppChoice(count: 6))))
+    await phone.carryOut(.lock(.choose(AppChoice(data: Data([1]), count: 6))))
     phone.state.kept.bed = bed
     phone.state.draft = .init(week: times(.init(23, 30), .init(7)), weekend: weekend)
     phone.page = weekend == nil ? .typeTimes : .weekendTimes
