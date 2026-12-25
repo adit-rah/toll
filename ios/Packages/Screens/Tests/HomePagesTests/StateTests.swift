@@ -68,7 +68,7 @@ import Testing
     let page = home(at(18, 20, state: .broken(.accessOff)))
     #expect(page.said == "iPhone turned off access Locking is off")
     #expect(page.headline?.below == "6 apps won’t lock tonight.")
-    #expect(page.rowLines == ["9:30 pm Free time", "11:00 pm Reminder"])
+    #expect(page.rowLines == ["9:30 pm Free time"])
   }
 
   @Test func afterANoIPhoneOnlyAsksInSettings() {

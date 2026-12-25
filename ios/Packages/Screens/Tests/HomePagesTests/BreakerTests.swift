@@ -52,7 +52,8 @@ import Testing
   /// "Lock later, or skip tonight" is offered when the lock is overdue to start.
   @Test func theLaterPageIsNeverAQuestionWithNoAnswers() {
     let now = at(23, 45, state: .due)
-    #expect(sheet(.tonightWhy, now).buttons.contains("Lock later, or skip tonight"))
+    // Once the lock is due, later isn't offered. A page left open until then says why.
+    #expect(!sheet(.tonightWhy, now).buttons.contains("Lock later, or skip tonight"))
     let page = sheet(.lockLater, now)
     #expect(!page.choiceIDs.isEmpty || page.lead != nil, "\(page.title?.text ?? "") and nothing")
   }

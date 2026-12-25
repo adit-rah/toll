@@ -8,14 +8,16 @@ extension LockSettingsWords {
     let headlines = [lockedApps, nightLock, whenToLock, weekendTimes, howMany]
     let buttons = [addAnother, weekendDiffers]
     let texts = [
-      callsAlwaysWork, later("1\u{a0}hour").phrase, otherWeekend(at).phrase,
+      callsAlwaysWork, notLockedYet, appsAreUnlocked, paused, later("1\u{a0}hour").phrase,
+      otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
       appsAfterUnlock, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
       nowAsks(at), longest, changeAfterUnlock, wouldLock(at, to: at),
       urgentIsFree, unlocksAfterUnlock, neverLock,
     ]
     let labels = [
-      night, weekdays, lock, unlock, weekend, same, hourLater("1\u{a0}hour"), apps, andMore(2),
+      lockingIsOff, nothingLocks, onlyHome, noLockTonight, night, weekdays, lock, unlock, weekend,
+      same, hourLater("1\u{a0}hour"), apps, andMore(2),
       alwaysOpen, unlocksAllowed, aWeek(3), noLimit, onlyAtHome, on, off, otherWays,
       beforeSleep, atATime, staysTheSame, lockTime, unlockTime, vibrate, self.note,
     ]

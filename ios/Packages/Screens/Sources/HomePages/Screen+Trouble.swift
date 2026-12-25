@@ -24,11 +24,11 @@ extension Screen {
     case .apps:
       headline(words.noApps, words.nothingLocks)
       main = button("apps", shared.chooseApps)
-      comingUp(locking: false)
+      comingUp()
     case .times:
       headline(words.noTimes, words.nothingLocks, words.chooseWhen)
       main = button("times", words.setTimes)
-      comingUp(locking: false)
+      comingUp()
     }
   }
 
@@ -37,7 +37,7 @@ extension Screen {
   ) {
     headline(above, words.lockingIsOff, below)
     main = button(fix.id, fix.label)
-    comingUp(locking: false)
+    comingUp()
   }
 
   /// Apps are open and should have been sooner.

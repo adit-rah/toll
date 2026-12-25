@@ -26,11 +26,13 @@ extension Screen {
     }
   }
 
-  mutating func comingUp(without headlined: PlanLineKind? = nil, locking: Bool = true) {
+  mutating func comingUp(without headlined: PlanLineKind? = nil) {
+    let locking = now.lock.outlook.willLock
     let skipped: Set<PlanLineKind> = [.alarm, .goOutside, .unlock, .lock]
     var found: [(at: Date, row: Row)] = listed.compactMap { moment in
       let kind = moment.line.kind
-      guard !skipped.contains(kind), kind != headlined, locking || kind != .dimLights,
+      guard !skipped.contains(kind), kind != headlined,
+        locking || (kind != .dimLights && kind != .reminder),
         moment.at > now.now, let name = name(of: kind)
       else { return nil }
       let until = moment.ends.map { words.until(now.clock($0)) }

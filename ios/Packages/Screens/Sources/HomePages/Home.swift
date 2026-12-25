@@ -125,7 +125,15 @@ struct Screen {
     case .waiting(let opens): waiting(opens)
     case .unlocked(_, let again): unlocked(again)
     case .due: due()
-    case .open: if !lastNight() { day() }
+    case .open:
+      // With no apps or no time there's nothing to say a lock time about.
+      if now.lock.outlook == .wontLock(.noApps) {
+        notSetUp(.apps)
+      } else if now.lock.outlook == .wontLock(.noTimes) {
+        notSetUp(.times)
+      } else if !lastNight() {
+        day()
+      }
     }
     warnings()
     refusal()

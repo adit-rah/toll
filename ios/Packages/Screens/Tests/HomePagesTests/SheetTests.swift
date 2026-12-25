@@ -158,7 +158,8 @@ import Testing
   // MARK: Ending an early lock
 
   @Test func anEarlyLockCanBeEndedUntilTheUsualTime() {
-    let locked = LockState.locked(Locked(since: moment(22), early: true))
+    let locked = LockState.locked(
+      Locked(since: moment(22), early: true, locksAgain: moment(23, 10)))
     let now = at(22, 30, state: locked)
     var state = Home.State()
     #expect(Home.tap(.choose("night", "unlock"), on: .tonight, &state, now) == [.go(.endEarly)])

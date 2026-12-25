@@ -118,7 +118,8 @@ extension Screen {
   }
 
   private var lockLine: Phrase? {
-    now.lock.span.map { words.appsLockAt(now.clock($0.lock)) }
+    guard case .locks(let span?) = now.lock.outlook else { return nil }
+    return words.appsLockAt(now.clock(span.lock))
   }
 
   mutating func lockTime(below: Phrase? = nil) {
