@@ -58,9 +58,12 @@
         lightIsOn: true)
     }
 
+    /// Width over height of a window that isn't round.
+    private static var shape: Double { 0.92 }
+
     private func window(_ window: FriendWindow) -> some View {
       FriendWindowView(window, now: at, sky: sky)
-        .aspectRatio(window.look.shape == .round ? 1 : 0.92, contentMode: .fit)
+        .aspectRatio(window.look.shape == .round ? 1 : Self.shape, contentMode: .fit)
     }
 
     private func alone(_ tile: FriendsCard.Tile) -> some View {
@@ -89,7 +92,9 @@
           HStack(alignment: .top, spacing: 14) {
             ForEach(row) { tile in
               VStack(spacing: 8) {
-                window(tile.window)
+                // A round one is shorter than the others, and hangs level with them.
+                Color.clear.aspectRatio(Self.shape, contentMode: .fit)
+                  .overlay { window(tile.window) }
                 Text(tile.name).typeStyle(.small).lineLimit(1).minimumScaleFactor(0.6)
               }
               .frame(maxWidth: .infinity)
@@ -118,10 +123,13 @@
           Text(asked.says).typeStyle(.name)
           Text(asked.line).typeStyle(.number)
         }
+        .lineLimit(1)
         .minimumScaleFactor(0.6)
+        // The words keep their size, and the room between them and the button gives way.
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         if let button = asked.button {
-          Spacer(minLength: 8)
+          Spacer(minLength: 4)
           control(ButtonFace(label: button, main: true, dimmed: false))
         }
       }

@@ -16,7 +16,7 @@ struct FriendsScene: View {
   }
 
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 8) {
       if isLarge {
         face(at: 20, 0, columns: 3, places: 6).frame(width: 338, height: 354)
           .modifier(Corners())
