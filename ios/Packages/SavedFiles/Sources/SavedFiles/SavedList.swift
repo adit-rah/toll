@@ -1,6 +1,9 @@
 import Promises
 
 /// Everything the app keeps on the phone, in the Keychain and with iPhone.
+///
+/// A new part's rows go in a file of its own, `SavedList+Plan.swift`, which imports Promises and ends in
+/// `static let planRows: [Saved] = […]`. `ios/scripts/write-found.sh` adds them to the list.
 extension Saved {
   public static let all = app + lock + friends + windows + phoneTest + earlier
 
@@ -133,7 +136,7 @@ extension Saved {
       SavedFile(
         "message.", holds: "Notifications to come, and those still on the screen",
         writer: .messages, kept: .whileTrue), .notifications, .starting("message.")),
-  ]
+  ] + found
 
   // MARK: The lock
 
