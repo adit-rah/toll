@@ -74,8 +74,9 @@ WALLS = [
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
-                                           "Next/NextDevice"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
+                                           "Next/NextDevice", "Trouble/OpeningOnPhone"}),
+    # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages",
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
