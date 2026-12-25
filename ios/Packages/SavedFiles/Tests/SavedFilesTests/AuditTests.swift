@@ -96,6 +96,13 @@ struct AuditTests {
     #expect(audit.faults().contains("nothing writes kept/lock.json"))
   }
 
+  @Test func theWaitForGiftsEndsWithTheirName() throws {
+    var audit = try Self.audit()
+    audit.sources.append(
+      try Scan.source("Packages/New/Sources/New/A.swift", "let n = \"window-gift.\\(id)\"\n"))
+    #expect(audit.faults() == ["nothing writes iCloudKeychain/window-gift."])
+  }
+
   @Test func aCommentOrASentenceIsNoWrite() throws {
     let source = try Scan.source(
       "A.swift",

@@ -19,7 +19,7 @@ func moment(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
 }
 
 /// A server that says what it's told to, and remembers what it was asked.
-final class Stub: Wire {
+final class Stub: FakeServer {
   enum Reply: Sendable {
     case offline
     case status(Int, String = "")
@@ -38,7 +38,7 @@ final class Stub: Wire {
 
   struct Offline: Error {}
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let reply = state.withLock { state in
       state.asked.append(
         Asked(path: path, fields: String(decoding: body, as: UTF8.self), signature: signature))
@@ -85,3 +85,60 @@ let links = URL(string: "https://example.invalid/w") ?? URL(filePath: "/")
 let somebody = BoxAddress(
   number: "AAAAAAAAAAAAAAAAAAAAAA", publicKey: (try? PhoneKeys().publicKey()) ?? Data())
 let pass = WritePass(secret: String(repeating: "p", count: 43))
+
+/// A pretend server answers by status alone, and this says it in the server's words. Anything that has
+/// them already, or isn't the server's kind of answer, is left as it is.
+func inWords(_ answer: Answer, to path: String, _ asked: Data) -> Answer {
+  func fields(_ data: Data) -> [String: Any]? {
+    data.isEmpty ? [:] : (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+  }
+  guard var said = fields(answer.body), said["word"] == nil, let box = fields(asked)?["box"] else {
+    return answer
+  }
+  let error = said["error"] as? String
+  var status = answer.status
+  let word: String
+  switch status {
+  case 200, 204:
+    status = 200
+    word = path == "/close" ? "closed" : "ok"
+  case 400: word = "notANote"
+  case 401: word = "stale"
+  case 403: word = "refused"
+  case 404 where error == "boxGone": word = "gone"
+  case 409: word = error == "elsewhere" ? "moved" : "changed"
+  case 410: word = "closed"
+  case 429: word = "tooMany"
+  default: return answer
+  }
+  said["box"] = box
+  said["word"] = word
+  let body = try? JSONSerialization.data(withJSONObject: said)
+  return Answer(status: status, body: body ?? Data())
+}
+
+protocol FakeServer: Wire {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer
+}
+
+extension FakeServer {
+  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+    inWords(try await answers(path, body: body, signature: signature), to: path, body)
+  }
+}
+
+extension Post {
+  /// Goes on with what was begun, and says whether nothing is left. The app asks about each box
+  /// instead; tests that only care whether any is left ask this.
+  func finishClosingBox() async -> Bool {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    do throws(PostError) {
+      if try boxesSeen().isEmpty { return true }
+      do throws(PostError) { try await finishClosing() } catch .movedAway {}
+      return try unseen().isEmpty
+    } catch {
+      return false
+    }
+  }
+}

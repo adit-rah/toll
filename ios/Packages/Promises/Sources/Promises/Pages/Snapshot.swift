@@ -34,6 +34,8 @@ public struct Snapshot: Sendable {
   public var allowed: [SystemQuestion: Bool]
   /// What single features keep for themselves: tests, the shop's shelf, the home screen's order.
   public var own: OwnState
+  /// How "Delete everything" went, until it's done with. Nil when nothing was asked.
+  public var deletion: Deletion?
 
   public init(
     now: Date, calendar: Calendar, lock: LockStatus, usual: UsualHours? = nil,
@@ -43,7 +45,7 @@ public struct Snapshot: Sendable {
     facts: Facts = .init(), tasks: [TomorrowsTask] = [], window: WindowID = .rooftops,
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
-    own: OwnState = .init(), planState: PlanState? = nil
+    own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil
   ) {
     self.now = now
     self.calendar = calendar
@@ -67,6 +69,7 @@ public struct Snapshot: Sendable {
     self.myLook = myLook
     self.allowed = allowed
     self.own = own
+    self.deletion = deletion
   }
 
   public var night: Night { Night(containing: now, in: calendar) }

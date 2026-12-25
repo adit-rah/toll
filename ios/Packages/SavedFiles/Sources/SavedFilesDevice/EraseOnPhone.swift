@@ -11,17 +11,17 @@
   /// Erases what's on this phone and with iPhone. The app hands in what only one part may do: the
   /// lock's own command, the places it watches and the box.
   public struct EraseOnPhone: ErasingPhone {
-    /// The post office's side.
+    /// The post office's side. Each is what `ErasingPhone` says of it.
     public struct Box: Sendable {
-      let close, finish, forget: @Sendable () async -> Bool
+      let delete: @Sendable () async -> [String: BoxAnswer]?
+      let goOn: @Sendable () async -> [String: BoxAnswer]?
 
       public init(
-        close: @escaping @Sendable () async -> Bool, finish: @escaping @Sendable () async -> Bool,
-        forget: @escaping @Sendable () async -> Bool
+        delete: @escaping @Sendable () async -> [String: BoxAnswer]?,
+        goOn: @escaping @Sendable () async -> [String: BoxAnswer]?
       ) {
-        self.close = close
-        self.finish = finish
-        self.forget = forget
+        self.delete = delete
+        self.goOn = goOn
       }
     }
 
@@ -57,14 +57,14 @@
       self.box = box
     }
 
-    public func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
+    public func erase(_ what: Erased) async -> Bool {
       switch what {
       case .locks:
         // Apps first: whatever the lock's part does, or doesn't finish, they're open.
         _ = openApps()
         await lock()
         return openApps()
-      case .box: return await closeBox()
+      case .box: return true
       case .alarms: return Self.cancelAlarms()
       case .notifications: return await Self.removeNotifications()
       case .places: return await places.stopAll()
@@ -73,7 +73,7 @@
         return true
       case .files: return folders.erase()
       case .choices: return Self.forgetChoices()
-      case .keychain: return Keychain().erase(keepingBox: keepingBox)
+      case .keychain: return Keychain().erase()
       case .widgets:
         WidgetCenter.shared.reloadAllTimelines()
         return true
@@ -110,12 +110,12 @@
       }
     }
 
-    public func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+    public func lookAgain() async -> Set<Erased> {
       var left: Set<Erased> = []
       // First, so that nothing wakes after the files are gone.
       if !openApps() { left.insert(.locks) }
       if !folders.erase() { left.insert(.files) }
-      if !Keychain().erase(keepingBox: keepingBox) { left.insert(.keychain) }
+      if !Keychain().erase() { left.insert(.keychain) }
       return left
     }
 
@@ -137,14 +137,19 @@
       return center.activities.isEmpty && !PhoneLocks.holdsAppsShut(Saved.shieldNames)
     }
 
-    public func closeBox() async -> Bool { await box?.close() ?? true }
-    public func finishClosingBox() async -> Bool {
-      guard await box?.finish() ?? true else { return false }
-      return Keychain().forgetClosedBox()
+    public func deleteBoxes() async -> [String: BoxAnswer]? {
+      guard let box else { return [:] }
+      return forgetting(await box.delete())
     }
-    public func forgetClosingBox() async -> Bool {
-      guard await box?.forget() ?? true else { return false }
-      return Keychain().forgetClosedBox()
+    public func goOnClosing() async -> [String: BoxAnswer]? {
+      guard let box else { return [:] }
+      return forgetting(await box.goOn())
+    }
+
+    /// That a box was closed is told to no one once no keys are left. If it can't go now it's harmless.
+    private func forgetting(_ answers: [String: BoxAnswer]?) -> [String: BoxAnswer]? {
+      if answers?.values.allSatisfy({ $0 == .closed }) == true { Keychain().forgetClosedBox() }
+      return answers
     }
 
     private static func cancelAlarms() -> Bool {

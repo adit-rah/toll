@@ -135,9 +135,9 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
       $0.boxGoes = false
     }
     let app = await start(pretend)
-    #expect(app.off == [.deletion])
+    #expect(app.off.isEmpty && app.deletion == .stillGoing)
     #expect(app.maySetUp)
-    #expect(app.stays == Saved.closesBox)
+    #expect(app.stays == [.erasing] + Saved.waitsForBox)
     #expect(app.lock != nil && app.plan != nil)
   }
 

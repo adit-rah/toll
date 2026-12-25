@@ -76,7 +76,8 @@ public final class AppHost {
       facts: plan?.facts(at: now) ?? Facts(), sky: sky,
       friends: started.friends?.friends.friends(at: now) ?? [],
       myLook: started.friends?.friends.myLook(), allowed: allowed,
-      planState: started.planState(at: now))
+      planState: started.planState(at: now),
+      deletion: started.deletion)
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,

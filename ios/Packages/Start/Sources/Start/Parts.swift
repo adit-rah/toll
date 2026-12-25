@@ -87,9 +87,10 @@ public struct Started: Sendable {
   /// False while deleting could still erase whatever is set up next, and unless there's no plan yet,
   /// so that nothing is set up over one.
   public internal(set) var maySetUp = true
-  /// "Delete everything" couldn't even be written down, which means the iPhone is full. Everything
-  /// is still there.
-  public internal(set) var couldNotDelete = false
+  /// How "Delete everything" ended, when there's something to tell.
+  public internal(set) var deletion: Deletion?
+  /// It couldn't even be written down, which means the iPhone is full. Everything is still there.
+  public var couldNotDelete: Bool { deletion == .notBegun }
 
   /// What's still on the phone after "Delete everything", to be told.
   public internal(set) var stays: [Saved] = []

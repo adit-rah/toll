@@ -107,11 +107,13 @@ public actor Starter {
 
     // Before anything else is read or written.
     // Nothing could be written down, so nothing was deleted.
-    if asked?.began == false { app.couldNotDelete = true }
+    if asked?.began == false { app.deletion = .notBegun }
     let noted = await phone.finishDeletion(at: now)
     if let erased = noted ?? asked.flatMap({ $0.began ? $0 : nil }) {
       app.stays = erased.stays
-      if !erased.isDone { app.off.insert(.deletion) }
+      app.deletion = erased.ending
+      // What's left that setup needn't wait for is told by how it ended, and turns nothing off.
+      if !erased.canStartAgain { app.off.insert(.deletion) }
       if !erased.canStartAgain {
         await letGo()
         app.maySetUp = false
