@@ -23,7 +23,8 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 
 ## Which documents still hold
 - **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
-- **History, not instructions:** `decisions.md`, `design.md`, `design-brief.md`, `ux-audit-2026-11.md`, `icon/`, `flows/`.
+- **History, not instructions:** `decisions.md`, `design.md`, `icon/`. The old screens' flows, design brief and audit are deleted. Git has them, and older comments still name them.
+- `flows/data.md` lists the files today's app keeps. It goes when the new parts keep their own.
 - **Out of date until the store pages are rewritten:** `app-store.md`, `release-notes.md`, `privacy.md`. Submit nothing from them.
 - `device-protocol.md` has 606 checks and will be replaced by about 15 that can stop a release. `apple-setup.md` is right about IDs and wrong about products and the age rating.
 
