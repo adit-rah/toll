@@ -203,6 +203,17 @@ final class RealPhone: LockPart, @unchecked Sendable {
     }
   }
 
+  /// The clock reads true again, whatever was done to it.
+  func putClockRight(at now: Date) {
+    lock.withLock {
+      arrive(at: now)
+      guard ahead != 0 else { return }
+      ahead = 0
+      watch.clockSet()
+      watch.step("the clock is put right")
+    }
+  }
+
   /// Something that should be so by now, and isn't.
   func expect(_ holds: Bool, _ kind: String, _ what: String) {
     guard !holds else { return }
@@ -262,6 +273,15 @@ final class RealPhone: LockPart, @unchecked Sendable {
       arrive(at: now)
       hear()
       if let answer = wake(chance(50) ? .app : .tap, command)?.answer {
+        // The clock steps just after a choice, by a second or by up to an hour, either way. The
+        // lives' own rules know nothing of that, so only the phones they don't judge do it.
+        if isBad || phone is MadeUpIPhone, chance(12) {
+          let by = Double(chance(30) ? 1 + roll(59) : 60 + roll(3541)) * (chance(50) ? 1 : -1)
+          ahead += by
+          watch.clockSet()
+          watch.step("the clock steps by \(Int(by)) seconds")
+          hear()
+        }
         // "It's urgent" tapped with apps already open, after either kind of unlock.
         if case .unlock = command, chance(40) {
           wake(chance(50) ? .app : .tap, .unlock(.urgent))

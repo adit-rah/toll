@@ -184,7 +184,7 @@ struct MovingLife {
         ])
       }
     }
-    phone.setClock(by: -jump, at: at + 60)
+    phone.putClockRight(at: at + 60)
     await run([(at + 120, .phone(.opened))])
     // The first evening that's wholly after all that.
     let night = Night(containing: at + 86_400, in: calendar)
