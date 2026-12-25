@@ -35,7 +35,6 @@
     let room: Room
     let context: Context
     let leave: () -> Void
-    let deaf: Bool
     let ink: SkyInk?
     @Binding var frames: SkyFrames
 
@@ -62,7 +61,7 @@
       let arranged = arrangement
       VStack(spacing: 0) {
         above
-        Scrolling {
+        Scrolling(scrolled: context.scrolled) {
           content(arranged)
         }
         if !arranged.pinned.isEmpty {
@@ -70,7 +69,6 @@
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 12)
             .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
-            .allowsHitTesting(!deaf)
         }
       }
       .foregroundStyle(context.ink)
@@ -89,9 +87,12 @@
     @ViewBuilder private var above: some View {
       let bar = VStack(spacing: 0) {
         if let way = page.wayOut {
-          WayOutBar(way: way, step: page.step, ink: onSky, leave: leave)
-            .padding(.top, 5)
-            .padding(.bottom, 8)
+          WayOutBar(
+            way: way, step: page.step, corner: arrangement.corner, context: context, ink: onSky,
+            leave: leave
+          )
+          .padding(.top, 5)
+          .padding(.bottom, 8)
         } else {
           Color.clear.frame(height: 17)
         }
@@ -108,14 +109,19 @@
       VStack(alignment: .leading, spacing: 0) {
         if arranged.centered { Spacer(minLength: 0) }
         VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
-          header(centered: arranged.centered)
+          // Under a way out, the small button is up in its bar.
+          header(centered: arranged.centered, corner: page.wayOut == nil ? arranged.corner : nil)
           blocks(arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil)
         }
         .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
         .frame(maxWidth: .infinity, alignment: arranged.centered ? .center : .leading)
         .multilineTextAlignment(arranged.centered ? .center : .leading)
         .foregroundStyle(wordsSitOnSky ? onSky : context.ink)
-        Spacer(minLength: Metrics.Gap.wordsToWhatTheyIntroduce)
+        if page.parts.contains(where: { if case .dragToLock = $0 { true } else { false } }) {
+          DragHandle(screen: room.width, pull: context.pull)
+        } else {
+          Spacer(minLength: Metrics.Gap.wordsToWhatTheyIntroduce)
+        }
         if !arranged.anchored.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
             blocks(arranged.anchored, after: nil)
@@ -125,19 +131,18 @@
           .onGeometryChange(for: CGRect.self, of: measured) {
             frames.anchoredTop = $0.minY
           }
-          .allowsHitTesting(!deaf)
         }
       }
       .padding(.horizontal, Metrics.margin)
     }
 
-    @ViewBuilder private func header(centered: Bool) -> some View {
+    @ViewBuilder private func header(centered: Bool, corner: PageButton?) -> some View {
       let lit = context.now.lock.span != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
         : room.between
-      if page.title != nil || page.lead != nil || page.corner != nil {
+      if page.title != nil || page.lead != nil || corner != nil {
         VStack(alignment: centered ? .center : .leading, spacing: Metrics.Gap.aThingAndItsWords) {
           let layout =
             context.text.isAccessibility
@@ -149,7 +154,7 @@
                 .accessibilityAddTraits(.isHeader)
                 .accessibilitySortPriority(2)
             }
-            if let corner = page.corner {
+            if let corner {
               if !context.text.isAccessibility { Spacer(minLength: 0) }
               PageButtonView(button: corner, context: context, flush: true).fixedSize()
             }
@@ -198,8 +203,30 @@
     }
   }
 
+  /// The empty sky around the light, the one place a drag down starts. The button on the page does the
+  /// same, so VoiceOver passes it by.
+  struct DragHandle: View {
+    let screen: Double
+    let pull: (CGSize, Bool) -> Void
+
+    var body: some View {
+      Color.clear
+        .frame(width: screen / 2)
+        .frame(minHeight: Metrics.Gap.wordsToWhatTheyIntroduce, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .gesture(
+          DragGesture(minimumDistance: 16)
+            .onChanged { pull($0.translation, false) }
+            .onEnded { pull($0.translation, true) }
+        )
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityHidden(true)
+    }
+  }
+
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
+    var scrolled: () -> Void = {}
     @ViewBuilder var content: Content
     @State private var more = false
 
@@ -209,6 +236,7 @@
           content.frame(minHeight: space.size.height, alignment: .top)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onScrollPhaseChange { _, _ in scrolled() }
         .onScrollGeometryChange(for: Bool.self) { geometry in
           geometry.contentSize.height > geometry.visibleRect.maxY + 1
         } action: { _, below in

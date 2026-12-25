@@ -5,33 +5,42 @@
   import SwiftUI
   import Words
 
+  #if canImport(UIKit)
+    import UIKit
+  #endif
+
   /// Draws the page someone is on, runs its feature and moves between pages.
   public struct StageView<Window: View>: View {
-    private let host: any StageHost
+    let host: any StageHost
     private let window: (StageBackdrop) -> Window
     private let ink: (StageBackdrop, CGSize) -> SkyInk?
-    /// A page asked for from outside, by a widget or a notification.
-    private let opened: PageID?
+    /// A page asked for from outside, by a widget or a notification. The stage empties it once the
+    /// page is open, so the same one can be asked for again.
+    @Binding private var opened: PageID?
 
-    @State private var journey: Journey?
-    @State private var now: Snapshot
-    @State private var motion = Movement.step.motion(MoveSettings())
-    @State private var visit = 0
-    @State private var goingBack = false
-    @State private var faded = false
-    @State private var pulled = 0.0
-    @State private var deaf = false
-    @State private var touches = 0
-    @State private var locks = 0
+    @State var journey: Journey?
+    @State var now: Snapshot
+    @State var motion = Movement.step.motion(MoveSettings())
+    @State var visit = 0
+    @State var goingBack = false
+    @State var faded = false
+    @State var pulled = 0.0
+    @State var deaf = false
+    /// Anything someone does, so the 30 seconds start again.
+    @State var touches = 0
+    @State var locks = 0
+    @State var underway = Underway()
     /// Measured from the page on show, so the window can keep its light and land clear of it.
     @State private var sky = SkyFrames()
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(
-      features: FeatureList, start: PageID, host: any StageHost, opened: PageID? = nil,
+      features: FeatureList, start: PageID, host: any StageHost,
+      opened: Binding<PageID?> = .constant(nil),
       ink: @escaping (StageBackdrop, CGSize) -> SkyInk? = { _, _ in nil },
       @ViewBuilder window: @escaping (StageBackdrop) -> Window
     ) {
@@ -39,14 +48,14 @@
       self.host = host
       self.window = window
       self.ink = ink
-      self.opened = opened
+      _opened = opened
       _now = State(initialValue: now)
       _journey = State(initialValue: Journey(features, at: start, now))
       LookFonts.register()
     }
 
-    private var page: Page? { journey?.page(now) }
-    private var light: LightLevel { page.map { .of($0, now) } ?? .lists }
+    var page: Page? { journey?.page(now) }
+    var light: LightLevel { page.map { .of($0, now) } ?? .lists }
 
     public var body: some View {
       GeometryReader { space in
@@ -59,16 +68,26 @@
       }
       .overlay { if faded { black } }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
-      .simultaneousGesture(drag, including: dragID == nil ? .subviews : .all)
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
       .sensoryFeedback(.impact(flexibility: .soft), trigger: locks)
-      .task(id: visit) { await keepTime() }
+      // Every tap can bring a countdown with it, so the clock is set again.
+      .task(id: [visit, touches]) { await keepTime() }
       .task(id: [visit, touches]) { await waitAlone() }
       .onAppear { if light.isNight { host.dimScreen() } }
       .onChange(of: light.isNight) { if light.isNight { host.dimScreen() } }
-      .onChange(of: opened) {
-        if let opened { move(MoveCause(fromOutside: true)) { $0.go(opened, now) } }
-      }
+      .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
+      .onChange(of: opened, initial: true) { openAsked() }
+      #if canImport(UIKit)
+        .onReceive(
+          NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)
+        ) { _ in touches += 1 }
+      #endif
+    }
+
+    private func openAsked() {
+      guard let asked = opened else { return }
+      opened = nil
+      move(MoveCause(fromOutside: true)) { $0.go(asked, now) }
     }
 
     /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
@@ -83,6 +102,8 @@
       Context(
         light: .of(page, now), text: room.text, width: room.between, now: now,
         send: { send($0) },
+        scrolled: { touches += 1 },
+        pull: { pull($0, ended: $1) },
         window: { picture, moves in
           AnyView(
             window(StageBackdrop(picture: picture, snapshot: now, moves: moves, thumbnail: true)))
@@ -94,7 +115,7 @@
       return VStack(spacing: 0) {
         ZStack {
           PageView(
-            page: page, room: room, context: context, leave: leave, deaf: deaf,
+            page: page, room: room, context: context, leave: leave,
             ink: skyInk(page, room), frames: $sky
           )
           .id(visit)
@@ -107,6 +128,8 @@
         }
       }
       .padding(.bottom, page.tab == nil ? Fit.bottomPadding(safeBottom: room.safeBottom) : 0)
+      // A page that has just arrived takes no tap for a moment.
+      .allowsHitTesting(!deaf)
       .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }
       .preferredColorScheme(darkWords(page, room) ? .light : .dark)
     }
@@ -116,7 +139,8 @@
       let onSky = page.layout == .home || page.layout == .whole
       let top = page.layout == .home ? sky.anchoredTop : nil
       return StageBackdrop(
-        picture: page.picture, snapshot: now, pulled: pulled, moves: page.layout == .home,
+        picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
+        pulled: pulled, moves: page.layout == .home,
         words: onSky ? [sky.words].compactMap { $0 } : [],
         horizon: top.map { $0 - StageNumbers.landAboveList })
     }
@@ -148,6 +172,9 @@
             }
             .clipped()
         }
+        if height > 0, NightPicture.isShaded(page.picture, night: context.night) {
+          land.opacity(StageNumbers.nightShade).frame(height: height)
+        }
         if page.layout == .home, height > 0, let words = sky.words, let top = sky.anchoredTop,
           Fit.listNeedsGround(wordsEnd: words.maxY, listTop: top)
         {
@@ -158,137 +185,9 @@
     }
 
     private var black: some View {
-      let words = StageWords().tapToBringBack
-      return Button {
+      BlackOver {
         faded = false
         touches += 1
-      } label: {
-        ZStack(alignment: .bottom) {
-          Colors.awakePage.color.ignoresSafeArea()
-          Say(words, .small)
-            .foregroundStyle(Colors.awakeOutline.color)
-            .padding(.bottom, 40)
-        }
-      }
-      .buttonStyle(.plain)
-      .transition(.opacity)
-      .accessibilityLabel(words.voice)
-    }
-
-    // MARK: - What a tap does
-
-    private var dragID: String? {
-      for case .dragToLock(let id, _, _) in page?.parts ?? [] { return id }
-      return nil
-    }
-
-    private var drag: some Gesture {
-      DragGesture(minimumDistance: 8)
-        .onChanged { pulled = LockDrag($0.translation.height).points }
-        .onEnded { value in
-          if LockDrag(value.translation.height).locks, let id = dragID { send(.tap(id)) }
-          withAnimation(.smooth(duration: StageNumbers.fade)) { pulled = 0 }
-        }
-    }
-
-    private func send(_ input: PageInput) {
-      guard let steps = journey?.tap(input, now) else { return }
-      Task {
-        for step in steps { await run(step) }
-        refresh()
-      }
-    }
-
-    private func run(_ step: PageStep) async {
-      switch step {
-      case .go(let page):
-        refresh()
-        move(MoveCause(tab: journey?.tab)) { $0.go(page, now) }
-      case .back: leave()
-      case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
-      case .fade: withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
-      case .send, .ask, .call, .text, .openLink, .share:
-        if let answer = await host.carryOut(step) { send(answer) }
-      }
-    }
-
-    private func leave() {
-      move(MoveCause(tab: journey?.tab), back: true) {
-        if page?.wayOut == .close { $0.close() } else { $0.back() }
-      }
-    }
-
-    private func show(_ tab: Page.Tab) {
-      move(MoveCause()) { $0.show(tab, now) }
-    }
-
-    /// Picks the movement from the two pages and why, then makes the change.
-    private func move(
-      _ cause: MoveCause, back: Bool = false, to fresh: Snapshot? = nil,
-      _ change: (inout Journey) -> Void
-    ) {
-      guard let before = page, var next = journey else { return }
-      change(&next)
-      let moment = fresh ?? now
-      guard let after = next.page(moment) else { return }
-      let changed = before.id != after.id || fresh != nil
-      let settings = MoveSettings(
-        reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-        afterLock: moment.lock.isNight)
-      motion = Movement.between(before, after, cause).motion(settings)
-      goingBack = back
-      // A button that has just arrived must not take the tap meant for the one before it.
-      deaf = changed && before.main?.id != after.main?.id
-      // The page on its way out has to hear how it leaves before it goes.
-      Task {
-        withAnimation(motion.animation) {
-          journey = next
-          now = moment
-          if changed { visit += 1 }
-        }
-        if deaf {
-          try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
-          deaf = false
-        }
-      }
-    }
-
-    // MARK: - Time
-
-    private func refresh() {
-      let fresh = host.snapshot()
-      let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
-      let morning = now.lock.isNight && !fresh.lock.isNight
-      if lockHappened { locks += 1 }
-      if lockHappened || morning {
-        let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
-        move(cause, to: fresh) { _ in }
-      } else {
-        now = fresh
-      }
-    }
-
-    private func keepTime() async {
-      let counting = (page?.parts ?? []).contains {
-        switch $0 {
-        case .countdown, .undo: true
-        default: false
-        }
-      }
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(counting ? 1 : 20))
-        if !Task.isCancelled { refresh() }
-      }
-    }
-
-    /// Left alone, a page is told. After the lock it also fades to black, and nothing changes.
-    private func waitAlone() async {
-      try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
-      if Task.isCancelled { return }
-      send(.leftAlone)
-      // Black over a page would leave VoiceOver reading what nobody can see.
-      if light.isNight, !voiceOver {
-        withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
       }
     }
   }

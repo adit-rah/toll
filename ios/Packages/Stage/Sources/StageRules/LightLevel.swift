@@ -26,6 +26,8 @@ public enum LightLevel: Sendable, Equatable {
     case .paper: return .paper
     case .usual: break
     }
+    // From the lock to the unlock it's night, whatever the page shows.
+    if now.lock.isNight { return .locked }
     // A picture of another hour, such as a friend's or one in the shop, is lit by that hour.
     if page.layout != .list, let picture = page.picture {
       switch picture {
@@ -39,7 +41,6 @@ public enum LightLevel: Sendable, Equatable {
         return isDay(hour: time.hour) ? .day : .evening
       }
     }
-    if now.lock.isNight { return .locked }
     if page.layout == .list { return .lists }
     return isDay(hour: now.calendar.component(.hour, from: now.now)) ? .day : .evening
   }

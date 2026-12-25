@@ -31,6 +31,11 @@ public enum Block: Sendable, Equatable {
   }
 
   var isTappable: Bool {
+    switch self {
+    case .card(let card, let buttons): return card.opens != nil || !buttons.isEmpty
+    case .buttons: return true
+    case .part: break
+    }
     guard case .part(let part) = self else { return false }
     switch part {
     case .choices, .button, .undo, .shapes, .frameColors: return true
@@ -46,7 +51,7 @@ public enum Block: Sendable, Equatable {
   var isWords: Bool {
     guard case .part(let part) = self else { return false }
     switch part {
-    case .words, .note, .bigTime: return true
+    case .words, .note, .bigTime, .dragToLock: return true
     default: return false
     }
   }
@@ -71,6 +76,8 @@ public struct Arrangement: Sendable, Equatable {
   public var sideBySide: Bool
   /// The title and lead are centered in the empty space.
   public var centered: Bool
+  /// The small button that stays beside the title. After the lock it moves down within reach.
+  public var corner: PageButton?
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
     -> Arrangement
@@ -88,12 +95,22 @@ public struct Arrangement: Sendable, Equatable {
       (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
     case .above, .list:
       let bareQuestion = page.layout == .list && page.main == nil && page.others.isEmpty
-      if light.isNight || bareQuestion {
+      if light.isNight {
+        // Everything from the first thing that can be tapped, so a line under it can't hold it up.
+        let split = blocks.firstIndex { $0.isTappable } ?? blocks.endIndex
+        (top, anchored) = (Array(blocks[..<split]), Array(blocks[split...]))
+      } else if bareQuestion {
         let tail = blocks.reversed().prefix { $0.isTappable }.count
         (top, anchored) = (Array(blocks.dropLast(tail)), Array(blocks.suffix(tail)))
       } else if blocks.last?.isProgress == true {
         (top, anchored) = (Array(blocks.dropLast()), Array(blocks.suffix(1)))
       }
+    }
+
+    var corner = page.corner
+    if light.isNight, let button = corner {
+      anchored.append(.buttons([button]))
+      corner = nil
     }
 
     var pinned = [page.main].compactMap { $0 } + page.others
@@ -122,7 +139,7 @@ public struct Arrangement: Sendable, Equatable {
     }
     return Arrangement(
       top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
-      centered: light == .awake)
+      centered: light == .awake, corner: corner)
   }
 
   static func joined(_ parts: [Part]) -> [Block] {
