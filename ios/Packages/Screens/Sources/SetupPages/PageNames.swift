@@ -1,0 +1,33 @@
+import Promises
+
+extension PageID {
+  public static let setup = PageID("setup")
+  static let sleepTimes = PageID("setup-sleep")
+  static let keepsUp = PageID("setup-keeps-up")
+  static let howOften = PageID("setup-how-often")
+  static let notTreated = PageID("setup-trouble")
+  static let aboutCBTI = PageID("setup-cbt-i")
+  static let intoBed = PageID("setup-bed")
+  static let foundTimes = PageID("setup-found")
+  static let typeTimes = PageID("setup-times")
+  static let weekendTimes = PageID("setup-weekends")
+  /// For whoever leaves their sleep alone: when apps lock and unlock, and no word about sleep.
+  static let lockTimes = PageID("setup-lock-times")
+  /// The same for whoever's days differ: each night of the week, and one of them.
+  static let lockDays = PageID("setup-lock-days")
+  static let lockDay = PageID("setup-lock-day")
+  static let daySleep = PageID("setup-day")
+  static let whichApps = PageID("setup-apps")
+  static let noAccess = PageID("setup-no-access")
+  static let firstPlan = PageID("setup-plan")
+  static let pastLock = PageID("setup-late")
+  static let firstWindow = PageID("setup-window")
+  static let widget = PageID("setup-widget")
+  static let widgetSteps = PageID("setup-widget-steps")
+  /// Settings opens this one too.
+  public static let justTheLock = PageID("just-the-lock")
+
+  // Drawn by others.
+  static let goodnight = PageID("goodnight")
+  static let howSleepWorks = PageID("how-sleep-works")
+}

@@ -92,12 +92,22 @@ public enum NoteContent: Codable, Sendable, Equatable {
   case turnInAsk(at: Date, night: Night)
   case turnInAnswer(yes: Bool, at: Date, night: Night)
   case lend(WindowID, night: Night)
-  case gift(WindowID, receipt: Data)
+  /// `again` is a gift sent once more because no `gotGift` came back. It shows no notification, and is
+  /// taken as the first one is.
+  case gift(WindowID, receipt: Data, again: Bool)
+  /// A gift has arrived, so it needn't be sent again: the end of its receipt, 32 bytes at most. It's
+  /// for the sender's phone alone, and no page shows it.
+  case gotGift(Data)
   case window(WindowLook)
   case timeZone(String?)
   /// "By itself": the usual hour, sent once and again only when it changes. Nil switches it off.
   case goesOutAt(TimeOfDay?)
   case takeDown
+
+  /// What this version understands, sent sealed with every note. It goes up when a kind of note or a
+  /// value inside one is added, and nothing that needs a higher one is sent to a friend who has less.
+  /// Whatever is added to a note from now on is optional.
+  public static let reads = 1
 
   public struct Hello: Codable, Sendable, Equatable {
     public var box: BoxAddress
@@ -131,8 +141,13 @@ public struct Received: Codable, Sendable, Equatable, Identifiable {
   /// Where this falls among what its sender has written: a larger one was written later. Something
   /// older never replaces something newer, as with "goes out at".
   public let order: UInt64
+  /// The `NoteContent.reads` of the phone that wrote it, as it was then. Nil is 1.
+  public let reads: Int?
 
-  public init(id: String, sender: Data, content: NoteContent, order: UInt64 = 0) {
+  public init(
+    id: String, sender: Data, content: NoteContent, order: UInt64 = 0, reads: Int? = nil
+  ) {
+    self.reads = reads
     self.id = id
     self.sender = sender
     self.content = content

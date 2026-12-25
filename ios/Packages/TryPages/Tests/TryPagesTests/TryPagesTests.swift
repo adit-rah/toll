@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import StandIns
@@ -24,7 +25,7 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
 
   @Test(arguments: [
     "page-", "window-roofs", "page-tonight+nobody", "page-tonight+2460", "page-tonight++locked",
-    "page-tonight+114",
+    "page-tonight+114", "page-tonight+health-no",
   ])
   func anythingElseIsNot(_ name: String) {
     #expect(Scenario(name) == nil)
@@ -45,11 +46,42 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(snapshot.lock.state == state.lock(at: snapshot.now))
   }
 
+  @Test func theWaitIsUnderAMinute() throws {
+    let app = StandInApp(try #require(Scenario("page-unlock-wait+waiting")), clock: stopped)
+    let now = app.snapshot()
+    #expect(now.lock.state == .waiting(opens: now.now.addingTimeInterval(38)))
+  }
+
+  @Test func onlyNoneLeftHasNoUnlocksLeft() throws {
+    for state in Scenario.State.allCases {
+      let scenario = try #require(Scenario("page-tonight+\(state.rawValue)"))
+      let left = StandInApp(scenario, clock: stopped).snapshot().lock.unlocksLeft
+      #expect((left == 0) == (state == .noneLeft), "\(state)")
+    }
+  }
+
+  @Test(arguments: Scenario.Health.allCases)
+  func aHealthAnswerThatCountsAsYesReachesThePage(_ health: Scenario.Health) throws {
+    let scenario = try #require(Scenario("page-cant-sleep+night-owl+\(health.rawValue)"))
+    let answered = StandInApp(scenario, clock: stopped).snapshot()
+    #expect(answered.situation.contains(.healthCaution))
+    let not = StandInApp(try #require(Scenario("page-cant-sleep+night-owl")), clock: stopped)
+    #expect(!not.snapshot().situation.contains(.healthCaution))
+  }
+
   @Test func aNewPhoneKnowsNothing() throws {
     let app = StandInApp(try #require(Scenario("page-tonight+new")), clock: stopped)
     let snapshot = app.snapshot()
     #expect(snapshot.usual == nil && snapshot.plan == nil && snapshot.tonight == nil)
     #expect(snapshot.friends.isEmpty && snapshot.myLook == nil && snapshot.allowed.isEmpty)
+  }
+
+  @Test(arguments: Scenario.FriendsState.allCases)
+  func howThingsStandWithFriendsShows(_ state: Scenario.FriendsState) throws {
+    let name = "page-friends+1900"
+    let usual = StandInApp(try #require(Scenario(name)), clock: stopped).snapshot()
+    let app = StandInApp(try #require(Scenario("\(name)+\(state.rawValue)")), clock: stopped)
+    #expect(app.snapshot().friendsNow != usual.friendsNow)
   }
 
   @Test func whatIsDoneStaysDone() async {
@@ -61,6 +93,32 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     _ = await app.carryOut(.send(.evening(.saveTask(id: task, text: "Post the letter"))))
     _ = await app.carryOut(.send(.evening(.tick(task, true))))
     #expect(app.snapshot().tasks.map(\.done) == [true])
+  }
+
+  @Test func fridayIsTheEveningBeforeASaturday() throws {
+    let app = StandInApp(try #require(Scenario("page-ask-saturday+friday")), clock: stopped)
+    let now = app.snapshot()
+    #expect(now.calendar.component(.weekday, from: now.now) == 6)
+  }
+
+  @Test func anAlarmChosenIsHeldUnlessAlarmsAreOff() async throws {
+    for (name, isOn) in [("page-alarm-time", true), ("page-alarm-time+no-alarms", false)] {
+      let app = StandInApp(try #require(Scenario(name)), clock: stopped)
+      #expect(app.snapshot().nextAlarm == .noAlarm)
+      #expect(await app.carryOut(.ask(.alarms)) == .answered(.alarms, isOn))
+      _ = await app.carryOut(.send(.plan(.setLine(.alarm, .init(7), ends: nil))))
+      #expect(app.snapshot().alarmWeek == (isOn ? .everyDay(.init(7)) : nil))
+    }
+  }
+
+  @Test func anAlarmCanBeThereFromTheStart() throws {
+    for (name, isOn) in [
+      ("page-ask-saturday+alarm", true), ("page-ask-saturday+alarm+no-alarms", false),
+    ] {
+      let app = StandInApp(try #require(Scenario(name)), clock: stopped)
+      #expect(app.snapshot().alarmWeek == (isOn ? .everyDay(.init(7)) : nil))
+      #expect(app.snapshot().nextAlarm != .noAlarm)
+    }
   }
 
   @Test func iPhoneSaysYes() async {

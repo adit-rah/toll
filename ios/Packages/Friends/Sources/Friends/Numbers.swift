@@ -18,6 +18,11 @@ enum Numbers {
   static let mostPresents = 50
   static let mostLeft = 500
   static let mostSeen = 500
+  /// Entries of each list that couldn't be read, kept as they were.
+  static let mostUnread = 20
+  /// Days until a gift nobody has fetched goes again, twice as long each time.
+  static let daysToGiveAgain = 3
+  static let mostDaysToGiveAgain = 28
   /// How long something that isn't a note of the day may wait to go.
   static let daysToGo = 14.0
 }

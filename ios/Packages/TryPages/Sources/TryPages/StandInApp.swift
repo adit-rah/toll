@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import StandIns
@@ -13,12 +14,15 @@ import StandIns
   private let opened: Date
   private let clock: @Sendable () -> Date
   private let isNew: Bool
+  private let hasNoneLeft: Bool
+  private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
   private let slept: Int?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
   private var allowed: [SystemQuestion: Bool] = [:]
+  private var alarms = StandInAlarms()
   /// Every step it was asked for, in order, so a test can look.
   public private(set) var asked: [PageStep] = []
   /// The page a command asked to open, and how many have been asked for.
@@ -28,6 +32,8 @@ import StandIns
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
+    hasNoneLeft = scenario.state == .noneLeft
+    cannotRead = scenario.state == .unreadable
     standing = scenario.friends
     slept = scenario.slept
     lock = StandInLock(
@@ -35,7 +41,15 @@ import StandIns
     plan = StandInPlan(person)
     friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
     begins =
-      Snapshot.standIn(person, at: scenario.time).now
+      Snapshot.standIn(
+        person, at: scenario.time,
+        night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+      ).now
+    if scenario.hasAlarm {
+      allowed[.alarms] = true
+      alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
+    }
+    if scenario.hasNoAlarms { allowed[.alarms] = false }
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
@@ -81,7 +95,10 @@ import StandIns
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
+    if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
+    alarms.show(in: &snapshot)
     if let slept { report(slept, in: &snapshot) }
+    if cannotRead { snapshot.planState = .unreadable }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
@@ -90,30 +107,8 @@ import StandIns
       snapshot.myLook = nil
       snapshot.friendsNow = FriendsNow()
     }
-    stand(&snapshot.friendsNow)
+    standing?.stand(&snapshot.friendsNow, at: now)
     return snapshot
-  }
-
-  private func stand(_ friends: inout FriendsNow) {
-    switch standing {
-    case .offline: friends.isOffline = true
-    case .elsewhere: friends.place = .elsewhere
-    case .looking:
-      friends.place = .looking
-      friends.friends = []
-    case .joining:
-      guard let link = URL(string: "https://example.com/sea/arch/wood#made-up") else { return }
-      friends.joining = .window(
-        link,
-        FriendWindow(
-          look: .init(window: .openSea, shape: .arch, frame: .wood), hour: .evening, lightIsOn: true
-        )
-      )
-    case .hung:
-      friends.justHung = friends.friends.first.map { [$0.id] } ?? []
-      friends.mayChooseWindow = true
-    case nil: break
-    }
   }
 
   /// iPhone says yes to everything. Nothing is called, texted, opened or shared.
@@ -121,8 +116,9 @@ import StandIns
     asked.append(step)
     switch step {
     case .ask(let question):
-      allowed[question] = true
-      return .answered(question, true)
+      let answer = allowed[question] ?? true
+      allowed[question] = answer
+      return .answered(question, answer)
     case .send(let command):
       await send(command)
       return nil
@@ -133,6 +129,7 @@ import StandIns
 
   private func send(_ command: AppCommand) async {
     let now = now
+    alarms.keep(command, at: now)
     switch command {
     case .lock(let command): _ = await lock.send(command, at: now)
     case .plan(let command): _ = await plan.send(command, at: now)
@@ -168,5 +165,14 @@ import StandIns
     case .deleteTask(let id): tasks.removeAll { $0.id == id }
     default: break
     }
+  }
+}
+
+extension LockStatus {
+  /// The same, with this week's 5-minute unlocks used up.
+  fileprivate var withNoneLeft: LockStatus {
+    LockStatus(
+      state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
+      daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
   }
 }

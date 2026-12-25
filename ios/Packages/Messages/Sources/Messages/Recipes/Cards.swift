@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SafetyCheck
 
 /// The home screen's cards. One a day at most, and often none.
 extension Recipe {
@@ -170,7 +171,7 @@ extension Context {
 
   var napBy: Date? {
     settledAsleep.flatMap {
-      let nap = $0.adding(-Numbers.napBeforeSleepMinutes).rounded(to: 10)
+      let nap = $0.adding(-SafetyCheck.napBeforeSleepMinutes).rounded(to: 10)
       return on(day, nap.hour, nap.minute)
     }
   }

@@ -8,6 +8,7 @@ let package = Package(
   platforms: [.iOS("26.5")],
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
+    .package(path: "../Alarm"),
     .package(path: "../Friends"),
     .package(path: "../Look"),
     .package(path: "../PhoneTest"),
@@ -17,7 +18,9 @@ let package = Package(
     .package(path: "../TryPages"),
     .package(path: "../Stage"),
     .package(path: "../SavedFiles"),
+    .package(path: "../SleepRecord"),
     .package(path: "../Start"),
+    .package(path: "../Voice"),
     .package(path: "../Windows"),
     .package(path: "../Messages"),
     .package(path: "../PostOffice"),
@@ -26,6 +29,7 @@ let package = Package(
     .target(
       name: "Next",
       dependencies: [
+        .product(name: "AlarmDevice", package: "Alarm"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "Look", package: "Look"),
@@ -35,6 +39,10 @@ let package = Package(
         .product(name: "Promises", package: "Promises"),
         .product(name: "Start", package: "Start"),
         .product(name: "StartDevice", package: "Start"),
+        .product(name: "StartKeepers", package: "Start"),
+        .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "SetupPages", package: "Screens"),
+        .product(name: "Voice", package: "Voice"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "AllPages", package: "Screens"),
         .product(name: "TryPages", package: "TryPages"),
@@ -49,8 +57,11 @@ let package = Package(
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
         .product(name: "WindowDrawing", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
+        .product(name: "VoiceDevice", package: "Voice"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
+        .product(name: "SleepRecord", package: "SleepRecord"),
+        .product(name: "SleepRecordDevice", package: "SleepRecord"),
         "NextDevice",
       ]),
     // What a render needs of iPhone: a file it's told by, and a log line.

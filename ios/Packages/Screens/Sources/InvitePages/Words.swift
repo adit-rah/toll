@@ -19,19 +19,14 @@ public struct InviteWords: WordBook {
   }
   var invite: Phrase { "Invite a friend".phrase }
   var changeWindow: Phrase { "Change your window".phrase }
-  var inviteShort: Phrase { "Invite".phrase }
   /// What a friend is called when no name was typed.
-  var aFriend: Phrase { "Friend".phrase }
+  public var aFriend: Phrase { "Friend".phrase }
 
   /// For the Friends tab when something of theirs is waiting for the internet.
   public var offline: Phrase {
     "No internet. Windows still follow the clock, and your notes will go when you’re\u{a0}back."
       .phrase
   }
-  var eveningThere: Phrase { "Evening there".phrase }
-  var nightThere: Phrase { "Night there".phrase }
-  var dayThere: Phrase { "Daytime there".phrase }
-  var morningThere: Phrase { "Morning there".phrase }
 
   // Where Friends is.
   var cantRead: Phrase { "Your friends can’t be read just now.".phrase }
@@ -137,12 +132,12 @@ public struct InviteWords: WordBook {
       yourWindow, shareTitle, twenty,
     ]
     let buttons = [
-      invite, changeWindow, inviteShort, tryAgain, startFresh, useIt, makeLink, chooseWho, hangMine,
+      invite, changeWindow, tryAgain, startFresh, useIt, makeLink, chooseWho, hangMine,
       seeFriends, chooseAWindow, later, shareIt, picture, film, plain, panes, arch, round,
     ]
     let labels = [aFriend, theirName, night, white, wood, blue, red, green]
     let friend = [
-      cardTitle, cardDetail, eveningThere, nightThere, dayThere, morningThere, onOtherPhone,
+      cardTitle, cardDetail, onOtherPhone,
     ]
     let text = [
       hangNext, offline, cantRead, stillLooking, otherStops, notReady, getALink,

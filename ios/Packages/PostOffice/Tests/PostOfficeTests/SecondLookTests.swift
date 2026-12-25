@@ -149,7 +149,7 @@ private func twoIPhones(_ server: Server) async throws -> (current: Post, stale:
   let (one, two) = (phone(server, keys), phone(server, keys))
   let box = try await one.openBox(deliverTo: nil)
   let sam = PhoneKeys()
-  let gift = NoteContent.gift(look.window, receipt: Data(repeating: 7, count: 3000))
+  let gift = NoteContent.gift(look.window, receipt: Data(repeating: 7, count: 3000), again: false)
   let pieces = try Sealer(sam).seal(gift, to: box.publicKey, at: noon).map(\.bytes)
   let friends: Set<Data> = [try sam.publicKey()]
   server.put(Array(pieces.prefix(2)))

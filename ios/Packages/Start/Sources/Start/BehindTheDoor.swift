@@ -137,6 +137,12 @@ final class DooredMessages: MessagePart {
     defer { door.leave() }
     await messages.answered(id, answer, at: now)
   }
+
+  func heard(_ command: AppCommand, at now: Date) async {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    await messages.heard(command, at: now)
+  }
 }
 
 final class DooredOutbox: Outbox {
