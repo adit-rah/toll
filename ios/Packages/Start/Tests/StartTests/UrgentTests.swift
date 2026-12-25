@@ -85,7 +85,10 @@ private func reachedTheLock(_ lock: any LockPart) async -> Bool {
       let app = await starter.start(at: now, in: calendar)
       got.withLock { $0 = app.lock != nil }
     }
-    try? await Task.sleep(for: .seconds(1))
+    // However long the machine takes. A start that waits for friends never gets here, and the
+    // limit ends the wait.
+    let limit = ContinuousClock.now + .seconds(60)
+    while !got.withLock({ $0 }), ContinuousClock.now < limit { await Task.yield() }
     #expect(got.withLock { $0 })
     latch.open()
     await task.value

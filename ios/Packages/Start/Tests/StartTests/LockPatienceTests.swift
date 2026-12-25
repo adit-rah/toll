@@ -110,13 +110,17 @@ private struct Deaf: AskingPhone {
 
   /// Only the plan is slow: nothing is said at first, and then it is.
   @MainActor @Test func aPlanThatTakesLongerIsSaidToo() async {
-    let (pretend, _) = phone(held: false) { $0.planTakes = .seconds(5) }
+    let gate = Gate()
+    let (pretend, _) = phone(held: false) { $0.planWaits = gate }
     let host = AppHost(
       Starter(pretend), phone: Deaf(), sky: .toronto, clock: { now }, calendar: { calendar })
     await host.refresh()
     #expect(!host.isStuck && !host.isKnown)
     var saidStuck = false
-    await host.fillIn { saidStuck = host.isStuck }
+    await host.fillIn {
+      saidStuck = host.isStuck
+      gate.open()
+    }
     #expect(saidStuck && host.isKnown && !host.isStuck)
   }
 }
