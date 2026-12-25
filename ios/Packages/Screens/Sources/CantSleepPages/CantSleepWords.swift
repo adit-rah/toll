@@ -59,28 +59,41 @@ struct HelpWords: WordBook {
     Phrase("\(name) keeps no record of this screen. Your iPhone still lists calls and texts.")
   }
 
+  func dialInPhone(_ person: SomeoneToCall) -> Phrase {
+    Phrase("This page can’t call \(person.number). You can call it in the Phone app.")
+  }
+
   let someoneToCall = Phrase("Someone to call at night")
   let firstButton = Phrase("Their name will be the first button on “Call or text for help”.")
   let chooseContact = Phrase("Choose a contact")
   let chooseAnother = Phrase("Choose someone else")
   let remove = Phrase("Remove")
+  func chooseOther(_ person: SomeoneToCall) -> Phrase {
+    Phrase("One tap can’t call \(person.number). Choose someone with another number.")
+  }
 
-  /// A name too long for the button gives its first word, or else the words without a name. At the
-  /// largest text a name keeps to one line, so the next button stays in sight. VoiceOver says it all.
+  /// A name too long for the button is cut. At the largest text it keeps to one line, so the next
+  /// button stays in sight. VoiceOver says it all.
   func call(_ person: SomeoneToCall) -> Phrase {
-    let longest = 30
-    let oneLine = 12
     let name = person.name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    let short = name.count <= longest ? name : name.split(separator: " ").first.map(String.init)
-    guard let short, !short.isEmpty, short.count <= longest else { return someoneIKnow }
-    let cut = name.count <= oneLine ? name : name.prefix(oneLine - 1) + "…"
-    return Phrase("Call \(short)", spoken: "Call \(name)", large: "Call \(cut)")
+    if name.isEmpty { return someoneIKnow }
+    func cut(to longest: Int) -> String {
+      if name.count <= longest { return name }
+      let start = name.prefix(longest - 1)
+      return (start.last == " " ? start.dropLast() : start) + "…"
+    }
+    return Phrase(
+      "Call \(cut(to: 30))", spoken: "Call \(name)", large: "Call \(cut(to: 12))")
   }
 
   var lines: [Line] {
     let longest = SomeoneToCall(name: String(repeating: "m", count: 30), number: "1")
     return [Line(someoneToCall, .headline)]
-      + [inDanger, inDangerWithNoButton, noRecord, firstButton].map { Line($0, .text) }
+      + [
+        inDanger, inDangerWithNoButton, noRecord, firstButton, dialInPhone(longest),
+        chooseOther(longest),
+      ]
+      .map { Line($0, .text) }
       + [
         emergency, someoneIKnow, crisisCall, crisisText, findHelpline, chooseContact,
         chooseAnother, remove, call(longest),

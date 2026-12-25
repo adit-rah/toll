@@ -21,6 +21,8 @@ public enum CantSleepFlow: Feature {
     /// When they last tapped "Play something", until whatever speaks has written that down.
     var asked: Date?
     var topic: VoiceTopic?
+    /// Someone whose number can't be understood, since their button was tapped.
+    var cantCall: SomeoneToCall?
   }
 
   static let words = CantSleepWords()
@@ -34,9 +36,9 @@ public enum CantSleepFlow: Feature {
     // Reached by a link from before they answered the health question.
     case .outOfBed: awake(id, now, wayOut: .back)
     case .listen: listening(isPlaying(state, now))
-    case .help: HelpPage.page(now)
+    case .help: HelpPage.page(now, cantCall: state.cantCall)
     case .whatTheVoiceNames: voiceNames(state, now)
-    case .someoneToCall: HelpPage.someone(now)
+    case .someoneToCall: HelpPage.someone(now, cantCall: state.cantCall)
     default: awake(id, now, wayOut: .close)
     }
   }
@@ -109,7 +111,7 @@ public enum CantSleepFlow: Feature {
     case .tap("save"):
       let topic = state.topic ?? now.own.voiceTopic
       return own(VoiceCommand.part, VoiceCommand.name(topic)) + [.back]
-    default: return HelpPage.tap(input, on: page, now)
+    default: return HelpPage.tap(input, on: page, &state.cantCall, now)
     }
   }
 

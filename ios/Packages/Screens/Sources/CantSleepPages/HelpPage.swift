@@ -6,7 +6,7 @@ import Words
 enum HelpPage {
   static let words = HelpWords()
 
-  static func page(_ now: Snapshot) -> Page {
+  static func page(_ now: Snapshot, cantCall: SomeoneToCall? = nil) -> Page {
     let place = HelpPlace(now.calendar.timeZone)
     func button(_ id: String, _ label: Phrase) -> PageButton { PageButton(id, label, .outline) }
     let someone = now.own.callFirst
@@ -25,14 +25,15 @@ enum HelpPage {
     return Page(
       .help, .list, wayOut: .back, title: CantSleepFlow.shared.callOrTextForHelp,
       lead: emergency ? words.inDanger : nil,
-      parts: emergency ? [] : [.words(words.inDangerWithNoButton)],
+      parts: cantCall.map { [.words(words.dialInPhone($0))] } ?? []
+        + (emergency ? [] : [.words(words.inDangerWithNoButton)]),
       others: buttons.compactMap { $0 } + lines, light: .awakeAtNight,
       finePrint: words.noRecord)
   }
 
   /// Where the first button on that page is chosen, by day. At night it asks for nothing, and leads to
   /// the page itself.
-  static func someone(_ now: Snapshot) -> Page {
+  static func someone(_ now: Snapshot, cantCall: SomeoneToCall? = nil) -> Page {
     let person = now.own.callFirst
     let choose = PageButton(
       "choose", person == nil ? words.chooseContact : words.chooseAnother, .main)
@@ -40,14 +41,15 @@ enum HelpPage {
     let isNight = now.lock.isNight
     return Page(
       .someoneToCall, .list, wayOut: .back, title: words.someoneToCall, lead: words.firstButton,
-      parts: person.map {
-        [.card(Card(title: Phrase($0.name), detail: Phrase($0.number)))]
-      } ?? [],
+      parts: (isNight ? nil : cantCall).map { [.words(words.chooseOther($0))] } ?? []
+        + (person.map { [.card(Card(title: Phrase($0.name), detail: Phrase($0.number)))] } ?? []),
       main: isNight ? help : choose,
       others: person == nil || isNight ? [] : [PageButton("remove", words.remove)])
   }
 
-  static func tap(_ input: PageInput, on page: PageID, _ now: Snapshot) -> [PageStep] {
+  static func tap(
+    _ input: PageInput, on page: PageID, _ cantCall: inout SomeoneToCall?, _ now: Snapshot
+  ) -> [PageStep] {
     let place = HelpPlace(now.calendar.timeZone)
     func number(_ service: HelpNumber.Service) -> String? { HelpNumber.number(service, in: place) }
     switch input {
@@ -56,14 +58,26 @@ enum HelpPage {
     case .tap("crisis-text"): return number(.crisisText).map { opening(now) + [.text($0)] } ?? []
     case .tap("helpline"): return HelpNumber.helplines.map { opening(now) + [.openLink($0)] } ?? []
     case .tap("person"):
-      return now.own.callFirst.map { opening(now) + [.call($0.number)] } ?? [.ask(.chooseContact)]
+      return now.own.callFirst.map { call($0, &cantCall, now) } ?? [.ask(.chooseContact)]
     case .tap("choose"): return [.ask(.chooseContact)]
     case .answered(.chooseContact, true):
       guard let picked = now.own.justPicked else { return [] }
-      return page == .someoneToCall ? callFirst(picked) : opening(now) + [.call(picked.number)]
+      if page != .someoneToCall { return call(picked, &cantCall, now) }
+      // Kept only if one tap will call them at night.
+      cantCall = NumberToDial(picked.number) == nil ? picked : nil
+      return cantCall == nil ? callFirst(picked) : []
     case .tap("remove"): return callFirst(nil)
     default: return []
     }
+  }
+
+  /// A number that can't be understood is shown as it's saved, for the Phone app.
+  private static func call(
+    _ person: SomeoneToCall, _ cantCall: inout SomeoneToCall?, _ now: Snapshot
+  ) -> [PageStep] {
+    let number = NumberToDial(person.number)
+    cantCall = number == nil ? person : nil
+    return opening(now) + (number.map { [.call($0.text)] } ?? [])
   }
 
   private static func callFirst(_ person: SomeoneToCall?) -> [PageStep] {
