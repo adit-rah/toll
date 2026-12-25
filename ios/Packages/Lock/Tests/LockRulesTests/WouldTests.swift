@@ -99,16 +99,23 @@ struct WouldTests {
     #expect(lived.status.next?.starts == lived.now + 300)
   }
 
-  /// New times saved in a daytime lock are tonight's.
+  /// New times saved in a daytime lock are tonight's already. Saved at night they wait until it's over.
   @Test func newTimesSavedInALockCount() throws {
     let lived = try Lived.setUp()
     _ = study(lived, .init(15), .init(16))
     lived.use(to: try lived.date(7, 15, 30))
     let new = LockCommand.setUsual(UsualHours(every: .init(lock: .init(22), unlock: .init(7))))
     let said = lived.would(new)
-    #expect(said.isFromMorning)
+    #expect(said.refusal == nil && !said.isFromMorning)
     #expect(said.status.next?.starts == (try lived.date(7, 22)))
     #expect(said.status.span?.unlock == (try lived.date(7, 16)))
+    lived.use(to: try lived.date(8, 1))
+    #expect(lived.would(new).isFromMorning)
+    // The daytime lock comes before the new time does.
+    #expect(lived.would(new).status.next?.starts == (try lived.date(8, 15)))
+    lived.send(new)
+    lived.use(to: try lived.date(8, 16, 30))
+    #expect(lived.status.next?.starts == (try lived.date(8, 22)))
   }
 
   @Test func pausedForGoodNothingIsNext() throws {
