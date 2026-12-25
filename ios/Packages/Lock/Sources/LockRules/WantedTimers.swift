@@ -88,7 +88,7 @@ extension LockBook {
   /// From when apps lock again to when they'd unlock anyway, so the first use of the phone after it,
   /// a restart included, locks them.
   private func relock(in calendar: Calendar) -> [LockTimer] {
-    guard let unlock, let last = lastUnlock, unlock.locksAgain < last else { return [] }
+    guard let unlock, let last = endAfterUnlock(in: calendar) else { return [] }
     let end = max(last, unlock.locksAgain + LockNumbers.shortest)
     return [
       once("relock.\(unlock.name)", Span(lock: unlock.locksAgain, unlock: end), in: calendar)
