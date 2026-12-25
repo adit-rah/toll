@@ -22,7 +22,13 @@ struct RealWatch {
   /// "It's urgent" keeps apps open until then, unless the person asks for them shut.
   private var openUntil: Double?
   /// The night's "It's urgent" count a tap on the way out should leave, once the lock has looked.
-  private var owed: (since: Date, urgent: Int)?
+  private var owed: (since: Date, urgent: Int, tapped: Date)?
+  /// The last urgent unlock, and until when an hour of help may be open.
+  private var lastUrgent = -Double.infinity
+  private var helpUntil = 0.0
+  /// Help was asked for when nothing could lock within the hour, so the lock kept none. A command, a
+  /// flight or a clock change may then bring a lock into it. With nothing touched, one is a fault.
+  private var helpUnkept: Double?
   private var helpAt: Date?
   private var setSince = false
   private var restartedSince = false
@@ -32,6 +38,7 @@ struct RealWatch {
   /// What was true of the phone as the wake began: what a status may give as its reason.
   struct Before {
     var wasShut = false
+    var saidLocked = false
     var couldRead = true
     var isRefusing = false
   }
@@ -50,31 +57,48 @@ struct RealWatch {
   /// The way out asks only iPhone. Without its timer nothing is left that says it was used: the next
   /// look may lock again, and no record has it.
   mutating func wayOut(
-    locksAgainIn seconds: Double?, isShut: Bool, real: Double, counting: (since: Date, urgent: Int)?
+    locksAgainIn seconds: Double?, isShut: Bool, real: Double, wall: Date,
+    counting: (since: Date, urgent: Int)?
   ) {
     did("way out")
     if isShut { fault("the way out left apps shut", "") }
     promised = nil
     openUntil = seconds.map { real + $0 }
-    owed = seconds == nil ? nil : counting
+    guard seconds != nil, let night = counting else {
+      owed = nil
+      return
+    }
+    // In an open hour of help it unlocks nothing, so it isn't counted.
+    if real < helpUntil {
+      owed = nil
+      return
+    }
+    // Two taps before any look are two. Within a minute of another urgent unlock it's the same tap.
+    let before = owed?.since == night.since ? owed?.urgent : nil
+    let isSameTap = real - lastUrgent < 60
+    owed = (night.since, (before ?? night.urgent - 1) + (isSameTap ? 0 : 1), wall)
+    lastUrgent = real
   }
-
-  /// The lock's own "It's urgent" once the app works again is a tap of its own.
-  mutating func tappedAgain() { owed?.urgent += 1 }
 
   mutating func wayOutBegins() {
     promised = nil
     openUntil = nil
   }
 
+  mutating func moved() { helpUnkept = nil }
+
   mutating func clockSet() {
+    helpUnkept = nil
     owed = nil
+    // A step of up to an hour may stretch or shorten what's left.
+    if helpUntil > 0 { helpUntil += 3600 }
     openUntil = nil
     setSince = true
     done.insert("clock")
   }
   mutating func did(_ what: String) { done.insert(what) }
   mutating func restarted() {
+    helpUnkept = nil
     owed = nil
     openUntil = nil
     restartedSince = true
@@ -109,7 +133,15 @@ struct RealWatch {
     // "It's urgent" and "I'm up" always work. Too early to be up is the one "no" there is.
     if ask == .unlockForHelp {
       if case .refused = result?.answer { fault("help refused", "after \(wake)") }
-      if !isShut { openUntil = max(openUntil ?? 0, real + 3600) }
+      if !isShut {
+        let book = result?.book ?? LockBook()
+        if book != LockBook(), book.unlock?.isForHelp != true {
+          helpUnkept = real + 3600
+        } else {
+          openUntil = max(openUntil ?? 0, real + 3600)
+          helpUntil = max(helpUntil, real + 3600)
+        }
+      }
       helpAt = wall
     }
     // Nothing is written down about the hour of help.
@@ -127,6 +159,12 @@ struct RealWatch {
       if case .refused(.tooEarly, _) = result?.answer { tooEarly = true }
       if !tooEarly { fault("urgent or I'm up left apps shut", "\(phone.saved)") }
     }
+    if ask == .lockAgain || ask == .deleteEverything, case .done = result?.answer { helpUntil = 0 }
+    // A tap made after the way out is one more. The stuck one carries the way out's own time.
+    if ask == .unlock(.urgent) {
+      if let tapped = owed?.tapped, wall > tapped, real >= helpUntil { owed?.urgent += 1 }
+      if case .done = result?.answer, !isShut { lastUrgent = real }
+    }
     // The first look with everything to hand takes the way out in.
     if let owed, let result, result.book != LockBook(), phone.canWrite, before.couldRead {
       if let night = result.book.night, night.since == owed.since, let note = result.book.note,
@@ -135,6 +173,10 @@ struct RealWatch {
         fault("urgent counted wrong after the way out", "\(note.urgent), not \(owed.urgent)")
       }
       self.owed = nil
+    }
+    if let ask, ask != .unlockForHelp { helpUnkept = nil }
+    if let helpUnkept, isShut, real < helpUnkept - 61 {
+      fault("locked in the hour of help with nothing touched", "after \(wake)")
     }
     switch ask {
     case .lockNow, .resume, .useUsualTonight, .lockAgain, .undo, .choose, .deleteEverything:
@@ -200,7 +242,7 @@ struct RealWatch {
     var refused = false
     if case .refused = result?.answer { refused = true }
     // The way out's own minutes are the person's too, before any look has written them down.
-    let isWayOut = openUntil.map { real < $0 } ?? false
+    let isWayOut = [openUntil, helpUnkept].contains { $0.map { real < $0 } ?? false }
     var persons = isWayOut
     switch ask {
     case .imUp, .unlock(.urgent), .unlockForHelp: persons = true
@@ -283,7 +325,7 @@ struct RealWatch {
     if isShut, let span = hours {
       let end = real + span.unlock.timeIntervalSince(wall)
       promised = min(end, promised.map { $0 > real ? $0 : end } ?? end)
-    } else if persons || (promised.map { real >= $0 } ?? false) || !isForAWhile {
+    } else if persons || isSaidBroken || (promised.map { real >= $0 } ?? false) || !isForAWhile {
       promised = nil
     }
   }
@@ -297,7 +339,10 @@ struct RealWatch {
     _ status: LockStatus, _ phone: FakePhone, _ before: Before, _ ask: LockCommand?
   ) -> Bool {
     switch status.state {
-    case .broken(.filesUnusable): !phone.canWrite || !before.couldRead
+    case .broken(.filesUnusable):
+      !phone.canWrite || !before.couldRead
+        // Opened with no room to say so, and iPhone won't say whether the way out was used since.
+        || (!before.wasShut && before.saidLocked && !phone.isShut())
     case .broken(.timersRefused): before.isRefusing
     case .broken(.accessOff): phone.access != .allowed
     case .broken(.appsGone): done.contains("file") || accessWasOff

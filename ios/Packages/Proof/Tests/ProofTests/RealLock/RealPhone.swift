@@ -71,6 +71,10 @@ final class RealPhone: LockPart, @unchecked Sendable {
     let wall = asked ?? wall
     let shutBefore = phone.isShut()
     let couldRead = RealWatch.canRead(phone)
+    var saidLocked = false
+    if case .book(let written, _) = phone.peek() {
+      saidLocked = written.isAnythingOn && written.unlock?.isOpen != true
+    }
     let id = UUID(
       uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
     var result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
@@ -82,7 +86,9 @@ final class RealPhone: LockPart, @unchecked Sendable {
     watch.step("\(wall.ISO8601Format()) \(wake) \(told) -> \(phone.shield) \(answered)")
     watch.judge(
       phone, result, ask,
-      .init(wasShut: shutBefore, couldRead: couldRead, isRefusing: real < refusingUntil),
+      .init(
+        wasShut: shutBefore, saidLocked: saidLocked, couldRead: couldRead,
+        isRefusing: real < refusingUntil),
       wake: wake, real: real, wall: wall)
     if let timer = phone.refusedAsWrong.first {
       watch.fault("a timer no iPhone takes", timer)
@@ -245,6 +251,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
         hear()
       case .moved(let zone):
         phone.calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
+        watch.moved()
         hear()
       case .access(let on):
         phone.access = on ? .allowed : .off

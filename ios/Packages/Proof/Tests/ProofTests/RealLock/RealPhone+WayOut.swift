@@ -24,7 +24,7 @@ extension RealPhone {
     watch.step("\(wall.ISO8601Format()) the app can't open, the way out: \(phone.shield), \(until)")
     watch.wayOut(
       locksAgainIn: opened.locksAgain.map { $0.timeIntervalSince(wall) }, isShut: phone.isShut(),
-      real: real, counting: counting)
+      real: real, wall: wall, counting: counting)
     guard let end = opened.locksAgain else { return }
     // The lock's own "It's urgent", for the same tap, comes through after all.
     if chance(40) {
@@ -33,7 +33,6 @@ extension RealPhone {
       wake(.tap, .unlock(.urgent), asked: tapped)
     } else if counting != nil, chance(20) {
       arrive(at: Date(timeIntervalSinceReferenceDate: real + Double(5 + roll(60))))
-      watch.tappedAgain()
       wake(.app, .unlock(.urgent))
     }
     if chance(30) { calledEarly(end, iphone) }
