@@ -133,7 +133,8 @@ public struct SharedWords: WordBook {
     ]
     let late = TimeOfDay(22, 30)
     let text = [
-      sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1), appsLock(50), appsLockedUntil(late),
+      sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1),
+      appsLock(50), appsLockedUntil(late),
       freeTimeUntil(late),
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }
