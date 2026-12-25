@@ -1,0 +1,123 @@
+import Foundation
+import Promises
+
+/// Health's stretches, read as nights.
+///
+/// A night that isn't here is unknown, never a night without sleep. Everything is worked out again
+/// from the whole list each time, so a stretch added or deleted days later is simply there or gone.
+public enum Nights {
+  /// At most one a night, oldest first. `zone` is for stretches that don't say where they were.
+  public static func read(_ samples: [SleepSample], zone: String, now: Date) -> [SleepDay] {
+    let usable = samples.filter {
+      $0.kind == .asleep && $0.end > $0.start && $0.end <= now
+        && $0.end.timeIntervalSince($0.start) <= Numbers.longestStretch
+    }
+    let byWriter = Dictionary(grouping: usable) { Writer(source: $0.source, typed: $0.typed) }
+    var calendars: [String: Calendar] = [:]
+    func calendar(_ name: String) -> Calendar {
+      if let made = calendars[name] { return made }
+      var made = Calendar(identifier: .gregorian)
+      made.timeZone = TimeZone(identifier: name) ?? TimeZone(identifier: zone) ?? .gmt
+      calendars[name] = made
+      return made
+    }
+    let sleeps = byWriter.values.flatMap { joined($0, zone: zone) }.filter {
+      isNight($0, in: calendar($0.zone))
+    }
+    var nights: [Night: Sleep] = [:]
+    for sleep in once(sleeps) {
+      let night = Night(containing: sleep.start, in: calendar(sleep.zone))
+      if let held = nights[night], held.length >= sleep.length { continue }
+      nights[night] = sleep
+    }
+    return nights.values.sorted { $0.start < $1.start }.map {
+      SleepDay(asleep: $0.start, wake: $0.end, zone: calendar($0.zone).timeZone.identifier)
+    }
+  }
+
+  private struct Writer: Hashable {
+    let source: String
+    let typed: Bool
+  }
+
+  private struct Sleep {
+    var start: Date
+    var end: Date
+    let zone: String
+    let source: String
+    let typed: Bool
+    var watch: Bool
+    var length: TimeInterval { end.timeIntervalSince(start) }
+
+    mutating func take(_ other: Sleep) {
+      end = max(end, other.end)
+      watch = watch || other.watch
+    }
+  }
+
+  /// One writer's stretches, joined into the sleeps they are.
+  private static func joined(_ samples: [SleepSample], zone: String) -> [Sleep] {
+    var close: [Sleep] = []
+    for sample in samples.sorted(by: { ($0.start, $0.end) < ($1.start, $1.end) }) {
+      let next = Sleep(
+        start: sample.start, end: sample.end, zone: sample.zone ?? zone, source: sample.source,
+        typed: sample.typed, watch: sample.device == .watch)
+      if let last = close.last, next.start.timeIntervalSince(last.end) <= Numbers.joinAlways {
+        close[close.count - 1].take(next)
+      } else {
+        close.append(next)
+      }
+    }
+    var whole: [Sleep] = []
+    for next in close {
+      if let last = whole.last, next.start.timeIntervalSince(last.end) <= Numbers.joinHalves,
+        last.length >= Numbers.half, next.length >= Numbers.half
+      {
+        whole[whole.count - 1].take(next)
+      } else {
+        whole.append(next)
+      }
+    }
+    return whole
+  }
+
+  private static func isNight(_ sleep: Sleep, in calendar: Calendar) -> Bool {
+    guard sleep.length >= Numbers.shortestNight, sleep.length <= Numbers.longestNight else {
+      return false
+    }
+    let hour = calendar.component(.hour, from: sleep.start)
+    return !Numbers.afternoon.contains(hour) || sleep.length >= Numbers.afternoonNight
+  }
+
+  /// Records that overlap are one sleep, seen by several. One of them is believed whole, because
+  /// mixing two gives times that neither saw.
+  private static func once(_ sleeps: [Sleep]) -> [Sleep] {
+    var seen: [[Sleep]] = []
+    var reached = Date.distantPast
+    let ordered = sleeps.sorted { ($0.start, $0.end, $0.source) < ($1.start, $1.end, $1.source) }
+    for sleep in ordered {
+      if sleep.start < reached {
+        seen[seen.count - 1].append(sleep)
+      } else {
+        seen.append([sleep])
+      }
+      reached = max(reached, sleep.end)
+    }
+    return seen.compactMap(believed)
+  }
+
+  /// What someone typed, then a watch, then whoever saw the most.
+  private static func believed(_ records: [Sleep]) -> Sleep? {
+    func longest(_ among: [Sleep]) -> Sleep? {
+      among.max { ($0.length, $1.source) < ($1.length, $0.source) }
+    }
+    if let typed = longest(records.filter(\.typed)) { return typed }
+    let most = longest(records)
+    if let most, let watch = longest(records.filter(\.watch)),
+      watch.length >= most.length * Numbers.watchCovers
+    {
+      return watch
+    }
+    return most
+  }
+}

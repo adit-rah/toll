@@ -56,7 +56,7 @@ public enum Switches: Feature {
   /// Without a daytime lock there's nothing to show or hide. A switch for a test would offer one, so
   /// it comes only after a clear no to the health question.
   private static func shown(_ home: HomeOrder, _ now: Snapshot) -> [HomeOrder.Part] {
-    home.order.filter {
+    home.order.filter { now.own.does(.homePart($0)) }.filter {
       switch $0 {
       case .daytimeLock: !now.daytime.isEmpty
       case .test:

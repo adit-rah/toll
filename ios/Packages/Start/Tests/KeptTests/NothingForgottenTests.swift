@@ -1,14 +1,17 @@
 import Foundation
 import Promises
+import StartKeepers
 import Testing
 
 @testable import Friends
+@testable import HealthPages
 @testable import LockRules
 @testable import Messages
 @testable import PlanEngine
 @testable import PostOffice
 @testable import SavedFiles
 @testable import Sealing
+@testable import SetupPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -22,6 +25,10 @@ struct NothingForgottenTests {
       "all-nights.json": [Filled(Made.allNights, new: AllNights())],
       "settings.json": [Filled(Made.settings)],
       "start.json": [on],
+      "setup.json": [Filled(Made.setup, new: SetupKept())],
+      "health.json": [Filled(Made.health, new: HealthKept())],
+      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept())],
+      "upkeep.json": [Filled(Made.upkeep)],
       "erasing.json": [Filled(Made.eraseNote)],
       "erasing-ready.json": [Filled(Made.eraseNote)],
       "lock.json": [lockBook],
@@ -100,7 +107,9 @@ struct NothingForgottenTests {
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
     let wrappers: Set = ["Maybe", "Readable"]
-    for name in Set(own).subtracting(wrappers) {
+    // What's around a value in its file. It's only read, and the version is written with the value.
+    let around: Set = ["FileHead"]
+    for name in Set(own).subtracting(wrappers).subtracting(around) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }

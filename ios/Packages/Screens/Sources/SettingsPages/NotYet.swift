@@ -6,12 +6,15 @@ public enum NotYet: Hashable, Sendable {
   case message(MessageSwitch)
   /// The home screen's order, and what's hidden on it.
   case homeScreen
+  /// One of the home screen's parts, while nothing on it is hidden by its switch.
+  case homePart(HomeOrder.Part)
   case alarms
 
   var id: String {
     switch self {
     case .message(let which): "message." + which.rawValue
     case .homeScreen: "home"
+    case .homePart(let part): "home." + part.rawValue
     case .alarms: "alarms"
     }
   }

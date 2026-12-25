@@ -10,10 +10,16 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 
 | id | what to see | piece | covers | who | phone | version | date | result |
 |----|-------------|-------|--------|-----|-------|---------|------|--------|
+| help-urgent | Before the four below: lock now, tap “It’s urgent” on the locked page. Every chosen app opens. Keep it ready for the rest | 12 | ios/ | | | | | |
+| help-pick | In the app list pick Phone, then FaceTime, then Messages: can each be picked, and with the lock on is each shut? (Phone test, “Can you still call and text?”, for this and the next three) | 12 | ios/ | | | | | |
+| help-all | Pick “All Apps & Categories”: with the lock on, are Phone, FaceTime and Messages shut? Once with all three under Settings, Screen Time, Always Allowed, once with them taken off | 12 | ios/ | | | | | |
+| help-call | While Phone is shut, a call link from the app to your own number or your voicemail goes through. Never an emergency or crisis number | 12 | ios/ | | | | | |
+| help-text | While Messages is shut, a text link from the app to your own number goes through. Never a crisis number | 12 | ios/ | | | | | |
 | nights | Five ordinary nights lock and unlock on time | 12 | ios/ | | | | | |
 | widget-lock | Lock from the widget 50 times on each of 3 iPhones, also after force quit and restart: locked within 2 seconds, at most 3 failures in 150 | 21 | ios/ | | | | | |
 | five-minutes | Unlock for 5 minutes with the app closed locks again every time, also after a restart | 15 | ios/ | | | | | |
 | update | A new build installed during a lock: stays locked, unlocks on time | 4 | ios/ | | | | | |
+| carried | A lock set up in v0.3.11 is still there after updating: same times, same apps and as many; a daytime lock arrives turned off | 4 | ios/ | | | | | |
 | delete | What happens to the apps when the app is deleted or offloaded during a lock | 4 | ios/ | | | | | |
 | calls | A call and a message arrive in a locked chat app | 4 | ios/ | | | | | |
 | alarms | 20 nights on two locked iPhones, no alarm late | 17 | ios/ | | | | | |
@@ -28,3 +34,9 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | place | With the app closed, walk in and out 10 times; note the location permission it needs | 4 | ios/ | | | | | |
 | daylight | How long after a walk daylight reaches the iPhone | 31 | ios/ | | | | | |
 | health | Health data is read at the next unlock, never at night | 33 | ios/ | | | | | |
+| voice-locked | In bed: Play, lock the screen, lay the phone face down. A word about every 10 seconds, quiet after 10 minutes and nothing later | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-mute | With the mute switch on and the volume low: Play is heard, starts softly, and the volume stays where it was. The voice is one you can lie and listen to, also in airplane mode | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-headphones | Pull out or take off headphones mid-word: quiet at once, nothing from the speaker, and it stays quiet | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-call | Decline a call within a minute: quiet at once, then it goes on softly. Take one for over a minute: it stays quiet, and Play goes on with the time that is left. Let a timer ring and stop it: it goes on | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| help-extension | Choose a contact whose number has an extension, then call them from “Call or text for help”: the call goes to that number, and the extension follows after a pause | 39 | ios/Packages/Screens/Sources/CantSleepPages/ ios/Packages/Start/ | | | | | |
+| voice-alarm | Play 5 minutes before an alarm, and again while one rings: never over the alarm, and the alarm sounds as loud as ever | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |

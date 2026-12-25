@@ -34,6 +34,10 @@ extension Saved {
       "health.json",
       holds: "That you were asked what happens to you at night, and never what you answered",
       writer: .app, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  public static let night = Saved(
+    SavedFile(
+      "night.json", holds: "Who you chose to call first, and what the voice names",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -61,6 +65,10 @@ extension Saved {
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
     goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+  static let upkeep = Saved(
+    SavedFile(
+      "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
@@ -68,8 +76,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    whichPhone,
+    plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
+    eraseReady, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

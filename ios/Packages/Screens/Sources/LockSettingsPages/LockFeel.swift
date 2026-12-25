@@ -16,6 +16,12 @@ public enum LockFeel {
   public static func vibrates(_ own: OwnState) -> Bool { own[vibrationKey] ?? false }
   public static func playsNote(_ own: OwnState) -> Bool { own[noteKey] ?? false }
 
+  private static let hiddenKey = OwnKey<Bool>("lock.feel.hidden")
+
+  /// For a host that plays neither yet: a switch that does nothing isn't shown.
+  public static func hide(in own: inout OwnState) { own[hiddenKey] = true }
+  static func isHidden(_ own: OwnState) -> Bool { own[hiddenKey] ?? false }
+
   public static func apply(_ command: OwnCommand, to own: inout OwnState) {
     switch command.read(as: Change.self, for: part) {
     case .vibrate(let on): own[vibrationKey] = on

@@ -5,8 +5,8 @@ public enum Answers<Value: Sendable & Equatable>: Sendable, Equatable {
   /// Nothing was ever written.
   case none
   case kept(Value)
-  /// There's a file, and it can't be read now: the phone is locked, it's broken or a newer version
-  /// wrote it. That's never "not asked" and never "no".
+  /// There's a file, and it can't be read now: the phone is locked, an answer in it is broken or a newer
+  /// version wrote it. That's never "not asked" and never "no".
   case unread
 
   public var value: Value? { if case .kept(let value) = self { value } else { nil } }
@@ -29,7 +29,8 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
     switch store.read() {
     case .nothing: .none
     case .value(let value): .kept(value)
-    case .shut, .newer, .unreadable: .unread
+    // An answer that's gone would read as one that was never given.
+    case .part, .shut, .newer, .unreadable: .unread
     }
   }
 
@@ -37,7 +38,12 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
   /// with the answer, and keep it again later.
   @discardableResult
   public func keep(_ value: Value) -> Bool {
-    if store.read().value == value { return true }
+    if case .value(let held) = store.read(), held == value { return true }
     return store.write(value) == .saved
+  }
+
+  /// For taking something away: nothing kept before is left, not in a copy set aside either.
+  public func keepOnly(_ value: Value) -> Bool {
+    store.delete() && store.write(value) == .saved
   }
 }

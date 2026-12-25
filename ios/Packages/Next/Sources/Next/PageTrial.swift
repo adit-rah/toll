@@ -3,6 +3,7 @@ import Observation
 import Promises
 import Stage
 import StageRules
+import StartKeepers
 import SwiftUI
 import TryPages
 
@@ -20,10 +21,11 @@ struct PageTrial: View {
   }
 
   var body: some View {
-    if AllPages.ids.contains(page) {
+    if AllPages.ids.contains(page) || NotBuilt.pages.contains(page) {
       let windows = PageWindows(runs: runs)
       StageView(
-        features: AllPages.list, start: page, host: host, opened: $host.opened, sky: windows.sky
+        features: AllPages.list.adding(NotBuilt.self), start: page, host: host,
+        opened: $host.opened, sky: windows.sky
       ) {
         windows.view($0)
       }
@@ -37,7 +39,7 @@ extension AllPages {
   static var ids: [PageID] { features.flatMap { $0.pages } }
 }
 
-@MainActor @Observable private final class TrialHost: StageHost {
+@MainActor @Observable final class TrialHost: StageHost {
   private let app: StandInApp
   private var seen = 0
   /// The stage empties it once the page is open.
