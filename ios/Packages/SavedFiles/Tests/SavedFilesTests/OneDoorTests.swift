@@ -1,4 +1,5 @@
 import Foundation
+import Promises
 import Testing
 
 @testable import SavedFiles
@@ -6,13 +7,16 @@ import Testing
 /// "Delete everything" is one door, and nothing the app saves goes around it.
 struct OneDoorTests {
   private static let found = Result { try Scan.everything(in: Scan.ios) }
-  private static func audit(adding line: String? = nil) throws -> [String] {
-    let new = try line.map { try Scan.source("Packages/New/Sources/New/A.swift", $0 + "\n") }
-    return try OneDoor(sources: try found.get() + [new].compactMap { $0 }).faults()
+  private static let types = Result { try OneDoor.straight(in: found.get()) }
+
+  /// What a new file with this line in it would be told.
+  private func told(_ line: String) throws -> [String] {
+    let new = try Scan.source("Packages/New/Sources/New/A.swift", line + "\n")
+    return try OneDoor.around([new], Self.types.get())
   }
 
   @Test func everythingGoesThroughIt() throws {
-    let faults = try Self.audit()
+    let faults = try OneDoor(sources: Self.found.get()).faults()
     #expect(faults.isEmpty, "\(faults.joined(separator: "\n"))")
   }
 
@@ -24,8 +28,7 @@ struct OneDoorTests {
     "NightsFile(kept: folder)?.fill(from: [], earlier: { nil }, at: now, in: calendar)",
   ])
   func aNewFileThatGoesAroundItFails(_ line: String) throws {
-    let faults = try Self.audit(adding: line)
-    #expect(faults.count == 1 && faults[0].hasPrefix("Packages/New/Sources/New/A.swift "))
+    #expect(try told(line).count == 1)
   }
 
   @Test(arguments: [
@@ -35,7 +38,7 @@ struct OneDoorTests {
     "func read() -> SavedStore<Int>.Reading { .nothing }",
   ])
   func oneThatGoesThroughItIsFine(_ line: String) throws {
-    #expect(try Self.audit(adding: line).isEmpty)
+    #expect(try told(line).isEmpty)
   }
 
   /// A new file waits to be saved without anyone asking for it.

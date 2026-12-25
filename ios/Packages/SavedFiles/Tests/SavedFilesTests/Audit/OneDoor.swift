@@ -28,7 +28,6 @@ struct OneDoor {
     "EarlierFolder": "It only reads",
     "DeleteEverything": "It writes while the door is shut",
     "GatedPlan": "Its gate has the door",
-    "TroubleDesk": "It's given the door",
   ]
 
   /// The lock is in no one's way, and nothing is in its. The rest isn't in this app, or only in the
@@ -51,51 +50,63 @@ struct OneDoor {
 
   func faults() throws -> [String] {
     let inside = sources.filter { source in !Self.outside.contains(where: source.path.hasPrefix) }
-    let ways = try NSRegularExpression(pattern: Self.ways)
-    let alone = Set(inside.filter { ways.isIn($0.code) }.map(\.path))
-    let around = alone.subtracting(Self.apart.keys).sorted().map {
-      "\($0) saves without the app's door: take `files: any Filing`, and open the file with it"
-    }
+    let types = try Self.straight(in: inside)
+    let alone = try Self.alone(in: inside)
     let gone = Set(Self.apart.keys).subtracting(alone).sorted().map {
       "\($0) doesn't save by itself any more, so it's no exception"
     }
-    return try around + gone + unsaid(in: inside)
+    let needless = Set(Self.free.keys).subtracting(types).sorted().map {
+      "\($0) needs no exception any more"
+    }
+    return try Self.around(inside, types) + gone + needless
   }
 
-  /// A type that goes straight to the disk when nobody says otherwise, and somebody didn't.
-  private func unsaid(in sources: [Scan.Source]) throws -> [String] {
+  /// What in `sources` goes around the door. `types` are those that go straight to the disk when nobody
+  /// says otherwise.
+  static func around(_ sources: [Scan.Source], _ types: Set<String>) throws -> [String] {
+    let alone = try alone(in: sources).subtracting(apart.keys).sorted().map {
+      "\($0) saves without the app's door: take `files: any Filing`, and open the file with it"
+    }
+    let asked = types.subtracting(free.keys).sorted().joined(separator: "|")
+    let call = try NSRegularExpression(pattern: #"\b("# + asked + #")(?:<[^()]*?>)?\("#)
+    let quiet = sources.flatMap { source in
+      let code = source.code as NSString
+      return call.matches(in: source.code, range: source.code.whole).compactMap {
+        match -> String? in
+        let words = code.substring(with: Scan.call(from: match.range.location, in: code))
+        if words.contains("files:") || words.contains("disk:") { return nil }
+        return "\(source.path) makes \(code.substring(with: match.range(at: 1))) without `files:`"
+      }
+    }
+    return alone + quiet
+  }
+
+  private static func alone(in sources: [Scan.Source]) throws -> Set<String> {
+    let ways = try NSRegularExpression(pattern: ways)
+    return Set(
+      sources.filter { ways.firstMatch(in: $0.code, range: $0.code.whole) != nil }.map(\.path))
+  }
+
+  static func straight(in sources: [Scan.Source]) throws -> Set<String> {
     let start = try NSRegularExpression(pattern: #"\binit\??\([^{}]*= PhoneDisk\(\)"#)
     let type = try NSRegularExpression(pattern: #"\b(?:struct|class|actor|extension) (\w+)"#)
     var types: Set<String> = []
-    for source in sources {
+    for source in sources where source.code.contains("= PhoneDisk()") {
       let code = source.code as NSString
-      for range in start.matches(in: source.code, range: source.code.whole).map(\.range) {
-        let before = type.matches(
-          in: source.code, range: NSRange(location: 0, length: range.location))
-        if let last = before.last { types.insert(code.substring(with: last.range(at: 1))) }
+      for place in start.matches(in: source.code, range: source.code.whole).map(\.range.location) {
+        let before = type.matches(in: source.code, range: NSRange(location: 0, length: place))
+        // The one that's still open there, and not one inside it that ended.
+        let around = before.last { match in
+          let between = NSRange(
+            location: match.range.location, length: place - match.range.location)
+          let text = code.substring(with: between)
+          return text.count { $0 == "{" } > text.count { $0 == "}" }
+        }
+        if let around { types.insert(code.substring(with: around.range(at: 1))) }
       }
     }
-    types.subtract(["SavedStore", "PlainFiles", "KeptFiles"])
-    let asked = types.subtracting(Self.free.keys)
-    guard !asked.isEmpty else { return ["No type of the app's saves anything"] }
-    let call = try NSRegularExpression(
-      pattern: #"\b("# + asked.sorted().joined(separator: "|") + #")(?:<[^()]*?>)?\("#)
-    let quiet = sources.flatMap { source in
-      call.matches(in: source.code, range: source.code.whole).compactMap { match -> String? in
-        let said = Scan.call(from: match.range.location, in: source.code as NSString)
-        let words = (source.code as NSString).substring(with: said)
-        if words.contains("files:") || words.contains("disk:") { return nil }
-        let name = (source.code as NSString).substring(with: match.range(at: 1))
-        return "\(source.path) makes a \(name) and doesn't say `files:`"
-      }
-    }
-    return quiet
-      + Set(Self.free.keys).subtracting(types).sorted().map { "\($0) needs no exception any more" }
+    return types.subtracting(["SavedStore", "PlainFiles", "KeptFiles"])
   }
-}
-
-extension NSRegularExpression {
-  fileprivate func isIn(_ text: String) -> Bool { firstMatch(in: text, range: text.whole) != nil }
 }
 
 extension String {
