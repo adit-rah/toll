@@ -13,7 +13,7 @@
 
     public var body: some WidgetConfiguration {
       AppIntentConfiguration(
-        kind: FriendsWidgetNote.widget, intent: FriendsChoiceIntent.self, provider: FriendsProvider()
+        kind: "friends", intent: FriendsChoiceIntent.self, provider: FriendsProvider()
       ) { moment in
         FriendsPlace(moment: moment)
       }

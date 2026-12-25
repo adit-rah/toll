@@ -18,7 +18,7 @@ public struct FriendsWidgetFile: WidgetShelf {
     self.disk = disk
   }
 
-  private var url: URL { kept.appendingPathComponent(FriendsWidgetNote.name) }
+  private var url: URL { kept.appendingPathComponent("friends-widget.json") }
 
   public func leave(_ note: FriendsWidgetNote) -> Bool {
     guard clear(), let data = try? JSONEncoder().encode(note) else { return false }
