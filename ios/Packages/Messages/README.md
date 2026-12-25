@@ -46,15 +46,15 @@ A message is removed when one of its topics is in its reader's row.
 | Situation | Topics removed |
 | --- | --- |
 | justTheLock | all but lockTime, lockFault and driving |
-| troubleSleeping | comparison, earlierLock, nap, sleepLength, sleepTimes |
+| troubleSleeping | comparison, earlierLock, nap, sleepLength, sleepTimes; goingBack loses its second line |
 | healthCaution | earlierLock, nap, planChange, test; getUp loses its second line |
-| newBaby | earlierLock, planChange, question, reminder, sleepLength, sleepTimes, suggestion, test |
-| hardTime | earlierLock, planChange, question, reminder, suggestion, test |
-| ill | earlierLock, planChange, suggestion, test |
-| away | earlierLock, planChange, suggestion, test |
-| shifts | earlierLock, planChange, suggestion, test |
-| somethingBig | earlierLock, planChange, suggestion, test |
-| ramadan | earlierLock, planChange, suggestion, test |
+| newBaby | earlierLock, planChange, question, reminder, sleepLength, sleepTimes, suggestion, test. With tonightOnly: question, reminder, sleepLength, sleepTimes, suggestion, test |
+| hardTime | earlierLock, planChange, question, reminder, suggestion, test. With tonightOnly: question, reminder, suggestion |
+| ill | earlierLock, planChange, suggestion, test. With tonightOnly: earlierLock |
+| away | earlierLock, planChange, suggestion, test. With tonightOnly: none |
+| shifts | earlierLock, planChange, suggestion, test. With tonightOnly: none |
+| somethingBig | earlierLock, planChange, suggestion, test. With tonightOnly: none |
+| ramadan | earlierLock, planChange, suggestion, test. With tonightOnly: none |
 | veryShortNight | none: sleepLength gets the driving warning first |
 <!-- end -->
 

@@ -21,7 +21,10 @@ public struct SafetyCheck: SafetyChecking {
     }
     guard Self.allows(message.topics, situation) else { return nil }
     if situation.contains(.healthCaution), message.topics.contains(.getUp) {
-      return ApprovedMessage(withoutDetail(message))
+      return ApprovedMessage(withoutDetail(message, dropping: .getUp))
+    }
+    if situation.contains(.troubleSleeping), message.topics.contains(.goingBack) {
+      return ApprovedMessage(withoutDetail(message, dropping: .goingBack))
     }
     return ApprovedMessage(message)
   }
@@ -33,11 +36,14 @@ public struct SafetyCheck: SafetyChecking {
       let ofTheLock = !topics.isDisjoint(with: lock) && topics.isSubset(of: lock.union([.reminder]))
       if !ofTheLock, topics != [.driving] { return false }
     }
-    return topics.isDisjoint(with: removed(for: situation))
+    let tonightOnly = topics.contains(.tonightOnly)
+    return topics.isDisjoint(with: removed(for: situation, tonightOnly: tonightOnly))
   }
 
   /// What a situation takes away. "Just the lock" also keeps nothing but the lock.
-  public static func removed(for situation: Situation) -> Set<Message.Topic> {
+  public static func removed(for situation: Situation, tonightOnly: Bool = false)
+    -> Set<Message.Topic>
+  {
     var removed: Set<Message.Topic> = []
     let sleep: Set<Message.Topic> = [.sleepTimes, .sleepLength]
     if situation.contains(.troubleSleeping) {
@@ -50,18 +56,22 @@ public struct SafetyCheck: SafetyChecking {
     if situation.contains(.healthCaution) {
       removed.formUnion([.test, .planChange, .earlierLock, .nap])
     }
-    let holding: [Situation] = [.ill, .away, .shifts, .somethingBig, .ramadan, .hardTime, .newBaby]
-    if holding.contains(where: situation.contains) {
+    // While something in their life has changed, nothing new is suggested. An offer for tonight
+    // alone changes nothing that lasts, though someone ill isn't offered an earlier one.
+    let changed: [Situation] = [.ill, .away, .shifts, .somethingBig, .ramadan, .hardTime, .newBaby]
+    if !tonightOnly, changed.contains(where: situation.contains) {
       removed.formUnion([.suggestion, .test, .planChange, .earlierLock])
+    } else if situation.contains(.ill) {
+      removed.insert(.earlierLock)
     }
     return removed
   }
 
-  /// "Can't sleep?" stays, without what it says to do.
-  private func withoutDetail(_ message: Message) -> Message {
+  /// The first line stays: "Can't sleep?" without what to do, or "Go back" without their sleep time.
+  private func withoutDetail(_ message: Message, dropping topic: Message.Topic) -> Message {
     Message(
       id: message.id, rank: message.rank, title: message.title, buttons: message.buttons,
-      shows: message.shows, topics: message.topics.subtracting([.getUp]), opens: message.opens,
+      shows: message.shows, topics: message.topics.subtracting([topic]), opens: message.opens,
       from: message.from)
   }
 

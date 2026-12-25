@@ -32,7 +32,7 @@ extension Recipe {
   }
 
   static let earlyStartOffer = offer(
-    "offer-early-start", [.earlierLock, .sleepTimes], lasting: false,
+    "offer-early-start", [.tonightOnly, .earlierLock, .sleepTimes], lasting: false,
     words: { context, change in
       guard case .earlyStart(let span) = change else { return nil }
       // After midnight that morning is today's, and the sentence would say "tomorrow".
@@ -47,7 +47,7 @@ extension Recipe {
     labels: { context, _ in (context.words.yesTonight, context.words.keepUsual) })
 
   static let lateEventOffer = offer(
-    "offer-late-event", lasting: false,
+    "offer-late-event", [.tonightOnly], lasting: false,
     words: { context, change in
       guard case .lateEvent(let lock) = change else { return nil }
       return (
@@ -117,8 +117,10 @@ extension Recipe {
       )
     })
 
+  /// Not counted as a change to the plan: it gives back a later lock they had, which is what someone
+  /// needs right after saying yes to the health question.
   static let goBackOffer = offer(
-    "offer-go-back", [.earlierLock, .sleepTimes], lasting: true,
+    "offer-go-back", [.goingBack], lasting: false,
     words: { context, change in
       guard case .goBack(let lock) = change else { return nil }
       return (

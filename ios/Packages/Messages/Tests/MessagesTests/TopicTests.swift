@@ -23,17 +23,20 @@ struct TopicTests {
       let said = [message.title, message.detail].compactMap { $0?.text }
       let text = (said + message.buttons.map(\.label.text)).joined(separator: " ").lowercased()
       for (name, pattern, topic) in Self.words where text.contains(pattern) {
-        #expect(message.topics.contains(topic), "\(each.recipe.id) says \(name): \(text)")
+        // "Go back" speaks of the earlier nights it undoes.
+        let undoes = topic == .earlierLock && message.topics.contains(.goingBack)
+        #expect(
+          message.topics.contains(topic) || undoes, "\(each.recipe.id) says \(name): \(text)")
       }
     }
   }
 
   private static let situations: [(String, Situation, unasked: Bool)] = [
-    ("justTheLock", .justTheLock, false), ("troubleSleeping", .troubleSleeping, false),
-    ("healthCaution", .healthCaution, false), ("healthUnasked", [], true),
-    ("newBaby", .newBaby, false), ("hardTime", .hardTime, false), ("ill", .ill, false),
-    ("away", .away, false), ("shifts", .shifts, false), ("somethingBig", .somethingBig, false),
-    ("ramadan", .ramadan, false), ("veryShortNight", .veryShortNight, false),
+    ("lock", .justTheLock, false), ("sleep", .troubleSleeping, false),
+    ("health", .healthCaution, false), ("unasked", [], true), ("baby", .newBaby, false),
+    ("grief", .hardTime, false), ("ill", .ill, false), ("away", .away, false),
+    ("shifts", .shifts, false), ("big", .somethingBig, false), ("ramadan", .ramadan, false),
+    ("short", .veryShortNight, false),
   ]
 
   private static func cell(_ recipe: Recipe, _ situation: Situation, unasked: Bool) -> String {
@@ -50,25 +53,34 @@ struct TopicTests {
     if unasked { context.snapshot.facts[.healthAnswered] = nil }
     if recipe.surfaces.contains(.friend), let event = context.event {
       let silent = asks.notification(for: event, context.snapshot) == nil
-      if silent, asks.approved(recipe, context) != nil { return "no notification" }
+      if silent, asks.approved(recipe, context) != nil { return "quiet" }
     }
-    guard let now = asks.approved(recipe, context)?.message else { return "removed" }
-    if now.title != usual.title { return "swapped" }
-    return now.detail == usual.detail ? "shown" : "cut"
+    guard let now = asks.approved(recipe, context)?.message else { return "no" }
+    if now.title != usual.title { return "swap" }
+    return now.detail == usual.detail ? "·" : "cut"
   }
 
   @Test func theTableOfWhoSeesWhatIsAsSaved() throws {
     var table = """
       Every message against every situation, one at a time. Made by TopicTests: when it differs the
       test writes it again and fails. Read what changed before committing it.
-      shown; removed; swapped (a fixed sentence instead); cut (without its second line).
+      · shown   no removed   cut without its second line   swap a fixed sentence instead
+      quiet no notification, and there in the app
+
 
       """
+    let width = 8
+    let names = Recipe.all.map(\.id.count).max() ?? 0
+    func row(_ first: String, _ cells: [String]) -> String {
+      let columns = cells.map { $0.padding(toLength: width, withPad: " ", startingAt: 0) }
+      let line = first.padding(toLength: names + 2, withPad: " ", startingAt: 0) + columns.joined()
+      return String(line.reversed().drop { $0 == " " }.reversed()) + "\n"
+    }
+    table += row("", Self.situations.map(\.0))
     for recipe in Recipe.all {
-      table += "\n\(recipe.id)\n"
-      for (name, situation, unasked) in Self.situations {
-        table += "  \(name): \(Self.cell(recipe, situation, unasked: unasked))\n"
-      }
+      table += row(
+        recipe.id,
+        Self.situations.map { Self.cell(recipe, $0.1, unasked: $0.unasked) })
     }
     try Self.compare(table, with: "Situations.txt")
   }
@@ -83,7 +95,12 @@ struct TopicTests {
       if situation == .justTheLock { said = "all but lockTime, lockFault and driving" }
       if situation == .veryShortNight { said = "none: sleepLength gets the driving warning first" }
       if situation == .healthCaution { said += "; getUp loses its second line" }
-      list += "| \(name) | \(said) |\n"
+      if situation == .troubleSleeping { said += "; goingBack loses its second line" }
+      let tonight = SafetyCheck.removed(for: situation, tonightOnly: true).map(\.rawValue).sorted()
+      if tonight != gone {
+        said += ". With tonightOnly: \(tonight.isEmpty ? "none" : tonight.joined(separator: ", "))"
+      }
+      list += "| \(situation.code) | \(said) |\n"
     }
     let path = Self.folder.appending(path: "../../README.md").standardized
     let readme = try String(contentsOf: path, encoding: .utf8)
@@ -103,5 +120,18 @@ struct TopicTests {
     let saved = try? String(contentsOf: path, encoding: .utf8)
     if saved != text { try text.write(to: path, atomically: true, encoding: .utf8) }
     #expect(saved == text, "\(name) was rewritten: read what changed, then commit it")
+  }
+}
+
+extension Situation {
+  /// Its name in the code, for the README.
+  fileprivate var code: String {
+    let names: [(Situation, String)] = [
+      (.justTheLock, "justTheLock"), (.troubleSleeping, "troubleSleeping"),
+      (.healthCaution, "healthCaution"), (.newBaby, "newBaby"), (.hardTime, "hardTime"),
+      (.ill, "ill"), (.away, "away"), (.shifts, "shifts"), (.somethingBig, "somethingBig"),
+      (.ramadan, "ramadan"), (.veryShortNight, "veryShortNight"),
+    ]
+    return names.first { $0.0 == self }?.1 ?? ""
   }
 }
