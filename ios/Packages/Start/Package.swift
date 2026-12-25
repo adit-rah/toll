@@ -42,6 +42,7 @@ let package = Package(
         "Start", promises, earlier, saved, .product(name: "StandIns", package: "Promises"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
+        .product(name: "Messages", package: "Messages"),
       ]),
   ]
 )

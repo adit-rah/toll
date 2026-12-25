@@ -124,6 +124,7 @@ public final class AppHost {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
       started = await starter.deleteEverything(at: now, in: calendar())
+      return
     // With no lock to ask, the way out is still there.
     case .lock(.unlock(.urgent)) where started.lock == nil:
       await starter.openEverything()
@@ -138,13 +139,15 @@ public final class AppHost {
         refusal = (why, now, state)
       }
     case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
-    case .answer(let message, let answer):
-      await started.messages?.messages.answered(message, answer, at: now)
+    // Only messages take an answer, and they hear every command below.
+    case .answer: break
     case .open(let page): toOpen = page
     // Listed as standing in: no part takes these yet.
     // "Try again" on a page: everything is read again.
     case .own(let asked) where asked == Self.tryAgain: await refresh()
     case .window, .evening, .own: break
     }
+    // After it's carried out, so that nothing someone asked for waits on this.
+    await started.messages?.messages.heard(command, at: now)
   }
 }
