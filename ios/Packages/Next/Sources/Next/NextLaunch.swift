@@ -1,5 +1,7 @@
+import Foundation
 import PhoneTestDevice
 import SavedFilesDevice
+import StandIns
 import Start
 import StartDevice
 
@@ -18,6 +20,15 @@ public enum NextLaunch {
     let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
     starter = Starter(PhoneStart(places: places))
     Task { await parts() }
+  }
+
+  /// What the real pages run on. Nil before `resume`.
+  static func host(clock: @escaping @Sendable () -> Date) -> AppHost? {
+    starter.map {
+      AppHost(
+        $0, phone: PhoneAsking(), sky: .toronto, clock: clock,
+        calendar: { .autoupdatingCurrent })
+    }
   }
 
   /// The one set of parts for the screens. Also asked at every return to the front, so that

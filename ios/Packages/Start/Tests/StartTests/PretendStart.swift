@@ -51,7 +51,13 @@ final class PretendStart: StartingPhone {
   }
   private let state: Mutex<State>
 
-  init(_ phone: Phone = Phone(), dyingAfter steps: Int = .max) {
+  /// What stands in for the lock, when a test brings its own.
+  private let standingIn: (any LockPart)?
+
+  init(
+    _ phone: Phone = Phone(), dyingAfter steps: Int = .max, standingIn: (any LockPart)? = nil
+  ) {
+    self.standingIn = standingIn
     state = Mutex(State(phone: phone, steps: steps))
   }
 
@@ -105,7 +111,7 @@ final class PretendStart: StartingPhone {
   func lock() async -> LockSeat? {
     switch ask("lock").seat {
     case .real: .real(PretendLock(self))
-    case .standIn: .standIn(StandInLock(People.losesTrack))
+    case .standIn: .standIn(standingIn ?? StandInLock(People.losesTrack))
     case .none: nil
     }
   }

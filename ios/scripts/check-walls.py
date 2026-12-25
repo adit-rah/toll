@@ -19,7 +19,7 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
              "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFilesDevice",
-             "Start", "StartDevice", "AllPages", "TryPages", "Observation"},
+             "Start", "StartDevice", "AllPages", "TryPages", "Observation", "UIKit"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -30,7 +30,7 @@ MAY_IMPORT = {
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
-                          "Synchronization"},
+                          "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},

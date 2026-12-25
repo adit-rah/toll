@@ -12,6 +12,9 @@ public enum AppPart: String, CaseIterable, Sendable {
   /// What the earlier version had set up hasn't all come over.
   case handOver
   case lock, plan, messages, friends
+  /// For pages: windows and the shop, the evening's tasks and timers, iPhone's other questions, and
+  /// the sky where they are.
+  case windows, evening, questions, sky
 }
 
 /// What a lock that has nothing yet begins with.
