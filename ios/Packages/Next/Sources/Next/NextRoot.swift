@@ -1,5 +1,6 @@
 import PhoneTestDevice
 import SwiftUI
+import TryPages
 
 /// The app. It opens on the list of what can be tried. A part adds its row to `TryList` when there's
 /// something of it to see.
@@ -36,6 +37,12 @@ public struct NextRoot: View {
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)
+    case let other? where other.hasPrefix("page-"):
+      if let scenario = Scenario(other) {
+        PageTrial(scenario, clock: now, runs: false)
+      } else {
+        Text("No such scenario: \(other)")
+      }
     case let other?:
       if let window = WindowScene(other) {
         window
