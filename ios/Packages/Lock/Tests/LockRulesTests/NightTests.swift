@@ -114,13 +114,16 @@ struct NightTests {
   @Test func undoIsLongerInAWidget() throws {
     let lived = try Lived.setUp()
     try lived.go(7, 22)
-    lived.send(.lockNow(from: .widget), .tap)
-    lived.now += 299
-    #expect(lived.send(.undo(from: .app), .tap)?.refusal == nil)
-    lived.send(.lockNow(from: .app))
-    lived.now += 11
-    #expect(lived.send(.undo(from: .app))?.refusal == .tooLate)
-    #expect(lived.isShut)
+    // Whatever made the lock, it's where the undo comes from that counts.
+    for made in [Doorway.widget, .app] {
+      lived.send(.lockNow(from: made))
+      lived.now += 11
+      #expect(lived.send(.undo(from: .app))?.refusal == .tooLate)
+      #expect(lived.isShut)
+      lived.now += 288
+      #expect(lived.send(.undo(from: .widget), .tap)?.refusal == nil)
+      #expect(!lived.isShut)
+    }
   }
 
   @Test func undoAfterTheUsualTimeStaysLocked() throws {
@@ -128,7 +131,7 @@ struct NightTests {
     lived.now = try lived.date(7, 23, 8)
     lived.send(.lockNow(from: .widget), .tap)
     lived.now = try lived.date(7, 23, 11)
-    #expect(lived.send(.undo(from: .app), .tap)?.refusal == .nothingToUndo)
+    #expect(lived.send(.undo(from: .widget), .tap)?.refusal == .nothingToUndo)
     #expect(lived.isShut)
   }
 

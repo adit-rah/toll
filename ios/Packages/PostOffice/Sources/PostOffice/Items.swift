@@ -1,0 +1,189 @@
+import Foundation
+import Promises
+import Sealing
+
+// Each friend, removal, link, box's keys and turning off is one item in the synced Keychain, written by
+// the iPhone that holds the box. iCloud brings them in any order, so none may be lost to an older
+// list: a removal or a turning off, once written, wins over everything.
+
+struct MadeKeys: Codable, Sendable {
+  var keys: PhoneKeys
+  var made: Double
+  /// The iPhone that made them.
+  var maker: String
+}
+
+/// A pass that's never good again.
+struct Removal: Codable, Sendable {
+  /// The server has answered for it.
+  var heard = false
+  /// For a link's pass, the day the link would have ended by itself. Nil for a person's.
+  var ends: Int?
+}
+
+/// A link waiting for an answer, named by its secret.
+struct Link: Codable, Sendable {
+  var pass: String
+  /// The first day it's no longer good.
+  var ends: Int
+  /// The iPhone that made it, and how many people had been removed by then.
+  var maker: String
+  var known: Int
+}
+
+extension Post {
+  private static let keysName = "post.keys."
+  private static let offName = "post.off."
+  private static let closingName = "post.closing."
+  private static let removedName = "post.removed."
+  private static let friendName = "post.friend."
+  private static let linkName = "post.link."
+
+  private func names(_ prefix: String) throws(PostError) -> [String] {
+    do {
+      return try keys.names(startingWith: prefix).map { String($0.dropFirst(prefix.count)) }
+    } catch { throw .offline }
+  }
+
+  private func items<Value: Decodable>(_ type: Value.Type, _ prefix: String)
+    throws(PostError) -> [String: Value]
+  {
+    var found: [String: Value] = [:]
+    for name in try names(prefix) {
+      do { found[name] = try keys.load(type, prefix + name) } catch { throw .offline }
+    }
+    return found
+  }
+
+  private func put(_ value: some Encodable, _ name: String) throws(PostError) {
+    do { try keys.save(value, name) } catch { throw .notSaved }
+  }
+
+  private func erase(_ name: String) throws(PostError) {
+    do { try keys.write(nil, to: name) } catch { throw .notSaved }
+  }
+
+  func madeKeys() throws(PostError) -> [String: MadeKeys] {
+    try items(MadeKeys.self, Self.keysName)
+  }
+
+  func keep(_ made: PhoneKeys) throws(PostError) {
+    let number: String
+    do { number = try made.number } catch { throw .offline }
+    let box = MadeKeys(keys: made, made: now().timeIntervalSince1970, maker: try device().id)
+    try put(box, Self.keysName + number)
+  }
+
+  // MARK: off
+
+  /// Off everywhere, or being turned off from this iPhone and the server not yet told.
+  func isOff(_ number: String) throws(PostError) -> Bool {
+    let mine = try closingName(number)
+    do { return try keys.read(Self.offName + number) != nil || keys.read(mine) != nil } catch {
+      throw .offline
+    }
+  }
+
+  /// Named for this iPhone, so it means nothing on another that iCloud brings it to.
+  private func closingName(_ number: String) throws(PostError) -> String {
+    Self.closingName + (try device().id) + "." + number
+  }
+
+  func startClosing(_ number: String) throws(PostError) {
+    try put(true, closingName(number))
+  }
+
+  func stopClosing(_ number: String) throws(PostError) {
+    try erase(closingName(number))
+  }
+
+  func isOff(_ state: BoxState) throws(PostError) -> Bool { try isOff(number(of: state)) }
+
+  func turnOff(_ number: String) throws(PostError) {
+    try put(true, Self.offName + number)
+  }
+
+  /// What the server has closed is gone from here too. The mark that it's off stays.
+  func forgetBox(_ number: String) throws(PostError) {
+    for prefix in [Self.friendName, Self.linkName, Self.removedName] {
+      for name in try names(prefix + number + ".") { try erase(prefix + number + "." + name) }
+    }
+    try erase(Self.keysName + number)
+  }
+
+  // MARK: passes
+
+  func removals(_ state: BoxState) throws(PostError) -> [String: Removal] {
+    try items(Removal.self, Self.removedName + number(of: state) + ".")
+  }
+
+  /// The first word on a pass stands, but once the server has heard it stays heard.
+  func remove(_ hash: String, from state: BoxState, ends: Int? = nil, heard: Bool = false)
+    throws(PostError)
+  {
+    var removal = try removals(state)[hash] ?? Removal(heard: heard, ends: ends)
+    removal.heard = removal.heard || heard
+    try put(removal, Self.removedName + number(of: state) + "." + hash)
+  }
+
+  func addFriend(_ hash: String, to state: BoxState) throws(PostError) {
+    try put(true, Self.friendName + number(of: state) + "." + hash)
+  }
+
+  func links(_ state: BoxState) throws(PostError) -> [String: Link] {
+    try items(Link.self, Self.linkName + number(of: state) + ".")
+  }
+
+  func add(_ link: Link, answer: String, to state: BoxState) throws(PostError) {
+    try put(link, Self.linkName + number(of: state) + "." + answer)
+  }
+
+  private func people(_ removals: [String: Removal]) -> Int {
+    removals.values.count { $0.ends == nil }
+  }
+
+  /// The secrets of the links made before someone was removed, who may hold any of them.
+  func voided(_ state: BoxState) throws(PostError) -> Set<String> {
+    let removed = people(try removals(state))
+    return Set(try links(state).filter { $0.value.known < removed }.keys)
+  }
+
+  /// Cancels the passes of links that are over: voided, made by another iPhone, or all of them when
+  /// Friends has just moved here. What was already answered is still heard.
+  func endLinks(_ state: BoxState, all: Bool = false) throws(PostError) {
+    let removals = try removals(state)
+    let voided = try voided(state)
+    let me = try device().id
+    for (answer, link) in try links(state)
+    where removals[link.pass] == nil && link.ends > today
+      && (all || link.maker != me || voided.contains(answer))
+    {
+      try remove(link.pass, from: state, ends: link.ends)
+    }
+  }
+
+  /// What the passes should be: what the server had, and every friend since. Never one that's been
+  /// removed, nor a link's that has ended.
+  func allowed(_ state: BoxState) throws(PostError) -> [String] {
+    let removed = try removals(state)
+    let ended = Set(try links(state).values.filter { $0.ends <= today }.map(\.pass))
+    let friends = try names(Self.friendName + number(of: state) + ".")
+    return (state.passes + friends.filter { !state.passes.contains($0) })
+      .filter { removed[$0] == nil && !ended.contains($0) }
+  }
+
+  /// The secrets of the links that an answer sent on `day` can still answer. When it was sent is what
+  /// counts, with room for a friend's clock and for time zones, not when this phone looks.
+  func invited(_ state: BoxState, sent day: Int) throws(PostError) -> Set<String> {
+    let voided = try voided(state)
+    return Set(
+      try links(state).filter { day < $0.value.ends + Numbers.linkRoom && !voided.contains($0.key) }
+        .keys)
+  }
+
+  /// Links nobody has been told are over.
+  func waiting(_ state: BoxState) throws(PostError) -> Int {
+    let removed = try removals(state)
+    return try links(state).values.count { $0.ends > today && removed[$0.pass] == nil }
+  }
+}

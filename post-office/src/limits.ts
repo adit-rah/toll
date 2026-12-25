@@ -1,0 +1,33 @@
+/** The length of every sealed note. */
+export const noteLength = 1024;
+/** A note is gone after this long at most. */
+export const noteLife = 48 * 3600;
+/** The moment a note ends is rounded down to this, so it doesn't say when the note came. */
+export const noteLifeStep = 6 * 3600;
+/** Notes one write pass may leave in one box in any hour, and in any day. A gift is up to 12. */
+export const notesAnHour = 12;
+export const notesADay = 20;
+/** Notes handed over at once, and hashes taken back: what a request and a D1 statement have room for. */
+export const notesAtOnce = 90;
+/** Weeks without the owner coming by before a box is erased: at least 90 days. */
+export const weeksUnopened = 14;
+/** Weeks a closed box and a box's cancelled passes are remembered after it has gone: over 400 days. */
+export const weeksRemembered = 58;
+/** Cancelled passes kept for a box, and how many one call can name. */
+export const mostCancelled = 500;
+export const cancelledAtOnce = 90;
+/** Days a link is good for, with one to spare, and how many cancelled links' passes a box keeps. */
+export const mostLinkDays = 8;
+export const mostLinks = 100;
+/** Days a box with no pass is kept: nobody can write to it. */
+export const daysWithoutPass = 7;
+/** New boxes from one network address in an hour, and in all. Boxes already open aren't counted out. */
+export const newBoxesAnHour = 10;
+export const mostBoxes = 200_000;
+/** Boxes the sweep erases in one transaction. */
+export const sweptAtOnce = 500;
+/** Twenty friends, and as many invitations waiting. */
+export const mostPasses = 40;
+/** How far a phone's clock may be from the server's on a signed call. */
+export const clockSlack = 300;
+export const largestRequest = 8192;

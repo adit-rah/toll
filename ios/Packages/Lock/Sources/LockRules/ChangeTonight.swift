@@ -22,10 +22,10 @@ extension LockBook {
       guard unlock.timeIntervalSince(now) >= LockNumbers.shortest else { return .tooLate }
       guard canLock else { return .notSetUp }
       guard limits.mayLock else { return .timerRefused }
-      let undo = from == .widget ? LockNumbers.undoFromWidget : LockNumbers.undo
       tonight = Tonight(
         night: target.night, span: span, why: .byHand, from: from, at: now,
-        before: chosen.map { .init(span: $0.span, why: $0.why, at: $0.at) }, undoUntil: now + undo)
+        before: chosen.map { .init(span: $0.span, why: $0.why, at: $0.at) },
+        undoUntil: now + LockNumbers.undo)
     case .lockLater(let date):
       guard date > now, unlock.timeIntervalSince(date) >= LockNumbers.shortest else {
         return .tooLate
@@ -82,7 +82,7 @@ extension LockBook {
   {
     guard let on = night, var until = on.undoUntil else { return .nothingToUndo }
     // A widget is redrawn late, so its button is still there.
-    if from == .widget { until = max(until, on.since + LockNumbers.undoFromWidget) }
+    if from == .widget { until += LockNumbers.undoFromWidget - LockNumbers.undo }
     guard now < until else { return .tooLate }
     var before = self
     before.endEarlyLock()
