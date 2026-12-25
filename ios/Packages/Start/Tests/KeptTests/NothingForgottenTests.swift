@@ -95,7 +95,8 @@ struct NothingForgottenTests {
     guard ["setup.json", "health.json"].contains(name) else { return false }
     let row = name.dropLast(".json".count)
     return !code.contains { file in
-      file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
+      file.text.contains("AnswersFile")
+        && file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
     }
   }
 

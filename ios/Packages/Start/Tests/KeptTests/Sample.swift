@@ -83,7 +83,8 @@ extension Code {
   private var choices: [(String, [String])] {
     let lines = text.components(separatedBy: "\n")
     return lines.indices.compactMap { index in
-      guard let name = lines[index].firstMatch(of: /^\s*(?:\w+ )*enum (\w+)[^{]*\{/)?.output.1
+      guard lines[index].contains("enum "),
+        let name = lines[index].firstMatch(of: /^\s*(?:\w+ )*enum (\w+)[^{]*\{/)?.output.1
       else { return nil }
       let depth = Self.indent(lines[index])
       let end = lines[(index + 1)...].firstIndex { Self.indent($0) <= depth } ?? index
