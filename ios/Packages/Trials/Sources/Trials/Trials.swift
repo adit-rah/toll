@@ -111,6 +111,23 @@ public struct Trials: Codable, Sendable, Equatable {
     return trial.pair.changes.map(\.habit).filter { $0 != today }
   }
 
+  /// What the plan is told: that it stands still, and every day left on which one of its lines isn't
+  /// the day's. All at once, so a day the app isn't opened is right too.
+  public func toldToThePlan(_ now: Around) -> [String] {
+    guard let trial = running(now) else { return ["off"] }
+    var told = ["on"]
+    var day = max(trial.starts, now.today)
+    while day <= trial.last(in: now.calendar) {
+      let asked = trial.change(on: day, in: now.calendar)?.habit
+      for change in trial.pair.changes where change.habit != asked {
+        guard let line = change.habit.line else { continue }
+        told.append("\(line.rawValue) \(day.year)-\(day.month)-\(day.day)")
+      }
+      day = day.adding(1, in: now.calendar)
+    }
+    return told
+  }
+
   /// Their own rules, from what they kept: the last word on each habit.
   public var rules: [Change] {
     var found: [Change] = []

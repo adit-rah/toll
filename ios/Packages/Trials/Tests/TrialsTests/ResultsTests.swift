@@ -95,4 +95,34 @@ import Testing
     life.live(to: 11)
     #expect(life.trials.hiddenToday(life.around).isEmpty)
   }
+
+  /// Told the evening before and never again, it still says what each day hides.
+  @Test func thePlanIsToldEveryDayAtOnce() {
+    var life = Life()
+    #expect(life.trials.toldToThePlan(life.around) == ["off"])
+    life.start()
+    let told = life.trials.toldToThePlan(life.around)
+    #expect(told.count == 11 && told[0] == "on")
+    for day in 1...10 {
+      life.live(to: day)
+      let night = life.night(day)
+      let lines = life.trials.hiddenToday(life.around).compactMap(\.line)
+      #expect(lines.count == 1)
+      for line in lines {
+        #expect(told.contains("\(line.rawValue) \(night.year)-\(night.month)-\(night.day)"))
+      }
+    }
+    life.live(to: 11)
+    #expect(life.trials.toldToThePlan(life.around) == ["off"])
+  }
+
+  @Test func aDayLeftOutHidesBothLines() {
+    var life = Life()
+    life.start()
+    life.live(to: 3)
+    life.send(.leaveTodayOut)
+    let night = life.night(3)
+    let told = life.trials.toldToThePlan(life.around)
+    #expect(told.count { $0.hasSuffix(" \(night.year)-\(night.month)-\(night.day)") } == 2)
+  }
 }
