@@ -52,6 +52,7 @@ struct MovingLife {
     for change in Self.changes(in: home, after: from, count: changes) {
       await run(changeNight(change))
       await run(flightNight(change.at.addingTimeInterval(86_400)))
+      if dice.chance(300) { await clockAhead(change.at.addingTimeInterval(3 * 86_400)) }
     }
   }
 
@@ -161,6 +162,46 @@ struct MovingLife {
     return things
   }
 
+  /// The clock is set days ahead, the phone is used there for a while, and it's put right. The next
+  /// usual lock comes, and that night is written down.
+  private mutating func clockAhead(_ noon: Date) async {
+    var calendar = person.calendar
+    guard let zone = TimeZone(identifier: home) else { return }
+    calendar.timeZone = zone
+    let day = Night(containing: noon, in: calendar)
+    guard let start = day.date(at: TimeOfDay(12, 0), in: calendar) else { return }
+    await run([(start, .phone(.opened)), (start + 60, usual(23 * 60, 7 * 60))])
+    let jump = Double(2 + dice.roll(19)) * 86_400
+    phone.setClock(by: jump, at: start + 120)
+    var at = start + 180
+    for _ in 0..<(3 + dice.roll(6)) {
+      at = near(at.addingTimeInterval(4 * 3600), 230)
+      at = max(at, start + 180)
+      await run([(at, .phone(.opened))])
+      if dice.chance(300) {
+        await run([
+          (at + 30, .ask(dice.pick([.lockNow(from: .app), .unlock(.fiveMinutes), .imUp])))
+        ])
+      }
+    }
+    phone.setClock(by: -jump, at: at + 60)
+    await run([(at + 120, .phone(.opened))])
+    // The first evening that's wholly after all that.
+    let night = Night(containing: at + 86_400, in: calendar)
+    guard let evening = night.date(at: TimeOfDay(23, 30), in: calendar),
+      let morning = night.date(at: TimeOfDay(8, 0), in: calendar)
+    else { return }
+    await run([(evening, .phone(.opened))])
+    let status = phone.status(at: evening)
+    let isOff = status.tonight != nil || status.state.isPausedOrAway
+    phone.expect(
+      status.isLocked || isOff, "no lock after the clock was put right", "\(status.state)")
+    await run([(morning, .phone(.opened))])
+    phone.expect(
+      isOff || phone.nights().contains { $0.night == night },
+      "a night not written down after the clock was put right", "\(night)")
+  }
+
   private mutating func run(_ things: [(at: Date, thing: Thing)]) async {
     for one in things.sorted(by: { $0.at < $1.at }) {
       switch one.thing {
@@ -169,6 +210,15 @@ struct MovingLife {
       case .ask(let command): _ = await phone.send(command, at: one.at)
       }
       _ = phone.status(at: one.at)
+    }
+  }
+}
+
+extension LockState {
+  fileprivate var isPausedOrAway: Bool {
+    switch self {
+    case .paused, .away, .skipped: true
+    default: false
     }
   }
 }

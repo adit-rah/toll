@@ -179,6 +179,21 @@ final class RealPhone: LockPart, @unchecked Sendable {
     }
   }
 
+  func setClock(by seconds: Double, at now: Date) {
+    lock.withLock {
+      arrive(at: now)
+      ahead += seconds
+      watch.clockSet()
+      watch.step("the clock is set by \(Int(seconds / 3600)) hours")
+    }
+  }
+
+  /// Something that should be so by now, and isn't.
+  func expect(_ holds: Bool, _ kind: String, _ what: String) {
+    guard !holds else { return }
+    lock.withLock { watch.fault(kind, what) }
+  }
+
   func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) {
     lock.withLock {
       arrive(at: now)
