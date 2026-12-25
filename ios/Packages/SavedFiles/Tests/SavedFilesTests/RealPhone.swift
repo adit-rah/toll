@@ -125,6 +125,16 @@ struct RealPhone: ErasingPhone {
     }
   }
 
+  /// All there is, as the list writes it.
+  var there: [String] {
+    disk.files.keys.map {
+      $0.replacingOccurrences(of: "/shared/kept/", with: "kept/")
+        .replacingOccurrences(of: "/shared/", with: "shared/")
+        .replacingOccurrences(of: "/own/", with: "own/")
+    } + iCloud.names(startingWith: "").map { "iCloudKeychain/" + $0 }
+      + kept.names(startingWith: "").map { "keychain/" + $0 }
+  }
+
   /// A new one each time the app opens.
   func post() -> Post {
     Post(
@@ -176,18 +186,47 @@ struct RealPhone: ErasingPhone {
     return left
   }
 
-  func closeBox() async -> Bool {
-    do throws(PostError) {
-      try await post().closeBox()
-      return true
-    } catch { return error == .movedAway }
+  func closeBox(takingOver: Bool) async -> BoxAnswer {
+    forgetting(await BoxAnswer(closing: post(), takingOver: takingOver))
   }
 
-  func finishClosingBox() async -> Bool {
-    let post = post()
-    guard await post.finishClosingBox() else { return false }
-    var isUsed = true
-    do throws(PostError) { isUsed = try await post.friendsHere() == .here } catch {}
-    return sweep { Saved.goesOnceClosed(from: $0, isUsed: isUsed) }
+  func finishClosingBox() async -> BoxAnswer {
+    forgetting(await BoxAnswer(finishing: post()))
+  }
+
+  func hasFriends() async -> Bool { (try? await post().friendsHere()) == .here }
+
+  private func forgetting(_ answer: BoxAnswer) -> BoxAnswer {
+    if answer.isKnown { _ = sweep { Saved.goesOnceClosed(from: $0) } }
+    return answer
+  }
+}
+
+// As `Next` has it, which only builds for an iPhone.
+extension BoxAnswer {
+  init(closing post: Post, takingOver: Bool) async {
+    do throws(PostError) {
+      try await post.closeBox(takingOver: takingOver)
+      self = .closed
+    } catch {
+      self =
+        switch error {
+        case .movedAway: .elsewhere
+        case .looking: .noKeys
+        default: .waiting
+        }
+    }
+  }
+
+  init(finishing post: Post) async {
+    self =
+      switch await post.goOnClosingBox() {
+      case .closed:
+        // Stopped after the answer and before it was written down, it's still to be told.
+        (try? await post.friendsHere()) == .elsewhere ? .elsewhere : .closed
+      case .elsewhere: .elsewhere
+      case .waiting: .waiting
+      case .noKeys: .noKeys
+      }
   }
 }

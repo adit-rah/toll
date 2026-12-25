@@ -94,34 +94,6 @@ struct DeleteTests {
     #expect(phone.now.boxKeys)
   }
 
-  /// Another iPhone may have opened the box all along, so no wait is long enough to stop asking.
-  @Test(arguments: [true, false])
-  func itAsksUntilTheServerAnswers(isElsewhere: Bool) async throws {
-    let (delete, phone) = try Self.make(Self.full())
-    phone.change {
-      $0.isOnline = false
-      $0.isElsewhere = isElsewhere
-    }
-    _ = await delete.start(at: Self.now)
-    for days in [-400.0, 97, 99, 4000] {
-      #expect(await delete.goOn(at: Self.now + 86_400 * days)?.left == [.box])
-    }
-    #expect(phone.now.boxKeys && phone.now.ownKey)
-    phone.change { $0.isOnline = true }
-    #expect(await delete.goOn(at: Self.now + 86_400 * 4001)?.isDone == true)
-    #expect(phone.now.boxKeys == isElsewhere && !phone.now.ownKey)
-  }
-
-  /// Whether the box is closed or another iPhone has it, nothing is left to do here.
-  @Test func aBoxOnAnotherPhoneIsNothingToWaitFor() async throws {
-    let disk = Self.full()
-    let (delete, phone) = try Self.make(disk)
-    phone.change { $0.isElsewhere = true }
-    let result = await delete.start(at: Self.now)
-    #expect(result.isDone && result.stays.isEmpty && disk.files.isEmpty)
-    #expect(phone.now.boxKeys && !phone.now.ownKey)
-  }
-
   /// Wherever it dies, the next launch ends with nothing left and apps unlocked.
   @Test func dyingAnywhereIsFinishedAtTheNextLaunch() async throws {
     for steps in 0...12 {

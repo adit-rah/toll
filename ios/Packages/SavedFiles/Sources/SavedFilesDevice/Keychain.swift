@@ -67,10 +67,9 @@
       erase { Saved.goes(from: $0, keepingBox: keepingBox) }
     }
 
-    /// Once the server has answered about a box that waited to be closed. `isUsed` is Friends being here
-    /// again.
-    public func forgetClosedBox(isUsed: Bool) -> Bool {
-      erase { Saved.goesOnceClosed(from: $0, isUsed: isUsed) }
+    /// Once the server has answered about a box that waited to be closed.
+    public func forgetClosedBox() {
+      _ = erase { Saved.goesOnceClosed(from: $0) }
     }
 
     private func erase(_ goes: ([KeychainName]) -> Set<KeychainName>) -> Bool {

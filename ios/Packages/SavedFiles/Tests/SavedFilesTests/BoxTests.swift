@@ -55,7 +55,6 @@ struct BoxTests {
     let after = contents(phone.iCloud)
     #expect(after[Self.gift] == before[Self.gift], note)
     #expect(contents(phone.kept).isEmpty, note)
-    #expect(phone.disk.files["/shared/erasing.json"] == nil, note)
     guard box.isAnothers else {
       #expect(after.keys.sorted() == [Self.gift] && phone.server.boxes.isEmpty, note)
       return
@@ -76,7 +75,7 @@ struct BoxTests {
     let (phone, other, iCloud) = try await phones(box)
     let before = contents(iCloud)
     let result = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
-    #expect(result?.isDone == true)
+    #expect(result?.ending == (box.isAnothers ? .heldElsewhere : .done))
     try await check(box, phone, other, before, "\(box)")
   }
 
@@ -95,7 +94,8 @@ struct BoxTests {
     #expect(contents(iCloud).filter { before[$0.key] != nil } == before)
     #expect(phone.kept.names(startingWith: "") == ["post.device"])
     phone.server.connect(true)
-    #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }?.isDone == true)
+    let last = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
+    #expect(last?.ending == (box.isAnothers ? .heldElsewhere : .done))
     try await check(box, phone, other, before, "\(box)")
   }
 
@@ -115,8 +115,9 @@ struct BoxTests {
         _ = await phone.open(second) { await $0.goOn(at: DeleteTests.now) }
         phone.server.connect(true)
         _ = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
-        #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) } == nil)
+        let told = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
         let note: Comment = "\(box), killed after \(first) and \(second.map(String.init) ?? "-")"
+        #expect(told?.ending == (box.isAnothers ? .heldElsewhere : nil), note)
         try await check(box, phone, other, before, note)
       }
     }
@@ -138,5 +139,76 @@ struct BoxTests {
     #expect(iCloud.names(startingWith: "post.keys.") == ["post.keys." + new.number])
     #expect(device != nil && phone.kept.read("post.device") == device)
     #expect(try await phone.post().friendsHere() == .here)
+  }
+
+  /// Friends on another iPhone is closed by its own tap, wherever that's killed, and never by going on
+  /// later by itself.
+  @Test func theTapTakesOverOrIsAskedForAgain() async throws {
+    var steps = 0
+    var wasKilled = true
+    while wasKilled {
+      steps += 1
+      let (phone, other, iCloud) = try await phones(.elsewhere)
+      let before = contents(iCloud)
+      _ = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+      _ = await phone.open(steps) { await $0.closeFromHere(at: DeleteTests.now) }
+      wasKilled = phone.life.isOver
+      let next = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
+      let note: Comment = "killed after \(steps)"
+      if phone.server.boxes.isEmpty {
+        #expect(next == nil || next?.isDone == true, note)
+        try await check(.here, phone, other, before, note)
+      } else {
+        #expect(next?.ending == .heldElsewhere, note)
+        try await check(.elsewhere, phone, other, before, note)
+      }
+    }
+    #expect(steps > 2)
+  }
+
+  /// The list against what's really there: over, waiting, told and untold.
+  @Test(arguments: Box.allCases, [true, false])
+  func whateverStaysIsOnTheListWithItsReason(_ box: Box, isOnline: Bool) async throws {
+    let (phone, _, _) = try await phones(box)
+    phone.server.connect(isOnline)
+    var result = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+    for _ in 0..<2 {
+      let there = phone.there
+      #expect(there.contains("iCloudKeychain/" + Self.gift))
+      for name in there {
+        let saved = Saved.all.first { "\($0.place)/\($0.name.text ?? "-")".isStart(of: name, $0) }
+        let its = try #require(saved, "\(name) isn't on the list")
+        #expect(its.outlasts != nil, "\(name) has no reason to stay")
+        if case .later = its.goes {
+          #expect(result?.stays.contains(its) == true, "\(name) isn't told")
+        }
+      }
+      result = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
+    }
+  }
+
+  /// Friends set up while an old box is still being closed keeps this iPhone's key to the new one.
+  @Test func settingUpWaitsForTheSweep() async throws {
+    for turns in 0..<40 {
+      let (phone, _, _) = try await phones(.here)
+      phone.server.connect(false)
+      _ = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+      phone.server.connect(true)
+      phone.life.start(dyingAfter: nil)
+      let post = phone.post()
+      async let closing = BoxAnswer(finishing: post)
+      for _ in 0..<turns { await Task.yield() }
+      let box = try await post.openBox(deliverTo: nil, after: .startFresh)
+      _ = await closing
+      #expect(phone.kept.read("post.device") != nil, "after \(turns)")
+      #expect(try await post.friendsHere() == .here, "after \(turns)")
+      #expect(phone.server.boxes.contains(box.number), "after \(turns)")
+    }
+  }
+}
+
+extension String {
+  fileprivate func isStart(of name: String, _ saved: Saved) -> Bool {
+    if case .starting = saved.name { name.hasPrefix(self) } else { name == self }
   }
 }

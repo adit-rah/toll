@@ -20,7 +20,7 @@ public struct KeychainName: Sendable, Hashable {
 extension Saved {
   /// `keepingBox` while the server hasn't answered: closing the box takes this iPhone's own key too.
   public static func goes(from all: [KeychainName], keepingBox: Bool) -> Set<KeychainName> {
-    let marks = marksOfClosedBoxes(all)
+    let marks = goesOnceClosed(from: all)
     return Set(
       all.filter { item in
         if outlasting.contains(where: { $0.covers(item) }) { return false }
@@ -30,18 +30,12 @@ extension Saved {
       })
   }
 
-  /// The same once the server has answered later. By then someone may have set everything up again, so
-  /// it's only what was kept for closing. `isUsed` is Friends being here, with the same key.
-  public static func goesOnceClosed(from all: [KeychainName], isUsed: Bool) -> Set<KeychainName> {
-    marksOfClosedBoxes(all).union(
-      all.filter {
-        $0.service == postService && !$0.isSynced && $0.account == postDevice && !isUsed
-      })
-  }
-
+  /// All that's left to take once the server has answered later. By then someone may have set everything
+  /// up again.
+  ///
   /// That a box was closed keeps its keys from being used if they turn up again. While there are any
   /// keys, they could be that box's.
-  private static func marksOfClosedBoxes(_ all: [KeychainName]) -> Set<KeychainName> {
+  public static func goesOnceClosed(from all: [KeychainName]) -> Set<KeychainName> {
     let box = all.filter { $0.service == postService && $0.isSynced }
     let hasKeys = box.contains {
       $0.account == "post.box" || $0.account?.hasPrefix("post.keys.") == true

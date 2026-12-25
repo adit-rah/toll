@@ -9,8 +9,7 @@ public struct Saved: Sendable, Hashable, Identifiable {
   public let name: Name
   public let opens: Opens
   public let age: Age
-  /// Why "Delete everything" leaves it. Nil for all that goes.
-  public let outlasts: String?
+  public let goes: Goes
 
   public var id: String { "\(place.rawValue)/\(file.id)" }
 
@@ -82,16 +81,32 @@ public struct Saved: Sendable, Hashable, Identifiable {
     case leftOver
   }
 
+  /// When "Delete everything" takes it. Whatever can be there afterwards says why.
+  public enum Goes: Sendable, Hashable {
+    case atOnce
+    /// Once the deletion that needs it is over.
+    case later(String)
+    case never(String)
+  }
+
+  /// Why it can still be there after "Delete everything". Nil for all that goes at once.
+  public var outlasts: String? {
+    switch goes {
+    case .atOnce: nil
+    case .later(let why), .never(let why): why
+    }
+  }
+
   init(
     _ file: SavedFile, _ place: Place, _ name: Name? = nil, opens: Opens = .afterFirstUnlock,
-    age: Age = .now, outlasts: String? = nil
+    age: Age = .now, goes: Goes = .atOnce
   ) {
     self.file = file
     self.place = place
     self.name = name ?? .exact(file.id)
     self.opens = opens
     self.age = age
-    self.outlasts = outlasts
+    self.goes = goes
   }
 
   /// Files go in a backup unless they're kept out. The rest only when it says so.

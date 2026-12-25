@@ -13,6 +13,10 @@ final class PretendPhone: ErasingPhone {
     var ownKey = true
     /// The server says another iPhone has it.
     var isElsewhere = false
+    /// iCloud hasn't brought them.
+    var hasNoKeys = false
+    /// Friends was set up here again.
+    var hasFriends = false
     var isOnline = true
     /// These fail until they're taken out.
     var stuck: Set<Erased> = []
@@ -79,29 +83,40 @@ final class PretendPhone: ErasingPhone {
     return left
   }
 
-  func closeBox() async -> Bool {
-    step("closeBox") { kept in
-      guard kept.boxKeys else { return true }
+  func closeBox(takingOver: Bool) async -> BoxAnswer {
+    answer(takingOver ? "takeOver" : "closeBox") { kept in
+      guard kept.boxKeys else { return .closed }
       kept.closing = true
+      if takingOver, kept.isOnline { kept.isElsewhere = false }
       return Self.close(&kept)
     }
   }
 
-  func finishClosingBox() async -> Bool {
-    step("finishClosingBox") { kept in
-      guard !kept.closing || Self.close(&kept) else { return false }
-      kept.ownKey = false
-      return true
-    }
+  func finishClosingBox() async -> BoxAnswer {
+    answer("finishClosingBox") { $0.closing ? Self.close(&$0) : .closed }
   }
 
-  private static func close(_ kept: inout Kept) -> Bool {
-    // Without its keys nobody can close it.
-    guard kept.isOnline, kept.boxKeys else { return false }
+  func hasFriends() async -> Bool { now.hasFriends }
+
+  private func answer(_ name: String, _ body: (inout Kept) -> BoxAnswer) -> BoxAnswer {
+    var answer = BoxAnswer.waiting
+    _ = step(name) { kept in
+      answer = body(&kept)
+      if answer.isKnown { kept.ownKey = false }
+      return true
+    }
+    return answer
+  }
+
+  private static func close(_ kept: inout Kept) -> BoxAnswer {
+    // Without its keys nobody can ask.
+    guard kept.boxKeys, !kept.hasNoKeys else { return .noKeys }
+    guard kept.isOnline else { return .waiting }
     kept.closing = false
-    kept.boxKeys = kept.isElsewhere
     kept.left.remove(.box)
-    return true
+    if kept.isElsewhere { return .elsewhere }
+    kept.boxKeys = false
+    return .closed
   }
 }
 
@@ -118,6 +133,9 @@ struct BusyPhone: ErasingPhone {
   func lookAgain(keepingBox: Bool) async -> Set<Erased> {
     await phone.lookAgain(keepingBox: keepingBox)
   }
-  func closeBox() async -> Bool { await phone.closeBox() }
-  func finishClosingBox() async -> Bool { await phone.finishClosingBox() }
+  func closeBox(takingOver: Bool) async -> BoxAnswer {
+    await phone.closeBox(takingOver: takingOver)
+  }
+  func finishClosingBox() async -> BoxAnswer { await phone.finishClosingBox() }
+  func hasFriends() async -> Bool { await phone.hasFriends() }
 }

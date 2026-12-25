@@ -49,7 +49,7 @@ struct ListTests {
   /// A gift is owned, and all else the app keeps goes.
   @Test func onlyGiftsOutlastDeleting() {
     #expect(Saved.outlasting.map(\.id) == ["iCloudKeychain/window-gift."])
-    #expect(Saved.outlasting.allSatisfy { $0.file.kept == .always && $0.outlasts != "" })
+    #expect(Saved.outlasting.allSatisfy { $0.file.kept == .always && $0.outlasts != nil })
   }
 
   /// An earlier timer that begins like a new one would be left running.

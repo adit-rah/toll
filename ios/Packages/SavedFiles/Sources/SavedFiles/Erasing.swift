@@ -1,4 +1,5 @@
 import Foundation
+import Promises
 
 /// What "Delete everything" goes through, in this order. Timers stop and apps open first, so whatever
 /// happens after that nobody is locked out, and nothing wakes to write what was just erased.
@@ -36,12 +37,28 @@ public protocol ErasingPhone: Sendable {
   /// The last look, after everything: stops timers, opens apps and erases what was written meanwhile.
   /// Gives what's there all the same.
   func lookAgain(keepingBox: Bool) async -> Set<Erased>
-  /// Asks the server to erase the box. True once it has answered: closed or gone, and the box is
-  /// forgotten in iCloud too, or held by another iPhone, and what's in iCloud is left for that one.
-  func closeBox() async -> Bool
+  /// Asks the server to erase the box. `takingOver` is for a box another iPhone holds, when the person
+  /// has said they no longer have that iPhone.
+  func closeBox(takingOver: Bool) async -> BoxAnswer
   /// Goes on with a closing that got no answer, and then forgets what was kept for it. It never starts
-  /// one: the box there is now may be a new one. True when no closing is left.
-  func finishClosingBox() async -> Bool
+  /// one: the box there is now may be a new one.
+  func finishClosingBox() async -> BoxAnswer
+  /// Whether Friends is on, on this iPhone, now.
+  func hasFriends() async -> Bool
+}
+
+/// What's known about the box after asking.
+public enum BoxAnswer: String, Codable, Sendable {
+  /// Closed or gone, and forgotten in iCloud too. Or there was none.
+  case closed
+  /// Another iPhone holds it. What's in iCloud is left for that one.
+  case elsewhere
+  /// No answer yet. All of it stays.
+  case waiting
+  /// This iPhone had a box, and its keys aren't here to ask with.
+  case noKeys
+
+  public var isKnown: Bool { self == .closed || self == .elsewhere }
 }
 
 public struct EraseResult: Sendable, Equatable {
@@ -51,17 +68,33 @@ public struct EraseResult: Sendable, Equatable {
   /// try would erase it. Only the box can wait while someone starts again, because it needs the
   /// internet and nothing new is written where it was.
   public let canStartAgain: Bool
+  /// What to tell the person.
+  public let ending: Deletion
 
-  public var isDone: Bool { left.isEmpty }
+  public var isDone: Bool { ending == .done }
 
-  /// What stays until the server has answered, to be told: "Your box is still there" isn't all.
-  public var stays: [Saved] { left.contains(.box) ? Saved.waitsForBox : [] }
+  /// What's still there, to be told: "Your box is still there" isn't all.
+  public var stays: [Saved] {
+    switch ending {
+    case .done: []
+    case .stillGoing: [.erasing] + (left.contains(.box) ? Saved.waitsForBox : [])
+    case .heldElsewhere: [.erasing] + Saved.waitsForBox.filter(\.place.travels)
+    case .couldntCheck: [.erasing] + Saved.waitsForBox.filter { !$0.place.travels }
+    }
+  }
 
-  init(left: some Collection<Erased>, isNoteSafe: Bool) {
+  init(left: some Collection<Erased>, isNoteSafe: Bool, box: BoxAnswer = .closed) {
     // A note that couldn't be changed still says "everything".
     let left = left.isEmpty && !isNoteSafe ? [.files] : Array(left)
     self.left = left
     canStartAgain = isNoteSafe && left.allSatisfy { $0 == .box }
+    ending =
+      switch (left, box) {
+      case ([], .elsewhere): .heldElsewhere
+      case ([], _): .done
+      case ([.box], .noKeys): .couldntCheck
+      default: .stillGoing
+      }
   }
 }
 
@@ -69,6 +102,10 @@ struct EraseNote: Codable, Sendable, Equatable {
   /// Nil in a note that was made ready before anyone asked.
   var asked: Date?
   var left: [Erased]
+  /// The last answer about the box, while the person still has to hear it or it can still change.
+  var box: BoxAnswer?
+  /// They've read that it couldn't be checked, so it's looked at again without a word.
+  var isTold: Bool?
 
   static let ready = EraseNote(asked: nil, left: Erased.allCases)
   /// Only the box is left, so whatever is on the phone now came after.
