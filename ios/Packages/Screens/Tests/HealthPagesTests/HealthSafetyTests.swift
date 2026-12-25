@@ -16,7 +16,7 @@ import Words
   }
 
   @Test(arguments: Health.Condition.allCases)
-  func anyOfThemStopsItAndIsNotNamed(_ one: Health.Condition) async throws {
+  func anyOfThemStopsItAndIsNotNamed(_ one: Health.Condition) async {
     let phone = await Phone()
     await phone.put(.choose("conditions", one.rawValue))
     #expect(phone.drawn.main?.label.text == "Continue")
@@ -24,8 +24,7 @@ import Words
     #expect(phone.page == .testsOff && phone.snapshot.situation.contains(.healthCaution))
     #expect(await !phone.isOfferedEarlier())
     #expect(!"\(phone.steps)".contains(one.rawValue))
-    let kept = try JSONEncoder().encode(try #require(phone.own[.health]))
-    #expect(!String(decoding: kept, as: UTF8.self).contains(one.rawValue))
+    #expect(phone.own == OwnState())
   }
 
   @Test func skippingStopsItToo() async {
@@ -125,6 +124,23 @@ import Words
     phone.opens(.healthCheck)
     await phone.tap("none")
     #expect(await !phone.isOfferedEarlier())
+  }
+
+  /// Asked again, "None of these" takes the signs back, and the check still holds.
+  @Test func eachQuestionTakesBackOnlyItsOwn() async {
+    let phone = await Phone()
+    await phone.tap("skip")
+    phone.opens(.healthSigns)
+    await phone.put(.choose("signs", "sleepyByDay"))
+    await phone.tap("signs-set")
+    #expect(phone.snapshot.facts.value(.fallsAsleepInDay, at: phone.now) == true)
+    phone.opens(.healthSigns)
+    await phone.tap("no-signs")
+    #expect(phone.snapshot.facts.value(.fallsAsleepInDay, at: phone.now) != true)
+    #expect(phone.snapshot.situation.contains(.healthCaution))
+    phone.opens(.healthCheck)
+    await phone.tap("none")
+    #expect(!phone.snapshot.situation.contains(.healthCaution))
   }
 
   /// "None of these" about their nights says nothing about the check nobody has shown them.

@@ -25,8 +25,8 @@ extension Setup {
   }
 
   static func firstPlan(_ state: State, _ now: Snapshot) -> Page {
-    guard let plan = now.plan, let times = LockTimes(plan) else {
-      return state.leavesSleepAlone
+    guard let plan = now.plan, let times = LockTimes(now) else {
+      return state.choosesLock
         ? Page(
           .firstPlan, .list, wayOut: .back, step: step(6), title: words.whenToLock,
           main: PageButton("times", shared.continueOn, .main))
@@ -43,20 +43,29 @@ extension Setup {
           .button(PageButton("choose", shared.chooseApps, .outline)),
         ] + list, main: PageButton("start", words.startWithoutLocking, .main))
     }
-    var cards = [
-      Part.card(
-        Card(
-          label: shared.appsLock(now.lock.apps), title: words.range(times.week),
-          detail: words.canStillUnlock, locked: true, opens: "times"))
-    ]
-    if let weekend = times.weekend {
-      cards.append(
-        .card(Card(label: words.weekend, title: words.range(weekend), locked: true)))
-    }
     return Page(
-      .firstPlan, .list, wayOut: .back, step: step(6), title: words.yourPlan, parts: cards + list,
+      .firstPlan, .list, wayOut: .back, step: step(6), title: words.yourPlan,
+      parts: whenItLocks(times, now) + list,
       main: PageButton("start", words.startTonight, .main),
       others: [PageButton("how-sleep-works", shared.howSleepWorks)])
+  }
+
+  private static func whenItLocks(_ times: LockTimes, _ now: Snapshot) -> [Part] {
+    let apps = shared.appsLock(now.lock.apps)
+    if let each = times.byDay {
+      let rows = evenings(now).map { day in
+        Row("night-\(day)", words.evening(day), end: .nothing(each.byWeekday[day].map(words.range)))
+      }
+      let card = Card(title: apps, detail: words.canStillUnlock, locked: true, opens: "times")
+      return [.card(card), .rows(rows)]
+    }
+    let card = Card(
+      label: apps, title: words.range(times.week), detail: words.canStillUnlock, locked: true,
+      opens: "times")
+    guard let weekend = times.weekend else { return [.card(card)] }
+    return [
+      .card(card), .card(Card(label: words.weekend, title: words.range(weekend), locked: true)),
+    ]
   }
 
   /// Every line but the lock, from waking, each with its switch. One that's off stays where it was.
@@ -74,13 +83,15 @@ extension Setup {
       .sorted { (place($0.0), $0.0.kind.rawValue) < (place($1.0), $1.0.kind.rawValue) }
     return all.map { line, isOn in
       Row(
-        line.kind.rawValue, time: line.time.map { Phrase(Format.time($0)) },
+        // Each night has its own, and this is one of them.
+        line.kind.rawValue,
+        time: times.byDay == nil ? line.time.map { Phrase(Format.time($0)) } : nil,
         words.name(of: line.kind), detail: words.why(line), end: .toggle(isOn))
     }
   }
 
   static func pastLock(_ now: Snapshot) -> Page {
-    guard let times = LockTimes(now.plan) else { return nothingFound(.pastLock, step: 6) }
+    guard let times = LockTimes(now) else { return nothingFound(.pastLock, step: 6) }
     guard let on = times.on(now), let next = times.next(now) else {
       return Page(
         .pastLock, .above, wayOut: .back, title: words.yourPlan,

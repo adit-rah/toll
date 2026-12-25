@@ -98,6 +98,10 @@ import Words
   @Test func anotherVersionsFileIsRead() throws {
     let kept = HealthKept()
     #expect(try JSONDecoder().decode(HealthKept.self, from: JSONEncoder().encode(kept)) == kept)
+    // As the first version writes it, and with nothing in it.
+    let first = try JSONDecoder().decode(HealthKept.self, from: Data(#"{"askedSigns":true}"#.utf8))
+    #expect(first.askedSigns)
+    #expect(try JSONDecoder().decode(HealthKept.self, from: Data("{}".utf8)) == HealthKept())
     var own = OwnState()
     #expect(!own.keepHealth(try OwnCommand("setup", kept)))
   }

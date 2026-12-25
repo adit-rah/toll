@@ -83,8 +83,14 @@ struct SetupWords: WordBook {
   var whenToLock: Phrase { "When should apps lock?".phrase }
   var lock: Phrase { "Lock".phrase }
   var unlock: Phrase { "Unlock".phrase }
+  /// By its number, 1 is Sunday. The first of January 2001 was a Monday.
+  func evening(_ day: Int) -> Phrase {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    let date = Date(timeIntervalSinceReferenceDate: Double(day - 2) * 86_400)
+    return Format.weekday(date, in: calendar).phrase
+  }
   var lockWeekendsDiffer: Phrase { "Friday and Saturday are different".phrase }
-  var sleepsInDay: Phrase { "Do you usually sleep in the day?".phrase }
 
   // Which apps.
   var whichApps: Phrase { "Choose which apps to lock.".phrase }
@@ -120,7 +126,7 @@ struct SetupWords: WordBook {
   var lines: [Line] {
     let headlines = [
       planForNights, whenDoYouSleep, whatKeepsYouUp, justTheLock, usuallySleep, probablySleep,
-      usualTimes, whenIntoBed, whenToLock, sleepsInDay, whichApps, cantLockYet, chooseWindow,
+      usualTimes, whenIntoBed, whenToLock, whichApps, cantLockYet, chooseWindow,
       addToHomeScreen, addTheWidget,
     ]
     let text = [
@@ -133,10 +139,11 @@ struct SetupWords: WordBook {
       useHealth, enterTimes, nothingElse, useJustTheLock, keepWholePlan, sameEveryDay,
       turnOnAccess, withoutLocking, showMeHow, skipForNow,
     ]
-    let labels = [
-      step(2, of: 8), weekendsDiffer, weeknights, weekend, intoBed, earlier, later, lock, unlock,
-      lockWeekendsDiffer,
-    ]
+    let labels =
+      [
+        step(2, of: 8), weekendsDiffer, weeknights, weekend, intoBed, earlier, later, lock, unlock,
+        lockWeekendsDiffer,
+      ] + (1...7).map(evening)
     return headlines.map { Line($0, .headline) }
       + (text + Self.someTimes.flatMap { [locksBefore($0, by: 30), locks($0)] }).map {
         Line($0, .text)

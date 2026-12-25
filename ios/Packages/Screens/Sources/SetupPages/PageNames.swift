@@ -13,6 +13,9 @@ extension PageID {
   static let weekendTimes = PageID("setup-weekends")
   /// For whoever leaves their sleep alone: when apps lock and unlock, and no word about sleep.
   static let lockTimes = PageID("setup-lock-times")
+  /// The same for whoever's days differ: each night of the week, and one of them.
+  static let lockDays = PageID("setup-lock-days")
+  static let lockDay = PageID("setup-lock-day")
   static let daySleep = PageID("setup-day")
   static let whichApps = PageID("setup-apps")
   static let noAccess = PageID("setup-no-access")

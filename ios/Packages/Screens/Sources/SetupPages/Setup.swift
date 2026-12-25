@@ -7,7 +7,8 @@ import Words
 public enum Setup: Feature {
   public static let pages: [PageID] = [
     .setup, .sleepTimes, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
-    .typeTimes, .weekendTimes, .lockTimes, .daySleep, .whichApps, .noAccess, .firstPlan, .pastLock,
+    .typeTimes, .weekendTimes, .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess,
+    .firstPlan, .pastLock,
     .firstWindow, .widget, .widgetSteps, .justTheLock,
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
@@ -21,12 +22,20 @@ public enum Setup: Feature {
     /// Times on a page that nobody has agreed to yet.
     var draft: Draft?
     var bed: TimeOfDay?
+    var lockDraft: LockTimes?
+    var dayDraft: UsualHours?
+    /// The evening on the page for one of them, 1 is Sunday.
+    var evening = 1
     /// Lines switched off here, so each keeps its place and its time.
     var off: [PlanLine] = []
     var window: WindowID?
 
     /// No page may say when they sleep.
     var leavesSleepAlone: Bool { hasTrouble || kept.justTheLock }
+    var daysDiffer: Bool { kept.keepsUp.contains(.scheduleChanges) }
+    /// They set when apps lock, and it isn't counted back from sleep.
+    var choosesLock: Bool { leavesSleepAlone || daysDiffer }
+    var lockPage: PageID { daysDiffer ? .lockDays : .lockTimes }
     var thinks: Bool { kept.keepsUp.contains(.cantStopThinking) }
   }
 
@@ -67,7 +76,9 @@ public enum Setup: Feature {
     case .foundTimes: foundTimes(state, now)
     case .typeTimes: typeTimes(state, now)
     case .weekendTimes: weekendTimes(state, now)
-    case .lockTimes: lockTimes(id, state, now)
+    case .lockTimes: lockPage(id, state, now)
+    case .lockDays: lockDays(id, state, now)
+    case .lockDay: lockDay(state, now)
     case .daySleep: daySleep
     case .whichApps: whichApps
     case .noAccess: noAccess

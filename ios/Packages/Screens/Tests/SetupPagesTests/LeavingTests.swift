@@ -57,6 +57,21 @@ import Testing
     let kept = try JSONDecoder().decode(SetupKept.self, from: odd)
     #expect(kept.page == .whichApps && kept.keepsUp == [.losesTrack] && kept.bed == nil)
     #expect(!kept.finished)
+    // As the first version writes it.
+    let first = Data(
+      #"""
+      {"answered":true,"bed":{"minutes":1350},"finished":true,"justTheLock":true,
+      "keepsUp":["scheduleChanges"],"locks":{"byWeekday":{"2":{"byHand":false,
+      "lock":{"minutes":1380},"unlock":{"minutes":420}}}},"page":"setup-plan","sawApps":true,
+      "sentLocks":true,"sentWeekend":true,"sleepsInDay":true,
+      "week":{"asleep":{"minutes":1410},"awake":{"minutes":420}},
+      "weekend":{"asleep":{"minutes":30},"awake":{"minutes":540}}}
+      """#.utf8)
+    let old = try JSONDecoder().decode(SetupKept.self, from: first)
+    #expect(old.bed == TimeOfDay(22, 30) && old.finished && old.justTheLock && old.answered)
+    #expect(old.keepsUp == [.scheduleChanges] && old.page == .firstPlan && old.sawApps)
+    #expect(old.locks?.byWeekday[2]?.lock == TimeOfDay(23) && old.sentLocks && old.sleepsInDay)
+    #expect(old.week?.asleep == TimeOfDay(23, 30) && old.weekend?.awake == TimeOfDay(9))
     let all = SetupKept()
     #expect(try JSONDecoder().decode(SetupKept.self, from: JSONEncoder().encode(all)) == all)
   }

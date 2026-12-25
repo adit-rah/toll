@@ -5,13 +5,17 @@ extension Setup {
   // MARK: - Times
 
   static func use(_ page: PageID, _ state: inout State, _ now: Snapshot) -> [PageStep] {
+    if state.choosesLock {
+      useLocks(&state, now)
+      return state.kept.answered ? afterTimes(&state, now) : [.go(.keepsUp)]
+    }
     let draft = draft(state, now)
     state.kept.week = draft.week
-    let showedTwo = page == .weekendTimes && !state.leavesSleepAlone
-    state.kept.weekend = draft.weekend ?? (showedTwo ? weekend(after: draft.week) : nil)
+    state.kept.weekend =
+      draft.weekend ?? (page == .weekendTimes ? weekend(after: draft.week) : nil)
     state.draft = nil
     if !state.kept.answered { return [.go(.keepsUp)] }
-    if state.thinks, !state.leavesSleepAlone, state.kept.bed == nil { return [.go(.intoBed)] }
+    if state.thinks, state.kept.bed == nil { return [.go(.intoBed)] }
     return afterTimes(&state, now)
   }
 
@@ -40,20 +44,28 @@ extension Setup {
   static func sleepsInDay(_ yes: Bool, _ state: inout State, _ now: Snapshot) -> [PageStep] {
     state.kept.sleepsInDay = yes
     if yes { return toPlan(&state, now) }
-    return [told(.sleepsInDay, "no"), .go(state.leavesSleepAlone ? .lockTimes : .typeTimes)]
+    return [told(.sleepsInDay, "no"), .go(state.choosesLock ? state.lockPage : .typeTimes)]
+  }
+
+  /// Only what they chose or typed. Times the plan found itself stay the plan's.
+  private static func ownLocks(_ state: State, _ now: Snapshot) -> UsualHours? {
+    guard state.choosesLock, state.kept.locks != nil || state.kept.week != nil else { return nil }
+    return lockHours(state, now)
   }
 
   private static func locksInDay(_ state: State, _ now: Snapshot) -> Bool {
-    let locks: [TimeOfDay]
-    if let week = state.kept.week {
-      let times = Self.locks(
-        for: Draft(week: week, weekend: state.kept.weekend), bed: countsFromBed(state), now)
-      locks = [times.week, times.weekend].compactMap { $0?.lock }
+    let known: LockTimes?
+    if let own = ownLocks(state, now) {
+      return own.byWeekday.values.contains { Numbers.dayLock.contains($0.lock) }
+    } else if let week = state.kept.week {
+      let typed = Draft(week: week, weekend: state.kept.weekend)
+      known = locks(for: typed, bed: countsFromBed(state), now)
     } else {
-      let known = LockTimes(now.plan)
-      locks = [known?.week, known?.weekend].compactMap { $0?.lock }
+      known = LockTimes(now)
     }
-    return locks.contains(where: Numbers.dayLock.contains)
+    return [known?.week, known?.weekend].contains {
+      $0.map { Numbers.dayLock.contains($0.lock) } ?? false
+    }
   }
 
   /// Gives the plan everything it needs to draw itself. Typed times reach the lock with it, before
@@ -62,29 +74,37 @@ extension Setup {
     let inDay = locksInDay(state, now)
     if inDay, !state.kept.sleepsInDay { return [.go(.daySleep)] }
     var steps: [PageStep] = []
-    let week = state.kept.week
-    if now.usual == nil, week != nil || inDay { steps.append(pause) }
+    let own = ownLocks(state, now)
+    if now.usual == nil, own != nil || state.kept.week != nil || inDay { steps.append(pause) }
     if inDay {
       steps.append(told(.sleepsInDay, "yes"))
     } else if state.kept.sleepsInDay {
       state.kept.sleepsInDay = false
       steps.append(told(.sleepsInDay, "no"))
     }
-    if state.leavesSleepAlone {
+    if state.choosesLock {
       // They chose the lock's own time, so nothing else may set it.
       state.kept.bed = nil
       steps.append(.send(.plan(.told(question: PlanQuestion.bedTime.rawValue, answers: []))))
     } else if state.thinks {
       steps += tellBed(state, now)
     }
-    if let week {
-      steps.append(usual(week, weekend: false))
-      if let weekend = state.kept.weekend ?? (state.kept.sentWeekend ? week : nil) {
-        steps.append(usual(weekend, weekend: true))
-        state.kept.sentWeekend = true
-      }
+    if let own {
+      state.kept.sentLocks = true
+      steps.append(.send(.plan(.lockTimes(own))))
+    } else if !state.choosesLock {
+      let back = takeBackLocks(&state)
+      steps += back.isEmpty ? typedTimes(&state) : back
     }
     return steps + [.go(.firstPlan)]
+  }
+
+  /// Nothing when there are none, and then the plan uses what it found.
+  static func typedTimes(_ state: inout State) -> [PageStep] {
+    guard let week = state.kept.week else { return [] }
+    let weekend = state.kept.weekend ?? (state.kept.sentWeekend ? week : nil)
+    if weekend != nil { state.kept.sentWeekend = true }
+    return [usual(week, weekend: false)] + (weekend.map { [usual($0, weekend: true)] } ?? [])
   }
 
   private static func usual(_ times: SleepTimes, weekend: Bool) -> PageStep {
@@ -106,11 +126,11 @@ extension Setup {
     case .answered(.chooseApps, _), .tap("no-lock"):
       state.kept.sawApps = true
       return page == .firstPlan ? [] : toPlan(&state, now)
-    case .tap("times"): return [.go(state.leavesSleepAlone ? .lockTimes : .typeTimes)]
+    case .tap("times"): return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
     case .tap("how-sleep-works"): return [.go(.howSleepWorks)]
     case .toggle(let id, let on): return toggle(id, on, &state, now)
     case .tap("start"):
-      if page == .firstPlan, canLock(now), LockTimes(now.plan)?.on(now) != nil {
+      if page == .firstPlan, canLock(now), LockTimes(now)?.on(now) != nil {
         return [.go(.pastLock)]
       }
       return start(&state) + askOrGo(on: page, now)

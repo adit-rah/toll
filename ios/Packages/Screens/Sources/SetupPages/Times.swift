@@ -3,23 +3,41 @@ import Promises
 
 /// When apps lock, before anyone has agreed to it: from the plan, or from times just typed.
 struct LockTimes: Sendable, Equatable {
-  struct Pair: Sendable, Equatable {
-    var lock: TimeOfDay
-    var unlock: TimeOfDay
-  }
+  typealias Pair = UsualHours.Hours
   var week: Pair
   /// Friday and Saturday nights, when they differ.
   var weekend: Pair?
+  /// Every evening's own, once the lock has them.
+  private var each: UsualHours?
 
   init(week: Pair, weekend: Pair? = nil) {
     self.week = week
-    self.weekend = weekend == week ? nil : weekend
+    self.weekend = weekend.flatMap { $0.isSame(as: week) ? nil : $0 }
   }
 
   init?(_ plan: Plan?) {
     guard let plan, let week = Self.pair(plan.lines) else { return nil }
     self.week = week
-    weekend = plan.weekend.flatMap(Self.pair).flatMap { $0 == week ? nil : $0 }
+    weekend = plan.weekend.flatMap(Self.pair).flatMap { $0.isSame(as: week) ? nil : $0 }
+  }
+
+  /// What the lock has, or before it has anything, what the plan would give it.
+  init?(_ now: Snapshot) {
+    guard let hours = now.usual, let week = (1...5).compactMap({ hours.byWeekday[$0] }).first
+    else {
+      self.init(now.plan)
+      return
+    }
+    self.init(week: week, weekend: hours.byWeekday[6] ?? hours.byWeekday[7])
+    each = hours
+  }
+
+  /// The hours of all seven, when they're more than a week and a weekend.
+  var byDay: UsualHours? {
+    guard let each else { return nil }
+    let two = UsualHours(weeknights: week, weekend: weekend ?? week)
+    return (1...7).allSatisfy { each.byWeekday[$0]?.isSame(as: two.byWeekday[$0]) == true }
+      ? nil : each
   }
 
   private static func pair(_ lines: [PlanLine]) -> Pair? {
@@ -30,7 +48,10 @@ struct LockTimes: Sendable, Equatable {
   }
 
   func span(of night: Night, in calendar: Calendar) -> Span? {
-    let pair = night.isWeekend(in: calendar) ? weekend ?? week : week
+    let two = night.isWeekend(in: calendar) ? weekend ?? week : week
+    guard let pair = each.map({ $0.byWeekday[night.weekday(in: calendar)] }) ?? two else {
+      return nil
+    }
     return night.span(lock: pair.lock, unlock: pair.unlock, in: calendar)
   }
 
@@ -43,6 +64,10 @@ struct LockTimes: Sendable, Equatable {
 
   /// The first one still to come.
   func next(_ now: Snapshot) -> Span? { spans(around: now).first { $0.lock > now.now } }
+}
+
+extension UsualHours.Hours {
+  func isSame(as other: Self?) -> Bool { lock == other?.lock && unlock == other?.unlock }
 }
 
 extension Setup {
@@ -77,12 +102,6 @@ extension Setup {
   static func draft(_ state: State, _ now: Snapshot) -> Draft {
     if let draft = state.draft { return draft }
     if let week = state.kept.week { return Draft(week: week, weekend: state.kept.weekend) }
-    if state.leavesSleepAlone, let known = LockTimes(now.plan) {
-      func times(_ pair: LockTimes.Pair) -> SleepTimes {
-        SleepTimes(asleep: pair.lock.adding(Numbers.lockBefore), awake: pair.unlock)
-      }
-      return Draft(week: times(known.week), weekend: known.weekend.map(times))
-    }
     return found(now) ?? Draft(week: SleepTimes(asleep: Numbers.asleep, awake: Numbers.awake))
   }
 

@@ -14,18 +14,25 @@ extension Setup {
     // iPhone never says whether they said no, and an empty Health looks the same.
     case .answered(.health, _): return useHealth(&state, now)
     case .tap("type"), .tap("change"): return [.go(.typeTimes)]
-    case .choose("weekends", _) where page == .typeTimes && !state.leavesSleepAlone:
-      return [.go(.weekendTimes)]
     case .choose("weekends", _):
-      var draft = draft(state, now)
-      draft.weekend = weekend(after: draft.week)
-      state.draft = draft
-      return []
+      if !state.choosesLock { return [.go(.weekendTimes)] }
+      setWeekendLock(true, &state, now)
     case .tap("same"):
+      if state.choosesLock {
+        setWeekendLock(false, &state, now)
+        return []
+      }
       var draft = draft(state, now)
       draft.weekend = nil
       state.draft = draft
-      return page == .weekendTimes && !state.leavesSleepAlone ? [.back] : []
+      return [.back]
+    case .tap(let row) where row.hasPrefix("evening-"):
+      guard let day = Int(row.dropFirst("evening-".count)), (1...7).contains(day) else { return [] }
+      state.evening = day
+      return [.go(.lockDay)]
+    case .tap("back"): return [.back]
+    case .step(let id, let by) where id.hasSuffix("lock"):
+      moveLock(id, by: by * Numbers.step, &state, now)
     case .step("bed", let by): moveBed(by: by * Numbers.step, &state, now)
     case .step(let id, let by): move(id, by: by * Numbers.step, &state, now)
     case .tap("use"), .tap("use-both"): return use(page, &state, now)
@@ -58,7 +65,7 @@ extension Setup {
     case .choose("keeps", let id): return tick(id, &state)
     case .tap("answered"):
       state.kept.answered = true
-      let told = tellKeepsUp(state) + wholePlan(&state)
+      let told = tellKeepsUp(state) + wholePlan(&state) + takeBackLocks(&state)
       return told + [.go(state.hasTrouble ? .howOften : afterAnswers(state, now))]
     case .choose("often", let answer):
       return [
@@ -76,7 +83,7 @@ extension Setup {
       state.kept.answered = true
       return steps + [.go(afterAnswers(state, now))]
     case .tap("whole-plan"):
-      return wholePlan(&state) + [isSettingUp(state, now) ? .back : .close]
+      return wholePlan(&state) + takeBackLocks(&state) + [isSettingUp(state, now) ? .back : .close]
     default: return []
     }
   }
@@ -115,7 +122,8 @@ extension Setup {
 
   /// Which page the answers lead to.
   static func afterAnswers(_ state: State, _ now: Snapshot) -> PageID {
-    let hasTimes = state.kept.week != nil || LockTimes(now.plan) != nil
+    if state.daysDiffer { return .lockDays }
+    let hasTimes = state.kept.week != nil || LockTimes(now) != nil
     if state.leavesSleepAlone { return hasTimes ? .whichApps : .lockTimes }
     if !hasTimes { return .typeTimes }
     if state.thinks { return .intoBed }

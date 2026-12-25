@@ -48,6 +48,10 @@ public struct SetupKept: Codable, Sendable, Equatable {
   /// The plan was given a weekend, so it has to hear when there's none any more.
   var sentWeekend = false
   var bed: TimeOfDay?
+  /// When apps lock, for whoever chose that themselves.
+  var locks: UsualHours?
+  /// The plan was given those, so it has to hear when they're taken back.
+  var sentLocks = false
   var justTheLock = false
   var sleepsInDay = false
   /// iPhone's app list has been offered.
@@ -69,6 +73,8 @@ public struct SetupKept: Codable, Sendable, Equatable {
     weekend = read(.weekend)
     sentWeekend = read(.sentWeekend) ?? false
     bed = read(.bed)
+    locks = read(.locks)
+    sentLocks = read(.sentLocks) ?? false
     justTheLock = read(.justTheLock) ?? false
     sleepsInDay = read(.sleepsInDay) ?? false
     sawApps = read(.sawApps) ?? false
@@ -77,7 +83,7 @@ public struct SetupKept: Codable, Sendable, Equatable {
 }
 
 extension OwnKey where Value == SetupKept {
-  static var setup: Self { .init("setup") }
+  public static var setup: Self { .init("setup") }
 }
 
 extension OwnState {

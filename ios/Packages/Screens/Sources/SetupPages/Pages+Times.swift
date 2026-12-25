@@ -35,7 +35,7 @@ extension Setup {
   }
 
   static func typeTimes(_ state: State, _ now: Snapshot) -> Page {
-    if state.leavesSleepAlone { return lockTimes(.typeTimes, state, now) }
+    if state.choosesLock { return lockPage(.typeTimes, state, now) }
     let draft = draft(state, now)
     var parts = pair("", draft.week) + [differ(words.weekendsDiffer)]
     if let lock = typedLocks(Draft(week: draft.week), state, now) {
@@ -48,7 +48,7 @@ extension Setup {
   }
 
   static func weekendTimes(_ state: State, _ now: Snapshot) -> Page {
-    if state.leavesSleepAlone { return lockTimes(.weekendTimes, state, now) }
+    if state.choosesLock { return lockPage(.weekendTimes, state, now) }
     var draft = draft(state, now)
     draft.weekend = draft.weekend ?? weekend(after: draft.week)
     return Page(
@@ -74,32 +74,9 @@ extension Setup {
       main: PageButton("bed-set", shared.continueOn, .main))
   }
 
-  /// Also what the two pages above become for someone whose sleep times stay hidden.
-  static func lockTimes(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
-    let draft = draft(state, now)
-    func pair(_ id: String, _ times: SleepTimes) -> Part {
-      let lock = times.asleep.adding(-Numbers.lockBefore)
-      return .steppers([
-        stepper(id + "asleep", words.lock, Phrase(Format.time(lock))),
-        stepper(id + "awake", words.unlock, Phrase(Format.time(times.awake))),
-      ])
-    }
-    var parts = [pair("", draft.week)]
-    if let weekend = draft.weekend {
-      parts =
-        [.heading(words.weeknights)] + parts + [.heading(words.weekend), pair("weekend-", weekend)]
-    } else {
-      parts.append(differ(words.lockWeekendsDiffer))
-    }
-    return Page(
-      id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
-      main: PageButton("use", shared.useTheseTimes, .main),
-      others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .outline)])
-  }
-
   static var daySleep: Page {
     Page(
-      .daySleep, .list, wayOut: .back, step: step(4), title: words.sleepsInDay,
+      .daySleep, .list, wayOut: .back, step: step(4), title: shared.sleepInDayQuestion,
       parts: [
         .choices(
           id: "day", [Choice("yes", shared.yes), Choice("no", shared.no)], chosen: [], many: false)
@@ -139,7 +116,7 @@ extension Setup {
     isBefore(lock, times) ? words.locksBefore(lock, by: Numbers.lockBefore) : words.locks(lock)
   }
 
-  private static func differ(_ words: Phrase) -> Part {
+  static func differ(_ words: Phrase) -> Part {
     .choices(id: "weekends", [Choice("differ", words)], chosen: [], many: false)
   }
 
@@ -153,7 +130,7 @@ extension Setup {
     ]
   }
 
-  private static func stepper(_ id: String, _ name: Phrase, _ value: Phrase, steps: Bool = true)
+  static func stepper(_ id: String, _ name: Phrase, _ value: Phrase, steps: Bool = true)
     -> Stepper
   {
     Stepper(id, name, value, less: words.earlier, more: words.later, steps: steps)

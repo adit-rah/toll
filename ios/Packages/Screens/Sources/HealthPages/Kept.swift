@@ -1,19 +1,22 @@
 import Promises
 
-/// What the health pages keep: which question the plan's caution came from, and never what was ticked.
-/// It still says something about someone's health, so it stays out of backups.
+/// What the health pages keep: only that a question was asked, and never an answer. It stays out of
+/// backups all the same.
 public struct HealthKept: Codable, Sendable, Equatable {
   /// "Do any of these happen to you?" has been answered.
   var askedSigns = false
-  /// The caution came from the health check alone, so the check may take it back. When this isn't
-  /// known it stays.
-  var fromCheck = false
 
   public init() {}
+
+  /// What another version didn't write was never asked, so the worst is that it's asked again.
+  public init(from decoder: any Decoder) throws {
+    let held = try decoder.container(keyedBy: CodingKeys.self)
+    askedSigns = (try? held.decodeIfPresent(Bool.self, forKey: .askedSigns)) ?? false
+  }
 }
 
 extension OwnKey where Value == HealthKept {
-  static var health: Self { .init("health") }
+  public static var health: Self { .init("health") }
 }
 
 extension OwnState {
