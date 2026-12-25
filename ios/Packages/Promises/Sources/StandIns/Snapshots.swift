@@ -14,9 +14,10 @@ extension Snapshot {
     let lock = StandInLock(person)
     lock.pretend(state)
     let plan = StandInPlan(person, offer: offer)
+    let ahead = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
     return Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
-      plan: plan.plan(at: now), tonight: plan.tonight(night), offer: plan.offer(at: now),
+      plan: plan.plan(at: now), tonight: plan.tonight(ahead), offer: plan.offer(at: now),
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now),
       sky: .toronto, friends: StandInFriends.some(person.friends),

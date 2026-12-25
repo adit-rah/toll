@@ -1,0 +1,49 @@
+import Foundation
+import Friends
+import Promises
+import SavedFiles
+
+/// The friends list in its file. Out of every backup, since the names in it are for this iPhone alone.
+public struct FriendsFile: CircleStore {
+  private let store: SavedStore<Friends.Circle>
+
+  public init?(kept: URL, disk: any Disk = PhoneDisk()) {
+    guard let store = SavedStore<Friends.Circle>(.friendsList, in: kept, disk: disk) else {
+      return nil
+    }
+    self.store = store
+  }
+
+  public func read() -> StoredCircle {
+    switch store.read() {
+    case .nothing: .nothing
+    case .value(let circle): .circle(circle)
+    case .shut, .newer: .shut
+    case .unreadable: .broken
+    }
+  }
+
+  public func write(_ circle: Friends.Circle) -> Bool { store.write(circle) == .saved }
+}
+
+extension WritePass {
+  /// 32 bytes from the system's own source, which nobody can guess.
+  public static func new() -> WritePass {
+    var system = SystemRandomNumberGenerator()
+    let bytes = Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &system) })
+    let text = bytes.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+    return WritePass(secret: text)
+  }
+}
+
+extension FriendsDesk {
+  /// The friends part as the app runs it. Nil when its list has no folder.
+  public static func onPhone(kept: URL, letters: any LettersPart) -> FriendsDesk? {
+    FriendsFile(kept: kept).map {
+      FriendsDesk(
+        store: $0, letters: letters, calendar: { .autoupdatingCurrent }, newPass: WritePass.new)
+    }
+  }
+}

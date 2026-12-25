@@ -63,6 +63,7 @@ public struct SharedWords: WordBook {
   public var yourWindow: Phrase { "Your window".phrase }
   public var howSleepWorks: Phrase { "How sleep works".phrase }
   public var helpWithSleep: Phrase { "Help with sleep".phrase }
+  public var sleepInDayQuestion: Phrase { "Do you usually sleep in the day?".phrase }
   public var appsLockAt: Phrase { "Apps lock at".phrase }
   public var appsLockedUntil: Phrase { "Apps locked until".phrase }
   public var callsStillWork: Phrase { "Phone calls and your other apps still work.".phrase }
@@ -126,7 +127,8 @@ public struct SharedWords: WordBook {
     ]
     let late = TimeOfDay(22, 30)
     let text = [
-      callsStillWork, appsLock(1), appsLock(50), appsLockedUntil(late), freeTimeUntil(late),
+      sleepInDayQuestion, callsStillWork, appsLock(1), appsLock(50), appsLockedUntil(late),
+      freeTimeUntil(late),
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }
       + text.map { Line($0, .text) }
