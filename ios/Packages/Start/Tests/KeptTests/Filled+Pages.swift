@@ -6,7 +6,7 @@ import StartKeepers
 @testable import SetupPages
 
 extension Made {
-  static let night = NightChoices.Kept(
+  static let nightChoices = NightChoices.Kept(
     callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
 
   static var setup: SetupKept {

@@ -27,7 +27,7 @@ struct NothingForgottenTests {
       "start.json": [on],
       "setup.json": [Filled(Made.setup, new: SetupKept())],
       "health.json": [Filled(Made.health, new: HealthKept())],
-      "night.json": [Filled(Made.night, new: NightChoices.Kept())],
+      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept())],
       "upkeep.json": [Filled(Made.upkeep)],
       "erasing.json": [Filled(Made.eraseNote)],
       "erasing-ready.json": [Filled(Made.eraseNote)],
