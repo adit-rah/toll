@@ -23,3 +23,22 @@ Any Debug build opens a scenario when launched with `-TollDemo <scenario>`: `xcr
 
 ## What still needs the phone
 Shields, the picker, DeviceActivity, region monitoring and Screen Time authorization do not work in the simulator. Install from Xcode on a device with the Family Controls (Development) entitlement and run `docs/device-protocol.md`.
+
+## Asking the Mac
+From anywhere with git, without a run on GitHub:
+```sh
+ios/scripts/ask-mac.sh compile <branch> --wait
+ios/scripts/ask-mac.sh render <branch> --scenarios "new-list" --variants "light ax5" --wait
+```
+It adds a file to the branch `mac/jobs`. The answer is the one commit of `renders/mac/<branch>` (as `docs/renders.md` describes) or `renders/mac-compile/<branch>` (passed or failed, the errors, the end of the log); with `--wait` it's put into `build/mac/`. Compiles come before pictures, then the oldest first, and a newer job of the same kind for the same branch replaces one still waiting. The pictures are of iOS 27.2, so compare them only with others from the Mac. If the Mac isn't there, the script says so and ends with 2.
+
+## Being the Mac
+`ios/scripts/mac-jobs/mac-jobs start | stop [--now] | pause | resume | status | log`, with `MAC_JOBS` set to the folder it may write in: a clone in `repo`, AXe 2.2.0 in `tools/axe-2.2.0`. It starts nothing on battery, with under 25 GB free, when it's hot or when memory is short, and keeps its folder under 30 GB. Tests: `python3 ios/scripts/mac-jobs/test_mac_jobs.py`.
+
+### What a job can reach
+A job runs a commit of this repo's own branches, under `job.sb`: no network, no keys, a clean environment, and no writing outside its folders. Outside the program's folder, these are still written:
+- `~/Library/Developer/CoreSimulator`: the simulators `dusk-1`, `dusk-2` and so on, which AXe can't find anywhere else, and `~/Library/Logs/CoreSimulator`.
+- The temporary and cache folders macOS gives each person (`/var/folders/…/T`, and `C/com.apple.DeveloperTools`), except what apps keep there, and `/var/tmp/sh-thd*`.
+- `~/Library/Logs/DiagnosticReports`, if the app crashes.
+
+**The simulator isn't inside that wall.** Its service belongs to macOS, runs what a job asks it to, and an app in a simulator can write wherever the person can. So the wall stops accidents, not a commit written to get out: only those who can push here can ask.

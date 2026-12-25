@@ -1,0 +1,44 @@
+(version 1)
+; What a job may do. It reads as the person does, except their keys, and writes to its own places only.
+; What the simulator service does when asked runs outside this: see "What a job can reach" in
+; docs/local-mac.md.
+(allow default)
+
+(deny file-write*)
+(allow file-write*
+  (subpath (string-append (param "TREE") "/build"))
+  (subpath (string-append (param "TREE") "/ios"))
+  (subpath (param "OUT"))
+  (subpath (param "TMP"))
+  (subpath (param "JOBHOME"))
+  (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper")
+  (regex #"^/dev/fd/")
+  ; Xcode's tools use the person's temporary folder under a dozen names, whatever TMPDIR says.
+  (regex #"^/private/var/folders/[^/]+/[^/]+/T(/|$)")
+  (regex #"^/private/var/folders/[^/]+/[^/]+/C/com\.apple\.DeveloperTools(/|$)")
+  ; bash writes its here-documents to /var/tmp, whatever TMPDIR says.
+  (literal "/private/var/tmp") (regex #"^/private/var/tmp/sh-thd"))
+; What apps keep there is named after them, and stays theirs.
+(deny file-write* (regex #"^/private/var/folders/[^/]+/[^/]+/T/(com|org|net|io)\."))
+
+; No network: a build has no package to fetch. Unix sockets are how the simulator's tools talk.
+(deny network*)
+(allow network* (local unix) (remote unix))
+
+; No keys, and nobody to ask for them.
+(deny file-read*
+  (subpath (string-append (param "HOME") "/Library/Keychains"))
+  (subpath (string-append (param "HOME") "/.config"))
+  (subpath (string-append (param "HOME") "/.ssh"))
+  (subpath (string-append (param "HOME") "/.aws"))
+  (literal (string-append (param "HOME") "/.netrc"))
+  (literal (string-append (param "HOME") "/.git-credentials")))
+(deny process-exec (literal "/usr/bin/security"))
+(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc"))
+
+; Reads only, and refuses to start in a sandbox of its own accord.
+(allow process-exec (literal "/bin/ps") (with no-sandbox))
+
+; A compile needs no simulator. Without its service there's no way round the rules above.
+(if (string=? (param "SIMULATOR") "no")
+  (deny mach-lookup (global-name-regex #"^com\.apple\.CoreSimulator")))
