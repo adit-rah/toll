@@ -39,7 +39,7 @@ keep_samples() { # what the train was before the merge, what it started as
 }
 
 # Writes the samples the finished train is missing, and commits them. GitHub's Linux does it, on a
-# branch that lasts as long as the run: nothing is built here.
+# branch of its own, claude/samples/<the train's name>: nothing is built here.
 write_samples() {
   local temp sha said="" tries
   [ -x ios/scripts/new-sample.sh ] || return 0
@@ -63,7 +63,6 @@ write_samples() {
     success*) git fetch -q origin "$temp" && git merge -q --ff-only FETCH_HEAD ;;
     *) echo "  ${said:-the run did not end}" >&2 ;;
   esac
-  git push -q origin ":refs/heads/$temp" || true
   case $said in success*) ;; *) return 1 ;; esac
 }
 
