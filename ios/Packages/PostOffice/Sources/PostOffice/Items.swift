@@ -93,7 +93,7 @@ extension Post {
   func isOff(_ number: String) throws(PostError) -> Bool {
     if try isMarkedOff(number) { return true }
     let mine = try knownDevice()
-    if mine?.moved == number { return false }
+    if mine?.elsewhere.contains(number) == true { return false }
     if mine?.closing?[number] != nil { return true }
     guard let name = try closingName(number) else { return false }
     do { return try keys.read(name) != nil } catch { throw .offline }
@@ -112,7 +112,7 @@ extension Post {
   func startClosing(_ number: String) throws(PostError) {
     var mine = try device()
     // Nothing is sent for a box another iPhone holds, so nothing beside the keys has to stop it.
-    if mine.moved != number { try put(true, Self.closingName + mine.id + "." + number) }
+    if !mine.elsewhere.contains(number) { try put(true, Self.closingName + mine.id + "." + number) }
     guard mine.closing?[number] == nil else { return }
     var closing = mine.closing ?? [:]
     closing[number] = now().timeIntervalSince1970

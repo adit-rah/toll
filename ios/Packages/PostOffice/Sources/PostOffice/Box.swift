@@ -38,9 +38,17 @@ struct Device: Codable, Sendable {
   var number: String?
   /// The box the server said another iPhone holds.
   var moved: String?
+  /// Other boxes the server has said another iPhone holds, learned while asking to close them. One
+  /// of them may be newer than the one in use here.
+  var others: Set<String>?
   /// The boxes the person's newest word is to close, and since when. Choosing to use one here ends
   /// that. Kept here only, so nothing iCloud carries can change it.
   var closing: [String: Double]?
+
+  /// Every box the server has said another iPhone holds.
+  var elsewhere: Set<String> {
+    (others ?? []).union([moved].compactMap(\.self))
+  }
 
   /// What tells the server which iPhone is asking: a different one for every box, and never sent to
   /// a friend.
@@ -96,7 +104,7 @@ extension Post {
 
   func holds(_ state: BoxState) throws(PostError) -> Bool {
     let mine = try device()
-    guard try mine.moved != number(of: state) else { return false }
+    guard try !mine.elsewhere.contains(number(of: state)) else { return false }
     return state.holder.isEmpty || state.holder == mine.id
   }
 

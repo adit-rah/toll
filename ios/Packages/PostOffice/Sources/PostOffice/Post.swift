@@ -58,7 +58,7 @@ public actor Post: PostPart, LettersPart {
       try await finishClosing()
     } catch .movedAway {
       // Another iPhone has it: taking it from there is for the person to say again, knowing that.
-      if wasOff, let old = state, try !isOff(old) { throw .movedAway }
+      if wasOff, let there = try load(), try !isOff(there) { throw .movedAway }
     }
     state = try load()
     if let left = state, try isOff(left) { state = nil }
@@ -71,11 +71,19 @@ public actor Post: PostPart, LettersPart {
     // Making keys while theirs are on the way would leave them with two boxes.
     guard state != nil || waited.found else { throw .looking }
     let chosen = state ?? BoxState(keys: PhoneKeys(), holder: mine.id)
+    let number = try number(of: chosen)
+    // A new box's keys are kept first: stopped in between, there are keys to close it with, not a box
+    // that's only a number.
+    if state == nil { try keep(chosen.keys) }
     // The one place the choice to use a box here is written, before anything about it is sent. If it
     // can't be written, nothing is made or moved.
-    try choose(try number(of: chosen))
+    do throws(PostError) {
+      try choose(number)
+    } catch {
+      if state == nil { try? forgetBox(number) }
+      throw error
+    }
     guard let box = state else {
-      try keep(chosen.keys)
       try save(chosen)
       _ = try await tell()
       return try address(of: chosen)

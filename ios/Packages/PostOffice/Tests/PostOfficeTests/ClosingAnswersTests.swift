@@ -60,14 +60,14 @@ private func moved(_ server: Reached, _ wire: Unplugged, _ clock: Clock) async t
   }
 }
 
-@Test func knownToBeElsewhereIsSaidWithoutTheKeys() async throws {
+@Test func withoutTheKeysNothingIsKnownWhateverWasHeard() async throws {
   for server in try reached() {
     let wire = Unplugged(server.wire)
     let (phone, _, box) = try await moved(server, wire, Clock(server.now))
     _ = try await phone.post.read(friends: [])
     for name in phone.keys.names(startingWith: "") { phone.keys.write(nil, to: name) }
-    #expect(await phone.post.deleteBoxes() == [box.number: .elsewhere])
-    #expect(await phone.post.goOnClosing() == [box.number: .elsewhere])
+    #expect(await phone.post.deleteBoxes() == [box.number: .noKeys])
+    #expect(await phone.post.goOnClosing() == [box.number: .noKeys])
     await #expect(throws: PostError.movedAway) { try await phone.post.closeBox() }
   }
 }
@@ -267,4 +267,23 @@ func aBoxTakenBackIsNotClosedLater(isHeard: Bool) async throws {
     #expect(await app().goOnClosing() == [:], "\(stopAt)")
   }
   #expect(!wasStopped, "every write was reached")
+}
+
+/// Last used an older box here, with a newer one on the other iPhone: it's still seen there.
+@Test func aNewerBoxElsewhereIsStillSeenThereAfterDeleting() async throws {
+  for server in try reached() {
+    let wire = Unplugged(server.wire)
+    let clock = Clock(server.now)
+    let phone = HeldPhone(wire, clock, server.calendar)
+    let old = try await phone.open()
+    clock.now = server.now + 60
+    let other = HeldPhone(server.wire, clock, server.calendar)
+    let box = try await other.open()
+    carry(other, to: phone)
+    let answers = await phone.post.deleteBoxes()
+    #expect(answers == [old.number: .closed, box.number: .elsewhere])
+    #expect(try await phone.post.friendsHere() == .elsewhere)
+    #expect(try await phone.post.box() == box)
+    #expect(try await other.post.friendsHere() == .here)
+  }
 }

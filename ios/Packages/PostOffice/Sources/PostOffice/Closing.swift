@@ -100,7 +100,8 @@ extension Post {
     if let state = try stored() { left.insert(try number(of: state)) }
     let mine = try knownDevice()
     left.formUnion(mine?.closing?.keys.map { $0 } ?? [])
-    for number in [mine?.number, mine?.moved].compactMap(\.self) where try !isMarkedOff(number) {
+    let known = (mine?.elsewhere ?? []).union([mine?.number].compactMap(\.self))
+    for number in known where try !isMarkedOff(number) {
       left.insert(number)
     }
     return left
@@ -112,8 +113,9 @@ extension Post {
         try forgetClosed(number)
         return .closed
       }
-      let isElsewhere = try knownDevice()?.moved == number
-      guard let keys = try keysTo(number) else { return isElsewhere ? .elsewhere : .noKeys }
+      let isElsewhere = try knownDevice()?.elsewhere.contains(number) == true
+      // Without keys nobody can know, whatever was heard before: it may be closed by now.
+      guard let keys = try keysTo(number) else { return .noKeys }
       do throws(PostError) {
         guard !unsigned.contains(number) else { throw .refused }
         try await askToClose(BoxState(keys: keys, holder: ""))
@@ -145,14 +147,14 @@ extension Post {
 
   /// The server has said another iPhone holds it, and nothing since says it's closed.
   private func isKnownElsewhere() throws(PostError) -> Bool {
-    guard let moved = try knownDevice()?.moved else { return false }
-    return try !isMarkedOff(moved)
+    for number in try knownDevice()?.elsewhere ?? [] where try !isMarkedOff(number) { return true }
+    return false
   }
 
   /// Boxes there's word of here with no keys to ask about them: iCloud is late, or was turned off.
   func unseen() throws(PostError) -> Set<String> {
     var numbers = try boxesSeen()
-    if let moved = try knownDevice()?.moved { numbers.remove(moved) }
+    numbers.subtract(try knownDevice()?.elsewhere ?? [])
     if let state = try stored() { numbers.remove(try number(of: state)) }
     numbers.subtract(try madeKeys().keys)
     var unseen: Set<String> = []
