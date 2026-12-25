@@ -14,6 +14,11 @@ extension Saved {
     SavedFile(
       "plan.json", holds: "Your plan, your answers and the sleep times it was made from",
       writer: .plan, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  /// So that a flight doesn't move the nights slept before it.
+  public static let zones = Saved(
+    SavedFile(
+      "zones.json", holds: "Which time zones this iPhone has been in lately, and when",
+      writer: .app, kept: .days(95)), .kept, opens: .unlocked)
   public static let messages = Saved(
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
@@ -34,6 +39,10 @@ extension Saved {
       "health.json",
       holds: "That you were asked what happens to you at night, and never what you answered",
       writer: .app, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  public static let night = Saved(
+    SavedFile(
+      "night.json", holds: "Who you chose to call first, and what the voice names",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -86,7 +95,8 @@ extension Saved {
       writer: .app, kept: .whileTrue), .widget)
 
   static let app = [
-    plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
+    plan, zones, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
+    eraseReady,
     upkeep, whichPhone, widgetDay, widgetDrawing,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),

@@ -1,27 +1,36 @@
 import AllPages
 import Observation
 import Promises
+import SetupPages
 import Stage
 import Start
+import StartKeepers
 import SwiftUI
 import UIKit
+import Words
 
-/// The pages of every feature over the app's own parts. Whatever is still made up is on the start's
-/// stand-in list.
+/// The app: the pages of every feature over its own parts. Whatever is still made up is on the
+/// start's stand-in list.
 struct RealPages: View {
+  let tries: TryList
   @State private var host: RealHost?
+  @State private var showsHelp = false
+  @State private var showsDevelopers = false
   @Environment(\.scenePhase) private var phase
 
-  init(now: @escaping @Sendable () -> Date) {
-    _host = State(initialValue: NextLaunch.host(clock: now).map { RealHost($0) })
+  init(now: @escaping @Sendable () -> Date, tries: TryList) {
+    self.tries = tries
+    _host = State(initialValue: NextLaunch.host(clock: now).map { RealHost($0.0, $0.1) })
   }
+
+  private static let features = AllPages.list.adding(NotBuilt.self)
 
   var body: some View {
     Group {
       if let host, host.isKnown {
         let windows = PageWindows(runs: true)
         StageView(
-          features: AllPages.list, start: .tonight, host: host,
+          features: Self.features, start: host.first, host: host,
           opened: Binding(get: { host.opened }, set: { host.opened = $0 }), sky: windows.sky
         ) {
           windows.view($0)
@@ -29,7 +38,7 @@ struct RealPages: View {
         // A tap on a widget.
         .onOpenURL { if $0.scheme == "widget" { host.opened = PageID($0.path) } }
       } else if host == nil {
-        Text("The app’s parts weren’t started.").padding()
+        tries
       } else if let host {
         // Not shown as pages, which would take what isn't read yet for none. The way out is here.
         VStack(spacing: 24) {
@@ -37,10 +46,28 @@ struct RealPages: View {
           Button("It’s urgent") {
             Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
           }
+          Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
         }
       }
     }
-    .task { await host?.read() }
+    // Outside the group, so that help stays up when the plan is read under it.
+    .sheet(isPresented: $showsHelp) {
+      if let host {
+        StageView(features: Self.features, start: PageID("help"), host: host) {
+          PageWindows(runs: true).view($0)
+        }
+      }
+    }
+    .sheet(isPresented: $showsDevelopers) {
+      if let host { DeveloperPage(host: host, tries: tries) }
+    }
+    .task {
+      host?.developers.open = { showsDevelopers = true }
+      await host?.read()
+    }
+    .task {
+      for await _ in NextLaunch.health.changes() { await host?.app.readSleep() }
+    }
     .onChange(of: phase) { _, phase in
       if phase == .active { Task { await host?.read() } }
     }
@@ -49,23 +76,32 @@ struct RealPages: View {
 
 @MainActor @Observable private final class RealHost: StageHost {
   let app: AppHost
+  let developers: DeveloperKeeper
   /// The stage empties it once the page is open.
   var opened: PageID?
   /// Turns over after each step, so that the page is read again.
   private var steps = 0
 
-  init(_ app: AppHost) { self.app = app }
+  init(_ app: AppHost, _ developers: DeveloperKeeper) {
+    self.app = app
+    self.developers = developers
+    app.changed = { [weak self] in self?.steps += 1 }
+  }
 
   var isKnown: Bool {
     _ = steps
     return app.isKnown
   }
 
+  /// Where someone who hasn't finished setup is put back, and otherwise Tonight.
+  var first: PageID { Setup.unfinished(app.snapshot()).last ?? .tonight }
+
   /// What's ready first, and then whatever was still being read.
   func read() async {
     await app.refresh()
     steps += 1
     await app.fillIn()
+    for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
     steps += 1
   }
 

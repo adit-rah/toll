@@ -23,8 +23,10 @@ public struct EarlierFolder: Sendable {
     case lost(wasEnded: Bool)
   }
 
-  /// `copies` are the nights the Keychain has.
-  public func read(copies: [String], in calendar: Calendar) -> Found {
+  /// `copies` are the nights the Keychain has, nil when it doesn't answer. That costs only the copies:
+  /// what's in the folder is read all the same.
+  public func read(copies: [String]?, in calendar: Calendar) -> Found {
+    let copies = copies ?? []
     let wasEnded = file(EarlierNames.ended) != .nothing
     switch file(EarlierNames.state) {
     case .shut: return .shut
@@ -43,8 +45,9 @@ public struct EarlierFolder: Sendable {
 
   /// Every night, from the log and from the copies the Keychain has. Nil when the log can't be opened
   /// now, so nobody takes "not yet" for "none".
-  public func nights(copies: [String], in calendar: Calendar) -> [NightRecord]? {
-    let years = copies.compactMap { EarlierNights.read(year: $0, in: calendar) }.flatMap(\.self)
+  public func nights(copies: [String]?, in calendar: Calendar) -> [NightRecord]? {
+    let years = (copies ?? []).compactMap { EarlierNights.read(year: $0, in: calendar) }.flatMap(
+      \.self)
     switch file(EarlierNames.nights) {
     case .shut: return nil
     case .nothing: return EarlierNights.merged([], years)

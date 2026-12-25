@@ -39,6 +39,8 @@ public struct NextRoot: View {
     }
   }
 
+  private var tries: TryList { TryList(timeZone: timeZone, now: now, lock: lock) }
+
   @ViewBuilder private var content: some View {
     if scene == "walk" {
       RenderWalk { page($0) }
@@ -49,9 +51,13 @@ public struct NextRoot: View {
 
   @ViewBuilder private func page(_ scene: String?) -> some View {
     switch scene {
-    case nil, "list":
-      TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening(NextLaunch.testParts)
+    case nil:
+      RealPages(now: now, tries: tries).phoneTestListening(NextLaunch.testParts)
+    case "list": tries.phoneTestListening(NextLaunch.testParts)
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
+    case "developers":
+      DeveloperPage(
+        host: TrialHost(StandInApp(Scenario(page: .tonight), clock: now)), tries: tries)
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)
     case let other? where other.hasPrefix("page-"):

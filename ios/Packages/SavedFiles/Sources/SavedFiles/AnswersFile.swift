@@ -41,4 +41,9 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
     if case .value(let held) = store.read(), held == value { return true }
     return store.write(value) == .saved
   }
+
+  /// For taking something away: nothing kept before is left, not in a copy set aside either.
+  public func keepOnly(_ value: Value) -> Bool {
+    store.delete() && store.write(value) == .saved
+  }
 }

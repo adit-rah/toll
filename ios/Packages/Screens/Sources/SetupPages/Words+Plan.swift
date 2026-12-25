@@ -1,0 +1,81 @@
+import Promises
+import Words
+
+extension SetupWords {
+  var yourPlan: Phrase { "Here’s your plan.".phrase }
+  var changeLater: Phrase { "You can change any of this later.".phrase }
+  var nothingLocks: Phrase { "Nothing locks yet".phrase }
+  var noApps: Phrase { "You haven’t chosen any apps.".phrase }
+  var chooseAgain: Phrase { "Choose your apps again.".phrase }
+  var timesRefused: Phrase { "iPhone didn’t take the lock times.".phrase }
+  var cannotRead: Phrase { "Your lock settings can’t be read.".phrase }
+  var canStillUnlock: Phrase { "You can still unlock them at night.".phrase }
+  var aroundIt: Phrase { "Around it".phrase }
+  var startTonight: Phrase { "Start tonight".phrase }
+  var startWithoutLocking: Phrase { "Start without locking".phrase }
+
+  func range(_ times: LockTimes.Pair) -> Phrase { Format.range(times.lock, times.unlock).phrase }
+
+  func name(of line: PlanLineKind) -> Phrase {
+    switch line {
+    case .alarm, .unlock: shared.wakeUp
+    case .goOutside: shared.goOutside
+    case .lastCoffee: shared.lastCoffee
+    case .freeTime: shared.freeTime
+    case .dimLights: shared.dimTheLights
+    case .tomorrowsTasks: shared.writeTomorrowsTasks
+    case .reminder: shared.reminder
+    case .lock: lock
+    }
+  }
+
+  /// Why a line is in the plan: their own answer, or what it's counted from.
+  func why(_ line: PlanLine) -> Phrase? {
+    if line.byHand || line.reason == .theyChose { return nil }
+    switch (line.kind, line.reason) {
+    case (.goOutside, _): return "Soon after you wake up".phrase
+    case (.freeTime, _): return "Your only free time".phrase
+    case (.reminder, _): return "You lose track of time".phrase
+    case (_, .beforeLock(let minutes)): return beforeTheLock(minutes)
+    default: return nil
+    }
+  }
+
+  func beforeTheLock(_ minutes: Int) -> Phrase {
+    let length = Format.length(minutes: minutes)
+    return Phrase(
+      "\(length.text) before the lock", spoken: length.spoken.map { "\($0) before the lock" })
+  }
+
+  // After the lock time.
+  var nowOrTomorrow: Phrase { "Lock now, or start tomorrow?".phrase }
+  func pastLock(_ lock: TimeOfDay) -> Phrase {
+    "It’s past \(Format.time(lock)), your lock time.".phrase
+  }
+  func lockNow(until unlock: TimeOfDay) -> Phrase {
+    "Lock now until \(Format.time(unlock))".phrase
+  }
+  /// "tomorrow at 11:10 pm", or only the time once midnight has passed.
+  func start(_ moment: String) -> Phrase {
+    (moment.contains(" at ") ? "Start \(moment)" : "Start at \(moment)").phrase
+  }
+
+  var planLines: [Line] {
+    let times = Self.someTimes
+    return [yourPlan, nowOrTomorrow].map { Line($0, .headline) }
+      + times.map { Line(pastLock($0), .headline) }
+      + [changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock].map {
+        Line($0, .text)
+      }
+      + ([startTonight, startWithoutLocking, start("tomorrow at 11:10\u{a0}pm"), start("midnight")]
+      + times.map(lockNow(until:))).map { Line($0, .button) }
+      + ([
+        nothingLocks, aroundIt, beforeTheLock(30), beforeTheLock(500),
+        range(.init(lock: .init(23, 10), unlock: .init(7))),
+      ]
+      + PlanLineKind.allCases.map(name(of:))
+      + [PlanLineKind.goOutside, .freeTime, .reminder].compactMap {
+        why(PlanLine($0, at: nil, reason: .beforeLock(minutes: 10)))
+      }).map { Line($0, .label) }
+  }
+}
