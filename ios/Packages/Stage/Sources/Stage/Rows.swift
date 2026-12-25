@@ -43,7 +43,7 @@
       HStack(spacing: 12) {
         if row.mark == .handle { handle }
         switch row.end {
-        // A switch is its own control, so the row around it isn't a button.
+        // The whole of the line is the switch, so a thumb at either side gets to it.
         case .toggle(let on): switched(on)
         case .nothing: line.accessibilityElement(children: .ignore).accessibilityLabel(said)
         default:
@@ -207,12 +207,12 @@
     let context: Context
 
     func makeBody(configuration: Configuration) -> some View {
-      HStack(spacing: 12) {
-        configuration.label
-        Button {
-          configuration.isOn.toggle()
-        } label: {
-          let on = configuration.isOn
+      Button {
+        configuration.isOn.toggle()
+      } label: {
+        let on = configuration.isOn
+        HStack(spacing: 12) {
+          configuration.label
           Capsule()
             .fill(on ? context.ink : context.palette.cardLine.color)
             .frame(width: 52, height: 32)
@@ -230,8 +230,9 @@
             }
             .frame(minWidth: Metrics.tap, minHeight: Metrics.tap)
         }
-        .buttonStyle(Pressed())
+        .contentShape(Rectangle())
       }
+      .buttonStyle(Pressed())
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isToggle)
       .accessibilityAction { configuration.isOn.toggle() }
