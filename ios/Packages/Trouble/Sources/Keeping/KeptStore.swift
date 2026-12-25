@@ -203,7 +203,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   }
 
   /// Whether the file is as it was when this couldn't be saved.
-  private func isStillDue(_ held: Held) -> Bool {
+  private func isStillDue(_ held: State.Held) -> Bool {
     let there: Value?
     switch store.read() {
     case .value(let value), .part(let value, _): there = value
