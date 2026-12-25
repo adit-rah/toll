@@ -1,0 +1,149 @@
+
+SwiftDriverJobDiscovery normal arm64 Compiling GatedCentre.swift (in target 'StartDevice' from project 'Start')
+
+SwiftCompile normal arm64 Compiling\ PhoneStart.swift ios/Packages/Start/Sources/StartDevice/PhoneStart.swift (in target 'StartDevice' from project 'Start')
+
+SwiftCompile normal arm64 ios/Packages/Start/Sources/StartDevice/PhoneStart.swift (in target 'StartDevice' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PhoneStart.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TryPages.swiftmodule/arm64-apple-ios-simulator.swiftmodule build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.swiftmodule (in target 'TryPages' f
+    cd ios/Packages/TryPages
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.swiftmodule build/render-derived/Buil
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for BadNightPages (in target 'BadNightPages' from project 'Screens')
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TryPages.swiftmodule/arm64-apple-ios-simulator.swiftdoc build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.swiftdoc (in target 'TryPages' from pr
+    cd ios/Packages/TryPages
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.swiftdoc build/render-derived/Build/P
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TryPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.abi.json (in target 'TryPages' from pr
+    cd ios/Packages/TryPages
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.abi.json build/render-derived/Build/P
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TryPages.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.swiftsourceinfo (in tar
+    cd ios/Packages/TryPages
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TryPages.build/Debug-iphonesimulator/TryPages-t.build/Objects-normal/arm64/TryPages.swiftsourceinfo build/render-derived/
+
+SwiftDriver\ Compilation\ Requirements BadNightPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BadNightPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BadNightPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/BadNightPages-t.build/Objects-normal/arm64/BadNightPages.SwiftFileL
+
+SwiftCompile normal arm64 Compiling\ GatedPlan.swift ios/Packages/Start/Sources/StartDevice/GatedPlan.swift (in target 'StartDevice' from project 'Start')
+
+SwiftCompile normal arm64 ios/Packages/Start/Sources/StartDevice/GatedPlan.swift (in target 'StartDevice' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile GatedPlan.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/BadNightPages.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/BadNightPages-t.build/Objects-normal/arm64/BadNightPages.swiftsour
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/BadNightPages-t.build/Objects-normal/arm64/BadNightPages.swiftsourceinfo build/render
+
+SwiftDriverJobDiscovery normal arm64 Compiling Alarms.swift (in target 'Alarm' from project 'Alarm')
+
+SwiftCompile normal arm64 Compiling\ StandIn.swift ios/Packages/Start/Sources/StartDevice/StandIn.swift (in target 'StartDevice' from project 'Start')
+
+SwiftCompile normal arm64 ios/Packages/Start/Sources/StartDevice/StandIn.swift (in target 'StartDevice' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile StandIn.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/BadNightPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/BadNightPages-t.build/Objects-normal/arm64/BadNightPages.abi.json (in target 'Bad
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/BadNightPages-t.build/Objects-normal/arm64/BadNightPages.abi.json build/render-derive
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for SleepRecordDevice (in target 'SleepRecordDevice' from project 'SleepRecord')
+
+SwiftDriver\ Compilation\ Requirements SleepRecordDevice normal arm64 com.apple.xcode.tools.swift.compiler (in target 'SleepRecordDevice' from project 'SleepRecord')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name SleepRecordDevice -Onone @build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordD
+
+SwiftCompile normal arm64 Compiling\ PhoneSleep.swift ios/Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift (in target 'SleepRecordDevice' from project 'SleepRecord')
+
+SwiftCompile normal arm64 ios/Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift (in target 'SleepRecordDevice' from project 'SleepRecord')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PhoneSleep.swift
+
+SwiftCompile normal arm64 Compiling\ ZoneFile.swift ios/Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift (in target 'SleepRecordDevice' from project 'SleepRecord')
+ios/Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift:16:7: error: switch must be exhaustive
+14 |         let store = SavedStore<ZoneLog>(.zones, in: folders.kept)
+15 |       else { return nil }
+16 |       switch store.read() {
+   |       |- error: switch must be exhaustive
+   |       `- note: add missing case: '.part(_, lost: let lost)'
+17 |       case .shut, .newer: return nil
+18 |       case .value(var log):
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c ios/Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift -primary-file ios/Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift -emit-dependencies-path /Us
+
+SwiftCompile normal arm64 ios/Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift (in target 'SleepRecordDevice' from project 'SleepRecord')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile ZoneFile.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for MorningPages (in target 'MorningPages' from project 'Screens')
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/SleepRecordDevice.swiftmodule/arm64-apple-ios-simulator.swiftmodule build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.swift
+    cd ios/Packages/SleepRecord
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.swiftmodule buil
+
+SwiftDriverJobDiscovery normal arm64 Compiling Scenario+Friends.swift (in target 'TryPages' from project 'TryPages')
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/SleepRecordDevice.swiftmodule/arm64-apple-ios-simulator.swiftdoc build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.swiftdoc
+    cd ios/Packages/SleepRecord
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.swiftdoc build/r
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/SleepRecordDevice.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.abi.json
+    cd ios/Packages/SleepRecord
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.abi.json build/r
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/SleepRecordDevice.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecord
+    cd ios/Packages/SleepRecord
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/SleepRecord.build/Debug-iphonesimulator/SleepRecordDevice-t.build/Objects-normal/arm64/SleepRecordDevice.swiftsourceinfo 
+
+SwiftDriver\ Compilation\ Requirements MorningPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MorningPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name MorningPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/MorningPages-t.build/Objects-normal/arm64/MorningPages.SwiftFileList
+
+SwiftCompile normal arm64 Compiling\ Words.swift ios/Packages/Screens/Sources/MorningPages/Words.swift (in target 'MorningPages' from project 'Screens')
+
+SwiftCompile normal arm64 ios/Packages/Screens/Sources/MorningPages/Words.swift (in target 'MorningPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Words.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/MorningPages.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/MorningPages-t.build/Objects-normal/arm64/MorningPages.swiftsourcei
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/MorningPages-t.build/Objects-normal/arm64/MorningPages.swiftsourceinfo build/render-d
+
+SwiftDriverJobDiscovery normal arm64 Compiling GatedPlan.swift (in target 'StartDevice' from project 'Start')
+
+SwiftCompile normal arm64 Compiling\ Mornings+Standing.swift ios/Packages/Screens/Sources/MorningPages/Mornings+Standing.swift (in target 'MorningPages' from project 'Screens')
+
+SwiftCompile normal arm64 ios/Packages/Screens/Sources/MorningPages/Mornings+Standing.swift (in target 'MorningPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Mornings+Standing.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/MorningPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/MorningPages-t.build/Objects-normal/arm64/MorningPages.abi.json (in target 'Mornin
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/MorningPages-t.build/Objects-normal/arm64/MorningPages.abi.json build/render-derived/
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Messages.build/Debug-iphonesimulator/MessagesDevice-t.build/Objects-normal/arm64/PhoneAlarms.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Messages.build/Debug-iphonesimulator/MessagesDevice-t.build/Objects-normal/arm64/PhoneAlarms.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Messages.build/Debug-iphonesimulator/Messages-t.build/Objects-normal/arm64/WakeAlarm.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Messages.build/Debug-iphonesimulator/Messages-t.build/Objects-normal/arm64/WakeAlarm.swiftconstvalues'
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ ZoneFile.swift ios/Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift (in target 'SleepRecordDevice' from project 'SleepRecord')
+	SwiftCompile normal arm64 ios/Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift (in target 'SleepRecordDevice' from project 'SleepRecord')
+	Building project Toll with scheme Toll and configuration Debug
+(3 failures)
