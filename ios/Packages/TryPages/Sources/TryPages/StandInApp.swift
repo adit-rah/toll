@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import StandIns
@@ -17,6 +18,7 @@ import StandIns
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
   private var allowed: [SystemQuestion: Bool] = [:]
+  private var alarms = StandInAlarms()
   /// Every step it was asked for, in order, so a test can look.
   public private(set) var asked: [PageStep] = []
   /// The page a command asked to open, and how many have been asked for.
@@ -34,6 +36,7 @@ import StandIns
         person, at: scenario.time,
         night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
       ).now
+    if scenario.hasNoAlarms { allowed[.alarms] = false }
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
@@ -52,6 +55,7 @@ import StandIns
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed)
+    alarms.show(in: &snapshot)
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
@@ -67,8 +71,9 @@ import StandIns
     asked.append(step)
     switch step {
     case .ask(let question):
-      allowed[question] = true
-      return .answered(question, true)
+      let answer = allowed[question] ?? true
+      allowed[question] = answer
+      return .answered(question, answer)
     case .send(let command):
       await send(command)
       return nil
@@ -79,6 +84,7 @@ import StandIns
 
   private func send(_ command: AppCommand) async {
     let now = now
+    alarms.keep(command, at: now)
     switch command {
     case .lock(let command): _ = await lock.send(command, at: now)
     case .plan(let command): _ = await plan.send(command, at: now)

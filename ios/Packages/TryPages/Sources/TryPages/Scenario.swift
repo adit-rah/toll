@@ -9,6 +9,12 @@ public struct Scenario: Equatable, Sendable {
   public var person: String = People.losesTrack.id
   /// `friday` for the evening before a Saturday, else a Wednesday.
   public var isFriday = false
+  /// `no-alarms`: alarms are turned off in iPhone's settings.
+  public var hasNoAlarms = false
+  /// `sleepy`: they said they fall asleep in the day.
+  public var isSleepy = false
+  /// `health-no`: they answered the health question with "None of these".
+  public var isHealthClear = false
   public var time = TimeOfDay(18, 20)
   /// Nil is whatever the lock would be at that hour.
   public var state: State?
@@ -28,6 +34,12 @@ public struct Scenario: Equatable, Sendable {
         self.time = time
       } else if word == "friday" {
         isFriday = true
+      } else if word == "no-alarms" {
+        hasNoAlarms = true
+      } else if word == "sleepy" {
+        isSleepy = true
+      } else if word == "health-no" {
+        isHealthClear = true
       } else if let state = State(rawValue: word) {
         self.state = state
       } else {
@@ -42,7 +54,12 @@ public struct Scenario: Equatable, Sendable {
     return TimeOfDay(number / 100, number % 100)
   }
 
-  public var made: Person { People.all.first { $0.id == person } ?? People.losesTrack }
+  public var made: Person {
+    var made = People.all.first { $0.id == person } ?? People.losesTrack
+    made.sleepyByDay = isSleepy
+    made.isHealthClear = isHealthClear
+    return made
+  }
 
   public enum State: String, CaseIterable, Sendable {
     /// A phone with nothing set up, allowed or hung yet.
