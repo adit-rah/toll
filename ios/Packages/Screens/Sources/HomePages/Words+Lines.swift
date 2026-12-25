@@ -47,7 +47,8 @@ extension TonightWords {
     return [
       youSlept, span(at, at), slept(433), goOutsideBy, goOutside, onceItsLight, lastCoffeeBy,
       freeTimeUntil, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
-      onlyHome, notNow, notTonight, imUp, untilTonight, nowOrInAMinute, yourApps,
+      onlyHome, notNow, lockNamed("Study"), notTonight, imUp, untilTonight, nowOrInAMinute,
+      yourApps,
       unlockedValue,
       appsLock(0), appsLock(1), appsLock(6), iPhoneTurnedOff, accessIsOff, appsAreGone,
       timesRefused, cannotRead, noApps, noTimes, unlockedNow, nextTime, lockedLate, whatWeKnow,

@@ -110,7 +110,9 @@ extension Screen {
   }
 
   private mutating func sleptHeadline() -> Bool {
-    guard let slept, let wake = lastWake, wake <= now.now else { return false }
+    guard shows(.lastNight), let slept, let wake = lastWake, wake <= now.now else {
+      return false
+    }
     // A short night's number stays as long as its warning does.
     let short = slept < Numbers.shortNightMinutes
     let until = now.onDate(of: now.now, hour: Numbers.morningUntilHour)
