@@ -6,7 +6,10 @@ import PackageDescription
 let package = Package(
   name: "Evening",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "Evening", targets: ["Evening"])],
+  products: [
+    .library(name: "Evening", targets: ["Evening"]),
+    .library(name: "EveningDevice", targets: ["EveningDevice"]),
+  ],
   dependencies: [
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
@@ -19,6 +22,7 @@ let package = Package(
         .product(name: "Promises", package: "Promises"),
         .product(name: "SavedFiles", package: "SavedFiles"),
       ]),
+    .target(name: "EveningDevice", dependencies: ["Evening"]),
     .testTarget(
       name: "EveningTests",
       dependencies: [

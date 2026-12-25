@@ -30,6 +30,8 @@ public enum PageInput: Sendable, Equatable {
   case leftAlone
   /// iPhone answered something the page asked it.
   case answered(SystemQuestion, Bool)
+  /// What was said while the phone listened, as words. Empty when it couldn't.
+  case heard(String)
 }
 
 /// What a page asks for after a tap. In order.
@@ -46,6 +48,10 @@ public enum PageStep: Sendable, Equatable {
   case share(Shared)
   /// Fade to black until the next touch.
   case fade
+  /// Start and stop turning what's said into words, on the phone. Stopping answers with `.heard`, and
+  /// so does starting when it can't.
+  case listen
+  case stopListening
 }
 
 /// What the share sheet is given. Each says what's in it, so nothing else can slip out.
