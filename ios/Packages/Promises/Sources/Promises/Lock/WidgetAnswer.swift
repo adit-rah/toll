@@ -26,10 +26,9 @@ public struct WidgetAnswer: Codable, Sendable, Equatable {
   public let zone: String
 
   /// Takes out what the file mustn't hold: names someone typed, why they paused, and who they're
-  /// turning in with. Nil when there's nothing it may say at all: the file mustn't tell that
-  /// someone isn't at home.
-  public init?(_ status: LockStatus, from: Date, trueUntil: Date, zone: String) {
-    guard status.state != .away else { return nil }
+  /// turning in with. That someone is away may be said, as the state and nothing more: no place, no
+  /// distance and not since when.
+  public init(_ status: LockStatus, from: Date, trueUntil: Date, zone: String) {
     form = Self.form
     self.status = status.withoutWhatIsPrivate
     self.from = from
