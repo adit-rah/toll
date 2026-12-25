@@ -20,7 +20,7 @@ public struct LockBook: Codable, Equatable, Sendable {
   var unlock: Unlock?
   var skippedToday: [SkippedToday] = []
 
-  /// The locks that are on, each with the end it was given. Nothing moves that end later.
+  /// The locks that are on, each with the end it was given. That only moves when the clock does.
   var night: NightOn?
   var daytimeOn: [DaytimeLockOn] = []
   /// Changes made while something was locked. They start when nothing is.
@@ -52,6 +52,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   var clock: ClockAnchor?
   /// The time zone it last looked in.
   var zone: String?
+  /// What the clock said at each moment that was chosen by the clock.
+  var said: [ClockSaid] = []
 
   var note: NightNote?
   /// The newest nights. Older ones are kept elsewhere, so this file stays small.

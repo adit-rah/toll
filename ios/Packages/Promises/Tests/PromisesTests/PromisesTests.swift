@@ -51,6 +51,22 @@ struct TimeTests {
     }
   }
 
+  /// The clocks go from 2:00 to 3:00 on March 9, 2025. The hour in between isn't there, so neither is
+  /// a lock that fills it, and one that only begins in it is shorter.
+  @Test func hoursTheClocksSkipArentTheNextDays() throws {
+    let night = Night(year: 2025, month: 3, day: 8)
+    #expect(night.span(lock: .init(2), unlock: .init(3), in: calendar) == nil)
+    #expect(night.span(lock: .init(2, 10), unlock: .init(2, 40), in: calendar) == nil)
+    let short = try #require(night.span(lock: .init(2, 30), unlock: .init(3, 30), in: calendar))
+    #expect(short.unlock.timeIntervalSince(short.lock) == 1800)
+    let day = try #require(night.span(lock: .init(9), unlock: .init(9), in: calendar))
+    #expect(day.unlock.timeIntervalSince(day.lock) == 86_400)
+    // And the night an hour comes twice is an hour longer.
+    let long = try #require(
+      Night(year: 2025, month: 11, day: 1).span(lock: .init(23), unlock: .init(7), in: calendar))
+    #expect(long.unlock.timeIntervalSince(long.lock) == 9 * 3600)
+  }
+
   @Test func theClockWrapsAndGoesTheShortWay() {
     #expect(TimeOfDay(0, 10).adding(-30) == .init(23, 40))
     #expect(TimeOfDay(23, 40).minutes(to: .init(0, 10)) == 30)

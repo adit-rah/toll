@@ -39,6 +39,15 @@ public struct LockHere: Sendable {
     await Task.detached { run(wake, command, places, at: now) }.value
   }
 
+  /// "It's urgent" for when the lock can't be asked: everything is being deleted, or the app couldn't
+  /// start it. It waits for no other program. Nothing is set to lock these apps again, so where the
+  /// lock can be asked, send it the command instead.
+  public static func openAll() {
+    #if os(iOS)
+      LockRun(PhoneLock(AppleScreenTime(), nil, in: .current, .init()), in: .current).openAll()
+    #endif
+  }
+
   /// This lock has never been here. `begin` is next, with what the one before it left, what came with a
   /// backup, or nothing.
   public var isFirstTime: Bool { lock()?.peek().isFirst ?? false }

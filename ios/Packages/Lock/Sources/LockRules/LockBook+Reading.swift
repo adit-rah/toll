@@ -10,7 +10,7 @@ extension LockBook {
     case skippedToday, night, daytimeOn
     case later, laterApps, counted, countedByDay, ended, setUpAt, freeUntil, pauseEnded, access,
       appsReadable
-    case seen, clock, zone, note, nights, recorded, timers, faults, phone
+    case seen, clock, zone, said, note, nights, recorded, timers, faults, phone
   }
 
   /// The parts that were there and couldn't be read, when a `Lost` is given in `userInfo`.
@@ -72,6 +72,7 @@ extension LockBook {
     seen = many(.seen)
     clock = one(.clock)
     zone = one(.zone)
+    said = many(.said)
     note = one(.note)
     nights = many(.nights)
     recorded = one(.recorded)

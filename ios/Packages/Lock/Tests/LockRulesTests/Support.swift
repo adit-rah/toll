@@ -48,12 +48,18 @@ final class Lived {
   ) throws -> Lived {
     let lived = Lived(zone)
     try lived.go(7, 14)
+    lived.begin()
     lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
     lived.send(.setUsual(UsualHours(every: .init(lock: lock, unlock: unlock))))
     return lived
   }
 
   var run: LockRun<FakePhone> { LockRun(phone, in: calendar) }
+
+  /// The app has nothing to begin with.
+  func begin() {
+    run.begin(with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: now)
+  }
 
   @discardableResult
   func ask(_ ask: LockCommand?, _ wake: LockWake = .app) -> LockAnswer? {

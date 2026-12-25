@@ -110,7 +110,6 @@ extension LockBook {
         places.append(place)
       }
     case .deletePlace(let id): places.removeAll { $0.id == id }
-    case .deleteEverything: self = LockBook()
     default: break
     }
   }

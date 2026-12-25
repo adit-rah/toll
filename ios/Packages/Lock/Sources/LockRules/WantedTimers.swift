@@ -13,12 +13,16 @@ extension LockBook {
       + days.map { daily("day", $0.0, $0.1, secondLook: LockNumbers.secondLook) }
     let one = theOneChanged(at: now, in: calendar)
 
-    var ends = ([night?.span.unlock, one?.unlock] + daytimeOn.map(\.span.unlock)).compactMap { $0 }
-    ends = Set(ends).filter { end in
-      timers.isUnsure || !patterns.contains { $0.frees(end, in: calendar) }
-    }.sorted()
+    // The night's first: it gives way to nothing.
+    var ends = [night?.span.unlock ?? one?.unlock].compactMap { $0 }
+    for end in Set(daytimeOn.map(\.span.unlock)).sorted() where !ends.contains(end) {
+      ends.append(end)
+    }
+    if !timers.isUnsure {
+      ends.removeAll { end in patterns.contains { $0.frees(end, in: calendar) } }
+    }
 
-    var all = ends.prefix(3).map { endTimer($0, in: calendar) }
+    var all = ends.prefix(1 + LockNumbers.daytimePatterns).map { endTimer($0, in: calendar) }
     all += nights.map { check("check", after: $0.1) }
     all += relock(in: calendar)
     if let one { all.append(once("tonight", one, in: calendar, LockNumbers.secondLook, at: now)) }

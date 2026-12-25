@@ -15,6 +15,7 @@ struct IPhoneTests {
   func setUp() throws -> (Lived, MadeUpIPhone) {
     let lived = Lived(onIPhone: true)
     try lived.go(7, 14)
+    lived.begin()
     lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
     lived.send(.setUsual(UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))))
     return (lived, try phone(of: lived))
@@ -186,6 +187,18 @@ struct IPhoneTests {
     phone.canWrite = false
     lived.ask(nil)
     #expect(phone.files[mine] == Data("?".utf8))
+  }
+
+  /// Access went while nobody looked, whatever the files are like. That's what the person has to mend.
+  @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .nowhere])
+  func withoutAccessNoFileIsBlamed(saved: FakePhone.Saved) throws {
+    let (lived, phone) = try setUp()
+    lived.use(to: try lived.date(8, 1))
+    phone.saved = saved
+    phone.access = .off
+    #expect(lived.status.state == .broken(.accessOff))
+    lived.ask(nil)
+    #expect(lived.status.state == .broken(.accessOff) && !lived.isShut)
   }
 
   @Test func withoutTheSharedFolderNothingChanges() throws {
