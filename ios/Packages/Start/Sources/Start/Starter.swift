@@ -9,26 +9,6 @@ import SavedFiles
 /// started is kept and handed out again, so no two ever write one file, and one that couldn't be is
 /// tried again. Every step can be done again, so one that was cut off is finished the next time.
 public actor Starter {
-  /// One set of parts. A deletion starts a new one, so a run that was stuck meanwhile ends up
-  /// writing into one nobody reads.
-  private final class Kept {
-    var lock: LockSeat?
-    var doored: DooredLock?
-    var plan: (any PlanPart)?
-    var messages: MessageParts?
-    var friends: FriendParts?
-    /// The lock taking over and looking, which waits for files that another program may hold.
-    var readying: Task<Readied, Never>?
-    /// Parts still being made.
-    var planning: Task<(any PlanPart)?, Never>?
-    var writing: Task<MessageParts?, Never>?
-    var meeting: Task<FriendParts?, Never>?
-  }
-  private struct Readied: Sendable {
-    var seat: LockSeat?
-    /// There is a lock, and it couldn't take over or look.
-    var isRefused = false
-  }
   private let phone: any StartingPhone
   private var kept = Kept()
   private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
@@ -52,16 +32,15 @@ public actor Starter {
     return await alone { await $0.run(at: now, in: calendar) }
   }
 
-  /// What `start` gives once the parts that were still being read have answered. Nil when none were.
+  /// What `start` gives once a part that was still being read has answered. Nil when none were. It
+  /// comes back at the first answer: one that never comes mustn't hide the others.
   public func rest(at now: Date, in calendar: Calendar) async -> Started? {
-    let kept = kept
-    guard
-      kept.readying != nil || kept.planning != nil || kept.writing != nil || kept.meeting != nil
-    else { return nil }
-    _ = await kept.readying?.value
-    _ = await kept.planning?.value
-    _ = await kept.writing?.value
-    _ = await kept.meeting?.value
+    let slow = [
+      ending(kept.clearing), ending(kept.readying), ending(kept.planning), ending(kept.writing),
+      ending(kept.meeting),
+    ].compactMap { $0 }
+    guard !slow.isEmpty else { return nil }
+    await firstEnd(of: slow)
     return await start(at: now, in: calendar)
   }
 
@@ -79,8 +58,10 @@ public actor Starter {
         break
       }
     }
-    // A lock that's still being made ready gets as long, for it may be writing.
+    // Whatever may be writing still gets as long.
+    if let clearing = kept.clearing { _ = await soon(clearing, within: patience) }
     if let readying = kept.readying { _ = await soon(readying, within: patience) }
+    if let filling = kept.filling { _ = await soon(filling, within: patience) }
     while let beginning { await beginning.value }
     return await alone(isDeletion: true) {
       await $0.letGo()
@@ -96,7 +77,11 @@ public actor Starter {
   public nonisolated func readAgain() async { await phone.readAgain() }
 
   /// The page that says something was lost has been seen.
-  public func sawLost() async { await phone.setLost(false) }
+  public func sawLost() async {
+    // An answer from before this would say it once more.
+    kept.asking = nil
+    await phone.setLost(false)
+  }
 
   /// Nothing else starts until `work` is done.
   private func alone(
@@ -125,14 +110,33 @@ public actor Starter {
     -> Started
   {
     var app = Started()
-    let isCovered = await phone.prepareFolders()
-    if !isCovered { app.off.insert(.folders) }
-
-    // Before anything else is read or written.
     // Nothing could be written down, so nothing was deleted.
     if asked?.began == false { app.deletion = .notBegun }
-    let noted = await phone.finishDeletion(at: now)
-    if let erased = noted ?? asked.flatMap({ $0.began ? $0 : nil }) {
+    // Before anything else is read or written.
+    let phone = phone
+    let cleared = await answer(kept, \.clearing, within: lockPatience) {
+      let isCovered = await phone.prepareFolders()
+      return Cleared(isCovered: isCovered, deletion: await phone.finishDeletion(at: now))
+    }
+    let began = asked.flatMap { $0.began ? $0 : nil }
+    guard let cleared else {
+      // Silence isn't "nothing to finish", so nothing new starts. What was in before stays.
+      app.stays = began?.stays ?? []
+      if let began { app.deletion = began.ending }
+      app.lock = kept.doored
+      app.plan = kept.plan
+      app.messages = kept.messages
+      app.friends = kept.friends
+      if app.lock == nil { app.reading.insert(.lock) }
+      if app.plan == nil { app.reading.insert(.plan) }
+      if app.messages == nil { app.reading.insert(.messages) }
+      if app.friends == nil { app.reading.insert(.friends) }
+      app.maySetUp = false
+      return app
+    }
+    let isCovered = cleared.isCovered
+    if !isCovered { app.off.insert(.folders) }
+    if let erased = cleared.deletion ?? began {
       app.stays = erased.stays
       app.deletion = erased.ending
       // What's left that setup needn't wait for is told by how it ended, and turns nothing off.
@@ -155,7 +159,7 @@ public actor Starter {
     if readied?.isRefused == true { app.off.insert(.handOver) }
     // Right after its look. A lock that stands in has made its nights up.
     if isCovered, asked == deletions, case .real(let lock) = seat {
-      await phone.keepNights(of: lock, at: now, in: calendar)
+      await answer(kept, \.filling) { await phone.keepNights(of: lock, at: now, in: calendar) }
     }
     if let seat, kept.doored == nil {
       kept.doored =
@@ -169,25 +173,20 @@ public actor Starter {
     app.lock = readied != nil && seat == nil ? nil : kept.doored
     if app.lock == nil { app.off.insert(.lock) }
     if readied == nil, app.lock == nil { app.reading.formUnion([.lock, .plan, .messages]) }
-    if await phone.isLost() { app.off.insert(.handOver) }
+    if await answer(kept, \.asking, { await phone.isLost() }) == true { app.off.insert(.handOver) }
 
     // The plan keeps a health answer, so it needs the covered folder.
     if kept.plan == nil, isCovered, let seat, let lock = app.lock {
-      let (phone, keeps) = (phone, seat.isReal)
-      let task = kept.planning ?? Task { await phone.plan(lock: lock, keeps: keeps) }
-      kept.planning = task
-      if let made = await soon(task) {
-        kept.planning = nil
+      let keeps = seat.isReal
+      if let made = await answer(kept, \.planning, { await phone.plan(lock: lock, keeps: keeps) }) {
         kept.plan = made.map { DooredPlan($0, door) }
       }
     }
     if let plan = kept.plan { _ = await soon(Task { await plan.settle(at: now) }) }
     if kept.messages == nil, let plan = kept.plan, let seat {
-      let (phone, keeps) = (phone, seat.isReal)
-      let task = kept.writing ?? Task { await phone.messages(plan: plan, keeps: keeps) }
-      kept.writing = task
-      if let made = await soon(task) {
-        kept.writing = nil
+      let keeps = seat.isReal
+      let made = await answer(kept, \.writing) { await phone.messages(plan: plan, keeps: keeps) }
+      if let made {
         kept.messages = made.map {
           MessageParts(
             messages: DooredMessages($0.messages, door), outbox: DooredOutbox($0.outbox, door))
@@ -195,11 +194,7 @@ public actor Starter {
       }
     }
     if kept.friends == nil {
-      let phone = phone
-      let task = kept.meeting ?? Task { await phone.friends() }
-      kept.meeting = task
-      if let made = await soon(task) {
-        kept.meeting = nil
+      if let made = await answer(kept, \.meeting, { await phone.friends() }) {
         kept.friends = made.map {
           FriendParts(
             friends: DooredFriends($0.friends, door), letters: DooredLetters($0.letters, door),
@@ -220,6 +215,20 @@ public actor Starter {
     if app.friends == nil { app.off.insert(.friends) }
     app.off.subtract(app.reading)
     return app
+  }
+
+  /// What one step gives, or nil when it's still at it after `limit`. It goes on, and the next start
+  /// asks the same one, so nothing is ever at work twice.
+  @discardableResult
+  private func answer<T: Sendable>(
+    _ kept: Kept, _ step: ReferenceWritableKeyPath<Kept, Task<T, Never>?>,
+    within limit: Duration = partPatience, _ work: @escaping @Sendable () async -> T
+  ) async -> T? {
+    let task = kept[keyPath: step] ?? Task { await work() }
+    kept[keyPath: step] = task
+    guard let done = await soon(task, within: limit) else { return nil }
+    kept[keyPath: step] = nil
+    return done
   }
 
   /// Gets the lock ready and keeps it. Nil when it's still at it after a while: another program may
