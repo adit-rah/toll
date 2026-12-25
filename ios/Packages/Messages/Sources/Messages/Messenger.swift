@@ -82,7 +82,16 @@ public final class Messenger: MessagePart {
     {
       situation.insert(.healthCaution)
     }
-    return safety.check(message, for: situation, at: context.now)
+    guard let approved = safety.check(message, for: situation, at: context.now) else { return nil }
+    // Nothing anyone answers quiets a fault of the lock or the driving warning.
+    let said = approved.message
+    if Self.takesFewer(said.topics),
+      context.history.holds(
+        said.id, at: max(context.now, said.shows.start), calendar: context.calendar)
+    {
+      return nil
+    }
+    return approved
   }
 
   static let neverAtNight: Set<Message.Topic> = [
@@ -127,6 +136,22 @@ public final class Messenger: MessagePart {
     return picker.card(context, unlike: best(.line, context)?.message.title)
   }
 
+  public func heard(_ command: AppCommand, at now: Date) async {
+    let said: (String, Answer)? =
+      switch command {
+      case .answer(let id, let answer): (id, answer)
+      case .evening(.freeTimeWas): ("free-time-spent", .yes)
+      // Keeping the usual time answers this offer. It isn't a no to offers.
+      case .plan(.answer(_, let yes)): ("offer", yes ? .yes : .notNow)
+      case .plan(.told(let question, _)):
+        recipes.map(\.id).first { $0 == "ask-\(question)" }.map { ($0, .yes) }
+      case .friends(.answerTurnIn(let friend, let yes)):
+        ("turn-in.\(friend.uuidString)", yes ? .yes : .notNow)
+      default: nil
+      }
+    if let (id, answer) = said { await answered(id, answer, at: now) }
+  }
+
   /// A card or a question came on screen. It's the only one today.
   public func shown(_ id: Message.ID, at now: Date) {
     let day = Context.date(of: now, calendar())
@@ -156,9 +181,25 @@ public final class Messenger: MessagePart {
   }
 
   public func answered(_ id: Message.ID, _ answer: Answer, at now: Date) async {
+    // The page with an offer on it doesn't know which one: it's today's, and all of them wait.
+    let offers = id == "offer" ? recipes.map(\.id).filter { $0.hasPrefix("offer-") } : []
+    var id = id
+    if let shown = history.today?.id, offers.contains(shown) { id = shown }
     let recipe = self.recipe(for: id)
     if answer == .fewer, let recipe, !Self.takesFewer(recipe.topics) { return }
+    let holds = answer == .yes || answer == .notNow || answer == .no
+    // A page and the app may both pass the same tap on. It counts once.
+    if holds, history.holds(id, at: now, calendar: calendar()) { return }
     let isQuestion = recipe?.surfaces.contains(.question) == true
+    let isDaily = isQuestion || recipe?.surfaces.contains(.card) == true
+    let day = Context.date(of: now, calendar())
+    change {
+      if holds {
+        for each in offers + [id] { $0.held[each] = now }
+        // Answered before it came up on the home screen, it was still the day's one.
+        if isDaily, $0.today?.day != day { $0.today = .init(day: day, id: id, settled: true) }
+      }
+    }
     change {
       $0.record(answer, to: id, at: now, calendar: calendar())
       guard isQuestion, answer != .fewer else { return }

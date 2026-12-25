@@ -83,5 +83,7 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
 - Held notifications carry "Send fewer" (`Planned.fewer`): that kind comes half as often, and said
   twice it stops. Lock faults and the driving warning carry none.
 - A Settings switch is `History.turn(_:on:)`. Turning one on again undoes "Send fewer".
+- Hand every command a tap sends to `heard`. A message answered or put off isn't shown again that
+  day, anywhere. A page with an offer on it says `.answer(message: "offer", .notNow)` for "Not now".
 - `History` is saved by the caller through `save:`, in `History.file`.
 - `WakeAlarm.update(clock, for: snapshot)` after anything changes.
