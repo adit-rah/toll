@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 
@@ -204,6 +205,14 @@ public struct Context: Sendable {
 
   /// The lock that's on, or the next one.
   var span: Span? { lock.span ?? lockSpan(of: snapshot.night) }
+
+  /// When iPhone will ring on the morning after a night. The plan's time is only what was wanted.
+  func alarm(after night: Night) -> Date? {
+    for morning in snapshot.alarmMornings ?? [] where morning.night == night {
+      if case .rings(let at) = morning.answer { return at }
+    }
+    return nil
+  }
 
   /// This morning's wake-up: the alarm if there is one, else when apps unlock.
   var wake: Date? {

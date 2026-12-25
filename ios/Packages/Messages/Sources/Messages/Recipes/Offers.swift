@@ -37,9 +37,11 @@ extension Recipe {
       guard case .earlyStart(let span) = change else { return nil }
       // After midnight that morning is today's, and the sentence would say "tomorrow".
       let evening = context.hour >= 12 && context.hour < Numbers.sayTomorrowUntilHour
+      // The sentence says an alarm rings.
+      let rings = context.alarm(after: context.day) != nil
       return (
         context.words.earlyStart(context.clock(span.lock), context.clock(span.unlock)),
-        evening
+        evening && rings
           ? context.fact(.firstStartTomorrow).map { context.words.somethingAt(Words.time($0)) }
           : nil
       )
