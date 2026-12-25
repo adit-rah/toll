@@ -10,6 +10,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   var rules = NightRules()
   var apps = AppChoice()
   var daytime: [DaytimeLock] = []
+  /// A daytime lock without its own here locks the night's.
+  var daytimeApps: [AppsOf] = []
   var places: [SavedPlace] = []
 
   /// What's different about one night. There is only one, so the last choice wins.
@@ -23,10 +25,12 @@ public struct LockBook: Codable, Equatable, Sendable {
   var daytimeOn: [DaytimeLockOn] = []
   /// Changes made while something was locked. They start when nothing is.
   var later: [LockCommand] = []
-  var laterApps: AppChoice?
+  var laterApps: [AppsOf] = []
 
   /// When unlocks that count began, for this week's number.
   var counted: [Date] = []
+  /// The same for daytime locks. Theirs don't use up the night's.
+  var countedByDay: [Date] = []
   /// The last night that ended, and when. Both, because a flight can bring the same evening twice.
   var ended: Ended?
   var setUpAt: Date?
@@ -38,6 +42,8 @@ public struct LockBook: Codable, Equatable, Sendable {
 
   var access = Access.notAsked
   var appsReadable = true
+  /// Daytime locks whose own apps iPhone no longer knows.
+  var daytimeAppsGone: Set<UUID> = []
   var seen: [PlaceSeen] = []
   var clock: ClockAnchor?
   /// The time zone it last looked in.
@@ -55,18 +61,37 @@ public struct LockBook: Codable, Equatable, Sendable {
   public init() {}
 
   var isAnythingOn: Bool { locksOn > 0 }
+  /// Something is on, and they're where it locks.
+  var isHolding: Bool { night?.isAway == false || daytimeOn.contains { !$0.isAway } }
   var locksOn: Int { (night == nil ? 0 : 1) + daytimeOn.count }
   /// iPhone lets it lock, and there's something to lock.
   var canLock: Bool { access == .allowed && apps.isChosen && appsReadable }
+  func canLock(_ id: UUID) -> Bool {
+    guard let own = ownApps(of: id) else { return canLock }
+    return access == .allowed && own.isChosen && !daytimeAppsGone.contains(id)
+  }
+  func ownApps(of id: UUID) -> AppChoice? { daytimeApps.first { $0.id == id }?.apps }
   var home: SavedPlace? { places.first(where: \.isHome) }
 
   /// What to do to the chosen apps.
   public var shield: Shield {
-    guard unlock?.isOpen != true,
-      night?.isAway == false || daytimeOn.contains(where: { !$0.isAway })
-    else { return .open }
+    let days = daytimeOn.filter { !$0.isAway }
+    guard unlock?.isOpen != true, isHolding else { return .open }
     // Something is locked and this can't say what: whatever iPhone holds shut stays shut.
-    return canLock ? .shut : .leave
+    let isKnown = (night?.isAway != false || canLock) && days.allSatisfy { canLock($0.id) }
+    return isKnown ? .shut : .leave
+  }
+
+  /// The apps of every lock that holds now, each with the ones it keeps open. An app in two of them
+  /// stays shut until both end.
+  var shut: [AppChoice] {
+    guard shield == .shut else { return [] }
+    var all = night?.isAway == false ? [apps] : []
+    for on in daytimeOn where !on.isAway {
+      let apps = ownApps(of: on.id) ?? apps
+      if !all.contains(apps) { all.append(apps) }
+    }
+    return all
   }
 
   /// Apps are open for a while, and nothing is set to lock them again. Whoever shows it has to say so:
@@ -106,6 +131,12 @@ public struct AppChoice: Codable, Equatable, Sendable {
   }
 
   var isChosen: Bool { data != nil && count > 0 }
+}
+
+/// One lock's apps. No id is the night.
+struct AppsOf: Codable, Equatable, Sendable {
+  var id: UUID?
+  var apps: AppChoice
 }
 
 struct Ended: Codable, Equatable, Sendable {

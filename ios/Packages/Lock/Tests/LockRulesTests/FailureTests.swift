@@ -35,6 +35,25 @@ struct FailureTests {
   }
 
   /// Each timer refused in turn, on every kind of night.
+  /// The clock is set back, so the timers iPhone has are for the wrong moment, and it takes no other.
+  @Test func aLockThatNothingWouldEndOpens() throws {
+    let lived = try Lived.setUp()
+    lived.use(to: try lived.date(8, 1))
+    lived.phone.ticks = Ticks(boot: "a", seconds: 0)
+    lived.ask(nil)
+    lived.now -= 3 * 3600
+    lived.phone.refuses = { _ in true }
+    lived.ask(nil)
+    #expect(!lived.isShut && lived.broken() == nil)
+    #expect(lived.book.faults.contains { $0.kind == .timerRefused })
+    lived.phone.refuses = { _ in false }
+    // By the clock it's 10 pm again, and that evening's lock comes at its time.
+    lived.use(to: try lived.date(7, 23, 9))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(7, 23, 10))
+    #expect(lived.isShut)
+  }
+
   @Test func neverOpenWithoutATimerThatLocks() throws {
     let kinds = ["end", "check", "relock", "tonight", "night", "wait", "midday"]
     for kind in kinds {

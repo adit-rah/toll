@@ -9,13 +9,19 @@ extension LockBook {
     let next = due ?? next(after: now, in: calendar)
     let night = night?.night ?? next?.night
     return LockStatus(
-      state(at: now, due, in: calendar), span: spanOn ?? next?.span, apps: apps.count,
+      state(at: now, due, in: calendar), span: spanOn ?? next?.span, apps: appsShown,
       unlocksLeft: unlocksLeft(at: now, in: calendar), version: LockNumbers.version,
       tonight: tonight.flatMap { $0.night == night ? $0.why : nil },
       daytime: daytimeOn.map { on in
         DaytimeOn(
           id: on.id, name: daytime.first { $0.id == on.id }?.name ?? "", until: on.span.unlock)
       }, waiting: waiting(at: now))
+  }
+
+  /// How many apps are locked, or will be tonight.
+  private var appsShown: Int {
+    guard night == nil, !daytimeOn.isEmpty else { return apps.count }
+    return daytimeOn.map { (ownApps(of: $0.id) ?? apps).count }.max() ?? 0
   }
 
   /// Of everything that's on, from the first lock to the last unlock.

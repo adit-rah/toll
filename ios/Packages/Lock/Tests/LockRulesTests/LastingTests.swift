@@ -106,49 +106,6 @@ struct LastingTests {
       lived.send(.saveDaytime(daytime(.init(15), .init(15, 10))))?.refusal == .timerRefused)
   }
 
-  // MARK: Daytime
-
-  @Test func aDaytimeLock() throws {
-    let lived = try Lived.setUp()
-    lived.send(.saveDaytime(daytime(.init(9), .init(12, 30))))
-    lived.use(to: try lived.date(8, 9))
-    #expect(lived.isShut && lived.status.daytime.map(\.name) == ["Study"])
-    #expect(lived.send(.deleteDaytime(study))?.isFromMorning == true)
-    #expect(lived.send(.unlock(.fiveMinutes))?.refusal == nil)
-    lived.use(to: lived.now + 60)
-    #expect(!lived.isShut && lived.status.unlocksLeft == 2)
-    lived.use(to: lived.now + 300)
-    #expect(lived.isShut)
-    lived.use(to: try lived.date(8, 12, 30))
-    #expect(!lived.isShut && lived.book.daytime.isEmpty)
-  }
-
-  @Test func skippedToday() throws {
-    let lived = try Lived.setUp()
-    lived.send(.saveDaytime(daytime(.init(15), .init(16))))
-    lived.send(.skipDaytimeToday(study))
-    lived.use(to: try lived.date(7, 16, 30))
-    #expect(!lived.isShut)
-    lived.use(to: try lived.date(8, 15))
-    #expect(lived.isShut)
-  }
-
-  @Test func theNightAndADaytimeLockTogether() throws {
-    let lived = try Lived.setUp()
-    lived.send(.saveDaytime(daytime(.init(6), .init(8))))
-    lived.use(to: try lived.date(8, 6, 30))
-    #expect(lived.status.span?.unlock == (try lived.date(8, 8)))
-    #expect(lived.send(.imUp)?.refusal == nil)
-    #expect(lived.isShut)
-    lived.send(.unlock(.fiveMinutes))
-    lived.use(to: lived.now + 60)
-    #expect(!lived.isShut)
-    lived.use(to: lived.now + 300)
-    #expect(lived.isShut)
-    lived.use(to: try lived.date(8, 8))
-    #expect(!lived.isShut)
-  }
-
   // MARK: Places
 
   @Test func onlyAtHome() throws {
@@ -182,6 +139,23 @@ struct LastingTests {
     lived.phone.places = [home.id: false]
     #expect(lived.send(.lockNow(from: .app))?.refusal == nil)
     #expect(lived.isShut)
+  }
+
+  /// Away from home nothing is shut, so there's nothing to unlock.
+  @Test func noUnlockIsSpentAway() throws {
+    let lived = try Lived.setUp()
+    let home = SavedPlace(
+      id: UUID(), name: "", latitude: 1, longitude: 1, meters: 9, isHome: true)
+    lived.send(.savePlace(home))
+    lived.send(.setRules(NightRules(onlyAtHome: true)))
+    lived.use(to: try lived.date(7, 23, 20))
+    lived.send(.unlock(.fiveMinutes))
+    lived.phone.places = [home.id: false]
+    lived.ask(nil, .place)
+    #expect(!lived.isShut && lived.status.state == .away)
+    #expect(lived.send(.unlock(.fiveMinutes))?.refusal == .notLocked)
+    lived.use(to: lived.now + 120)
+    #expect(lived.status.unlocksLeft == 3 && lived.broken() == nil)
   }
 
   @Test func aHomeNobodyHeardFromLocks() throws {

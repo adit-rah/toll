@@ -6,6 +6,10 @@ struct Limits: Equatable {
   var mayLock = true
   var mayLockDaytimes = true
   var mayUnlock = true
+  /// For a lock that's on already: nothing would wake the lock at its end any more, as when the clock
+  /// is set and iPhone refuses the timer for the new time. It never holds past its time, so it opens.
+  var mayStay = true
+  var mayDaytimesStay = true
 }
 
 extension LockBook {
@@ -18,14 +22,23 @@ extension LockBook {
     let locks = locksOn
     moveUnlock(at: now, in: calendar, limits)
     endWhatIsOver(at: now, wake)
+    if !limits.mayStay, let on = night {
+      night = nil
+      ended = Ended(night: on.night, at: now)
+    }
+    if !limits.mayDaytimesStay {
+      skippedToday += daytimeOn.map { SkippedToday(id: $0.id, until: now) }
+      daytimeOn = []
+    }
     applyLater(at: now, aLockEnded: locksOn < locks)
     record(at: now, in: calendar)
     endPause(at: now)
     startNight(at: now, in: calendar, wake, limits)
     startDaytimes(at: now, in: calendar, limits)
-    if !isAnythingOn { unlock = nil }
+    if !isHolding { unlock = nil }
     hearFirstLook(at: now, wake)
-    counted = thisWeek(at: now, in: calendar)
+    counted = thisWeek(counted, at: now, in: calendar)
+    countedByDay = thisWeek(countedByDay, at: now, in: calendar)
     skippedToday.removeAll { now.timeIntervalSince($0.until) > LockNumbers.longest }
   }
 
@@ -53,7 +66,11 @@ extension LockBook {
     let staysOpen = unlock.locksAgain >= last
     if unlock.kind == .fiveMinutes, !staysOpen {
       unlock.isCounted = true
-      counted.append(unlock.opens)
+      if night == nil {
+        countedByDay.append(unlock.opens)
+      } else {
+        counted.append(unlock.opens)
+      }
     }
     if night != nil {
       note?.unlockedAt.append(unlock.opens)
@@ -146,8 +163,9 @@ extension LockBook {
       let place = daytime.first { $0.id == daytimeOn[index].id }?.place
       daytimeOn[index].isAway = isAway(from: place, at: now)
     }
-    guard canLock, limits.mayLockDaytimes else { return }
-    for lock in daytime where !isOn(lock.id) && !isAway(from: lock.place, at: now) {
+    guard limits.mayLockDaytimes else { return }
+    for lock in daytime
+    where canLock(lock.id) && !isOn(lock.id) && !isAway(from: lock.place, at: now) {
       guard let span = due(lock, at: now, in: calendar),
         span.unlock.timeIntervalSince(now) >= LockNumbers.shortest
       else { continue }

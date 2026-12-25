@@ -49,6 +49,7 @@ extension LockBook {
     book.rules = other.rules
     book.apps = other.apps
     book.daytime = other.daytime
+    book.daytimeApps = other.daytimeApps
     book.places = other.places
     return book
   }
@@ -57,11 +58,20 @@ extension LockBook {
     let asked = later
     later = asked.filter { waits($0) }
     for command in asked where !waits(command) { apply(command) }
-    if let apps = laterApps, aLockEnded || !isAnythingOn {
+    let apps = laterApps
+    laterApps = apps.filter { of in of.id.map(isOn) ?? (isAnythingOn && !aLockEnded) }
+    for of in apps where !laterApps.contains(of) { use(of.apps, for: of.id) }
+  }
+
+  mutating func use(_ apps: AppChoice, for id: UUID?) {
+    guard let id else {
       self.apps = apps
       appsReadable = true
-      laterApps = nil
+      return
     }
+    daytimeApps.removeAll { $0.id == id }
+    daytimeApps.append(AppsOf(id: id, apps: apps))
+    daytimeAppsGone.remove(id)
   }
 
   mutating func apply(_ command: LockCommand, at now: Date, in calendar: Calendar) {
@@ -84,7 +94,9 @@ extension LockBook {
       } else {
         daytime.append(lock)
       }
-    case .deleteDaytime(let id): daytime.removeAll { $0.id == id }
+    case .deleteDaytime(let id):
+      daytime.removeAll { $0.id == id }
+      daytimeApps.removeAll { $0.id == id }
     case .savePlace(let place):
       if place.isHome { for index in places.indices { places[index].isHome = false } }
       if let index = places.firstIndex(where: { $0.id == place.id }) {

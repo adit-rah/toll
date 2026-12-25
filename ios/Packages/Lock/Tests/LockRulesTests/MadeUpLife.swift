@@ -81,6 +81,19 @@ struct MadeUpLife {
     try lived.go(1 + number % 28, 15, month: 1 + number % 12)
     lived.phone.ticks = Ticks(boot: "0", seconds: 0)
     self.dice = dice
+    // A third had the lock before this one, and the new version arrives at some moment of their day.
+    if number % 3 == 1 {
+      lived.now += Double(Int.random(in: 0..<1440, using: &self.dice)) * 60
+      let old = OldPhone(
+        bed: person.asleep.rounded(to: 10), wake: person.awake,
+        before: 15 * Int.random(in: 0...4, using: &self.dice), after: 0,
+        days: Int.random(in: 0...8, using: &self.dice))
+      try old.leave(on: lived, setUp: lived.now - 9 * 86_400)
+      if let end = lived.book.night?.span.unlock {
+        promised = end.timeIntervalSince(lived.now)
+      }
+      return
+    }
     lived.ask(.choose(AppChoice(data: Data([1]), count: 5)))
     lived.send(.savePlace(home))
     lived.send(.setUsual(hours(moved: 0)))
@@ -234,6 +247,7 @@ struct MadeUpLife {
       .choose(AppChoice(data: Data([2]), count: 4)),
       .command(.saveDaytime(daytime())), .command(.skipDaytimeToday(home.id)),
       .command(.deleteDaytime(home.id)),
+      .choose(AppChoice(data: Data([9]), count: 1), for: home.id),
     ]
     look(asks.randomElement(using: &dice), chance(50) ? .app : .tap)
   }
@@ -255,6 +269,16 @@ struct MadeUpLife {
     case 1:
       lived.phone.ticks = Ticks(boot: "\(realSeconds)", seconds: 0)
       story.append(.happened("restarts"))
+      // Until it's unlocked once, no file can be read.
+      let saved = lived.phone.saved
+      if chance(50) {
+        if saved == .old { lived.phone.spare = LockSpare(until: lived.book.lastUnlock) }
+        lived.phone.saved = .unreadable
+        for call in lived.phone.calls(at: lived.now) {
+          lived.run.wake(call, id: UUID(), at: lived.now)
+        }
+        lived.phone.saved = saved
+      }
     case 2:
       let by = Double(Int.random(in: -600...600, using: &dice)) * 60
       lived.now += by

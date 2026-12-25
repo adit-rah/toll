@@ -68,14 +68,17 @@ final class Lived {
     Issue.record("the timers never came to rest at \(now): \(phone.timers.keys)")
   }
 
-  func date(_ day: Int, _ hour: Int, _ minute: Int = 0, month: Int = 12, year: Int = 2026) throws
+  func date(
+    _ day: Int, _ hour: Int, _ minute: Int = 0, month: Int = 12, year: Int = 2026, second: Int = 0
+  ) throws
     -> Date
   {
     var plain = Calendar(identifier: .gregorian)
     plain.timeZone = calendar.timeZone
     return try #require(
       plain.date(
-        from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)))
+        from: DateComponents(
+          year: year, month: month, day: day, hour: hour, minute: minute, second: second)))
   }
 
   func go(_ day: Int, _ hour: Int, _ minute: Int = 0, month: Int = 12) throws {
@@ -91,6 +94,7 @@ final class Lived {
     switch phone.read() {
     case .book(let book, _): book
     case .newer(let book, let mine): mine ?? book
+    case .old(let old): LockBook(old, at: now, in: calendar)
     default: LockBook()
     }
   }
@@ -102,7 +106,7 @@ final class Lived {
     phone.data = try JSONSerialization.data(withJSONObject: all)
   }
   var status: LockStatus { book.status(at: now, in: calendar) }
-  var isShut: Bool { phone.shield == .shut }
+  var isShut: Bool { phone.isShut() }
 }
 
 extension LockAnswer {

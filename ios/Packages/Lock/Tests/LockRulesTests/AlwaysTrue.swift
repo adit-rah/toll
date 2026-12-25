@@ -16,6 +16,10 @@ extension Lived {
     case .overdue: return "overdue, and it isn't open"
     default: break
     }
+    if phone.shield == .shut, book.shield == .shut, phone.shut != book.shut {
+      return "the wrong apps are locked"
+    }
+    if phone.saved == .book, phone.oldShut { return "two locks at once" }
     let on = [book.night?.span].compactMap { $0 } + book.daytimeOn.map(\.span)
     for span in on {
       if now >= span.unlock { return "locked past \(span.unlock)" }

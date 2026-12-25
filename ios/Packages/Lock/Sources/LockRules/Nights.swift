@@ -96,12 +96,16 @@ extension LockBook {
 
   // MARK: The week
 
-  /// 5-minute unlocks left in the week that starts on Monday at noon. Nil is no limit.
+  /// 5-minute unlocks left in the week that starts on Monday at noon. Nil is no limit. While only a
+  /// daytime lock is on, it's the number for those.
   func unlocksLeft(at now: Date, in calendar: Calendar) -> Int? {
-    rules.unlocksAWeek.map { max(0, $0 - thisWeek(at: now, in: calendar).count) }
+    let isDay = night == nil && !daytimeOn.isEmpty
+    return rules.unlocksAWeek.map {
+      max(0, $0 - thisWeek(isDay ? countedByDay : counted, at: now, in: calendar).count)
+    }
   }
 
-  func thisWeek(at now: Date, in calendar: Calendar) -> [Date] {
+  func thisWeek(_ counted: [Date], at now: Date, in calendar: Calendar) -> [Date] {
     guard !counted.isEmpty else { return [] }
     let night = Night(containing: now, in: calendar)
     let monday = night.adding(-((night.weekday(in: calendar) + 5) % 7), in: calendar)

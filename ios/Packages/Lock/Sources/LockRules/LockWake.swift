@@ -23,17 +23,21 @@ public struct LockReading: Equatable, Sendable {
   public var access: Access
   /// Whether the chosen apps still stand for something iPhone can lock.
   public var appsReadable: Bool
+  /// The daytime locks whose own apps no longer do.
+  public var daytimeAppsGone: Set<UUID>
   /// The places it can say something about now.
   public var places: [UUID: Bool]
   public var ticks: Ticks?
   public var phone: String?
 
   public init(
-    access: Access, appsReadable: Bool = true, places: [UUID: Bool] = [:], ticks: Ticks? = nil,
+    access: Access, appsReadable: Bool = true, daytimeAppsGone: Set<UUID> = [],
+    places: [UUID: Bool] = [:], ticks: Ticks? = nil,
     phone: String? = nil
   ) {
     self.access = access
     self.appsReadable = appsReadable
+    self.daytimeAppsGone = daytimeAppsGone
     self.places = places
     self.ticks = ticks
     self.phone = phone
@@ -76,8 +80,12 @@ extension LockBook {
     phone = reading.phone ?? phone
     if access != .off, reading.access == .off, isSetUp { note(.accessOff, at: now) }
     if appsReadable, !reading.appsReadable, apps.data != nil { note(.appsUnreadable, at: now) }
+    for id in reading.daytimeAppsGone.subtracting(daytimeAppsGone) {
+      note(.appsUnreadable, at: now, id.uuidString)
+    }
     access = reading.access
     appsReadable = reading.appsReadable
+    daytimeAppsGone = reading.daytimeAppsGone
     for (id, isInside) in reading.places {
       seen.removeAll { $0.id == id }
       seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
@@ -152,7 +160,9 @@ extension LockBook {
     tonight = nil
     note = nil
     apps = AppChoice()
-    laterApps = nil
+    daytimeApps = []
+    daytimeAppsGone = []
+    laterApps = []
     timers = TimerBook()
     clock = nil
   }

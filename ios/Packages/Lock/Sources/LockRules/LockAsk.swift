@@ -5,10 +5,10 @@ import Promises
 /// pages do.
 public enum LockAsk: Equatable, Sendable {
   case command(LockCommand)
-  /// The apps to lock, from iPhone's own picker.
-  case choose(AppChoice)
+  /// The apps to lock, from iPhone's own picker. No id is the night's.
+  case choose(AppChoice, for: UUID? = nil)
   /// The same apps, refreshed by iPhone.
-  case refresh(AppChoice)
+  case refresh(AppChoice, for: UUID? = nil)
   /// After "Undo" is gone and before the usual lock time: apps unlock after the wait, and nothing is
   /// counted.
   case endEarlyLock
@@ -43,17 +43,16 @@ extension LockBook {
   ) -> Done {
     let refusal: LockAnswer.Refusal?
     switch ask {
-    case .choose(let apps):
-      if isAnythingOn, canLock {
-        laterApps = apps
+    case .choose(let apps, let id):
+      if id.map({ isOn($0) && canLock($0) }) ?? (isAnythingOn && canLock) {
+        laterApps.removeAll { $0.id == id }
+        laterApps.append(AppsOf(id: id, apps: apps))
         return .fromMorning
       }
-      self.apps = apps
-      appsReadable = true
+      use(apps, for: id)
       refusal = nil
-    case .refresh(let apps):
-      self.apps = apps
-      appsReadable = true
+    case .refresh(let apps, let id):
+      use(apps, for: id)
       refusal = nil
     case .endEarlyLock: refusal = askToEndEarlyLock(id, at: now, in: calendar, limits)
     case .command(let command):
@@ -95,7 +94,7 @@ extension LockBook {
   private mutating func unlock(
     _ kind: UnlockKind, _ id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
-    guard isAnythingOn else { return .notLocked }
+    guard isHolding else { return .notLocked }
     // One at a time. Asking again shows the time that's left.
     if let open = unlock, open.isOpen || (kind == .fiveMinutes && !open.endsEarlyLock) {
       return nil
@@ -112,6 +111,7 @@ extension LockBook {
     guard let open = unlock, open.isOpen else { return .alreadyLocked }
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }
+      countedByDay.removeAll { $0 == open.opens }
       if night != nil { note?.unlocks -= 1 }
     }
     unlock = nil

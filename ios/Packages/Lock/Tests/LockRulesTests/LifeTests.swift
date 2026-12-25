@@ -17,7 +17,7 @@ struct LifeTests {
   static let nights = 60
   static let groups = 20
   /// Lives that once found a fault. They're lived every time, however many others are.
-  static let kept = [28, 182]
+  static let kept = [28, 49, 55, 85, 182, 861, 903]
 
   @Test(arguments: 0..<groups)
   func neverLockedPastItsEndOrOpenForGood(group: Int) throws {
