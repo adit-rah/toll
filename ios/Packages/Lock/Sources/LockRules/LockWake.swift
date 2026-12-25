@@ -110,14 +110,15 @@ extension LockBook {
       seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
     }
     seen.removeAll { place in !places.contains { $0.id == place.id } }
-    let wasPutBack = clock.map { $0.at > now } ?? false
+    if let ended { past.ended = Past.adding(ended, to: past.ended) }
+    let wentBack = clock.map { $0.at.timeIntervalSince(now) } ?? 0
     switch clock?.moved(at: now, reading.ticks) {
     case .by(let seconds): shift(by: seconds, at: now)
     case .unknown: openForGood(at: now)
     case nil: break
     }
     clock = ClockAnchor(at: now, ticks: reading.ticks)
-    if wasPutBack { forgetTheFuture(at: now, in: calendar) }
+    if wentBack > 0 { clockWentBack(by: wentBack, at: now, in: calendar) }
   }
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.
@@ -161,6 +162,7 @@ extension LockBook {
     daytimeOn = []
     unlock = nil
     tonight = nil
+    past = Past()
     note = nil
     apps = AppChoice()
     daytimeApps = []

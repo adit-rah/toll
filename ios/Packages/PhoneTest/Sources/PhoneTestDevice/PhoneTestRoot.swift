@@ -8,9 +8,11 @@
   /// The setup page, with the other tests behind it: what the app's own list opens. It goes in the
   /// app's navigation stack.
   public struct PhoneTestHome: View {
-    @State private var model = TestModel()
+    @State private var model: TestModel
 
-    public init() {}
+    public init(real: RealParts? = nil) {
+      _model = State(initialValue: TestModel(real: real))
+    }
 
     public var body: some View {
       SetupPage(model: model).task { await model.look() }
@@ -25,7 +27,7 @@
     public init(scene: String) {
       let asked = Question(rawValue: String(scene.dropFirst("phone-test-".count)))
       // The questions that lock aren't in this build.
-      question = asked?.locks == true ? nil : asked
+      question = asked?.locks == true || asked?.isQuiet == true ? nil : asked
     }
 
     public var body: some View {
@@ -45,7 +47,8 @@
 
     var body: some View {
       List {
-        Section("Locks nothing") { rows }
+        Section("The lock") { rows(real: true) }
+        Section("Locks nothing") { rows(real: false) }
         Section {
           if let file = model.file { ShareLink("Share results", item: file) }
         } footer: {
@@ -58,8 +61,11 @@
       .task { await model.look() }
     }
 
-    private var rows: some View {
-      ForEach(Question.allCases.filter { !$0.locks && $0 != .setup }) { question in
+    private func rows(real: Bool) -> some View {
+      let asked = Question.allCases.filter {
+        !$0.locks && !$0.isQuiet && $0.usesRealLock == real && $0 != .setup
+      }
+      return ForEach(asked) { question in
         NavigationLink {
           QuestionPage(question: question, model: model)
         } label: {
@@ -74,16 +80,19 @@
 
   extension View {
     /// What the phone test has to hear wherever the person is: its link, and the app coming back.
-    public func phoneTestListening() -> some View { modifier(Listening()) }
+    public func phoneTestListening(_ real: RealParts) -> some View {
+      modifier(Listening(real: real))
+    }
   }
 
   private struct Listening: ViewModifier {
+    let real: RealParts
     @Environment(\.scenePhase) private var phase
 
     func body(content: Content) -> some View {
       content
-        .onChange(of: phase) { _, now in
-          if now == .active { Task { await PhoneTestLaunch.cameBack() } }
+        .onChange(of: phase, initial: true) { _, now in
+          if now == .active { Task { await PhoneTestLaunch.cameBack(real) } }
         }
         .onOpenURL { url in
           guard url.scheme == "phonetest" else { return }
@@ -97,10 +106,20 @@
   @MainActor
   public enum PhoneTestLaunch {
     public static func resume() {
+      // The widget's owner posts this after each of its buttons, so nothing that ships knows the test.
+      NotificationCenter.default.addObserver(
+        forName: .init("widget.tapped"), object: nil, queue: nil
+      ) { note in
+        if let fields = note.userInfo as? [String: String] { Journal.add("widget.tap", fields) }
+      }
       Task { await Places.shared.watch() }
     }
 
-    static func cameBack() async {
+    static func cameBack(_ real: RealParts) async {
+      // What "with the app closed" is judged by.
+      Reading.note()
+      Journal.add("app.opened")
+      await RealTests.noteNights(real)
       await Health.readIfBack()
       await Health.lookForDaylight()
     }
@@ -109,10 +128,13 @@
   @MainActor
   @Observable
   final class TestModel {
+    let real: RealParts?
     private(set) var verdicts: [Verdict] = []
     private(set) var file: URL?
     private(set) var extensions: Set<ExtensionKind> = []
     var said = ""
+
+    init(real: RealParts? = nil) { self.real = real }
 
     func verdict(_ question: Question) -> Verdict {
       verdicts.first { $0.question == question } ?? Verdict(question, .cantTell, "not run")

@@ -12,12 +12,18 @@ let package = Package(
     // The file of entries and facts about the phone.
     .library(name: "PhoneTestSharedDevice", targets: ["PhoneTestSharedDevice"]),
   ],
+  dependencies: [
+    // The lock as everyone else sees it: the pages send it the screens' own commands.
+    .package(path: "../Promises")
+  ],
   targets: [
     .target(name: "PhoneTest"),
     .target(name: "PhoneTestSharedDevice", dependencies: ["PhoneTest"]),
     .target(
       name: "PhoneTestDevice",
-      dependencies: ["PhoneTest", "PhoneTestSharedDevice"]),
+      dependencies: [
+        "PhoneTest", "PhoneTestSharedDevice", .product(name: "Promises", package: "Promises"),
+      ]),
     .executableTarget(name: "phone-test-answers", dependencies: ["PhoneTest"]),
     .testTarget(name: "PhoneTestTests", dependencies: ["PhoneTest"]),
   ]
