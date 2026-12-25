@@ -4,20 +4,12 @@ import Promises
 /// What the health question takes away. After yes, unsure or skip: an earlier lock, a nap, a test, a
 /// changed plan and "Get up for a while". Before a clear no: an earlier lock, a nap and a test.
 ///
-/// Without the fact that says they answered no, they count as never asked. A plan that has put an offer
-/// in a Snapshot has had its clear no.
+/// A Snapshot says only whether to take care, so never asked and no are drawn the same. A plan that
+/// has put an offer in it has had its clear no.
 private func isCareful(_ situation: Situation) -> Bool { situation.contains(.healthCaution) }
 
-private func hadClearNo(_ now: Snapshot) -> Bool {
-  !isCareful(now.situation)
-    && (now.offer != nil || now.facts.value(.healthAnswer, at: now.now) == .clear)
-}
-
-/// Said to everyone after a very short night. It names a nap to warn about one.
-private let warning = "coffee and naps don’t replace sleep."
-
 private func offered(_ text: String, careful: Bool) -> Bool {
-  let text = text.lowercased().replacingOccurrences(of: warning, with: "")
+  let text = text.lowercased()
   return text.contains(/\bnaps?\b|\bearlier\b|\btests?\b/)
     || careful && text.contains("get up for a while")
 }
@@ -32,17 +24,31 @@ private func offers(_ command: AppCommand, careful: Bool) -> Bool {
   }
 }
 
+/// Drawn, and they take tests away. Word for word: said any other way, they're judged again.
+private let takesTestsAway: Set = ["Skip, and turn tests off", "Tests are off."]
+
+/// A stepper's own buttons, "Earlier" and "Later", move an hour the person is choosing: no offer.
+private func canOffer(_ value: Any) -> [String] {
+  if value is Stepper {
+    return Mirror(reflecting: value).children.flatMap { child in
+      child.label == "less" || child.label == "more" ? [] : phrases(child.value)
+    }
+  }
+  if value is Phrase || value is Message { return phrases(value) }
+  return Mirror(reflecting: value).children.flatMap { canOffer($0.value) }
+}
+
 /// The page's words that offer it.
 func healthWords(_ page: Page, _ now: Snapshot) -> [String] {
   let careful = isCareful(now.situation)
-  guard !hadClearNo(now) else { return [] }
-  return phrases(page).filter { offered($0, careful: careful) }
+  guard careful || now.offer == nil else { return [] }
+  return canOffer(page).filter { !takesTestsAway.contains($0) && offered($0, careful: careful) }
 }
 
 /// Whether tapping something that sends this takes someone there.
 func healthForbids(_ command: AppCommand, _ now: Snapshot) -> Bool {
   let careful = isCareful(now.situation)
-  return !hadClearNo(now) && offers(command, careful: careful)
+  return (careful || now.offer == nil) && offers(command, careful: careful)
 }
 
 /// The same for a message, by what it says it's about, by its buttons and by its words. Only after

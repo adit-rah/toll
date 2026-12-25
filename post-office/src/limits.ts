@@ -31,3 +31,10 @@ export const mostPasses = 40;
 /** How far a phone's clock may be from the server's on a signed call. */
 export const clockSlack = 300;
 export const largestRequest = 8192;
+/**
+ * Calls taken in one UTC day, from everyone together. Past it each is refused before anything else is
+ * read or written: about 3 million a month, inside what the paid plan includes. `MOST_CALLS` overrides.
+ */
+export const mostCallsADay = 100_000;
+/** Days the daily counts are kept. */
+export const daysCounted = 35;

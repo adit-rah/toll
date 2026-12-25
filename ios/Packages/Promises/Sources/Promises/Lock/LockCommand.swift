@@ -14,7 +14,7 @@ public enum LockCommand: Codable, Sendable, Equatable {
   case choose(AppChoice, for: UUID? = nil)
   /// The same apps, as iPhone now names them. It applies at once.
   case refresh(AppChoice, for: UUID? = nil)
-  /// Tonight only: lock at this moment.
+  /// Tonight only: lock at this moment, at most `latest` after the usual time.
   case lockLater(Date)
   /// Tonight only, agreed with a friend. Never later than the person's own lock,
   /// and never more than 6 hours before it.
@@ -40,6 +40,9 @@ public enum LockCommand: Codable, Sendable, Equatable {
   case deletePlace(UUID)
   /// Lifts every lock first, then forgets everything.
   case deleteEverything
+
+  /// How long after the usual lock time someone can move tonight's, in all.
+  public static let latest: TimeInterval = 120 * 60
 }
 
 /// Where a command came from. The lock treats them all alike; the night's record keeps it.

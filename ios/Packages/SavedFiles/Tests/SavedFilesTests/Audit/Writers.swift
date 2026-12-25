@@ -132,9 +132,6 @@ struct Writer {
 
   static let waiting = [
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
-    Waiting(
-      until: .folder("Packages/Lock/Sources/LockDevice"),
-      writes: lockFiles.union(lockWithiPhone)),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(
       until: .folder("Packages/PhoneTest"),

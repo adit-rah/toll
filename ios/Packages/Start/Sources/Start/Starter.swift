@@ -26,6 +26,10 @@ public actor Starter {
   private var kept = Kept()
   private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
   private var turns = 0
+  /// How many deletions have been asked for. A start from before one begins nothing afterwards.
+  private var deletions = 0
+  /// `begin` is the one call that can bring data back, so a deletion waits for it, however long.
+  private var beginning: Task<Void, Never>?
   private var door = Door()
   private let patience: Duration
 
@@ -55,6 +59,9 @@ public actor Starter {
   /// back what's being erased, and the screens take the new ones. It waits a while for a start that's
   /// under way, and no longer: deleting opens apps, and nothing may hold that back.
   public func deleteEverything(at now: Date, in calendar: Calendar) async -> Started {
+    deletions += 1
+    // Apps first: nothing is waited for with them shut.
+    if beginning != nil { await phone.openEverything() }
     while let current = running {
       if current.isDeletion {
         _ = await current.task.value
@@ -62,6 +69,7 @@ public actor Starter {
         break
       }
     }
+    while let beginning { await beginning.value }
     return await alone(isDeletion: true) {
       await $0.letGo()
       let result = await $0.phone.deleteEverything(at: now)
@@ -125,16 +133,16 @@ public actor Starter {
       }
     }
 
-    let (kept, door) = (kept, door)
+    let (kept, door, asked) = (kept, door, deletions)
     var seat = kept.lock
     if seat == nil { seat = await phone.lock() }
-    if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar)) {
+    if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar, before: asked)) {
       app.off.insert(.handOver)
       seat = nil
     }
     kept.lock = seat
     // Right after its look. A lock that stands in has made its nights up.
-    if isCovered, case .real(let lock) = seat {
+    if isCovered, asked == deletions, case .real(let lock) = seat {
       await phone.keepNights(of: lock, at: now, in: calendar)
     }
     if let seat, kept.doored == nil {
@@ -202,7 +210,9 @@ public actor Starter {
 
   /// Takes over from the earlier version, once, and has the lock look. False when what's there can't
   /// be read or saved yet.
-  private func ready(_ lock: any StartingLock, at now: Date, in calendar: Calendar) async -> Bool {
+  private func ready(
+    _ lock: any StartingLock, at now: Date, in calendar: Calendar, before asked: Int
+  ) async -> Bool {
     if lock.isFirstTime {
       var start = Beginning.nothing
       var isLost = false
@@ -225,7 +235,14 @@ public actor Starter {
       // Noted first: after `begin` nobody would ask again.
       if isLost { await phone.setLost(true) }
       await phone.stopEarlierPlaces()
-      await lock.begin(with: start, nights: nights, at: now)
+      // Nothing is waited for between this and the next line, so a deletion can't slip in.
+      guard asked == deletions else { return false }
+      let begin = Task { [start] in
+        await lock.begin(with: start, nights: nights, at: now)
+        beginning = nil
+      }
+      beginning = begin
+      await begin.value
       // The lock stops being new as soon as it has saved what it was given.
       guard !lock.isFirstTime else { return false }
     } else if lock.usual() == nil, let copy = await phone.settings() {
@@ -234,6 +251,8 @@ public actor Starter {
     }
     await phone.clearEarlier()
     await lock.look(at: now)
+    // Settings from before a deletion are not to come back.
+    guard asked == deletions else { return false }
     await phone.keepSettings(of: lock)
     return true
   }

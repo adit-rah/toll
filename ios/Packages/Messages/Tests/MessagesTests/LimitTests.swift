@@ -47,7 +47,7 @@ struct LimitTests {
     #expect(planned.contains { $0.message.message.id == "lock-reminder" })
   }
 
-  @Test func justTheLockTakesAWaitingFriendsNoteAway() async {
+  @Test func justTheLockKeepsAFriendsNote() async {
     let centre = FakeCentre()
     let asks = messenger()
     let postbox = Postbox(asks, centre: centre)
@@ -61,7 +61,7 @@ struct LimitTests {
     let friends = await centre.waitingNow().filter {
       $0.message.message.topics.contains(.friends) && $0.at > evening.now
     }
-    #expect(friends == [])
+    #expect(friends.count == 1)
   }
 
   @Test func aLockThatCantWorkIsToldOnce() async {
@@ -102,15 +102,17 @@ struct LimitTests {
     #expect(planned?.at == moment(24, 9))
   }
 
-  @Test func aGiftIsKeptUntilItHasBeenShown() async {
+  @Test func aGiftIsKeptUntilItHasBeenShown() async throws {
     let centre = FakeCentre()
     let asks = messenger()
     let postbox = Postbox(asks, centre: centre)
-    // Held back by "Just the lock", then let through.
-    let held = rich(.init(18), situation: .justTheLock)
-    #expect(asks.notification(for: .gave(friend, window: "Orbit"), held) == nil)
-    await postbox.replan(held)
+    // Notifications are off, then on again.
+    await centre.allow(false)
+    let gift = try #require(asks.notification(for: .gave(friend, window: "Orbit"), rich(.init(18))))
+    _ = await postbox.send(gift)
+    await postbox.replan(rich(.init(18)))
     #expect(asks.history.gifts.count == 1)
+    await centre.allow(true)
     await postbox.replan(rich(.init(18)))
     let waiting = await centre.waitingNow().filter { $0.slot == .friend }
     #expect(waiting.count == 1)

@@ -1,5 +1,6 @@
 import { said } from "./call.ts";
 import { handle, Refusal } from "./calls.ts";
+import { isUp } from "./meter.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { sweep } from "./sweep.ts";
 
@@ -7,6 +8,10 @@ export function postOffice(world: World) {
   return {
     async fetch(request: Request, env: Env, context: Context): Promise<Response> {
       try {
+        if (request.method === "GET" && new URL(request.url).pathname === "/up") {
+          const up = await isUp(env, world.now());
+          return new Response(up ? "up" : "down", { status: up ? 200 : 503 });
+        }
         return await handle(request, env, context, world);
       } catch (error) {
         if (error instanceof Refusal) {

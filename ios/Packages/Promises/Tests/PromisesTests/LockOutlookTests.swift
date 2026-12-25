@@ -46,8 +46,14 @@ import Testing
   }
 
   @Test func nothingIsPromisedWithoutATimer() {
-    let open = LockState.unlocked(.urgent, locksAgain: span.unlock)
-    #expect(outlook(open, span: span) == .unlocked(locksAgain: span.unlock, span))
+    let again = span.unlock.addingTimeInterval(-60)
+    let open = LockState.unlocked(.urgent, locksAgain: again)
+    #expect(outlook(open, span: span) == .unlocked(locksAgain: again, span))
     #expect(outlook(open, span: span, noTimer: true) == .unlocked(locksAgain: nil, span))
+  }
+
+  @Test func appsOpenedInALocksLastMinutesStayOpen() {
+    let open = LockState.unlocked(.fiveMinutes, locksAgain: span.unlock)
+    #expect(outlook(open, span: span) == .unlocked(locksAgain: nil, span))
   }
 }
