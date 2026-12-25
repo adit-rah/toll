@@ -1,0 +1,100 @@
+#!/usr/bin/python3 -I
+"""Does compile and picture jobs from the branch mac/jobs on this Mac (docs/local-mac.md).
+
+  mac-jobs start | stop [--now] | pause | resume | status | log
+
+MAC_JOBS is the folder it may write in, with a clone in `repo` and AXe in `tools/axe-2.2.0`."""
+import fcntl
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+sys.dont_write_bytecode = True
+from disk import Folder  # noqa: E402
+from post import Post  # noqa: E402
+from shift import Shift  # noqa: E402
+from sims import Sims  # noqa: E402
+
+REMOTE = "https://github.com/adit-rah/toll.git"
+
+
+def held(folder):
+    """The lock one running program keeps, or None if another has it."""
+    lock = open(folder.at("state", "lock"), "a+")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return lock
+    except BlockingIOError:
+        lock.close()
+
+
+def run(folder):
+    lock = held(folder)
+    if not lock:
+        sys.exit("already running")
+
+    def say(text):
+        print(time.strftime("%H:%M:%S"), text, flush=True)
+
+    settings = folder.read("settings.json", {})
+    xcode = subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).stdout.split("\n")[0]
+    post = Post(folder.at("repo"), REMOTE, folder.at("tmp"))
+    shift = Shift(folder, post, Sims(settings.get("ios", "27.2")), xcode, settings.get("simulators", 1), say)
+    asked = []
+    signal.signal(signal.SIGTERM, lambda *_: asked.append("stop --now"))
+    folder.write("asked.json", "")
+    say("started")
+    while not shift.finished():
+        word = asked.pop() if asked else folder.read("asked.json", "")
+        if word:
+            folder.write("asked.json", "")
+            say(word)
+        if word.startswith("stop"):
+            shift.stop(now="--now" in word)
+        elif word == "pause":
+            shift.paused = "asked to"
+        elif word == "resume":
+            shift.paused, shift.failures = None, 0
+        shift.tick()
+        doing = [f"{item['job']['kind']} {item['job']['branch']}" for item in (shift.building, shift.drawing) if item]
+        folder.write("status.json", {"state": shift.state(), "paused": shift.paused, "doing": doing,
+                                     "waiting": len(shift.waiting()), "github": shift.net or "reachable"})
+        time.sleep(1)
+    shift.goodbye()
+    say("stopped")
+
+
+def main():
+    word = " ".join(sys.argv[1:])
+    if not os.environ.get("MAC_JOBS") or word not in (
+            "start", "run", "stop", "stop --now", "pause", "resume", "status", "log"):
+        sys.exit(__doc__)
+    folder = Folder(os.environ["MAC_JOBS"])
+    log = folder.at("logs", "mac-jobs.log")
+    if word == "run":
+        return run(folder)
+    if word == "log":
+        return subprocess.run(["/usr/bin/tail", "-n", "60", log])
+    lock = held(folder)
+    if lock:
+        lock.close()
+    if word == "start":
+        if not lock:
+            sys.exit("already running")
+        with open(log, "a") as said:
+            subprocess.Popen([os.path.realpath(__file__), "run"], stdin=subprocess.DEVNULL, stdout=said,
+                             stderr=said, start_new_session=True)
+        return print("started")
+    if lock:
+        return print("not running")
+    if word == "status":
+        return print(json.dumps(folder.read("status.json", {}), indent=1))
+    folder.write("asked.json", word)
+    print("asked to " + word)
+
+
+main()
