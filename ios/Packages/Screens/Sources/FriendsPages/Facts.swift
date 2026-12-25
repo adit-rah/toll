@@ -70,11 +70,15 @@ extension Snapshot {
     return span.lock
   }
 
+  /// Someone with a health answer or trouble sleeping is offered no earlier lock, a friend's included.
+  var takesEarlierLocks: Bool { situation.isDisjoint(with: [.healthCaution, .troubleSleeping]) }
+
   /// Times to turn in together: up to this person's own lock and never after it, the last one theirs.
   var turnInTimes: [Date] {
     guard let own = lockToCome else { return [] }
     let soonest = now.addingTimeInterval(Double(Numbers.soonestMinutes) * 60)
     guard own > soonest else { return [] }
+    guard takesEarlierLocks else { return [own] }
     let minute = calendar.component(.minute, from: own)
     let past = minute % Numbers.timeStep
     let last = own.addingTimeInterval(-Double(past == 0 ? Numbers.timeStep : past) * 60)
@@ -86,7 +90,7 @@ extension Snapshot {
 
   /// Whether a yes would lock apps at that time, or at this person's own if that's earlier.
   func mayTurnIn(at date: Date) -> Bool {
-    guard let own = lockToCome else { return false }
+    guard let own = lockToCome, takesEarlierLocks || date >= own else { return false }
     return date > now && own.timeIntervalSince(date) <= Numbers.earliestLockSeconds
   }
 

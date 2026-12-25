@@ -77,9 +77,13 @@ import Testing
   }
 
   @Test func askingLocksThisPhoneToo() {
-    let steps = tap(.tap("ask"), on: .turnInTogether, at(18, 20))
+    let now = at(18, 20)
+    var state = FriendPages.State(who: id(0))
+    // Their own time is ready, so an earlier one is always their own choice.
+    #expect(FriendPages.chosenTime(state, now) == clock(23, 10))
+    state.time = clock(23)
     #expect(
-      steps == [
+      FriendPages.tap(.tap("ask"), on: .turnInTogether, &state, now) == [
         .send(.friends(.askToTurnIn(at: clock(23), with: id(0)))),
         .send(.lock(.turnIn(clock(23), with: id(0)))),
       ])
@@ -99,10 +103,27 @@ import Testing
   @Test func anAskTheLockWouldRefuseCantBeAccepted() {
     let now = at(13) { $0.turnIns = [.init(friend: id(0), at: clock(14), stage: .theyAsk)] }
     #expect(draw(.turnInAsk, now).buttons == ["Not tonight"])
+    #expect(draw(.turnInAsk, now).lead?.plain == "Your apps lock at 11:10 pm tonight.")
     let later = at(21) { $0.turnIns = [.init(friend: id(0), at: clock(23, 30), stage: .theyAsk)] }
     #expect(
       draw(.turnInAsk, later).lead?.plain
-        == "Your apps lock at 11:10 pm either way, because that’s earlier.")
+        == "Your apps lock at 11:10 pm either way, because that comes first.")
+  }
+
+  @Test(arguments: [Situation.healthCaution, .troubleSleeping])
+  func someoneToTakeCareWithIsOfferedNoEarlierLock(_ situation: Situation) {
+    for stage in [FriendsNow.TurnIn.Stage.theyAsk, .agreed, .notTonight, .asked] {
+      var now = at(18, 20) { $0.turnIns = [.init(friend: id(0), at: clock(23), stage: stage)] }
+      now.situation = situation
+      #expect(now.turnInTimes == [clock(23, 10)])
+      #expect(!now.mayTurnIn(at: clock(23)))
+      #expect(now.mayTurnIn(at: clock(23, 30)))
+      #expect(!draw(.turnInAsk, now).buttons.contains("Yes"))
+      #expect(!draw(.turnInTogether, now).buttons.contains("Lock my apps at 11:00 pm"))
+      let steps =
+        tap(.tap("yes"), on: .turnInAsk, now) + tap(.tap("lock-then"), on: .turnInTogether, now)
+      #expect(!steps.contains(.send(.lock(.turnIn(clock(23), with: id(0))))))
+    }
   }
 
   /// Turning in is only ever earlier.

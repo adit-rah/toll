@@ -57,8 +57,9 @@ extension FriendWords {
   }
   var wouldLockThen: Phrase { "Your apps would lock then, tonight only.".phrase }
   func lockAnyway(_ time: String) -> Phrase {
-    "Your apps lock at \(time) either way, because that’s earlier.".phrase
+    "Your apps lock at \(time) either way, because that comes first.".phrase
   }
+  func lockStays(_ time: String) -> Phrase { "Your apps lock at \(time) tonight.".phrase }
   var tooEarly: Phrase { "Your apps can’t lock then tonight.".phrase }
   var nobodyAsks: Phrase { "Nobody asks about tonight now.".phrase }
   func asksToTurnIn(_ who: Called, _ time: String) -> Phrase {

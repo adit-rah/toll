@@ -166,9 +166,9 @@ extension FriendPages {
     case "refused":
       return (current(state, now).map { [.send(.friends(.doneWithTurnIn($0.id)))] } ?? []) + [.back]
     case "lock-then":
-      guard let agreed = friends.turnIns.first(where: { $0.stage == .agreed }) else {
-        return [.back]
-      }
+      guard let agreed = friends.turnIns.first(where: { $0.stage == .agreed }),
+        now.mayTurnIn(at: agreed.at)
+      else { return [.back] }
       return [.send(.lock(.turnIn(agreed.at, with: agreed.friend)))]
     case "yes", "not-tonight":
       guard let ask = friends.turnIns.first(where: { $0.stage == .theyAsk }) else {

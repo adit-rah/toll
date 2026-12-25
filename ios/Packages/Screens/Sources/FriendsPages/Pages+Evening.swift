@@ -122,11 +122,11 @@ extension FriendPages {
 
   static func id(of time: Date) -> String { "\(Int(time.timeIntervalSince1970))" }
 
-  /// The one before their own, until another is chosen.
+  /// Their own, until they choose an earlier one themselves.
   static func chosenTime(_ state: State, _ now: Snapshot) -> Date? {
     let times = now.turnInTimes
     if let time = state.time, times.contains(time) { return time }
-    return times.dropLast().last ?? times.last
+    return times.last
   }
 
   static func isMoved(_ now: Snapshot) -> Bool {
@@ -145,7 +145,7 @@ extension FriendPages {
     let can = now.mayTurnIn(at: ask.at) && now.friendsNow.mayWrite
     let lead: Phrase =
       if !can {
-        words.tooEarly
+        now.lockToCome.map { words.lockStays(now.clock($0)) } ?? words.tooEarly
       } else if let own = now.lockToCome, own < ask.at {
         words.lockAnyway(now.clock(own))
       } else {
