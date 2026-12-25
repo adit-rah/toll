@@ -146,6 +146,21 @@ final class RealPhone: LockPart, @unchecked Sendable {
     }
   }
 
+  /// "It's urgent" within minutes of a lock's end, either side, while apps are shut: the moments one
+  /// lock hands over to the next.
+  private func urge(before now: Date) {
+    guard isSetUp else { return }
+    let status = run.status(at: wall)
+    guard status.isLocked || !status.daytime.isEmpty else { return }
+    let ends = status.daytime.map(\.until) + [status.span?.unlock].compactMap { $0 }
+    guard let end = ends.min(), chance(40) else { return }
+    let at = end.timeIntervalSinceReferenceDate - ahead + Double(roll(600) - 300)
+    guard at > real, at < now.timeIntervalSinceReferenceDate else { return }
+    arrive(at: Date(timeIntervalSinceReferenceDate: at))
+    hear()
+    wake(chance(50) ? .app : .tap, .unlock(.urgent))
+  }
+
   private func misbehave() {
     switch roll(400) {
     case 0..<6:
@@ -196,6 +211,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
 
   func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) {
     lock.withLock {
+      urge(before: now)
       arrive(at: now)
       if event != .woke { watch.step("\(wall.ISO8601Format()) \(event)") }
       if isBad {
