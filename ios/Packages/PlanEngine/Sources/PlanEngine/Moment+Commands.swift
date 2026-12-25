@@ -91,6 +91,9 @@ extension Moment {
         state.clocks = .init(night: saturday, minutes: Offers.jump(during: saturday, in: calendar))
       } else {
         state.tonight = .init(night: night, change: change)
+        if case .earlyStart(let span) = change {
+          state.earlyWake = WakeUp(night, TimeOfDay(of: span.unlock, in: calendar))
+        }
       }
       return
     }
