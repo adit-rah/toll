@@ -10,12 +10,17 @@ public enum AppCommand: Codable, Sendable, Equatable {
   case evening(EveningCommand)
   case answer(message: String, MessageAnswer)
   case open(PageID)
+  case own(OwnCommand)
 }
 
 /// Free time and tomorrow's tasks.
 public enum EveningCommand: Codable, Sendable, Equatable {
   case addFreeTime(minutes: Int)
   case setFreeTime(from: TimeOfDay, to: TimeOfDay)
+  case endFreeTime
+  /// A timer, and nothing locks.
+  case nap(minutes: Int)
+  case endNap
   case freeTimeWas(wellSpent: Bool)
   case saveTask(id: UUID, text: String)
   case tick(UUID, Bool)

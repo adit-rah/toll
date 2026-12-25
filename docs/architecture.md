@@ -50,7 +50,9 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 
 - **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. A new package fails until it says there what it may import.
 - **A screen is data.** A `Feature` turns a `Snapshot` into a `Page` and a tap into `PageStep`s, with no SwiftUI. The Stage draws every page and does all the moving. So a whole flow is tested on Linux, at any hour of any night.
-- **A night is noon to noon** (`Night`), in the calendar it's given. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
+- **What only one feature keeps or understands stays in that feature:** `OwnState` holds it and `OwnCommand` carries it, so a new feature doesn't change `Promises`. What more than one part reads is a `Fact`.
+- **Nothing goes to a friend between midnight and 5:00 am** by the sender's clock, a note, an answer or a new window. Its arrival would say that someone is awake.
+- **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
 - **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
 - **An unfinished part is left out when the app is built** (`docs/releasing.md`).

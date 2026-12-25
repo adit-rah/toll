@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  checks: read
 
 jobs:
   release:
@@ -32,6 +33,8 @@ jobs:
           fetch-depth: 0
       - name: Next version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           commit=$(git rev-parse HEAD)
           # A commit already released is not released again (a re-run, or a manual click).
@@ -53,6 +56,10 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Started by hand, nobody has checked this commit's gate yet.
+          gate=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?check_name=gate&filter=latest" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion // .status] | unique | join(" ")')
+          [ "$gate" = success ] || { echo "::error::gate is '${gate:-missing}' on $commit"; exit 1; }
           version=$(ios/scripts/next-version.sh)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
