@@ -46,9 +46,13 @@ extension Planner {
       }
       return await agreeAndNote(at: now)
     case .lockTimes(let hours): return await use(hours, at: now)
-    case .forget(let fact): read(at: now) { $0.forget(fact) }
+    case .forget(let fact):
+      read(at: now) { $0.forget(fact) }
+      // After the write, which may just have made one.
+      deleteCopies()
     case .forgetEverything:
       read(at: now) { $0.forgetEverything() }
+      deleteCopies()
     case .startOver:
       read(at: now) {
         var fresh = State()

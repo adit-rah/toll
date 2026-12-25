@@ -143,9 +143,26 @@ struct UnsureTests {
     _ = planner.plan(at: world.at(0, 12))
     #expect(store.held.withLock { $0 }?.state.answers.coffee == .no)
   }
+
+  /// An older copy of the file still has what they want forgotten.
+  @Test(arguments: [
+    PlanCommand.forgetEverything, .forget(fact: FactKey<HealthAnswer>.healthAnswer.id),
+  ])
+  func whatsForgottenGoesFromTheCopiesToo(_ command: PlanCommand) async {
+    let store = FullStore()
+    let world = World()
+    let calendar = world.calendar
+    let planner = Planner(store: store, lock: world.lock, calendar: { calendar })
+    _ = await planner.send(.told(question: "health", answers: ["yes"]), at: world.at(0, 12))
+    #expect(store.copiesGone.withLock { $0 } == 0)
+    _ = await planner.send(command, at: world.at(0, 12))
+    #expect(store.copiesGone.withLock { $0 } == 1)
+    #expect(store.held.withLock { $0 }?.state.answers.health == nil)
+  }
 }
 
 private final class FullStore: PlanStore {
+  let copiesGone = Mutex(0)
   let isFull = Mutex(false)
   let held = Mutex<PlanContents?>(nil)
   func read() -> PlanStored { .nothing }
@@ -156,4 +173,5 @@ private final class FullStore: PlanStore {
     return true
   }
   func delete() {}
+  func deleteCopies() { copiesGone.withLock { $0 += 1 } }
 }

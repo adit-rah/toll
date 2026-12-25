@@ -67,6 +67,8 @@ public final class Planner: PlanPart {
     }
   }
 
+  func deleteCopies() { store.deleteCopies() }
+
   /// Deletes a file that can't be read, without reading or saving over it. True if there was one.
   func deleteUnreadable() -> Bool {
     kept.withLock {

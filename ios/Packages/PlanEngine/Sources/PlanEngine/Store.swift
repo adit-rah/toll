@@ -9,9 +9,12 @@ public protocol PlanStore: Sendable {
   func write(_ contents: PlanContents) -> Bool
   /// Only for someone who asks to start over or forget everything.
   func delete()
+  /// Whatever older copies there are beside the file. What someone wants forgotten is in those too.
+  func deleteCopies()
 }
 
 extension PlanStore {
+  public func deleteCopies() {}
   public func write(_ contents: PlanContents) -> Bool {
     guard let data = contents.state.encoded else { return false }
     write(data)
