@@ -13,8 +13,8 @@ enum PlanList {
       // Once the lock time has come, the lock is no longer ahead. What's ahead is the unlock.
       if night, line.kind == .lock { continue }
       // The alarm that rings as the apps unlock is part of waking up.
-      if line.kind == .alarm, line.time == plan.line(.unlock)?.time { continue }
-      if let row = row(line, plan, now, words) {
+      if line.kind == .alarm, now.shown(line).time == now.line(.unlock)?.time { continue }
+      if let row = row(now.shown(line), plan, now, words) {
         // With nothing of its own to say, waking up is the row above it.
         if night, line.kind == .unlock, row.detail == nil,
           rows.contains(where: { $0.id == "apps-unlock" && $0.time == row.time })
@@ -95,7 +95,8 @@ enum PlanList {
     let time = held ? nil : line.time.map { Phrase(Format.time($0)) }
     return Row(
       line.kind.rawValue, time: time, now.name(of: line.kind, words),
-      detail: detail(line, plan, now, words),
+      detail: now.isPassedByLock(line)
+        ? words.chooseBeforeTheLock : detail(line, plan, now, words),
       end: now.lock.isNight ? .nothing(nil) : .opens(nil), strong: line.kind == .lock,
       locked: line.kind == .lock && !held)
   }
@@ -118,7 +119,7 @@ enum PlanList {
     -> Phrase?
   {
     var said: [String] = []
-    if let alarm = plan.line(.alarm), alarm.time == plan.line(.unlock)?.time {
+    if let alarm = now.line(.alarm), alarm.time == now.line(.unlock)?.time {
       switch now.allowed[.alarms] {
       case true?: said.append(words.alarmOn.text)
       case false?:
@@ -128,7 +129,9 @@ enum PlanList {
       case nil: break
       }
     }
-    if let weekend = now.weekendTime(of: .unlock), now.maySay(weekend) {
+    if let weekend = now.weekendTime(of: .unlock), now.maySay(weekend),
+      weekend != now.line(.unlock)?.time
+    {
       said.append(words.onWeekends(Format.time(weekend)).text)
     }
     return said.isEmpty ? nil : Phrase(said.joined(separator: ". "))
@@ -137,7 +140,7 @@ enum PlanList {
   /// When they usually fall asleep, only from nights iPhone measured.
   private static func bed(_ plan: Plan, _ now: Snapshot, _ words: PlanPageWords) -> Row? {
     guard case .sleep = plan.from, !now.lock.isNight,
-      let asleep = now.facts.value(.asleep, at: now.now)
+      let asleep = now.asleepTime
     else { return nil }
     return Row("bed", time: Phrase(Format.time(asleep)), words.bedWhenSleepy, detail: words.often)
   }

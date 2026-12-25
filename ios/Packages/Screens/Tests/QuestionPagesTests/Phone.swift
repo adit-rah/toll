@@ -43,6 +43,7 @@ final class Phone {
   let person = People.losesTrack
   let calendar = People.losesTrack.calendar
   let lock: TestLock
+  let store = TestStore()
   let planner: Planner
   let messages: Messenger
   var own = OwnState()
@@ -54,7 +55,7 @@ final class Phone {
   init(_ page: PageID, health: String = "no") async {
     lock = TestLock(calendar)
     let held = calendar
-    planner = Planner(store: TestStore(), lock: lock, calendar: { held })
+    planner = Planner(store: store, lock: lock, calendar: { held })
     messages = Messenger(appName: "Dusk", plan: planner, calendar: { held })
     self.page = page
     state = Questions.State(leaving: LeavingKept())

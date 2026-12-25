@@ -19,7 +19,7 @@ enum Why {
       return leftOut(kind, state, now, words)
     }
     let night = now.lock.isNight
-    let shown = tonights(kind, line, now)
+    let shown = now.shown(line)
     let time = shown.time
     let title: Phrase =
       if night {
@@ -39,7 +39,12 @@ enum Why {
     if kind == .lock, !now.lock.outlook.willLock {
       parts.append(.words(words.lockDetail(now.lock)))
     }
-    if let refused = refusal(state, kind, line, now, words) { parts.append(.words(refused)) }
+    let passed = !night && now.isPassedByLock(line)
+    if let refused = refusal(state, kind, line, now, words) {
+      parts.append(.words(refused))
+    } else if passed {
+      parts.append(.words(words.chooseBeforeTheLock))
+    }
     // Coffee's sentence and what was used already say why, unless they or tonight changed it.
     let needsReason = kind != .lastCoffee || line.byHand || shown.reason == .tonightOnly
     if health != nil, needsReason { parts.append(.words(said)) }
@@ -66,19 +71,13 @@ enum Why {
     if !night, kind.canBeTakenOut {
       others = [PageButton("take-out", words.takeOut, .outline)]
     }
+    if passed, let kept = line.time {
+      others.insert(PageButton("keep", words.keep(Format.time(kept)), .outline), at: 0)
+    }
     return Page(
       id, .list, wayOut: .close, title: title,
       lead: unlocking ? now.plan?.line(.unlock).map(words.reason) : health ?? said, parts: parts,
       main: night ? nil : PageButton("change", words.change, .main), others: others)
-  }
-
-  /// The line as it is tonight, when tonight's isn't the usual one.
-  private static func tonights(_ kind: PlanLineKind, _ line: PlanLine, _ now: Snapshot) -> PlanLine
-  {
-    guard let moment = now.tonight?.lines.first(where: { $0.line.kind == kind }),
-      moment.line.time != nil, moment.line.reason == .tonightOnly
-    else { return line }
-    return moment.line
   }
 
   private static func refusal(
@@ -91,16 +90,28 @@ enum Why {
     return words.chooseBeforeTheLock
   }
 
+  /// By day this is never a dead end: it says how to get the line, or why it can't be had.
   private static func leftOut(
     _ kind: PlanLineKind, _ state: YourPlan.State, _ now: Snapshot, _ words: PlanPageWords
   ) -> Page {
     let why = now.plan?.leftOut.first { $0.kind == kind }?.why
-    let may = why != nil && why != .justTheLock && why != .situation && !now.lock.isNight
+    let said: Phrase
+    var main: PageButton?
+    if now.plan == nil {
+      said = words.noPlanYet
+      main = PageButton("setup", words.shared.getStarted, .main)
+    } else if kind == .alarm, now.allowed[.alarms] == false {
+      let wake = now.plan?.line(.unlock)?.time.flatMap { now.maySay($0) ? $0 : nil }
+      said = words.setYourOwnAlarmInstead(wake.map { Format.time($0) })
+    } else {
+      said = why.map(words.why) ?? words.notInYourPlan
+      if why != .justTheLock, why != .situation {
+        main = PageButton("add", words.addIt, .main)
+      }
+    }
     return Page(
-      .why(kind), .list, wayOut: .close, title: now.name(of: kind, words),
-      lead: why.map(words.why) ?? (now.plan == nil ? words.noPlanYet : words.notInYourPlan),
-      parts: state.undoPart(now, words),
-      main: may ? PageButton("add", words.addIt, .main) : nil)
+      .why(kind), .list, wayOut: .close, title: now.name(of: kind, words), lead: said,
+      parts: state.undoPart(now, words), main: now.lock.isNight ? nil : main)
   }
 
   /// "What was used": only what really went into this time.
@@ -111,7 +122,7 @@ enum Why {
     case .unlock: return awake(line, plan, now, words).map { [$0] } ?? []
     case .alarm: return []
     case .goOutside:
-      return plan.line(.unlock).flatMap { fact($0, now.name(of: .unlock, words), words) }.map {
+      return now.line(.unlock).flatMap { fact($0, now.name(of: .unlock, words), words) }.map {
         [$0]
       } ?? []
     case .lastCoffee:
@@ -136,13 +147,13 @@ enum Why {
   }
 
   private static func lockRow(_ plan: Plan, _ now: Snapshot, _ words: PlanPageWords) -> [Row] {
-    plan.line(.lock).flatMap { fact($0, words.appsLock, words) }.map { [$0] } ?? []
+    now.line(.lock).flatMap { fact($0, words.appsLock, words) }.map { [$0] } ?? []
   }
 
   /// Said only when the lock's own time was made from it.
   private static func asleep(_ plan: Plan, _ now: Snapshot, _ words: PlanPageWords) -> Row? {
     guard let reason = plan.line(.lock)?.reason, reason.isFromSleepTimes,
-      let time = now.facts.value(.asleep, at: now.now)
+      let time = now.asleepTime
     else { return nil }
     return Row(
       "asleep", time: Phrase(Format.time(time)), words.whenYouFallAsleep,
