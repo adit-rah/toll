@@ -17,7 +17,8 @@
 
     func pictureHeight(_ page: Page) -> Double {
       if page.layout == .list { return 0 }
-      if text.dropsPicture { return 0 }
+      // Awake at night and on paper there's only the color of the page.
+      if text.dropsPicture || page.light != .usual { return 0 }
       return page.layout == .above ? Fit.pictureHeight(screen: screen, text) : screen
     }
   }
@@ -143,7 +144,7 @@
             }
             if let corner = page.corner {
               if !context.text.isAccessibility { Spacer(minLength: 0) }
-              PageButtonView(button: corner, context: context).fixedSize()
+              PageButtonView(button: corner, context: context, flush: true).fixedSize()
             }
           }
           if let lead = page.lead { Say(lead, .lead) }

@@ -33,6 +33,9 @@
       row.detail == nil ? Metrics.Row.oneLine : Metrics.Row.twoLines
     }
 
+    /// A one-line row is as tall as its touch target asks, unless the words are large.
+    private var roomy: Bool { row.detail != nil || context.text.isAccessibility }
+
     var body: some View {
       HStack(spacing: 12) {
         if row.mark == .handle { handle }
@@ -53,7 +56,7 @@
           .accessibilityAction { tap() }
         }
       }
-      .padding(.vertical, Metrics.Row.aboveAndBelow - 3)
+      .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : 4)
       .frame(minHeight: height)
       .offset(y: dragged)
     }
@@ -114,7 +117,9 @@
     }
 
     private var arrow: Bool {
-      if case .opens = row.end { true } else { false }
+      // At the largest sizes a timed row gives its arrow's room to the words.
+      if Fit.timeAboveName(context.text), row.time != nil { return false }
+      return if case .opens = row.end { true } else { false }
     }
 
     @ViewBuilder private var end: some View {

@@ -22,6 +22,8 @@
             .frame(width: Metrics.tap, height: Metrics.tap, alignment: .leading)
         }
         .buttonStyle(Pressed())
+        // A larger arrow would take the words' room. Touch and hold shows its name large.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityLabel((way == .back ? shared.back : shared.close).voice)
         .accessibilityShowsLargeContentViewer {
           Text((way == .back ? shared.back : shared.close).text)

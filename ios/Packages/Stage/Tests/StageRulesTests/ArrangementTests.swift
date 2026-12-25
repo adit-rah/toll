@@ -39,6 +39,16 @@ import Testing
     #expect(large.anchored.first == .buttons([lockButton]))
   }
 
+  @Test func atTheLargestSizesOffersWithNoMainButtonKeepTheirOrder() {
+    let offers = [
+      PageButton("first", word("What to do"), .outline),
+      PageButton("second", word("Play"), .outline),
+    ]
+    let large = Arrangement.of(page(.whole, others: offers), .awake, .accessibility5)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored == [.buttons(offers)])
+  }
+
   @Test func atTheLargestSizesOnlyOneButtonStaysPinned() {
     let others = [PageButton("a", word("Change the times"), .outline)]
     let two = page(.list, main: keep, others: others)

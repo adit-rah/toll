@@ -40,7 +40,9 @@
       case .card(let card): CardView(card: card, buttons: [], context: context)
       case .steppers(let steppers): SteppersView(steppers: steppers, context: context)
       case .timeBar(let bar): TimeBarView(bar: bar, context: context)
-      case .chart(let chart): ChartView(chart: chart, context: context)
+      case .chart(let chart):
+        // Axis labels have no room to grow into; the chart is also said in one sentence.
+        ChartView(chart: chart, context: context).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       case .field(let id, let value, let prompt, _):
         FieldView(id: id, value: value, prompt: prompt, context: context)
       case .countdown(let words, let until):
@@ -62,7 +64,9 @@
       case .dayBar(let slices, let from, let to):
         DayBarView(slices: slices, from: from, to: to, context: context)
       case .widget(let message, let wide):
+        // A widget's words stop growing on the home screen too.
         WidgetView(message: message, wide: wide, context: context)
+          .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       case .dragToLock: DragWords(part: part, context: context)
       }
     }

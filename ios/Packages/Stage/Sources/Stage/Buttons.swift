@@ -9,6 +9,8 @@
     let context: Context
     /// Lower, for a button inside a card.
     var inCard = false
+    /// Words that line up with the page's edge, such as a title's corner button.
+    var flush = false
 
     private var height: Double {
       if context.night { return Metrics.HalfAsleep.button }
@@ -22,7 +24,7 @@
         Say(button.label, context.night ? .lockedButton : .button)
           .multilineTextAlignment(.center)
           .foregroundStyle(ink)
-          .padding(.horizontal, 12)
+          .padding(.horizontal, flush ? 0 : 12)
           .padding(.vertical, 8)
           .frame(maxWidth: .infinity, minHeight: height)
           .background { shape }

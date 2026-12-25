@@ -52,7 +52,8 @@
               .frame(width: width, height: width * Metrics.Light.height / Metrics.Light.width)
               .offset(
                 x: size.width * Metrics.Light.center - width / 2,
-                y: size.height * 0.14 + backdrop.pulled)
+                // Under the status bar on a short picture, and no lower than it's drawn on a tall one.
+                y: max(size.height * 0.14, min(64, size.height * 0.3)) + backdrop.pulled)
           }
           land.frame(height: size.height * 0.36).offset(y: size.height * 0.64)
         }
