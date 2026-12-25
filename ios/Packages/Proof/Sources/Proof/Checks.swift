@@ -11,10 +11,14 @@ struct LockWatch {
 
   mutating func see(_ status: LockStatus, at now: Date, who: String, _ faults: inout Faults) {
     if status.isLocked {
-      if let span = status.span, span.contains(now), span.minutes <= 1440 {
+      if let span = status.span, span.contains(now) {
         held = span
+        if span.minutes > Numbers.longestLockMinutes {
+          faults.add(.lockTooLong, who, now, "\(span.minutes) minutes")
+        }
       } else {
-        faults.add(.lockedPastUnlock, who, now, "\(status.state), span \(String(describing: status.span))")
+        faults.add(
+          .lockedPastUnlock, who, now, "\(status.state), span \(String(describing: status.span))")
       }
     }
     switch status.state {
@@ -30,13 +34,17 @@ struct LockWatch {
       }
       held = nil
     case .skipped, .paused, .away, .broken, .notSetUp: held = nil
+    case .overdue(let since):
+      if now.timeIntervalSince(since) > Numbers.unlockMayTake {
+        faults.add(.lockedPastUnlock, who, now, "still not unlocked since \(since.ISO8601Format())")
+      }
     case .due, .locked, .waiting: break
     }
   }
 }
 
-/// What may still be said once the night has begun: only how the lock is.
-let nightRanks: Set<Message.Rank> = [.broken, .paused, .away, .locked, .unlocked, .night, .waking]
+/// What may not be said once the night has begun. What's left is about the lock.
+private let dayRanks: Set<Message.Rank> = [.morning, .question, .freeTime, .plan, .lastHour]
 private let newTopics: Set<Message.Topic> = [
   .question, .suggestion, .planChange, .test, .earlierLock, .comparison,
 ]
@@ -59,7 +67,7 @@ struct MessageWatch {
       if night { faults.add(.newAfterLock, who, now, "asks \(question.id)") }
     }
     if night, let shown,
-      !nightRanks.contains(shown.rank) || !shown.topics.isDisjoint(with: newTopics)
+      dayRanks.contains(shown.rank) || !shown.topics.isDisjoint(with: newTopics)
     {
       faults.add(.newAfterLock, who, now, "shows \(shown.id)")
     }

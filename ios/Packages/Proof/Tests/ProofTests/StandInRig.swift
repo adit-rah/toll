@@ -1,22 +1,23 @@
 import Foundation
-import Proof
 @_spi(SafetyCheck) import Promises
+import Proof
 import StandIns
 import Synchronization
 
 /// What a test can break, one at a time.
 enum Fault: Sendable, Equatable {
-  case staysLocked, forgetsToRelock, asksTwice, remindsTwice, friendsFlood, ringsAtNight
-  case asksAtNight, talksSleep
+  case staysLocked, forgetsToRelock, locksTooLong, asksTwice, remindsTwice, friendsFlood
+  case ringsAtNight, asksAtNight, talksSleep
 }
 
-/// The stand-in lock never lets a state end. This adds the timers a real phone would have.
-final class TimedLock: LockPart {
+/// The stand-in lock, replaced when the phone changes its time zone, with a fault planted around it.
+final class MovingLock: LockPart {
   private struct Kept {
     var lock: StandInLock
     var person: Person
-    var ends: Date?
-    var accessOff = false
+    /// The lock seen on, which a faulty lock won't let go of.
+    var seen: LockStatus?
+    var restarted = false
   }
   private let kept: Mutex<Kept>
   private let fault: Fault?
@@ -27,68 +28,52 @@ final class TimedLock: LockPart {
   }
 
   private var lock: StandInLock { kept.withLock { $0.lock } }
-  func status(at now: Date) -> LockStatus { lock.status(at: now) }
-  func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }
   func rules() -> NightRules { lock.rules() }
   func daytime() -> [DaytimeLock] { lock.daytime() }
-
-  /// Where the stand-in takes something a lock must not, the command stops here.
+  func places() -> [SavedPlace] { lock.places() }
+  func nights() -> [NightRecord] { lock.nights() }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    let lock = self.lock
-    let before = lock.status(at: now)
-    switch command {
-    case .setUsual where before.isNight, .setRules where before.isNight:
-      return .fromMorning(before)
-    case .lockLater where before.isNight, .turnIn where before.isNight:
-      return .refused(.alreadyLocked, before)
-    case .lockNow where (before.span?.unlock ?? now) <= now:
-      return .refused(.tooLate, before)
-    case .keepLocked, .lockAgain, .resume:
-      // Sending these to the stand-in would drop an early lock with them.
-      lock.pretend(nil)
-    case .lockLater, .turnIn, .tonight:
-      lock.pretend(nil)
-      _ = await lock.send(command, at: now)
-    default:
-      _ = await lock.send(command, at: now)
-    }
-    kept.withLock { kept in
-      let status = lock.status(at: now)
-      kept.ends =
-        switch status.state {
-        case .locked: status.span?.unlock
-        case .unlocked(_, let again): again
-        case .waiting(let opens): opens
-        case .paused(_, let until): until
-        case .skipped:
-          Night(containing: now, in: kept.person.calendar)
-            .adding(1, in: kept.person.calendar)
-            .date(at: .init(12), in: kept.person.calendar)
-        default: nil
-        }
-      if kept.accessOff { lock.pretend(.broken(.accessOff)) }
-    }
-    return .done(lock.status(at: now))
+    await lock.send(command, at: now)
   }
 
-  func happened(_ event: PhoneEvent, at now: Date) {
+  func status(at now: Date) -> LockStatus {
+    let status = lock.status(at: now)
+    return kept.withLock { kept in
+      switch fault {
+      case .staysLocked:
+        if status.isLocked {
+          kept.seen = status
+        } else if let seen = kept.seen, let end = seen.span?.unlock, now > end {
+          return seen
+        }
+      case .forgetsToRelock where kept.restarted:
+        if case .unlocked = status.state {
+          kept.seen = status
+        } else if status.isLocked, kept.seen?.span == status.span {
+          return LockStatus(.open, span: status.span, apps: 6, unlocksLeft: 3, version: 0)
+        }
+      case .locksTooLong:
+        if status.isLocked, let span = status.span {
+          let long = Span(lock: span.lock, unlock: span.lock.addingTimeInterval(15 * 3600))
+          return LockStatus(status.state, span: long, apps: 6, unlocksLeft: 3, version: 0)
+        }
+      default: break
+      }
+      return status
+    }
+  }
+
+  func happened(_ event: PhoneEvent) {
     kept.withLock { kept in
       switch event {
       case .moved(let zone):
         kept.person.timeZone = zone
         kept.lock = StandInLock(kept.person)
-        kept.ends = nil
-      case .access(let on):
-        kept.accessOff = !on
-        kept.lock.pretend(on ? nil : .broken(.accessOff))
-      case .restarted where fault == .forgetsToRelock:
-        if case .unlocked = kept.lock.status(at: now).state { kept.lock.pretend(.open) }
+        kept.seen = nil
+      case .access(let on): kept.lock.pretend(on ? nil : .broken(.accessOff))
+      case .restarted: kept.restarted = true
       default: break
-      }
-      if let ends = kept.ends, now >= ends, fault != .staysLocked {
-        kept.ends = nil
-        kept.lock.pretend(kept.accessOff ? .broken(.accessOff) : nil)
       }
     }
   }
@@ -96,7 +81,7 @@ final class TimedLock: LockPart {
 
 /// Says as little as a real part might: a line about the lock, one question in a morning, and a
 /// reminder 10 minutes before the lock.
-final class StandInMessages: MessagePart {
+final class RemindingMessages: MessagePart {
   private struct Kept {
     var answered = false
     var reminder: Date?
@@ -168,20 +153,20 @@ final class StandInMessages: MessagePart {
 }
 
 struct StandInRig: Rig {
-  let timed: TimedLock
-  let words: StandInMessages
+  let timed: MovingLock
+  let words: RemindingMessages
   let plan: any PlanPart
   var lock: any LockPart { timed }
   var messages: (any MessagePart)? { words }
 
   init(_ person: Person, _ outbox: RecordingOutbox, fault: Fault? = nil) {
-    timed = TimedLock(person, fault: fault)
-    words = StandInMessages(outbox, fault: fault)
+    timed = MovingLock(person, fault: fault)
+    words = RemindingMessages(outbox, fault: fault)
     plan = StandInPlan(person)
   }
 
   func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) async {
-    timed.happened(event, at: now)
+    timed.happened(event)
     var moved = false
     if case .moved = event { moved = true }
     await words.plan(timed.status(at: now), at: now, moved: moved)

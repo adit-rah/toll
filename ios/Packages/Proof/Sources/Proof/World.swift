@@ -18,19 +18,23 @@ enum Tap: Sendable, CaseIterable {
   case keepLocked, lockAgain, imUp, pause, resume, setUsual
 
   func command(_ span: Span?, _ now: Date, _ dice: inout Dice) -> LockCommand? {
-    switch self {
+    // The three that are only about tonight aren't offered for a lock days off.
+    let tonight = span.flatMap { $0.lock.timeIntervalSince(now) < 18 * 3600 ? $0 : nil }
+    return switch self {
     case .lockNow: .lockNow(from: .app)
     case .undo: .undo
     case .lockLater:
-      span.map { .lockLater(ahead($0.lock.addingTimeInterval(Double(15 + dice.roll(120)) * 60), now)) }
+      tonight.map { .lockLater($0.lock.addingTimeInterval(Double(15 + dice.roll(120)) * 60)) }
     case .turnIn:
-      span.map { .turnIn(ahead($0.lock.addingTimeInterval(Double(-dice.roll(60)) * 60), now)) }
+      tonight.map {
+        .turnIn(
+          $0.lock.addingTimeInterval(Double(-dice.roll(60)) * 60), with: Circles.friendID(1))
+      }
     case .earlyStart:
-      span.map {
+      tonight.map {
         .tonight(
           Span(
-            lock: ahead($0.lock.addingTimeInterval(-900), now),
-            unlock: $0.unlock.addingTimeInterval(-1800)))
+            lock: $0.lock.addingTimeInterval(-900), unlock: $0.unlock.addingTimeInterval(-1800)))
       }
     case .skip: .skipTonight
     case .useUsual: .useUsualTonight
@@ -52,16 +56,14 @@ enum Tap: Sendable, CaseIterable {
   }
 }
 
-/// No button offers a time that has already gone.
-private func ahead(_ date: Date, _ now: Date) -> Date { max(date, now.addingTimeInterval(60)) }
-
 struct Happening: Sendable {
   let at: Date
   let act: Act
 }
 
 /// One day of a life, from noon to the next noon, by the clock of wherever the phone is.
-func day(_ night: Night, _ person: Person, _ calendar: Calendar, _ dice: inout Dice) -> [Happening] {
+func day(_ night: Night, _ person: Person, _ calendar: Calendar, _ dice: inout Dice) -> [Happening]
+{
   var day: [Happening] = []
   func moment(_ time: TimeOfDay, _ shift: Int = 0) -> Date {
     (night.date(at: time, in: calendar) ?? .distantPast).addingTimeInterval(Double(shift) * 60)

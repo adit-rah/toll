@@ -1,11 +1,20 @@
 import Foundation
-import Proof
 import Promises
+import Proof
 import StandIns
 import Synchronization
 
 /// How a friends part might give away that someone is up.
-enum Leak: Sendable { case receipts, lightOnWhenUp }
+enum Leak: Sendable { case receipts, lightOnWhenUp, sendsAtNight }
+
+/// Where each phone is reached, as an invitation would tell the others.
+final class Boxes: Sendable {
+  private let held = Mutex<[Int: BoxAddress]>([:])
+  func set(_ member: Int, _ box: BoxAddress) { held.withLock { $0[member] = box } }
+  func box(_ member: Int) -> BoxAddress {
+    held.withLock { $0[member] } ?? BoxAddress(number: "none", publicKey: Data())
+  }
+}
 
 /// Who has been seen up, which only a leaky part would keep.
 final class Up: Sendable {
@@ -15,36 +24,39 @@ final class Up: Sendable {
 }
 
 /// Friends who say goodnight by leaving a note, through a post office in memory.
-final class StandInFriendsPart: FriendsPart {
+final class NotingFriends: FriendsPart {
   private struct Kept {
     var friends: [Friend] = []
     var goodnights: [UUID: Night] = [:]
     var note: (from: Friend, Note, night: Night)?
+    /// Pressed in the small hours, waiting for the morning.
+    var held: [(Note, to: Int)] = []
   }
   private let kept = Mutex(Kept())
   let me: Int
+  let boxes: Boxes
   let person: Person
   let post: any PostPart
   let outbox: RecordingOutbox
-  let lock: TimedLock
+  let lock: MovingLock
   let leak: Leak?
   let up: Up
 
   init(
     _ me: Int, _ person: Person, _ room: PostRoom, _ outbox: RecordingOutbox, _ leak: Leak?,
-    _ up: Up
+    _ up: Up, _ boxes: Boxes
   ) {
+    self.boxes = boxes
     self.me = me
     self.person = person
     post = room.post(me)
     self.outbox = outbox
-    lock = TimedLock(person)
+    lock = MovingLock(person)
     self.leak = leak
     self.up = up
   }
 
   func meet(_ others: [Person], at now: Date) async {
-    _ = try? await post.openBox(deliverTo: nil)
     for n in others.indices where n != me {
       try? await post.allow(WritePass(secret: "\(n)"))
       kept.withLock {
@@ -57,7 +69,24 @@ final class StandInFriendsPart: FriendsPart {
     }
   }
 
+  private func quiet(at now: Date) -> Bool {
+    leak != .sendsAtNight && person.calendar.component(.hour, from: now) < 5
+  }
+
+  func sendHeld(at now: Date) async {
+    guard !quiet(at: now) else { return }
+    let held = kept.withLock { kept in
+      defer { kept.held = [] }
+      return kept.held
+    }
+    for (note, member) in held { await leave(note, to: member, at: now) }
+  }
+
   private func leave(_ note: Note, to member: Int, at now: Date) async {
+    if quiet(at: now) {
+      kept.withLock { $0.held.append((note, member)) }
+      return
+    }
     let night = Night(containing: now, in: person.calendar)
     var bytes = Data([
       UInt8(me), UInt8(Note.allCases.firstIndex(of: note) ?? 0), UInt8(night.year - 2000),
@@ -66,7 +95,7 @@ final class StandInFriendsPart: FriendsPart {
     bytes.append(Data(count: SealedNote.length - bytes.count))
     try? await post.leave(
       SealedNote(bytes: bytes, shows: note == .goToBed),
-      in: BoxAddress(number: "box-\(member)", publicKey: Data()), pass: WritePass(secret: "\(me)"))
+      in: boxes.box(member), pass: WritePass(secret: "\(me)"))
   }
 
   func collect(at now: Date) async {
@@ -90,13 +119,16 @@ final class StandInFriendsPart: FriendsPart {
           id: "go-to-bed-\(b[0])-\(b[4])", rank: .night, title: Phrase("Go to bed"),
           shows: DateInterval(start: now, duration: 3600), topics: [.friends])
         _ = await outbox.send(
-          StandInFriendsPart.approve(message), at: now, sound: !lock.status(at: now).isNight)
+          NotingFriends.approve(message), at: now, sound: !lock.status(at: now).isNight)
       }
     }
   }
 
   func friends(at now: Date) -> [Friend] { kept.withLock { $0.friends } }
   func myLook() -> WindowLook? { .init(window: .rooftops, shape: .panes, frame: .white) }
+  func goodnight() -> Goodnight { .byItself }
+  func showFirst() -> ShowFirst { .mostInTouch }
+  func invitation(at now: Date) async -> URL? { nil }
 
   func window(of friend: Friend, at now: Date) -> FriendWindow {
     var there = person.calendar
@@ -140,27 +172,35 @@ final class StandInFriendsPart: FriendsPart {
 
 struct StandInCircle: Circle {
   let people: [Person]
-  let parts: [StandInFriendsPart]
+  let parts: [NotingFriends]
   let leak: Leak?
+  let boxes: Boxes
 
   init(_ people: [Person], _ room: PostRoom, _ outboxes: [RecordingOutbox], leak: Leak? = nil) {
     self.people = people
     self.leak = leak
     let up = Up()
+    let boxes = Boxes()
+    self.boxes = boxes
     parts = people.indices.map {
-      StandInFriendsPart($0, people[$0], room, outboxes[$0], leak, up)
+      NotingFriends($0, people[$0], room, outboxes[$0], leak, up, boxes)
     }
   }
 
   func meet(at now: Date) async {
+    for (n, part) in parts.enumerated() {
+      if let box = try? await part.post.openBox(deliverTo: nil) { boxes.set(n, box) }
+    }
     for part in parts { await part.meet(people, at: now) }
   }
   func friends(_ member: Int) -> any FriendsPart { parts[member] }
 
   func happened(_ member: Int, _ event: PhoneEvent, at now: Date) async {
     let part = parts[member]
-    part.lock.happened(event, at: now)
+    part.lock.happened(event)
     await part.collect(at: now)
+    // Only a timer sends what waited. Sending it when they pick the phone up would say when they did.
+    if event == .woke { await part.sendHeld(at: now) }
     let status = part.lock.status(at: now)
     // By itself, at the usual time every night, whatever they did tonight.
     if event == .woke, let span = StandInLock(people[member]).status(at: now).span,

@@ -46,6 +46,9 @@ func inputs(of page: Page, _ now: Snapshot) -> [PageInput] {
         case .nothing: break
         case .opens, .tick, .apps, .button: found.append(.tap(row.id))
         }
+        if case .handle = row.mark {
+          found += [.move(row.id, to: 0), .move(row.id, to: rows.count - 1)]
+        }
       }
     case .choices(let id, let choices, _, _): found += choices.map { .choose(id, $0.id) }
     case .windows(let id, let windows, _): found += windows.map { .choose(id, $0.id.rawValue) }
@@ -57,8 +60,10 @@ func inputs(of page: Page, _ now: Snapshot) -> [PageInput] {
     case .field(let id, _, _, _): found.append(.type(id, "Call mum"))
     case .undo(let id, _, let until): if until > now.now { found.append(.tap(id)) }
     case .dragToLock(let id, _, _): found.append(.tap(id))
+    case .button(let button): if button.enabled { found.append(.tap(button.id)) }
+    case .segments(let id, let choices, _): found += choices.map { .choose(id, $0.id) }
     case .heading, .words, .note, .warning, .timeBar, .chart, .countdown, .appNames, .framed,
-      .widget:
+      .widget, .preview, .dayBar:
       break
     }
   }
@@ -71,7 +76,8 @@ func controls(of page: Page, _ now: Snapshot) -> [String] {
   for input in inputs(of: page, now) {
     let id =
       switch input {
-      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _): id
+      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _), .move(let id, _):
+        id
       case .choose(let id, let choice): "\(id)/\(choice)"
       case .leftAlone, .answered: ""
       }
@@ -83,13 +89,21 @@ func controls(of page: Page, _ now: Snapshot) -> [String] {
 /// Faults that can be seen in one drawing of one page.
 func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
   var faults: [(PageRule, String)] = []
-  // Two filled buttons are right only when they're the two equal answers to a question.
-  let filled = page.others.filter { $0.kind == .main }
-  if !filled.isEmpty, !(page.main == nil && page.others.count == 2 && filled.count == 2) {
-    faults.append((.oneMainButton, "\(filled.map(\.id)) filled besides the main button"))
+  let belonging = page.parts.compactMap { part -> PageButton? in
+    if case .button(let button) = part { button } else { nil }
   }
-  if page.others.count > 2 {
-    faults.append((.atMostTwoOthers, "\(page.others.map(\.id))"))
+  let filled = (page.others + belonging).filter { $0.kind == .main }
+  if page.light == .awakeAtNight {
+    if page.main != nil || !filled.isEmpty {
+      faults.append((.oneMainButton, "a filled button on a page for someone awake at night"))
+    }
+    if page.others.count > 4 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
+  } else {
+    // Two filled buttons are right only when they're the two equal answers to a question.
+    if !filled.isEmpty, !(page.main == nil && page.others.count == 2 && filled.count == 2) {
+      faults.append((.oneMainButton, "\(filled.map(\.id)) filled besides the main button"))
+    }
+    if page.others.count > 2 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
   }
   let ids = controls(of: page, now)
   if Set(ids).count != ids.count { faults.append((.uniqueControlIDs, "\(ids)")) }
@@ -108,7 +122,8 @@ private func lookAtNight(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] 
     switch part {
     case .steppers, .field: faults.append((.lowerHalf, "a stepper or a field"))
     case .bigTime(_, _, _, _, .some): faults.append((.lowerHalf, "the big time can be tapped"))
-    case .chart, .windows, .widget: faults.append((.nothingNew, "a chart, a shop or a widget"))
+    case .chart, .dayBar, .windows, .widget:
+      faults.append((.nothingNew, "a chart, a shop or a widget"))
     default: break
     }
   }
@@ -147,7 +162,8 @@ private func phrases(_ value: Any) -> [String] {
 func isCostly(_ command: AppCommand) -> Bool {
   switch command {
   case .lock(.deleteEverything), .lock(.setUsual), .lock(.setRules), .lock(.saveDaytime),
-    .lock(.deleteDaytime), .lock(.skipTonight), .evening(.deleteTask), .friends(.takeDown),
+    .lock(.deleteDaytime), .lock(.deletePlace), .plan(.forget), .plan(.forgetEverything),
+    .lock(.skipTonight), .evening(.deleteTask), .friends(.takeDown),
     .friends(.goQuiet), .friends(.turnOff), .window(.buy), .plan(.startOver), .plan(.remove):
     true
   default: false

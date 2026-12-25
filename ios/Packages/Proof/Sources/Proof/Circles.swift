@@ -30,7 +30,8 @@ public enum Circles {
       faults.add(
         .friendAwake, "group \(number)", quiet.start,
         differ.map { "asleep: \($0.0) | up: \($0.1)" }
-          ?? "only one of the two has: \(extra.lines[min(quiet.lines.count, restless.lines.count)])")
+          ?? "only one of the two has: \(extra.lines[min(quiet.lines.count, restless.lines.count)])"
+      )
     }
     return faults.all
   }
@@ -88,6 +89,14 @@ public enum Circles {
     lines += outboxes[0].deliveries.map {
       "reminder \($0.message.id) at \($0.when.ISO8601Format()) sound \($0.sound): \($0.message.title.text)"
     }
+    for left in room.left {
+      let hour = members[left.from].calendar.component(.hour, from: left.at)
+      if hour < Numbers.quietUntilHour {
+        faults.add(
+          .sentAtNight, "group \(number)", left.at,
+          "\(members[left.from].id) in \(members[left.from].timeZone) sent at \(hour) o'clock")
+      }
+    }
     lines += room.left.map {
       "\($0.at.ISO8601Format()) left in \($0.box), shows \($0.shows), \($0.length) bytes"
     }
@@ -119,7 +128,9 @@ public enum Circles {
           "\(friend.name)'s window is \(window.hour), light \(window.lightIsOn), in their night")
       }
     }
-    if let note = part.note(at: now) { lines.append("\(time) note \(note.1) from \(note.from.name)") }
+    if let note = part.note(at: now) {
+      lines.append("\(time) note \(note.1) from \(note.from.name)")
+    }
   }
 
   private struct Step {
@@ -149,7 +160,9 @@ public enum Circles {
         guard let locks = night.date(at: lock, in: calendar),
           let wakes = night.date(at: person.awake, in: calendar)
         else { continue }
-        func add(_ at: Date, _ what: Step.What) { steps.append(Step(at: at, member: member, what: what)) }
+        func add(_ at: Date, _ what: Step.What) {
+          steps.append(Step(at: at, member: member, what: what))
+        }
         add(locks.addingTimeInterval(-3600), .event(.opened))
         if dice.chance(400) {
           let to = dice.roll(members.count)
@@ -157,6 +170,11 @@ public enum Circles {
           if to != member {
             add(locks.addingTimeInterval(-1800), .friends(.send(note, to: friendID(to))))
           }
+        }
+        // Someone presses send in the small hours. It has to wait.
+        if dice.chance(300), let late = night.date(at: .init(1 + dice.roll(3)), in: calendar) {
+          let to = (member + 1) % members.count
+          add(late, .friends(.send(.talkTomorrow, to: friendID(to))))
         }
         add(locks, .event(.woke))
         add(wakes.addingTimeInterval(1), .event(.woke))

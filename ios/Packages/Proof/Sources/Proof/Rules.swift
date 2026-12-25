@@ -5,6 +5,7 @@ import Foundation
 public enum Rule: String, Sendable, CaseIterable {
   /// Apps are locked only inside the hours the lock says it's locking for.
   case lockedPastUnlock = "never-locked-past-the-unlock-time"
+  case lockTooLong = "no-lock-over-14-hours"
   /// An unlock has a time it locks again, and a night that locked doesn't come open on its own.
   case unlockedForGood = "never-unlocked-without-a-time-it-locks-again"
   case twoQuestions = "never-two-questions-in-a-day"
@@ -14,6 +15,7 @@ public enum Rule: String, Sendable, CaseIterable {
   case newAfterLock = "nothing-new-after-the-lock"
   case sleepTimeWhenOff = "no-sleep-time-for-someone-who-has-them-off"
   case friendAwake = "nothing-says-a-friend-is-awake"
+  case sentAtNight = "nothing-sent-to-a-friend-from-midnight-to-5-am"
 }
 
 public struct Violation: Sendable, CustomStringConvertible {

@@ -7,7 +7,8 @@ public typealias MakeRig = @Sendable (Person, RecordingOutbox) -> any Rig
 
 public enum Lives {
   /// Runs lives 0 up to `count`, several at once, and returns what broke, by life.
-  public static func run(_ count: Int, days: Int = 60, rig: @escaping MakeRig) async -> [Violation] {
+  public static func run(_ count: Int, days: Int = 60, rig: @escaping MakeRig) async -> [Violation]
+  {
     let atOnce = ProcessInfo.processInfo.activeProcessorCount
     return await withTaskGroup(of: (Int, [Violation]).self) { group in
       var found: [Int: [Violation]] = [:]
@@ -44,6 +45,8 @@ private struct Walk {
   var deadUntil: Date?
   var accessBack: Date?
   var last = Date.distantPast
+  /// What the lock last answered at `last`, until something changes it.
+  var latest: LockStatus?
   var plans: (night: Night, plan: Plan?, tonight: Tonight?)?
 
   init(life: Life, outbox: RecordingOutbox, rig: any Rig) {
@@ -92,6 +95,7 @@ private struct Walk {
       await tell(.woke, at: due)
       await look(at: due)
     }
+    judgeSent(upTo: now)
     last = now
     outbox.set(now: now)
 
@@ -137,7 +141,7 @@ private struct Walk {
 
   /// The next moment the lock itself says something changes.
   private func nextTimer() -> Date? {
-    let status = rig.lock.status(at: last)
+    let status = latest ?? rig.lock.status(at: last)
     var due = [status.span?.lock, status.span?.unlock]
     if case .unlocked(_, let again) = status.state { due.append(again) }
     if case .waiting(let opens) = status.state { due.append(opens) }
@@ -149,8 +153,8 @@ private struct Walk {
   }
 
   private mutating func noteRelease(_ command: LockCommand, _ answer: LockAnswer) {
-    // What the lock wouldn't do, or keeps for the morning, lets nothing go.
-    guard case .done = answer else { return }
+    // What the lock wouldn't do lets nothing go.
+    if case .refused = answer { return }
     switch command {
     case .undo, .skipTonight, .useUsualTonight, .imUp, .pause, .lockLater, .tonight,
       .deleteEverything:
@@ -168,12 +172,14 @@ private struct Walk {
 
   private mutating func tell(_ event: PhoneEvent, at now: Date) async {
     outbox.set(now: now)
+    latest = nil
     await rig.happened(event, at: now, calendar: calendar)
   }
 
   private mutating func look(at now: Date) async {
     last = max(last, now)
     let status = rig.lock.status(at: now)
+    latest = status
     locks.see(status, at: now, who: life.name, &faults)
     guard let part = rig.messages else { return }
     let snapshot = snapshot(status, at: now)

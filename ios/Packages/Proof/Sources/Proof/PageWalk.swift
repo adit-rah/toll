@@ -29,8 +29,9 @@ public enum Pages {
     }
     let soon = Snapshot.standIn(at: .init(2, 30)).now.addingTimeInterval(300)
     let states: [LockState] = [
-      .notSetUp(.apps), .broken(.accessOff), .open, .skipped, .paused(.ill, until: nil), .away, .due,
-      .waiting(opens: soon), .unlocked(.fiveMinutes, locksAgain: soon),
+      .notSetUp(.apps), .broken(.accessOff), .open, .skipped, .paused(.ill, until: nil), .away,
+      .due,
+      .overdue(since: soon), .waiting(opens: soon), .unlocked(.fiveMinutes, locksAgain: soon),
       .unlocked(.urgent, locksAgain: soon),
     ]
     for state in states {
@@ -142,7 +143,7 @@ public enum Pages {
             if now.lock.isNight, isCostly(command) {
               add(.noCostlyTap, id, "\(input) sends \(command), \(here)")
             }
-          case .call, .text, .openLink, .fade: break
+          case .call, .text, .openLink, .share, .fade: break
           }
         }
         if now.lock.isNight, input == .leftAlone, steps != [.fade] || after != state {

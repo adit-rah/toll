@@ -1,5 +1,11 @@
 /// Every adjustable number in the kit.
 enum Numbers {
+  static let longestLockMinutes = 14 * 60
+  /// A lock may be this late to unlock: the time it takes iPhone to run it.
+  static let unlockMayTake = 120.0
+  /// Nothing goes to a friend before this hour, by the sender's clock, from midnight.
+  static let quietUntilHour = 5
+
   // Limits on reaching someone.
   static let fromTheAppByDay = 1
   static let fromTheAppByNight = 1

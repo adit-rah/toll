@@ -18,6 +18,7 @@ struct LivesTests {
   @Test(arguments: [
     (Fault.staysLocked, Rule.lockedPastUnlock),
     (.forgetsToRelock, .unlockedForGood),
+    (.locksTooLong, .lockTooLong),
     (.asksTwice, .twoQuestions),
     (.remindsTwice, .tooManyFromTheApp),
     (.friendsFlood, .tooManyFromFriends),
@@ -29,6 +30,11 @@ struct LivesTests {
   func aPlantedFaultIsCaughtByItsRule(fault: Fault, rule: Rule) async {
     let found = await Lives.run(60, days: 30, rig: Self.rig(fault))
     #expect(found.contains { $0.rule == rule }, "\(Set(found.map(\.rule.rawValue)))")
+  }
+
+  @Test func theSharedStandInsBreakNoRule() async {
+    let found = await Lives.run(40) { person, _ in SharedRig(person) }
+    #expect(found.isEmpty, "\(found.map(\.description).joined(separator: "\n"))")
   }
 
   @Test func theSameNumberIsTheSameLife() {
@@ -54,4 +60,18 @@ struct LivesTests {
     }
     #expect(offsets == [3600, -3600])
   }
+}
+
+/// The stand-ins every part shares, as they come.
+struct SharedRig: Rig {
+  let lock: any LockPart
+  let plan: any PlanPart
+  let messages: (any MessagePart)? = StandInMessages()
+
+  init(_ person: Person) {
+    lock = StandInLock(person)
+    plan = StandInPlan(person)
+  }
+
+  func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) async {}
 }
