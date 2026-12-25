@@ -8,6 +8,8 @@ enum Numbers {
   static let noRemovesDays = 60
   static let halfAsOftenAfterIgnored = 5
   static let stopsAfterIgnored = 10
+  /// "Send fewer" halves a kind, and said this often it stops.
+  static let stopsAfterFewer = 2
 
   /// Notifications that asked for something and got no answer, before a quiet week.
   static let unansweredBeforeQuiet = 3

@@ -15,6 +15,8 @@ public struct Person: Sendable, Identifiable {
   public var keepsUp: Set<KeepsUp> = []
   public var drinksCoffeeLate = false
   public var needsAnAlarm = false
+  /// Ticked "I fall asleep during the day" on the health question.
+  public var sleepyByDay = false
   public var timeZone = "America/Toronto"
   public var friends = 0
 

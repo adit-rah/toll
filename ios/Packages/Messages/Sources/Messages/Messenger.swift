@@ -88,6 +88,11 @@ public final class Messenger: MessagePart {
   static let neverAtNight: Set<Message.Topic> = [
     .question, .suggestion, .windows, .test, .planChange, .earlierLock,
   ]
+  /// The lock's faults and the driving warning come as often whatever anyone says.
+  static func takesFewer(_ topics: Set<Message.Topic>) -> Bool {
+    topics.isDisjoint(with: [.lockFault, .driving])
+  }
+
   static let needsHealth: Set<Message.Topic> = [.earlierLock, .nap, .test, .getUp]
 
   func recipe(for id: Message.ID) -> Recipe? {
@@ -151,10 +156,12 @@ public final class Messenger: MessagePart {
   }
 
   public func answered(_ id: Message.ID, _ answer: Answer, at now: Date) async {
-    let isQuestion = recipe(for: id)?.surfaces.contains(.question) == true
+    let recipe = self.recipe(for: id)
+    if answer == .fewer, let recipe, !Self.takesFewer(recipe.topics) { return }
+    let isQuestion = recipe?.surfaces.contains(.question) == true
     change {
       $0.record(answer, to: id, at: now, calendar: calendar())
-      guard isQuestion else { return }
+      guard isQuestion, answer != .fewer else { return }
       if answer == .notNow || answer == .ignored {
         $0.skipsInARow += 1
         if $0.skipsInARow >= Numbers.skipsBeforeQuiet {
@@ -165,7 +172,7 @@ public final class Messenger: MessagePart {
       } else {
         $0.skipsInARow = 0
         // One that comes round again is not crossed off for good.
-        if recipe(for: id)?.everyDays == nil { $0.answeredQuestions.insert(id) }
+        if recipe?.everyDays == nil { $0.answeredQuestions.insert(id) }
       }
     }
   }
