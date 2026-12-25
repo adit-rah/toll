@@ -25,6 +25,9 @@ public enum LockCommand: Codable, Sendable, Equatable {
   /// Drops whatever tonight changed.
   case useUsualTonight
   case unlock(UnlockKind)
+  /// Someone reaches for help from another person: apps are open for an hour. Never refused. Only its
+  /// end is known while it lasts, and nothing is written down about it.
+  case unlockForHelp
   case keepLocked
   case lockAgain
   case imUp

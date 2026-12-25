@@ -131,7 +131,9 @@ public struct LockRun<Phone: LockPhone> {
     let isBlind = before.timers.isUnsure && there.allSatisfy { LockBook.endOfWayOut($0) == nil }
     before.takeWayOuts(there, ahead: ahead, id: id, at: max(now, phone.clock(since: now)))
     let missed = before.timers.missed(at: now, in: calendar)
-    for name in missed { before.note(.wakeMissed, at: now, name) }
+    for name in missed where before.unlock?.hides(name) != true {
+      before.note(.wakeMissed, at: now, name)
+    }
 
     var limits = Limits()
     var refused: Set<String> = []
@@ -220,7 +222,7 @@ public struct LockRun<Phone: LockPhone> {
         book.timers.running.append(.init(timer: timer, since: now))
       } else {
         refused.insert(timer.name)
-        book.note(.timerRefused, at: now, timer.name)
+        if book.unlock?.hides(timer.name) != true { book.note(.timerRefused, at: now, timer.name) }
       }
     }
     book.timers.refused = refused.sorted()

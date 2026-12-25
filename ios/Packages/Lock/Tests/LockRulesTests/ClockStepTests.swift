@@ -24,6 +24,7 @@ struct ClockStepTests {
         DaytimeLock(
           id: study, name: "", weekdays: Set(1...7), from: from, to: from.adding(120))),
       .skipDaytimeToday(study), .imUp, .lockNow(from: .app), .undo(from: .app), .unlock(.urgent),
+      .unlockForHelp,
       .unlock(.fiveMinutes),
     ]
   }
@@ -95,10 +96,11 @@ struct ClockStepTests {
   private func compare(_ moved: Lived, _ still: Lived, _ from: Date, _ step: Double) -> String? {
     let isOn = still.book.isAnythingOn
     if step < 0 || isOn, moved.isShut != still.isShut { return "it's shut: \(moved.isShut)" }
-    // Under a minute isn't told apart from noise, so 5 minutes can last those few seconds longer.
+    // Under a minute isn't told apart from noise, so an unlock can last those few seconds longer.
     let isNoise = step < 0 && -step <= LockNumbers.clockMoved
     let open = moved.book.unlock.map { $0.locksAgain.timeIntervalSince(moved.now) } ?? 0
-    if !(isNoise && (300.0...300 - step) ~= open), let wrong = moved.broken() { return wrong }
+    let most: TimeInterval = moved.book.unlock?.opens == .distantPast ? 3600 : 300
+    if !(isNoise && (most...most - step) ~= open), let wrong = moved.broken() { return wrong }
     let moved = Lived(copying: moved)
     let still = Lived(copying: still)
     // A lock that's on lasts as long as it did, so by the clock it ends that much earlier or later.

@@ -17,6 +17,7 @@ public enum LockNumbers {
   /// seconds apart.
   package static let looksAfterRefusal = 6
   package static let betweenThose: TimeInterval = 0.5
+  static let help: TimeInterval = 3600
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
 
