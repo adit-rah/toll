@@ -35,7 +35,7 @@ final class DooredLock: LockPart {
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     guard door.isShut else { return lock.would(command, at: now) }
     let status = lock.status(at: now)
-    return command == .unlock(.urgent) ? .done(status) : .refused(.notSetUp, status)
+    return command.isWayOut ? .done(status) : .refused(.notSetUp, status)
   }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
   func nights() -> [NightRecord] { lock.nights() }
@@ -65,7 +65,7 @@ final class WayOut: LockPart {
 
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     let status = lock.status(at: now)
-    return command == .unlock(.urgent) ? .done(status) : .refused(.notSetUp, status)
+    return command.isWayOut ? .done(status) : .refused(.notSetUp, status)
   }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
   func nights() -> [NightRecord] { lock.nights() }

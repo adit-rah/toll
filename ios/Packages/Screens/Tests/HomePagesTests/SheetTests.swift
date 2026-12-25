@@ -64,6 +64,22 @@ import Testing
     #expect(Self.tap(.leftAlone, on: .goodnight, &state, now) == [.fade])
   }
 
+  /// "Lock now" was tapped where it was still on show. The lock takes it, and apps stay open.
+  @Test func whileAppsAreHeldOpenNothingSaysTheyLocked() async {
+    let lock = StandInLock(People.losesTrack)
+    _ = await lock.send(.unlockForHelp, at: moment(22, 40))
+    let answer = await lock.send(.lockNow(from: .widget), at: moment(22, 41))
+    let now = snapshot(lock, at(22, 41))
+    guard case .done(let status) = answer, case .unlocked = status.state else {
+      Issue.record("\(answer)")
+      return
+    }
+    #expect(sheet(.goodnight, now).title?.text == "Not locked")
+    #expect(sheet(.goodnight, now).lead?.text == TonightWords().appsAreUnlocked.text)
+    #expect(sheet(.lockNow, now).title?.text == "Not locked")
+    #expect(!home(now).texts.contains { $0.contains("Apps locked") })
+  }
+
   @Test func aRefusalIsSaidAndNothingClaimsALock() {
     var now = at(22, 30)
     now.facts[.lockRefused] = Fact(.tooEarly, source: .told, asOf: now.now)
