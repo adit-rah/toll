@@ -60,7 +60,7 @@ struct SimulatedLife {
   }
 
   private static func messenger(_ history: History, _ calendar: Calendar) -> Messenger {
-    Messenger(appName: name, history: history, calendar: { calendar })
+    Messenger(appName: name, health: { .clear }, history: history, calendar: { calendar })
   }
 
   mutating func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &dice) < percent }

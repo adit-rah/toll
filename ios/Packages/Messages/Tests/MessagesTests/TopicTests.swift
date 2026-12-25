@@ -50,7 +50,7 @@ struct TopicTests {
     else { return "never" }
     var context = seen.context
     context.snapshot.situation = situation
-    if unasked { context.snapshot.facts[.healthAnswered] = nil }
+    if unasked { context.health = .notAsked }
     if recipe.surfaces.contains(.friend), let event = context.event {
       let silent = asks.notification(for: event, context.snapshot) == nil
       if silent, asks.approved(recipe, context) != nil { return "quiet" }

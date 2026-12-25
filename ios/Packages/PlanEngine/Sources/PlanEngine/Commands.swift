@@ -1,0 +1,195 @@
+import Foundation
+import Promises
+
+extension Planner {
+  public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
+    // Before anything reads it: these two are the person asking for it to go.
+    if command == .startOver || command == .forgetEverything, deleteUnreadable() { return .done }
+    let answer = await run(command, at: now)
+    // Whatever they just said may mean something agreed earlier no longer should happen.
+    await takeBack(at: now)
+    return answer
+  }
+
+  private func run(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
+    guard writable else { return .notApplied(.readOnly) }
+    switch command {
+    case .answer(let id, let yes): return await answer(id, yes: yes, at: now)
+    case .setLine(let kind, let time, let ends):
+      return await setLine(kind, time, ends: ends, at: now)
+    case .remove(let kind):
+      guard kind != .lock, kind != .unlock else { return .notApplied(.notSetUp) }
+      read(at: now) { $0.change(kind, removed: true) }
+    case .add(let kind): read(at: now) { $0.change(kind, removed: false) }
+    case .told(let question, let values): return await told(question, values, at: now)
+    case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
+    case .usualTimes(let asleep, let awake, let weekend):
+      read(at: now) {
+        let times = Usual.Times(asleep: asleep, awake: awake)
+        var typed = $0.state.typed ?? .init(week: $0.times ?? times)
+        if weekend { typed.weekend = times } else { typed.week = times }
+        $0.state.typed = typed
+      }
+      return await agree(at: now)
+    case .forget(let fact): read(at: now) { $0.forget(fact) }
+    case .forgetEverything:
+      read(at: now) { $0.forgetEverything() }
+    case .startOver:
+      read(at: now) {
+        var fresh = State()
+        fresh.answers = $0.state.answers
+        fresh.days = $0.state.days
+        fresh.history = $0.state.history
+        fresh.situations = $0.state.situations
+        fresh.since = $0.state.since
+        fresh.zone = $0.state.zone
+        fresh.started = $0.night
+        $0.state = fresh
+      }
+      return await agree(at: now)
+    }
+    return .done
+  }
+
+  /// The times they agreed to go to the lock. A lock that would start in the day is asked about first.
+  private func agree(at now: Date) async -> PlanAnswer {
+    let found: (UsualHours?, Bool, UsualHours?) = read(at: now) {
+      ($0.proposed, $0.state.answers.sleepsInDay == true, $0.hours)
+    }
+    guard let hours = found.0 else { return .notApplied(.notSetUp) }
+    if !found.1, hours.byWeekday.values.contains(where: { $0.lock.isInDay }) {
+      return .needsANewTime(.lock)
+    }
+    if let refusal = await apply([.setUsual(hours)], at: now) { return .notApplied(refusal) }
+    read(at: now) {
+      // New times are no answer to "go back": an earlier night stays refused.
+      let wentBack = $0.state.moves.wentBack
+      $0.state.moves = .init()
+      $0.state.moves.wentBack = wentBack
+      $0.state.moves.reference = $0.times?.asleep
+    }
+    return .done
+  }
+
+  /// Nil when the lock took every command.
+  private func apply(_ commands: [LockCommand], at now: Date) async -> LockAnswer.Refusal? {
+    for command in commands {
+      if case .refused(let why, _) = await lock.send(command, at: now) { return why }
+    }
+    return nil
+  }
+
+  private func answer(_ id: PlanOffer.ID, yes: Bool, at now: Date) async -> PlanAnswer {
+    // Claimed before the lock is asked, so two taps can't move it twice.
+    let claim: (PlanOffer, State, [LockCommand])? = read(at: now) { moment in
+      guard let offer = Offers.now(moment), offer.id == id else { return nil }
+      let before = moment.state
+      let commands = yes ? moment.commands(for: offer.change) : []
+      moment.settle(offer, yes: yes)
+      return (offer, before, commands)
+    }
+    guard let (offer, before, commands) = claim else { return .expired }
+    if let refusal = await apply(commands, at: now) {
+      read(at: now) { $0.state = before }
+      return .notApplied(refusal)
+    }
+    guard yes else { return .done }
+    if case .earlyStart = offer.change { read(at: now) { $0.state.sentEarlier = $0.night } }
+    let lost: PlanLineKind? = read(at: now) { $0.lineAfterLock() }
+    if case .oneWeekday = offer.change { return .done }
+    return lost.map { .needsANewTime($0) } ?? .done
+  }
+
+  private func setLine(_ kind: PlanLineKind, _ time: TimeOfDay, ends: TimeOfDay?, at now: Date)
+    async -> PlanAnswer
+  {
+    guard kind == .lock || kind == .unlock else {
+      return read(at: now) { $0.setByHand(kind, time, ends: ends) }
+    }
+    let change: (UsualHours?, UsualHours?) = read(at: now) {
+      guard let hours = $0.hours ?? $0.proposed, let week = $0.weeknight ?? hours.byWeekday[1]
+      else { return (nil, nil) }
+      var new = hours
+      for (day, held) in hours.byWeekday where held == week {
+        var held = held
+        if kind == .lock { held.lock = time } else { held.unlock = time }
+        held.byHand = true
+        new.byWeekday[day] = held
+      }
+      return (new, hours)
+    }
+    guard let hours = change.0 else { return .notApplied(.notSetUp) }
+    if let refusal = await apply([.setUsual(hours)], at: now) { return .notApplied(refusal) }
+    return read(at: now) {
+      if kind == .lock {
+        $0.state.waits.lockByHand = $0.night
+        $0.state.waits.handLock = time
+        $0.state.moves.forgetBaseline()
+        $0.state.moves.reference = $0.times?.asleep
+      } else {
+        $0.state.waits.wakeByHand = $0.night
+      }
+      $0.state.history.append(.init(at: $0.now, what: .byHand(kind, time)))
+      return $0.lineAfterLock().map { .needsANewTime($0) } ?? .done
+    }
+  }
+
+  private func told(_ question: String, _ values: [String], at now: Date) async -> PlanAnswer {
+    guard let question = PlanQuestion(rawValue: question) else { return .expired }
+    if question == .start {
+      guard lock.usual() == nil else { return .done }
+      return await agree(at: now)
+    }
+    if question == .notWorking, values.first == "tooEarly" {
+      let later: UsualHours? = read(at: now) {
+        $0.hours.map { $0.shifted(by: Numbers.step) }
+      }
+      guard let later else { return .notApplied(.notSetUp) }
+      if let refusal = await apply([.setUsual(later)], at: now) { return .notApplied(refusal) }
+      read(at: now) {
+        $0.state.moves.earlier = max(0, $0.state.moves.earlier - Numbers.step)
+        $0.state.moves.forgetBaseline()
+        // They said an earlier night was too early, so none is offered again.
+        $0.state.moves.wentBack = true
+        $0.state.waits.quiet(until: $0.night.adding(Numbers.quietAfterMove, in: $0.calendar))
+        if let week = later.byWeekday[1] {
+          $0.state.history.append(.init(at: $0.now, what: .byHand(.lock, week.lock)))
+        }
+      }
+      return .done
+    }
+    read(at: now) { $0.hear(question, values) }
+    if question == .sleepsInDay, values.first == "yes", lock.usual() == nil {
+      return await agree(at: now)
+    }
+    return .done
+  }
+
+  /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
+  public func settle(at now: Date) async {
+    await takeBack(at: now)
+    let span: Span? = read(at: now) { $0.clockStepTonight() }
+    guard let span, await apply([.tonight(span)], at: now) == nil else { return }
+    read(at: now) { $0.state.sentEarlier = $0.night }
+  }
+
+  /// Drops agreed earlier locks that no longer pass: the clock steps still to come, and tonight's.
+  private func takeBack(at now: Date) async {
+    let span = lock.status(at: now).span
+    let undo: Bool = read(at: now) { moment in
+      guard !moment.mayLockEarlier || !moment.state.answers.healthAnswer.mayOfferEarlierNapOrTest
+      else { return false }
+      let sent = moment.state.sentEarlier == moment.night
+      moment.state.clocks = nil
+      moment.state.sentEarlier = nil
+      if let change = moment.state.tonight?.change, moment.locksEarlier(change) {
+        moment.state.tonight = nil
+      }
+      // Only if tonight is still earlier than usual: a later time of their own stays.
+      let usual = Offers.usualSpan(moment.night, moment)
+      guard sent, let usual else { return false }
+      return span.map { $0.lock < usual.lock } ?? true
+    }
+    if undo { _ = await lock.send(.useUsualTonight, at: now) }
+  }
+}

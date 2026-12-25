@@ -75,7 +75,7 @@ struct LimitTests {
   @Test func everyChangeToTheHistoryIsSaved() async {
     let saved = Mutex<History?>(nil)
     let asks = Messenger(
-      appName: name, calendar: { People.losesTrack.calendar },
+      appName: name, health: { .clear }, calendar: { People.losesTrack.calendar },
       save: { history in saved.withLock { $0 = history } })
     asks.shown("charge-across", at: moment(24, 18))
     #expect(saved.withLock { $0 } == asks.history)
@@ -146,24 +146,16 @@ struct LimitTests {
     #expect(history.stopped == [])
   }
 
-  @Test func anEarlierOfferWaitsForTheHealthQuestionWhichTakesItsPlace() {
+  @Test func theHealthQuestionWaitsForSomethingThatNeedsIt() {
     var history = History()
     history.started = Night(year: 2026, month: 11, day: 1)
-    let asks = messenger(history)
-    let offer = PlanChange.earlier(lock: .init(22, 55))
-    let unasked = phone(
-      person, at: moment(23, 18), offer: offer, healthAnswered: false)
-    #expect(asks.question(for: unasked)?.message.id == "ask-health")
-    var told = history
-    told.answeredQuestions = ["ask-coffee", "ask-wakes", "ask-outside", "ask-leaving"]
-    let answered = messenger(told).question(for: rich(.init(18), offer: offer))
-    #expect(answered?.message.id == "offer-earlier")
-    // With nothing waiting on it, it isn't asked.
-    var nothing = phone(person, at: moment(23, 18), healthAnswered: false)
+    let asks = messenger(history, health: .notAsked)
+    var nothing = phone(person, at: moment(23, 18))
     nothing.facts[.naps] = nil
     nothing.facts[.drinksCoffeeLate] = nil
     nothing.facts[.firstStartTomorrow] = nil
     #expect(asks.question(for: nothing)?.message.id != "ask-health")
+    #expect(asks.question(for: phone(person, at: moment(23, 9)))?.message.id == "ask-health")
   }
 
   @Test func aLateReminderIsTakenOffTheList() async {

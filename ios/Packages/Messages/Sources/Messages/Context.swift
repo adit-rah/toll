@@ -21,9 +21,15 @@ public struct Context: Sendable {
   public var history: History
   public var day: Night
   public var event: FriendEvent?
+  /// Where the health question stands, as the plan says.
+  var health: HealthAnswer
   let words: Words
 
-  init(_ snapshot: Snapshot, _ history: History, _ words: Words, event: FriendEvent? = nil) {
+  init(
+    _ snapshot: Snapshot, _ history: History, _ words: Words, health: HealthAnswer,
+    event: FriendEvent? = nil
+  ) {
+    self.health = health
     self.snapshot = snapshot
     self.history = history
     self.words = words

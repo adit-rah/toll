@@ -38,7 +38,7 @@ extension Recipe {
   /// Asked once, in place of the first earlier lock, nap or test that would have been offered.
   static let healthCheck = ask(
     "ask-health", about: [.health], off: .suggestedTimes, opens: PageID("health-check"),
-    shows: { $0.fact(.healthAnswered) == true ? nil : $0.forNow },
+    shows: { $0.health == .notAsked ? $0.forNow : nil },
     words: { ($0.words.healthQuestion, $0.words.healthDetail) })
 
   static let coffeeQuestion = setup(

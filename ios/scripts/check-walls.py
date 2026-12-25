@@ -25,6 +25,8 @@ MAY_IMPORT = {
     "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
     "Messages/SafetyCheck": {"Foundation", "Promises"},
     "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
+    "PlanEngine": {"Foundation", "Promises", "Synchronization"},
+    "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
 }
 
 # What the app people have today loads, and so everything in a release. A piece is added here on the day
@@ -61,7 +63,7 @@ WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look"}),
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look", "PlanEngine/PlanEngineDevice"}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.

@@ -36,7 +36,7 @@ func span(_ hours: UsualHours, _ night: Night, _ calendar: Calendar) -> Span? {
 func phone(
   _ person: Person, at now: Date, state: LockState? = nil, lock: TimeOfDay = .init(23, 10),
   wake: TimeOfDay = .init(7), slept: Int? = 433, offer: PlanChange? = nil,
-  situation: Situation = [], healthAnswered: Bool = true
+  situation: Situation = []
 ) -> Snapshot {
   let calendar = person.calendar
   let hours = UsualHours(every: .init(lock: lock, unlock: wake))
@@ -63,7 +63,6 @@ func phone(
   fact(.weekendLaterMinutes, 120)
   fact(.weeknightSleepMinutes, 440)
   fact(.nightsKnown, 28)
-  if healthAnswered { fact(.healthAnswered, true) }
   if let slept { fact(.lastNightMinutes, slept) }
   let nights = (1...14).reversed().map {
     NightRecord(
@@ -95,10 +94,11 @@ func rich(
     situation: situation)
 }
 
-func messenger(_ history: History = .init(), calendar: Calendar = People.losesTrack.calendar)
-  -> Messenger
-{
-  Messenger(appName: name, history: history, calendar: { calendar })
+func messenger(
+  _ history: History = .init(), calendar: Calendar = People.losesTrack.calendar,
+  health: HealthAnswer = .clear
+) -> Messenger {
+  Messenger(appName: name, health: { health }, history: history, calendar: { calendar })
 }
 
 /// iPhone's list, in memory.

@@ -39,6 +39,10 @@ public enum PlanReason: Codable, Sendable, Equatable {
   case afterWaking(minutes: Int)
   case usualWaking
   case theyChose
+  /// From times they typed.
+  case timeTheyGave
+  /// From when steps stop and start, which isn't when someone falls asleep.
+  case fromSteps
   /// It moves with something that happens only this night.
   case tonightOnly
 }

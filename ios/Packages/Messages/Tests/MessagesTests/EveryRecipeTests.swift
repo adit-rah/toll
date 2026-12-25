@@ -23,7 +23,7 @@ struct EveryRecipeTests {
     history.askYes = Date(timeIntervalSince1970: 1_790_000_000)
     let base = rich(time, night)
     func context(_ snapshot: Snapshot, _ event: FriendEvent? = nil) -> Context {
-      Context(snapshot, history, words, event: event)
+      Context(snapshot, history, words, health: .clear, event: event)
     }
     let lockAt = base.lock.span?.lock ?? base.now
     let states: [LockState] = [
@@ -60,10 +60,10 @@ struct EveryRecipeTests {
     notLeaving.facts[.leavesHome] = nil
     var sleepy = base
     sleepy.facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: base.now)
-    var unasked = base
-    unasked.facts[.healthAnswered] = nil
+    var unasked = context(base)
+    unasked.health = .notAsked
     list += [context(notLeaving), context(rich(time, night, slept: 250))]
-    list += [context(sleepy), context(unasked)]
+    list += [context(sleepy), unasked]
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }
     list += [

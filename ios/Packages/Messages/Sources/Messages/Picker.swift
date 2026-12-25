@@ -48,8 +48,9 @@ struct Picker {
 
   /// Whether a card or a question would be on screen now if the health question were answered.
   private func somethingWaitsForHealth(_ context: Context) -> Bool {
+    if messenger.planAsks(context.now) { return true }
     var answered = context
-    answered.snapshot.facts[.healthAnswered] = Fact(true, source: .told, asOf: context.now)
+    answered.health = .clear
     return messenger.recipes.contains { recipe in
       guard recipe.surfaces.contains(.card) || recipe.surfaces.contains(.question),
         !recipe.topics.isDisjoint(with: Messenger.needsHealth),

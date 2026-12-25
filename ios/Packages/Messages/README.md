@@ -58,8 +58,8 @@ A message is removed when one of its topics is in its reader's row.
 | veryShortNight | none: sleepLength gets the driving warning first |
 <!-- end -->
 
-Before the health question is answered, what a "yes" removes from a message about an earlier lock, a
-nap, a test or getting up is removed too.
+Unless the plan says the health question was answered "no" (`HealthAnswer`), what a "yes" removes
+from a message about an earlier lock, a nap, a test or getting up is removed too.
 
 ## Checks
 
@@ -79,5 +79,6 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
   `.yes` also for a card they tapped or followed. An untouched card shows less.
 - `Messenger.note(for:)` is a friend's note to draw in the app, including one that made no
   notification.
+- A `Messenger` is made with the plan (`plan:`), which says where the health question stands.
 - `History` is saved by the caller through `save:`, in `History.file`.
 - `WakeAlarm.update(clock, for: snapshot)` after anything changes.

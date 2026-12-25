@@ -11,17 +11,35 @@ public final class Messenger: MessagePart {
   let calendar: @Sendable () -> Calendar
   let recipes: [Recipe]
   private let safety = SafetyCheck()
+  private let health: @Sendable () -> HealthAnswer
+  /// Whether the plan is holding an earlier lock back until the health question is answered.
+  let planAsks: @Sendable (Date) -> Bool
 
   /// `calendar` is only for answers, which arrive without a snapshot. `save` is called after every
   /// change to the history; a reader that couldn't read the file passes one that does nothing.
-  public init(
-    appName: String, history: History = .init(), recipes: [Recipe] = Recipe.all,
+  /// The health question's rule is the plan's: it's asked here, never worked out again.
+  public convenience init(
+    appName: String, plan: any PlanPart, history: History = .init(),
+    calendar: @escaping @Sendable () -> Calendar,
+    save: @escaping @Sendable (History) -> Void = { _ in }
+  ) {
+    self.init(
+      appName: appName, health: { plan.healthAnswer() },
+      planAsks: { plan.questions(at: $0).contains(.health) }, history: history,
+      calendar: calendar, save: save)
+  }
+
+  init(
+    appName: String, health: @escaping @Sendable () -> HealthAnswer,
+    planAsks: @escaping @Sendable (Date) -> Bool = { _ in false }, history: History = .init(),
     calendar: @escaping @Sendable () -> Calendar,
     save: @escaping @Sendable (History) -> Void = { _ in }
   ) {
     words = Words(appName: appName)
     kept = Mutex(history)
-    self.recipes = recipes
+    recipes = Recipe.all
+    self.health = health
+    self.planAsks = planAsks
     self.calendar = calendar
     saved = save
   }
@@ -43,7 +61,7 @@ public final class Messenger: MessagePart {
   public func update(_ edit: (inout History) -> Void) { change(edit) }
 
   func context(_ snapshot: Snapshot, event: FriendEvent? = nil) -> Context {
-    Context(snapshot, history, words, event: event)
+    Context(snapshot, history, words, health: health(), event: event)
   }
 
   /// A recipe's message for this moment, if the switches and the safety check let it through.
@@ -60,7 +78,8 @@ public final class Messenger: MessagePart {
     }
     var situation = context.situation
     // Until the health question is answered, what a "yes" would stop is held back.
-    if context.fact(.healthAnswered) != true, !message.topics.isDisjoint(with: Self.needsHealth) {
+    if !context.health.mayOfferEarlierNapOrTest, !message.topics.isDisjoint(with: Self.needsHealth)
+    {
       situation.insert(.healthCaution)
     }
     return safety.check(message, for: situation, at: context.now)

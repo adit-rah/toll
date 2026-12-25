@@ -11,8 +11,6 @@ extension FactKey where Value == Bool {
   public static var weekendsAreTheirs: Self { .init("weekends.theirs") }
   public static var testRunning: Self { .init("test.running") }
   public static var leavingChanges: Self { .init("leaves.changes") }
-  /// The health question has been answered or skipped. A "yes" or a skip is `healthCaution`.
-  public static var healthAnswered: Self { .init("health.answered") }
   public static var fallsAsleepInDay: Self { .init("health.sleepyByDay") }
 }
 
