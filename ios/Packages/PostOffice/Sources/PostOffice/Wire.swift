@@ -24,14 +24,15 @@ public struct URLSessionWire: Wire {
   private let base: URL
   private let session: URLSession
 
-  public init(base: URL) {
+  /// `patience` is how long a request may go unanswered before it counts as not getting through.
+  public init(base: URL, patience: TimeInterval = Numbers.requestTimeout) {
     self.base = base
     // No cookies, no cache, and the same headers from every phone: the usual ones say which version
     // of iOS this is and which language it speaks.
     let settings = URLSessionConfiguration.ephemeral
     settings.httpCookieStorage = nil
     settings.urlCache = nil
-    settings.timeoutIntervalForRequest = Numbers.requestTimeout
+    settings.timeoutIntervalForRequest = patience
     settings.httpAdditionalHeaders = [
       "User-Agent": "post", "Accept-Language": "en", "Accept": "*/*",
     ]
