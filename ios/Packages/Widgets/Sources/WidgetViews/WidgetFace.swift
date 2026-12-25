@@ -53,7 +53,9 @@
           // The padlock is part of the line, so a second line has the whole width.
           (card.padlock ? Text("\(Image(systemName: "lock.fill")) \(lead)") : Text(lead))
             .typeStyle(card.big == nil ? .heading : .lead)
+            .imageScale(.small)
             .lineLimit(card.big == nil ? 3 : 2)
+            .fixedSize(horizontal: false, vertical: true)
         }
         // A time never breaks over two lines.
         if let big = card.big { Text(big).typeStyle(.title).lineLimit(1) }
