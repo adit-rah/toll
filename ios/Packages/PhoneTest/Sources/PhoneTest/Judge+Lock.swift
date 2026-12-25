@@ -10,7 +10,9 @@ extension Judge {
       }.count
     let count = taps.count + nothing
     let closed = taps.filter { $0.flag("closed") == true }.count
-    let restarted = taps.filter { $0.flag("restarted") == true }.count
+    // Uptime counts from the last start, so a tap with less of it than the one before came after one.
+    let uptimes = taps.compactMap { $0.number("uptime") }
+    let restarted = zip(uptimes, uptimes.dropFirst()).filter { $1 < $0 }.count
     let seen =
       "\(count) of \(Limits.widgetTaps) taps, \(failed) failed, \(closed) with the app closed, "
       + "\(restarted) first after a restart"

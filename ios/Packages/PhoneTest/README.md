@@ -19,7 +19,7 @@ of them shows what the lock holds, to check that a lock from before an update ca
 file gets its counts, not its times. The
 setup page sets one timer to see whether the monitor wakes (`ios/Monitor/PhoneTestWake.swift`), and
 it shields nothing. Widget taps are counted from the notification `widget.tapped`, posted after each
-button with `asked`, `answer`, `locked`, `closed`, `restarted` and `ms`.
+button with `asked`, `answer`, `locked`, `closed`, `uptime` and `ms`.
 
 ## Also in the app for these pages
 
