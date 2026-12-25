@@ -31,6 +31,14 @@ private func evening(_ day: Int = 0) -> Snapshot {
   return now
 }
 
+@MainActor private final class AlwaysTells: HostedPart {
+  func fill(_ now: inout Snapshot) {}
+  func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? { nil }
+  func forget() {}
+  var changed: () -> Void = {}
+  func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [.told(question: "test", answers: ["off"])] }
+}
+
 private let pair = Pair(
   Change(.lateCoffee, at: .init(14, 50)), Change(.brightLights, at: .init(22, 0)))
 private let running = FactKey<Bool>("test.running")
@@ -200,6 +208,21 @@ private final class Says: HostedPart {
     await host.refresh()
     await host.refresh()
     #expect(start.planHeard == [.told(question: "test", answers: ["off"])])
+  }
+
+  /// Whoever wants out never waits for the plan.
+  @Test func aTapOnTheLockTellsThePlanNothing() async {
+    var phone = Phone()
+    phone.planFile = .aPlan
+    let start = PretendStart(phone)
+    let host = AppHost(
+      Starter(start), phone: AsksNothing(), keepers: [AlwaysTells()], sky: .toronto,
+      clock: { evening().now }, calendar: { evening().calendar })
+    await host.refresh()
+    let before = start.planHeard.count
+    #expect(before > 0)
+    _ = await host.carryOut(.send(.lock(.unlock(.urgent))))
+    #expect(start.planHeard.count == before)
   }
 
   /// "Leave today out" on a widget, with the app closed.

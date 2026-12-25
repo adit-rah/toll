@@ -156,6 +156,8 @@ public final class AppHost {
     // A command nobody takes is a failure the page is told of, never silence.
     case .send(let command):
       let taken = await send(command)
+      // Whoever wants out never waits for the plan.
+      if case .lock = command { return taken ? nil : .failed(step) }
       await tellPlan()
       return taken ? nil : .failed(step)
     // iPhone never says whether they said yes: the answer only means asked, and the nights read.
