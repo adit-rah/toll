@@ -23,6 +23,8 @@ import Promises
 public enum PartAnswer: Sendable, Equatable {
   case done
   case refused(LockAnswer.Refusal)
+  /// They've read how deleting everything ended, so it isn't told again.
+  case deletionRead
 }
 
 extension HostedPart {
@@ -51,6 +53,6 @@ extension Keeper {
 extension SystemQuestion {
   /// What the app can put to iPhone today.
   public static let answered: Set<SystemQuestion> = [
-    .notifications, .alarms, .systemSettings, .chooseContact,
+    .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery,
   ]
 }

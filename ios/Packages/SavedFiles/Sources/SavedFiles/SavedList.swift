@@ -51,20 +51,20 @@ extension Saved {
     SavedFile(
       "leaving.json", holds: "When you usually leave home", writer: .app, kept: .untilDeleted),
     .kept)
-  public static let keptTimes = Saved(
+  public static let roughDay = Saved(
     SavedFile(
-      "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
-      kept: .untilDeleted), .kept)
+      "bad-night.json", holds: "That you said you slept badly, and what you asked for that day",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
   public static let alarm = Saved(
     SavedFile(
       "alarm.json",
       holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
       writer: .app,
       kept: .untilDeleted), .kept)
-  public static let roughDay = Saved(
+  public static let keptTimes = Saved(
     SavedFile(
-      "rough-day.json", holds: "That you said you slept badly, and when", writer: .app,
-      kept: .untilDeleted, aboutHealth: true), .kept)
+      "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
+      kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -109,9 +109,7 @@ extension Saved {
 
   static let app = [
     plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList,
-    settings,
-    startNote, erasing, eraseReady, upkeep, opening, whichPhone,
+    roughDay, friendsList, settings, startNote, erasing, eraseReady, upkeep, opening, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
