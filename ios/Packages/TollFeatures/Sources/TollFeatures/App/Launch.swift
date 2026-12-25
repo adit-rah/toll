@@ -37,11 +37,9 @@ import UIKit
     }
   }
 
-  /// The first page is there. Called off when it goes, or the app does.
-  func firstPageStays() async {
-    try? await Task.sleep(for: .seconds(OpeningWatch.stays))
-    if !Task.isCancelled { opening?.stayed() }
-  }
+  /// The first page is there. Called off when it goes, or the app does. A page that's drawn over a
+  /// thread that never comes free isn't there.
+  func firstPageStays() async { _ = await opening?.watchThread() }
 
   /// Coming to the front and leaving it, which a hung app never hears.
   private func hear(_ opening: OpeningWatch) {
