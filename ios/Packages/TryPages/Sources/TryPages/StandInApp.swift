@@ -30,7 +30,10 @@ import StandIns
     plan = StandInPlan(person)
     friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
     begins =
-      Snapshot.standIn(person, at: scenario.time).now
+      Snapshot.standIn(
+        person, at: scenario.time,
+        night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+      ).now
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })

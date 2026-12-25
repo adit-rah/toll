@@ -63,6 +63,12 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(app.snapshot().tasks.map(\.done) == [true])
   }
 
+  @Test func fridayIsTheEveningBeforeASaturday() throws {
+    let app = StandInApp(try #require(Scenario("page-ask-saturday+friday")), clock: stopped)
+    let now = app.snapshot()
+    #expect(now.calendar.component(.weekday, from: now.now) == 6)
+  }
+
   @Test func iPhoneSaysYes() async {
     let app = StandInApp(Scenario(page: .tonight), clock: stopped)
     let answer = await app.carryOut(.ask(.notifications))

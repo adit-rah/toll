@@ -7,6 +7,8 @@ import StandIns
 public struct Scenario: Equatable, Sendable {
   public var page: PageID
   public var person: String = People.losesTrack.id
+  /// `friday` for the evening before a Saturday, else a Wednesday.
+  public var isFriday = false
   public var time = TimeOfDay(18, 20)
   /// Nil is whatever the lock would be at that hour.
   public var state: State?
@@ -24,6 +26,8 @@ public struct Scenario: Equatable, Sendable {
         person = word
       } else if let time = Self.time(word) {
         self.time = time
+      } else if word == "friday" {
+        isFriday = true
       } else if let state = State(rawValue: word) {
         self.state = state
       } else {
