@@ -40,7 +40,8 @@ private final class PlainPhone: LockPhone {
 }
 
 /// What the app holds: the real lock, with six apps chosen and no times yet.
-final class RealLock: LockPart, @unchecked Sendable {  // Every use of the phone is inside the mutex.
+// Unchecked because every use of the phone is inside the mutex.
+final class RealLock: LockPart, @unchecked Sendable {
   private let phone = Mutex(PlainPhone())
   private let calendar: Calendar
 
