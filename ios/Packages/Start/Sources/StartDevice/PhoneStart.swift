@@ -25,7 +25,10 @@
     private let folders: Folders?
     private let places: EraseOnPhone.Places
 
-    public init(places: EraseOnPhone.Places) {
+    private let appLock: AppLock
+
+    public init(places: EraseOnPhone.Places, lock: AppLock) {
+      appLock = lock
       folders = Folders.onPhone(isApp: true)
       self.places = places
     }
@@ -33,22 +36,28 @@
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }
 
     public func finishDeletion(at now: Date) async -> EraseResult? {
-      await deletion()?.goOn(at: now)
+      await deletion(at: now)?.goOn(at: now)
     }
 
     public func deleteEverything(at now: Date) async -> EraseResult? {
-      await deletion()?.start(at: now)
+      await deletion(at: now)?.start(at: now)
     }
 
-    private func deletion() -> DeleteEverything? {
+    private func deletion(at now: Date) -> DeleteEverything? {
       guard let folders else { return nil }
       // No box can exist while the post office stands in. A real one must be given to this with a
       // time limit, because a launch doesn't wait on the network.
-      let phone = EraseOnPhone(folders: folders, lock: {}, places: places, box: nil)
+      let appLock = appLock
+      let phone = EraseOnPhone(
+        folders: folders,
+        lock: { await appLock.forget(at: now) }, places: places, box: nil)
       return DeleteEverything(phone: phone, shared: folders.shared)
     }
 
-    public func openEverything() async { EraseOnPhone.openShields() }
+    public func openEverything() async {
+      appLock.openAll()
+      EraseOnPhone.openShields()
+    }
 
     public func letGo() async {
       gate.withLock {
@@ -104,7 +113,7 @@
     }
 
     public func lock() async -> LockSeat? {
-      StandingIn.parts.contains(.lock) ? .standIn(StandIn.lock()) : nil
+      .real(appLock.make(Keychain().mark.current(new: UUID().uuidString)))
     }
 
     public func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found {

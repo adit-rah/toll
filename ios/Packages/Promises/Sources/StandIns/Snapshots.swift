@@ -35,7 +35,25 @@ extension Facts {
     if person.sleepyByDay {
       facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: now)
     }
+    let plan = StandInPlan(person)
+    facts[.healthAnswer] = Fact(plan.healthAnswer(), source: .told, asOf: now)
+    if person.weekendLater > 0 { facts.addMornings(person, at: now, source: source) }
     return facts
+  }
+
+  /// Two weeks of getting up, later on weekends.
+  private mutating func addMornings(_ person: Person, at now: Date, source: Source) {
+    let calendar = person.calendar
+    self[.awakeWeekend] = Fact(
+      person.awake.adding(person.weekendLater), within: person.spread, source: source, asOf: now)
+    let last = Night(containing: now, in: calendar)
+    let sway = [2, -4, 6, 0, -5, 7, 14, 3, -2, 1, 8, -3, 0, 16]
+    let mornings = sway.enumerated().map { index, minutes in
+      let night = last.adding(index - sway.count, in: calendar)
+      let later = night.isWeekend(in: calendar) ? person.weekendLater : 0
+      return WakeUp(night, person.awake.adding(later + minutes))
+    }
+    self[.recentWakeUps] = Fact(mornings, source: source, asOf: now)
   }
 }
 

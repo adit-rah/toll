@@ -1,7 +1,8 @@
 import Foundation
 import Promises
 
-/// A friend's note that shows a notification. A goodnight shows none: the light goes out. No words
+/// A friend's note that shows a notification. They turned Friends on, so it's something they asked
+/// for, in the friend's name and never as advice. A goodnight shows none: the light goes out. No words
 /// here say or hint when anyone did anything.
 extension Recipe {
   static let friends = [goToBed, turnIn, gift]
@@ -13,7 +14,8 @@ extension Recipe {
     buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
   ) -> Recipe {
     Recipe(
-      id, [.friend], rank: .question, about: topics.union([.friends]), off: off, slot: .friend,
+      id, [.friend], rank: .question, about: topics.union([.friends, .theyAsked]), off: off,
+      slot: .friend,
       opens: .friends, shows: shows, words: words, buttons: buttons)
   }
 

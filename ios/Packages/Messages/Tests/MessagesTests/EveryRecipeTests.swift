@@ -192,9 +192,12 @@ struct EveryRecipeTests {
     for each in Self.seen {
       let now = each.context.now
       if let kept = check.check(each.message, for: .justTheLock, at: now) {
-        #expect(
-          kept.message.topics.isSubset(of: [.lockTime, .lockFault, .reminder, .driving]),
-          "\(each.recipe.id)")
+        var may: Set<Message.Topic> = [.lockTime, .lockFault, .reminder, .driving]
+        // A friend's note, which they asked for.
+        if each.recipe.surfaces.contains(.friend) {
+          may.formUnion([.friends, .windows, .theyAsked])
+        }
+        #expect(kept.message.topics.isSubset(of: may), "\(each.recipe.id)")
       }
       for situation: Situation in [.justTheLock, .troubleSleeping, .newBaby] {
         guard let kept = check.check(each.message, for: situation, at: now) else { continue }

@@ -237,7 +237,8 @@ enum Rules {
   static func hidden(_ topics: Set<Message.Topic>, from situation: Situation) -> String? {
     // The driving warning is for everyone.
     if situation.contains(.justTheLock),
-      !topics.isSubset(of: [.lockTime, .lockFault, .reminder, .driving])
+      !topics.isSubset(of: [.lockTime, .lockFault, .reminder, .driving]),
+      !(topics.contains(.theyAsked) && topics.isSubset(of: [.friends, .windows, .theyAsked]))
     {
       return "more than the lock"
     }
