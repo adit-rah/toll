@@ -22,6 +22,7 @@ let package = Package(
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
+    .package(path: "../Trouble"),
     // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../Friends"),
     .package(path: "../PostOffice"),
@@ -56,6 +57,7 @@ let package = Package(
         "Start", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
+        .product(name: "Keeping", package: "Trouble"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Messages", package: "Messages"),
@@ -84,6 +86,7 @@ let package = Package(
       dependencies: [
         "StartDevice", "StartKeepers", promises, saved,
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "Keeping", package: "Trouble"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockRules", package: "Lock"),

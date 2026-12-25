@@ -111,6 +111,17 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     }
   }
 
+  /// A value as the file would have it, for keeping it somewhere else meanwhile.
+  public func data(of value: Value) throws -> Data { try format.encode(value) }
+
+  /// What such a copy says. Nil when any of it can't be read.
+  public func whole(_ data: Data) -> Value? {
+    guard case .value(let value, let state) = format.quick(data) ?? format.rest(data),
+      state.lost.isEmpty
+    else { return nil }
+    return value
+  }
+
   private var url: URL { folder.appendingPathComponent(name) }
 
   /// What's there, and whether the file has something that writing the value would lose.

@@ -113,9 +113,25 @@ private let limit = Duration.seconds(5)
     #expect(await starter.start(at: now, in: calendar).off.contains(.handOver))
   }
 
+  /// What waited is tried again on coming back, with the parts that are already in on the page.
+  @Test func savingAgainHoldsNothingBack() async throws {
+    let phone = StuckStart(at: .saving)
+    let starter = Starter(phone)
+    _ = await starter.start(at: now, in: calendar)
+    #expect(!phone.pretend.asked.contains("save again"))
+    for _ in 1...2 {
+      let app = try #require(
+        await soon(Task { await starter.start(at: now, in: calendar) }, within: limit))
+      #expect(app.plan != nil && app.reading.isEmpty)
+    }
+    phone.answer()
+    _ = await starter.start(at: now, in: calendar)
+    #expect(phone.pretend.asked.filter { $0 == "save again" }.count == 1)
+  }
+
   enum Step: CaseIterable, Sendable {
     case folders, lock, settings, earlier, earlierNights, isLost, places, clear, keepSettings
-    case keepNights, plan, messages, friends
+    case saving, keepNights, plan, messages, friends
 
     static let beforeTheLockBegins: [Step] = [.lock, .settings, .earlier, .earlierNights]
   }
@@ -196,6 +212,10 @@ private final class StuckStart: StartingPhone {
   func friends() async -> FriendParts? {
     await reach(.friends)
     return await pretend.friends()
+  }
+  func saveWhatWaits() async {
+    await reach(.saving)
+    await pretend.saveWhatWaits()
   }
   func setLost(_ isLost: Bool) async { await pretend.setLost(isLost) }
   func openEverything() async { await pretend.openEverything() }

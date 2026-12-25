@@ -196,6 +196,8 @@ public protocol StartingPhone: Sendable {
   func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async
   /// That what the earlier version had set up couldn't be read, and nobody has seen that said yet.
   func isLost() async -> Bool
+  /// Tries again to save what the parts handed out couldn't.
+  func saveWhatWaits() async
   func setLost(_ isLost: Bool) async
   /// Nil when they can't be read now.
   func readEarlierNights(in calendar: Calendar) async -> [NightRecord]?

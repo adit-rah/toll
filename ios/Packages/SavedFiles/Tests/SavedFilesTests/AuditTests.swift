@@ -86,7 +86,8 @@ struct AuditTests {
     let written = try #require(
       audit.writers.firstIndex { $0.writes.contains("kept/messages.json") })
     let writer = audit.writers[written]
-    audit.writers[written] = Writer(writer.path, writer.calls, ["shared/start.json"])
+    audit.writers[written] = Writer(
+      writer.path, writer.calls, writer.writes.subtracting(["kept/messages.json"]))
     audit.waiting.append(
       Writer.Waiting(until: .words("Notekeeper("), writes: ["kept/messages.json"]))
     #expect(!audit.faults().contains("nothing writes kept/messages.json"))

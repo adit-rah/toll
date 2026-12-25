@@ -1,6 +1,7 @@
 #if os(iOS)
   import EarlierFiles
   import Foundation
+  import Keeping
   import Messages
   import MessagesDevice
   import PlanEngine
@@ -159,7 +160,9 @@
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
       guard let folders,
-        let store = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
+        let file = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
+        let beside = SavedStore<WaitingSave>(.waitingMessages, in: folders.kept),
+        let store = gate.waiting.keep(file, beside: beside, join: .messages),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History
@@ -176,6 +179,8 @@
         messages: messenger,
         outbox: Postbox(messenger, centre: GatedCentre(centre: PhoneNotifications(), gate: gate)))
     }
+
+    public func saveWhatWaits() async { gate.withLock { $0 }.waiting.tryAgain() }
 
     public func friends() async -> FriendParts? {
       StandingIn.parts.contains(.friends) ? StandIn.friends() : nil

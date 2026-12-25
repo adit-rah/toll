@@ -145,6 +145,7 @@ final class PretendStart: StartingPhone {
 
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
   func isLost() async -> Bool { phone.lost }
+  func saveWhatWaits() async { ask("save again") }
   func setLost(_ isLost: Bool) async { change { if !$0.isFull { $0.lost = isLost } } }
   func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? {
     let phone = ask("nights")

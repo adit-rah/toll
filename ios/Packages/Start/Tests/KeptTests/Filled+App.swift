@@ -1,4 +1,5 @@
 import Foundation
+import Keeping
 import Promises
 
 @testable import Messages
@@ -128,6 +129,7 @@ enum Made {
     usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
+  static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

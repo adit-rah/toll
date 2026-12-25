@@ -175,6 +175,10 @@ public actor Starter {
     if readied == nil, app.lock == nil { app.reading.formUnion([.lock, .plan, .messages]) }
     if await answer(kept, \.asking, { await phone.isLost() }) == true { app.off.insert(.handOver) }
 
+    // On coming back. A part that's made now does this itself, as it reads its file.
+    if kept.plan != nil || kept.messages != nil {
+      await answer(kept, \.saving) { await phone.saveWhatWaits() }
+    }
     // The plan keeps a health answer, so it needs the covered folder.
     if kept.plan == nil, isCovered, let seat, let lock = app.lock {
       let keeps = seat.isReal
