@@ -39,6 +39,8 @@ public enum PlanQuestion: String, Codable, Sendable, CaseIterable {
   case awakeLonger
   /// This Sunday's review was looked through. It takes no answer.
   case reviewed
+  /// How their afternoons are after 4 weeks: "awake", "same" or "tired".
+  case afternoons
 }
 
 /// What an offer says, and its two buttons.
