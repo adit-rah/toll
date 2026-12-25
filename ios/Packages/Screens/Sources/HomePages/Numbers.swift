@@ -6,8 +6,6 @@ enum Numbers {
   /// A lock that starts between these hours asks about sleeping in the day first.
   static let dayLockHours = 6..<18
   static let laterChoices = [10, 30]
-  /// The lock's own limit on locking later. Read it from `Promises` once it's written there.
-  static let latestLaterMinutes = 120
   static let timeStepMinutes = 5
   /// A second tap this soon after a lock was sent is the same tap.
   static let resendSeconds = 10.0

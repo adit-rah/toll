@@ -41,7 +41,7 @@ public enum Home: Feature {
       return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
     case .choose(_, "sleep-help"): return [.go(.cantSleep)]
     case .choose(_, "unlock"):
-      return [.go(now.usualAfterEarlyLock == nil ? .unlockReasons : .endEarly)]
+      return [.go(now.locksAgainIfEnded == nil ? .unlockReasons : .endEarly)]
     case .choose(_, "im-up"): return send(.imUp, as: "im-up", &state, now)
     case .tap("undo"): return send(.undo(from: .app), as: "undo", &state, now)
     case .tap("keep"): return send(.keepLocked, as: "keep", &state, now)

@@ -16,6 +16,11 @@ extension Snapshot {
     usual?.byWeekday[night.weekday(in: calendar)]
   }
 
+  /// The night the lock's answer is about, or tonight when it names none.
+  var lockNight: Night {
+    lock.span.map { Night(containing: $0.lock, in: calendar) } ?? night
+  }
+
   /// When a night would lock with nothing changed. Only for what the lock's answer doesn't carry:
   /// the time behind an early, later or skipped night.
   func usualLock(of night: Night) -> Date? {
@@ -53,11 +58,11 @@ extension Snapshot {
     return !(own.map { Numbers.dayLockHours.contains($0.lock.hour) } ?? false)
   }
 
-  /// The usual time behind a lock someone made early, while that time is still to come.
-  var usualAfterEarlyLock: Date? {
-    guard case .locked(let locked) = lock.state, locked.early,
-      let usual = usualLock(of: night), usual > now
-    else { return nil }
-    return usual
+  /// For a lock made early: when apps would lock again if it were ended. Only the lock knows.
+  var locksAgainIfEnded: Date? {
+    guard case .locked(let locked) = lock.state, let again = locked.locksAgain, again > now else {
+      return nil
+    }
+    return again
   }
 }

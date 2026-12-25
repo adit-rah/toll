@@ -29,6 +29,8 @@ extension Screen {
   mutating func unlocked(_ again: Date) {
     if now.lock.hasNoTimerToLock {
       headline(words.yourApps, words.unlockedValue, words.openToLockAgain)
+    } else if case .unlocked(locksAgain: nil, _) = now.lock.outlook {
+      headline(words.yourApps, words.unlockedValue, words.theyStayOpen)
     } else {
       headline(words.yourApps, words.unlockedValue)
       parts.append(.countdown(words.locksAgainIn, until: again))

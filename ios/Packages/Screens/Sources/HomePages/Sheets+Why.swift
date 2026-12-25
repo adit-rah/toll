@@ -25,7 +25,7 @@ extension TonightSheets {
     if !skipped, let span = now.lock.span {
       rows.append(unlockRow(span, now, words))
     }
-    if !night, now.lock.tonight != nil, let next = now.nextUsualLock(after: now.night) {
+    if !night, now.lock.tonight != nil, let next = now.nextUsualLock(after: now.lockNight) {
       let day = Format.weekday(next, in: now.calendar)
       rows.append(fact("next", day, words.backTo(now.clock(next)), words.usualLockTime))
     }

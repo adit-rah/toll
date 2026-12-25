@@ -171,7 +171,8 @@ import Testing
       return
     }
     #expect(choices.map(\.name.text.plain) == ["Unlock until 11:10 pm", "It’s urgent"])
-    let after = at(23, 30, state: locked)
+    // The lock no longer names a time once it has passed.
+    let after = at(23, 30, state: .locked(Locked(since: moment(22), early: true)))
     #expect(
       Home.tap(.choose("night", "unlock"), on: .tonight, &state, after)
         == [.go(.unlockReasons)])

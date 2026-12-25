@@ -21,10 +21,10 @@ extension TonightSheets {
     }
   }
 
-  /// The latest a "later" may be: an hour past the usual time, however many times it's asked.
+  /// The latest a "later" may be, counted from the usual time however many times it's asked.
   private static func latest(_ now: Snapshot, _ span: Span) -> Date {
-    let usual = now.lock.tonight == .later ? now.usualLock(of: now.night) : nil
-    return (usual ?? span.lock).addingTimeInterval(Double(Numbers.latestLaterMinutes) * 60)
+    let usual = now.lock.tonight == .later ? now.usualLock(of: now.lockNight) : nil
+    return (usual ?? span.lock).addingTimeInterval(LockCommand.latest)
   }
 
   /// The times that can be chosen by hand. Nil when there's no room left.
@@ -50,7 +50,7 @@ extension TonightSheets {
   }
 
   private static func nextLock(_ now: Snapshot) -> (day: String, at: String)? {
-    now.nextUsualLock(after: now.night).map { (now.day($0), now.clock($0)) }
+    now.nextUsualLock(after: now.lockNight).map { (now.day($0), now.clock($0)) }
   }
 
   static func later(_ now: Snapshot, _ words: TonightWords) -> Page {
@@ -63,7 +63,7 @@ extension TonightSheets {
       return Choice(String(minutes), words.later(minutes), detail: detail)
     }
     if laterWindow(now) != nil {
-      choices.append(Choice("choose", words.chooseATime, detail: words.upToAnHour))
+      choices.append(Choice("choose", words.chooseATime, detail: words.upToTwoHours))
     }
     let until = nextLock(now).map { words.noLockUntil($0.day, $0.at) }
     choices.append(Choice("skip", words.shared.skipTonight, detail: until))
@@ -88,7 +88,7 @@ extension TonightSheets {
     if chosen < window.lowerBound { parts.append(.note(words.refusal(.tooLate))) }
     let enabled = window.contains(chosen) && !state.justSent(now)
     return Page(
-      .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToAnHour,
+      .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToTwoHours,
       parts: parts, main: PageButton("save", words.shared.save, .main, enabled: enabled))
   }
 

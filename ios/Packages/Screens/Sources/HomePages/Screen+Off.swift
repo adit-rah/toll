@@ -22,11 +22,13 @@ extension Screen {
       parts.append(
         .rows([Row("alarm", time: Phrase(now.clock(alarm.at)), words.alarmStillRings)]))
     }
-    // Someone who sleeps by day can still be in last night after noon, where the lock no longer
-    // takes a change. Nothing is offered that would do nothing.
-    let ahead = Snapshot.tonightsNight(at: now.now, usual: now.usual, calendar: now.calendar)
-    guard ahead == now.night, let unlock = usualUnlock(of: now.night), unlock > now.now,
-      let usual = now.usualLock(of: now.night)
+    // The lock names the one after the skipped night, so that's the last with a lock before it.
+    let snapshot = now
+    let skipped =
+      (1...7).lazy.map { snapshot.lockNight.adding(-$0, in: snapshot.calendar) }
+      .first { snapshot.usualLock(of: $0) != nil } ?? snapshot.night
+    guard let unlock = usualUnlock(of: skipped), unlock > now.now,
+      let usual = now.usualLock(of: skipped)
     else { return }
     let label = usual > now.now ? words.lockAfterAll(now.clock(usual)) : shared.lockAppsNow
     main = button("after-all", label)
