@@ -284,8 +284,11 @@ for variant in $VARIANTS; do
   case $variant in
     *ax5*) size=accessibility-extra-extra-extra-large ;;
     *xxxl*) size=extra-extra-extra-large ;;
+    xl) size=extra-large ;;
     *) size=large ;;
   esac
+  case $variant in *bold*) bold=true ;; *) bold=false ;; esac
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool "$bold"
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl ui "$UDID" content_size "$size"
   while IFS= read -r line; do
