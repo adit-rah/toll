@@ -67,7 +67,8 @@ struct PlanOnDiskTests {
       plan.gate.shut()
       #expect(plan.write(PlanContents(Made.state)))
       #expect(plan.read() == .nothing)
-      #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+      let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+      #expect(names.isEmpty)
     }
   }
 }

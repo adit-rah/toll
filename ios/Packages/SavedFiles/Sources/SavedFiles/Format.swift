@@ -36,17 +36,6 @@ public struct Format<Value: Codable & Sendable>: Sendable {
     var value: Holds
   }
 
-  /// A value as its file would have it, for keeping it somewhere else meanwhile.
-  public func data(of value: Value) throws -> Data { try encode(value) }
-
-  /// Nil when any of it is lost by reading it.
-  public func whole(_ data: Data) -> Value? {
-    guard case .value(let value, let state) = quick(data) ?? rest(data), state.lost.isEmpty else {
-      return nil
-    }
-    return value
-  }
-
   func encode(_ value: Value) throws -> Data {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys

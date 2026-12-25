@@ -67,7 +67,7 @@ struct WaitingTests {
       let plan = try #require(GatedPlan(kept: folder, gate: Gate()))
       #expect(plan.write(PlanContents()))
       // As the app leaves it when it can only write beside the file.
-      let format = Format<PlanContents>.plan
+      let format = try #require(SavedStore(.plan, in: folder, format: Format<PlanContents>.plan))
       let waiting = WaitingSave(
         was: try format.data(of: PlanContents()), now: try format.data(of: PlanContents(Made.state))
       )
@@ -76,8 +76,8 @@ struct WaitingTests {
 
       let next = try #require(GatedPlan(kept: folder, gate: Gate()))
       #expect(next.read() == .contents(PlanContents(Made.state), lost: []))
-      #expect(
-        try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["plan.json"])
+      let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+      #expect(names == ["plan.json"])
     }
   }
 
@@ -95,7 +95,8 @@ struct WaitingTests {
       #expect(folders.erase())
       gate.waiting.tryAgain()
       #expect(plan.write(PlanContents(Made.state)), "let go, there's nothing to try again")
-      #expect(try FileManager.default.contentsOfDirectory(atPath: folders.kept.path).isEmpty)
+      let names = try FileManager.default.contentsOfDirectory(atPath: folders.kept.path)
+      #expect(names.isEmpty)
     }
   }
 }
