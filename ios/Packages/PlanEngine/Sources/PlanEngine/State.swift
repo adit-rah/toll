@@ -68,6 +68,8 @@ struct State: Codable, Sendable, Equatable {
     var wentBack = false
     /// Said once, so a review asked twice gives one answer.
     var verdict: Verdict?
+    /// "That's as far as it goes" has had its answer.
+    var saidAsFar = false
 
     struct Sooner: Codable, Sendable, Equatable {
       var steps: Int
@@ -99,6 +101,7 @@ struct State: Codable, Sendable, Equatable {
     /// The lock a late event would have had, when they said no, and how often tonight.
     var lateNo: LateNo?
     var helping: Night?
+    var unlockedAsked: Night?
   }
 
   struct LateNo: Codable, Sendable, Equatable {
@@ -192,6 +195,7 @@ extension State.Moves {
     sooner = try c.decodeIfPresent(Sooner.self, forKey: .sooner)
     wentBack = try c.decodeIfPresent(Bool.self, forKey: .wentBack) ?? false
     verdict = try c.decodeIfPresent(Verdict.self, forKey: .verdict)
+    saidAsFar = try c.decodeIfPresent(Bool.self, forKey: .saidAsFar) ?? false
   }
 }
 
@@ -210,6 +214,7 @@ extension State.Waits {
     lateNo = try c.decodeIfPresent(State.LateNo.self, forKey: .lateNo)
     declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+    unlockedAsked = try c.decodeIfPresent(Night.self, forKey: .unlockedAsked)
   }
 }
 

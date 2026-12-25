@@ -65,7 +65,7 @@ enum Lines {
         var added = line(kind, input)
         // A line nobody's answers called for is there because they added it.
         if leftOut(kind, input) != nil, input.own[kind] == nil {
-          added = PlanLine(kind, at: added.time, ends: added.ends, reason: .theyChose)
+          added = PlanLine(kind, at: added.time, ends: added.ends, reason: .theyAddedIt)
         }
         lines.append(added)
       }
