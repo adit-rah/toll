@@ -132,7 +132,6 @@ public struct SharedWords: WordBook {
     ]
     let late = TimeOfDay(22, 30)
     let text = [
-      sleepInDayQuestion, callsStillWork, appsLock(1), appsLock(50), appsLockedUntil(late),
       sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1),
       appsLock(50), appsLockedUntil(late),
       freeTimeUntil(late),
