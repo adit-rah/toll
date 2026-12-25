@@ -34,9 +34,18 @@ private struct SaysYes: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? {
     question == .notifications ? true : nil
   }
-  func call(_ number: String) async {}
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
+  func share(_ shared: Shared) async {}
+}
+
+/// An iPad, or an iPhone that won't.
+private struct CallsNobody: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
   func share(_ shared: Shared) async {}
 }
 
@@ -51,7 +60,7 @@ private struct SaysYes: AskingPhone {
   private func host(_ pretend: PretendStart) async -> AppHost {
     let clock = clock
     let host = AppHost(
-      Starter(pretend), phone: SaysYes(), sky: .toronto, clock: { clock.now },
+      Starter(pretend), phone: SaysYes(), keepers: [], sky: .toronto, clock: { clock.now },
       calendar: { calendar })
     await host.refresh()
     return host
@@ -106,9 +115,22 @@ private struct SaysYes: AskingPhone {
   @Test func pagesLookBackOverEveryNightThereIs() async {
     let night = PastNight(Night(year: 2026, month: 12, day: 20), nil)
     let host = AppHost(
-      Starter(PretendStart()), phone: SaysYes(), sky: .toronto, clock: { .distantPast },
+      Starter(PretendStart()), phone: SaysYes(), keepers: [], sky: .toronto,
+      clock: { .distantPast },
       calendar: { calendar }, past: { _, _ in [night] })
     #expect(host.snapshot().past == [night])
+  }
+
+  @Test func aPageHearsThatNobodyWasCalled() async throws {
+    let host = AppHost(
+      Starter(PretendStart()), phone: CallsNobody(), keepers: [], sky: .toronto,
+      clock: { .distantPast },
+      calendar: { calendar })
+    let link = try #require(URL(string: "https://example.com"))
+    for step in [PageStep.call("911"), .text("988"), .openLink(link)] {
+      #expect(await host.carryOut(step) == .failed(step))
+    }
+    #expect(await self.host(PretendStart()).carryOut(.call("911")) == nil)
   }
 
   @Test func urgentOpensEverythingWithNoLockToAsk() async {

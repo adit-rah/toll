@@ -34,6 +34,10 @@ extension Saved {
       "health.json",
       holds: "That you were asked what happens to you at night, and never what you answered",
       writer: .app, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  public static let night = Saved(
+    SavedFile(
+      "night.json", holds: "Who you chose to call first, and what the voice names",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -72,8 +76,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    upkeep, whichPhone,
+    plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
+    eraseReady, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

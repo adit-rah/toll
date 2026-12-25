@@ -17,7 +17,7 @@
       else { return }
       Task {
         var mine = turn
-        for step in steps {
+        for (index, step) in steps.enumerated() {
           // Someone has gone elsewhere since. A late step mustn't pull them back.
           if step.onlyShows, turn != mine { continue }
           switch step {
@@ -26,11 +26,20 @@
             mine = turn
           case .fade: run(step)
           case .send, .ask, .call, .text, .openLink, .share:
-            if let answer = await host.carryOut(step), turn == mine { send(answer) }
+            let answer = await WaysOut.carryOut(steps, at: index) { await host.carryOut($0) }
+            if let answer, turn == mine { send(answer) }
           }
         }
         underway.finish(token)
         refresh()
+        guard voiceOver else { return }
+        // A new page is only on show a moment after its step.
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if let page, let words = Reading.atOnce(page, after: input, steps) {
+          var said = AttributedString(words)
+          said.accessibilitySpeechAnnouncementPriority = .high
+          AccessibilityNotification.Announcement(said).post()
+        }
       }
     }
 

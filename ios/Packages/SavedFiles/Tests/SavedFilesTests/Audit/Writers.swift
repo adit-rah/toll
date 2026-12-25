@@ -88,7 +88,7 @@ struct Writer {
       ours + "SavedFiles/DeleteEverything.swift", 2,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
-      ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json"]),
+      ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json", "kept/night.json"]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
@@ -159,9 +159,15 @@ struct Writer {
     // It writes through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    "Packages/Next/Sources/Next/AppParts.swift",
+    // Keeps only through `AnswersFile`, which is in the table.
+    "Packages/Start/Sources/StartKeepers/NightChoices.swift",
+    "Packages/Start/Sources/StartKeepers/SetupKeeper.swift",
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Asks Apple Health to read, and writes nothing.
+    "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     // Reads when events start and end, and changes none.
     "Packages/TheDay/Sources/TheDayDevice/PhoneCalendar.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",

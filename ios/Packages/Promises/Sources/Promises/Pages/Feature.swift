@@ -30,6 +30,8 @@ public enum PageInput: Sendable, Equatable {
   case leftAlone
   /// iPhone answered something the page asked it.
   case answered(SystemQuestion, Bool)
+  /// iPhone couldn't do this: a call, a text or a link the page asked for.
+  case failed(PageStep)
 }
 
 /// What a page asks for after a tap. In order.

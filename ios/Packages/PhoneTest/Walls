@@ -1,0 +1,5 @@
+# What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
+# A build to throw away: the pages that ask a real iPhone.
+*: Foundation PhoneTest
+PhoneTestSharedDevice: Foundation PhoneTest
+PhoneTestDevice: Foundation AlarmKit AppIntents CoreLocation DeviceActivity FamilyControls HealthKit ManagedSettings PhoneTest PhoneTestSharedDevice Promises Security SwiftUI UIKit UserNotifications

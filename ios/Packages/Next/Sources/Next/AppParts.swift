@@ -1,0 +1,148 @@
+import CantSleepPages
+import ContactsUI
+import Foundation
+import Promises
+import SavedFiles
+import SavedFilesDevice
+import Start
+import StartDevice
+import StartKeepers
+import UIKit
+import Voice
+import VoiceDevice
+
+/// What only the app can ask iPhone, since it alone loads the lock.
+public struct LockAsks: Sendable {
+  let screenTime: @Sendable () async -> Bool
+  let chooseApps: @Sendable () async -> AppChoice?
+
+  let chooseAlwaysOpen: @Sendable () async -> AppChoice?
+
+  public init(
+    screenTime: @escaping @Sendable () async -> Bool,
+    chooseApps: @escaping @Sendable () async -> AppChoice?,
+    chooseAlwaysOpen: @escaping @Sendable () async -> AppChoice?
+  ) {
+    self.chooseAlwaysOpen = chooseAlwaysOpen
+    self.screenTime = screenTime
+    self.chooseApps = chooseApps
+  }
+}
+
+/// What the pages need from the app: who keeps what they're told, and what asks iPhone.
+@MainActor struct AppParts {
+  let keepers: [any Keeper]
+  let phone: any AskingPhone
+  let sends: Sends
+  let developers: DeveloperKeeper
+
+  init(_ asks: LockAsks) {
+    let folder = Folders.onPhone(isApp: true)?.kept
+    let choices = NightChoices(kept: folder)
+    let help = HelpKeeper(choices)
+    // No alarm to be quiet before: the app doesn't set one yet.
+    let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
+    developers = DeveloperKeeper()
+    keepers =
+      [
+        help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+        LockFeelKeeper(), developers,
+      ] + ForNow.all
+    sends = Sends()
+    phone = AskingFromApp(help: help, asks: asks, sends: sends)
+  }
+}
+
+/// How an answer from iPhone reaches the lock. Set once the app's host is made.
+@MainActor final class Sends {
+  var lock: @MainActor @Sendable (LockCommand) async -> Void = { _ in }
+}
+
+/// "For developers", on the page that stands where Settings will be.
+@MainActor final class DeveloperKeeper: Keeper {
+  let part = NotBuilt.developerPart
+  var changed: () -> Void = {}
+  var open: () -> Void = {}
+
+  func carryOut(_ command: OwnCommand) { open() }
+  func write(into own: inout OwnState) {}
+  func forget() {}
+}
+
+/// The phone, with the questions that answer with more than yes or no.
+private struct AskingFromApp: AskingPhone {
+  let help: HelpKeeper
+  let asks: LockAsks
+  let sends: Sends
+  private let phone = PhoneAsking()
+
+  func ask(_ question: SystemQuestion) async -> Bool? {
+    switch question {
+    case .chooseContact:
+      let person = await ContactChoice.ask()
+      await help.pick(person)
+      return person != nil
+    case .screenTime: return await asks.screenTime()
+    case .chooseApps, .chooseAlwaysOpen:
+      let ask = question == .chooseApps ? asks.chooseApps : asks.chooseAlwaysOpen
+      guard let apps = await ask() else { return false }
+      await sends.lock(.choose(apps))
+      return true
+    default: return await phone.ask(question)
+    }
+  }
+
+  func call(_ number: String) async -> Bool { await phone.call(number) }
+  func text(_ number: String) async -> Bool { await phone.text(number) }
+  func open(_ link: URL) async -> Bool { await phone.open(link) }
+  func share(_ shared: Shared) async { await phone.share(shared) }
+}
+
+/// iPhone's own list of contacts. It needs no permission: the app is told only who was tapped.
+@MainActor private final class ContactChoice: NSObject, @preconcurrency CNContactPickerDelegate {
+  private var done: ((SomeoneToCall?) -> Void)?
+  private static var current: ContactChoice?
+
+  static func ask() async -> SomeoneToCall? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var top = scenes.compactMap { $0.keyWindow?.rootViewController }.first
+    while let shown = top?.presentedViewController { top = shown }
+    guard let top, current == nil else { return nil }
+    let choice = ContactChoice()
+    current = choice
+    let picker = CNContactPickerViewController()
+    picker.delegate = choice
+    picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+    picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+    // With several numbers, the one to call is theirs to tap: the first may be an old one.
+    picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
+    return await withCheckedContinuation { waiting in
+      choice.done = { waiting.resume(returning: $0) }
+      top.present(picker, animated: true)
+    }
+  }
+
+  func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+    choose(contact, contact.phoneNumbers.first?.value.stringValue)
+  }
+
+  func contactPicker(
+    _ picker: CNContactPickerViewController, didSelect property: CNContactProperty
+  ) {
+    choose(property.contact, (property.value as? CNPhoneNumber)?.stringValue)
+  }
+
+  private func choose(_ contact: CNContact, _ number: String?) {
+    let name = CNContactFormatter.string(from: contact, style: .fullName) ?? number ?? ""
+    // Without a number they're still handed on, and the page says so.
+    finish(SomeoneToCall(name: name, number: number ?? ""))
+  }
+
+  func contactPickerDidCancel(_ picker: CNContactPickerViewController) { finish(nil) }
+
+  private func finish(_ person: SomeoneToCall?) {
+    done?(person)
+    done = nil
+    Self.current = nil
+  }
+}

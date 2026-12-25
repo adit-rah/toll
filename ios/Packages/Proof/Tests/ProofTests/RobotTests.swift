@@ -43,6 +43,17 @@ struct RobotTests {
     }
   }
 
+  /// Tapping the answer that's already chosen changes nothing, and that's right.
+  @Test func theChosenAnswerIsntTapped() {
+    let some = ["a", "b"].map { Choice($0, $0.said) }
+    func taps(many: Bool) -> [PageInput] {
+      let part = Part.choices(id: "c", some, chosen: ["a"], many: many)
+      return Page(PageID("p"), .list, parts: [part]).taps(at: .distantPast)
+    }
+    #expect(taps(many: false) == [.choose("c", "b")])
+    #expect(taps(many: true) == [.choose("c", "a"), .choose("c", "b")])
+  }
+
   @Test func itFindsEachFaultOnce() {
     let robot = Robot(Bad.self, at: Moments.of(People.losesTrack), nights: [])
     #expect(robot.opens == [PageID("elsewhere")])
