@@ -39,12 +39,25 @@ public enum BadNight: Feature {
     return state.badly || slept.map { $0 < Numbers.shortNightMinutes } == true
       // Said without a number to those whose sleep times stay hidden.
       || now.situation.contains(.veryShortNight)
-      || now.own[.roughDay]?.night == lastNight(now)
+      || now.own[.roughDay]?.isOn(now) == true
       || now.facts.value(.fallsAsleepInDay, at: now.now) == true
   }
 
   private static func warning(_ state: State, _ now: Snapshot) -> [Part] {
     needsWarning(state, now) ? [.warning(SafetyCheck.drivingWarning)] : []
+  }
+
+  /// With what's said under the title. The line about driving comes before it, so that at the largest
+  /// text it's still on the screen.
+  private static func said(
+    _ lead: Phrase?, _ id: PageID, wayOut: Page.WayOut? = nil, title: Phrase, _ state: State,
+    _ now: Snapshot, main: PageButton, others: [PageButton] = []
+  ) -> Page {
+    let warning = warning(state, now)
+    return Page(
+      id, .above, wayOut: wayOut, title: title, lead: warning.isEmpty ? lead : nil,
+      parts: warning.isEmpty ? [] : warning + (lead.map { [.words($0)] } ?? []),
+      main: main, others: others)
   }
 
   /// The night they last got up from. It's the same one until they've slept again, also past midnight.
@@ -57,10 +70,9 @@ public enum BadNight: Feature {
   /// A page left open while the lock comes asks nothing more.
   private static func atNight(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let until = now.lock.isLocked ? now.lock.span?.unlock : nil
-    return Page(
-      id, .above, wayOut: .close,
-      title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
-      lead: until == nil ? nil : shared.callsStillWork, parts: warning(state, now),
+    return said(
+      until == nil ? nil : shared.callsStillWork, id, wayOut: .close,
+      title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight, state, now,
       main: PageButton("done", shared.ok, .main))
   }
 
@@ -105,10 +117,9 @@ public enum BadNight: Feature {
     guard mayNap(now, at: now.now) else { return planForToday(.nap, now) }
     let ends = now.clock(AlarmChoices.napEnds(Numbers.napMinutes, from: now.now))
     let refused = now.allowed[.alarms] == false
-    return Page(
-      .nap, .above, title: words.takeANap,
-      lead: refused ? words.setYourOwnAndWait(ends) : words.willRingAndWait(ends),
-      parts: warning(state, now),
+    return said(
+      refused ? words.setYourOwnAndWait(ends) : words.willRingAndWait(ends), .nap,
+      title: words.takeANap, state, now,
       main: refused
         ? PageButton("done", shared.ok, .main) : PageButton("start", words.startAlarm, .main),
       others: [PageButton("skip-nap", words.skipIt)])
@@ -118,8 +129,8 @@ public enum BadNight: Feature {
   private static func napping(
     _ title: Phrase, _ stop: PageButton?, _ state: State, _ now: Snapshot
   ) -> Page {
-    Page(
-      .nap, .above, title: title, lead: words.waitUntilAwake, parts: warning(state, now),
+    said(
+      words.waitUntilAwake, .nap, title: title, state, now,
       main: PageButton("done", shared.ok, .main),
       others: stop.map { [$0] } ?? [])
   }
@@ -133,16 +144,20 @@ public enum BadNight: Feature {
       return input == .leftAlone ? [.fade] : input == .tap("done") ? [.close] : []
     }
     switch input {
-    case .tap("well"): return [.send(.answer(message: PageID.howSlept.rawValue, .yes)), .close]
+    case .tap("well"):
+      let isOver = now.own[.roughDay].map { $0.night < lastNight(now) } ?? false
+      return (isOver ? RoughDay.over() : []) + [
+        .send(.answer(message: PageID.howSlept.rawValue, .yes)), .close,
+      ]
     case .tap("skip"): return [.send(.answer(message: PageID.howSlept.rawValue, .notNow)), .close]
     case .tap("badly"):
       state.badly = true
-      return RoughDay(night: lastNight(now), onHomeScreen: false).sent()
+      return RoughDay(night: lastNight(now), onHomeScreen: false, said: now.now).sent()
         + [.send(.answer(message: PageID.howSlept.rawValue, .yes)), .go(.planForToday)]
     case .tap("transit"):
       return URL(string: "https://maps.apple.com/?dirflg=r").map { [.openLink($0)] } ?? []
     case .tap("home-screen"):
-      return RoughDay(night: lastNight(now), onHomeScreen: true).sent()
+      return RoughDay(night: lastNight(now), onHomeScreen: true, said: now.now).sent()
         + [.ask(.widgetGallery)]
     case .answered(.widgetGallery, _), .tap("no-thanks"), .tap("skip-nap"), .tap("done"):
       return [.close]

@@ -51,19 +51,32 @@ extension BadNight {
   }
 
   /// Offered only after the health question has a clear no, never to someone with trouble sleeping, and
-  /// not so late that it takes sleep from the night.
+  /// only in their own day.
   static func mayNap(_ now: Snapshot, at time: Date) -> Bool {
     now.facts.value(.healthAnswer, at: now.now)?.mayOfferEarlierNapOrTest == true
-      && may([.nap], now) && latestNap(now).map { time <= $0 } == true
+      && may([.nap], now) && napTimes(now)?.contains(time) == true
   }
 
-  private static func latestNap(_ now: Snapshot) -> Date? {
-    guard let up = lastUp(now) else { return nil }
-    let asleep =
-      now.facts.value(.asleep, at: now.now)
-      ?? now.usual?.nearest(to: up.night.weekday(in: now.calendar))?.lock
-    return asleep.flatMap { next($0, after: up.wake, now) }?
+  /// From when the night is over by their lock and by their sleep, whether it locked or not, until a nap
+  /// would take sleep from the next one or run into its lock.
+  private static func napTimes(_ now: Snapshot) -> ClosedRange<Date>? {
+    guard let up = lastUp(now), let hours = now.usual else { return nil }
+    let weekday = up.night.weekday(in: now.calendar)
+    let following = up.night.adding(1, in: now.calendar).weekday(in: now.calendar)
+    guard let lock = hours.nearest(to: following)?.lock else { return nil }
+    let awake =
+      (up.night.isWeekend(in: now.calendar) ? now.facts.value(.awakeWeekend, at: now.now) : nil)
+      ?? now.facts.value(.awake, at: now.now)
+    let risen = awake.flatMap { next($0, after: up.wake.addingTimeInterval(-12 * 3600), now) }
+    let asleep = now.facts.value(.asleep, at: now.now) ?? hours.nearest(to: weekday)?.lock
+    let first = max(up.wake, risen ?? up.wake)
+    let locks = [next(lock, after: up.wake, now), now.lock.span?.lock]
+      .compactMap { $0 }.filter { $0 > up.wake }
+      .map { $0.addingTimeInterval(-Double(Numbers.napMinutes) * 60) }
+    let latest = asleep.flatMap { next($0, after: up.wake, now) }?
       .addingTimeInterval(-Double(SafetyCheck.napBeforeSleepMinutes) * 60)
+    guard let latest, let last = (locks + [latest]).min(), first <= last else { return nil }
+    return first...last
   }
 
   private static func next(_ time: TimeOfDay, after date: Date, _ now: Snapshot) -> Date? {

@@ -80,7 +80,7 @@ struct TodayTests {
     #expect(steps.last == .ask(.widgetGallery))
     var own = OwnState()
     for case .send(.own(let command)) in steps { _ = own.keepRoughDay(command) }
-    #expect(own[.roughDay] == RoughDay(night: night, onHomeScreen: true))
+    #expect(own[.roughDay] == RoughDay(night: night, onHomeScreen: true, said: now.now))
     let other = OwnState()
     #expect(other[.roughDay] == nil)
   }
