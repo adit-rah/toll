@@ -40,7 +40,10 @@ struct LockRuleTests {
     "Apps lock tonight.", "Put it down. Apps lock at midnight.",
   ])
   func noLockTimeIsGivenWhenNothingWillLock(said: String) {
-    for state in nothingLocks { #expect(wrong(words(said), state), "\(state)") }
+    // After a skip the next lock is real, and within a day its time alone says which.
+    for state in nothingLocks where state != .skipped || said.contains("tonight") {
+      #expect(wrong(words(said), state), "\(state)")
+    }
     #expect(!wrong(words(said), .open))
   }
 
@@ -59,13 +62,21 @@ struct LockRuleTests {
   @Test(arguments: [
     "Your apps won’t lock tonight.", "Nothing will lock.", "Choose when apps lock.",
     "Your usual lock time is 11:10 pm.", "Apps would lock from 11:10 pm to 7:00 am.",
-    "Lock apps now", "No lock until Friday at 11:10 pm.",
+    "Lock apps now", "No lock until Friday at 11:10 pm.", "A lock can be 14 hours at most.",
   ])
   func sayingThatNothingWillIsFine(said: String) {
     #expect(!wrong(words(said), .paused(.chosen, until: nil)))
   }
 
-  @Test func theNextLockMayBeGivenWithItsDayAfterASkip() {
+  @Test func aLockMoreThanADayOffNeedsItsDayAfterASkip() {
+    var now = moment(.skipped)
+    let page = Page(
+      PageID("made-up.lock"), .list, wayOut: .close, parts: words("Apps lock at 11:10 pm."))
+    #expect(lockClaims(page, now).isEmpty)
+    now.lock = LockStatus(
+      .skipped, span: Span(lock: now.now + 100_000, unlock: now.now + 130_000), apps: 6,
+      unlocksLeft: nil, version: 1)
+    #expect(!lockClaims(page, now).isEmpty)
     #expect(!wrong(words("Next lock, Friday at 11:10 pm"), .skipped))
     #expect(wrong(words("Next lock, Friday at 11:10 pm"), .broken(.appsGone)))
   }

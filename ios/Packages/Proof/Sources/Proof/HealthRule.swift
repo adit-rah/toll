@@ -10,6 +10,7 @@ private func isCareful(_ situation: Situation) -> Bool { situation.contains(.hea
 
 private func offered(_ text: String, careful: Bool) -> Bool {
   let text = text.lowercased()
+  guard ["nap", "earlier", "test", "get up"].contains(where: text.contains) else { return false }
   return text.contains(/\bnaps?\b|\bearlier\b|\btests?\b/)
     || careful && text.contains("get up for a while")
 }

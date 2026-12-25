@@ -57,6 +57,15 @@ public enum Moments {
     { .unlocked(.urgent, locksAgain: $0.addingTimeInterval(900)) },
   ]
 
+  private static func skipped(_ status: LockStatus) -> LockStatus {
+    let next = status.span.map {
+      Span(lock: $0.lock.addingTimeInterval(86_400), unlock: $0.unlock.addingTimeInterval(86_400))
+    }
+    return LockStatus(
+      .skipped, span: next, apps: status.apps, unlocksLeft: status.unlocksLeft,
+      version: status.version, tonight: .skipped)
+  }
+
   private static func locked(
     _ person: Person, _ hour: Int, _ minute: Int, _ state: (Date) -> LockState
   ) -> Pages.Moment {
@@ -64,6 +73,8 @@ public enum Moments {
     let at = Snapshot.standIn(person, at: time).now
     let made = state(at)
     var now = Snapshot.standIn(person, at: time, state: made)
+    // After a skip the span is the next lock, a day on from the one skipped.
+    if made == .skipped { now.lock = skipped(now.lock) }
     // What a phone with nothing chosen, or no times, has to go by.
     if made == .notSetUp(.times) || made == .notSetUp(.access) { now.usual = nil }
     return Pages.Moment("\(person.id) \(hour):\(minute), \(made)", now)

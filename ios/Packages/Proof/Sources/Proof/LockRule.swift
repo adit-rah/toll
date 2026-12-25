@@ -7,7 +7,7 @@ import Promises
 /// Each thing on a page is read whole, as drawn, as drawn at large text and as said: a row's "Apps
 /// lock" and its "11:00 pm" make one claim.
 func lockClaims(_ page: Page, _ now: Snapshot) -> [String] {
-  let truth = Truth(now.lock)
+  let truth = Truth(now.lock, at: now.now)
   var found: [String] = []
   for thing in things(page) {
     if truth.areOpen, thing.showsLocked { found.append("a lock drawn: \(thing.readings)") }
@@ -24,14 +24,18 @@ private struct Truth {
   let nothingComes: Bool
   /// The next one is real and another day's, so it may be given with its day.
   private var laterDayComes = false
+  /// A time with no day means the next one of its kind, so a lock within a day may be given by time.
+  private var nextIsWithinADay = false
   private let noTimerToLockAgain: Bool
 
-  init(_ status: LockStatus) {
+  init(_ status: LockStatus, at now: Date) {
     switch status.state {
     case .locked, .waiting: (areShut, nothingComes) = (true, false)
     case .open, .due, .overdue, .unlocked: (areShut, nothingComes) = (false, false)
     case .notSetUp, .broken, .away: (areShut, nothingComes) = (false, true)
-    case .skipped: (areShut, nothingComes, laterDayComes) = (false, true, true)
+    case .skipped:
+      (areShut, nothingComes, laterDayComes) = (false, true, true)
+      nextIsWithinADay = status.span.map { $0.lock.timeIntervalSince(now) < 86_400 } ?? false
     case .paused(_, let until): (areShut, nothingComes, laterDayComes) = (false, true, until != nil)
     }
     // A daytime lock shuts apps whatever the night's lock says.
@@ -40,7 +44,10 @@ private struct Truth {
   }
 
   func isUntrue(_ said: String) -> Bool {
-    let text = said.lowercased().replacingOccurrences(of: "'", with: "’")
+    var text = said.lowercased()
+    // Most words say nothing of a lock, and a walk reads a great many.
+    guard text.contains("lock") else { return false }
+    text = text.replacingOccurrences(of: "'", with: "’")
     if areOpen, saysShut(text) { return true }
     if areShut, saysOpen(text) { return true }
     if noTimerToLockAgain, text.contains(/\block(s|ing)? again\b|\block again in\b/),
@@ -71,14 +78,14 @@ private struct Truth {
     if text.contains(/\b(no|not|would|skip|skipped|usual|if|were due|never)\b|n’t\b/) {
       return false
     }
-    return
-      !(laterDayComes
-      && text.contains(/\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/))
+    if nextIsWithinADay, !text.contains(/\btonight\b/) { return false }
+    let day = /\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/
+    return !(laterDayComes && text.contains(day))
   }
 
   private func hasTime(_ text: String) -> Bool {
     text.contains(
-      /\d{1,2}:\d{2}|\d ?[ap]\.?m\b|\bnoon\b|\bmidnight\b|\btonight\b|\d ?(min|minutes?|h|hours?)\b/
+      /\d{1,2}:\d{2}|\d ?[ap]\.?m\b|\bnoon\b|\bmidnight\b|\btonight\b|\bin \d+ ?(min|minutes?|h|hours?)\b/
     )
   }
 }
