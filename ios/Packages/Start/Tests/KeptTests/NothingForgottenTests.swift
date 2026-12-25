@@ -101,10 +101,10 @@ struct NothingForgottenTests {
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
   }
 
-  /// What these pages remember is in no file yet. The code that opens one names its type, and that ends
+  /// What these remember is in no file yet. The code that opens one names its type, and that ends
   /// the wait.
   private static func isInNoFile(_ name: String, in code: [Code]) -> Bool {
-    ["LeavingKept", "SundayKept"].contains(name)
+    ["LeavingKept", "SundayKept", "PlanContents"].contains(name)
       && !code.contains { $0.text.contains("File<\(name)>") || $0.text.contains("Store<\(name)>") }
   }
 
