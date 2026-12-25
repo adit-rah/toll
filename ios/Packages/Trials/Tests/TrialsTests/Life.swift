@@ -18,7 +18,8 @@ struct Life {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: zone)!
     around = Around(
-      now: .distantPast, calendar: calendar, lock: lock, unlock: unlock, health: .clear,
+      now: .distantPast, calendar: calendar,
+      usual: UsualHours(every: .init(lock: lock, unlock: unlock)), health: .clear,
       sleeps: [])
     be(0)
     around.sleeps = (1...14).map { sleep(-$0) }.reversed()

@@ -44,7 +44,7 @@ import Testing
     #expect(life.around.today == life.night(3))
     life.be(3, .init(23, 59))
     #expect(life.around.today == life.night(3))
-    life.around.lock = nil
+    life.around.usual = nil
     life.be(3, .init(4, 59))
     #expect(life.around.today == life.night(2))
     life.be(3, .init(5, 0))
@@ -59,6 +59,18 @@ import Testing
     #expect(life.around.today == life.night(2))
     life.be(3, .init(17, 30))
     #expect(life.around.today == life.night(3))
+  }
+
+  @Test func aNightWithNoLockIsStillADay() {
+    var life = Life()
+    let third = life.night(3).weekday(in: life.calendar)
+    life.around.usual?.byWeekday[third] = nil
+    for (day, hour) in [(3, 10), (3, 18), (3, 23), (4, 3)] {
+      life.be(day, .init(hour, 0))
+      #expect(life.around.today == life.night(3))
+    }
+    life.be(4, .init(8, 0))
+    #expect(life.around.today == life.night(4))
   }
 
   @Test func everyDayComesOnceOverBothClockChanges() {

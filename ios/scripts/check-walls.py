@@ -33,6 +33,7 @@ MAY_IMPORT = {
     "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
     "Screens/SundayPages": {"Foundation", "Promises", "Words", "PlanEngine"},
+    "Screens/TrialPages": {"Foundation", "Promises", "Words", "Trials"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
