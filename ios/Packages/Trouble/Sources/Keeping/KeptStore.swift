@@ -89,7 +89,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   }
 
   /// Asked again once it's this one's turn: "Delete everything" may have come while it waited.
-  private func use<T>(or shut: T, _ body: (inout State) -> T) -> T {
+  private func use<T: Sendable>(or shut: T, _ body: (inout State) -> T) -> T {
     guard door.isOpen else { return shut }
     return state.withLock { state in door.isOpen ? body(&state) : shut }
   }

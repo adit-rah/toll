@@ -10,7 +10,7 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   private let name: String
   private let run: Attempt.Run
 
-  public enum Reading {
+  public enum Reading: Sendable {
     case nothing
     case value(Value)
     /// What could be read of it, and the fields something is gone from, such as "answers.coffee" or
