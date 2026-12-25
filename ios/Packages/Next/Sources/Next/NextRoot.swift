@@ -38,10 +38,12 @@ public struct NextRoot: View {
     }
   }
 
+  private var tries: TryList { TryList(timeZone: timeZone, now: now, lock: lock) }
+
   @ViewBuilder private var content: some View {
     switch scene {
-    case nil, "list":
-      TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening()
+    case nil: RealPages(now: now, tries: tries).phoneTestListening()
+    case "list": tries.phoneTestListening()
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)

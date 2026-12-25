@@ -33,6 +33,8 @@ let package = Package(
       name: "StartKeepers",
       dependencies: [
         "Start", promises, saved, .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "HealthPages", package: "Screens"),
+        .product(name: "SetupPages", package: "Screens"),
         .product(name: "Voice", package: "Voice"),
       ]),
     // The real parts, and the list of what still stands in for one.

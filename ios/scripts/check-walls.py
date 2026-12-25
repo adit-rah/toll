@@ -22,7 +22,7 @@ MAY_IMPORT = {
              "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
              "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
              "UIKit",
-             "CantSleepPages", "ContactsUI", "StartKeepers", "Voice", "VoiceDevice"},
+             "CantSleepPages", "ContactsUI", "StartKeepers", "Voice", "VoiceDevice", "SetupPages"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -33,7 +33,8 @@ MAY_IMPORT = {
     "Screens/ScreenCheck": {"Promises", "Proof"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
-    "Start/StartKeepers": {"Foundation", "Promises", "Start", "SavedFiles", "CantSleepPages", "Voice"},
+    "Start/StartKeepers": {"Foundation", "Promises", "Start", "SavedFiles", "CantSleepPages", "HealthPages",
+                           "SetupPages", "Voice"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
                           "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},

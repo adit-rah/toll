@@ -38,6 +38,7 @@ let package = Package(
         .product(name: "StartDevice", package: "Start"),
         .product(name: "StartKeepers", package: "Start"),
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "SetupPages", package: "Screens"),
         .product(name: "Voice", package: "Voice"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "AllPages", package: "Screens"),

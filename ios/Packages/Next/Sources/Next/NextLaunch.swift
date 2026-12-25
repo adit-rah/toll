@@ -16,8 +16,9 @@ public enum NextLaunch {
   public static func resume(
     stopPlaces: @escaping @Sendable () async -> Bool,
     placeNames: @escaping @Sendable () async -> [String]?,
-    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock
+    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks
   ) {
+    appParts = AppParts(asks)
     PhoneTestLaunch.resume()
     let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
     let phone = PhoneStart(places: places, lock: lock)
@@ -27,16 +28,18 @@ public enum NextLaunch {
   }
 
   /// One of each for the running app, however often the pages are made again.
-  private static let night = NightPages()
+  private static var appParts: AppParts?
 
-  /// What the real pages run on. Nil before `resume`.
-  static func host(clock: @escaping @Sendable () -> Date) -> AppHost? {
-    starter.map {
-      AppHost(
-        $0, phone: night.phone, keepers: night.keepers, sky: .toronto, clock: clock,
-        calendar: { .autoupdatingCurrent },
-        past: { phone?.pastNights(at: $0, in: $1) ?? [] })
-    }
+  /// What the app's pages run on. Nil before `resume`.
+  static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
+    guard let starter, let parts = appParts else { return nil }
+    let phone = phone
+    let host = AppHost(
+      starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
+      calendar: { .autoupdatingCurrent },
+      past: { phone?.pastNights(at: $0, in: $1) ?? [] })
+    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
+    return (host, parts.developers)
   }
 
   /// The one set of parts for the screens. Also asked at every return to the front, so that

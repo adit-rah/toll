@@ -11,31 +11,78 @@ import UIKit
 import Voice
 import VoiceDevice
 
-/// What the night pages need from the app: the voice, and someone to call.
-@MainActor struct NightPages {
-  let keepers: [any Keeper]
-  let phone: any AskingPhone
+/// What only the app can ask iPhone, since it alone loads the lock.
+public struct LockAsks: Sendable {
+  let screenTime: @Sendable () async -> Bool
+  let chooseApps: @Sendable () async -> AppChoice?
 
-  init() {
-    let choices = NightChoices(kept: Folders.onPhone(isApp: true)?.kept)
-    let help = HelpKeeper(choices)
-    // No alarm to be quiet before: the app doesn't set one yet.
-    let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
-    keepers = [help, voice]
-    phone = AskingWithContacts(help: help)
+  public init(
+    screenTime: @escaping @Sendable () async -> Bool,
+    chooseApps: @escaping @Sendable () async -> AppChoice?
+  ) {
+    self.screenTime = screenTime
+    self.chooseApps = chooseApps
   }
 }
 
-/// The phone, and its contacts, which answer with a person and not only yes or no.
-private struct AskingWithContacts: AskingPhone {
+/// What the pages need from the app: who keeps what they're told, and what asks iPhone.
+@MainActor struct AppParts {
+  let keepers: [any Keeper]
+  let phone: any AskingPhone
+  let sends: Sends
+  let developers: DeveloperKeeper
+
+  init(_ asks: LockAsks) {
+    let folder = Folders.onPhone(isApp: true)?.kept
+    let choices = NightChoices(kept: folder)
+    let help = HelpKeeper(choices)
+    // No alarm to be quiet before: the app doesn't set one yet.
+    let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
+    developers = DeveloperKeeper()
+    keepers = [help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder), developers]
+    sends = Sends()
+    phone = AskingFromApp(help: help, asks: asks, sends: sends)
+  }
+}
+
+/// How an answer from iPhone reaches the lock. Set once the app's host is made.
+@MainActor final class Sends {
+  var lock: (LockCommand) async -> Void = { _ in }
+}
+
+/// "For developers", on the page that stands where Settings will be.
+@MainActor final class DeveloperKeeper: Keeper {
+  let part = NotBuilt.developerPart
+  var changed: () -> Void = {}
+  var open: () -> Void = {}
+
+  func carryOut(_ command: OwnCommand) { open() }
+  func write(into own: inout OwnState) {}
+  func forget() {}
+}
+
+/// The phone, with the questions that answer with more than yes or no.
+private struct AskingFromApp: AskingPhone {
   let help: HelpKeeper
+  let asks: LockAsks
+  let sends: Sends
   private let phone = PhoneAsking()
 
   func ask(_ question: SystemQuestion) async -> Bool? {
-    guard question == .chooseContact else { return await phone.ask(question) }
-    let person = await ContactChoice.ask()
-    await help.pick(person)
-    return person != nil
+    switch question {
+    case .chooseContact:
+      let person = await ContactChoice.ask()
+      await help.pick(person)
+      return person != nil
+    case .screenTime: return await asks.screenTime()
+    case .chooseApps:
+      guard let apps = await asks.chooseApps() else { return false }
+      await sends.lock(.choose(apps))
+      return true
+    // Nothing reads Apple Health yet, so setup asks for their times instead.
+    case .health: return false
+    default: return await phone.ask(question)
+    }
   }
 
   func call(_ number: String) async { await phone.call(number) }

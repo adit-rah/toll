@@ -25,24 +25,35 @@ private final class Silent: Mouth {
         Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
         alarm: { _ in nil }, random: { 0 })
     }
-    return [HelpKeeper(choices), voice]
+    return [HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil)]
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() {
     var walked = Walked()
-    for feature in AllPages.features { walked.walk(feature) }
+    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
     // The walk is worthless if it sends nothing.
     #expect(walked.parts.contains(VoiceCommand.part))
     #expect(walked.questions.contains(.chooseContact))
-    let taken = Set(keepers().map(\.part)).union(["app"])
+    // The developer row's part is the app's own, and so are the questions that need the lock.
+    let taken = Set(keepers().map(\.part)).union(["app", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
-    #expect(walked.questions.subtracting(SystemQuestion.answered) == [])
+    let answered = SystemQuestion.answered.union([.screenTime, .chooseApps, .health])
+    #expect(walked.questions.subtracting(answered) == [])
+  }
+
+  @Test func noTapLeadsNowhere() {
+    var walked = Walked()
+    let features = AllPages.features + [NotBuilt.self]
+    for feature in features { walked.walk(feature) }
+    let drawn = Set(features.flatMap { $0.pages })
+    #expect(walked.opens.subtracting(drawn).map(\.rawValue).sorted() == [])
   }
 }
 
 private struct Walked {
   var parts: Set<String> = []
   var questions: Set<SystemQuestion> = []
+  var opens: Set<PageID> = []
 
   mutating func walk<F: Feature>(_ feature: F.Type) {
     for moment in Pages.moments {
@@ -67,6 +78,7 @@ private struct Walked {
         steps += feature.tap(.answered(question, true), on: page, &next, now)
       }
       for case .send(.own(let command)) in steps { parts.insert(command.part) }
+      for case .go(let next) in steps { opens.insert(next) }
       return next
     }
   }

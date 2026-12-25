@@ -152,9 +152,10 @@ struct Writer {
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
-    "Packages/Next/Sources/Next/NightPages.swift",
+    "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
     "Packages/Start/Sources/StartKeepers/NightChoices.swift",
+    "Packages/Start/Sources/StartKeepers/SetupKeeper.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
