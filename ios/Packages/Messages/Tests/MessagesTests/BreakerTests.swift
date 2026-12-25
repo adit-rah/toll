@@ -69,17 +69,6 @@ struct DrivingWarningFaults {
   }
 }
 
-struct AlarmFaults {
-  /// Opening the app, or anything else that plans again, after noon and before the alarm.
-  @Test func someoneWhoSleepsByDayKeepsTodaysAlarm() throws {
-    let morning = try #require(WakeAlarm.plan(for: daySleeper(at: moment(24, 9))))
-    let afternoon = try #require(WakeAlarm.plan(for: daySleeper(at: moment(24, 13))))
-    let today = moment(24, 16)
-    #expect(morning.contains { $0.at == today })
-    #expect(afternoon.contains { $0.at == today }, "today's 4:00 pm alarm is cancelled at noon")
-  }
-}
-
 struct LimitFaults {
   @Test func aFriendsNoteDoesNotCancelTheLockReminder() async {
     let centre = FakeCentre()

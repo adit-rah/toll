@@ -27,8 +27,9 @@ extension FriendsDesk {
     await bringBack(at: now)
     await cutOff()
     // Only with a list that could be read: whoever isn't on it is forgotten there.
+    let waiting = circle.waiting
     if held.withLock({ $0.isReadable }),
-      let received = try? await letters.read(friends: circle.keys), !received.isEmpty
+      let received = try? await letters.read(friends: circle.keys.union(waiting)), !received.isEmpty
     {
       let isSaved = change {
         for note in received {
@@ -36,7 +37,8 @@ extension FriendsDesk {
         }
         return true
       }
-      if isSaved { try? await letters.done(Set(received.map(\.id))) }
+      let taken = received.filter { !waiting.contains($0.sender) }
+      if isSaved { try? await letters.done(Set(taken.map(\.id))) }
     }
     await runErrands(at: now)
     await remember()
@@ -71,7 +73,11 @@ extension FriendsDesk {
     guard circle.place == .here else { return }
     // First, and at any hour: it's what stops someone.
     await cutOff()
-    guard Hours.mayWrite(now, calendar()) else { return }
+    guard Hours.mayWrite(now, calendar()), !circle.isChecking else { return }
+    change {
+      $0.giveAgain(at: now, self.calendar())
+      return true
+    }
     // One that can't be done doesn't stop the others.
     do { try await answerLinks(at: now) } catch {}
     do { try await greet(at: now) } catch {}

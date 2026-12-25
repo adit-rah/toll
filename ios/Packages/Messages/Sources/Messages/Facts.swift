@@ -26,8 +26,3 @@ extension FactKey where Value == Int {
   /// How long they usually sleep on weeknights.
   public static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
 }
-
-extension FactKey where Value == Night {
-  /// The night whose morning matters: a second alarm rings.
-  public static var bigDay: Self { .init("big.day") }
-}
