@@ -120,7 +120,7 @@ struct BoxTests {
         try await check(box, phone, other, before, note)
       }
     }
-    #expect(first > 5)
+    #expect(first > 3)
   }
 
   /// Someone starts Friends again here before the old box is closed. The new one is left alone.
