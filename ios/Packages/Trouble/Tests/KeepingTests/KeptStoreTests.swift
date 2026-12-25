@@ -15,10 +15,9 @@ private struct Opened {
   init(_ disk: TestDisk, _ clock: TestClock = .init(), join: Join<[String: Int]> = .whole()) throws
   {
     waiting = Waiting(clock: { clock.now })
-    store = try #require(
-      waiting.keep(
-        #require(SavedStore(.plan, in: folder, disk: disk)),
-        beside: #require(SavedStore(.waitingPlan, in: folder, disk: disk)), join: join))
+    let plan = try #require(SavedStore<Choices>(.plan, in: folder, disk: disk))
+    let beside = try #require(SavedStore<WaitingSave>(.waitingPlan, in: folder, disk: disk))
+    store = try #require(waiting.keep(plan, beside: beside, join: join))
   }
 }
 
