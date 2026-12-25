@@ -1,3 +1,4 @@
+import Foundation
 import Promises
 import ScreenCheck
 import Testing
@@ -5,22 +6,17 @@ import Testing
 @testable import AllPages
 
 @Suite struct AllPagesTests {
-  /// Pages other features open that nobody has built yet. It only gets shorter, and a store build
-  /// needs it empty.
-  static let notYet: Set<String> = [
-    "how-sleep-works",
-    "other-ways",
-    "only-at-home",
-    "notifications",
-    "daytime-lock-new",
-    "free-time",
-    "tasks",
-    "tell-us",
-    "why-lastCoffee",
-    "facts-from",
-    "help-with-sleep",
-    "something-changed",
-  ]
+  /// Pages other features open that nobody has built yet: the `later` lines in Features/. They only
+  /// get fewer, and a store build needs none.
+  static let notYet: Set<String> = {
+    let folder = URL(filePath: #filePath).appending(path: "../../../Features").standardized
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path())) ?? []
+    let lines = names.flatMap { name in
+      let text = try? String(contentsOf: folder.appending(path: name), encoding: .utf8)
+      return (text ?? "").split(separator: "\n")
+    }
+    return Set(lines.filter { $0.hasPrefix("later ") }.map { String($0.dropFirst(6)) })
+  }()
 
   @Test func noTwoFeaturesDrawTheSamePage() {
     let pages = AllPages.features.flatMap { $0.pages }

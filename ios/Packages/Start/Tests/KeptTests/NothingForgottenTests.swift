@@ -9,9 +9,11 @@ import Testing
 @testable import Messages
 @testable import PlanEngine
 @testable import PostOffice
+@testable import QuestionPages
 @testable import SavedFiles
 @testable import Sealing
 @testable import SetupPages
+@testable import SundayPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -28,6 +30,9 @@ struct NothingForgottenTests {
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
+      "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
+      "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
+      "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],

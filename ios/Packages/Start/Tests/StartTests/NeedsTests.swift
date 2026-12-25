@@ -25,10 +25,12 @@ private final class Silent: Mouth {
         Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
         alarm: { _ in nil }, random: { 0 })
     }
-    return [
+    let own: [any Keeper] = [
       HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
       LockFeelKeeper(),
-    ] + ForNow.all
+    ]
+    let found = PartContext(kept: nil).found
+    return own + found.compactMap { $0 as? any Keeper }
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() {

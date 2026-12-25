@@ -10,6 +10,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import features
+
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
 # The app before the parts. They keep their own rules until the piece that replaces each one lands.
 OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
@@ -27,14 +30,11 @@ MAY_IMPORT = {
     "Next/NextDevice": {"Foundation", "SwiftUI", "UIKit", "OSLog"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
-    # Every feature's pages. No SwiftUI: the stage draws them.
+    # Every feature's pages. No SwiftUI: the stage draws them. What one needs beyond these is in its
+    # file in Screens/Features.
     "Screens": {"Foundation", "Promises", "Words"},
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
-    "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
-    "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
-    "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
-    "Screens/SundayPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "SleepRecord",
                     "Synchronization"},
@@ -176,7 +176,8 @@ def strings(text):
 
 def faults(root, name_of_app=None):
     shown = spelled(name_of_app or app_name())
-    found = []
+    found = features.faults(root)
+    screens = features.parts(root)
     for package in sorted(p for p in root.iterdir() if (p / "Package.swift").exists() and p.name not in OLD):
         for file in (package / "Sources").glob("*.swift"):
             found.append(f"{package.name}/Sources/{file.name}: put it in a target's folder")
@@ -191,6 +192,9 @@ def faults(root, name_of_app=None):
                     line = text.count("\n", 0, start) + 1
                     found.append(f"{where}:{line}: spells the app's name, take it from AppName")
             may = MAY_IMPORT.get(name, MAY_IMPORT.get(package.name))
+            if package.name == "Screens" and target.name[:-5] in screens:
+                needs = [line[1] for line in screens[target.name[:-5]] if line[0] == "needs"]
+                may = may | {n.split("/")[-1] for n in needs if "/" in n or n.endswith("Pages")}
             if may is None:
                 found.append(f"{name}: say what it may import, in ios/scripts/check-walls.py")
                 continue

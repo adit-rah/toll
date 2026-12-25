@@ -1,11 +1,27 @@
 import CantSleepPages
 import Promises
+import QuestionPages
 import StartKeepers
+import SundayPages
 
 @testable import HealthPages
 @testable import SetupPages
 
 extension Made {
+  static var sunday: SundayKept {
+    SundayKept(justTheLockAsked: true, keptPlan: Night(year: 2026, month: 12, day: 20))
+  }
+
+  static var leaving: LeavingKept {
+    var kept = LeavingKept()
+    kept.weekday = TimeOfDay(8, 15)
+    kept.weekend = TimeOfDay(10, 0)
+    kept.differsEveryDay = true
+    return kept
+  }
+
+  static let keptTimes = ["lastCoffee 840 1350"]
+
   static let nightChoices = NightChoices.Kept(
     callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
 
