@@ -9,7 +9,7 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
-  private let keepers: [any AppPart]
+  private let keepers: [any HostedPart]
   private let sleep: (any SleepReading)?
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
@@ -27,7 +27,7 @@ public final class AppHost {
   static let refusalLasts: TimeInterval = 60
 
   public init(
-    _ starter: Starter, phone: any AskingPhone, keepers: [any AppPart], sky: SkyPlace,
+    _ starter: Starter, phone: any AskingPhone, keepers: [any HostedPart], sky: SkyPlace,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil

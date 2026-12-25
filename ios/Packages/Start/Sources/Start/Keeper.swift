@@ -3,7 +3,7 @@ import Promises
 
 /// One part of the app behind its pages. The host asks each in turn, so a feature reaches the app by
 /// adding its own part and nothing else.
-@MainActor public protocol AppPart: AnyObject {
+@MainActor public protocol HostedPart: AnyObject {
   /// Puts what it holds into what the pages are shown.
   func fill(_ snapshot: inout Snapshot)
   /// Every command is offered, the lock's and the plan's too, so a part may note what passes. Nil
@@ -22,12 +22,12 @@ public enum PartAnswer: Sendable, Equatable {
   case refused(LockAnswer.Refusal)
 }
 
-extension AppPart {
+extension HostedPart {
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.
-@MainActor public protocol Keeper: AppPart {
+@MainActor public protocol Keeper: HostedPart {
   /// The name its commands are sent under.
   var part: String { get }
   func carryOut(_ command: OwnCommand)
