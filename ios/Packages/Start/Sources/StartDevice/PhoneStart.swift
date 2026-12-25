@@ -147,7 +147,9 @@
       guard keeps else { return StandIn.messages() }
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
-      guard let folders, let store = SavedStore<History>(.messages, in: folders.kept),
+      guard let folders,
+        let store = SavedStore(
+          .messages, in: folders.kept, format: Format(new: History())),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History

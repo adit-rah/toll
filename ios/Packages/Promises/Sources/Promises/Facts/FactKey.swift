@@ -73,6 +73,67 @@ extension FactKey where Value == HealthAnswer {
   public static var healthAnswer: Self { .init("health.answer") }
 }
 
+/// When they fell asleep on one night.
+public struct SleepStart: Codable, Sendable, Equatable {
+  public let night: Night
+  public let time: TimeOfDay
+
+  public init(_ night: Night, _ time: TimeOfDay) {
+    self.night = night
+    self.time = time
+  }
+}
+
+extension FactKey where Value == [SleepStart] {
+  /// The last 14 nights, oldest first, from a sleep tracker. Nil for anyone whose sleep times stay
+  /// hidden.
+  public static var recentSleepStarts: Self { .init("sleeps.recent") }
+}
+
+extension FactKey where Value == Bool {
+  /// Whether a sleep tracker has ever been read. Nil for anyone whose sleep times stay hidden, so
+  /// nothing about a watch is said to them.
+  public static var sleepTracked: Self { .init("sleeps.tracked") }
+}
+
+/// How far the plan has moved the lock earlier, and since how many weeks ago.
+public struct LockMoved: Codable, Sendable, Equatable {
+  public let minutes: Int
+  public let weeks: Int
+
+  public init(minutes: Int, weeks: Int) {
+    self.minutes = minutes
+    self.weeks = weeks
+  }
+}
+
+extension FactKey where Value == LockMoved {
+  /// Nil when the lock is where it was before any step.
+  public static var lockMoved: Self { .init("plan.moved") }
+}
+
+extension FactKey where Value == Bool {
+  /// Earlier nights, after someone said they lie awake longer or worry more: false while one yes
+  /// holds them back, true once a second has stopped them.
+  public static var earlierStopped: Self { .init("plan.earlierStopped") }
+  public static var wantsMoreSleep: Self { .init("plan.wantsMore") }
+  /// Whether this Sunday's review should be said to be ready: not one already looked through, and
+  /// for someone who has let 3 go by or asked for it, only the month's first.
+  public static var reviewDue: Self { .init("plan.reviewDue") }
+  /// Whether they asked for it once a month.
+  public static var reviewsMonthly: Self { .init("plan.reviewsMonthly") }
+}
+
+extension FactKey where Value == [PlanQuestion] {
+  /// What the plan is asking just now. The app puts it in the snapshot.
+  public static var planAsks: Self { .init("plan.asks") }
+}
+
+extension FactKey where Value == Night {
+  /// The last Sunday whose review was looked through.
+  public static var lastReview: Self { .init("plan.lastReview") }
+}
+
 /// Turns something outside the app into facts. It keeps no raw steps and no calendar titles.
 public protocol Sensing: Sendable {
   func facts(at now: Date) async -> Facts

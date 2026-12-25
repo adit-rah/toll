@@ -1,0 +1,6 @@
+#!/bin/bash
+# For a commit whose render.sh always builds: hands it the app this program already built of that commit.
+if [ "${1:-}" != build ]; then exec /usr/bin/xcodebuild "$@"; fi
+while [ $# -gt 1 ] && [ "$1" != -derivedDataPath ]; do shift; done
+to=$2/Build/Products/Debug-iphonesimulator
+rm -rf "$to/Toll.app" && mkdir -p "$to" && cp -cR "$APP" "$to/Toll.app"

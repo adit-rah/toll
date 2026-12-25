@@ -43,10 +43,11 @@ public struct LockAsks: Sendable {
     // No alarm to be quiet before: the app doesn't set one yet.
     let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
     developers = DeveloperKeeper()
-    keepers = [
-      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
-      LockFeelKeeper(), developers,
-    ]
+    keepers =
+      [
+        help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+        LockFeelKeeper(), developers,
+      ] + ForNow.all
     sends = Sends()
     phone = AskingFromApp(help: help, asks: asks, sends: sends)
   }

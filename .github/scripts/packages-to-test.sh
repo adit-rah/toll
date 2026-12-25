@@ -9,9 +9,10 @@ all=$(for tests in ios/Packages/*/Tests; do name=${tests%/Tests}; echo "${name##
 every() { echo $all; exit; }
 
 [ "${GITHUB_REF_NAME:-$(git branch --show-current)}" != main ] || every
-base=$(git merge-base origin/main HEAD 2>/dev/null) || every
+# remember.sh asks what differs since an earlier commit instead.
+base=${BASE:-$(git merge-base origin/main HEAD 2>/dev/null)} || every
 # Both ends of a move count.
-files=$(git diff --name-only --no-renames "$base" HEAD)
+files=$(git diff --name-only --no-renames "$base" HEAD) || every
 
 changed=""
 for file in $files; do

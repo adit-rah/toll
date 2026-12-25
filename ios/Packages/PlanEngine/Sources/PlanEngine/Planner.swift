@@ -24,6 +24,19 @@ public final class Planner: PlanPart {
     kept = Mutex(Loaded.from(store.read()))
   }
 
+  func remember(_ undo: Undo) {
+    kept.withLock { $0.undo = undo }
+  }
+
+  /// The last change that can be taken back, which it can only be once.
+  func takeUndo() -> Undo? {
+    kept.withLock {
+      let last = $0.undo
+      $0.undo = nil
+      return last
+    }
+  }
+
   /// Runs `body` on the state as it is at `now`, and saves what changed.
   func read<T>(at now: Date, _ body: (inout Moment) -> T) -> T {
     let calendar = calendar()
@@ -38,9 +51,9 @@ public final class Planner: PlanPart {
         state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked,
         careful: !kept.readable)
       let out = body(&moment)
-      if moment.state != kept.state {
+      if moment.state != kept.state || kept.isUnsaved {
         kept.state = moment.state
-        if kept.writable, let data = kept.state.encoded { store.write(data) }
+        if kept.writable { kept.isUnsaved = !store.write(PlanContents(kept.state)) }
       }
       return out
     }
@@ -53,6 +66,8 @@ public final class Planner: PlanPart {
       return $0.writable
     }
   }
+
+  func deleteCopies() { store.deleteCopies() }
 
   /// Deletes a file that can't be read, without reading or saving over it. True if there was one.
   func deleteUnreadable() -> Bool {
@@ -77,6 +92,7 @@ public final class Planner: PlanPart {
     records: [NightRecord], read: [CleanNight]
   ) {
     let night = Night(containing: now, in: calendar)
+    state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
     if let held = state.zone, held != zone { state.zoneChanged = night }
     state.zone = zone
@@ -151,7 +167,7 @@ public final class Planner: PlanPart {
   public func healthAnswer() -> HealthAnswer {
     kept.withLock {
       again(&$0)
-      if !$0.readable { return .careful }
+      if !$0.readable || $0.state.unsure.contains(.health) { return .careful }
       return $0.state.answers.healthAnswer
     }
   }
@@ -171,7 +187,10 @@ public final class Planner: PlanPart {
     let oldest = now.addingTimeInterval(Double(-Numbers.keptNights) * 86_400)
     let kept = nights.filter { $0.wake > oldest && $0.wake <= now }
       .sorted { ($0.asleep, $0.wake, $0.zone) < ($1.asleep, $1.wake, $1.zone) }
-    read(at: now) { $0.state.days = kept }
+    read(at: now) { moment in
+      let forgotten = moment.state.forgotAt ?? .distantPast
+      moment.state.days = kept.filter { $0.asleep > forgotten }
+    }
   }
 
   /// The end of tonight's last event and the start of tomorrow's first. Times only.
