@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// When things show on Tonight (D137): the pill every free night, a label while anything is

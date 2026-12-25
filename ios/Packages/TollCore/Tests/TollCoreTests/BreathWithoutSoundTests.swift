@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D140: the breath felt instead of heard. One slow swell each in-breath, the tone's breath and

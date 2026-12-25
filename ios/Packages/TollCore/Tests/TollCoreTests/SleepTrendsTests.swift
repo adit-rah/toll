@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sleep's measures (#87): the person's first nights against the last judged week, a change
@@ -193,12 +194,14 @@ struct SleepTrendsTests {
   /// A record corrected with Health's sleep reads back with it, and with Dusk's own signals.
   @Test func aRecordReadsBackWithSleepAndReaches() throws {
     let facts = NightFacts(
-      night: date(2026, 11, 16, 0), plannedStart: date(2026, 11, 16, 22),
-      plannedEnd: date(2026, 11, 17, 7, 15), bed: date(2026, 11, 16, 22, 30),
-      wake: date(2026, 11, 17, 7), gap: 30, blockStart: date(2026, 11, 16, 22),
-      blockEnd: date(2026, 11, 17, 7, 15), away: false, paused: false, screenTimeOff: false,
-      stops: 2, doorAsks: 1, lastReach: date(2026, 11, 16, 23, 40), unlocksUsed: 1,
-      unlocksReturned: 0, weekend: false)
+      lock: LockNight(
+        night: date(2026, 11, 16, 0), plannedStart: date(2026, 11, 16, 22),
+        plannedEnd: date(2026, 11, 17, 7, 15), bed: date(2026, 11, 16, 22, 30),
+        wake: date(2026, 11, 17, 7), blockStart: date(2026, 11, 16, 22),
+        blockEnd: date(2026, 11, 17, 7, 15), away: false, paused: false, screenTimeOff: false,
+        stops: 2, doorAsks: 1, lastReach: date(2026, 11, 16, 23, 40), unlocksUsed: 1,
+        unlocksReturned: 0, weekend: false),
+      gap: 30)
     let line = try #require(NightRecordLine.encode(facts, calendar: london, model: stamp))
     let slept = SleepNight(
       night: date(2026, 11, 16, 0), onset: date(2026, 11, 16, 23, 20),

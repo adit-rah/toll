@@ -28,63 +28,32 @@ public struct DuskState: Codable, Hashable, Sendable {
   /// while Monthly is kept (`reader`).
   public static let minReader = 4
 
-  /// The `minReader` this state is written with. A build from before #155 would drop personal
+  /// The `minReader` this state is written with: the newest that something it holds needs, the
+  /// lock's (`SavedLock.reader`) or the rest's. A build from before #155 would drop personal
   /// timing: the person's choice and the week's start, which the next night's record needs. One
   /// from before D123 would drop Dawn's switches, and Start dawn and the reminder with them. A file
   /// with nothing in either loses nothing, so a downgrade still saves for everyone else.
   public var reader: Int {
+    max(lock.reader ?? DuskState.minReader, otherReader)
+  }
+
+  private var otherReader: Int {
     // A build before D163 would drop Monthly and switch a paying subscriber off after the free
     // nights, and write over the copy the extensions go by.
     if trial.subscription != nil { return 15 }
-    // A build before D153 would drop the renewal due and take iOS's stale answers about places:
-    // a morning "away" could lift a night locked at home. Only for the moments it's due.
-    if runtime.alwaysSince != nil { return 14 }
-    // A build before D151 takes the night's days for its evenings: it would show a bed after
-    // midnight on the wrong nights, save it so, and this build would move it a second day.
-    let nights = (blocks + pending.values.compactMap(\.block)).filter(\.isSleep)
-    if nights.contains(where: \.schedule.hasRefiledNight) { return 13 }
-    // A build before D141 would lock the nights the person turned Dusk off for, and write over the
-    // turn off, so it would stay on after this build came back.
     // While the free nights run, the nights they skipped: an older build would count them.
-    if offs.inForce != nil || (trial.counting && !trial.skipped.isEmpty) { return 11 }
-    // A build before D136 would give every block the shared three again: a night set to none
-    // would offer pauses.
-    // A held edit counts too: a "None" waiting for the night's end is the person's.
-    let held = pending.values.compactMap(\.block)
-    // A build before D140 would lock a kept-open app with the rest of its category: a ride or a
-    // medical app the person needs at night.
-    if (blocks + held).contains(where: { $0.keptOpenCount > 0 }) { return 10 }
-    if (blocks + held).contains(where: { $0.pauses != Block.Pauses() }) { return 9 }
+    if trial.counting, !trial.skipped.isEmpty { return 11 }
     if dawn.on || dawn.reminder { return 6 }
     return timing.on || !timing.history.isEmpty ? 5 : DuskState.minReader
   }
 
+  /// The lock's part (`Lock`): read as if its fields were here (`state.blocks`).
+  public var lock = SavedLock()
   public var schema = DuskState.schema
   public var minReader = DuskState.minReader
   /// The build that last wrote the file, for reading a downgrade.
   public var writtenBy: String?
-  public var blocks: [Block] = []
-  public var places: [Place] = []
-  public var presence: [PlaceID: Presence] = [:]
-  public var location = LocationMode.places
-  /// Edits to a block that was active when they were made; applied when it ends (B-3).
-  public var pending: [BlockID: PendingEdit] = [:]
-  /// Moves of a place an active block uses; applied when no active block uses it (B-3).
-  public var pendingPlaces: [PlaceID: Place] = [:]
-  public var door: Door?
-  /// When a pause was last asked for, on the block screen or Tonight; the app opens the pause sheet if
-  /// it is recent.
-  public var doorAskedAt: Date?
-  /// The block it was asked for (D136): the block screen's app's, or the line on Tonight it was
-  /// tapped on. Nil: the sheet picks.
-  public var doorAskedFor: BlockID?
-  /// Each block's pauses this week, by block (D136). The pool shared before became the night's.
-  public var supplies: [BlockID: UnlockSupply] = [:]
   public var trial = TrialState()
-  public var setupFinishedAt: Date?
-  /// Screen Time access for Dusk as the app last read it; nil until it has. Extensions can't read it,
-  /// so they log what the app saw, and a night with it off is recorded as such (#60).
-  public var screenTimeAllowed: Bool?
   /// Tonight cards the user dismissed (#102), by raw value: a kind a later build adds must not stop
   /// this file loading.
   public var dismissedCards: Set<String> = []
@@ -117,20 +86,13 @@ public struct DuskState: Codable, Hashable, Sendable {
   public var timing = Timing()
   /// Dawn (D123): whether it's on, its reminder, and the latest night's run.
   public var dawn = Dawn()
-  /// Dusk turned off from Settings (D141), oldest first: the one in force has no `ended`. Ended
-  /// ones stay while the free nights count them (bought, `off.keepDays` after), for the nights'
-  /// dots and records. One that can't be read is dropped: an unreadable file never means off.
-  public var offs: [DuskOff] = []
-  public var runtime = RuntimeState()
+  /// The next heads-up's time and night as the state last written plans them, sent or not (D132).
+  public var nextHeadsUp: HeadsUpMark?
+  /// The latest night whose heads-up time has passed: it gets no second one, though its lock moves
+  /// later (D132).
+  public var headsUpNight: Date?
 
   public init() {}
-
-  public enum PendingEdit: Codable, Hashable, Sendable {
-    case save(Block)
-    case delete
-  }
-
-  public var sleepBlock: Block? { blocks.first(where: \.isSleep) }
 
   /// The night came back from a night record without its apps (`Recovery`), and none have been
   /// chosen since: a choice held for the night's end counts (B-3).
@@ -139,19 +101,6 @@ public struct DuskState: Codable, Hashable, Sendable {
     if case .save(let draft) = pending[sleep.id] { return draft.apps == nil }
     return true
   }
-  /// The night's block as it runs: the buffer before sleep, sleep, the buffer after (D76, #144).
-  /// Its stored hours are sleep, bed to wake; every rule about when it's on reads these.
-  public var lockSleep: Block? { sleepBlock.map(locking) }
-  /// Every block as it runs: the night's locks the gap before bed.
-  public var lockBlocks: [Block] { blocks.map(locking) }
-
-  public func locking(_ block: Block) -> Block {
-    guard block.isSleep, lead > 0 || after.minutes > 0 else { return block }
-    var lock = block
-    lock.schedule = block.schedule.locking(before: lead, after: after.minutes)
-    return lock
-  }
-
   /// Minutes the lock starts before sleep now: the buffer before, moved by the week's start when
   /// personal timing holds one (D99). Never below 0: the lock never starts after bed.
   public var lead: Int { max(0, gap.minutes - (timing.inForce?.offset ?? 0)) }
@@ -176,19 +125,6 @@ public struct DuskState: Codable, Hashable, Sendable {
       }
     }
   }
-  public func block(_ id: BlockID) -> Block? { blocks.first { $0.id == id } }
-  public func place(_ id: PlaceID?) -> Place? { id.flatMap { id in places.first { $0.id == id } } }
-
-  public var isBlocking: Bool { !runtime.active.isEmpty }
-  /// A block may be shown as on: free nights left or bought, or it began before they ended and
-  /// is running out (D141). Tonight's state, its strip, Blocks and the band all use this.
-  public func runs(_ block: BlockID) -> Bool { trial.entitled || runtime.active[block] != nil }
-  /// Dusk is off now, as a screen says it (D141): the reconcile that ends it at `until` may not
-  /// have run yet.
-  public func off(at now: Date) -> DuskOff? {
-    offs.inForce.flatMap { $0.holds(at: now) ? $0 : nil }
-  }
-  public var activeBlocks: [Block] { blocks.filter { runtime.active[$0.id] != nil } }
 }
 
 /// Trial and purchase (P-2 to P-4). `entitled` is worked out by every reconcile so the trial ends on
@@ -202,7 +138,7 @@ public struct TrialState: Codable, Hashable, Sendable {
   /// The nights the free nights skipped because Dusk was off (D141), by Gregorian day,
   /// `yyyy-MM-dd` as the night ledger keys them (`NightLedger.key`), so a change of time zone
   /// keeps them: at most
-  /// `off.trialSkips`, kept once each has ended, so the turn offs themselves can go.
+  /// `trial.skips`, kept once each has ended, so the turn offs themselves can go.
   public var skipped: Set<String> = []
 
   /// When the free nights were found over, unbought (D141): kept, so nothing brings them back.
@@ -220,66 +156,4 @@ public struct TrialState: Codable, Hashable, Sendable {
   public var counting: Bool { !purchased && !subscribed && start != nil && ended == nil }
 
   public init() {}
-}
-
-/// What reconcile keeps between runs.
-public struct RuntimeState: Codable, Hashable, Sendable {
-  /// Active blocks and the end of the occurrence each is on for. The block screen reads it.
-  public var active: [BlockID: Date] = [:]
-  /// Each block's latest occurrence end seen; a block only starts for an occurrence that began after
-  /// it (B-4).
-  public var lastEnd: [BlockID: Date] = [:]
-  /// Wall clock minus monotonic clock, renewed whenever a reconcile starts with nothing active (D12).
-  public var clockAnchor: ClockAnchor?
-  /// The windows the DeviceActivity schedules were last set to, so they are only replaced on a change.
-  public var scheduledWindows: [TimeWindow]?
-  /// The wait end of the pause whose schedule was started, so it is started once and stopped once.
-  public var scheduledDoor: Date?
-  /// The next heads-up's time and night as the state last written plans them, sent or not (D132).
-  public var nextHeadsUp: HeadsUpMark?
-  /// The latest night whose heads-up time has passed: it gets no second one, though its lock moves
-  /// later (D132).
-  public var headsUpNight: Date?
-  /// The clock was set forward: the anchor it was set from, kept until the clock comes back or
-  /// real time catches up, so no night end it never reached is noted (D130).
-  public var clockJump: ClockJump?
-  /// Always was given after being short of it, at this trusted time, and the places iOS kept
-  /// unwatched below Always haven't been added afresh yet (D153): their kept answers are stale.
-  /// Set by `.location(.places)`, cleared by `.placesRenewed` once the app has renewed them; while
-  /// it's set, a launch renews them again.
-  public var alwaysSince: Date?
-
-  public init() {}
-}
-
-/// The anchor from before a forward jump of the clock, and the time the clock was found at.
-public struct ClockJump: Codable, Hashable, Sendable {
-  public var from: ClockAnchor
-  public var to: Date
-
-  public init(from: ClockAnchor, to: Date) {
-    self.from = from
-    self.to = to
-  }
-}
-
-/// Ties the wall clock to the monotonic clock within one boot.
-public struct ClockAnchor: Codable, Hashable, Sendable {
-  public var bootID: String
-  public var offset: TimeInterval
-
-  public init(bootID: String, offset: TimeInterval) {
-    self.bootID = bootID
-    self.offset = offset
-  }
-
-  init(wall: Date, monotonic: MonotonicInstant) {
-    self.init(
-      bootID: monotonic.bootID, offset: wall.timeIntervalSinceReferenceDate - monotonic.seconds)
-  }
-
-  func now(_ monotonic: MonotonicInstant?) -> Date? {
-    guard let monotonic, monotonic.bootID == bootID else { return nil }
-    return Date(timeIntervalSinceReferenceDate: offset + monotonic.seconds)
-  }
 }

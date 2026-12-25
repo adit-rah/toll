@@ -109,9 +109,9 @@ public struct Morning: Equatable, Sendable {
     ended = night.plannedEnd
     started = night.plannedStart
 
-    let mine = NightFacts.lines(
-      of: night.night, in: lines, sleep: sleep, gap: state.gap, after: state.after,
-      timing: state.timing, since: since, now: now, calendar: calendar,
+    let mine = LockNight.lines(
+      of: night.night, in: lines, sleep: sleep, margins: state.margins(forNight:), since: since,
+      now: now, calendar: calendar,
       sweep: config.sweep.reach)
     let stretches = Self.stretches(mine, sleep: sleep, until: night.plannedEnd)
     let length = max(1, night.plannedEnd.timeIntervalSince(night.plannedStart))
@@ -203,10 +203,4 @@ extension Transition {
     guard let active else { return blockOn }
     return sleep.map { active.contains($0.id) } ?? false
   }
-}
-
-/// A night's key: the day it starts, noon to noon, so 1 am counts with the evening before. For
-/// the log's lines, `NightKeys` keeps a lock that holds noon whole (D140).
-func nightKey(_ date: Date, _ calendar: Calendar) -> Date {
-  calendar.startOfDay(for: date.addingTimeInterval(-12 * 3600))
 }

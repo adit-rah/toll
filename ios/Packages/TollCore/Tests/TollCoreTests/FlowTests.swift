@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// One-time flows (#140): asked once per version, only at a calm moment, at most one a day, and

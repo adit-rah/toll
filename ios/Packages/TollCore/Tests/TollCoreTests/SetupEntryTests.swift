@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D165: Dusk's button says Get started or Continue, and opens the deal for whoever must see it

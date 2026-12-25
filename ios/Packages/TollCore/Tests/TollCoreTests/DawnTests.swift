@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D123: when Start dawn shows and Start is allowed, the light at any instant, the stop rules and

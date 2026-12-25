@@ -1,7 +1,7 @@
 import Foundation
 
 extension BlocksSnapshot {
-  /// The other blocks folded into one row once there are more than `blocks.foldAbove` (#110, from
+  /// The other blocks folded into one row once there are more than `blockScreens.foldAbove` (#110, from
   /// #89's "2 other blocks · Study on until 5 pm"), so the night leads however many there are. It
   /// opens on a tap, and opens by itself while one of them is on, so a block that's on is never
   /// hidden.
@@ -19,7 +19,7 @@ extension BlocksSnapshot {
   static func group(
     _ others: [Row], state: DuskState, calendar: Calendar, config: TollConfig
   ) -> Group? {
-    guard others.count > config.blocks.foldAbove else { return nil }
+    guard others.count > config.blockScreens.foldAbove else { return nil }
     let on = others.filter { $0.state == .on }.compactMap { row in
       state.runtime.active[row.id].map { (row, $0) }
     }

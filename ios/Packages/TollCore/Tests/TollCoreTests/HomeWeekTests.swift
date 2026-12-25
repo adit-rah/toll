@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Home's This week counts Sleep nights and "Never mind" taps only (#44, D24).

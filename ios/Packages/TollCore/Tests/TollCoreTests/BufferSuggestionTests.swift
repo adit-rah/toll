@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The buffers' targets from the person's own weeks (#145): the same as the Python reference on

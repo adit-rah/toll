@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #144 for people already using Dusk: schema 4 keeps their night as it was, one-time flow #1

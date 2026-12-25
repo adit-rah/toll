@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sleep's trend rule against its Python reference (#165, `datascience/trends/`): the same

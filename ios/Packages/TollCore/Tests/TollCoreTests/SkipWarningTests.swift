@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D146: saying when nights off start using free nights. The sheet says how many skips are left

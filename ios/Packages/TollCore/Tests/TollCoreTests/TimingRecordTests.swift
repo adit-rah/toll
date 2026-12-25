@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Personal timing in the night records (D99, #155): every night of a hold logs `policy` "held",

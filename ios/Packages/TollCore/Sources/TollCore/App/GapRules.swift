@@ -17,7 +17,7 @@ enum GapRules {
     _ side: Gap.Side, _ state: inout DuskState, now: Date, calendar: Calendar, config: TollConfig
   ) {
     guard state.setupFinishedAt != nil else { return }
-    let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+    let week = UnlockSupply.week(containing: now, calendar: calendar, config: config.lock)
     guard let tallied = state[side].tally.week else {
       state[side].tally = Gap.Tally(week: week)
       return
