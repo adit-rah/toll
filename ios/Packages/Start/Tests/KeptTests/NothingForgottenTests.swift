@@ -53,6 +53,7 @@ struct NothingForgottenTests {
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
     "phone.mark": "One word",
+    "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
     "window-gift.": "Apple's receipt, as Apple wrote it",
