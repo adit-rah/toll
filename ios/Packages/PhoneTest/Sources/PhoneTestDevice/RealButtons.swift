@@ -13,8 +13,12 @@
 
     var body: some View {
       Group {
-        if question != .widget { Text(now) }
+        if question != .widget && question != .carried { Text(now) }
         switch question {
+        case .carried:
+          Button("Show what came over") { run { await RealTests.carried($0) } }
+          answers("Are the lock and unlock times the same?", "carried.answer", "times")
+          answers("Are the same apps chosen, and as many?", "carried.answer", "apps")
         case .urgent:
           send("Lock now", .lockNow(from: .app))
           send("I need 5 minutes", .unlock(.fiveMinutes))

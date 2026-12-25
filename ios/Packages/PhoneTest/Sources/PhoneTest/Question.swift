@@ -2,7 +2,7 @@
 public enum Question: String, CaseIterable, Sendable, Identifiable {
   case setup
   /// Tried on the lock the app ships.
-  case urgent, ontime, erase
+  case carried, urgent, ontime, erase
   case alarms, note, link, health, daylight, place
   case widget, refresh
   case five, update, app, delete, calls, memory
@@ -12,6 +12,7 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
   public var title: String {
     switch self {
     case .setup: "Is my iPhone set up right?"
+    case .carried: "Your old lock came over"
     case .urgent: "“It’s urgent” always opens your apps"
     case .ontime: "Locks and unlocks on time, app closed"
     case .erase: "Delete everything"
@@ -36,6 +37,9 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     switch self {
     case .setup:
       "Tap Ask and check, allow what iPhone asks, then share the results."
+    case .carried:
+      "Before you update from v0.3.11, screenshot its lock and unlock times, how many apps are "
+        + "chosen and any daytime lock. Update without deleting it. Then tap Show what came over."
     case .urgent:
       "In the 6 hours before your lock time: tap Lock now, then It’s urgent, then Lock again. "
         + "10 times, once during the wait for 5 minutes. A chosen app should open every time."
@@ -80,7 +84,7 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
   /// Asked through the commands the app's own screens send, to the lock it ships.
   public var usesRealLock: Bool {
     switch self {
-    case .urgent, .ontime, .erase, .widget: true
+    case .carried, .urgent, .ontime, .erase, .widget: true
     default: false
     }
   }
@@ -89,7 +93,8 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
   public var locks: Bool {
     switch self {
     case .five, .update, .app, .delete, .calls, .memory, .refresh: true
-    case .setup, .urgent, .ontime, .erase, .widget, .alarms, .note, .link, .health, .daylight,
+    case .setup, .carried, .urgent, .ontime, .erase, .widget, .alarms, .note, .link, .health,
+      .daylight,
       .place:
       false
     }
@@ -102,7 +107,9 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     case .app: [.monitor, .shieldAction]
     case .widget: [.widget]
     case .refresh: [.monitor, .widget, .shieldAction]
-    case .setup, .urgent, .ontime, .erase, .alarms, .note, .link, .health, .daylight, .place: []
+    case .setup, .carried, .urgent, .ontime, .erase, .alarms, .note, .link, .health, .daylight,
+      .place:
+      []
     }
   }
 }

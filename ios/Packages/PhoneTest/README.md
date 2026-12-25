@@ -14,7 +14,9 @@ one page as `new-phone-test-<question>`. It's in founders' builds and never in a
 ## The lock
 
 It has no lock of its own, and nothing in an extension that could shield an app. The questions about
-locking ask the app's lock, with the commands its screens send, and read the nights it records. The
+locking ask the app's lock, with the commands its screens send, and read the nights it records. One
+of them shows what the lock holds, to check that a lock from before an update came over; the results
+file gets its counts, not its times. The
 setup page sets one timer to see whether the monitor wakes (`ios/Monitor/PhoneTestWake.swift`), and
 it shields nothing. Widget taps are counted from the notification `widget.tapped`, posted after each
 button with `asked`, `answer`, `locked`, `closed`, `restarted` and `ms`.

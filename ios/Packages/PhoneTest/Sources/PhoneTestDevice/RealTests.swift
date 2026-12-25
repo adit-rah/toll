@@ -32,6 +32,36 @@
       }
     }
 
+    /// What the lock holds, to be read beside the old app's screenshots. The file gets counts only.
+    static func carried(_ parts: RealParts) async -> String {
+      guard let lock = await parts.lock() else { return "The lock isn't running." }
+      let apps = lock.status(at: Date()).apps
+      let usual = lock.usual()
+      let daytime = lock.daytime()
+      Journal.add(
+        "carried.seen",
+        [
+          "setUp": usual != nil && apps > 0 ? "1" : "0", "apps": "\(apps)",
+          "daytime": "\(daytime.count)", "daytimeOn": "\(daytime.filter(\.on).count)",
+        ])
+      let days = Calendar.current.shortWeekdaySymbols
+      var lines = ["\(apps) apps chosen"]
+      for (day, hours) in (usual?.byWeekday ?? [:]).sorted(by: { $0.key < $1.key })
+      where days.indices.contains(day - 1) {
+        lines.append("\(days[day - 1]): \(clock(hours.lock)) to \(clock(hours.unlock))")
+      }
+      if usual == nil { lines.append("No lock times") }
+      for one in daytime {
+        lines.append(
+          "\(one.name): \(clock(one.from)) to \(clock(one.to)), \(one.on ? "on" : "off")")
+      }
+      return lines.joined(separator: "\n")
+    }
+
+    private static func clock(_ time: TimeOfDay) -> String {
+      String(format: "%d:%02d", time.minutes / 60, time.minutes % 60)
+    }
+
     static func urgent(_ parts: RealParts) async -> String {
       guard let lock = await parts.lock() else { return "The lock isn't running." }
       let before = lock.status(at: Date())

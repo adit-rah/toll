@@ -2,6 +2,35 @@ import Foundation
 
 /// The questions asked of the lock the app ships.
 extension Judge {
+  /// What the first look found, before anything was changed by hand, and what the person compared.
+  static func carried(_ entries: [Entry]) -> Verdict {
+    let looks = kind(entries, "carried.seen")
+    guard let first = looks.first else {
+      return Verdict(.carried, .cantTell, "not looked at yet")
+    }
+    func answer(_ asked: String) -> Bool? {
+      kind(entries, "carried.answer").last { $0.fields["asked"] == asked }?.flag("yes")
+    }
+    let daytime = first.number("daytime") ?? 0
+    let running = first.number("daytimeOn") ?? 0
+    var seen = ["\(first.number("apps") ?? 0) apps"]
+    seen.append(
+      daytime == 0
+        ? "no daytime lock to check"
+        : running == 0 ? "daytime locks arrived off" : "\(running) daytime locks arrived on")
+    if first.flag("setUp") != true { seen.append("the lock isn't set up") }
+    let times = answer("times")
+    let apps = answer("apps")
+    for (name, said) in [("times", times), ("apps", apps)] {
+      seen.append(said.map { "\(name) \($0 ? "the same" : "changed")" } ?? "\(name) not compared")
+    }
+    let words = seen.joined(separator: ", ")
+    if first.flag("setUp") != true || running > 0 || times == false || apps == false {
+      return Verdict(.carried, .fail, words)
+    }
+    return Verdict(.carried, times == true && apps == true ? .pass : .cantTell, words)
+  }
+
   static func urgent(_ entries: [Entry]) -> Verdict {
     let tries = kind(entries, "urgent.try")
     let shut =

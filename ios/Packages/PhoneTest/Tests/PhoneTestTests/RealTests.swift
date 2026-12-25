@@ -81,4 +81,20 @@ struct RealLockTests {
     #expect(Judge.verdict(.widget, [undo, undo, undo, undo]).result == .cantTell)
     #expect(Judge.verdict(.widget, slow).result == .fail)
   }
+
+  @Test func theOldLockHasToArriveWithItsTimesAppsAndDaytimeOff() {
+    func looked(_ setUp: String, on: String) -> Entry {
+      entry("carried.seen", ["setUp": setUp, "apps": "4", "daytime": "1", "daytimeOn": on])
+    }
+    func said(_ asked: String, _ yes: String) -> Entry {
+      entry("carried.answer", ["asked": asked, "yes": yes])
+    }
+    let same = [said("times", "1"), said("apps", "1")]
+    #expect(Judge.verdict(.carried, [looked("1", on: "0")] + same).result == .pass)
+    #expect(Judge.verdict(.carried, [looked("1", on: "0")]).result == .cantTell)
+    #expect(Judge.verdict(.carried, [looked("1", on: "1")] + same).result == .fail)
+    #expect(Judge.verdict(.carried, [looked("0", on: "0")] + same).result == .fail)
+    let changed = [looked("1", on: "0"), said("times", "1"), said("apps", "0")]
+    #expect(Judge.verdict(.carried, changed).result == .fail)
+  }
 }
