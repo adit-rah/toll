@@ -146,8 +146,8 @@ public struct Arrangement: Sendable, Equatable {
         pinned.removeAll { $0 == main }
         if !pinned.isEmpty { anchored.append(.buttons(pinned)) }
         pinned = []
-      } else if page.main == nil, pinned.count > 1 {
-        // Equal offers keep their order: pinning the first would put it under the rest.
+      } else if page.main == nil || asked, pinned.count > 1 {
+        // Equal offers and pairs keep their order: pinning the first would put it under the rest.
         anchored.append(.buttons(pinned))
         pinned = []
       } else if pinned.count > 1 {

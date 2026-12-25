@@ -26,19 +26,25 @@
 
     private func one(_ choice: Choice) -> some View {
       let picked = chosen.contains(choice.id)
+      let mark = Fit.mark(many: many, chosen: picked)
+      let above = context.text.isAccessibility
+      let layout =
+        above
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        : AnyLayout(HStackLayout(spacing: 12))
       return Button {
         context.send(.choose(id, choice.id))
       } label: {
-        HStack(spacing: 12) {
-          // At the largest sizes the heavier outline says it alone, and the words get the room.
-          if many, !context.text.isAccessibility { Checkbox(on: picked, context: context) }
+        layout {
+          if let mark, above || mark != .tick { MarkView(mark: mark, context: context) }
           VStack(alignment: .leading, spacing: 2) {
             Say(choice.name, context.night ? .lockedChoice : .name)
             if let detail = choice.detail {
               Say(detail, context.night ? .lockedChoiceDetail : .small)
             }
           }
-          Spacer(minLength: 0)
+          if !above { Spacer(minLength: 0) }
+          if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
           if context.light.choicesOpen(chosen: chosen, many: many) {
             Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
           }
@@ -53,10 +59,22 @@
             width: picked ? Metrics.Card.chosenLine : Metrics.Card.line))
       }
       .buttonStyle(Pressed())
-      .accessibilityElement(children: .ignore)
+      // A label on the button itself: an element around it would be read a second time.
       .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
-      .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { context.send(.choose(id, choice.id)) }
+      .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+  }
+
+  struct MarkView: View {
+    let mark: ChoiceMark
+    let context: Context
+
+    var body: some View {
+      switch mark {
+      case .box(let on): Checkbox(on: on, context: context)
+      case .tick:
+        Image(systemName: "checkmark").fontWeight(.bold).accessibilityHidden(true)
+      }
     }
   }
 

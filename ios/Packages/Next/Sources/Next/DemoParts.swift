@@ -22,7 +22,7 @@ extension DemoPages {
         .steppers([
           Stepper(
             "asleep", say("Fall asleep"), say("11:30 pm"), less: say("Earlier"),
-            more: say("Later"))
+            more: say("Later"), canLess: false, why: say("That’s as early as it goes."))
         ]),
       ],
       main: PageButton("lock", say("Lock apps now"), .main),
@@ -142,6 +142,7 @@ extension DemoPages {
           Row("tick", say("Pay the phone bill"), end: .tick(true)),
           Row("apps", say("Night"), end: .apps(shown: 4, more: say("+2"))),
           Row("set", say("Alarms"), end: .button(say("Allow"))),
+          Row("lock", time: say("11:10 pm"), say("6 apps lock"), locked: true),
         ]),
       ],
       main: PageButton("delete", say("Delete all of it"), .delete))
