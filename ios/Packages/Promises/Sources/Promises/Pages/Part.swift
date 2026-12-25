@@ -43,8 +43,8 @@ public enum Part: Sendable, Equatable {
   case widget(Message, wide: Bool)
   /// Drag down to lock. The button on the same page does the same.
   case dragToLock(id: String, before: Phrase, past: Phrase)
-  /// iPhone's own wheel. The name is what VoiceOver calls it.
-  case timePicker(id: String, name: Phrase, value: TimeOfDay)
+  /// iPhone's own wheel. The name is what VoiceOver calls it. It stops at the limits.
+  case timePicker(id: String, name: Phrase, value: TimeOfDay, within: TimeLimits? = nil)
   /// The same wheel for a day, none before `from`.
   case dayPicker(id: String, name: Phrase, value: Date, from: Date)
   /// The bars that move while the microphone is on, with the word under them.
@@ -75,6 +75,26 @@ public enum WindowShowing: Sendable, Equatable {
   case strip
 }
 
+/// The earliest and latest a wheel may be left at. The latest may be past midnight.
+public struct TimeLimits: Sendable, Equatable {
+  public let earliest: TimeOfDay
+  public let latest: TimeOfDay
+
+  public init(_ earliest: TimeOfDay, _ latest: TimeOfDay) {
+    self.earliest = earliest
+    self.latest = latest
+  }
+
+  /// The time itself, or the limit nearer to it round the clock.
+  public func nearest(_ time: TimeOfDay) -> TimeOfDay {
+    func after(_ other: TimeOfDay) -> Int { (other.minutes - earliest.minutes + 1440) % 1440 }
+    let span = after(latest)
+    let offset = after(time)
+    if offset <= span { return time }
+    return offset - span < 1440 - offset ? latest : earliest
+  }
+}
+
 public struct FrameColor: Sendable, Equatable {
   public let frame: WindowLook.Frame
   /// What VoiceOver calls it.
@@ -96,12 +116,15 @@ public struct Row: Sendable, Equatable, Identifiable {
   /// The line that stands out, such as the lock.
   public let strong: Bool
   public let mark: Mark?
+  /// A padlock before the name. The name says it in words too.
+  public let locked: Bool
 
   public init(
     _ id: String, time: Phrase? = nil, _ name: Phrase, detail: Phrase? = nil,
     end: End = .opens(nil),
-    strong: Bool = false, mark: Mark? = nil
+    strong: Bool = false, mark: Mark? = nil, locked: Bool = false
   ) {
+    self.locked = locked
     self.id = id
     self.time = time
     self.name = name
@@ -176,10 +199,19 @@ public struct Stepper: Sendable, Equatable, Identifiable {
   public let more: Phrase
   /// False for a time that is shown and can't be changed here.
   public let steps: Bool
+  /// False at a limit: that button shows and says it can't go further.
+  public let canLess: Bool
+  public let canMore: Bool
+  /// One short line saying why.
+  public let why: Phrase?
 
   public init(
-    _ id: String, _ name: Phrase, _ value: Phrase, less: Phrase, more: Phrase, steps: Bool = true
+    _ id: String, _ name: Phrase, _ value: Phrase, less: Phrase, more: Phrase, steps: Bool = true,
+    canLess: Bool = true, canMore: Bool = true, why: Phrase? = nil
   ) {
+    self.canLess = canLess
+    self.canMore = canMore
+    self.why = why
     self.id = id
     self.name = name
     self.value = value

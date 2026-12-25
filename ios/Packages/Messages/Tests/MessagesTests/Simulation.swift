@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 import StandIns
+import Synchronization
 
 @testable import Messages
 
@@ -25,8 +26,12 @@ struct SimulatedLife {
   var delivered: [Delivered] = []
   /// The zone each was counted in. Travel afterwards doesn't count it again.
   private var countedIn: [String: Calendar] = [:]
+  /// What was answered or put off, and the date it was.
+  private var putAway: [String: Date] = [:]
   var faults: [String] = []
   let centre = FakeCentre()
+  /// Where the phone thinks it is now, which answers are counted by.
+  private let here: Here
   var messenger: Messenger
   var postbox: Postbox
   let friends = StandInFriends.some(5)
@@ -55,12 +60,13 @@ struct SimulatedLife {
     var history = History()
     history.started = Night(year: 2027, month: 2, day: 19)
     history.askYes = seed % 2 == 0 ? Date(timeIntervalSince1970: 1_803_000_000) : nil
-    messenger = Self.messenger(history, person.calendar)
+    here = Here(person.calendar)
+    messenger = Self.messenger(history, here)
     postbox = Postbox(messenger, centre: centre)
   }
 
-  private static func messenger(_ history: History, _ calendar: Calendar) -> Messenger {
-    Messenger(appName: name, health: { .clear }, history: history, calendar: { calendar })
+  private static func messenger(_ history: History, _ here: Here) -> Messenger {
+    Messenger(appName: name, health: { .clear }, history: history, calendar: { here.calendar })
   }
 
   mutating func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &dice) < percent }
@@ -82,7 +88,10 @@ struct SimulatedLife {
       seen = moment
       if moment < deadUntil { continue }
       if chance(2) { restart() }
-      if chance(2) { person.timeZone = Self.zones[Int.random(in: 0..<6, using: &dice)] }
+      if chance(2) {
+        person.timeZone = Self.zones[Int.random(in: 0..<6, using: &dice)]
+        here.calendar = person.calendar
+      }
       if chance(1) { changeLife() }
       await run(at: moment)
     }
@@ -100,7 +109,7 @@ struct SimulatedLife {
       let history = try? JSONDecoder().decode(History.self, from: data)
     else { return faults.append("history didn't come back") }
     if history != messenger.history { faults.append("history changed on the way through") }
-    messenger = Self.messenger(history, person.calendar)
+    messenger = Self.messenger(history, here)
     postbox = Postbox(messenger, centre: centre)
   }
 
@@ -176,6 +185,11 @@ struct SimulatedLife {
     if question != nil, card != nil { faults.append("a card and a question at once") }
     for shown in [line, question, card].compactMap({ $0 }) {
       let message = shown.message
+      if let at = putAway[message.id],
+        Context.date(of: at, person.calendar) == Context.date(of: snapshot.now, person.calendar)
+      {
+        faults.append("back the same day: \(message.id)")
+      }
       if let fault = Rules.hidden(message.topics, from: situation) {
         faults.append("\(fault) shown: \(message.id)")
       }
@@ -188,9 +202,29 @@ struct SimulatedLife {
       if chance(50) {
         let answers: [MessageAnswer] = [.yes, .notNow, .no, .ignored]
         let answer = answers[Int.random(in: 0..<answers.count, using: &dice)]
+        // Said on the home screen or a message, or by a button that sends something else.
+        if answer != .ignored, chance(50), let button = waiting.buttons.first {
+          await messenger.heard(button.command, at: snapshot.now)
+          if case .answer = button.command {
+            putAway[waiting.id] = snapshot.now
+          }
+          continue
+        }
         await messenger.answered(waiting.id, answer, at: snapshot.now)
+        if answer != .ignored {
+          putAway[waiting.id] = snapshot.now
+        }
       }
     }
+  }
+}
+
+private final class Here: Sendable {
+  private let held: Mutex<Calendar>
+  init(_ calendar: Calendar) { held = Mutex(calendar) }
+  var calendar: Calendar {
+    get { held.withLock { $0 } }
+    set { held.withLock { $0 = newValue } }
   }
 }
 
@@ -203,7 +237,8 @@ enum Rules {
   static func hidden(_ topics: Set<Message.Topic>, from situation: Situation) -> String? {
     // The driving warning is for everyone.
     if situation.contains(.justTheLock),
-      !topics.isSubset(of: [.lockTime, .lockFault, .reminder, .driving])
+      !topics.isSubset(of: [.lockTime, .lockFault, .reminder, .driving]),
+      !(topics.contains(.theyAsked) && topics.isSubset(of: [.friends, .windows, .theyAsked]))
     {
       return "more than the lock"
     }

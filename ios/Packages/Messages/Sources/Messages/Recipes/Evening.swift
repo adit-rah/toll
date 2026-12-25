@@ -19,8 +19,7 @@ extension Recipe {
     "write-tasks", [.line], rank: .freeTime, about: [.reminder], off: .planLines,
     needs: [.appsUnlocked, .lockWillRun, .planLine(.tomorrowsTasks)],
     shows: { context in
-      guard !context.snapshot.tasks.contains(where: { $0.night == context.snapshot.night }),
-        !context.answeredToday("write-tasks")
+      guard !context.snapshot.tasks.contains(where: { $0.night == context.snapshot.night })
       else { return nil }
       return context.during(
         context.moment(.freeTime)?.ends, context.moment(.tomorrowsTasks)?.at)

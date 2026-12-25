@@ -15,7 +15,8 @@ It needs Node 22.18 or later, and runs on Cloudflare Workers with a D1 database.
 
 ## The four calls
 
-Each is a `POST` with a JSON body, so no box number is ever in an address.
+Each is a `POST` with a JSON body, so no box number is ever in an address. There's one `GET`, `/up`, for
+the watch: it says `up` or `down` and nothing else.
 
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
@@ -182,6 +183,7 @@ hides network addresses (Oblivious HTTP), which is a second server.
 | Held elsewhere | `friendsHere` is `elsewhere`, on an iPhone that hasn't had it | "Friends is on your other iPhone." **Use Friends on this iPhone?** "The other one will stop, and links you haven't had an answer to will stop working." |
 | Moved | the same, or `movedAway`, on an iPhone that had it | "Friends has moved to your other iPhone." Nothing old is shown as if it were new, and nothing is sent. **Use Friends on this iPhone?** |
 | Off | `closeBox` was called | As not set up |
+| Not at night | `openBox` throws `PostError.notNow` | Between midnight and 5:00 am nothing is asked, a move included. Say that it's the hour, never that the phone is offline (that's `offline`). The choice is kept; nothing moves until it's tapped again |
 
 Turning Friends off goes through the holder check like everything else. On an iPhone it has moved from,
 only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen says to turn it off on
@@ -227,8 +229,8 @@ For when Friends is in the app:
 - The limits are each way: the server doesn't know which two passes make a pair. The phone holds back
   what would be over them.
 - Closing a box leaves the notes its owner had already sent: they're in friends' boxes, unsigned.
-- Anyone can open boxes. The brake above is per Worker and forgets, so give it a rate limit at
-  Cloudflare too.
+- Anyone can open boxes. The brake above is per Worker and forgets, so there's a rate limit at
+  Cloudflare too (step 6 below).
 - The hourly sweep erases old boxes 500 to a transaction, well inside
   [D1's limits](https://developers.cloudflare.com/d1/platform/limits/): 10,000 queries a run on the paid
   plan, 30 seconds a query, 10 GB a database, 30 days of history. Prices:
@@ -245,27 +247,89 @@ link opens draws the window from the path, so **it needs no script at all**, and
 Whoever controls the page, its host or its domain could still add one, read the keys, or swap them for
 their own and sit between two friends. It isn't built here.
 
-## Before it goes live
+## The ceiling and the watch
 
-Only on a decision to do it. The account is a paid one, so the database keeps 30 days of history.
-Run from this folder, on your own computer. The secret is read from your copy of the key file and is never written in a file here.
+**The ceiling** is in the server: 100,000 calls in one UTC day, from everyone together
+(`mostCallsADay`; the variable `MOST_CALLS` overrides it). Past it every call is answered 429 before it
+is read, and the phone tries again later. That is about 3 million a month, inside what the paid plan
+includes. Two things it can't do. A call turned away still reaches the Worker, so Cloudflare counts it:
+step 6 stops a flood before that. And one person who uses up a day shuts everyone out until midnight UTC.
+
+**The watch** (`src/watch.ts`, a second Worker) looks every 15 minutes and emails one address. An alarm
+holds counts and a status, and is sent again every 6 hours while it lasts.
+
+| Subject | Means |
+| --- | --- |
+| `post office: down` | `/up` didn't answer 200: the server or its database can't be written |
+| `post office: database` | The watch couldn't read the counts |
+| `post office: full` | Today's ceiling is reached: everyone is refused |
+| `post office: half` | Half of it is used |
+| `post office: turning` | At least 10 calls, and half of those since the last look, were turned away |
+
+It runs at Cloudflare too, so it says nothing if Cloudflare is down, the account is stopped or the watch
+itself fails. Nothing outside Cloudflare is used.
+
+## How to put it live
+
+Only on a decision to do it. About 10 minutes on your own computer, from this folder, with a domain
+that's on the Cloudflare account. Keys are typed or read there, never written in the repo or a chat.
+**Don't commit what you fill in.** `W` stands for `npx wrangler@4`. The expected lines are from
+wrangler 4.177, and this list hasn't been run against a real account.
+
+The domain's mail: the watch sends through Cloudflare Email Routing, which takes over a domain's
+incoming mail. **Use a domain that receives no mail elsewhere.**
 
 ```sh
-npm ci && npm run check && npm test
-npx wrangler@4 login
-npx wrangler@4 d1 create post-office          # put the database_id it prints in wrangler.toml
-npx wrangler@4 d1 execute post-office --remote --file=schema.sql
-# wrangler.toml: fill APPLE_KEY_ID, APPLE_TEAM_ID and APPLE_TOPIC (the app's bundle id).
-npx wrangler@4 deploy
-npx wrangler@4 secret put APPLE_KEY < /path/to/AuthKey_XXXXXXXXXX.p8
+npm ci && npm run check && npm test          # 0 failures
+W login                                      # "Successfully logged in."
+W d1 create post-office                      # "Successfully created DB", and a database_id
 ```
 
-`workers_dev` is off, so the server has no address until a route or custom domain is added to
-`wrangler.toml` (`routes = [{ pattern = "post.example.com", custom_domain = true }]`), then deploy again.
+1. Put that `database_id` in both `wrangler.toml` and `wrangler.watch.toml`. In `wrangler.toml` fill
+   `APPLE_KEY_ID`, `APPLE_TEAM_ID`, `APPLE_TOPIC` (the app's bundle id), and add under `preview_urls`:
+   `routes = [{ pattern = "post.example.com", custom_domain = true }]`. In `wrangler.watch.toml` set
+   `SERVER = "https://post.example.com"`.
+2. The tables, the server, and Apple's push key (the `.p8` file):
 
-Still to do, and not done by those commands:
+```sh
+W d1 execute post-office --remote --file=schema.sql      # "Executed ... queries"
+W deploy                                                 # "post.example.com (custom domain)", "schedule: 17 * * * *"
+W secret put APPLE_KEY < /path/to/AuthKey_XXXXXXXXXX.p8  # "Success! Uploaded secret APPLE_KEY"
+curl https://post.example.com/up                         # up   (a new domain can take a few minutes)
+curl -X POST https://post.example.com/collect -d '{}'    # {"word":"notANote"}
+```
+
+3. Email, once: `W email routing enable example.com` ("Email Routing enabled"), then
+   `W email routing addresses create you@wherever.com` and click the link that arrives there.
+4. The watch:
+
+```sh
+W deploy -c wrangler.watch.toml                    # "schedule: */15 * * * *"
+W secret put ALARM_TO -c wrangler.watch.toml       # type the address you verified
+W secret put ALARM_FROM -c wrangler.watch.toml     # type watch@example.com
+```
+
+5. Try the alarm: `W deploy -c wrangler.watch.toml --var SERVER:https://post.example.com/no`. Within 15
+   minutes "post office: down" arrives (look in spam too). Then put it back and forget the test:
+   `W deploy -c wrangler.watch.toml` and
+   `W d1 execute post-office --remote --command "DELETE FROM watched"`.
+6. In the Cloudflare dashboard:
+   - The domain, Security, rate limiting rules: for requests to `post.example.com`, by IP, more than
+     50 in 10 seconds, block.
+   - Manage Account, Billing, Billable Usage: a budget alert. It only emails, a day late, covers the
+     whole account and leaves out the plan's fee.
+
+**Turn it off:** `W deploy --var MOST_CALLS:0` refuses every call and keeps everything (the watch says
+nothing about it). `W deploy` turns it back on. To remove it, and everything in it, for good:
+
+```sh
+W delete -c wrangler.watch.toml && W delete && W d1 delete post-office
+```
+
+## Still to do
+
+Not done by the steps above:
 
 1. An Apple push key from the developer account.
 2. Check that a Worker's requests to Apple go through over HTTP/2. **Not proven.**
-3. A rate limit on the route, in the Cloudflare dashboard.
-4. A web address for invitation links, and the page above.
+3. A web address for invitation links, and the page above.

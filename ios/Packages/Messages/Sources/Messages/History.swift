@@ -36,6 +36,8 @@ public struct History: Codable, Sendable, Equatable {
   /// The card or question shown today: one a day.
   public var today: Today?
   public var answeredQuestions: Set<String> = []
+  /// When each message was last answered, or put off.
+  public var held: [String: Date] = [:]
   public var skipsInARow = 0
   public var questionsQuietUntil: Date?
   public var quietUntil: Date?
@@ -67,7 +69,7 @@ public struct History: Codable, Sendable, Equatable {
 
   private enum Keys: String, CodingKey {
     case started, kinds, sent, today, answeredQuestions, skipsInARow, questionsQuietUntil
-    case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts
+    case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts, held
   }
 
   public init(from decoder: any Decoder) throws {
@@ -80,6 +82,7 @@ public struct History: Codable, Sendable, Equatable {
     gifts = (read(.gifts) as [Readable<Gift>]? ?? []).compactMap(\.value)
     today = read(.today)
     answeredQuestions = read(.answeredQuestions) ?? []
+    held = read(.held) ?? [:]
     skipsInARow = read(.skipsInARow) ?? 0
     questionsQuietUntil = read(.questionsQuietUntil)
     quietUntil = read(.quietUntil)

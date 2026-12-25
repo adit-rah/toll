@@ -25,7 +25,8 @@ public struct SleepDay: Codable, Sendable, Equatable {
 /// The plan's questions, by the id an answer comes back with. An answer always changes the plan.
 public enum PlanQuestion: String, Codable, Sendable, CaseIterable {
   // Asked in setup.
-  case keepsUp, troubleHowOften, justTheLock, health, under18, bedTime, lieAwake, sleepsInDay, start
+  case keepsUp, troubleHowOften, justTheLock, health, healthSigns, under18, bedTime, lieAwake,
+    sleepsInDay, start
   /// There's no usual time, so the times have to be typed.
   case times
   // One at a time, in the first two weeks.

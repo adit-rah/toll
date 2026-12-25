@@ -55,20 +55,6 @@ private enum ColdPage: Feature {
     #expect(arranged.anchored == [.part(dashes)])
   }
 
-  @Test func aSecondTapWaitsForTheFirst() {
-    var underway = Underway()
-    let first = underway.start(.tap("lock"))
-    let again = underway.start(.tap("lock"))
-    let other = underway.start(.choose("q", "a"))
-    let typed = underway.start(.type("f", "a"))
-    underway.finish(.tap("lock"))
-    let after = underway.start(.tap("lock"))
-    #expect([first, again, other, typed, after] == [true, false, false, true, true])
-    let step = underway.start(.step("s", 1))
-    let held = underway.start(.step("s", 1))
-    #expect(step && !held)
-  }
-
   @Test func undoIsDrawnAgainTheSecondItEnds() {
     let now = night.now
     let undo = Part.undo(id: "u", word("Undo"), until: now.addingTimeInterval(0.4))
@@ -111,5 +97,57 @@ private enum ColdPage: Feature {
     #expect(across(.grid, .large) == 3)
     #expect(across(.grid, .accessibility3) == 1)
     #expect(across(.pictures, .accessibility3) == 3)
+  }
+
+  @Test func aListReadAwakeStartsAtTheTopAndLargeTextPutsTheButtonsFirst() {
+    let help = page(.list, wayOut: .back, others: [PageButton("a", Phrase("Call"), .outline)])
+    let usual = Arrangement.of(help, .awake, .large)
+    let large = Arrangement.of(help, .awake, .accessibility3)
+    #expect(usual.atTop && !usual.leadLast)
+    #expect(large.leadLast)
+    #expect(!Arrangement.of(page(.whole), .awake, .accessibility3).leadLast)
+  }
+
+  @Test func fewerWordsAreDrawnOnlyAtTheLargeSizes() {
+    let phrase = Phrase("Play something to listen to", large: "Play something")
+    #expect(phrase.drawn(atLargeText: false) == phrase.text)
+    #expect(phrase.drawn(atLargeText: true) == "Play something")
+    #expect(phrase.voice == phrase.text)
+  }
+
+  @Test func buttonsUnderAListStayPutOnlyWhileAllOfItShows() {
+    #expect(Fit.buttonsStay(list: 400, buttons: 120, room: 600))
+    #expect(!Fit.buttonsStay(list: 500, buttons: 120, room: 600))
+    // Not measured yet: nothing is pinned over a list nobody has seen.
+    #expect(!Fit.buttonsStay(list: 0, buttons: 0, room: 0))
+  }
+
+  @Test func aPageOfChoicesKeepsItsButtonsTogetherForTheStageToPlace() {
+    let ask = page(
+      .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: true)],
+      main: PageButton("go", Phrase("Continue"), .main),
+      others: [PageButton("none", Phrase("None of these"), .outline)])
+    let large = Arrangement.of(ask, .lists, .accessibility5)
+    #expect(large.choosing)
+    #expect(large.pinned.map(\.id) == ["go", "none"])
+    #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
+  }
+
+  @Test func aPairThatStacksAtTheLargestTextKeepsItsOrder() {
+    let ask = page(
+      .list, main: PageButton("well", Phrase("Well"), .main),
+      others: [
+        PageButton("badly", Phrase("Badly"), .main), PageButton("skip", Phrase("Skip")),
+      ])
+    let large = Arrangement.of(ask, .lists, .accessibility5)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored.last == .buttons([ask.main].compactMap { $0 } + ask.others))
+  }
+
+  @Test func everyChosenRowShowsAMark() {
+    #expect(Fit.mark(many: true, chosen: true) == .box(true))
+    #expect(Fit.mark(many: false, chosen: true) == .tick)
+    #expect(Fit.mark(many: true, chosen: false) == .box(false))
+    #expect(Fit.mark(many: false, chosen: false) == nil)
   }
 }

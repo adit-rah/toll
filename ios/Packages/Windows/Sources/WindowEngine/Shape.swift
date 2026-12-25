@@ -97,12 +97,30 @@ public enum Outline: Hashable, Sendable {
   }
 
   func moved(x dx: Double, y dy: Double) -> Outline {
-    func shift(_ p: Point) -> Point { Point(p.x + dx, p.y + dy) }
+    changed { Point($0.x + dx, $0.y + dy) }
+  }
+
+  /// Turned about a point, clockwise. Only a path can lean; boxes keep upright.
+  func turned(degrees: Double, about o: Point) -> Outline {
+    let (c, s) = (cos(degrees * .pi / 180), sin(degrees * .pi / 180))
+    return changed {
+      Point(o.x + ($0.x - o.x) * c - ($0.y - o.y) * s, o.y + ($0.x - o.x) * s + ($0.y - o.y) * c)
+    }
+  }
+
+  func scaled(_ size: Double, about o: Point) -> Outline {
+    changed { Point(o.x + ($0.x - o.x) * size, o.y + ($0.y - o.y) * size) }
+  }
+
+  /// Every point moved by the same rule.
+  func changed(_ shift: (Point) -> Point) -> Outline {
     switch self {
     case .rect(let b, let corner):
-      return .rect(Box(x: b.x + dx, y: b.y + dy, width: b.width, height: b.height), corner: corner)
+      let (a, z) = (shift(Point(b.x, b.y)), shift(Point(b.maxX, b.maxY)))
+      return .rect(Box(x: a.x, y: a.y, width: z.x - a.x, height: z.y - a.y), corner: corner)
     case .ellipse(let b):
-      return .ellipse(Box(x: b.x + dx, y: b.y + dy, width: b.width, height: b.height))
+      let (a, z) = (shift(Point(b.x, b.y)), shift(Point(b.maxX, b.maxY)))
+      return .ellipse(Box(x: a.x, y: a.y, width: z.x - a.x, height: z.y - a.y))
     case .path(let steps):
       return .path(
         steps.map {

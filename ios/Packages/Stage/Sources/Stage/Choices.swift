@@ -26,19 +26,25 @@
 
     private func one(_ choice: Choice) -> some View {
       let picked = chosen.contains(choice.id)
+      let mark = Fit.mark(many: many, chosen: picked)
+      let above = context.text.isAccessibility
+      let layout =
+        above
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        : AnyLayout(HStackLayout(spacing: 12))
       return Button {
         context.send(.choose(id, choice.id))
       } label: {
-        HStack(spacing: 12) {
-          // At the largest sizes the heavier outline says it alone, and the words get the room.
-          if many, !context.text.isAccessibility { Checkbox(on: picked, context: context) }
+        layout {
+          if let mark, above || mark != .tick { MarkView(mark: mark, context: context) }
           VStack(alignment: .leading, spacing: 2) {
             Say(choice.name, context.night ? .lockedChoice : .name)
             if let detail = choice.detail {
               Say(detail, context.night ? .lockedChoiceDetail : .small)
             }
           }
-          Spacer(minLength: 0)
+          if !above { Spacer(minLength: 0) }
+          if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
           if context.light.choicesOpen(chosen: chosen, many: many) {
             Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
           }
@@ -53,10 +59,22 @@
             width: picked ? Metrics.Card.chosenLine : Metrics.Card.line))
       }
       .buttonStyle(Pressed())
-      .accessibilityElement(children: .ignore)
+      // A label on the button itself: an element around it would be read a second time.
       .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
-      .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { context.send(.choose(id, choice.id)) }
+      .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+  }
+
+  struct MarkView: View {
+    let mark: ChoiceMark
+    let context: Context
+
+    var body: some View {
+      switch mark {
+      case .box(let on): Checkbox(on: on, context: context)
+      case .tick:
+        Image(systemName: "checkmark").fontWeight(.bold).accessibilityHidden(true)
+      }
     }
   }
 
@@ -119,6 +137,9 @@
           }
           Say(card.title, card.isOneLine ? .name : card.locked ? .number : .heading)
           if let detail = card.detail { Say(detail, .small) }
+          if card.apps > 0 {
+            AppIcons(shown: card.apps, context: context).padding(.top, 8)
+          }
         }
         Spacer(minLength: 0)
         if card.isOneLine {
@@ -148,12 +169,14 @@
             context.send(.choose(id, choice.id))
           } label: {
             Say(choice.name, picked ? .name : .body)
-              .foregroundStyle(picked ? context.palette.onMainButton.color : context.ink)
               .padding(.horizontal, 8)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                  .fill(picked ? context.ink : .clear))
+              // An outline and heavier words. A white fill is the page's one button.
+              .background {
+                if picked {
+                  Outline(color: context.ink, width: Metrics.Card.chosenLine, corner: 10)
+                }
+              }
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])

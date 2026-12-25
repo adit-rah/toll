@@ -76,6 +76,10 @@ extension LockBook {
       recorded = night
       if note?.night == night { note = nil }
       if tonight?.night == night { forgetTonight(at: now) }
+      // Also a night nobody used the phone in: it's over, though it never locked.
+      if let span, span.unlock <= now, ended.map({ $0.at < span.lock }) ?? true {
+        ended = Ended(night: night, at: span.lock)
+      }
       night = night.adding(1, in: calendar)
     }
     nights = nights.suffix(kept)
@@ -84,6 +88,7 @@ extension LockBook {
   /// A skip is for the whole night, also when it was of a lock cut short, or the usual times have been
   /// changed to end later since.
   private mutating func forgetTonight(at now: Date) {
+    if let tonight { past.choices = Past.adding(tonight, to: past.choices) }
     if let tonight, tonight.isSkipped, ended.map({ $0.at < tonight.span.unlock }) ?? true {
       ended = Ended(night: tonight.night, at: min(now, tonight.span.unlock))
     }
@@ -93,7 +98,7 @@ extension LockBook {
   /// "Lock now", in a night that was let go, and may be written down as such: it has a lock after all.
   mutating func tellAgain(_ night: Night, in calendar: Calendar) {
     if ended?.night == night { ended?.night = night.adding(-1, in: calendar) }
-    let wasTold = nights.last?.night == night && nights.last?.start == .notDue
+    let wasTold = nights.last?.night == night && nights.last?.locked == false
     let isEarlier =
       recorded == nil && setUpAt.map { Night(containing: $0, in: calendar) > night } == true
     guard wasTold || isEarlier else { return }

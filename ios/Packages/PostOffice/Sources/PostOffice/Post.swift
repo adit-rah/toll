@@ -147,15 +147,43 @@ public actor Post: PostPart, LettersPart {
   /// soon as it can be reached. A person's pass takes every link made before with it, since whoever
   /// was removed may hold one. A link's own pass takes only that link.
   public func refuse(_ pass: WritePass) async throws(PostError) {
+    try await cancel(pass, keepsLinks: false)
+  }
+
+  public func end(_ pass: WritePass) async throws(PostError) {
+    try await cancel(pass, keepsLinks: true)
+  }
+
+  private func cancel(_ pass: WritePass, keepsLinks: Bool) async throws(PostError) {
     let hash = Digest.of(pass.secret)
     do {
       try await change { (state) throws(PostError) in
         let own = try self.links(state).values.first { $0.pass == hash }
-        try self.remove(hash, from: state, ends: own?.ends)
+        try self.remove(hash, from: state, ends: own?.ends, keepsLinks: keepsLinks)
       }
     } catch .notNow {
       // Nothing of the box has reached the server, so nobody can write to it.
     }
+  }
+
+  public func remember(_ about: Data, for pass: WritePass) async throws(PostError) {
+    guard about.count <= Numbers.mostRemembered else { throw .notANote }
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    guard let state = try load(), try !isOff(state) else { throw .boxGone }
+    guard try holds(state) else { throw .movedAway }
+    let hash = Digest.of(pass.secret)
+    guard try removals(state)[hash] == nil else { return }
+    guard try allowed(state).contains(hash) else { throw .refused }
+    try keep(about: about, hash, of: state)
+  }
+
+  public func remembered() async throws(PostError) -> [Data] {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    guard let state = try load(), try !isOff(state) else { return [] }
+    guard try holds(state) else { throw .movedAway }
+    return try abouts(state)
   }
 
   public func invite(look: WindowLook, timeZone: String?) async throws(PostError) -> Invitation {
@@ -170,7 +198,7 @@ public actor Post: PostPart, LettersPart {
         guard try self.waiting(state) < Numbers.mostInvitations,
           try self.allowed(state).count < Numbers.mostPasses
         else { throw .tooMany }
-        let removed = try self.removals(state).values.count { $0.ends == nil }
+        let removed = self.people(try self.removals(state))
         let link = Link(pass: hash, ends: ends, maker: try self.device().id, known: removed)
         try self.add(link, answer: answer, to: state)
         try self.addFriend(hash, to: state)
