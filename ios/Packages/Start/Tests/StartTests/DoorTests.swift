@@ -13,6 +13,7 @@ private let hours = UsualHours(every: .init(lock: TimeOfDay(23, 0), unlock: Time
 
 @Suite struct DoorTests {
   @Test func whoeverShutsItWaitsForWhatIsInside() async {
+    _ = await everyTap.value
     let door = Door()
     #expect(door.enter())
     let isOut = Mutex(false)
@@ -28,6 +29,7 @@ private let hours = UsualHours(every: .init(lock: TimeOfDay(23, 0), unlock: Time
   }
 
   @Test func somethingThatHangsDoesNotHoldItUpForGood() async {
+    _ = await everyTap.value
     let door = Door()
     #expect(door.enter())
     await door.shut(waiting: .milliseconds(30))
@@ -35,6 +37,7 @@ private let hours = UsualHours(every: .init(lock: TimeOfDay(23, 0), unlock: Time
   }
 
   @Test func nothingHandedOutBeforeADeletionTakesACommandAfterIt() async throws {
+    _ = await everyTap.value
     let starter = Starter(PretendStart())
     let old = await starter.start(at: now, in: calendar)
     let new = await starter.deleteEverything(at: now, in: calendar)
@@ -60,6 +63,7 @@ private let hours = UsualHours(every: .init(lock: TimeOfDay(23, 0), unlock: Time
   }
 
   @Test func whatCouldNotBeWrittenDownIsSaidAndEverythingStays() async {
+    _ = await everyTap.value
     let starter = Starter(PretendStart())
     let app = await starter.deleteEverything(at: now, in: calendar)
     #expect(!app.couldNotDelete)

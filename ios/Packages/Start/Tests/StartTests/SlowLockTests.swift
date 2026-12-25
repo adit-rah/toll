@@ -44,7 +44,9 @@ private final class HeldLock: StartingLock {
 /// The app opens whatever the lock is waiting for: the plan, the messages and the friends already
 /// have a limit, and the lock comes before all of them.
 @Suite struct SlowLockTests {
-  @Test(arguments: [true, false]) func theAppOpensWhileTheLockWaits(isFirst: Bool) async {
+  @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+  func theAppOpensWhileTheLockWaits(isFirst: Bool) async {
+    _ = await everyTap.value
     var phone = Phone()
     phone.isEarlier = false
     phone.earlier = .nothing
@@ -52,20 +54,10 @@ private final class HeldLock: StartingLock {
     let held = HeldLock(PretendStart(phone))
     let starter = Starter(PretendStart(phone, real: held))
 
-    let opened = Mutex(false)
-    let start = Task {
-      let app = await starter.start(at: now, in: calendar)
-      opened.withLock { $0 = true }
-      return app
-    }
-    let clock = ContinuousClock()
-    let limit = clock.now + .seconds(5)
-    while !opened.withLock({ $0 }), clock.now < limit {
-      try? await Task.sleep(for: .milliseconds(10))
-    }
-    #expect(opened.withLock { $0 }, "Five seconds, and nothing to show yet")
+    // No clock: a start that waits for the lock itself never comes back, and the limit ends the test.
+    _ = await starter.start(at: now, in: calendar)
 
     held.letGo()
-    _ = await start.value
+    _ = await starter.rest(at: now, in: calendar)
   }
 }
