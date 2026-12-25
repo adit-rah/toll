@@ -81,7 +81,7 @@ extension LockBook {
     if case .skipDaytimeToday(let id) = command {
       let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
       skippedToday.removeAll { $0.id == id }
-      skippedToday.append(SkippedToday(id: id, until: tomorrow ?? now + 86_400))
+      skippedToday.append(SkippedToday(id: id, until: tomorrow ?? now + 86_400, isAsked: true))
     } else {
       apply(command)
     }

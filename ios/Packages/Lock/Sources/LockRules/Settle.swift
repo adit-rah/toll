@@ -33,9 +33,11 @@ extension LockBook {
       skippedToday += daytimeOn.map { SkippedToday(id: $0.id, until: now) }
       daytimeOn = []
     }
-    let wasDue = later.isEmpty || due(at: now, in: calendar) != nil
-    applyLater(at: now, aLockEnded: locksOn < locks)
-    if !wasDue, let due = due(at: now, in: calendar) { letGo(due, at: now) }
+    if !later.isEmpty || !laterApps.isEmpty {
+      let before = begunWithout(at: now, in: calendar)
+      applyLater(at: now, aLockEnded: locksOn < locks)
+      letGo(ofWhatBeganSince: before, at: now, in: calendar)
+    }
     record(at: now, in: calendar)
     endPause(at: now)
     startNight(at: now, in: calendar, wake, limits)

@@ -211,6 +211,8 @@ struct Unlock: Codable, Equatable, Sendable {
 struct SkippedToday: Codable, Equatable, Sendable {
   var id: UUID
   var until: Date
+  /// Someone skipped it. Otherwise it ended, or was let go.
+  var isAsked: Bool? = nil
 }
 
 struct NightOn: Codable, Equatable, Sendable {

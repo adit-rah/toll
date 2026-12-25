@@ -27,10 +27,13 @@ extension LockBook {
   mutating func carryOut(
     _ command: LockCommand, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> Done {
-    let (before, was) = (due(at: now, in: calendar), tonight)
+    let before = begunWithout(at: now, in: calendar)
+    let skipped = tonight.flatMap { $0.isSkipped ? $0.night : nil }
+    // Then "Turn it on" is part of setting up.
+    let isStart = command == .resume && pause?.isSettingUp == true
     let done = work(command, id: id, at: now, in: calendar, limits)
-    if before == nil, !command.mayLockAtOnce, let due = due(at: now, in: calendar) {
-      letGo(due, at: now, because: was?.night == due.night && was?.isSkipped == true)
+    if isStart || !command.mayLockAtOnce {
+      letGo(ofWhatBeganSince: before, at: now, in: calendar, wasSkipped: skipped)
     }
     return done
   }
@@ -52,9 +55,7 @@ extension LockBook {
         laterApps.append(AppsOf(id: id, apps: apps))
         return .fromMorning
       }
-      let isFirst = id.map { ownApps(of: $0) == nil && !self.apps.isChosen } ?? false
       use(apps, for: id)
-      if isFirst, let id { letGoOfDaytime(id, at: now, in: calendar) }
       refusal = nil
     case .refresh(let apps, let id):
       use(apps, for: id)
@@ -79,13 +80,6 @@ extension LockBook {
       if pause?.covers(now) == true { freeUntil = now }
       pause = nil
       pauseEnded = nil
-      refusal = nil
-    case .saveDaytime(let lock):
-      let was = daytime.first { $0.id == lock.id }
-      apply(command, at: now, in: calendar)
-      if was.map({ !$0.on || $0.hours != lock.hours || $0.weekdays != lock.weekdays }) ?? true {
-        letGoOfDaytime(lock.id, at: now, in: calendar)
-      }
       refusal = nil
     default:
       apply(command, at: now, in: calendar)
