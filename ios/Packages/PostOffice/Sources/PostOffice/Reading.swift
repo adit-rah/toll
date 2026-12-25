@@ -3,7 +3,9 @@ import Promises
 import Sealing
 
 extension Post {
-  /// For the extension that opens the note a notification carries. It only looks: the note is still
+  /// For the extension that opens the note a notification carries. No name comes with it: the
+  /// extension writes the one saved on this phone for that sender's key, or "Friend" if there's none or
+  /// it can't be read. It only looks: the note is still
   /// waiting at the server, and `read` takes it. Nil leaves the notification's own words, and so does a
   /// gift, which comes in pieces.
   public func peek(_ note: Data, friends: Set<Data>) throws(PostError) -> Received? {

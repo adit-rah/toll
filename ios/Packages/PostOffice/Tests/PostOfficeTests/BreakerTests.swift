@@ -116,17 +116,16 @@ private func sentNotes(_ server: Stub) throws -> [Data] {
   await #expect(throws: Never.self) { _ = try await phone.post.collect() }
 }
 
-@Test func anAnswerToALinkIsHeardHoweverLongTheName() async throws {
+@Test func anAnswerToALinkIsHeard() async throws {
   let server = Stub()
   let phone = Phone(server)
   let address = try await phone.post.openBox(deliverTo: nil)
   let sam = PhoneKeys()
   let invitation = try await phone.post.invite(
-    look: WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue), name: "Me",
+    look: WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue),
     timeZone: nil)
   let hello = NoteContent.hello(
     .init(
-      name: String(repeating: "👨‍👩‍👧‍👦", count: 25),
       box: BoxAddress(number: somebody.number, publicKey: try sam.publicKey()), pass: pass,
       look: WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue),
       timeZone: "America/Toronto", answering: invitation.answer))
@@ -356,7 +355,7 @@ private func twoPhones(_ server: Boxes) async throws -> (first: Post, second: Po
   try await phone.post.allow(pass)
   let hello = NoteContent.hello(
     .init(
-      name: "Mum", box: BoxAddress(number: somebody.number, publicKey: try invented.publicKey()),
+      box: BoxAddress(number: somebody.number, publicKey: try invented.publicKey()),
       pass: pass, look: WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue),
       timeZone: nil))
   let note = try Sealer(invented).seal(hello, to: address.publicKey, at: noon)[0]

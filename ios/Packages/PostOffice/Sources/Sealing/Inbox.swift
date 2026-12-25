@@ -66,7 +66,8 @@ public struct Inbox: Codable, Sendable, Equatable {
     if seen.count > Numbers.mostSeen, let oldest = seen.min(by: { $0.value < $1.value }) {
       seen[oldest.key] = nil
     }
-    guard let content = try? JSONDecoder().decode(NoteContent.self, from: whole) else { return nil }
+    guard let content = try? JSONDecoder().decode(NoteContent.self, from: whole), content.isPlain
+    else { return nil }
     if case .hello(let hello) = content {
       // The key a hello asks to be written back to has to be the one that sealed it.
       guard hello.box.publicKey == note.sender else { return nil }

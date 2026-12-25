@@ -11,7 +11,7 @@ let look = WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: 
 private func hello(from keys: PhoneKeys) throws -> NoteContent {
   .hello(
     .init(
-      name: "Sam", box: BoxAddress(number: "box", publicKey: try keys.publicKey()),
+      box: BoxAddress(number: "box", publicKey: try keys.publicKey()),
       pass: WritePass(secret: "pass"), look: look, timeZone: "America/Toronto",
       answering: "secret"))
 }
@@ -177,7 +177,7 @@ func anyChangeOnTheWayIsRefused(at index: Int) throws {
 
 @Test func theInvitationKeepsEverythingPrivateAfterTheHash() throws {
   let invitation = Invitation(
-    look: look, name: "Adit Åse 🌙",
+    look: look,
     box: BoxAddress(number: randomBytes(16).urlSafe, publicKey: try PhoneKeys().publicKey()),
     pass: WritePass(secret: randomBytes(32).urlSafe), timeZone: "America/Toronto", answer: "secret")
   let link = try invitation.link(from: try #require(URL(string: "https://example.com/w")))
@@ -209,8 +209,70 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
 @Test func whatFollowsAHelloIsHeardBeforeTheFriendsPartHasTakenItIn() throws {
   let pair = Pair()
   var inbox = Inbox()
-  for note in try pair.send(try hello(from: pair.adit)) + pair.send(.timeZone("A/B")) {
+  for note in try pair.send(try hello(from: pair.adit)) + pair.send(.timeZone("Europe/Paris")) {
     inbox.take(try Sealer(pair.sam).open(note), friends: [], invited: ["secret"], at: noon)
   }
   #expect(inbox.unread.count == 2)
+}
+
+/// Every place a note or a link has for text or bytes. A new one fails here until it's been looked at:
+/// nothing a person typed may ever leave a phone, what they call a friend least of all.
+@Test func nothingSentHasRoomForWordsAPersonTyped() throws {
+  let keys = PhoneKeys()
+  let box = BoxAddress(number: "number", publicKey: try keys.publicKey())
+  let pass = WritePass(secret: "pass")
+  let samples: [NoteContent] =
+    everyKind + [
+      .hello(.init(box: box, pass: pass, look: look, timeZone: "Europe/Paris", answering: "secret"))
+    ]
+  let invitation = Invitation(look: look, box: box, pass: pass, timeZone: nil, answer: "secret")
+
+  let found = samples.reduce(into: places(invitation, "link")) { $0.formUnion(places($1, "note")) }
+  #expect(
+    found == [
+      // Ids, keys and one-time secrets the app makes.
+      "link.box.number", "link.box.publicKey", "link.pass.secret", "link.answer",
+      "note.hello.box.number", "note.hello.box.publicKey", "note.hello.pass.secret",
+      "note.hello.answering",
+      // A time zone and a window's id, each checked below.
+      "link.timeZone", "link.look.window.rawValue", "note.hello.timeZone",
+      "note.hello.look.window.rawValue", "note.window.window.rawValue", "note.lend.0.rawValue",
+      "note.gift.0.rawValue", "note.timeZone",
+      // Apple's signed receipt.
+      "note.gift.receipt",
+    ])
+
+  let typed = "my name is Sam"
+  var named = look
+  named.window = WindowID(rawValue: typed)
+  for content: NoteContent in [
+    .timeZone(typed), .window(named), .lend(named.window, night: night),
+    .gift(named.window, receipt: Data()),
+    .hello(.init(box: box, pass: pass, look: look, timeZone: typed)),
+    .hello(.init(box: box, pass: pass, look: named, timeZone: nil)),
+  ] {
+    #expect(throws: SealingError.notPlain) { _ = try Sealer.encode(content) }
+  }
+  let base = try #require(URL(string: "https://example.com/w"))
+  let bad = Invitation(look: look, box: box, pass: pass, timeZone: typed, answer: "secret")
+  #expect(Invitation(link: try bad.link(from: base)) == nil)
+  // What's written after the hash is those, and no more.
+  let fragment = try #require(try invitation.link(from: base).fragment())
+  let hidden = try JSONSerialization.jsonObject(with: try #require(Data(urlSafe: fragment)))
+  #expect(Set((hidden as? [String: Any])?.keys.map { $0 } ?? []) == ["b", "k", "p", "s"])
+}
+
+/// The path to every piece of text or bytes in a value, set or not.
+private func places(_ value: Any, _ path: String) -> Set<String> {
+  if value is String || value is Data || type(of: value) == String?.self
+    || type(of: value) == Data?.self
+  {
+    return [path]
+  }
+  let mirror = Mirror(reflecting: value)
+  return mirror.children.reduce(into: []) { found, child in
+    // An optional and the values of a case add no step of their own.
+    let step = child.label.map { $0 == "some" ? path : "\(path).\($0)" } ?? path
+    found.formUnion(places(child.value, step.replacing("..", with: ".")))
+  }
 }

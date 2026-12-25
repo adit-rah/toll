@@ -63,7 +63,7 @@ public actor StandInLetters: LettersPart {
 
   public func deliverWidgets(to token: Data) async throws(PostError) {}
 
-  public func invite(look: WindowLook, name: String, timeZone: String?) async throws(PostError)
+  public func invite(look: WindowLook, timeZone: String?) async throws(PostError)
     -> Invitation
   {
     guard let box else { throw .boxGone }
@@ -78,7 +78,7 @@ public actor StandInLetters: LettersPart {
     }
     invitations[answer] = pass
     return Invitation(
-      look: look, name: name, box: box, pass: pass, timeZone: timeZone, answer: answer)
+      look: look, box: box, pass: pass, timeZone: timeZone, answer: answer)
   }
 
   public func allow(_ pass: WritePass) async throws(PostError) {

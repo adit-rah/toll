@@ -13,7 +13,7 @@ public protocol LettersPart: Sendable {
   /// Makes a link to send to someone. Its pass and its own one-time secret are kept here, so that the
   /// hello answering it is believed. Cancel `pass` with `refuse` after the first answer, or in 7 days.
   /// Refused with `tooMany` while 20 links wait for an answer.
-  func invite(look: WindowLook, name: String, timeZone: String?) async throws(PostError)
+  func invite(look: WindowLook, timeZone: String?) async throws(PostError)
     -> Invitation
   /// Lets whoever holds the pass write here. Kept, and told later if it can't be told now. A box
   /// takes 40 passes, invitations included; one more is refused with `tooMany`.
@@ -41,7 +41,8 @@ public protocol LettersPart: Sendable {
 }
 
 /// Everything one phone can say to another. There's no moment of writing in any of them, and none may
-/// be added: a note says which night, never when.
+/// be added: a note says which night, never when. Nor is there anywhere for words a person typed, and
+/// none may be added: what someone calls a friend stays on their own phone.
 public enum NoteContent: Codable, Sendable, Equatable {
   /// Both halves of an invitation: the answer to a link, and the answer to that.
   case hello(Hello)
@@ -58,7 +59,6 @@ public enum NoteContent: Codable, Sendable, Equatable {
   case takeDown
 
   public struct Hello: Codable, Sendable, Equatable {
-    public var name: String
     public var box: BoxAddress
     /// Lets the friend who reads this write back.
     public var pass: WritePass
@@ -68,30 +68,14 @@ public enum NoteContent: Codable, Sendable, Equatable {
     public var answering: String?
 
     public init(
-      name: String, box: BoxAddress, pass: WritePass, look: WindowLook, timeZone: String?,
+      box: BoxAddress, pass: WritePass, look: WindowLook, timeZone: String?,
       answering: String? = nil
     ) {
-      self.name = Self.short(name)
       self.box = box
       self.pass = pass
       self.look = look
       self.timeZone = timeZone
       self.answering = answering
-    }
-
-    /// A hello has to fit in one note, so a very long name is cut, between whole characters.
-    private static func short(_ name: String) -> String {
-      var short = ""
-      var size = 0
-      for character in name {
-        // As it will be written: a quote or a control character takes more room than it looks.
-        size += character.unicodeScalars.reduce(0) {
-          $0 + ($1.value < 32 ? 6 : $1 == "\"" || $1 == "\\" || $1 == "/" ? 2 : $1.utf8.count)
-        }
-        if size > 400 { break }
-        short.append(character)
-      }
-      return short
     }
   }
 }
@@ -130,7 +114,6 @@ public enum LetterSent: Sendable, Equatable {
 /// window. Everything else is after `#`, which a browser never sends anywhere.
 public struct Invitation: Codable, Sendable, Equatable {
   public var look: WindowLook
-  public var name: String
   public var box: BoxAddress
   /// Good for the answer to this link and nothing after: the inviter cancels it on the first answer,
   /// or after 7 days.
@@ -140,12 +123,11 @@ public struct Invitation: Codable, Sendable, Equatable {
   public var answer: String
 
   public init(
-    look: WindowLook, name: String, box: BoxAddress, pass: WritePass, timeZone: String?,
+    look: WindowLook, box: BoxAddress, pass: WritePass, timeZone: String?,
     answer: String
   ) {
     self.answer = answer
     self.look = look
-    self.name = name
     self.box = box
     self.pass = pass
     self.timeZone = timeZone

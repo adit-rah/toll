@@ -4,7 +4,7 @@ import Foundation
 /// awake, when they locked, or when a note was seen, and none may be added.
 public struct Friend: Codable, Sendable, Equatable, Identifiable {
   public let id: UUID
-  /// What they called themselves in the invitation.
+  /// What this person calls them. Typed on this phone, kept on it, and never sent.
   public var name: String
   public var look: WindowLook
   /// Their clock. Nil if they've switched off sharing it.

@@ -11,6 +11,8 @@ public enum SealingError: Error, Equatable {
   /// Not for this phone, or changed on the way. Which of the two can't be told.
   case cannotOpen
   case tooLong
+  /// It carries a time zone or a window that isn't one.
+  case notPlain
 }
 
 /// One opened piece. It isn't to be believed until `Inbox` has checked who, when and whether before.
@@ -49,6 +51,7 @@ public struct Sealer: Sendable {
 
   /// What's inside, as bytes. The same every time, so pieces sealed on different days still fit.
   public static func encode(_ content: NoteContent) throws -> Data {
+    guard content.isPlain else { throw SealingError.notPlain }
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     return try encoder.encode(content)

@@ -42,7 +42,7 @@ private func becomeFriendsAndWrite(
   let look = WindowLook(window: WindowID(rawValue: "snowfield"), shape: .arch, frame: .blue)
 
   let aditBox = try await adit.openBox(deliverTo: randomBytes(32))
-  let invitation = try await adit.invite(look: look, name: "Aditname", timeZone: nil)
+  let invitation = try await adit.invite(look: look, timeZone: nil)
   let linkPass = invitation.pass
   let link = try #require(adit.link(for: invitation))
 
@@ -54,7 +54,7 @@ private func becomeFriendsAndWrite(
   try await sam.allow(samPass)
   let answer = NoteContent.hello(
     .init(
-      name: "Samname", box: samBox, pass: samPass, look: look, timeZone: nil,
+      box: samBox, pass: samPass, look: look, timeZone: nil,
       answering: invited.answer))
   #expect(
     try await sam.send(answer, to: invited.box, pass: invited.pass, notAfter: now + 86400) == .gone)
@@ -69,7 +69,7 @@ private func becomeFriendsAndWrite(
   try await adit.allow(aditPass)
   try await adit.refuse(linkPass)
   let back = NoteContent.hello(
-    .init(name: "Aditname", box: aditBox, pass: aditPass, look: look, timeZone: nil))
+    .init(box: aditBox, pass: aditPass, look: look, timeZone: nil))
   #expect(try await adit.send(back, to: samBox, pass: samPass, notAfter: now + 86400) == .gone)
   let heard = try await sam.read(friends: [aditBox.publicKey])
   #expect(heard.map(\.content) == [back])
@@ -186,7 +186,7 @@ private func readEverything(_ url: URL, secrets: [WritePass], boxes: (BoxAddress
 
   #expect((all["logged"] as? [String]) == [])
   let words = [
-    "Aditname", "Samname", "goodnight", "goToBed", "turnIn", "windowkind", "Europe", "snowfield",
+    "goodnight", "goToBed", "turnIn", "windowkind", "Europe", "snowfield",
     "takeDown",
   ]
   for word in words + secrets.map(\.secret) { #expect(!text.contains(word), "\(word)") }

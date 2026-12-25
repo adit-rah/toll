@@ -123,7 +123,7 @@ public actor Post: PostPart, LettersPart {
     }
   }
 
-  public func invite(look: WindowLook, name: String, timeZone: String?) async throws(PostError)
+  public func invite(look: WindowLook, timeZone: String?) async throws(PostError)
     -> Invitation
   {
     let pass = WritePass(secret: randomBytes(32).urlSafe)
@@ -144,7 +144,7 @@ public actor Post: PostPart, LettersPart {
     }
     guard let box = try box() else { throw .boxGone }
     return Invitation(
-      look: look, name: name, box: box, pass: pass, timeZone: timeZone, answer: answer)
+      look: look, box: box, pass: pass, timeZone: timeZone, answer: answer)
   }
 
   /// The box's address, if there is one. No network.

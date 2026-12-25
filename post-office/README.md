@@ -41,7 +41,8 @@ its end.
 "All of it" means the database and its history, the logs, the secrets, the Cloudflare account, and
 the power to change the code.
 
-**They can't learn** what a note says, a name, an email address or a phone number. A note's seal is
+**They can't learn** what a note says, an email address or a phone number. **No name is ever sent**, not
+even sealed: what someone calls a friend is typed on their own phone and stays there. A note's seal is
 made with a key only the two phones can work out, and the sender's key is inside it. The keys friends
 seal to never reach the server.
 
@@ -121,11 +122,12 @@ on top can forget. The server doesn't check, since it would need each phone's ti
 
 ## The invitation page
 
-An invitation link carries the box number, the sealing key and a one-time pass after the `#`. A browser
-doesn't send that part to the server, **but any script on the page can read it.** So the page a link opens
-must have no script from anyone else: no analytics, no fonts or libraries loaded from elsewhere, nothing
-injected by the host. Whoever controls the page, its host or its domain could read the keys, or swap them
-for their own and sit between two friends. It isn't built here.
+An invitation link carries the window's look in its path, and after the `#` the box number, the sealing
+key, a one-time pass and a one-time secret. A browser doesn't send that part to the server. The page a
+link opens draws the window from the path, so **it needs no script at all**, and should be served with a
+`Content-Security-Policy` that lets none run (`default-src 'none'`, plus its own styles and pictures).
+Whoever controls the page, its host or its domain could still add one, read the keys, or swap them for
+their own and sit between two friends. It isn't built here.
 
 ## Before it goes live
 
