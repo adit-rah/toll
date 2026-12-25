@@ -7,13 +7,15 @@ public typealias MakeRig = @Sendable (Person, RecordingOutbox) -> any Rig
 
 public enum Lives {
   /// Runs lives 0 up to `count`, several at once, and returns what broke, by life.
-  public static func run(_ count: Int, days: Int = 60, rig: @escaping MakeRig) async -> [Violation]
-  {
+  public static func run(
+    _ count: Int, days: Int = 60, also: [Int] = [], rig: @escaping MakeRig
+  ) async -> [Violation] {
+    let numbers = Array(0..<count) + also.filter { $0 >= count }
     let atOnce = ProcessInfo.processInfo.activeProcessorCount
     return await withTaskGroup(of: (Int, [Violation]).self) { group in
       var found: [Int: [Violation]] = [:]
-      for number in 0..<count {
-        if number >= atOnce, let done = await group.next() { found[done.0] = done.1 }
+      for (place, number) in numbers.enumerated() {
+        if place >= atOnce, let done = await group.next() { found[done.0] = done.1 }
         group.addTask { (number, await run(Life(number: number), days: days, rig: rig)) }
       }
       for await done in group { found[done.0] = done.1 }
@@ -24,6 +26,7 @@ public enum Lives {
   public static func run(_ life: Life, days: Int = 60, rig: MakeRig) async -> [Violation] {
     let outbox = RecordingOutbox()
     var walk = Walk(life: life, outbox: outbox, rig: rig(life.person, outbox))
+    walk.faults.seed = life.number
     for number in 0..<days { await walk.day(number) }
     walk.judgeSent(upTo: walk.last)
     return walk.faults.all
@@ -99,6 +102,10 @@ private struct Walk {
     last = now
     outbox.set(now: now)
 
+    if case .look = happening.act {
+    } else {
+      faults.step("\(now.ISO8601Format()) \(calendar.timeZone.identifier) \(happening.act)")
+    }
     switch happening.act {
     case .look: break
     case .batteryDies(let hours):
@@ -107,7 +114,6 @@ private struct Walk {
     case .phone(let event):
       if case .moved(let zone) = event, let zone = TimeZone(identifier: zone) {
         calendar.timeZone = zone
-        locks.released()
         plans = nil
       }
       if case .access(false) = event {
@@ -124,8 +130,8 @@ private struct Walk {
         async let first = lock.send(a, at: now)
         async let second = lock.send(b, at: now)
         let answers = await (first, second)
-        noteRelease(a, answers.0)
-        noteRelease(b, answers.1)
+        heard(a, answers.0, at: now)
+        heard(b, answers.1, at: now)
         await tell(.woke, at: now)
       }
     }
@@ -152,20 +158,18 @@ private struct Walk {
     tap.command(rig.lock.status(at: now).span, now, &dice)
   }
 
-  private mutating func noteRelease(_ command: LockCommand, _ answer: LockAnswer) {
-    // What the lock wouldn't do lets nothing go.
-    if case .refused = answer { return }
-    switch command {
-    case .undo, .skipTonight, .useUsualTonight, .imUp, .pause, .lockLater, .tonight,
-      .deleteEverything:
-      locks.released()
-    default: break
-    }
+  private mutating func heard(_ command: LockCommand, _ answer: LockAnswer, at now: Date) {
+    faults.step("  \(command) -> \(answer.status.state), \(Walk.hours(answer.status.span))")
+    locks.asked(command, answer, at: now)
+  }
+
+  private static func hours(_ span: Span?) -> String {
+    span.map { "\($0.lock.ISO8601Format()) to \($0.unlock.ISO8601Format())" } ?? "no lock"
   }
 
   private mutating func send(_ command: LockCommand, at now: Date) async {
     let answer = await rig.lock.send(command, at: now)
-    noteRelease(command, answer)
+    heard(command, answer, at: now)
     locks.see(answer.status, at: now, who: life.name, &faults)
     await tell(.woke, at: now)
   }

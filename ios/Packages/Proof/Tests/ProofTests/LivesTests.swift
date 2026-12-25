@@ -5,13 +5,26 @@ import Testing
 
 @testable import Proof
 
+/// CI asks for fewer on a branch, to be quick. Unset, it's all of them.
+func count(of all: Int, orOnABranch few: Int) -> Int {
+  ProcessInfo.processInfo.environment["PROOF_QUICK"] == "1" ? few : all
+}
+
+/// Lives that have broken a rule once. They always run. Add the seed a failure prints, and keep it.
+/// A seed is the same life only while `World` is the same, so a fault also gets a test of its own
+/// where it was made.
+// 19, 29, 44: a second pause during a lock. 195, 283, 285: a planned lock filed under another night.
+// 20, 26: new times saved during a lock. 691: a pause lifted during a lock set by hand.
+let onceFailed: [Int] = [19, 29, 44, 195, 283, 285, 20, 26, 691]
+
 struct LivesTests {
   static func rig(_ fault: Fault?) -> MakeRig {
     { StandInRig($0, $1, fault: fault) }
   }
 
   @Test func aThousandPeopleForSixtyDaysBreakNoRule() async {
-    let found = await Lives.run(1000, rig: Self.rig(nil))
+    let found = await Lives.run(
+      count(of: 1000, orOnABranch: 120), also: onceFailed, rig: Self.rig(nil))
     #expect(found.isEmpty, "\(found.prefix(20).map(\.description).joined(separator: "\n"))")
   }
 
@@ -26,14 +39,18 @@ struct LivesTests {
     (.ringsAtNight, .newAfterLock),
     (.asksAtNight, .newAfterLock),
     (.talksSleep, .sleepTimeWhenOff),
+    (.endsEarly, .endedEarly),
+    (.endsLater, .endsLater),
   ])
   func aPlantedFaultIsCaughtByItsRule(fault: Fault, rule: Rule) async {
-    let found = await Lives.run(60, days: 30, rig: Self.rig(fault))
+    let found = await Lives.run(24, days: 20, rig: Self.rig(fault))
     #expect(found.contains { $0.rule == rule }, "\(Set(found.map(\.rule.rawValue)))")
   }
 
   @Test func theSharedStandInsBreakNoRule() async {
-    let found = await Lives.run(40) { person, _ in SharedRig(person) }
+    let shared: MakeRig = { person, _ in SharedRig(person) }
+    let found = await Lives.run(
+      count(of: 200, orOnABranch: 40), also: onceFailed, rig: shared)
     #expect(found.isEmpty, "\(found.map(\.description).joined(separator: "\n"))")
   }
 

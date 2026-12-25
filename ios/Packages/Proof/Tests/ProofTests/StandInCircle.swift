@@ -197,7 +197,7 @@ struct StandInCircle: Circle {
 
   func happened(_ member: Int, _ event: PhoneEvent, at now: Date) async {
     let part = parts[member]
-    part.lock.happened(event)
+    part.lock.happened(event, at: now)
     await part.collect(at: now)
     // Only a timer sends what waited. Sending it when they pick the phone up would say when they did.
     if event == .woke { await part.sendHeld(at: now) }

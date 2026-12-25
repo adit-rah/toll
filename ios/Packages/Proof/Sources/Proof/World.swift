@@ -18,23 +18,31 @@ enum Tap: Sendable, CaseIterable {
   case keepLocked, lockAgain, imUp, pause, resume, setUsual
 
   func command(_ span: Span?, _ now: Date, _ dice: inout Dice) -> LockCommand? {
-    // The three that are only about tonight aren't offered for a lock days off.
-    let tonight = span.flatMap { $0.lock.timeIntervalSince(now) < 18 * 3600 ? $0 : nil }
-    return switch self {
+    // Asked at any time, as a real phone may be; what can't be done, the lock refuses.
+    switch self {
     case .lockNow: .lockNow(from: .app)
     case .undo: .undo
     case .lockLater:
-      tonight.map { .lockLater($0.lock.addingTimeInterval(Double(15 + dice.roll(120)) * 60)) }
+      span.map { .lockLater($0.lock.addingTimeInterval(Double(15 + dice.roll(120)) * 60)) }
     case .turnIn:
-      tonight.map {
+      span.map {
         .turnIn(
           $0.lock.addingTimeInterval(Double(-dice.roll(60)) * 60), with: Circles.friendID(1))
       }
     case .earlyStart:
-      tonight.map {
-        .tonight(
+      span.map {
+        // Mostly a little before the next lock, or one up to 2 days after it. Sometimes any hours
+        // at all, as a late event or a turned-round day would ask for.
+        if dice.chance(300) {
+          let from = now.addingTimeInterval(Double(1 + dice.roll(60)) * 3600)
+          return .tonight(
+            Span(lock: from, unlock: from.addingTimeInterval(Double(1 + dice.roll(14)) * 3600)))
+        }
+        let after = Double(dice.roll(3)) * 86_400
+        return .tonight(
           Span(
-            lock: $0.lock.addingTimeInterval(-900), unlock: $0.unlock.addingTimeInterval(-1800)))
+            lock: $0.lock.addingTimeInterval(after - 900),
+            unlock: $0.unlock.addingTimeInterval(after - 1800)))
       }
     case .skip: .skipTonight
     case .useUsual: .useUsualTonight
@@ -44,15 +52,24 @@ enum Tap: Sendable, CaseIterable {
     case .lockAgain: .lockAgain
     case .imUp: .imUp
     case .pause:
-      .pause(dice.pick([.chosen, .ill, .away]), until: now.addingTimeInterval(86_400 * 2))
+      // Some end within the night, some days on, some only when it's turned back on.
+      .pause(
+        dice.pick([.chosen, .ill, .away]),
+        until: dice.chance(150) ? nil : now.addingTimeInterval(Double(1 + dice.roll(72)) * 3600))
     case .resume: .resume
-    case .setUsual:
-      .setUsual(
-        .init(
-          every: .init(
-            lock: .init(minutes: 21 * 60 + 10 * dice.roll(36)),
-            unlock: .init(minutes: 6 * 60 + 10 * dice.roll(24)))))
+    case .setUsual: .setUsual(.init(every: Tap.hours(&dice)))
     }
+  }
+
+  /// Mostly an evening and a morning. Sometimes a day sleeper's, at any time of the clock.
+  private static func hours(_ dice: inout Dice) -> UsualHours.Hours {
+    guard dice.chance(300) else {
+      return .init(
+        lock: .init(minutes: 21 * 60 + 10 * dice.roll(36)),
+        unlock: .init(minutes: 6 * 60 + 10 * dice.roll(24)))
+    }
+    let lock = TimeOfDay(minutes: 10 * dice.roll(144))
+    return .init(lock: lock, unlock: lock.adding(240 + 10 * dice.roll(48)))
   }
 }
 
@@ -106,7 +123,12 @@ func day(_ night: Night, _ person: Person, _ calendar: Calendar, _ dice: inout D
       add(up.addingTimeInterval(20), .tap(first))
     }
     if dice.chance(400) {
-      add(up.addingTimeInterval(90), .tap(dice.pick([.lockAgain, .keepLocked, .resume])))
+      add(up.addingTimeInterval(90), .tap(dice.pick([.lockAgain, .keepLocked, .resume, .pause])))
+    }
+    // A change of mind, later in the same night.
+    if dice.chance(300) {
+      add(
+        up.addingTimeInterval(Double(5 + dice.roll(90)) * 60), .tap(dice.pick([.pause, .resume])))
     }
   }
 

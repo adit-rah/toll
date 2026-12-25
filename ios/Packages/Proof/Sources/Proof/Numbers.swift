@@ -1,5 +1,6 @@
 /// Every adjustable number in the kit.
 enum Numbers {
+  static let stepsPrinted = 20
   static let longestLockMinutes = 14 * 60
   /// A lock may be this late to unlock: the time it takes iPhone to run it.
   static let unlockMayTake = 120.0

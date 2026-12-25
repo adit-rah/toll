@@ -7,13 +7,16 @@ import Synchronization
 /// What a test can break, one at a time.
 enum Fault: Sendable, Equatable {
   case staysLocked, forgetsToRelock, locksTooLong, asksTwice, remindsTwice, friendsFlood
-  case ringsAtNight, asksAtNight, talksSleep
+  case ringsAtNight, asksAtNight, talksSleep, endsEarly, endsLater
 }
 
 /// The stand-in lock, replaced when the phone changes its time zone, with a fault planted around it.
+/// A lock that's on when the zone changes is left to the old one until the time it said.
 final class MovingLock: LockPart {
   private struct Kept {
     var lock: StandInLock
+    /// The lock of the zone just left, while what it had on runs out.
+    var old: (lock: StandInLock, until: Date)?
     var person: Person
     /// The lock seen on, which a faulty lock won't let go of.
     var seen: LockStatus?
@@ -28,17 +31,22 @@ final class MovingLock: LockPart {
   }
 
   private var lock: StandInLock { kept.withLock { $0.lock } }
+  private func lock(at now: Date) -> StandInLock {
+    kept.withLock { kept in
+      if let old = kept.old, now < old.until { old.lock } else { kept.lock }
+    }
+  }
   func usual() -> UsualHours? { lock.usual() }
   func rules() -> NightRules { lock.rules() }
   func daytime() -> [DaytimeLock] { lock.daytime() }
   func places() -> [SavedPlace] { lock.places() }
   func nights() -> [NightRecord] { lock.nights() }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    await lock.send(command, at: now)
+    await lock(at: now).send(command, at: now)
   }
 
   func status(at now: Date) -> LockStatus {
-    let status = lock.status(at: now)
+    let status = lock(at: now).status(at: now)
     return kept.withLock { kept in
       switch fault {
       case .staysLocked:
@@ -58,20 +66,37 @@ final class MovingLock: LockPart {
           let long = Span(lock: span.lock, unlock: span.lock.addingTimeInterval(15 * 3600))
           return LockStatus(status.state, span: long, apps: 6, unlocksLeft: 3, version: 0)
         }
+      // Ten minutes in, the lock lets go, or takes another hour.
+      case .endsEarly:
+        if status.isLocked, let span = status.span, now > span.lock.addingTimeInterval(600) {
+          return LockStatus(.open, span: span, apps: 6, unlocksLeft: 3, version: 0)
+        }
+      case .endsLater:
+        if status.isLocked, let span = status.span, now > span.lock.addingTimeInterval(600) {
+          let later = Span(lock: span.lock, unlock: span.unlock.addingTimeInterval(3600))
+          return LockStatus(status.state, span: later, apps: 6, unlocksLeft: 3, version: 0)
+        }
       default: break
       }
       return status
     }
   }
 
-  func happened(_ event: PhoneEvent) {
+  func happened(_ event: PhoneEvent, at now: Date) {
     kept.withLock { kept in
       switch event {
       case .moved(let zone):
+        let running = kept.old.flatMap { now < $0.until ? $0 : nil }
+        let status = (running?.lock ?? kept.lock).status(at: now)
+        if running == nil, status.isNight, let end = status.span?.unlock {
+          kept.old = (kept.lock, end)
+        }
         kept.person.timeZone = zone
         kept.lock = StandInLock(kept.person)
         kept.seen = nil
-      case .access(let on): kept.lock.pretend(on ? nil : .broken(.accessOff))
+      case .access(let on):
+        kept.lock.pretend(on ? nil : .broken(.accessOff))
+        kept.old?.lock.pretend(on ? nil : .broken(.accessOff))
       case .restarted: kept.restarted = true
       default: break
       }
@@ -166,7 +191,7 @@ struct StandInRig: Rig {
   }
 
   func happened(_ event: PhoneEvent, at now: Date, calendar: Calendar) async {
-    timed.happened(event)
+    timed.happened(event, at: now)
     var moved = false
     if case .moved = event { moved = true }
     await words.plan(timed.status(at: now), at: now, moved: moved)

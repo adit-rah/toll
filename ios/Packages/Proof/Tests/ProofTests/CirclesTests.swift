@@ -8,14 +8,21 @@ extension NotingFriends {
   static func approve(_ message: Message) -> ApprovedMessage { ApprovedMessage(message) }
 }
 
+/// Groups that have broken a rule once. They always run. Add the seed a failure prints, and keep it.
+let groupsOnceFailed: [Int] = []
+
 struct CirclesTests {
   @Test func aHundredGroupsSayNothingAboutWhoIsUp() async {
-    let found = await Circles.run(100) { StandInCircle($0, $1, $2) }
+    let shared: MakeCircle = { StandInCircle($0, $1, $2) }
+    let found = await Circles.run(
+      count(of: 100, orOnABranch: 30), also: groupsOnceFailed, circle: shared)
     #expect(found.isEmpty, "\(found.map(\.description).joined(separator: "\n"))")
   }
 
   @Test func theSharedStandInSaysNothingAtAll() async {
-    let found = await Circles.run(100) { people, _, _ in SharedCircle(people) }
+    let shared: MakeCircle = { people, _, _ in SharedCircle(people) }
+    let found = await Circles.run(
+      count(of: 100, orOnABranch: 20), also: groupsOnceFailed, circle: shared)
     #expect(found.isEmpty, "\(found.map(\.description).joined(separator: "\n"))")
   }
 

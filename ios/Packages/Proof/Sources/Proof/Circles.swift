@@ -18,9 +18,12 @@ public typealias MakeCircle = @Sendable ([Person], PostRoom, [RecordingOutbox]) 
 /// the others are also up at night: unlocking, skipping, looking and reading. Nothing that reaches
 /// phone 0, or leaves any phone, may differ.
 public enum Circles {
-  public static func run(_ count: Int, nights: Int = 4, circle: MakeCircle) async -> [Violation] {
+  public static func run(
+    _ count: Int, nights: Int = 4, also: [Int] = [], circle: MakeCircle
+  ) async -> [Violation] {
     var faults = Faults()
-    for number in 0..<count {
+    for number in Array(0..<count) + also.filter({ $0 >= count }) {
+      faults.seed = number
       let members = members(number)
       let quiet = await watch(members, number, nights: nights, restless: false, circle, &faults)
       let restless = await watch(members, number, nights: nights, restless: true, circle, &faults)
@@ -69,6 +72,10 @@ public enum Circles {
     for step in steps {
       room.set(now: step.at)
       for outbox in outboxes { outbox.set(now: step.at) }
+      if case .look = step.what {
+      } else {
+        faults.step("\(step.at.ISO8601Format()) phone \(step.member) \(step.what)")
+      }
       switch step.what {
       case .event(let event): await group.happened(step.member, event, at: step.at)
       case .lock(let command): await group.send(step.member, command, at: step.at)

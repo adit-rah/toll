@@ -2,17 +2,37 @@ import Foundation
 import Promises
 
 /// The lock rules, held across one life: it has to remember what was locked to know when something
-/// came open that nobody opened.
+/// came open, or stayed shut, that nobody asked for.
 struct LockWatch {
-  /// The hours of a night seen locked and not let go by the person.
-  private var held: Span?
-  /// The person, or the world, gave a reason for apps to be open.
+  /// A lock seen on, until the time it said.
+  private struct Held {
+    var span: Span
+    var undoUntil: Date?
+    var unlocked = false
+  }
+  private var held: Held?
+
+  /// iPhone took access away, which lifts the lock whatever it said.
   mutating func released() { held = nil }
 
+  /// The only commands that may end a lock. Whatever the lock answers to the rest, it isn't let go.
+  mutating func asked(_ command: LockCommand, _ answer: LockAnswer, at now: Date) {
+    if case .refused = answer { return }
+    switch command {
+    case .imUp, .deleteEverything: held = nil
+    case .undo: if let until = held?.undoUntil, now <= until { held = nil }
+    default: break
+    }
+  }
+
   mutating func see(_ status: LockStatus, at now: Date, who: String, _ faults: inout Faults) {
+    if let held, now >= held.span.unlock { self.held = nil }
     if status.isLocked {
       if let span = status.span, span.contains(now) {
-        held = span
+        keeps(span.unlock, at: now, who: who, &faults)
+        var undoUntil: Date?
+        if case .locked(let locked) = status.state { undoUntil = locked.undoUntil }
+        held = Held(span: span, undoUntil: undoUntil)
         if span.minutes > Numbers.longestLockMinutes {
           faults.add(.lockTooLong, who, now, "\(span.minutes) minutes")
         }
@@ -20,26 +40,33 @@ struct LockWatch {
         faults.add(
           .lockedPastUnlock, who, now, "\(status.state), span \(String(describing: status.span))")
       }
+      return
     }
     switch status.state {
     case .unlocked(_, let again):
       if again <= now || again.timeIntervalSince(now) > 3600 {
         faults.add(.unlockedForGood, who, now, "unlocked, locks again \(again.ISO8601Format())")
       }
-    case .open:
-      if let held, held.contains(now) {
+      if let span = status.span { keeps(span.unlock, at: now, who: who, &faults) }
+      held?.unlocked = true
+    case .overdue(let since) where now.timeIntervalSince(since) > Numbers.unlockMayTake:
+      faults.add(.lockedPastUnlock, who, now, "still not unlocked since \(since.ISO8601Format())")
+    default:
+      if let held {
+        let rule: Rule = held.unlocked && status.state == .open ? .unlockedForGood : .endedEarly
         faults.add(
-          .unlockedForGood, who, now,
-          "open, though locked until \(held.unlock.ISO8601Format()) and nobody let it go")
+          rule, who, now,
+          "\(status.state), though locked until \(held.span.unlock.ISO8601Format())")
       }
       held = nil
-    case .skipped, .paused, .away, .broken, .notSetUp: held = nil
-    case .overdue(let since):
-      if now.timeIntervalSince(since) > Numbers.unlockMayTake {
-        faults.add(.lockedPastUnlock, who, now, "still not unlocked since \(since.ISO8601Format())")
-      }
-    case .due, .locked, .waiting: break
     }
+  }
+
+  private func keeps(_ unlock: Date, at now: Date, who: String, _ faults: inout Faults) {
+    guard let said = held?.span.unlock, unlock != said else { return }
+    faults.add(
+      unlock < said ? .endedEarly : .endsLater, who, now,
+      "now until \(unlock.ISO8601Format()), said \(said.ISO8601Format())")
   }
 }
 
