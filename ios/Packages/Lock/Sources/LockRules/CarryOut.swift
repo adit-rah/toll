@@ -129,7 +129,7 @@ extension LockBook {
     guard let on = night else { return .notLocked }
     guard on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning else { return .tooEarly }
     night = nil
-    unlock = nil
+    if unlock?.isOpen != true { unlock = nil }
     ended = Ended(night: on.night, at: now)
     note?.end = .imUp
     return nil
