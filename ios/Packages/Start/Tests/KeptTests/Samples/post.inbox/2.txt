@@ -1,0 +1,51 @@
+Promises.NoteContent can be gift(WindowID, receipt: Data, again: Bool?)
+Promises.NoteContent can be goesOutAt(TimeOfDay?)
+Promises.NoteContent can be gotGift(Data)
+Promises.NoteContent can be hello(Hello)
+Promises.NoteContent can be lend(WindowID, night: Night)
+Promises.NoteContent can be said(Note, night: Night)
+Promises.NoteContent can be takeDown
+Promises.NoteContent can be timeZone(String?)
+Promises.NoteContent can be turnInAnswer(yes: Bool, at: Date, night: Night)
+Promises.NoteContent can be turnInAsk(at: Date, night: Night)
+Promises.NoteContent can be window(WindowLook)
+Promises.WindowLook.Frame can be blue
+Promises.WindowLook.Frame can be green
+Promises.WindowLook.Frame can be night
+Promises.WindowLook.Frame can be red
+Promises.WindowLook.Frame can be white
+Promises.WindowLook.Frame can be wood
+Promises.WindowLook.Shape can be arch
+Promises.WindowLook.Shape can be panes
+Promises.WindowLook.Shape can be plain
+Promises.WindowLook.Shape can be round
+answered.one: text
+held[].hashes[]: text
+held[].note.content.hello._0.answering: text
+held[].note.content.hello._0.box.number: text
+held[].note.content.hello._0.box.publicKey: text
+held[].note.content.hello._0.look.frame: text
+held[].note.content.hello._0.look.shape: text
+held[].note.content.hello._0.look.window: text
+held[].note.content.hello._0.pass.secret: text
+held[].note.content.hello._0.timeZone: text
+held[].note.id: text
+held[].note.order: whole number
+held[].note.reads: whole number
+held[].note.sender: text
+held[].until: whole number
+kept[].data: text
+kept[].known: yes or no
+kept[].name: text
+kept[].order: whole number
+kept[].sender: text
+kept[].sent: whole number
+kept[].until: whole number
+pieces.one.hashes[]: text
+pieces.one.have.1: text
+pieces.one.parts: whole number
+pieces.one.runsOut: whole number
+seen.one: whole number
+shut[].bytes: text
+shut[].came: whole number
+toErase[]: text
