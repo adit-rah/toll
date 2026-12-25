@@ -38,7 +38,12 @@ let testing: [Target.Dependency] = [
 let package = Package(
   name: "Screens",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "AllPages", targets: ["AllPages"])],
+  products: [
+    .library(name: "AllPages", targets: ["AllPages"]),
+    // What's kept for these two is named by whoever keeps it.
+    .library(name: "HealthPages", targets: ["HealthPages"]),
+    .library(name: "SetupPages", targets: ["SetupPages"]),
+  ],
   dependencies: [
     .package(path: "../Lock"),
     .package(path: "../Look"),
