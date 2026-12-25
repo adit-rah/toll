@@ -18,7 +18,10 @@ OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice",
-             "SavedFilesDevice"},
+             "SavedFilesDevice", "Start", "StartDevice"},
+    "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles"},
+    "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
+                          "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
