@@ -15,9 +15,6 @@ final class TestLock: LockPart {
 
   func pretend(_ state: LockState?) { kept.withLock { $0.state = state } }
 
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    .refused(.readOnly, status(at: now))
-  }
   func status(at now: Date) -> LockStatus {
     let (usual, state) = kept.withLock { $0 }
     let night = Night(containing: now, in: calendar)

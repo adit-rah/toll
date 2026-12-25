@@ -31,9 +31,6 @@ final class NewLock: LockPart {
   func record(_ record: NightRecord) { kept.withLock { $0.nights.append(record) } }
 
   /// For a moment still to come: what this phone will say if nobody touches it until then.
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    .refused(.readOnly, status(at: now))
-  }
   func status(at now: Date) -> LockStatus {
     iPhone.status(at: now)
   }

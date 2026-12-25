@@ -21,9 +21,6 @@ final class TestLock: LockPart {
   func move(tonight span: Span) { kept.withLock { $0.tonight = span } }
   func record(_ record: NightRecord) { kept.withLock { $0.records.append(record) } }
 
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    .refused(.readOnly, status(at: now))
-  }
   func status(at now: Date) -> LockStatus {
     let night = Night(containing: now, in: calendar)
     let moved = kept.withLock { $0.tonight }.flatMap {
