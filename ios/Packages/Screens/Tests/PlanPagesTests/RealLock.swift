@@ -23,6 +23,11 @@ private final class PlainPhone: LockPhone {
     (book, spare) = (nil, nil)
     return true
   }
+  func setAside() -> Bool {
+    book = nil
+    return true
+  }
+  func isOldShut() -> Bool { false }
   func runningTimers() -> [String] { Array(timers) }
   func start(_ timer: LockTimer) -> Bool {
     timers.insert(timer.name)
