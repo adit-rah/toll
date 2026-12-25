@@ -110,9 +110,12 @@ struct WouldTests {
     #expect(said.status.next?.starts == (try lived.date(7, 22)))
     #expect(said.status.span?.unlock == (try lived.date(7, 16)))
     lived.use(to: try lived.date(8, 1))
-    let atNight = lived.would(new)
-    #expect(atNight.isFromMorning)
-    #expect(atNight.status.next?.starts == (try lived.date(8, 22)))
+    #expect(lived.would(new).isFromMorning)
+    // The daytime lock comes before the new time does.
+    #expect(lived.would(new).status.next?.starts == (try lived.date(8, 15)))
+    lived.send(new)
+    lived.use(to: try lived.date(8, 16, 30))
+    #expect(lived.status.next?.starts == (try lived.date(8, 22)))
   }
 
   @Test func pausedForGoodNothingIsNext() throws {
