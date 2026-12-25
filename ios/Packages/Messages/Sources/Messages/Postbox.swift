@@ -48,7 +48,8 @@ public actor Postbox: Outbox {
       at += Numbers.friendApartSeconds
     }
     let id = planned.message.message.id
-    guard history.hasRoom(for: slot, id: id, at: at, calendar: last?.calendar ?? messenger.calendar())
+    guard
+      history.hasRoom(for: slot, id: id, at: at, calendar: last?.calendar ?? messenger.calendar())
     else {
       return .overTheLimit
     }

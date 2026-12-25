@@ -31,7 +31,7 @@ struct Picker {
     // The first night and morning ask nothing, and days 2 to 5 only what the plan needs.
     if let started = history.started {
       let second = started.adding(1, in: context.calendar)
-      if context.day < second { return nil }
+      if context.day < second || context.day == second && context.hour < 12 { return nil }
       let later = started.adding(Numbers.setupQuestionsLastDay, in: context.calendar)
       if context.day < later, !Recipe.firstDays.contains(recipe.id) { return nil }
     }

@@ -129,3 +129,7 @@ actor FakeCentre: NotificationCentre {
 extension FakeCentre {
   func waitingNow() -> [Planned] { Array(waiting.values) }
 }
+
+extension FakeCentre {
+  func forbid() { allowed = false }
+}

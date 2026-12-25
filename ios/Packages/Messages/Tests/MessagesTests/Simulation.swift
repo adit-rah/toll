@@ -74,7 +74,9 @@ struct SimulatedLife {
     while moment < end {
       moment += Double(Int.random(in: 1800...(32 * 3600), using: &dice))
       // The battery: nothing runs and nothing arrives.
-      if chance(2) { deadUntil = moment + Double(Int.random(in: 3600...(3 * 86_400), using: &dice)) }
+      if chance(2) {
+        deadUntil = moment + Double(Int.random(in: 3600...(3 * 86_400), using: &dice))
+      }
       let due = await centre.deliver(until: moment)
       for each in due where each.at >= deadUntil || each.at < seen { deliver(each) }
       seen = moment
@@ -194,7 +196,9 @@ struct SimulatedLife {
 
 /// The promises, written here again so the code under test doesn't grade itself.
 enum Rules {
-  static let notAtNight: Set<Message.Topic> = [.question, .suggestion, .windows, .test, .planChange]
+  static let notAtNight: Set<Message.Topic> = [
+    .question, .suggestion, .windows, .test, .planChange,
+  ]
 
   static func hidden(_ topics: Set<Message.Topic>, from situation: Situation) -> String? {
     // The driving warning is for everyone.
