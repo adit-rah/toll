@@ -18,6 +18,7 @@ concurrency:
 
 permissions:
   contents: read
+  checks: read
 
 jobs:
   changes:
@@ -27,6 +28,7 @@ jobs:
       model: ${{ steps.what.outputs.model }}
       post: ${{ steps.what.outputs.post }}
       packages: ${{ steps.packages.outputs.names }}
+      proved: ${{ steps.proved.outputs.proved }}
       full: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-') }}
     steps:
       - uses: actions/checkout@v5
@@ -34,6 +36,16 @@ jobs:
           fetch-depth: 0
       - id: what
         run: .github/scripts/what-changed.sh >> "$GITHUB_OUTPUT"
+      # merge.sh moves main to a commit that already passed as a train. The Macs don't build it twice.
+      # Only a whole run has a gate, so a green one is proof. No answer counts as none.
+      - id: proved
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=gate&filter=all" \
+            --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")') || passed=false
+          echo "proved=$passed" >> "$GITHUB_OUTPUT"
       - id: packages
         run: echo "names=$(.github/scripts/packages-to-test.sh)" >> "$GITHUB_OUTPUT"
       - name: Release rules
@@ -116,7 +128,7 @@ jobs:
   build:
     needs: changes
     if: >-
-      needs.changes.outputs.app == 'true' &&
+      needs.changes.outputs.app == 'true' && needs.changes.outputs.proved != 'true' &&
       (needs.changes.outputs.full == 'true' || contains(github.event.head_commit.message, '[mac]'))
     runs-on: macos-26
     timeout-minutes: 60
@@ -163,7 +175,7 @@ jobs:
             if plutil -lint -s "$bundle/PrivacyInfo.xcprivacy"; then echo "ok: ${bundle##*/}"
             else echo "::error::no privacy manifest in ${bundle##*/}"; status=1; fi
           done
-          [ "$count" -eq 4 ] || { echo "::error::expected the app and 3 extensions, found $count"; status=1; }
+          [ "$count" -eq 5 ] || { echo "::error::expected the app and 4 extensions, found $count"; status=1; }
           exit $status
       - name: The monitor loads the lock and nothing else
         run: |
@@ -213,6 +225,7 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           APP: ${{ needs.changes.outputs.app }}
           BUILD: ${{ needs.build.result }}
+          PROVED: ${{ needs.changes.outputs.proved }}
           RULES: ${{ needs.rules.result }}
           MODEL_CHANGED: ${{ needs.changes.outputs.model }}
           MODEL: ${{ needs.model.result }}
@@ -222,7 +235,9 @@ jobs:
           fail() { echo "::error::$1"; exit 1; }
           [ "$CHANGES" = success ] || fail "could not tell what changed ($CHANGES)"
           case $APP in
-            true) [ "$BUILD $RULES" = "success success" ] || fail "build: $BUILD, rules: $RULES" ;;
+            true)
+              [ "$PROVED $BUILD" != "true skipped" ] || BUILD=success
+              [ "$BUILD $RULES" = "success success" ] || fail "build: $BUILD, rules: $RULES" ;;
             false) [ "$BUILD $RULES" = "skipped skipped" ] || fail "should have been skipped: build $BUILD, rules $RULES" ;;
             *) fail "app changed: '$APP'" ;;
           esac
