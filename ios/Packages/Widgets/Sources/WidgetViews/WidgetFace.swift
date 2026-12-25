@@ -33,6 +33,8 @@
       }
       .padding(16)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      // A widget can't scroll or grow, so past this the words would be cut off. VoiceOver has them all.
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       .backgroundPreferenceValue(Places.self) { found in
         GeometryReader { space in
           WindowView(
@@ -53,12 +55,14 @@
             Text(lead)
           }
           .typeStyle(card.big == nil ? .heading : .lead)
+          .lineLimit(card.big == nil ? 3 : 2)
         }
-        if let big = card.big { Text(big).typeStyle(.title) }
+        // A time never breaks over two lines.
+        if let big = card.big { Text(big).typeStyle(.title).lineLimit(1) }
         if let note = card.note { Text(note).typeStyle(.lead) }
       }
       .foregroundStyle(ink)
-      .minimumScaleFactor(0.6)
+      .minimumScaleFactor(0.5)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(card.voice)
     }
