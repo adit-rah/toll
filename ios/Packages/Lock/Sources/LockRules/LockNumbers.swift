@@ -1,0 +1,57 @@
+import Foundation
+
+/// Every number the lock goes by.
+public enum LockNumbers {
+  /// The version of the lock's rules. Raise it with every change to when apps lock or unlock: each
+  /// night keeps the number it ran under, so a change can be compared with the nights before it.
+  public static let version = 2
+
+  /// How long "Undo" works after locking by hand, and longer from a widget, which is redrawn late.
+  static let undo: TimeInterval = 10
+  static let undoFromWidget: TimeInterval = 300
+
+  /// "I need 5 minutes": the wait, then how long apps stay unlocked. "It's urgent" has no wait.
+  static let wait: TimeInterval = 60
+  static let unlocked: TimeInterval = 300
+  /// Locked again this soon, an unlock isn't counted.
+  static let givenBack: TimeInterval = 120
+
+  /// How far before the usual lock time someone can lock. How far after it is `LockCommand.latest`.
+  static let earliest: TimeInterval = 6 * 3600
+  /// No lock is longer than this, whoever asks for it.
+  static let longest: TimeInterval = 14 * 3600
+  /// Nothing locks for less than this, and iPhone takes no timer shorter than it.
+  static let shortest: TimeInterval = 15 * 60
+  /// Before the unlock time, when "I'm up" unlocks until tonight.
+  static let morning: TimeInterval = 3600
+
+  /// A lock or an unlock this soon after its time was on time.
+  static let onTime: TimeInterval = 120
+  /// How long the last known place still says where someone is.
+  static let placeLasts: TimeInterval = 24 * 3600
+
+  static let nightPatterns = 3
+  static let daytimePatterns = 3
+  /// What iPhone allows the app and its extensions together.
+  public static let timers = 20
+
+  /// One for each list of apps that's locked at the same time. iPhone allows a program 50.
+  /// "Delete everything" opens this many by name, and can't find more.
+  public static let shields = 20
+
+  /// A second look this long after a lock time, in case the first never came.
+  static let secondLook = 10
+  /// The check after an unlock time: how long it runs, and its own second look.
+  static let checkMinutes = 300
+  static let endCheck: TimeInterval = 7200
+  static let retry: TimeInterval = 300
+  static let middayFrom = 12 * 60 + 1
+  static let middayMinutes = 359
+
+  /// A timer's call this long before its moment is for that moment.
+  static let justBefore: TimeInterval = 2
+  /// A clock this far from the time the lock counted by itself was set by someone.
+  static let clockMoved: TimeInterval = 60
+  static let faultsKept = 60
+  static let nightsKept = 40
+}

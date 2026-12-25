@@ -41,6 +41,12 @@ public enum StageNumbers {
   public static let stepPull = 28.0
   /// A button that can't do anything just now.
   public static let unavailable = 0.35
+  /// Where the light hangs on a widget's card, as a share of the width.
+  public static let lightOnCard = 0.78
+  /// How much of its box a tick fills.
+  public static let tickShare = 0.6
+  /// The tick in a switch's knob, which doesn't grow, as the switch doesn't.
+  public static let knobTick = 13.0
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.
