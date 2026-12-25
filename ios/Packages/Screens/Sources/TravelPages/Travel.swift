@@ -13,16 +13,39 @@ public enum Travel: Feature {
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = TravelWords()
-    guard now.hasNewZoneToSay,
-      let lock = now.usual?.byWeekday[now.night.weekday(in: now.calendar)]?.lock
-    else { return Page(id, .above, wayOut: .close, title: words.changedZone) }
-    let title = words.lockThere(Format.time(lock), in: place(now.calendar.timeZone))
+    guard now.hasNewZoneToSay else {
+      return Page(id, .above, wayOut: .close, title: words.changedZone)
+    }
     // Nobody who gets no suggestions is told when they start again.
-    let quiet = !now.situation.isDisjoint(with: [.justTheLock, .troubleSleeping, .healthCaution])
+    let lead = now.situation.isDisjoint(with: quiet) ? words.movedAndWaiting : words.moved
+    // A time is promised only when a lock is coming.
+    let title = nextLock(now).map {
+      words.lockThere(Format.time($0), in: place(now.calendar.timeZone))
+    }
+    // OK is the only way off, so that what's been read is remembered.
     return Page(
-      id, .above, wayOut: .close, title: title, lead: quiet ? words.moved : words.movedAndWaiting,
+      id, .above, wayOut: nil, title: title ?? words.changedZone, lead: lead,
       main: PageButton("ok", words.shared.ok, .main),
-      others: [PageButton("change", words.shared.changeTheTimes, .outline)])
+      others: title == nil
+        ? [] : [PageButton("change", words.shared.changeTheTimes, .outline)])
+  }
+
+  private static let quiet: Situation = [
+    .justTheLock, .troubleSleeping, .healthCaution, .newBaby, .hardTime, .ill, .away, .shifts,
+    .somethingBig, .ramadan,
+  ]
+
+  private static func nextLock(_ now: Snapshot) -> TimeOfDay? {
+    switch now.lock.state {
+    case .notSetUp, .paused, .broken, .away: return nil
+    default: break
+    }
+    // The lock says what's next. A daytime lock coming first leaves the night's in `span`.
+    let next = now.lock.next.flatMap { $0.daytime == nil ? $0.starts : nil } ?? now.lock.span?.lock
+    return next.map {
+      let parts = now.calendar.dateComponents([.hour, .minute], from: $0)
+      return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+    }
   }
 
   /// "Asia/Ho_Chi_Minh" is Ho Chi Minh.
@@ -43,8 +66,7 @@ public enum Travel: Feature {
   }
 
   private static func seen(_ now: Snapshot) -> [PageStep] {
-    guard let night = now.facts.value(.zoneChanged, at: now.now),
-      let command = try? OwnCommand(OwnState.travelPart, night)
+    guard let said = now.newZone, let command = try? OwnCommand(OwnState.travelPart, said)
     else { return [] }
     return [.send(.own(command))]
   }
@@ -54,8 +76,19 @@ extension PageID {
   public static let newZone = PageID("new-zone")
 }
 
-/// The night of the last change of clock they've been told of.
-extension OwnKey where Value == Night {
+/// A change of clock they've been told of: the night of it, and where they'd got to. Two flights
+/// can land on one night.
+public struct ZoneSaid: Codable, Sendable, Equatable {
+  public let night: Night
+  public let zone: String
+
+  public init(night: Night, zone: String) {
+    self.night = night
+    self.zone = zone
+  }
+}
+
+extension OwnKey where Value == ZoneSaid {
   static var zoneSaid: Self { .init("zoneSaid") }
 }
 
@@ -64,8 +97,8 @@ extension OwnState {
 
   /// Whoever carries out `AppCommand.own` calls this. False when the command is another part's.
   public mutating func keepZone(_ command: OwnCommand) -> Bool {
-    guard let night = command.read(as: Night.self, for: Self.travelPart) else { return false }
-    self[.zoneSaid] = night
+    guard let said = command.read(as: ZoneSaid.self, for: Self.travelPart) else { return false }
+    self[.zoneSaid] = said
     return true
   }
 }
@@ -73,7 +106,13 @@ extension OwnState {
 extension Snapshot {
   /// There's a new clock they haven't been told about. Whoever opens pages reads this.
   public var hasNewZoneToSay: Bool {
-    guard let night = facts.value(.zoneChanged, at: now) else { return false }
-    return own[.zoneSaid] != night
+    guard let newZone else { return false }
+    return own[.zoneSaid] != newZone
+  }
+
+  public var newZone: ZoneSaid? {
+    facts.value(.zoneChanged, at: now).map {
+      ZoneSaid(night: $0, zone: calendar.timeZone.identifier)
+    }
   }
 }

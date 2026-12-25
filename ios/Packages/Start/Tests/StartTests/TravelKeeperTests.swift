@@ -4,6 +4,7 @@ import StandIns
 import Start
 import StartKeepers
 import Testing
+import TravelPages
 
 @MainActor @Suite struct TravelKeeperTests {
   private let flew = Night(year: 2027, month: 1, day: 4)
@@ -38,7 +39,8 @@ import Testing
 
   @Test func whatTheyWereToldIsNotSaidAgain() async throws {
     let keeper = TravelKeeper(PartContext(kept: nil))
-    let command = try OwnCommand("zoneSaid", flew)
+    let said = ZoneSaid(night: flew, zone: Snapshot.standIn().calendar.timeZone.identifier)
+    let command = try OwnCommand("zoneSaid", said)
     #expect(await keeper.carryOut(.own(command), at: .now) == .done)
     #expect(keeper.due(in: seen(after: flew, keeper)) == nil)
     await keeper.forget()

@@ -6,9 +6,9 @@ import TravelPages
 
 /// Which change of clock someone has been told of, and the page that tells them of a new one.
 public final class TravelKeeper: Keeper, MadePart {
-  private let told: SavedKeeper<Night>
+  private let told: SavedKeeper<ZoneSaid>
   /// Put away without an answer, the page doesn't come back until the app is started again.
-  private var offered: Night?
+  private var offered: ZoneSaid?
 
   public init(_ context: PartContext) {
     told = SavedKeeper(OwnState.travelPart, in: .zoneSaid, context) { $0.keepZone($1) }
@@ -29,9 +29,9 @@ public final class TravelKeeper: Keeper, MadePart {
 
   public func due(in snapshot: Snapshot) -> PageID? {
     guard !snapshot.lock.isNight, snapshot.hasNewZoneToSay,
-      let night = snapshot.facts.value(.zoneChanged, at: snapshot.now), night != offered
+      let new = snapshot.newZone, new != offered
     else { return nil }
-    offered = night
+    offered = new
     return .newZone
   }
 }
