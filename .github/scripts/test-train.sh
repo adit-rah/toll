@@ -88,6 +88,7 @@ echo "ok: two branches that added to a list are both kept"
 
 git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
 git checkout -q claude/a
+mkdir -p ios/Packages/M
 branch claude/m ios/Packages/M/Package.swift 'let package = nonsense'
 git checkout -q claude/a
 if command -v swift >/dev/null; then
