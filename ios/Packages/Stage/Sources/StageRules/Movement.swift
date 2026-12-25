@@ -82,6 +82,12 @@ extension Movement {
     return from.layout == to.layout ? .step : .tilt
   }
 
+  /// A tap can leave a page's name and change what it is, such as a nap once it's started. It
+  /// opens at its top. A new name is a new page already.
+  public static func startsOver(_ from: Page, _ to: Page) -> Bool {
+    from.id == to.id && from.title != to.title
+  }
+
   /// What's really shown. With Reduce Motion every movement is a fade. After the lock and in Low Power
   /// Mode nothing slides.
   public func motion(_ settings: MoveSettings) -> Motion {
