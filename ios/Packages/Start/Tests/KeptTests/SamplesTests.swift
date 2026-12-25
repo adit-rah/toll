@@ -80,17 +80,26 @@ struct SamplesTests {
     }
   }
 
+  /// Its own type leaves out what it can't read before the store can hear of it, so no copy is put
+  /// aside either.
+  private static let leavesOutByItself: Set = ["messages.json"]
+
   /// Each value in turn holds something nobody expects.
   @Test func oneBrokenValueCostsItsEntry() throws {
     for (name, filled) in try NothingForgottenTests.filled() {
       guard let one = filled.first(where: \.isMended) else { continue }
+      var isHeard = false
       for sample in Sample.all(name) {
         let file = try #require(try sample.file())
         let whole = try #require(try one.read(file)).fields
         for (at, tree) in file.broken() where at.count > 1 {
           let place = "\(name) \(sample.number), \(at.joined(separator: "."))"
           let read = try #require(try one.read(tree), "\(place) cost the whole file")
-          #expect(!read.lost.isEmpty, "\(place) is gone, and nobody hears of it")
+          if Self.leavesOutByItself.contains(name) {
+            isHeard = isHeard || !read.lost.isEmpty
+          } else {
+            #expect(!read.lost.isEmpty, "\(place) is gone, and nobody hears of it")
+          }
           // Anything else is as it was.
           let entry = ".\(at[1])"
           func rest(_ fields: [String: String]) -> [String: String] {
@@ -99,6 +108,7 @@ struct SamplesTests {
           #expect(rest(read.fields) == rest(whole), "\(place) cost something else")
         }
       }
+      #expect(!isHeard, "\(name) says what it lost now, so it needn't be excused")
     }
   }
 
@@ -121,7 +131,9 @@ struct SamplesTests {
           }
           enum Short { case yes, no }
         }
-        extension Outer.Kind { enum Deep { case only } }
+        extension Outer.Kind {
+          enum Deep { case only }
+        }
         """)
     #expect(
       Code.choices(in: [code]) == [

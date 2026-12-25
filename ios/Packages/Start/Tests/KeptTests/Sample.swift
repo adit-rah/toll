@@ -69,7 +69,8 @@ extension Code {
         let type = above.firstMatch(of: /\b(?:struct|class|enum|extension|actor) ([\w.]+)/)
         if let type { names.insert(String(type.output.1), at: 0) }
       }
-      let body = end > index ? lines[(index + 1)..<end].map { $0 } : [oneLine(lines[index])]
+      let body =
+        !lines[index].hasSuffix("}") ? lines[(index + 1)..<end].map { $0 } : [oneLine(lines[index])]
       return (names.joined(separator: "."), Self.cases(body))
     }
   }

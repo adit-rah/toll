@@ -1,3 +1,6 @@
+LockRules.Access can be allowed
+LockRules.Access can be notAsked
+LockRules.Access can be off
 LockRules.LockFault.Kind can be accessOff
 LockRules.LockFault.Kind can be appsUnreadable
 LockRules.LockFault.Kind can be clockMoved
@@ -67,6 +70,8 @@ Promises.NightRecord.WhyNotDue can be skipped
 Promises.PauseReason can be away
 Promises.PauseReason can be chosen
 Promises.PauseReason can be ill
+Promises.UnlockKind can be fiveMinutes
+Promises.UnlockKind can be urgent
 access: text
 apps.count: whole number
 apps.data: text
