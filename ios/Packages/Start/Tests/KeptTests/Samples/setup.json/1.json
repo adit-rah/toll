@@ -5,7 +5,109 @@
     "bed" : {
       "minutes" : 1305
     },
+    "choosesApps" : true,
     "finished" : true,
+    "halfway" : {
+      "answered" : true,
+      "bed" : {
+        "minutes" : 1305
+      },
+      "choosesApps" : true,
+      "finished" : true,
+      "justTheLock" : true,
+      "keepsUp" : [
+        "cantStopThinking"
+      ],
+      "locks" : {
+        "byWeekday" : {
+          "1" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1305
+            },
+            "unlock" : {
+              "minutes" : 390
+            }
+          },
+          "2" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1305
+            },
+            "unlock" : {
+              "minutes" : 390
+            }
+          },
+          "3" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1305
+            },
+            "unlock" : {
+              "minutes" : 390
+            }
+          },
+          "4" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1305
+            },
+            "unlock" : {
+              "minutes" : 390
+            }
+          },
+          "5" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1305
+            },
+            "unlock" : {
+              "minutes" : 390
+            }
+          },
+          "6" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1385
+            },
+            "unlock" : {
+              "minutes" : 480
+            }
+          },
+          "7" : {
+            "byHand" : true,
+            "lock" : {
+              "minutes" : 1385
+            },
+            "unlock" : {
+              "minutes" : 480
+            }
+          }
+        }
+      },
+      "owesThePlan" : true,
+      "page" : "setup-apps",
+      "sawApps" : true,
+      "sentLocks" : true,
+      "sentWeekend" : true,
+      "sleepsInDay" : true,
+      "week" : {
+        "asleep" : {
+          "minutes" : 1305
+        },
+        "awake" : {
+          "minutes" : 390
+        }
+      },
+      "weekend" : {
+        "asleep" : {
+          "minutes" : 1385
+        },
+        "awake" : {
+          "minutes" : 480
+        }
+      }
+    },
     "justTheLock" : true,
     "keepsUp" : [
       "cantStopThinking"
