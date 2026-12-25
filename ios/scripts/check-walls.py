@@ -26,7 +26,7 @@ MAY_IMPORT = {
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
-    "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Darwin", "Glibc", "OSLog", "DeviceActivity",
+    "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Synchronization", "Darwin", "Glibc", "OSLog", "DeviceActivity",
                         "ManagedSettings"},
     "Lock/LockInApp": {"Foundation", "Promises", "LockDevice", "FamilyControls"},
     # A build to throw away: the pages that ask a real iPhone.
