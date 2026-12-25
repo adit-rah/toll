@@ -198,17 +198,35 @@ extension Planner {
     return .done
   }
 
+  // Only `settle` and `takeBack` send the lock anything nobody tapped. Both send nothing once someone
+  // has chosen anything for tonight.
+
+  /// Tonight's lock is still to come, and nothing has skipped or paused it.
+  private func isStillToCome(_ status: LockStatus, tonight: Night, at now: Date) -> Bool {
+    guard status.state == .open, let lock = status.span?.lock, lock > now else { return false }
+    if case .pause = status.waiting { return false }
+    return Night(containing: lock, in: calendar()) == tonight
+  }
+
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
   public func settle(at now: Date) async {
     await takeBack(at: now)
-    let span: Span? = read(at: now) { $0.clockStepTonight() }
-    guard let span, await apply([.tonight(span)], at: now) == nil else { return }
+    let step: (Span, Night)? = read(at: now) { moment in
+      // Once a night: if they've since gone back to their own time, that stands.
+      guard moment.state.sentEarlier != moment.night else { return nil }
+      return moment.clockStepTonight().map { ($0, moment.night) }
+    }
+    guard let (span, night) = step else { return }
+    let status = lock.status(at: now)
+    guard status.tonight == nil, isStillToCome(status, tonight: night, at: now),
+      await apply([.tonight(span)], at: now) == nil
+    else { return }
     read(at: now) { $0.state.sentEarlier = $0.night }
   }
 
   /// Drops agreed earlier locks that no longer pass: the clock steps still to come, and tonight's.
   private func takeBack(at now: Date) async {
-    let span = lock.status(at: now).span
+    let status = lock.status(at: now)
     let undo: Bool = read(at: now) { moment in
       guard !moment.mayLockEarlier || !moment.state.answers.healthAnswer.mayOfferEarlierNapOrTest
       else { return false }
@@ -219,9 +237,11 @@ extension Planner {
         moment.state.tonight = nil
       }
       // Only if tonight is still earlier than usual: a later time of their own stays.
-      let usual = Offers.usualSpan(moment.night, moment)
-      guard sent, let usual else { return false }
-      return span.map { $0.lock < usual.lock } ?? true
+      // Only the plan's own change, and only if it's still earlier than usual.
+      guard sent, status.tonight == .planned, isStillToCome(status, tonight: moment.night, at: now),
+        let usual = Offers.usualSpan(moment.night, moment), let lock = status.span?.lock
+      else { return false }
+      return lock < usual.lock
     }
     if undo { _ = await lock.send(.useUsualTonight, at: now) }
   }
