@@ -1,19 +1,32 @@
 #!/bin/sh
 # Prints which of the packages in $PACKAGES one `rules` job tests. The jobs run side by side, so a
-# push waits only for the slowest. A package named in no group, a new one too, goes to `rest`.
+# push waits only for the slowest, and GitHub runs only so many jobs at once, so there are few and a
+# group with nothing to test gets none. A package named in no group, a new one too, goes to `rest`.
 #
 #   PACKAGES="…" rules-group.sh <group>    a group from the list below, or rest
+#   PACKAGES="…" rules-group.sh needed     the groups that need a job, as JSON
 set -eu
 
-pages="Windows Look PhoneTest"
-plans="Messages PlanEngine"
-saved="Promises SavedFiles TryPages"
+# Grouped by how they're built and what they load, so a job compiles each thing once.
+lock="Lock"
+drawn="Windows Proof Look PhoneTest"
+pages="Screens Stage"
+named="$lock $drawn $pages"
+
+# `rest` always has a job: the walls and the checks on pictures run there.
+if [ "$1" = needed ]; then
+  needed='"rest"'
+  for group in lock drawn pages; do
+    [ -z "$("$0" "$group")" ] || needed="$needed,\"$group\""
+  done
+  echo "[$needed]"
+  exit
+fi
 
 case $1 in
-  kit) group=Proof ;;
+  lock) group=$lock ;;
+  drawn) group=$drawn ;;
   pages) group=$pages ;;
-  plans) group=$plans ;;
-  saved) group=$saved ;;
   rest) group= ;;
   *) echo "no group is called $1" >&2; exit 1 ;;
 esac
@@ -21,7 +34,7 @@ esac
 picked=""
 for name in ${PACKAGES:-}; do
   if [ "$1" = rest ]; then
-    case " Proof $pages $plans $saved " in *" $name "*) continue ;; esac
+    case " $named " in *" $name "*) continue ;; esac
   else
     case " $group " in *" $name "*) ;; *) continue ;; esac
   fi
