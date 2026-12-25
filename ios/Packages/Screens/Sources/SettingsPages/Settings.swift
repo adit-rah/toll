@@ -125,10 +125,19 @@ public enum Settings: Feature {
       return Row(
         question.rawValue, name, detail: String(detail.dropLast()).phrase, end: end(question))
     }
+    func notifications() -> Row {
+      if now.own.does(.faultNotes) {
+        return row(.notifications, words.notificationsName, words.tellsYou)
+      }
+      let detail = now.allowed[.notifications].map { $0 ? words.on : words.off }
+      return Row(
+        SystemQuestion.notifications.rawValue, words.notificationsName,
+        detail: detail.map { String($0.dropLast()).phrase }, end: end(.notifications))
+    }
     var rows = [
       row(.screenTime, words.screenTime, words.locksApps),
       Row(SystemQuestion.health.rawValue, words.health, detail: health(now), end: end(.health)),
-      row(.notifications, words.notificationsName, words.tellsYou),
+      notifications(),
       row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))),
       row(.calendar, words.calendar, words.earlyStarts),
       row(.location, words.location, words.places),

@@ -81,6 +81,20 @@ import Testing
     #expect(Switches.page(.notifications, .init(), now).rows.isEmpty)
   }
 
+  @Test(arguments: [nil, true, false])
+  func nobodyIsToldTheyWillHearOfAFaultWhileNothingSaysSo(_ allowed: Bool?) {
+    var now = at(20, 30)
+    now.allowed[.notifications] = allowed
+    var said: String {
+      "\(Settings.page(.canUse, .init(), now))\(Switches.page(.notifications, .init(), now))".plain
+    }
+    #expect(said.contains("if a lock fails"))
+    now.own.hideInSettings([.faultNotes])
+    #expect(!said.contains("lock fails"))
+    let row = Settings.page(.canUse, .init(), now).rows.first { $0.id == "notifications" }
+    #expect(row?.detail?.text == allowed.map { $0 ? "On" : "Off" })
+  }
+
   @Test func aPartOfTheHomeScreenThatNothingShowsIsntListed() {
     var now = at(20, 30)
     now.own.hideInSettings([.homePart(.thisWeek), .homePart(.test)])

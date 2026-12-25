@@ -10,12 +10,15 @@ public enum NotYet: Hashable, Sendable {
   case homePart(HomeOrder.Part)
   /// Nothing puts this to iPhone yet, so "What it can use" doesn't offer it.
   case asking(SystemQuestion)
+  /// Nothing sends a notification when a lock fails, so nobody is told that they'd hear.
+  case faultNotes
 
   var id: String {
     switch self {
     case .message(let which): "message." + which.rawValue
     case .homeScreen: "home"
     case .homePart(let part): "home." + part.rawValue
+    case .faultNotes: "faults"
     case .asking(let question): "asking." + question.rawValue
     }
   }

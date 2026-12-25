@@ -98,10 +98,11 @@ public enum Switches: Feature {
 
   /// Only once iPhone has said yes is anyone told that they'll hear.
   private static func hears(_ now: Snapshot) -> [Part] {
+    guard now.own.does(.faultNotes) else { return [] }
     switch now.allowed[.notifications] {
-    case true: [.note(words.faultsAlways)]
-    case false: [.note(words.wontHear)]
-    case nil: []
+    case true: return [.note(words.faultsAlways)]
+    case false: return [.note(words.wontHear)]
+    case nil: return []
     }
   }
 
