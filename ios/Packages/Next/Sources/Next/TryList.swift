@@ -44,6 +44,11 @@ struct TryList: View {
         } footer: {
           Text("Real: the screens that are built. Stand-in: everything behind them.")
         }
+        Section {
+          NavigationLink("The app, with real parts") { RealPages(now: now) }
+        } footer: {
+          Text("Real: the plan and messages once the lock is in. Stand-in: the lock. No app locks.")
+        }
         Section("What you can try") {
           NavigationLink {
             LockTrial(timeZone: timeZone, now: now)

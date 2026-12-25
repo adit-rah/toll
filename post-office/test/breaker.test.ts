@@ -112,7 +112,7 @@ test("a friend can't take the number of a box erased after 90 days", async () =>
   await server.sweepNow();
   // Every friend knows the number: it's in the address they write to.
   await noor.signed("/open", { box: sam.box, key: noor.key, passes: [], version: 9 });
-  assert.equal((await sam.open([hash(pass)])).status, 204, "Sam is back and can never open Sam's own box");
+  assert.equal((await sam.open([hash(pass)])).status, 200, "Sam is back and can never open Sam's own box");
 });
 
 test("two phones opening one number at once: the loser changes nothing", async () => {
@@ -128,7 +128,7 @@ test("two phones opening one number at once: the loser changes nothing", async (
   held.go();
   const answer = (await theft).status;
   assert.equal((server.dump().boxes as { key: string }[])[0]!.key, sam.key);
-  assert.equal((await noor.leave(sam.box, friend)).status, 204, `Noor was answered ${answer}; Sam's friends are shut out`);
+  assert.equal((await noor.leave(sam.box, friend)).status, 200, `Noor was answered ${answer}; Sam's friends are shut out`);
 });
 
 test("closing leaves nothing, even with a note on its way in", async () => {

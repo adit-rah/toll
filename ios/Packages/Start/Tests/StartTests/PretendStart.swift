@@ -1,0 +1,255 @@
+import EarlierFiles
+import Foundation
+import Promises
+import StandIns
+import Synchronization
+
+@testable import SavedFiles
+@testable import Start
+
+/// What stays on the phone between launches, and what goes wrong on it.
+struct Phone: Equatable, Sendable {
+  // What's there.
+  var isEarlier = true
+  var erasing: [Erased] = []
+  /// Nil until the new lock has begun.
+  var began: Beginning?
+  var oldReminders = true
+  var oldPlaces = true
+
+  // What goes wrong.
+  var covers = true
+  var boxGoes = true
+  var filesGo = true
+  var seat = Seat.real
+  var earlier = Read.app
+  var saves = true
+  var hasPlan = true
+  /// What plan.json holds. Nobody has set one up unless a test says so.
+  var planFile = PlanFile.nothing
+  var hasMessages = true
+  var hasFriends = true
+  /// How late these two answer.
+  var planTakes = Duration.zero
+  var settingsTake = Duration.zero
+  /// The lock's files are gone and iPhone still has its timers, so it isn't new.
+  var lostItsFiles = false
+  /// What came with a backup.
+  var backup: SettingsCopy?
+  var restored: UsualHours?
+  var lost = false
+  var nights: [NightRecord] = []
+  var broughtNights: [NightRecord]?
+  /// Nothing more can be written.
+  var isFull = false
+
+  enum Seat { case real, standIn, none }
+  enum PlanFile { case nothing, aPlan, unreadable }
+  enum Read { case app, unfinished, shut, lost, nothing }
+}
+
+/// A phone that can die: after `steps` changes nothing more reaches it.
+final class PretendStart: StartingPhone {
+  private struct State {
+    var phone: Phone
+    var steps: Int
+    var asked: [String] = []
+  }
+  private let state: Mutex<State>
+
+  /// What stands in for the lock, when a test brings its own.
+  private let standingIn: (any LockPart)?
+
+  init(
+    _ phone: Phone = Phone(), dyingAfter steps: Int = .max, standingIn: (any LockPart)? = nil
+  ) {
+    self.standingIn = standingIn
+    state = Mutex(State(phone: phone, steps: steps))
+  }
+
+  var phone: Phone { state.withLock { $0.phone } }
+  var asked: [String] { state.withLock { $0.asked } }
+  var looks: Int { asked.filter { $0.hasPrefix("look") }.count }
+
+  fileprivate func ask(_ what: String) -> Phone {
+    state.withLock {
+      $0.asked.append(what)
+      return $0.phone
+    }
+  }
+
+  fileprivate func change(_ edit: (inout Phone) -> Void) {
+    state.withLock {
+      guard $0.steps > 0 else { return }
+      $0.steps -= 1
+      edit(&$0.phone)
+    }
+  }
+
+  func prepareFolders() async -> Bool { ask("folders").covers }
+
+  func finishDeletion(at now: Date) async -> EraseResult? {
+    let phone = ask("deletion")
+    guard !phone.erasing.isEmpty else { return nil }
+    var left: [Erased] = []
+    if !phone.boxGoes, phone.erasing.contains(.box) { left.append(.box) }
+    if !phone.filesGo, phone.erasing.contains(.files) { left.append(.files) }
+    change { $0.erasing = left }
+    return EraseResult(left: left, isNoteSafe: true)
+  }
+
+  func deleteEverything(at now: Date) async -> EraseResult? {
+    _ = ask("delete")
+    change { $0.erasing = Erased.allCases }
+    return await finishDeletion(at: now)
+  }
+
+  func letGo() async { _ = ask("let go") }
+  /// Only a phone with a backup is noted, so the order of the others reads as their steps.
+  func settings() async -> SettingsCopy? {
+    try? await Task.sleep(for: phone.settingsTake)
+    return phone.backup == nil ? nil : ask("settings").backup
+  }
+  func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {
+    _ = ask("all nights")
+  }
+
+  func openEverything() async {
+    _ = ask("open everything")
+  }
+
+  func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
+  func isLost() async -> Bool { phone.lost }
+  func setLost(_ isLost: Bool) async { change { if !$0.isFull { $0.lost = isLost } } }
+  func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? { ask("nights").nights }
+
+  func lock() async -> LockSeat? {
+    switch ask("lock").seat {
+    case .real: .real(PretendLock(self))
+    case .standIn: .standIn(standingIn ?? StandInLock(People.losesTrack))
+    case .none: nil
+    }
+  }
+
+  func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found {
+    let phone = ask("read")
+    guard phone.isEarlier else { return .nothing }
+    return switch phone.earlier {
+    case .app: .app(Self.earlierApp(isSetUp: true), wasEnded: false)
+    case .unfinished: .app(Self.earlierApp(isSetUp: false), wasEnded: false)
+    case .shut: .shut
+    case .lost: .lost(wasEnded: false)
+    case .nothing: .nothing
+    }
+  }
+
+  func stopEarlierPlaces() async {
+    _ = ask("places")
+    change { $0.oldPlaces = false }
+  }
+
+  func clearEarlier() async {
+    _ = ask("clear")
+    change { $0.oldReminders = false }
+  }
+
+  func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
+    try? await Task.sleep(for: phone.planTakes)
+    let phone = ask(keeps ? "plan" : "made-up plan")
+    return phone.hasPlan ? PretendPlan(file: phone.planFile) : nil
+  }
+
+  func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
+    ask(keeps ? "messages" : "made-up messages").hasMessages
+      ? MessageParts(messages: StandInMessages(), outbox: StandInOutbox()) : nil
+  }
+
+  func friends() async -> FriendParts? {
+    guard ask("friends").hasFriends else { return nil }
+    let office = StandInPostOffice()
+    return FriendParts(
+      friends: StandInFriendsPart(), letters: StandInLetters(office), post: StandInPost(office))
+  }
+
+  static func earlierApp(isSetUp: Bool) -> EarlierApp {
+    let night = """
+      {"id":"sleep","kind":"sleep","name":"Sleep","isOn":true,"apps":"AQ==","appCount":4,
+      "categoryCount":0,"schedule":{"rules":[{"days":[1,2,3,4,5,6,7],
+      "window":{"start":"22:30","end":"07:00"}}]}}
+      """
+    let finished = isSetUp ? #""setupFinishedAt":"2026-11-02T00:00:00Z","# : ""
+    let file = #"{"version":2,\#(finished)"blocks":[\#(night)]}"#
+    guard case .app(let app) = EarlierReading(Data(file.utf8)) else {
+      preconditionFailure("the sample can't be read")
+    }
+    return app
+  }
+}
+
+/// A lock that keeps what it began with on the pretend phone.
+struct PretendLock: StartingLock {
+  private let phone: PretendStart
+  private let rest = StandInLock(People.losesTrack)
+
+  init(_ phone: PretendStart) { self.phone = phone }
+
+  var isFirstTime: Bool { phone.phone.began == nil && !phone.phone.lostItsFiles }
+
+  func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
+    guard phone.phone.saves, !phone.phone.isFull else { return }
+    phone.change {
+      $0.began = start
+      $0.broughtNights = nights
+    }
+  }
+
+  func look(at now: Date) async { _ = phone.ask("look \(Int(now.timeIntervalSince1970))") }
+
+  func status(at now: Date) -> LockStatus { rest.status(at: now) }
+  func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    if case .setUsual(let hours) = command { phone.change { $0.restored = hours } }
+    return await rest.send(command, at: now)
+  }
+  func nights() -> [NightRecord] { rest.nights() }
+  func usual() -> UsualHours? {
+    let phone = phone.phone
+    if let restored = phone.restored { return restored }
+    switch phone.began {
+    case .earlier(let handOver): return handOver.chosen.usual
+    case .backup(let copy): return copy.usual
+    case .nothing, nil: return nil
+    }
+  }
+  func rules() -> NightRules { rest.rules() }
+  func daytime() -> [DaytimeLock] { rest.daytime() }
+  func places() -> [SavedPlace] { rest.places() }
+}
+
+/// The stand-in, over a file that may hold nothing or not open.
+struct PretendPlan: PlanPart {
+  let file: Phone.PlanFile
+  private let made = StandInPlan(People.losesTrack)
+
+  init(file: Phone.PlanFile) { self.file = file }
+
+  func canRead() -> Bool { file != .unreadable }
+  func plan(at now: Date) -> Plan? { file == .aPlan ? made.plan(at: now) : nil }
+  func tonight(_ night: Night) -> Tonight? { file == .aPlan ? made.tonight(night) : nil }
+  func offer(at now: Date) -> PlanOffer? { nil }
+  func holdingStill(at now: Date) -> HoldingStill? { nil }
+  func situation(at now: Date) -> Situation { [] }
+  func history() -> [PlanEvent] { [] }
+  func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
+    await made.send(command, at: now)
+  }
+  func questions(at now: Date) -> [PlanQuestion] { [] }
+  func facts(at now: Date) -> Facts { Facts() }
+  func healthAnswer() -> HealthAnswer { made.healthAnswer() }
+  func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords {
+    made.words(for: offer, name: name, at: now)
+  }
+  func opensCurtains() -> Bool { false }
+  func read(nights: [SleepDay], at now: Date) {}
+  func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {}
+  func settle(at now: Date) async {}
+}

@@ -3,7 +3,7 @@ import { upTo } from "./body.ts";
 import { fromBase64, wake } from "./apple.ts";
 import { largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
 import type { Context, Env, World } from "./platform.ts";
-import { notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
+import { Refusal, said, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
 import { open } from "./open.ts";
 import { erase } from "./sweep.ts";
 export { Refusal, numberOf } from "./call.ts";
@@ -22,7 +22,12 @@ export async function handle(request: Request, env: Env, context: Context, world
   } catch {
     throw notANote();
   }
-  return call({ fields, path, body, request, env, context, world });
+  try {
+    return await call({ fields, path, body, request, env, context, world });
+  } catch (error) {
+    if (error instanceof Refusal && typeof fields.box === "string" && boxNumber.test(fields.box)) error.box = fields.box;
+    throw error;
+  }
 }
 
 const holdsPass = "EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) WHERE number = ? AND value = ?)";
@@ -85,7 +90,7 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   if (box && kept!.results.length) {
     context.waitUntil(deliver(env, world, number, box, fields.shows, note, named, expires));
   }
-  return new Response(null, { status: 204 });
+  return said(number, "ok");
 }
 
 async function deliver(
@@ -143,7 +148,7 @@ async function collect(call: Call): Promise<Response> {
     .bind(number, now, notesAtOnce + 1)
     .all<{ note: string }>();
   const notes = waiting.results.map((row) => row.note);
-  return Response.json({
+  return said(number, "ok", {
     notes: notes.slice(0, notesAtOnce),
     more: notes.length > notesAtOnce,
     passes: JSON.parse(box.passes),
@@ -167,5 +172,5 @@ async function close(call: Call): Promise<Response> {
       week(world.now()),
     ),
   ]);
-  return new Response(null, { status: 204 });
+  return said(number, "closed");
 }

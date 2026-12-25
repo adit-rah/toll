@@ -1,6 +1,6 @@
 #if os(iOS)
   import AlarmKit
-  import BackgroundTasks
+  @preconcurrency import BackgroundTasks
   @preconcurrency import DeviceActivity
   import Foundation
   @preconcurrency import ManagedSettings
@@ -11,30 +11,45 @@
   /// Erases what's on this phone and with iPhone. The app hands in what only one part may do: the
   /// lock's own command, the places it watches and the box.
   public struct EraseOnPhone: ErasingPhone {
-    /// The post office's side.
+    /// The post office's side. Each is what `ErasingPhone` says of it.
     public struct Box: Sendable {
-      let close, finish, forget: @Sendable () async -> Bool
+      let delete: @Sendable () async -> [String: BoxAnswer]?
+      let goOn: @Sendable () async -> [String: BoxAnswer]?
 
       public init(
-        close: @escaping @Sendable () async -> Bool, finish: @escaping @Sendable () async -> Bool,
-        forget: @escaping @Sendable () async -> Bool
+        delete: @escaping @Sendable () async -> [String: BoxAnswer]?,
+        goOn: @escaping @Sendable () async -> [String: BoxAnswer]?
       ) {
-        self.close = close
-        self.finish = finish
-        self.forget = forget
+        self.delete = delete
+        self.goOn = goOn
+      }
+    }
+
+    /// The places watched, from the one object that may watch them.
+    public struct Places: Sendable {
+      public let stopAll: @Sendable () async -> Bool
+      let names: @Sendable () async -> [String]?
+      let stop: @Sendable ([String]) async -> Bool
+
+      public init(
+        stopAll: @escaping @Sendable () async -> Bool,
+        names: @escaping @Sendable () async -> [String]?,
+        stop: @escaping @Sendable ([String]) async -> Bool
+      ) {
+        self.stopAll = stopAll
+        self.names = names
+        self.stop = stop
       }
     }
 
     private let folders: Folders
     private let lock: @Sendable () async -> Void
-    private let places: @Sendable () async -> Bool
+    private let places: Places
     private let box: Box?
 
-    /// `lock` sends the lock its own "delete everything". `places` stops watching every place, from
-    /// the one object that may. No `box` is an app without friends.
+    /// `lock` sends the lock its own "delete everything". No `box` is an app without friends.
     public init(
-      folders: Folders, lock: @escaping @Sendable () async -> Void,
-      places: @escaping @Sendable () async -> Bool, box: Box?
+      folders: Folders, lock: @escaping @Sendable () async -> Void, places: Places, box: Box?
     ) {
       self.folders = folders
       self.lock = lock
@@ -42,60 +57,99 @@
       self.box = box
     }
 
-    public func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
+    public func erase(_ what: Erased) async -> Bool {
       switch what {
       case .locks:
+        // Apps first: whatever the lock's part does, or doesn't finish, they're open.
+        _ = openApps()
         await lock()
         return openApps()
-      case .box: return await closeBox()
+      case .box: return true
       case .alarms: return Self.cancelAlarms()
       case .notifications: return await Self.removeNotifications()
-      case .places: return await places()
+      case .places: return await places.stopAll()
       case .tasks:
         BGTaskScheduler.shared.cancelAllTaskRequests()
         return true
       case .files: return folders.erase()
       case .choices: return Self.forgetChoices()
-      case .keychain: return Keychain().erase(keepingBox: keepingBox)
+      case .keychain: return Keychain().erase()
       case .widgets:
         WidgetCenter.shared.reloadAllTimelines()
         return true
       }
     }
 
-    public func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+    public func names(of what: Erased) async -> [String]? {
+      switch what {
+      case .notifications:
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.pendingNotificationRequests().map(\.identifier)
+        return waiting + (await center.deliveredNotifications().map(\.request.identifier))
+      case .places: return await places.names()
+      case .tasks: return await BGTaskScheduler.shared.pendingTaskRequests().map(\.identifier)
+      case .locks, .box, .alarms, .files, .choices, .keychain, .widgets: return nil
+      }
+    }
+
+    public func erase(_ what: Erased, named: [String]) async -> Bool {
+      switch what {
+      case .notifications:
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: named)
+        center.removeDeliveredNotifications(withIdentifiers: named)
+        return await center.pendingNotificationRequests().allSatisfy {
+          !named.contains($0.identifier)
+        }
+      case .places: return await places.stop(named)
+      case .tasks:
+        for name in named { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: name) }
+        return true
+      case .locks, .box, .alarms, .files, .choices, .keychain, .widgets:
+        return false
+      }
+    }
+
+    public func lookAgain() async -> Set<Erased> {
       var left: Set<Erased> = []
       // First, so that nothing wakes after the files are gone.
       if !openApps() { left.insert(.locks) }
       if !folders.erase() { left.insert(.files) }
-      if !Keychain().erase(keepingBox: keepingBox) { left.insert(.keychain) }
+      if !Keychain().erase() { left.insert(.keychain) }
       return left
+    }
+
+    /// Takes every shield off and does nothing else.
+    public static func openShields() {
+      PhoneLocks.clearShields(Saved.shieldNames)
+      ManagedSettingsStore().clearAllSettings()
     }
 
     /// Clears what holds apps shut and stops every timer, without asking the lock: by now its file is
     /// gone, and it would write a new one.
     private func openApps() -> Bool {
-      func open() {
-        PhoneLocks.clearShields(Saved.shieldNames)
-        ManagedSettingsStore().clearAllSettings()
-      }
       let center = DeviceActivityCenter()
       // Before the timers go, so apps are never locked without one, and after, in case one went off
       // in between.
-      open()
+      Self.openShields()
       center.stopMonitoring()
-      open()
+      Self.openShields()
       return center.activities.isEmpty && !PhoneLocks.holdsAppsShut(Saved.shieldNames)
     }
 
-    public func closeBox() async -> Bool { await box?.close() ?? true }
-    public func finishClosingBox() async -> Bool {
-      guard await box?.finish() ?? true else { return false }
-      return Keychain().forgetClosedBox()
+    public func deleteBoxes() async -> [String: BoxAnswer]? {
+      guard let box else { return [:] }
+      return forgetting(await box.delete())
     }
-    public func forgetClosingBox() async -> Bool {
-      guard await box?.forget() ?? true else { return false }
-      return Keychain().forgetClosedBox()
+    public func goOnClosing() async -> [String: BoxAnswer]? {
+      guard let box else { return [:] }
+      return forgetting(await box.goOn())
+    }
+
+    /// That a box was closed is told to no one once no keys are left. If it can't go now it's harmless.
+    private func forgetting(_ answers: [String: BoxAnswer]?) -> [String: BoxAnswer]? {
+      if answers?.values.allSatisfy({ $0 == .closed }) == true { Keychain().forgetClosedBox() }
+      return answers
     }
 
     private static func cancelAlarms() -> Bool {

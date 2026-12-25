@@ -18,7 +18,9 @@ OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
-             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFilesDevice", "AllPages", "TryPages", "Observation"},
+             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
+             "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
+             "UIKit"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -27,6 +29,10 @@ MAY_IMPORT = {
     "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
+    "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
+    "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
+                          "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
+                          "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
