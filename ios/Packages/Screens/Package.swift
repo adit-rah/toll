@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = []
+let features: [String] = ["Invite"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -20,7 +20,11 @@ let testing: [Target.Dependency] = [
 let package = Package(
   name: "Screens",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "AllPages", targets: ["AllPages"])],
+  products: [
+    .library(name: "AllPages", targets: ["AllPages"]),
+    // For the walk from a message to a hung window, which runs it over the real Friends.
+    .library(name: "InvitePages", targets: ["InvitePages"]),
+  ],
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
