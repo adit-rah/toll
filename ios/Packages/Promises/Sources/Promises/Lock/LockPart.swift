@@ -10,6 +10,7 @@ public protocol LockPart: Sendable {
   func usual() -> UsualHours?
   func rules() -> NightRules
   func daytime() -> [DaytimeLock]
+  func places() -> [SavedPlace]
 }
 
 public enum LockAnswer: Codable, Sendable, Equatable {
@@ -30,6 +31,9 @@ public enum LockAnswer: Codable, Sendable, Equatable {
     /// The time it was about has passed.
     case tooLate
     case alreadyLocked
+    case notLocked
+    /// More than 60 minutes after the usual time. "Skip tonight" is still there.
+    case tooMuchLater
     /// The usual lock time passed while Undo was waiting.
     case nothingToUndo
     case noUnlocksLeft
@@ -53,10 +57,18 @@ public struct NightRecord: Codable, Sendable, Equatable {
   public let unlocks: Int
   public let urgent: Int
   public let version: Int
+  /// What locked it, when a tap did.
+  public let from: Doorway?
+  /// When each unlock began.
+  public let unlockedAt: [Date]
+  /// When the phone was first used after the lock time, if it lay unused then.
+  public let firstUse: Date?
+  public let whyNotDue: WhyNotDue?
 
   public init(
     night: Night, planned: Span?, start: Start, end: End, unlocks: Int = 0, urgent: Int = 0,
-    version: Int
+    version: Int, from: Doorway? = nil, unlockedAt: [Date] = [], firstUse: Date? = nil,
+    whyNotDue: WhyNotDue? = nil
   ) {
     self.night = night
     self.planned = planned
@@ -65,6 +77,10 @@ public struct NightRecord: Codable, Sendable, Equatable {
     self.unlocks = unlocks
     self.urgent = urgent
     self.version = version
+    self.from = from
+    self.unlockedAt = unlockedAt
+    self.firstUse = firstUse
+    self.whyNotDue = whyNotDue
   }
 
   public enum Start: Codable, Sendable, Equatable {
@@ -79,6 +95,10 @@ public struct NightRecord: Codable, Sendable, Equatable {
     case notDue
     /// It was due and never came.
     case never
+  }
+
+  public enum WhyNotDue: String, Codable, Sendable {
+    case skipped, paused, ill, away, notAtHome, noLockThatDay, notSetUp
   }
 
   public enum End: Codable, Sendable, Equatable {

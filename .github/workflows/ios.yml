@@ -68,7 +68,12 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
       - name: swift-format
-        run: swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Report
+        run: |
+          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Report
+          # Today's app has a few old warnings, and goes. The new parts start with none.
+          for package in ios/Packages/*/; do
+            case ${package%/} in */Toll*|*/SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
+          done
       - name: Version not behind the tags
         run: |
           git fetch --tags --quiet origin

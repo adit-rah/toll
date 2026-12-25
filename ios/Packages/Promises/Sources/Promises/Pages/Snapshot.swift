@@ -24,6 +24,8 @@ public struct Snapshot: Sendable {
   public var myLook: WindowLook?
   /// What iPhone has said yes to. A missing one hasn't been asked, or can't be known.
   public var allowed: [SystemQuestion: Bool]
+  /// What single features keep for themselves: tests, the shop's shelf, the home screen's order.
+  public var own: OwnState
 
   public init(
     now: Date, calendar: Calendar, lock: LockStatus, usual: UsualHours? = nil,
@@ -32,7 +34,8 @@ public struct Snapshot: Sendable {
     holdingStill: HoldingStill? = nil, planHistory: [PlanEvent] = [], situation: Situation = [],
     facts: Facts = .init(), tasks: [TomorrowsTask] = [], window: WindowID = .rooftops,
     sky: SkyPlace,
-    friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:]
+    friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
+    own: OwnState = .init()
   ) {
     self.now = now
     self.calendar = calendar
@@ -54,6 +57,7 @@ public struct Snapshot: Sendable {
     self.friends = friends
     self.myLook = myLook
     self.allowed = allowed
+    self.own = own
   }
 
   public var night: Night { Night(containing: now, in: calendar) }
