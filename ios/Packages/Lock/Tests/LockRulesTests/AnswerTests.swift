@@ -67,6 +67,10 @@ struct AnswerTests {
     lived.send(.lockNow(from: .app))
     lived.now += 4 * 3600
     lived.ask(nil)
+    // In the first minutes of a lock it's asked again sooner.
+    lived.now += 600
+    lived.phone.ticks?.seconds += 600
+    lived.ask(nil)
     guard case .locked(let locked) = lived.status.state else { return #expect(Bool(false)) }
     #expect(locked.early && locked.locksAgain == nil)
     let answer = try #require(lived.phone.answer)
