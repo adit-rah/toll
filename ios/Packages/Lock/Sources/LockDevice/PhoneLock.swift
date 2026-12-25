@@ -54,7 +54,10 @@ public struct PhoneLock: LockPhone {
 
   // MARK: Timers
 
-  public func runningTimers() -> [String] { screenTime.timers() }
+  /// Without the phone test's, which would be stopped as one nobody knows.
+  public func runningTimers() -> [String] {
+    screenTime.timers().filter { !$0.hasPrefix("phonetest.") }
+  }
   public func start(_ timer: LockTimer) -> Bool {
     screenTime.start(timer.name, TimerHours(timer, in: calendar))
   }
