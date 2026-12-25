@@ -70,7 +70,7 @@ import Testing
 
 struct StartsOverTests {
   private func page(_ id: String, _ title: String) -> Page {
-    Page(PageID(id), .above, title: title.phrase)
+    Page(PageID(id), .above, title: Phrase(title))
   }
 
   @Test func aPageThatIsNowAnotherOpensAtItsTop() {

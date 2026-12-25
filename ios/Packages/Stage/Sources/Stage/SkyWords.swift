@@ -7,7 +7,7 @@
     var words: [CGRect] = []
     var anchoredTop: Double?
 
-    var wordsEnd: Double? { words.map(\.maxY).max() }
+    var wordsEnd: Double? { words.map { Double($0.maxY) }.max() }
   }
 
   private struct SkyWords: PreferenceKey {
