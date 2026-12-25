@@ -64,17 +64,40 @@
         Scrolling(scrolled: context.scrolled) {
           content(arranged)
         }
-        if !arranged.pinned.isEmpty {
-          ButtonStack(buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context)
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 12)
-            .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
+        if !arranged.pinned.isEmpty || page.finePrint != nil || closing != nil {
+          VStack(spacing: 12) {
+            if !arranged.pinned.isEmpty {
+              ButtonStack(
+                buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context)
+            }
+            if let fine = page.finePrint { small(fine) }
+            if let words = closing {
+              Button(action: leave) {
+                small(words).frame(maxWidth: .infinity, minHeight: Metrics.tap)
+              }
+              .buttonStyle(Pressed())
+            }
+          }
+          .padding(.horizontal, Metrics.margin)
+          .padding(.top, 12)
+          .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
         }
       }
       .foregroundStyle(context.ink)
+      // Buttons keep their own taps. Anything else closes a page that says so.
+      .contentShape(Rectangle())
+      .gesture(TapGesture().onEnded(leave), isEnabled: closing != nil)
       .coordinateSpace(.named(Self.space))
       // A short fade, with or without Reduce Motion, so the words never snap from dark to light.
       .animation(.easeInOut(duration: StageNumbers.fade), value: ink)
+    }
+
+    private var closing: Phrase? {
+      if case .anywhere(let words) = page.wayOut { words } else { nil }
+    }
+
+    private func small(_ words: Phrase) -> some View {
+      Say(words, .small).multilineTextAlignment(.center)
     }
 
     /// iPhone measures off the main actor, so this takes what it needs with it.
@@ -86,7 +109,7 @@
     /// The way out and, under a picture, the room the picture takes.
     @ViewBuilder private var above: some View {
       let bar = VStack(spacing: 0) {
-        if let way = page.wayOut {
+        if let way = page.wayOut, closing == nil {
           WayOutBar(
             way: way, step: page.step, corner: arrangement.corner, context: context, ink: onSky,
             leave: leave

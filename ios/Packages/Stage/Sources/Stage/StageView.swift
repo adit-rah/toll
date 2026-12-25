@@ -13,7 +13,7 @@
   public struct StageView<Window: View>: View {
     let host: any StageHost
     private let window: (StageBackdrop) -> Window
-    private let ink: (StageBackdrop, CGSize) -> SkyInk?
+    private let look: (StageBackdrop, CGSize) -> SkyLook?
     /// A page asked for from outside, by a widget or a notification. The stage empties it once the
     /// page is open, so the same one can be asked for again.
     @Binding private var opened: PageID?
@@ -41,13 +41,13 @@
     public init(
       features: FeatureList, start: PageID, host: any StageHost,
       opened: Binding<PageID?> = .constant(nil),
-      ink: @escaping (StageBackdrop, CGSize) -> SkyInk? = { _, _ in nil },
+      sky: @escaping (StageBackdrop, CGSize) -> SkyLook? = { _, _ in nil },
       @ViewBuilder window: @escaping (StageBackdrop) -> Window
     ) {
       let now = host.snapshot()
       self.host = host
       self.window = window
-      self.ink = ink
+      look = sky
       _opened = opened
       _now = State(initialValue: now)
       _journey = State(initialValue: Journey(features, at: start, now))
@@ -94,7 +94,7 @@
     private func darkWords(_ page: Page, _ room: Room) -> Bool {
       // With no picture the words are on the page's own color, which only paper makes pale.
       guard room.pictureHeight(page) > 0 else { return light == .paper }
-      if let ink = skyInk(page, room) { return ink == .dark }
+      if let sky = skyLook(page, room) { return sky.ink == .dark }
       return light == .day
     }
 
@@ -116,7 +116,7 @@
         ZStack {
           PageView(
             page: page, room: room, context: context, leave: leave,
-            ink: skyInk(page, room), frames: $sky
+            ink: skyLook(page, room)?.ink, frames: $sky
           )
           .id(visit)
           .transition(motion.transition(back: goingBack))
@@ -145,17 +145,20 @@
         horizon: top.map { $0 - StageNumbers.landAboveList })
     }
 
-    private func skyInk(_ page: Page, _ room: Room) -> SkyInk? {
+    private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
       let height = room.pictureHeight(page)
       guard height > 0 else { return nil }
-      return ink(backdrop(page), CGSize(width: room.width, height: height))
+      return look(backdrop(page), CGSize(width: room.width, height: height))
     }
 
     /// The page's color, and the picture where the layout has one. It isn't replaced between pages,
     /// so it stays in sight the whole way.
     private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
       let height = room.pictureHeight(page)
-      let land = context.palette.page?.color ?? NearLand.color(context.light)
+      // Under a picture it's the window's own color, carried down.
+      let ground =
+        skyLook(page, room)?.ground?.color ?? NearLand.color(context.light)
+      let land = context.palette.page?.color ?? ground
       return ZStack(alignment: .top) {
         land
         if height > 0 {
@@ -178,7 +181,7 @@
         if page.layout == .home, height > 0, let words = sky.words, let top = sky.anchoredTop,
           Fit.listNeedsGround(wordsEnd: words.maxY, listTop: top)
         {
-          ListGround(color: NearLand.color(context.light), listTop: top)
+          ListGround(color: ground, listTop: top)
         }
       }
       .animation(motion.shape == .tilt ? motion.animation : nil, value: height)

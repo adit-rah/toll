@@ -164,7 +164,7 @@ public struct Arrangement: Sendable, Equatable {
 
 extension Card {
   /// One line that opens something, such as "Your weekly review is ready": smaller, with an arrow.
-  public var isOneLine: Bool { label == nil && detail == nil && opens != nil }
+  public var isOneLine: Bool { label == nil && detail == nil && opens != nil && apps == 0 }
 }
 
 extension LightLevel {

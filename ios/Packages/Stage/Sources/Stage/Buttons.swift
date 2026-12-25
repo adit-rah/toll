@@ -21,17 +21,32 @@
       Button {
         context.send(.tap(button.id))
       } label: {
-        Say(button.label, context.night ? .lockedButton : .button)
-          .multilineTextAlignment(.center)
+        label
+          .multilineTextAlignment(link ? .leading : .center)
           .foregroundStyle(ink)
-          .padding(.horizontal, flush ? 0 : 12)
+          .padding(.horizontal, flush || link ? 0 : 12)
           .padding(.vertical, 8)
-          .frame(maxWidth: .infinity, minHeight: height)
+          .frame(
+            maxWidth: .infinity, minHeight: link ? Metrics.tap : height,
+            alignment: link ? .leading : .center
+          )
           .background { shape }
       }
       .buttonStyle(Pressed())
       .disabled(!button.enabled)
       .opacity(button.enabled ? 1 : 0.4)
+    }
+
+    private var link: Bool { button.kind == .link }
+
+    private var label: some View {
+      HStack(spacing: 8) {
+        if button.symbol == .microphone {
+          Image(systemName: "mic.fill").accessibilityHidden(true)
+        }
+        Say(button.label, context.night ? .lockedButton : link ? .name : .button)
+          .underline(link)
+      }
     }
 
     private var filled: Color? {
@@ -52,7 +67,7 @@
         case .outline, .main:
           Outline(color: context.palette.secondButtonLine.color, corner: corner)
         case .delete: Outline(color: Colors.delete.color, corner: corner)
-        case .words: EmptyView()
+        case .words, .link: EmptyView()
         }
       }
     }

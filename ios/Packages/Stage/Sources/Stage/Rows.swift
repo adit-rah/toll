@@ -119,7 +119,10 @@
     private var arrow: Bool {
       // At the largest sizes a timed row gives its arrow's room to the words.
       if Fit.timeAboveName(context.text), row.time != nil { return false }
-      return if case .opens = row.end { true } else { false }
+      switch row.end {
+      case .opens, .apps: return true
+      default: return false
+      }
     }
 
     @ViewBuilder private var end: some View {
