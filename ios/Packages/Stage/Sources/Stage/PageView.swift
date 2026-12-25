@@ -48,6 +48,13 @@
     /// What's left of the room with everything in it. Nil until the page is measured.
     private var spare: Double? { list > 0 && space > 0 ? space - list - buttons : nil }
 
+    private func nightGap(_ arranged: Arrangement) -> Double {
+      let bare = arranged.pinned.isEmpty && !arranged.anchored.isEmpty
+      return Reach.nightGap(
+        page, night: context.night, safeBottom: room.safeBottom, spare: spare,
+        under: bare ? Closing.Drawn.under(page, arranged) : 0)
+    }
+
     private func lowered(_ arranged: Arrangement) -> Double {
       guard let answers = arranged.answers, let spare, overAnswers > 0 else { return 0 }
       return Reach.lowered(
@@ -61,6 +68,7 @@
     var body: some View {
       let arranged = arrangement
       let cut = closing(arranged)
+      let gap = nightGap(arranged)
       let fits = Fit.buttonsStay(
         list: list - cut.total, buttons: buttons, room: space)
       let pinned = !arranged.choosing || fits
@@ -73,12 +81,12 @@
           if pinned { bottom(arranged, cut, inside: false) }
         }
         .onGeometryChange(for: Double.self) {
-          $0.size.height - cut.bottomMargin
+          $0.size.height - cut.bottomMargin + gap
         } action: {
           space = $0
         }
       }
-      .padding(.bottom, margin - cut.bottomMargin)
+      .padding(.bottom, margin - cut.bottomMargin + gap)
       .foregroundStyle(context.ink)
       // Buttons keep their own taps. Anything else closes a page that says so.
       .contentShape(Rectangle())

@@ -58,6 +58,8 @@ public enum StageNumbers {
 
   /// The middle of a question's first answer is never higher than this above the safe bottom.
   public static let highestAnswer = 585.0
+  /// After the lock the lowest button ends this far above the safe bottom.
+  public static let nightGap = 56.0
 
   // The drag to the right that goes back.
   /// It's told from a tap and a scroll after this many points. iPhone asks after about 10, in any

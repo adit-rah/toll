@@ -11,6 +11,39 @@ struct ReachTests {
     main: PageButton("keep", word("Keep them locked"), .main))
   let answers = ["Track", "Free", "Thinking", "Late", "Trouble", "Changes"]
 
+  @Test("After the lock the lowest button ends 56 up, on phones with a home bar")
+  func nightGap() {
+    func gap(_ phone: Phone, _ page: Page, night: Bool = true, spare: Double? = 300) -> Double {
+      Reach.nightGap(page, night: night, safeBottom: phone.bottom, spare: spare)
+    }
+    #expect(gap(.usual, night) == 56)
+    #expect(gap(.max, night) == 56)
+    #expect(gap(.se, night) == 0)
+    #expect(gap(.usual, night, night: false) == 0)
+    #expect(gap(.usual, night, spare: nil) == 56)
+    #expect(gap(.usual, page(.home, tab: .tonight)) == 0)
+    #expect(gap(.usual, page(.whole, wayOut: .anywhere(word("Tap anywhere"))), spare: 300) == 0)
+  }
+
+  @Test("What the page already leaves at its foot counts")
+  func nightGapUnder() {
+    #expect(Reach.nightGap(night, night: true, safeBottom: 34, spare: 300, under: 16) == 40)
+  }
+
+  @Test("The gap goes before anything else does", arguments: Phone.all, TextSize.allCases)
+  func nightGapFirst(_ phone: Phone, _ text: TextSize) {
+    for height in stride(from: 300.0, through: 1_400, by: 7) {
+      let spare = phone.room - height
+      let gap = Reach.nightGap(night, night: true, safeBottom: phone.bottom, spare: spare)
+      #expect(gap >= 0 && gap <= 56)
+      // A page that fits still does, and one that's short of room gets all of it.
+      if spare >= 0 { #expect(gap <= spare) } else { #expect(gap == 0) }
+      let drawn = Closing.Drawn.of(
+        night, .of(night, .locked, text), true, text, width: phone.width - 48, margin: 0)
+      if Closing.of(over: -spare, drawn, text) != .none { #expect(gap == 0) }
+    }
+  }
+
   /// The words of "What keeps you up?": its title and the line under it.
   private func upTo(_ phone: Phone, words: Double, _ arranged: Arrangement) -> Double {
     phone.height - phone.top - phone.bottom - 57 - words - (arranged.answers?.toFirst ?? 0)

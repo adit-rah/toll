@@ -4,6 +4,18 @@ import Promises
 /// What keeps the things people tap where a thumb gets to them. Heights are in points above the safe
 /// bottom.
 public enum Reach {
+  /// The room kept under the lowest button after the lock. It's the first thing to go when a page is
+  /// short of room. `spare` is what would be left over without it: nil until the page is measured.
+  /// `under` is what the page already leaves there.
+  public static func nightGap(
+    _ page: Page, night: Bool, safeBottom: Double, spare: Double?, under: Double = 0
+  ) -> Double {
+    // The tabs, or a tap anywhere, are lower than any button.
+    if case .anywhere = page.wayOut { return 0 }
+    guard night, page.tab == nil, safeBottom >= StageNumbers.drawnSafeBottom else { return 0 }
+    return max(0, min(StageNumbers.nightGap - under, spare ?? .infinity))
+  }
+
   /// How far a question's answers move down together, so that the middle of the first is no higher
   /// than a thumb reaches. The room goes under the words, and only room that's to spare.
   public static func lowered(firstAnswer height: Double, spare: Double) -> Double {
