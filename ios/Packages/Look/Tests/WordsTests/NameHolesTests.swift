@@ -6,6 +6,8 @@ private let ios = URL(filePath: #filePath).deletingLastPathComponent()
   .appending(path: "../../../..").standardized
 
 /// Changing the name must change what the shipped app says, not only Apple's questions.
+/// Off because the rule changed: the name is one value in the new parts only. TollCore's words are
+/// today's app, which keeps its name until the parts replace it.
 @Test(.disabled("TollCore's Copy is today's app: it keeps its own name until it's removed"))
 func noSentenceInTheShippedAppSpellsTheName() throws {
   let folder = ios.appending(path: "Packages/TollCore/Sources/TollCore/Copy")
