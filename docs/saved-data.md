@@ -14,7 +14,7 @@ Change the type and run `ios/scripts/test-rules.sh Start`. `KeptTests` holds eve
 | A field or case is gone, renamed, or holds something else (minutes that were seconds) | The next `schema`, a step, and a sample |
 | The same shape means something else | The same. No test can see this one |
 
-`ios/scripts/new-sample.sh` adds the sample. It replaces one that was never released and otherwise takes the next number. Commit it with the change. CI fails if a sample that's in a `v*` tag was changed.
+The train adds the sample (`.github/scripts/train.sh`, with `ios/scripts/new-sample.sh`), so a branch doesn't commit one: what it changes in the samples of a file `main` knows is dropped. It replaces a sample that was never released and otherwise takes the next number. On a branch a missing sample is a warning; on a train it fails. CI fails if a sample that's in a `v*` tag was changed.
 
 A sample is only worth something if the app wrote it. The code that saves a file writes its sample too, so its version is never filled in by hand. If a released sample turns out to be one no version wrote, it stays as it is: have that version's own code save a file, add it as `<number>.written.json`, and name the sample in `Sample.neverWritten` with the commit that proved it.
 

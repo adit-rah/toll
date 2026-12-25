@@ -21,10 +21,19 @@ def hot(therm):
     return any(n < 100 for n in limits) or any(n > 0 for n in levels)
 
 
+def pressure_now():
+    """macOS's own word for it: 1 is normal, 2 a warning, 4 critical."""
+    return _said("/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level").strip()
+
+
+def tight(pressure=None):
+    """One simulator and one build are enough for a warning, so it only means: go easy."""
+    return (pressure_now() if pressure is None else pressure) not in ("", "1")
+
+
 def short_of_memory(swap, pressure):
-    """macOS grows its swap as it's needed, so what tells is the pressure, or swap nearly all in use."""
     sizes = [float(n) for n in re.findall(r"(?:total|used) = ([\d.]+)M", swap)]
-    return pressure.strip() not in ("", "1") or (len(sizes) == 2 and sizes[1] > MOST_SWAP)
+    return pressure == "4" or (len(sizes) == 2 and sizes[1] > MOST_SWAP)
 
 
 def why_not(folder, power=None, therm=None, free=None, swap=None, pressure=None):
@@ -36,8 +45,7 @@ def why_not(folder, power=None, therm=None, free=None, swap=None, pressure=None)
     if hot(_said("/usr/bin/pmset", "-g", "therm") if therm is None else therm):
         return "too hot"
     swap = _said("/usr/sbin/sysctl", "vm.swapusage") if swap is None else swap
-    pressure = _said("/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level") if pressure is None else pressure
-    if short_of_memory(swap, pressure):
+    if short_of_memory(swap, pressure_now() if pressure is None else pressure):
         return "short of memory"
     return None
 

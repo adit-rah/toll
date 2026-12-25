@@ -14,7 +14,9 @@ struct PageWindows {
 
   @MainActor @ViewBuilder func view(_ backdrop: StageBackdrop) -> some View {
     if case .friend(let friend) = backdrop.picture {
-      FriendWindowView(friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky)
+      FriendWindowView(
+        friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
+        behind: backdrop.thumbnail ? nil : backdrop.words)
     } else {
       GeometryReader { space in
         WindowView(
@@ -27,8 +29,14 @@ struct PageWindows {
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
   func sky(_ backdrop: StageBackdrop, _ size: CGSize) -> SkyLook? {
-    if case .friend = backdrop.picture { return nil }
-    let picture = WindowEngine().draw(facts(backdrop), placement(backdrop, size))
+    let picture =
+      if case .friend(let friend) = backdrop.picture {
+        WindowEngine().friend(
+          friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
+          behind: placement(backdrop, size))
+      } else {
+        WindowEngine().draw(facts(backdrop), placement(backdrop, size))
+      }
     let ink: SkyInk =
       switch picture.ink {
       case .light: .light
