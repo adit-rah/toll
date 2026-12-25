@@ -71,7 +71,11 @@ extension FriendsDesk {
     guard circle.place == .here else { return }
     // First, and at any hour: it's what stops someone.
     await cutOff()
-    guard Hours.mayWrite(now, calendar()) else { return }
+    guard Hours.mayWrite(now, calendar()), !circle.isChecking else { return }
+    change {
+      $0.giveAgain(at: now, self.calendar())
+      return true
+    }
     // One that can't be done doesn't stop the others.
     do { try await answerLinks(at: now) } catch {}
     do { try await greet(at: now) } catch {}

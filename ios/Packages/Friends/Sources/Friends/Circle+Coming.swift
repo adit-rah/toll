@@ -13,6 +13,8 @@ extension Circle {
     }
     guard let n = index(key: received.sender), !people[n].isGone, !people[n].isQuiet else { return }
     let id = people[n].id
+    // Until someone has said that they stay, only what keeps their window right is taken.
+    if people[n].mustCheck, !received.content.isAboutAWindow { return }
     switch received.content {
     case .hello: break
     case .said(let note, let night):
@@ -33,10 +35,19 @@ extension Circle {
       present(Gift(id: name, friend: id, window: window, receipt: nil, night: tonight))
     case .gift(let window, let receipt, _):
       // The same receipt is the same gift, however often it comes. It ends in its signature.
-      let name = "gift \(receipt.suffix(32).base64EncodedString())"
-      present(Gift(id: name, friend: id, window: window, receipt: receipt, night: tonight))
-    // Nothing is sent again yet, so there's nothing to stop.
-    case .gotGift: break
+      let mark = Self.mark(receipt)
+      present(
+        Gift(
+          id: "gift \(mark.base64EncodedString())", friend: id, window: window, receipt: receipt,
+          night: tonight))
+      guard opened.contains("gift \(mark.base64EncodedString())") else { return }
+      // Only their phone reads it, and it says nothing to them.
+      letters.append(
+        Letter(
+          content: .gotGift(mark), box: people[n].box, pass: people[n].theirPass,
+          notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
+    case .gotGift(let mark):
+      given.removeAll { $0.friend == id && Self.mark($0.receipt) == mark }
     case .window(let look):
       setLook(look, of: n, received.order, tonight, calendar)
     case .timeZone(let zone):
@@ -67,12 +78,15 @@ extension Circle {
     people[n].change(on: tonight, calendar) { $0.timeZone = zone }
   }
 
+  /// What a gift is known by.
+  static func mark(_ receipt: Data) -> Data { Data(receipt.suffix(32)) }
+
   private mutating func present(_ gift: Gift) {
     guard !opened.contains(gift.id) else { return }
-    opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
     // One window is lent at a time: the newest.
     if gift.receipt == nil { presents.removeAll { $0.receipt == nil } }
     guard presents.count < Numbers.mostPresents else { return }
+    opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
     presents.append(gift)
   }
 
@@ -134,7 +148,7 @@ extension Circle {
       return
     }
     guard hello.answering != nil else { return }
-    if left.contains(received.sender) {
+    if hasLostLeft || left.contains(received.sender) {
       guard !returning.contains(where: { $0.hello.box == hello.box }) else { return }
       returning.append(
         Returning(id: received.id, name: link?.name ?? "", hello: hello, linkPass: link?.pass))
@@ -179,5 +193,14 @@ extension Circle {
     left.removeAll { $0 == back.hello.box.publicKey }
     add(back.hello, named: back.name, tonight, newPass())
     return true
+  }
+}
+
+extension NoteContent {
+  fileprivate var isAboutAWindow: Bool {
+    switch self {
+    case .hello, .window, .timeZone, .goesOutAt, .takeDown: true
+    default: false
+    }
   }
 }

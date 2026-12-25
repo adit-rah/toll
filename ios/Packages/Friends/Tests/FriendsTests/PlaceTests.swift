@@ -80,6 +80,7 @@ struct PlaceTests {
     #expect(two.ada.store.state.withLock { $0.broken })
     #expect(await two.ada.tap(.begin))
     #expect(two.ada.now.place == .here)
+    #expect(two.ada.now.friends.isEmpty && two.ada.now.toCheck.count == 1)
   }
 
   @Test func withNoRoomNothingIsSaidOrSent() async throws {

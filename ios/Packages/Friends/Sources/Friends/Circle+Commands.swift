@@ -9,6 +9,8 @@ extension Circle {
   ) -> Bool {
     pass(now, calendar)
     let tonight = Night(containing: now, in: calendar)
+    // Nobody is on the list yet for as long as someone on it has to be looked at.
+    if isChecking, command.isToAFriend { return false }
     switch command {
     // These need the post office: see `FriendsDesk`.
     case .begin, .startFresh, .useHere, .turnOff, .invite, .openLink, .doneWithLink,
@@ -20,6 +22,11 @@ extension Circle {
       toRefuse += asked.filter { $0.answer == id && !$0.isOver }.map(\.pass)
       asked.removeAll { $0.answer == id }
     case .letBack(let id, let yes): return letBack(id, yes, tonight, newPass)
+    case .keep(let id, let name):
+      return edit(id) {
+        $0.name = Self.tidy(name)
+        $0.mustCheck = false
+      }
     case .sawHung(let id): return edit(id) { $0.isNew = false }
     case .choseWindow: extra = .chosen
     case .nameThem(let id, let name): return edit(id) { $0.name = Self.tidy(name) }
@@ -39,10 +46,10 @@ extension Circle {
         .lend(window, night: tonight), to: id, at: now, calendar,
         by: Hours.nextMidnight(now, calendar))
     case .give(let window, let receipt, let id):
-      return write(
-        .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
-        by: now.addingTimeInterval(Numbers.daysToGo * 86400))
-    case .doneWithPresent(let id): presents.removeAll { $0.id == id }
+      return give(window, receipt, to: id, at: now, calendar)
+    case .doneWithPresent(let id):
+      presents.removeAll { $0.id == id && $0.receipt == nil }
+      for n in presents.indices where presents[n].id == id { presents[n].isPutAway = true }
 
     case .setLook(let look): settings.look = look
     case .sayGoodnight(let how): settings.goodnight = how
@@ -174,12 +181,47 @@ extension Circle {
   mutating func write(
     _ content: NoteContent, to id: UUID, at now: Date, _ calendar: Calendar, by notAfter: Date
   ) -> Bool {
-    guard place == .here, let n = index(id), !people[n].isQuiet, Hours.mayWrite(now, calendar)
+    guard place == .here, !isChecking, let n = index(id), !people[n].isQuiet,
+      Hours.mayWrite(now, calendar)
     else { return false }
     letters.append(
       Letter(
         content: content, box: people[n].box, pass: people[n].theirPass, notAfter: notAfter))
     return true
+  }
+
+  private mutating func give(
+    _ window: WindowID, _ receipt: Data, to id: UUID, at now: Date, _ calendar: Calendar
+  ) -> Bool {
+    guard
+      write(
+        .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
+        by: now.addingTimeInterval(Numbers.daysToGo * 86400))
+    else { return false }
+    let wait = Numbers.daysToGiveAgain
+    given.append(
+      Given(friend: id, window: window, receipt: receipt, again: Self.days(wait, now), wait: wait))
+    return true
+  }
+
+  /// The server keeps a gift for 2 days. It was paid for, so it goes again for as long as they're
+  /// friends.
+  mutating func giveAgain(at now: Date, _ calendar: Calendar) {
+    for n in given.indices where given[n].again <= now {
+      let gift = given[n]
+      guard
+        write(
+          .gift(gift.window, receipt: gift.receipt, again: true), to: gift.friend, at: now,
+          calendar,
+          by: Self.days(1, now))
+      else { continue }
+      given[n].wait = min(gift.wait * 2, Numbers.mostDaysToGiveAgain)
+      given[n].again = Self.days(given[n].wait, now)
+    }
+  }
+
+  private static func days(_ count: Int, _ now: Date) -> Date {
+    now.addingTimeInterval(Double(count) * 86400)
   }
 
   // MARK: Turning in together
@@ -210,5 +252,15 @@ extension Circle {
     else { return false }
     if yes { turnIns.agree(ask) } else { turnIns.theirs.removeAll { $0.friend == id } }
     return true
+  }
+}
+
+extension FriendCommand {
+  /// What it changes shows on a friend's phone, or asks for one.
+  fileprivate var isToAFriend: Bool {
+    switch self {
+    case .send, .askToTurnIn, .answerTurnIn, .lend, .give, .hearAgain, .letBack: true
+    default: false
+    }
   }
 }

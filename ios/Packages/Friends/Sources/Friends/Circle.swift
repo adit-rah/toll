@@ -39,6 +39,16 @@ public struct Circle: Codable, Sendable, Equatable {
     var window: WindowID
     var receipt: Data?
     var night: Night
+    /// A gift stays after that, for its receipt.
+    var isPutAway = false
+  }
+  /// A gift this person paid for, until their friend's phone has said that it has it.
+  struct Given: Codable, Sendable, Equatable {
+    var friend: UUID
+    var window: WindowID
+    var receipt: Data
+    var again: Date
+    var wait: Int
   }
   enum Extra: String, Codable, Sendable { case none, owed, chosen }
 
@@ -55,8 +65,15 @@ public struct Circle: Codable, Sendable, Equatable {
   var unanswered: [String: String] = [:]
   /// Keys of people taken down, or who took theirs down. They never come back by themselves.
   var left: [Data] = []
+  /// `left` isn't all of them: the list was lost, or this iPhone never had it. Whoever answers a link
+  /// is asked about first.
+  var hasLostLeft = false
+  /// The list broke. Everyone iCloud brings back waits for a yes.
+  var checksAll = false
   var turnIns = TurnIns()
   var presents: [Gift] = []
+  /// Nothing here is ever shown: that a gift hasn't arrived says something about a friend.
+  var given: [Given] = []
   /// Presents already here once, so one that comes again isn't there twice.
   var opened: [String] = []
   var extra = Extra.none
@@ -83,6 +100,8 @@ public struct Circle: Codable, Sendable, Equatable {
   func index(_ id: UUID) -> Int? { people.firstIndex { $0.id == id } }
   func index(key: Data) -> Int? { people.firstIndex { $0.box.publicKey == key } }
 
+  var isChecking: Bool { people.contains(where: \.mustCheck) }
+
   /// Whose notes are heard.
   var keys: Set<Data> { Set(people.filter { !$0.isQuiet && !$0.isGone }.map(\.box.publicKey)) }
 
@@ -103,6 +122,13 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Removing anyone ends every link still waiting: they may hold one.
   mutating func endLinks() {
     for n in asked.indices { asked[n].isOver = true }
+  }
+
+  /// Friends may go, and what they paid for stays.
+  mutating func keepGifts(of old: Circle) {
+    presents = old.presents.filter { $0.receipt != nil }
+    for n in presents.indices { presents[n].isPutAway = true }
+    opened = presents.map(\.id)
   }
 
   mutating func remember(left key: Data) {
@@ -134,6 +160,7 @@ public struct Circle: Codable, Sendable, Equatable {
       answered.removeAll { $0.link.box == person.box }
     }
     people.removeAll { !$0.isSure && $0.since < lastAnswer }
+    given.removeAll { index($0.friend) == nil }
     turnIns.pass(now, tonight, calendar)
     presents.removeAll {
       $0.receipt == nil && $0.night < tonight.adding(-1, in: calendar)

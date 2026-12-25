@@ -97,8 +97,24 @@ extension Circle {
     guard people.count < Numbers.mostFriends else { return }
     var person = friend.person
     person.remembered = about
+    person.mustCheck = checksAll
     people.append(person)
+    settings.takeBack(friend.told)
     // Their first friend brought its window long ago.
     if extra == .none { extra = .chosen }
+  }
+}
+
+extension FriendSettings {
+  /// What friends were last told is what this person had chosen. Without it, a choice to share less
+  /// would be undone by a new iPhone.
+  fileprivate mutating func takeBack(_ told: Seen?) {
+    guard look == nil, let told else { return }
+    look = told.look
+    sharesTimeZone = told.timeZone != nil
+    if let hour = told.goesOutAt {
+      goodnight = .byItself
+      goesOutAt = hour
+    }
   }
 }

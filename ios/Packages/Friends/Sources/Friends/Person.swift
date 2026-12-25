@@ -49,6 +49,8 @@ struct Person: Codable, Sendable, Equatable {
   /// As it was last put in iCloud.
   var remembered: Data?
   var since: Night
+  /// Came back after the list was lost, and nobody has said yet whether they stay.
+  var mustCheck = false
   var isPinned = false
   var isQuiet = false
   var mayTellMe = true
