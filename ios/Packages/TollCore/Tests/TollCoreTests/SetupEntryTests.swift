@@ -151,40 +151,4 @@ struct SetupEntryTests {
     #expect(entry(start: phone(usedStart), trial: kept).next == .steps([.fit]))
   }
 
-  /// Ask to Buy's line over the deal says what the deal said of the free nights.
-  @Test func askToBuyOverTheDeal() {
-    #expect(
-      Copy.Purchase.pending(deal: .fresh, entitled: true)
-        == "Your free nights work until someone in your family approves it.")
-    #expect(
-      Copy.Purchase.pending(deal: .used, entitled: true)
-        == "Dusk turns on once someone in your family approves it.")
-    #expect(
-      Copy.Purchase.pending(deal: nil, entitled: true)
-        == "Your free nights continue until someone in your family approves it.")
-    #expect(
-      Copy.Purchase.pending(deal: nil, entitled: false)
-        == "Dusk turns back on once someone in your family approves it.")
-  }
-
-  /// The deal's words: Dusk is paid, the nights' length, what stops and that nothing is charged
-  /// (Apple's rule for a free trial), one short sentence a line (D152), no exclamation marks.
-  @Test func theDealsWords() {
-    #expect(Copy.Deal.title == "Dusk is paid")
-    #expect(Copy.Deal.free(nights: 7) == "Your first 7 nights are free.")
-    #expect(
-      Copy.Deal.whenTheyEnd
-        == "When they end, nothing is charged and Dusk turns off until you choose.")
-    #expect(Copy.Deal.used == "Your free nights are used.")
-    #expect(Copy.Fit.start(nights: 7) == "Start my 7 free nights")
-    for line in [
-      Copy.Deal.free(nights: 7), Copy.Deal.whenTheyEnd, Copy.Deal.used,
-      Copy.Deal.usedLine,
-    ] {
-      #expect(!line.contains("!"), "\(line)")
-    }
-    for words in [Copy.Deal.title, Copy.Setup.getStarted] {
-      #expect(!words.contains("!"))
-    }
-  }
 }

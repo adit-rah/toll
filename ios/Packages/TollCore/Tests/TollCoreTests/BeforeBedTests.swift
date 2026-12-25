@@ -37,7 +37,6 @@ struct BeforeBedTests {
   @Test func oneCardIntroducesItOnceWithTheMinutesLeft() {
     var state = inTheGap()
     let now = date(2026, 11, 17, 22, 20)
-    #expect(Copy.Helpers.card(minutes: 1) == "Something for the next minute?")
     #expect(apply(.dismissCard(.beforeBed), &state, now) == nil)
   }
 

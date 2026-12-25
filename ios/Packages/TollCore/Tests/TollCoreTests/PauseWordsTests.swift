@@ -26,19 +26,6 @@ struct PauseWordsTests {
     run(&s, now.addingTimeInterval(60), .doorStart)
   }
 
-  /// The sheet and the editor say the block's own numbers; the night's wait stays in seconds.
-  @Test func theWordsFollowTheBlock() {
-    #expect(Copy.Door.question(minutes: 10) == "Pause the lock for 10 minutes?")
-    #expect(Copy.Door.question(minutes: 15, block: "Study") == "Pause Study for 15 minutes?")
-    #expect(
-      Copy.Door.waitFirst(seconds: 60) == "You wait 60 seconds first. Cancelling costs nothing.")
-    #expect(Copy.Door.waitFirst(seconds: 120).hasPrefix("You wait 2 minutes first."))
-    #expect(Copy.Blocks.pausesCount(0) == "None")
-    #expect(
-      Copy.Door.opensUntilThen("Study", othersOn: true)
-        == "Apps locked during Study are open until then. Other blocks stay on.")
-  }
-
   /// A website only a day block lists: the screen names that block and its pause is that
   /// block's, not the night's (the review). ShieldConfig and ShieldAction match the site's token
   /// to Late's selection, so Late is the one named.
@@ -64,14 +51,5 @@ struct PauseWordsTests {
     #expect(apply(.saveBlock(none), &s, date(2026, 11, 17, 23)) == nil)
     #expect(s.pending[sleep] != nil)
     #expect(s.reader == 9)
-  }
-
-  /// How it works says the night's own count.
-  @Test func howItWorksSaysTheNightsOwnCount() {
-    let lines = Copy.Settings.howItWorksLines(.defaults, nightPauses: 5, in: london)
-    #expect(lines[3].contains("You get 5 a week"))
-    #expect(
-      Copy.Settings.howItWorksLines(.defaults, nightPauses: 0, in: london)[3]
-        == "Your night allows no pauses. You can choose some on Blocks.")
   }
 }

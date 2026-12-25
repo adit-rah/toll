@@ -8,7 +8,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 ## What's in the app today
 - **The first page** of the new app (`Next`): a list of what can be tried. Today that's the stand-in lock, for a made-up person. No app is locked by it.
 - **No working lock of its own yet.** A phone that had the earlier version keeps locking by its saved settings until the person taps **End the old lock**, which lifts every lock and stops its timers. Nothing that version saved is changed.
-- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, and so are their rules. Git has them.
+- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. `TollCore` still holds some rules only they used (buying, Fit, block limits, Dawn's light); they go with it.
 - **The earlier version's lock** is still `Lock`, `TollCore`, `TollData` and the three Screen Time extensions, until the new lock replaces it. The app itself doesn't run it, ask for Health or location, or talk to the App Store.
 
 ## Rules that changed in December 2026

@@ -15,13 +15,6 @@ struct TimingInsightTests {
 
   // MARK: Tonight
 
-  /// One line at the default size, so the time above it doesn't move (D105, `theReasonIsShort`).
-  @Test func theFoundReasonIsShort() {
-    for offset in TollConfig.defaults.timing.offsets where offset != 0 {
-      #expect(Copy.Timing.heldFound(offset).count <= 46)
-    }
-  }
-
   // MARK: Your sleep
 
   /// No sentence says "because" (D138): the insight compares weeks, and a few weeks can each hold

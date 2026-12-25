@@ -216,13 +216,6 @@ struct HomeLinkAndSizeTests {
     // The looser fix still lands inside the smallest circle.
     #expect(home.fixAccuracy(waited: 60) < (home.radiusChoices.min() ?? 0))
   }
-
-  /// `HomeSizes` names each choice and says what it covers: one word and one line per size.
-  @Test func everySizeHasItsWords() {
-    let count = TollConfig.defaults.home.radiusChoices.count
-    #expect(Copy.Setup.homeSizes.count == count)
-    #expect(Copy.Setup.homeCovers.count == count)
-  }
 }
 
 /// D153, round four: going below Always clears a renewal that was due.

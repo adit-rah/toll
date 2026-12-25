@@ -6,26 +6,6 @@ import Testing
 
 /// The night's day chips say which nights they are (the audit).
 struct NightSpanTests {
-  @Test func nightsReadAsNights() {
-    #expect(
-      Copy.Blocks.nightSpan(Weekday.schoolNights, crossesMidnight: true)
-        == "Sun–Thu night → Mon–Fri morning")
-    #expect(
-      Copy.Blocks.nightSpan(Weekday.weekendNights, crossesMidnight: true)
-        == "Fri–Sat night → Sat–Sun morning")
-    #expect(Copy.Blocks.nightSpan([.sunday], crossesMidnight: true) == "Sun night → Mon morning")
-    #expect(
-      Copy.Blocks.nightSpan([.monday, .wednesday], crossesMidnight: false) == "Mon, Wed")
-    #expect(Copy.Blocks.nightSpan(Weekday.all, crossesMidnight: true) == "Every night")
-    // Sleep in the day (D151): a 4 pm wake isn't a morning.
-    #expect(
-      Copy.Blocks.nightSpan(Weekday.schoolNights, crossesMidnight: true, wake: time(16))
-        == "Sun–Thu night → Mon–Fri afternoon")
-    #expect(
-      Copy.Blocks.nightSpan([.friday], crossesMidnight: true, wake: time(7))
-        == "Fri night → Sat morning")
-    #expect(Copy.Blocks.nightSpan([], crossesMidnight: true) == nil)
-  }
 }
 
 struct BlockLimitsTests {

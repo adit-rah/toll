@@ -131,13 +131,5 @@ struct TimingOfferTests {
 
   // MARK: Tonight's reason
 
-  /// The line takes the minutes-before-sleep line's place, so it must stay one line: the time
-  /// above it doesn't move (D105). At the default size about 48 characters fit a 375 pt phone.
-  @Test func theReasonIsShort() {
-    for offset in TollConfig.defaults.timing.offsets where offset != 0 {
-      #expect(Copy.Timing.held(offset).count <= 46)
-    }
-  }
-
   // MARK: Settings › Sleep
 }

@@ -51,9 +51,4 @@ struct HelpersInBedTests {
         gap.line(date(2026, 11, 18, 2, 40), .helperWords),
       ])?.helper == .list)
   }
-
-  @Test func theWords() {
-    #expect(Copy.Helpers.inBedCapsule == "Lying awake?")
-    #expect(Copy.Helpers.inBedAdvice.hasPrefix("If it's been a while, get up"))
-  }
 }

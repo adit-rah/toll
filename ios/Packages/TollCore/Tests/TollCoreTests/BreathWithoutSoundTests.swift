@@ -42,6 +42,5 @@ struct BreathWithoutSoundTests {
     #expect(s.helpers.silent)
     let again = DuskStore.decode(try! DuskStore.encoder.encode(s))
     #expect(again.helpers.silent)
-    #expect(Copy.Helpers.breathLength(3, silent: true) == "Breathing, without sound · 3 min")
   }
 }

@@ -90,13 +90,6 @@ struct GrowthCapTests {
 
   @Test func theOfferSaysItsSlowAndMayFindNothing() {
     #expect(
-      Copy.Timing.cardDetail(30)
-        == "Some weeks, apps could lock up to 30 min earlier or later. It's slow, and may find nothing."
-    )
-    #expect(
-      Copy.Timing.slowDetail(TollConfig.defaults.timing.insightAfterNights)
-        == "Nothing shows before 28 nights of sleep from Apple Health")
-    #expect(
       TollConfig.defaults.timing.insightAfterNights == ModelArtifact.bundled().insight.minNights)
   }
 }

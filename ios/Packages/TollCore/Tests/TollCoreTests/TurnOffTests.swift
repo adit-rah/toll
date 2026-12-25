@@ -28,7 +28,6 @@ struct TurnOffTests {
         == .lockedUntil(date(2026, 11, 18, 7)))
     #expect(apply(.turnOff(.tonight), &s, date(2026, 11, 17, 23)) == .cannotTurnOff)
     #expect(s.offs.isEmpty)
-    #expect(Copy.TurnOff.after("7:00 am") == "You can turn Dusk off after 7:00 am")
 
     run(&s, date(2026, 11, 18, 9))
     #expect(TurnOffRules.row(s, now: date(2026, 11, 18, 9), calendar: london) == .offer)
@@ -71,23 +70,6 @@ struct TurnOffTests {
     #expect(
       TurnOffRules.until(.week, weekdays, now: date(2026, 11, 20, 12), calendar: london)
         == date(2026, 11, 27, 7))
-  }
-
-  /// Today, tomorrow, a weekday within the week, and further on with its date, so a week from
-  /// today's weekday doesn't read as today.
-  @Test func backOnReadsPlainly() {
-    var us = london
-    us.locale = Locale(identifier: "en_US")
-    let now = date(2026, 11, 17, 12)
-    func back(_ at: Date) -> String {
-      Copy.TurnOff.backOn(at, now: now, calendar: us).replacingOccurrences(
-        of: "\u{202F}", with: " ")
-    }
-    #expect(back(date(2026, 11, 17, 19)) == "Back on at 7:00 pm")
-    #expect(back(date(2026, 11, 18, 7, 15)) == "Back on tomorrow at 7:15 am")
-    #expect(back(date(2026, 11, 20, 7)) == "Back on Friday at 7:00 am")
-    #expect(back(date(2026, 11, 24, 7)) == "Back on Tuesday, Nov 24 at 7:00 am")
-    #expect(Copy.TurnOff.until(nil, now: now, calendar: us) == "Until you turn it on")
   }
 
   // MARK: While off
