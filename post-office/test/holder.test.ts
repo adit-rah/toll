@@ -15,9 +15,9 @@ async function moved() {
   const [kept, gone] = [random(32), random(32)];
   const open = (holder: string | undefined, version: number, fields: object = {}) =>
     sam.signed("/open", { key: sam.key, holder, version, passes: [hash(kept), hash(gone)], ...fields });
-  assert.equal((await open(old, 0, { alert: sam.alert })).status, 204);
+  assert.equal((await open(old, 0, { alert: sam.alert })).status, 200);
   await open(old, 1, { passes: [hash(kept)], cancelled: [hash(gone)] });
-  assert.equal((await noor.leave(sam.box, kept, note())).status, 204);
+  assert.equal((await noor.leave(sam.box, kept, note())).status, 200);
   return { server, sam, noor, old, now, kept, gone, open };
 }
 
@@ -31,7 +31,7 @@ test("from an iPhone that doesn't hold the box nothing changes and nothing is ha
       await sam.signed("/close", { holder }),
     ]) {
       assert.equal(answer.status, 409);
-      assert.deepEqual(await answer.json(), { error: "elsewhere" });
+      assert.deepEqual(await answer.json(), { box: sam.box, word: "moved" });
     }
   }
   assert.deepEqual(server.dump(), before);
@@ -69,7 +69,7 @@ test("a box erased while nobody came is still held by the same iPhone", async ()
 
 test("starting fresh closes the older box from the new iPhone, and leaves no mark", async () => {
   const { server, sam, now } = await moved();
-  assert.equal((await sam.signed("/close", { holder: now, take: true })).status, 204);
+  assert.equal((await sam.signed("/close", { holder: now, take: true })).status, 200);
   assert.deepEqual([server.dump().boxes, server.dump().holders, server.dump().cancelled], [[], [], []]);
 });
 

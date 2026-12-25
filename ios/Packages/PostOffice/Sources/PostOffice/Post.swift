@@ -16,6 +16,8 @@ public actor Post: PostPart, LettersPart {
   let now: @Sendable () -> Date
   let calendar: @Sendable () -> Calendar
   let pause: @Sendable (Int) async -> Void
+  /// Boxes the server wouldn't take a signature for. Not asked to close again until asked for.
+  var unsigned: Set<String> = []
   /// How far the server's clock is from this phone's, learned when it says so.
   var ahead = 0.0
   /// When the server last let this iPhone act for the box.
@@ -49,38 +51,54 @@ public actor Post: PostPart, LettersPart {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     var state = try load()
-    if let old = state, try isOff(old) {
-      do throws(PostError) { try await finishClosing() } catch .movedAway {}
-      state = try load()
-      if let left = state, try isOff(left) { state = nil }
+    var wasOff = false
+    if let old = state { wasOff = try isOff(old) }
+    // What's still to be closed is closed first: setting up again would end it, and it would stay.
+    do throws(PostError) {
+      try await finishClosing()
+    } catch .movedAway {
+      // Another iPhone has it: taking it from there is for the person to say again, knowing that.
+      if wasOff, let there = try load(), try !isOff(there) { throw .movedAway }
     }
+    state = try load()
+    if let left = state, try isOff(left) { state = nil }
     var mine = try device()
     if let token, token != mine.alert {
       mine.alert = token
       mine.untold = true
       try save(mine)
     }
-    guard var box = state else {
-      // Making keys while theirs are on the way would leave them with two boxes.
-      guard waited.found else { throw .looking }
-      let made = PhoneKeys()
-      try keep(made)
-      let box = BoxState(keys: made, holder: mine.id)
-      mine.number = try number(of: box)
-      try save(mine)
-      try save(box)
+    // Making keys while theirs are on the way would leave them with two boxes.
+    guard state != nil || waited.found else { throw .looking }
+    let chosen = state ?? BoxState(keys: PhoneKeys(), holder: mine.id)
+    let number = try number(of: chosen)
+    // A new box's keys are kept first: stopped in between, there are keys to close it with, not a box
+    // that's only a number.
+    if state == nil { try keep(chosen.keys) }
+    // The one place the choice to use a box here is written, before anything about it is sent. If it
+    // can't be written, nothing is made or moved.
+    do throws(PostError) {
+      try choose(number)
+    } catch {
+      if state == nil { try? forgetBox(number) }
+      throw error
+    }
+    guard let box = state else {
+      try save(chosen)
       _ = try await tell()
-      return try address(of: box)
+      return try address(of: chosen)
     }
     let here = try holds(box)
     if here, box.holder == mine.id {
       do throws(PostError) {
-        _ = try await tell()
+        // Asked even with nothing to say: what's kept here can be behind, and the person has just
+        // chosen this iPhone. It's here only on the server's answer.
+        _ = try await tell(anyway: true)
       } catch .movedAway {
-        try await move(&box)
+        try await move(box)
       }
     } else {
-      try await move(&box)
+      try await move(box)
     }
     return try address(of: box)
   }
@@ -187,7 +205,9 @@ public actor Post: PostPart, LettersPart {
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
     ])
-    _ = try read(try await ask("/leave", body, signature: nil, needsBox: fromOutbox))
+    let reply = try await ask(
+      "/leave", body, about: box.number, signature: nil, needsBox: fromOutbox)
+    guard reply.word == .ok else { throw reply.word.error }
   }
 
   /// The bare post office: hands over what's waiting and erases it there. The friends part uses
@@ -235,7 +255,8 @@ public actor Post: PostPart, LettersPart {
       data = try await signed("/collect", state, ["key": ownerKey.urlSafe, "have": have]).body
     } catch .boxGone {
       // Erased after long away, or with no pass: made again. One that was closed stays closed, and
-      // the server says so.
+      // nothing of it is written again.
+      guard try !isOff(state) else { return nil }
       state.version = 0
       try save(state)
       _ = try await tell()

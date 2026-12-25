@@ -5,9 +5,6 @@ import Foundation
 /// Nothing made after it is ever erased: as long as the note on the disk says "everything", the result
 /// says nobody can start again.
 public struct DeleteEverything: Sendable {
-  /// The server erases a box nobody opens after 90 days, at most 8 days later.
-  static let boxLasts: TimeInterval = 98 * 86_400
-
   private let note: SavedStore<EraseNote>
   private let ready: SavedStore<EraseNote>
   private let phone: any ErasingPhone
@@ -44,39 +41,64 @@ public struct DeleteEverything: Sendable {
       getReady()
       return nil
     }
-    let asked = begun.asked ?? now
     guard begun.isOnlyBox else {
-      return await all(EraseNote(asked: asked, left: Erased.allCases), isNoted: true)
+      return await all(EraseNote(asked: begun.asked ?? now, left: Erased.allCases), isNoted: true)
     }
     getReady()
-    var isGone = await phone.finishClosingBox()
-    if !isGone, now.timeIntervalSince(asked) > Self.boxLasts {
-      isGone = await phone.forgetClosingBox()
+    return await onlyBoxes(begun)
+  }
+
+  /// The person has read `heldElsewhere` or `couldntCheck` and isn't told again. It's still asked about
+  /// for as long as a box may be open.
+  public func understood() {
+    guard var now = note.read().value, now.isOnlyBox, let read = now.telling else { return }
+    now.telling = nil
+    now.told = (now.told ?? []) + [read]
+    note.write(now)
+  }
+
+  /// Whatever becomes of the note now, only a box that's written down to be closed ever is. It asks
+  /// however long it takes: another iPhone may open one all that time, and once it's gone the server
+  /// says so.
+  private func onlyBoxes(_ begun: EraseNote) async -> EraseResult? {
+    let answers = await phone.goOnClosing()
+    if let answers, answers.values.allSatisfy({ $0 == .closed }) {
+      note.delete()
+      // None at all: closed and said so before, or used here again.
+      return answers.isEmpty ? nil : EraseResult(left: [], isNoteSafe: true)
     }
-    // This note can only ever close the old box, whether or not it goes now.
-    if isGone { note.delete() }
-    return EraseResult(left: isGone ? [] : [.box], isNoteSafe: true)
+    let news = begun.news(answers.map { Array($0.values) } ?? [.waiting])
+    let result = EraseResult(left: [.box], isNoteSafe: true, boxes: news)
+    var now = begun
+    now.telling = result.telling
+    if now != begun { note.write(now) }
+    return news.isEmpty ? nil : result
   }
 
   private func all(_ everything: EraseNote, isNoted: Bool) async -> EraseResult {
     var isNoted = isNoted
     var left: Set<Erased> = []
+    var answers: [String: BoxAnswer]?
     for what in Erased.allCases {
-      let isGone =
-        what == .box
-        ? await phone.closeBox() : await phone.erase(what, keepingBox: left.contains(.box))
-      if !isGone { left.insert(what) }
+      if what == .box {
+        answers = await phone.deleteBoxes()
+      } else if await !phone.erase(what) {
+        left.insert(what)
+      }
       // Erasing makes room for a note that had none.
       if !isNoted { isNoted = replace(with: everything) }
     }
     left.subtract([.locks, .files, .keychain])
-    left.formUnion(await phone.lookAgain(keepingBox: left.contains(.box)))
+    left.formUnion(await phone.lookAgain())
+    // Nobody could look, so it's all gone over again.
+    if answers == nil { left.formUnion([.box, .keychain]) }
+    let boxes = (answers ?? [:]).values.filter { $0 != .closed }
+    if !boxes.isEmpty { left.insert(.box) }
     let rest = Erased.allCases.filter(left.contains)
-    let isSafe =
-      rest.isEmpty
-      ? note.delete()
-      : note.write(EraseNote(asked: everything.asked, left: rest)) == .saved
-    return EraseResult(left: rest, isNoteSafe: isSafe)
+    var last = EraseNote(asked: everything.asked, left: rest)
+    last.telling = EraseResult(left: rest, isNoteSafe: true, boxes: boxes).telling
+    let isSafe = rest.isEmpty ? note.delete() : note.write(last) == .saved
+    return EraseResult(left: rest, isNoteSafe: isSafe, boxes: boxes)
   }
 
   /// Giving the ready note its real name takes no room.

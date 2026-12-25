@@ -1,7 +1,7 @@
 // The call that makes a box and says who may write to it.
 import { cancelledAtOnce, mostCancelled, mostLinkDays, mostLinks, mostPasses } from "./limits.ts";
 import { mayOpen } from "./newboxes.ts";
-import { Refusal, notANote, refused, boxGone, markOf, heldHere, boxNumber, thirtyTwoBytes, deviceToken, text, hashed, numberOf, signedBy, find, week, type Call, type Fields } from "./call.ts";
+import { Refusal, said, notANote, refused, boxGone, markOf, heldHere, boxNumber, thirtyTwoBytes, deviceToken, text, hashed, numberOf, signedBy, find, week, type Call, type Fields } from "./call.ts";
 
 /**
  * Makes a box, or changes one: which passes may write to it, and where to deliver. `version` names
@@ -118,7 +118,7 @@ export async function open(call: Call): Promise<Response> {
        AND pass NOT IN (SELECT value FROM boxes, json_each(boxes.passes) WHERE number = ?)`,
     ).bind(number, number),
   ]);
-  if (moving) return Response.json(await everything(call, number));
+  if (moving) return said(number, "ok", await everything(call, number));
   // Named back, so a phone with an old list learns who it no longer has.
   const found = await env.DB.prepare(
     "SELECT hash, ends FROM cancelled WHERE box = ? AND hash IN (SELECT value FROM json_each(?))",
@@ -132,10 +132,9 @@ export async function open(call: Call): Promise<Response> {
       .first<{ passes: string; version: number }>();
     if (!there) throw boxGone();
     const state = { version: there.version, passes: JSON.parse(there.passes) };
-    throw new Refusal(409, "old", { ...state, ...gone });
+    throw new Refusal(409, "changed", { ...state, ...gone });
   }
-  if (found.results.length) return Response.json(gone);
-  return new Response(null, { status: 204 });
+  return said(number, "ok", found.results.length ? gone : {});
 }
 
 /** What a box's new holder needs: its passes, and every one that's gone for good. */
