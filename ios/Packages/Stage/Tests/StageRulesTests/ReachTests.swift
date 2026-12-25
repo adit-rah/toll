@@ -69,6 +69,25 @@ struct ReachTests {
     #expect(upTo(.max, words: 80, arranged) - down == StageNumbers.highestAnswer)
   }
 
+  @Test(
+    "At every size of text the first answer ends up in reach, or the page has no room left",
+    arguments: Phone.all, TextSize.allCases)
+  func loweredAtEverySize(_ phone: Phone, _ text: TextSize) throws {
+    let question = page(
+      .list, wayOut: .back, parts: [choices(answers)],
+      main: PageButton("go", word("Continue"), .main))
+    let arranged = Arrangement.of(question, .lists, text)
+    _ = try #require(arranged.answers)
+    for words in stride(from: 60.0, through: 600, by: 20) {
+      let height = upTo(phone, words: words, arranged)
+      for spare in stride(from: 0.0, through: 300, by: 50) {
+        let down = Reach.lowered(firstAnswer: height, spare: spare)
+        #expect(height - down <= StageNumbers.highestAnswer || down == spare)
+        #expect(down == 0 || height - down >= StageNumbers.highestAnswer)
+      }
+    }
+  }
+
   @Test("Only room to spare is used, so nothing starts to scroll", arguments: Phone.all)
   func loweredOnlySpare(_ phone: Phone) {
     for spare in [-400.0, -1, 0, 12, 40] {
