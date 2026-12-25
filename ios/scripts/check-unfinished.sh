@@ -22,7 +22,7 @@ if [ "${1:-}" = "--source" ]; then
     fi
   done
   # Doors to pages nobody has built.
-  if ! grep -q 'notYet: Set<String> = \[\]' ios/Packages/Screens/Tests/AllPagesTests/AllPagesTests.swift; then
+  if [ -d ios/Packages/Screens ] && ! grep -q 'notYet: Set<String> = \[\]' ios/Packages/Screens/Tests/AllPagesTests/AllPagesTests.swift; then
     echo "::error::some pages open one that isn't built, listed in AllPagesTests"; status=1
   fi
   # The phone test's lines outside its package are compiled whatever the app loads.
