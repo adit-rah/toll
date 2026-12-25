@@ -61,7 +61,7 @@ struct RealWatch {
     if case .choose = ask { true } else { false }
   }
 
-  private mutating func fault(_ kind: String, _ what: String) {
+  mutating func fault(_ kind: String, _ what: String) {
     let kind = done.isEmpty ? kind : "\(kind) [after \(done.sorted().joined(separator: "+"))]"
     guard met.insert(kind).inserted else { return }
     faults.append(RealFault(kind: kind, what: what, steps: told))

@@ -42,7 +42,7 @@ struct MovingLife {
     person.timeZone = home
     self.person = person
     self.dice = dice
-    phone = RealPhone(person, seed: seed, isBad: false)
+    phone = RealPhone(person, seed: seed, isBad: false, onIPhone: true)
   }
 
   /// Each change of the clock is one night, and the night after it is one with flights.

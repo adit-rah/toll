@@ -23,6 +23,7 @@ let package = Package(
       dependencies: [
         "Proof",
         .product(name: "LockRules", package: "Lock"),
+        .product(name: "LockDevice", package: "Lock"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
       ]),

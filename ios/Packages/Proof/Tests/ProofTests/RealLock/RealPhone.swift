@@ -26,11 +26,13 @@ final class RealPhone: LockPart, @unchecked Sendable {
   private var fullUntil = 0.0
   private var refusingUntil = 0.0
 
-  init(_ person: Person, seed: Int, isBad: Bool, broken: Broken? = nil) {
+  /// `onIPhone` runs the lock's own code for iPhone under it, which reads a timer's hours by the clock
+  /// on the wall, so an hour that comes twice or not at all can be mistaken.
+  init(_ person: Person, seed: Int, isBad: Bool, broken: Broken? = nil, onIPhone: Bool = false) {
     self.isBad = isBad
     self.broken = broken
     dice = Dice(seed: UInt64(seed) &* 131 &+ 5)
-    phone = FakePhone(person.calendar)
+    phone = onIPhone ? MadeUpIPhone(person.calendar) : FakePhone(person.calendar)
     phone.readsFromDisk = 50
     let evening = person.asleep.adding(-30).rounded(to: 10)
     usualHours = UsualHours(
@@ -79,6 +81,10 @@ final class RealPhone: LockPart, @unchecked Sendable {
       phone, result, ask,
       .init(wasShut: shutBefore, couldRead: couldRead, isRefusing: real < refusingUntil),
       wake: wake, real: real, wall: wall)
+    if let timer = phone.refusedAsWrong.first {
+      watch.fault("a timer no iPhone takes", timer)
+      phone.refusedAsWrong = []
+    }
     return result
   }
 
