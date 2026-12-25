@@ -55,6 +55,11 @@ extension Saved {
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
     goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+  /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
+  static let opening = Saved(
+    SavedFile(
+      "opening", holds: "Whether this version of the app opened properly the last few times",
+      writer: .app, kept: .untilDeleted), .own, opens: .always)
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
@@ -62,7 +67,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, settings, startNote, erasing, eraseReady, whichPhone,
+    plan, messages, nights, setup, health, settings, startNote, erasing, eraseReady, opening,
+    whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
