@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Friends", "Home", "Invite", "LockSettings"]
+let features: [String] = ["Home", "Invite", "LockSettings"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -14,8 +14,6 @@ let pages: [Target.Dependency] = [
 ]
 // What one feature loads beyond the rest, and what only its tests do.
 let more: [String: [Target.Dependency]] = [
-  // The Friends tab before there's anyone to show is the invitation's.
-  "Friends": [.byName(name: "InvitePages")],
   "Home": [.product(name: "SafetyCheck", package: "Messages")],
   "LockSettings": [.byName(name: "HomePages")],
 ]
@@ -33,7 +31,6 @@ let package = Package(
   products: [
     .library(name: "AllPages", targets: ["AllPages"]),
     // For the walk from a message to a hung window, which runs it over the real Friends.
-    .library(name: "FriendsPages", targets: ["FriendsPages"]),
     .library(name: "InvitePages", targets: ["InvitePages"]),
   ],
   dependencies: [

@@ -1,4 +1,3 @@
-import FriendsPages
 import HomePages
 import InvitePages
 import LockSettingsPages
@@ -9,7 +8,6 @@ import StageRules
 public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
-    FriendPages.self,
     Home.self,
     TonightSheets.self,
     Invite.self,
