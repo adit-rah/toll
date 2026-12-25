@@ -69,7 +69,7 @@ func phone(
       night: current.adding(-$0, in: calendar), planned: nil, start: .onTime, end: .onTime,
       unlocks: $0 % 3 == 0 ? 1 : 0, version: 1)
   }
-  return Snapshot(
+  var snapshot = Snapshot(
     now: now, calendar: calendar,
     lock: LockStatus(real, span: next, apps: 6, unlocksLeft: 3, version: 1), usual: hours,
     nights: nights, plan: Plan(lines: lines, from: .sleep(nights: 28)),
@@ -79,6 +79,14 @@ func phone(
     },
     situation: situation, facts: facts, sky: .toronto,
     friends: StandInFriends.some(2), allowed: [.alarms: true, .notifications: true])
+  // As the part that keeps free time fills it: what the plan says, when nobody has changed it.
+  if let free = snapshot.tonight?.lines.first(where: { $0.line.kind == .freeTime }),
+    let end = free.ends, free.at < end
+  {
+    snapshot.freeTime = DateInterval(start: free.at, end: end)
+    snapshot.lastFreeTime = end <= now ? snapshot.freeTime : nil
+  }
+  return snapshot
 }
 
 /// The same, at a clock time on the night of December 23, for someone who locks at 11:10 pm.

@@ -91,9 +91,10 @@ extension Recipe {
 
   static let freeTimeSpent = ask(
     "free-time-spent", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 3,
-    needs: [.planLine(.freeTime)],
     shows: { context in
-      context.during(context.lastWake, context.on(context.day, 12))
+      // Asked only about a free time there was.
+      guard context.snapshot.lastFreeTime != nil else { return nil }
+      return context.during(context.lastWake, context.on(context.day, 12))
     },
     words: { ($0.words.freeTimeQuestion, nil) },
     buttons: {
