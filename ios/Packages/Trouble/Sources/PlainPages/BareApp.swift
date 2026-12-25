@@ -92,7 +92,7 @@ import Trouble
       case .text(let number): dial("sms", number)
       case .openLink(let link): phone.open(link)
       case .share(.report(let lines)): phone.share(lines)
-      case .send, .ask, .share, .fade: break
+      case .send, .ask, .share, .fade, .listen, .stopListening: break
       }
     }
   }
@@ -171,7 +171,7 @@ extension PageStep {
   fileprivate var leavesTheApp: Bool {
     switch self {
     case .call, .text, .openLink: true
-    case .send, .go, .back, .close, .ask, .share, .fade: false
+    case .send, .go, .back, .close, .ask, .share, .fade, .listen, .stopListening: false
     }
   }
 }

@@ -21,6 +21,7 @@
       "lieAwake" : true,
       "monthlyReviews" : true,
       "outside" : true,
+      "saidAfternoons" : true,
       "sleepsInDay" : true,
       "sleepyByDay" : true,
       "troubleOften" : true,
@@ -162,6 +163,29 @@
           }
         }
       }
+    },
+    "long" : {
+      "began" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "closed" : true,
+      "found" : {
+        "after" : 425,
+        "before" : 400,
+        "change" : "longer"
+      },
+      "nights" : [
+        {
+          "minutes" : 400,
+          "night" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        }
+      ]
     },
     "moves" : {
       "backTo" : {

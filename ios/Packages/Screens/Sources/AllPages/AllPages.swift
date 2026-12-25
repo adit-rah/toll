@@ -1,5 +1,6 @@
 import Promises
 import StageRules
+import TroublePages
 
 /// Every feature the app has. A feature that isn't here can't be opened, and its pages aren't checked.
 public enum AllPages {

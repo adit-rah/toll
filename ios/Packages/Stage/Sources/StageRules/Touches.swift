@@ -33,7 +33,7 @@ public struct Underway: Sendable {
     }
     switch input {
     // Typing, a wheel and iPhone's own answers are never dropped: the last one is the one meant.
-    case .type, .time, .day, .answered, .failed, .leftAlone: break
+    case .type, .time, .day, .answered, .failed, .heard, .leftAlone: break
     case .step, .toggle:
       if repeated { return nil }
     // A button, a choice or a drag also gives whichever of them came just before a moment.
@@ -98,7 +98,7 @@ extension PageStep {
   public var onlyShows: Bool {
     switch self {
     case .go, .back, .close, .fade: true
-    case .send, .ask, .call, .text, .openLink, .share: false
+    case .send, .ask, .call, .text, .openLink, .share, .listen, .stopListening: false
     }
   }
 }
