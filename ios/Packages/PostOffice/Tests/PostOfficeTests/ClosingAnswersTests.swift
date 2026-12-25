@@ -231,3 +231,40 @@ func aBoxTakenBackIsNotClosedLater(isHeard: Bool) async throws {
     #expect(await phone.post.deleteBoxes() == [box.number: .closed])
   }
 }
+
+/// A move back here, stopped at each of its writes, then the next launch going on with the deletion.
+@Test func aMoveBackHereStoppedAtAnyWriteClosesNothing() async throws {
+  var wasStopped = true
+  for stopAt in 0..<60 where wasStopped {
+    let power = Power()
+    let server = HolderRule()
+    let (keys, local) = (FragileSafe(power: power), FragileSafe(power: power))
+    func app() -> Post {
+      Post(
+        wire: server, keys: keys, kept: local, links: links, now: { noon },
+        calendar: { toronto }, pause: { _ in })
+    }
+    let box = try await app().openBox(deliverTo: nil, after: .startFresh)
+    let other = HeldPhone(server, Clock(noon))
+    for name in keys.inside.names(startingWith: "") {
+      other.keys.write(keys.inside.read(name), to: name)
+    }
+    _ = try await other.open()
+    #expect(await app().deleteBoxes() == [box.number: .elsewhere])
+    for name in other.keys.names(startingWith: "") {
+      keys.inside.write(other.keys.read(name), to: name)
+    }
+
+    power.cut(after: stopAt)
+    let opened = try? await app().openBox(deliverTo: nil, after: .startFresh)
+    wasStopped = opened == nil
+    power.restore()
+    _ = await app().goOnClosing()
+    #expect(server.boxes.box(box.number) != nil, "\(stopAt)")
+    // Asked again, it ends here with nothing left to close.
+    #expect(try await app().openBox(deliverTo: nil, after: .startFresh) == box, "\(stopAt)")
+    #expect(try await app().friendsHere() == .here, "\(stopAt)")
+    #expect(await app().goOnClosing() == [:], "\(stopAt)")
+  }
+  #expect(!wasStopped, "every write was reached")
+}

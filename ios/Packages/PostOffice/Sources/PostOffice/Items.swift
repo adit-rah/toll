@@ -133,10 +133,13 @@ extension Post {
 
   /// The person's newest word on this box, "use it here". It ends the wish to close it, and no other.
   func choose(_ number: String) throws(PostError) {
+    // The copy beside the keys goes first: stopped after it, nothing has been chosen yet. The rest is
+    // one write, so a box is never both chosen and to be closed.
+    try unmarkClosing(number)
     var mine = try device()
     mine.number = number
+    mine.closing?[number] = nil
     try save(mine)
-    try stopClosing(number)
   }
 
   func isOff(_ state: BoxState) throws(PostError) -> Bool { try isOff(number(of: state)) }
