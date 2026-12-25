@@ -5,6 +5,13 @@ public enum Numbers {
   public static let daysToLive = 2
   /// How long a note that arrived is kept if the friends part never says it has it.
   public static let daysKeptUnread = 14
+  /// Notes a later version wrote, kept to be read after an update: how many, how many from one
+  /// sender, and how many bytes in all. The oldest go first.
+  public static let mostKept = 60
+  public static let mostKeptFromOne = 20
+  public static let mostKeptBytes = 100_000
+  /// Of those this version can't even open.
+  public static let mostShut = 10
   /// The most batches taken from the server in one go.
   public static let mostBatches = 40
   /// The most notes one thing can be split into. Only a gift's receipt needs more than one.

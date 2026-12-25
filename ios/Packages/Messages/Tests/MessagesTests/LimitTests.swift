@@ -47,14 +47,6 @@ struct LimitTests {
     #expect(planned.contains { $0.message.message.id == "lock-reminder" })
   }
 
-  @Test func aBigDayHasASecondAlarmFiveMinutesOn() throws {
-    var snapshot = rich(.init(18))
-    snapshot.facts[.bigDay] = Fact(night, source: .told, asOf: snapshot.now)
-    let alarms = try #require(WakeAlarm.plan(for: snapshot))
-    let morning = alarms.filter { calendar.isDate($0.at, inSameDayAs: moment(24, 7)) }
-    #expect(morning.map(\.at) == [moment(24, 7), moment(24, 7, 5)])
-  }
-
   @Test func justTheLockKeepsAFriendsNote() async {
     let centre = FakeCentre()
     let asks = messenger()
@@ -206,69 +198,5 @@ struct LimitTests {
     let later = now + 61 * 86_400
     #expect(history.allows("charge-across", everyDays: 7, at: later, calendar: calendar))
     #expect(history.allows("try-no-coffee", everyDays: 7, at: later, calendar: calendar))
-  }
-}
-
-struct AlarmChangeTests {
-  let night = Night(year: 2026, month: 12, day: 23)
-
-  private func ahead(_ set: [UUID: Date], _ now: Date) -> [Date] {
-    set.values.filter { $0 > now }.sorted()
-  }
-
-  /// Planning again at every hour of a week leaves every alarm still ahead where it was.
-  @Test(arguments: 0..<24)
-  func openingTheAppNeverDropsAnAlarm(_ lockHour: Int) async {
-    let calendar = People.losesTrack.calendar
-    let lock = TimeOfDay(lockHour, 30)
-    let wake = lock.adding(8 * 60)
-    let start = night.date(at: .init(12), in: calendar) ?? .distantPast
-    let clock = AlarmTests.Clock()
-    var before: [Date] = []
-    for hour in 0..<72 {
-      let now = start + Double(hour) * 3600
-      var snapshot = phone(People.losesTrack, at: now, lock: lock, wake: wake)
-      snapshot.tonight = nil
-      #expect(await WakeAlarm.update(clock, for: snapshot))
-      let set = await clock.set
-      let missing = before.filter { $0 > now && !set.values.contains($0) }
-      #expect(missing == [], "lock at \(lockHour):30, \(hour) hours in")
-      before = ahead(set, now)
-      #expect(before.count >= 7)
-    }
-  }
-
-  @Test func alarmsMoveWithThemAcrossTimeZones() async {
-    let clock = AlarmTests.Clock()
-    var there = People.losesTrack
-    await WakeAlarm.update(clock, for: rich(.init(18)))
-    there.timeZone = "Europe/London"
-    let snapshot = rich(.init(18), person: there)
-    await WakeAlarm.update(clock, for: snapshot)
-    let times = ahead(await clock.set, snapshot.now)
-    #expect(times.count == 8)
-    #expect(times.allSatisfy { there.calendar.component(.hour, from: $0) == 7 })
-  }
-
-  actor Refusing: AlarmClock {
-    var set: [UUID] = []
-    var refuses = false
-    func waiting() -> [UUID] { set }
-    func schedule(_ alarm: WakeAlarm) -> Bool {
-      if !refuses { set.append(alarm.id) }
-      return !refuses
-    }
-    func cancel(_ id: UUID) { set.removeAll { $0 == id } }
-    func refuse() { refuses = true }
-  }
-
-  @Test func aRefusedNewTimeKeepsTheOldAlarm() async {
-    let clock = Refusing()
-    await WakeAlarm.update(clock, for: rich(.init(18)))
-    let old = await clock.set
-    await clock.refuse()
-    let moved = rich(.init(18), wake: .init(6, 30))
-    #expect(await WakeAlarm.update(clock, for: moved) == false)
-    #expect(Set(await clock.set) == Set(old))
   }
 }

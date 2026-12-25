@@ -30,7 +30,7 @@ extension Setup {
       others: [PageButton("home", words.skipForNow)])
   }
 
-  static func widgetSteps(_ now: Snapshot) -> Page {
+  static func widgetSteps(_ state: State, _ now: Snapshot) -> Page {
     var parts: [Part] = [.steps([words.touchAndHold, words.tapEdit, words.searchForIt])]
     if case .locks(let span?) = now.lock.outlook {
       let shown = Message(
@@ -40,7 +40,8 @@ extension Setup {
       parts.append(.widget(shown, wide: true))
     }
     return Page(
-      .widgetSteps, .list, wayOut: .back, step: step(8), title: words.addTheWidget,
+      .widgetSteps, .list, wayOut: .back, step: state.isOnItsOwn ? nil : step(8),
+      title: words.addTheWidget,
       lead: words.wheneverYouLook, parts: parts, main: PageButton("home", shared.done, .main))
   }
 }

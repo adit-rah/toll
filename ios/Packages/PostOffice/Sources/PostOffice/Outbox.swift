@@ -24,6 +24,21 @@ struct Outbox: Codable, Sendable {
   var written: [String: UInt64] = [:]
   /// The hour each note left, by pass, for a day.
   var left: [String: [Int]] = [:]
+
+  private enum CodingKeys: String, CodingKey {
+    case letters, failingSince, written, left
+  }
+
+  init() {}
+
+  /// One entry that can't be read costs that entry and no other.
+  init(from decoder: any Decoder) throws {
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+    letters = box.entries(.letters)
+    failingSince = try? box.decodeIfPresent(Date.self, forKey: .failingSince)
+    written = box.entries(.written)
+    left = box.entries(.left)
+  }
 }
 
 extension Post {

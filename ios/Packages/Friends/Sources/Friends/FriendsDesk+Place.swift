@@ -11,6 +11,9 @@ extension FriendsDesk {
       held.isBroken = false
       held.isReadable = true
       held.circle = Circle()
+      // Who was taken down went with it, and nobody comes back without a yes.
+      held.circle.hasLostLeft = true
+      held.circle.checksAll = true
     }
     let isSaved = change {
       if $0.place == .off { $0.place = .looking }
@@ -77,6 +80,7 @@ extension FriendsDesk {
     return await inTurn {
       let was = self.circle
       if was.place == .here { return true }
+      let place = try? await self.letters.friendsHere()
       let box: BoxAddress
       do throws(PostError) {
         box = try await self.letters.openBox(deliverTo: nil, after: waited)
@@ -101,6 +105,10 @@ extension FriendsDesk {
           $0.toDrop = []
         }
         if was.place == .elsewhere { $0.endLinks() }
+        // Another iPhone, or this one before, may have taken people down that this list never knew.
+        if was.place == .elsewhere || (was.box == nil && place != .notFound) {
+          $0.hasLostLeft = true
+        }
         $0.box = box
         $0.place = .here
         $0.wish = .none
@@ -129,7 +137,9 @@ extension FriendsDesk {
       let calendar = self.calendar()
       let tonight = Night(containing: now, in: calendar)
       let circle = self.circle
-      guard circle.place == .here, let mine = circle.mine(calendar) else { return .notHere }
+      guard circle.place == .here, !circle.isChecking, let mine = circle.mine(calendar) else {
+        return .notHere
+      }
       guard !circle.isFull(on: tonight) else { return .full }
       guard Hours.mayWrite(now, calendar) else { return .byDay }
       let link: Invitation
@@ -176,6 +186,7 @@ extension FriendsDesk {
       var empty = Circle()
       empty.settings.look = held.circle.settings.look
       empty.extra = held.circle.extra
+      empty.keepGifts(of: held.circle)
       empty.mustClose = !isTold
       guard store.write(empty) else { return false }
       held = Held(circle: empty)
