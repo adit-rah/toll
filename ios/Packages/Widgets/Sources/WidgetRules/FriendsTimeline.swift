@@ -10,13 +10,19 @@ public enum FriendsTimeline {
 
   public static func make(
     _ note: FriendsWidgetNote?, places: Int, chosen: UUID? = nil, locked: Bool = false,
+    mayLock: DateInterval? = nil,
     from now: Date, in calendar: Calendar, usual: UsualHours?, words: FriendsWords
   ) -> (entries: [Entry], again: Date) {
     let end = now.addingTimeInterval(Numbers.ahead)
     var entries: [Entry] = []
-    for at in moments(note?.friends ?? [], places: places, now, end, calendar, usual) {
+    var moments = moments(note?.friends ?? [], places: places, now, end, calendar, usual)
+    // The button comes and goes at the minute.
+    let edges = [mayLock?.start, mayLock.map { $0.end.addingTimeInterval(1) }].compactMap { $0 }
+    moments = Set(moments + edges.filter { $0 > now && $0 < end }).sorted()
+    for at in moments {
       var card = FriendsCard.make(
-        note, places: places, chosen: chosen, locked: locked, at: at, in: calendar, usual: usual,
+        note, places: places, chosen: chosen, locked: locked, mayLock: mayLock, at: at,
+        in: calendar, usual: usual,
         words: words)
       // Whether the apps are locked is only known now, so no later card offers to say otherwise.
       if at > now, let asked = card.goToBed, locked {

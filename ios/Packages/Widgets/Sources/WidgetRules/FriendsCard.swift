@@ -21,7 +21,7 @@ public struct FriendsCard: Sendable, Equatable {
     public let friend: Tile
     public let says: String
     public let line: String
-    /// Nil when this phone's apps are locked already.
+    /// Nil unless the app said a friend's lock may be offered now, and apps aren't locked already.
     public let button: String?
   }
 
@@ -43,6 +43,7 @@ public struct FriendsCard: Sendable, Equatable {
 
   public static func make(
     _ note: FriendsWidgetNote?, places: Int, chosen: UUID? = nil, locked: Bool = false,
+    mayLock: DateInterval? = nil,
     at now: Date, in calendar: Calendar, usual: UsualHours?, words: FriendsWords
   ) -> FriendsCard {
     let friends = note.flatMap { $0.form == FriendsWidgetNote.form ? $0.friends : nil } ?? []
@@ -68,7 +69,7 @@ public struct FriendsCard: Sendable, Equatable {
       return FriendsCard(
         goToBed: GoToBed(
           friend: friend, says: words.says(friend.name).text, line: words.goToBed.text,
-          button: locked ? nil : words.lockNow.text))
+          button: locked || mayLock?.contains(now) != true ? nil : words.lockNow.text))
     }
     if places == 1, let chosen, let friend = friends.first(where: { $0.id == chosen }) {
       return FriendsCard(tiles: [tile(friend)])

@@ -63,7 +63,8 @@
       let locked = inputs.status(at: now, in: calendar)?.isLocked ?? false
       let timeline = FriendsTimeline.make(
         WidgetFiles.friends(), places: places,
-        chosen: chosen.friend.flatMap { UUID(uuidString: $0.id) }, locked: locked, from: now,
+        chosen: chosen.friend.flatMap { UUID(uuidString: $0.id) }, locked: locked,
+        mayLock: inputs.day(at: now, in: calendar)?.friendMayLock, from: now,
         in: calendar, usual: files.day?.usual, words: FriendsWords(name: .current))
       let sky = files.day?.sky ?? .nowhere
       return (
@@ -81,7 +82,9 @@
       FriendsFace(
         moment.card, columns: family == .systemSmall ? nil : 3, at: moment.date, sky: moment.sky
       ) { face in
-        Button(intent: LockNowIntent()) { face }.buttonStyle(.plain)
+        if let asking = moment.card.goToBed?.friend.id {
+          Button(intent: BedIntent(asking)) { face }.buttonStyle(.plain)
+        }
       }
       .widgetURL(URL(string: "widget:\(PageID.friends.rawValue)"))
       .containerBackground(for: .widget) { FriendsGround() }
