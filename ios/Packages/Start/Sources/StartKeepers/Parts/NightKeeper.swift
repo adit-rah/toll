@@ -47,6 +47,7 @@ import Start
   }
 
   public func forget() {
-    for keeper in both { keeper.forget() }
+    help.forget()
+    voice?.forget()
   }
 }
