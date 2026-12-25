@@ -24,7 +24,10 @@ public struct BareWayOut {
   /// Opens every app, and then asks for the timer that locks them again. When nothing is locked too: the
   /// lock's own "It's urgent" may have got only halfway.
   public func open(at now: Date, in calendar: Calendar) -> Opened {
-    for shield in shields { screenTime.open(shield) }
+    openEveryApp()
+    // A look at the lock that was going on may shut them once more. It asks for this timer after that,
+    // so whichever comes last opens them.
+    defer { openEveryApp() }
     let end = Date(
       timeIntervalSince1970: (now.timeIntervalSince1970 + LockNumbers.unlocked).rounded(.up))
     let timer = LockBook.wayOutTimer(until: end, in: calendar)
@@ -34,6 +37,8 @@ public struct BareWayOut {
     screenTime.stop([LockBook.middayName])
     return Opened(locksAgain: screenTime.start(timer.name, hours) ? end : nil)
   }
+
+  private func openEveryApp() { for shield in shields { screenTime.open(shield) } }
 
   /// What iPhone holds right now, not what a file says.
   public func areAppsLocked() -> Bool { shields.contains { screenTime.isShut($0) } }

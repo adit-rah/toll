@@ -26,10 +26,6 @@ extension LockBook {
     return [name]
   }
 
-  static func endsOfWayOuts(_ there: Set<String>) -> [Date] {
-    there.compactMap(endOfWayOut).sorted()
-  }
-
   /// Its call can come just before its time, as every timer's can.
   static func meant(byWayOut wake: LockWake, at now: Date) -> Date {
     guard case .timer(let name, _) = wake, let end = endOfWayOut(name),
@@ -38,8 +34,18 @@ extension LockBook {
     return end
   }
 
-  /// Taken once, also when the timer couldn't be stopped after.
-  mutating func takeWayOut(until told: Date, id: UUID, at now: Date) {
+  /// Each once, also when its timer couldn't be stopped after. `ahead` is how far the clock was set on
+  /// since the last look.
+  mutating func takeWayOuts(_ there: Set<String>, ahead: TimeInterval, id: UUID, at now: Date) {
+    for told in there.compactMap(Self.endOfWayOut).sorted() where !wayOuts.contains(told) {
+      // Nothing says whether the tap came before the clock was set. Open for longer is the lesser wrong.
+      takeWayOut(until: told <= now ? told + ahead : told, id: id, at: now)
+      wayOuts.append(told)
+    }
+    wayOuts = wayOuts.filter { now < $0 + LockNumbers.longest }.suffix(LockNumbers.timers)
+  }
+
+  private mutating func takeWayOut(until told: Date, id: UUID, at now: Date) {
     // Later than any that began by now: the clock was set back since.
     let end = min(told, now + LockNumbers.unlocked)
     let opens = end - LockNumbers.unlocked
@@ -50,7 +56,10 @@ extension LockBook {
       unlock?.locksAgain = max(open.locksAgain, end)
       return
     }
-    if night != nil, let told = note?.unlockedAt, !told.contains(where: { isSame($0, opens) }) {
+    // After the night's end it's no unlock of it: nothing had opened them yet.
+    if let on = night, on.since <= opens, opens < on.span.unlock, let had = note?.unlockedAt,
+      !had.contains(where: { isSame($0, opens) })
+    {
       note?.unlockedAt.append(opens)
       note?.urgent += 1
     }
@@ -58,7 +67,22 @@ extension LockBook {
     unlock = Unlock(id: id, kind: .urgent, opens: opens, locksAgain: end, isOpen: true)
   }
 
+  /// How far the clock was set on since the last look, by the phone's own seconds.
+  func isAhead(_ reading: LockReading, at now: Date) -> TimeInterval {
+    guard case .by(let seconds) = clock?.moved(at: now, reading.ticks) else { return 0 }
+    return max(0, seconds)
+  }
+
   private func isSame(_ one: Date, _ other: Date) -> Bool {
     abs(one.timeIntervalSince(other)) < LockNumbers.wait
+  }
+}
+
+extension LockRun {
+  /// Someone used the way out while this look was going on, and it has just shut their apps again.
+  func isOpenedMeanwhile(_ there: Set<String>) -> Bool {
+    phone.runningTimers().contains {
+      LockBook.endOfWayOut($0) != nil && !there.contains($0)
+    }
   }
 }
