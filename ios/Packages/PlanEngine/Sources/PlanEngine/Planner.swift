@@ -112,7 +112,9 @@ public final class Planner: PlanPart {
     }
     if let started = state.started {
       var long = state.long ?? LongLook()
-      long.keep(read, started: started, tonight: night, odd: state.isOdd, calendar: calendar)
+      long.keep(
+        read, started: started, since: state.since, tonight: night, odd: state.isOdd,
+        calendar: calendar)
       if long != LongLook() { state.long = long }
     }
     // Each week's check is made once, the first time the week is looked at.

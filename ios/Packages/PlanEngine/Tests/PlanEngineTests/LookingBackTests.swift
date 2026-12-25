@@ -55,7 +55,7 @@ import Testing
     var long = LongLook()
     long.found = TwelveWeeks(.same, before: 400, after: 400)
     long.keep(
-      [], started: start, tonight: start.adding(90, in: calendar), odd: { _ in false },
+      [], started: start, since: nil, tonight: start.adding(90, in: calendar), odd: { _ in false },
       calendar: calendar)
     #expect(long.found?.before == 400)
   }
