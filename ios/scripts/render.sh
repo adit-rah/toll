@@ -1,7 +1,7 @@
 #!/bin/bash
 # Renders demo scenarios on an iOS simulator (docs/renders.md): for each scenario and variant, a
 # screenshot, the accessibility tree, the app's log and any crash report, plus a README.md index.
-# Needs macOS with Xcode 26+, python3 and AXe (`brew install cameroncooke/axe/axe`).
+# Needs macOS with Xcode 26+, python3 and AXe 2.2.0 (docs/renders.md).
 #
 #   ios/scripts/render.sh [out-dir]          default out-dir: build/renders
 #   SCENARIOS  one per line: `<scenario>` or `<scenario>: <axe step>; <axe step>…`
@@ -105,6 +105,90 @@ except Exception: sys.exit(1)'; then
   echo "${drawn:-never}"
 }
 slug() { printf '%s' "$1" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-//; s/-$//' | cut -c1-60; }
+# A `tap --label` may give the start of a label, with either apostrophe: a row or a choice is read as
+# its name and what's under it. Rewritten to the one label on screen that fits; left alone otherwise.
+resolve() {
+  case $1 in "tap "*--label*) ;; *) printf '%s' "$1"; return ;; esac
+  axe describe-ui --udid "$UDID" 2>/dev/null | python3 -c '
+import json, shlex, sys
+words = shlex.split(sys.argv[1])
+at = words.index("--label") + 1
+def plain(text): return text.replace("\u2019", chr(39))
+def labels(nodes):
+    for node in nodes:
+        if node.get("AXLabel"): yield node["AXLabel"]
+        yield from labels(node.get("children") or [])
+try: found = list(labels(json.load(sys.stdin)))
+except Exception: found = []
+wanted = plain(words[at])
+for fits in (lambda l: l == words[at], lambda l: plain(l) == wanted,
+             lambda l: plain(l).startswith((wanted + ".", wanted + ","))):
+    matching = sorted({l for l in found if fits(l)})
+    if matching:
+        if len(matching) == 1: words[at] = matching[0]
+        break
+print(shlex.join(words), end="")
+' "$1" || printf '%s' "$1"
+}
+# A page left alone after the lock fades to black after 30 s, which a slow runner reaches between two
+# steps. Brought back first, as a finger would: the step is meant for what's underneath.
+wake() {
+  local back="Tap to bring the screen back"
+  case $2 in *"$back"*) return ;; esac
+  if axe describe-ui --udid "$UDID" 2>/dev/null | grep -q "$back"; then
+    printf 'woke the faded page\n' >>"$1/steps.txt"
+    axe tap --label "$back" --udid "$UDID" >>"$1/steps.txt" 2>&1 || true
+    sleep 1
+  fi
+}
+# Runs one AXe step. "No input was sent" is safe to send again; any other failure isn't.
+act() {
+  local dir=$1 step=$2 said try
+  for try in 1 2 3; do
+    wake "$dir" "$step"
+    if said=$(eval "axe $step --udid \"$UDID\"" 2>&1); then
+      printf '%s\n' "$said" >>"$dir/steps.txt"
+      return
+    fi
+    printf '%s\n' "$said" >>"$dir/steps.txt"
+    case $said in *"No input was sent"*) sleep 2 ;; *) break ;; esac
+  done
+  echo "step failed: $step" | tee -a "$dir/steps.txt" >&2
+}
+# Whether a screenshot is one colour from under the status bar to above the home indicator: a launch
+# screen, or nothing drawn yet.
+blank() {
+  local bmp=$1.bmp found=1
+  sips -s format bmp --resampleWidth 200 "$1" --out "$bmp" >/dev/null 2>&1 || return 1
+  python3 -c '
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+start = struct.unpack_from("<I", data, 10)[0]
+width, height = struct.unpack_from("<ii", data, 18)
+size = struct.unpack_from("<H", data, 28)[0] // 8
+row = (width * size + 3) // 4 * 4
+rows = [data[start + i * row : start + i * row + width * size] for i in range(abs(height))]
+if height > 0: rows.reverse()
+body = rows[len(rows) // 10 : len(rows) * 19 // 20]
+sys.exit(0 if len({r[i : i + 3] for r in body for i in range(0, len(r), size)}) == 1 else 1)
+' "$bmp" && found=0
+  rm -f "$bmp"
+  return $found
+}
+# Takes the picture once it has stopped changing. A page that keeps moving is taken as it is after
+# SETTLE seconds; false if it is still blank.
+shoot() {
+  local png=$1 previous="" current deadline=$((SECONDS + SETTLE))
+  while :; do
+    xcrun simctl io "$UDID" screenshot "$png" >/dev/null 2>&1 || true
+    current=$(shasum <"$png" 2>/dev/null || true)
+    if [ "$current" = "$previous" ] && ! blank "$png"; then return 0; fi
+    previous=$current
+    [ "$SECONDS" -ge "$deadline" ] && break
+    sleep 0.7
+  done
+  [ -f "$png" ] && ! blank "$png"
+}
 now() { python3 -c 'import time; print(f"{time.time():.3f}")'; }
 since() { python3 -c "import time; print(f'{time.time() - $1:.2f}')"; }
 # Films a motion line's steps (docs/renders.md, "Motion"): recording starts before the first step
@@ -125,10 +209,12 @@ film() {
   for step in "${parts[@]}"; do
     step=$(trim "$step")
     [ -z "$step" ] && continue
-    printf '%s %s\n' "$(since "$began")" "$step" >>"$dir/motion.txt"
     case $step in
-      wait\ *) sleep "${step#wait }" ;;
-      *) eval "axe $step --udid \"$UDID\"" >>"$dir/steps.txt" 2>&1 || echo "step failed: $step" >>"$dir/steps.txt" ;;
+      wait\ *) printf '%s %s\n' "$(since "$began")" "$step" >>"$dir/motion.txt"; sleep "${step#wait }" ;;
+      *)
+        step=$(resolve "$step")
+        printf '%s %s\n' "$(since "$began")" "$step" >>"$dir/motion.txt"
+        act "$dir" "$step" ;;
     esac
   done
   sleep 1.5
@@ -137,7 +223,7 @@ film() {
 }
 
 capture() {
-  local variant=$1 line=$2 spec scenario steps dir step marker began=$SECONDS first drawn motion=""
+  local variant=$1 line=$2 spec scenario steps dir step marker began=$SECONDS first drawn motion="" attempt
   spec=$line
   case $line in "motion "*) motion=1 spec=${line#motion } ;; esac
   scenario=$(trim "${spec%%:*}")
@@ -147,31 +233,45 @@ capture() {
   mkdir -p "$dir"
   marker=$dir/.started
   touch "$marker"
-  # A fresh install per capture, so no scenario sees another's data.
-  xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   first=$(($(lines) + 1))
-  # One scenario that will not open is a finding, not a reason to lose the others.
-  if ! { xcrun simctl install "$UDID" "$APP" &&
-    xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo "$scenario"; } \
-    >"$dir/launch.txt" 2>&1; then
-    echo "$variant/$(slug "$line"): did not launch" >&2
-  fi
-  drawn=$(settle)
-  if [ -n "$motion" ]; then
-    film "$dir" "$steps"
-  elif [ -n "$steps" ]; then
-    IFS=';' read -r -a parts <<<"$steps"
-    for step in "${parts[@]}"; do
-      step=$(trim "$step")
-      [ -z "$step" ] && continue
-      eval "axe $step --udid \"$UDID\"" >>"$dir/steps.txt" 2>&1 || echo "step failed: $step" >>"$dir/steps.txt"
-      settle >/dev/null
-    done
-  fi
-  xcrun simctl io "$UDID" screenshot "$dir/screen.png" >/dev/null 2>&1
+  # A screen that never drew gets one more try from a fresh install.
+  for attempt in 1 2; do
+    rm -f "$dir/steps.txt" "$dir/motion.txt"
+    # A fresh install per capture, so no scenario sees another's data.
+    xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+    xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+    # One scenario that will not open is a finding, not a reason to lose the others.
+    if ! { xcrun simctl install "$UDID" "$APP" &&
+      xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo "$scenario"; } \
+      >"$dir/launch.txt" 2>&1; then
+      echo "$variant/$(slug "$line"): did not launch" >&2
+    fi
+    drawn=$(settle)
+    if [ -n "$motion" ]; then
+      film "$dir" "$steps"
+    elif [ -n "$steps" ]; then
+      IFS=';' read -r -a parts <<<"$steps"
+      for step in "${parts[@]}"; do
+        step=$(trim "$step")
+        [ -z "$step" ] && continue
+        case $step in
+          wait\ *) sleep "${step#wait }" ;;
+          *) act "$dir" "$(resolve "$step")"; settle >/dev/null ;;
+        esac
+      done
+    fi
+    # "never" is an accessibility tree that stayed empty.
+    if shoot "$dir/screen.png" && [ "$drawn" != never ]; then
+      rm -f "$dir/blank"
+      break
+    fi
+    echo "$variant/$(slug "$line"): blank, try $attempt" >&2
+    touch "$dir/blank"
+  done
   # Half size keeps the renders branch small; FULL_SIZE=1 keeps the simulator's pixels for App Store Connect.
   [ "${FULL_SIZE:-0}" = 1 ] || sips --resampleWidth 600 "$dir/screen.png" >/dev/null
+  # Kept for whoever looks into it, under a name nobody takes for the page.
+  if [ -f "$dir/blank" ]; then mv "$dir/screen.png" "$dir/blank.png" 2>/dev/null || true; fi
   axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>&1 || true
   sed -n "${first},\$p" "$APPLOG" >"$dir/log.txt"
   find "$HOME/Library/Logs/DiagnosticReports" -name 'Toll*' -newer "$marker" -exec cp {} "$dir/" \; 2>/dev/null || true
@@ -216,7 +316,14 @@ for runtime, ds in json.load(sys.stdin)['devices'].items():
     [ -z "$(trim "$line")" ] && continue
     printf '| `%s` |' "$line"
     for v in $VARIANTS; do
-      printf ' ![](%s/%s/screen.png)' "$v" "$(slug "$line")"
+      if [ -f "$OUT/$v/$(slug "$line")/blank" ]; then
+        printf ' **failed: the screen stayed blank**'
+      else
+        printf ' ![](%s/%s/screen.png)' "$v" "$(slug "$line")"
+      fi
+      if grep -q '^step failed' "$OUT/$v/$(slug "$line")/steps.txt" 2>/dev/null; then
+        printf ' **a step failed: the picture is not after it** (steps.txt)'
+      fi
       if [ -f "$OUT/$v/$(slug "$line")/motion.mp4" ]; then printf ' [motion](%s/%s/motion.mp4)' "$v" "$(slug "$line")"; fi
       printf ' |'
     done

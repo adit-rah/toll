@@ -35,6 +35,9 @@ struct HealthTests {
     if isIll { _ = await lock.send(.pause(.ill, until: now + 86_400), at: now) }
     let settings = try #require(SettingsFile(shared: folders.shared))
     #expect(settings.keep(SettingsCopy(of: lock, phone: "a")))
+    let setup = try #require(AnswersFile<[String]>(.setup, kept: folders.kept))
+    let health = try #require(AnswersFile<[String]>(.health, kept: folders.kept))
+    #expect(setup.keep(answers) && health.keep(answers))
     let messages = try #require(SavedStore<History>(.messages, in: folders.kept))
     #expect(messages.write(History()) == .saved)
     #expect(Sweep().strangers(in: folders.shared, .shared).isEmpty)
@@ -54,8 +57,10 @@ struct HealthTests {
     let ill = try await live(answers: ["apnea"], sleep: 5, isIll: true)
     #expect(well.inBackup.keys.sorted() == ["settings.json"])
     #expect(well.inBackup == ill.inBackup)
-    // They did differ, and that's in the plan's own file.
-    #expect(well.kept["kept/plan.json"] != ill.kept["kept/plan.json"])
+    // They did differ, and that's in the files that stay here.
+    for name in ["kept/plan.json", "kept/setup.json", "kept/health.json"] {
+      #expect(well.kept[name] != ill.kept[name], "\(name)")
+    }
   }
 
   /// Whatever is in a backup or travels is on the list as holding nothing about health.

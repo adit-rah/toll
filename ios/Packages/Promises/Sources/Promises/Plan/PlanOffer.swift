@@ -52,6 +52,10 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   case set(Situation, Bool)
   /// They typed their own times.
   case usualTimes(asleep: TimeOfDay, awake: TimeOfDay, weekend: Bool)
+  /// Lock and unlock times someone chose, kept exactly as they are. They say nothing about sleep, so
+  /// sleep times typed before stay. Sending them again replaces them, and so does `usualTimes`.
+  /// An empty set takes them back.
+  case lockTimes(UsualHours)
   /// Something it worked out, by the fact's name. It may learn it again.
   case forget(fact: String)
   case forgetEverything

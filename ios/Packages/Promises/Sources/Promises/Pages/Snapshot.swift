@@ -13,7 +13,12 @@ public struct Snapshot: Sendable {
   public var nights: [NightRecord]
   /// Every night in turn, oldest first, from the first one known to the last one that's over.
   public var past: [PastNight]
-  public var plan: Plan?
+  public var planState: PlanState
+  /// The plan when it's here. Nil says nothing about why: ask `planState` before saying there's none.
+  public var plan: Plan? {
+    get { if case .here(let plan) = planState { plan } else { nil } }
+    set { planState = newValue.map(PlanState.here) ?? .notMade }
+  }
   public var tonight: Tonight?
   public var offer: PlanOffer?
   public var holdingStill: HoldingStill?
@@ -29,6 +34,8 @@ public struct Snapshot: Sendable {
   public var allowed: [SystemQuestion: Bool]
   /// What single features keep for themselves: tests, the shop's shelf, the home screen's order.
   public var own: OwnState
+  /// How "Delete everything" went, until it's done with. Nil when nothing was asked.
+  public var deletion: Deletion?
 
   public init(
     now: Date, calendar: Calendar, lock: LockStatus, usual: UsualHours? = nil,
@@ -38,7 +45,7 @@ public struct Snapshot: Sendable {
     facts: Facts = .init(), tasks: [TomorrowsTask] = [], window: WindowID = .rooftops,
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
-    own: OwnState = .init()
+    own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil
   ) {
     self.now = now
     self.calendar = calendar
@@ -48,7 +55,7 @@ public struct Snapshot: Sendable {
     self.daytime = daytime
     self.nights = nights
     self.past = past
-    self.plan = plan
+    self.planState = planState ?? plan.map(PlanState.here) ?? .notMade
     self.tonight = tonight
     self.offer = offer
     self.holdingStill = holdingStill
@@ -62,6 +69,7 @@ public struct Snapshot: Sendable {
     self.myLook = myLook
     self.allowed = allowed
     self.own = own
+    self.deletion = deletion
   }
 
   public var night: Night { Night(containing: now, in: calendar) }

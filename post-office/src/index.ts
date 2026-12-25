@@ -1,3 +1,4 @@
+import { said } from "./call.ts";
 import { handle, Refusal } from "./calls.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { sweep } from "./sweep.ts";
@@ -9,7 +10,7 @@ export function postOffice(world: World) {
         return await handle(request, env, context, world);
       } catch (error) {
         if (error instanceof Refusal) {
-          return Response.json({ error: error.code, ...error.extra }, { status: error.status });
+          return said(error.box, error.code, error.extra, error.status);
         }
         // Whatever it was stays unsaid: an error's text can hold a box number or an address.
         return new Response(null, { status: 500 });

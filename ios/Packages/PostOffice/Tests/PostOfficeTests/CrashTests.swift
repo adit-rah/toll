@@ -25,7 +25,7 @@ final class Power: Sendable {
 }
 
 /// The server's four calls in memory, as far as one phone's collecting goes.
-private final class FakeOffice: Wire {
+private final class FakeOffice: FakeServer {
   private let waiting = Mutex<[Data]>([])
   let atOnce: Int
   let power: Power
@@ -37,7 +37,7 @@ private final class FakeOffice: Wire {
   var left: Int { waiting.withLock { $0.count } }
   func put(_ note: SealedNote) { waiting.withLock { $0.append(note.bytes) } }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     try power.step()  // lost on the way there
     var answer = Answer(status: 204, body: Data())
     if path == "/collect" {

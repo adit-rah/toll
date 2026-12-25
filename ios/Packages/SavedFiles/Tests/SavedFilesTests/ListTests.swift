@@ -43,21 +43,16 @@ struct ListTests {
   /// Sleep from Apple Health is in these, and so is what someone said about theirs.
   @Test func whatIsAboutHealthSaysSo() {
     let names = Saved.all.filter(\.file.aboutHealth).map(\.file.id)
-    #expect(names.sorted() == ["model.json", "nights.jsonl", "plan.json", "setup-draft.json"])
+    #expect(
+      names.sorted() == [
+        "health.json", "model.json", "nights.jsonl", "plan.json", "setup-draft.json", "setup.json",
+      ])
   }
 
-  /// Closing a box that couldn't be closed offline takes these, and nothing of a friend's.
-  @Test func onlyWhatClosesTheBoxStays() {
-    func stays(_ name: String) -> Bool { Saved.closesBox(service: "post", account: name) }
-    for name in ["post.box", "post.keys.1", "post.off.1", "post.closing.a.1", "post.device"] {
-      #expect(stays(name), "\(name)")
-    }
-    for name in [
-      "post.friend.1.a", "post.link.1.a", "post.removed.1.a", "post.outbox", "post.inbox",
-      "phone.mark",
-    ] { #expect(!stays(name), "\(name)") }
-    #expect(!Saved.closesBox(service: "saved", account: "post.box"))
-    #expect(!Saved.closesBox(service: "post", account: nil))
+  /// A gift is owned, and all else the app keeps goes.
+  @Test func onlyGiftsOutlastDeleting() {
+    #expect(Saved.outlasting.map(\.id) == ["iCloudKeychain/window-gift."])
+    #expect(Saved.outlasting.allSatisfy { $0.file.kept == .always && $0.outlasts != nil })
   }
 
   /// An earlier timer that begins like a new one would be left running.

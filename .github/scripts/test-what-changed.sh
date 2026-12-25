@@ -78,6 +78,15 @@ commit ios/Packages/TollFeatures/Package.swift '.package(path: "../Next")'
 refused "Next in a store build" "Next isn't finished"
 echo '.product(name: "StandIns", package: "Promises")' >ios/Packages/TollFeatures/Package.swift
 refused "stand-ins in a store build" "StandIns isn't finished"
+echo '.package(path: "../Start")' >ios/Packages/TollFeatures/Package.swift
+mkdir -p ios/Packages/Start/Sources/StartDevice
+touch ios/Packages/Start/Package.swift
+refused "no list of stand-ins" "stand in"
+list=ios/Packages/Start/Sources/StartDevice/StandingIn.swift
+echo 'static let parts: [AppPart] = [.lock]' >"$list"
+refused "a part still standing in" "stand in"
+echo 'static let parts: [AppPart] = []' >"$list"
+ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL an empty list is refused" >&2; exit 1; }
 echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
 echo "ok: a finished app passes"

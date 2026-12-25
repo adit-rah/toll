@@ -70,8 +70,8 @@
         WidgetView(message: message, wide: wide, context: context)
           .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       case .dragToLock: DragWords(part: part, context: context)
-      case .timePicker(let id, let name, let value):
-        WheelView(id: id, name: name, value: .time(value), context: context)
+      case .timePicker(let id, let name, let value, let limits):
+        WheelView(id: id, name: name, value: .time(value, within: limits), context: context)
       case .dayPicker(let id, let name, let value, let from):
         WheelView(id: id, name: name, value: .day(value, from: from), context: context)
       case .listening(let words): ListeningView(words: words, context: context)

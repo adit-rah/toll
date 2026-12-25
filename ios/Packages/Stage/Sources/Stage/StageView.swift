@@ -32,6 +32,9 @@
     @State var underway = Underway()
     /// Counts the pages someone has moved between.
     @State var turn = 0
+    /// Buttons that have just appeared or moved under a page that stayed, and how often it happened.
+    @State var justChanged: Set<String> = []
+    @State var changes = 0
     /// Measured from the page on show, so the window can keep its light and land clear of it.
     @State private var sky = SkyFrames()
 
@@ -77,6 +80,7 @@
       .task(id: [visit, touches]) { await waitAlone() }
       .onAppear { if light.isNight { host.dimScreen() } }
       .onChange(of: light.isNight) { if light.isNight { host.dimScreen() } }
+      .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
       #if canImport(UIKit)

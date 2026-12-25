@@ -1,7 +1,8 @@
 name: nightly
 
-# All 1,000 made-up people, which a push is too quick for: the lives, the plan and the messages. Linux
-# only. A red run prints the seed and the steps that broke a rule.
+# All 1,000 made-up people, which a push is too quick for: the lives, the plan and the messages. And
+# 1,000 pairs of iPhones that use Friends and delete everything in any order. Linux only. A red run
+# prints the seed and the steps that broke a rule.
 on:
   schedule:
     - cron: "37 7 * * *"
@@ -23,7 +24,7 @@ jobs:
       # Each one runs to the end, whatever another found.
       fail-fast: false
       matrix:
-        package: [Proof, PlanEngine, Messages, Screens]
+        package: [Proof, PlanEngine, Messages, Screens, SavedFiles]
     steps:
       - uses: actions/checkout@v5
       - name: A thousand people
