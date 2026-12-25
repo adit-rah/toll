@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Everything that can be tried, each saying what's real and what's a stand-in.
+struct TryList: View {
+  let timeZone: String
+  let now: @Sendable () -> Date
+  let endOldLock: @Sendable () async -> Bool
+  @State private var ended: Bool?
+
+  private let windows: KeyValuePairs = [
+    "Rooftops, 8:30 pm": "window-roofs-2030",
+    "Rooftops, locked": "window-roofs-2340",
+    "Open sea, 8:30 pm": "window-sea-2030",
+    "Open sea, locked": "window-sea-2340",
+    "Plain sky, 8:30 pm": "window-plain-2030",
+    "Widget sizes": "window-widgets",
+    "How friends’ windows look": "window-friends",
+  ]
+
+  private let pages: KeyValuePairs<String, DemoScene> = [
+    "Tonight": .home,
+    "Tonight, locked": .locked,
+    "A setup question": .question,
+    "Your plan": .plan,
+    "Friends": .friends,
+    "Settings": .settings,
+    "Every part": .parts,
+  ]
+
+  var body: some View {
+    NavigationStack {
+      List {
+        Section("What you can try") {
+          NavigationLink {
+            LockTrial(timeZone: timeZone, now: now)
+          } label: {
+            VStack(alignment: .leading) {
+              Text("The lock, for a made-up person")
+              Text("Real: the screen and your clock. Stand-in: the lock. No app is locked.")
+            }
+          }
+        }
+        Section {
+          ForEach(pages, id: \.value) { name, scene in
+            NavigationLink(name) {
+              PagesDemo(scene: scene).toolbarVisibility(.hidden, for: .navigationBar)
+            }
+          }
+        } header: {
+          Text("Pages")
+        } footer: {
+          Text(
+            "Real: how pages are drawn and move. Made up: what they say, and every button’s effect."
+          )
+        }
+        Section {
+          ForEach(windows, id: \.value) { name, scene in
+            NavigationLink(name) { WindowScene(scene, runs: true) }
+          }
+        } header: {
+          Text("Windows")
+        } footer: {
+          Text("Real: the drawing and how it moves. Made up: the night, 23 December in Toronto.")
+        }
+        Section {
+          Button("End the old lock") {
+            Task { ended = await endOldLock() }
+          }
+          if let ended {
+            Text(ended ? "Done. Nothing is locked." : "That didn't finish. Tap again.")
+          }
+        } footer: {
+          Text(
+            "Unlocks apps the earlier version locked and stops its timers. What it saved stays.")
+        }
+      }
+      .navigationTitle("Next")
+    }
+  }
+}

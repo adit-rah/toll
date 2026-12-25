@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D141: the free nights skip up to seven nights Dusk was off for, then count nights off as any

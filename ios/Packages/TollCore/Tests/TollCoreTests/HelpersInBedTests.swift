@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D138: from bed until wake, someone lying awake can open Before bed's helpers. Only while the

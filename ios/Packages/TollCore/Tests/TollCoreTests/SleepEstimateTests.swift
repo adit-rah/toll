@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #144: the usual time asleep and awake from Health's nights, and the buffers' recommended

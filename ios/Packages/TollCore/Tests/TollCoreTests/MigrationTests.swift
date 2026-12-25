@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Step 2's state file becomes a Sleep block at Home (docs/architecture.md, Migration).

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D134: the brightness Dawn hands the screen back at, on leaving, Done, the morning's end, and as

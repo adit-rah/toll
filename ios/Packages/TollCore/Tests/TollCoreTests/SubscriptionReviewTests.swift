@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D163's review: a night begun on the kept copy is never lifted part way when the app learns

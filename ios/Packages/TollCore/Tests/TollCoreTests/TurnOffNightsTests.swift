@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D141: the nights Dusk was turned off for are Off, as after the free nights: not missed, no

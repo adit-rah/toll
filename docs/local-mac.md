@@ -19,7 +19,7 @@ Then read `build/renders/light/empty/screen.png`, `ui.json` and `log.txt`. Scena
 Any Debug build opens a scenario when launched with `-TollDemo <scenario>`: `xcrun simctl launch booted com.advan.toll -TollDemo <scenario>`. In Xcode: Edit Scheme → Run → Arguments.
 
 ## Tests
-`swift test --package-path ios/Packages/TollCore`
+`swift test --package-path ios/Packages/Lock`, and the same for `TollCore`
 
 ## What still needs the phone
 Shields, the picker, DeviceActivity, region monitoring and Screen Time authorization do not work in the simulator. Install from Xcode on a device with the Family Controls (Development) entitlement and run `docs/device-protocol.md`.

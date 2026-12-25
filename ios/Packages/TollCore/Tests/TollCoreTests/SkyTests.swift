@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sky (D79): one star a night in a fixed order, only lit stars and the lines between them,

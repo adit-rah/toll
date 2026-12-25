@@ -40,13 +40,13 @@ extension HeadsUp {
 
   /// The latest night whose heads-up time has passed, under any plan written since.
   static func warned(_ state: DuskState, now: Date) -> Date? {
-    let due = state.runtime.nextHeadsUp.flatMap { $0.at <= now ? $0.night : nil }
-    return [state.runtime.headsUpNight, due].compactMap { $0 }.max()
+    let due = state.nextHeadsUp.flatMap { $0.at <= now ? $0.night : nil }
+    return [state.headsUpNight, due].compactMap { $0 }.max()
   }
 
   /// Before a reconcile changes anything: a heads-up time that passed since the last one is kept.
   static func note(_ state: inout DuskState, now: Date) {
-    state.runtime.headsUpNight = warned(state, now: now)
+    state.headsUpNight = warned(state, now: now)
   }
 
   /// After it: the next heads-up as the state now plans it, sent or not, so the next reconcile
@@ -56,7 +56,7 @@ extension HeadsUp {
       state, screenTime: state.screenTimeAllowed != false, now: now, calendar: calendar,
       config: config
     ).first
-    state.runtime.nextHeadsUp = next.map {
+    state.nextHeadsUp = next.map {
       HeadsUpMark(at: $0.at, night: nightKey($0.start, calendar))
     }
   }

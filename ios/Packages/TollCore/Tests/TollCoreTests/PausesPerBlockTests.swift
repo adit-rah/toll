@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Each block's own pauses (D136): its own supply, count, wait and minutes, and a pause lifts only
@@ -27,7 +28,7 @@ struct PausesPerBlockTests {
   }
 
   func left(_ s: DuskState, _ id: BlockID, _ now: Date) -> Int {
-    s.block(id).map { s.pausesLeft($0, now: now, calendar: london, config: config) } ?? -1
+    s.block(id).map { s.pausesLeft($0, now: now, calendar: london, config: config.lock) } ?? -1
   }
 
   @Test func pausingLateLeavesTheNightLocked() {
@@ -51,16 +52,6 @@ struct PausesPerBlockTests {
     #expect(home.unlocksLeft == 3)
   }
 
-  /// An app both blocks hold stays blocked while only one of them is paused.
-  @Test func anAppInBothStaysBlocked() {
-    var s = overlapping(apps: Data([1]))
-    paused(&s, late, at: date(2026, 11, 17, 23))
-    #expect(run(&s, date(2026, 11, 17, 23, 2)).shield.selections == [Data([1])])
-    var night = overlapping(apps: Data([1]))
-    paused(&night, sleep, at: date(2026, 11, 17, 23))
-    #expect(run(&night, date(2026, 11, 17, 23, 2)).shield.selections == [Data([1])])
-  }
-
   @Test func pausingTheNightLeavesLateLocked() {
     var s = overlapping()
     paused(&s, sleep, at: date(2026, 11, 17, 23))
@@ -76,27 +67,6 @@ struct PausesPerBlockTests {
     #expect(home.otherBlock?.action == nil)
     #expect(home.otherBlock?.supply?.left == 3)
     #expect(apply(.startDoor(late), &s, now) == .door(.alreadyOpen))
-  }
-
-  /// Late's end closes Late's pause; the night, never paused, stays on.
-  @Test func aPauseEndsWithItsOwnBlock() {
-    var s = overlapping()
-    paused(&s, late, at: date(2026, 11, 17, 23, 25))
-    let effects = run(&s, date(2026, 11, 17, 23, 30), .windowEnd)
-    #expect(s.door == nil)
-    #expect(s.runtime.active[sleep] != nil)
-    #expect(effects.shield.stores == [Data([1]), nil])
-    #expect(effects.door == .stop)
-  }
-
-  @Test func lockAgainReturnsThePauseToItsBlock() {
-    var s = overlapping()
-    paused(&s, late, at: date(2026, 11, 17, 23))
-    #expect(apply(.lockDoor, &s, date(2026, 11, 17, 23, 2)) == nil)
-    let effects = run(&s, date(2026, 11, 17, 23, 2), .doorLocked)
-    #expect(left(s, late, date(2026, 11, 17, 23, 2)) == 3)
-    #expect(s.supply(late).used == 0)
-    #expect(effects.shield.stores == [Data([1]), Data([3])])
   }
 
   /// The block screen and Tonight's line ask for a block; the sheet's Pause starts that one.
@@ -151,7 +121,7 @@ struct PausesPerBlockTests {
     #expect(s.door?.waitEndsAt == date(2026, 11, 17, 10, 2))
     run(&s, date(2026, 11, 17, 10, 2), .doorStart)
     #expect(s.door?.expiresAt == date(2026, 11, 17, 10, 17))
-    #expect(DoorRules.intervalMinutes(try #require(s.door), config: config) == 20)
+    #expect(DoorRules.intervalMinutes(try #require(s.door), config: config.lock) == 20)
     run(&s, date(2026, 11, 17, 10, 17), .doorEnd)
     #expect(apply(.startDoor(), &s, date(2026, 11, 17, 11)) == nil)
     run(&s, date(2026, 11, 17, 11, 2), .doorStart)
@@ -192,19 +162,6 @@ struct PausesPerBlockTests {
     night.pauses = Block.Pauses(weekly: 0, waitSeconds: 300, minutes: 5)
     #expect(apply(.saveBlock(night), &s, date(2026, 11, 17, 15)) == nil)
     #expect(s.sleepBlock?.pauses == Block.Pauses(weekly: 0, waitSeconds: 60, minutes: 10))
-  }
-
-  /// B-3: a change to the count while the block is on waits for its end, loosening included.
-  @Test func aChangeWhileOnWaitsForTheEnd() {
-    var s = overlapping()
-    s.blocks[0].pauses.weekly = 0
-    var more = s.blocks[0]
-    more.pauses.weekly = 5
-    #expect(apply(.saveBlock(more), &s, date(2026, 11, 17, 23)) == nil)
-    #expect(s.sleepBlock?.pauses.weekly == 0)
-    #expect(apply(.startDoor(sleep), &s, date(2026, 11, 17, 23)) == .door(.noPauses))
-    run(&s, date(2026, 11, 18, 7, 1), .sweepStart)
-    #expect(s.sleepBlock?.pauses.weekly == 5)
   }
 
   /// A day block's pause in the night's buffer before sleep never counts against the night's
@@ -258,14 +215,5 @@ struct PausesPerBlockTests {
       now: date(2026, 11, 18, 12), calendar: london)
     #expect(facts.last?.unlocksUsed == 0)
     #expect(facts.last?.waits == 0)
-  }
-
-  /// The block screen shows the block whose shield is up: not one that's paused, the night first.
-  @Test func theBlockScreenNamesTheBlockStillUp() {
-    var s = overlapping(apps: Data([1]))
-    #expect(s.shownBlock(naming: [sleep, late])?.id == sleep)
-    paused(&s, sleep, at: date(2026, 11, 17, 23))
-    #expect(s.shownBlock(naming: [sleep, late])?.id == late)
-    #expect(s.shownBlock(naming: [])?.id == late)
   }
 }

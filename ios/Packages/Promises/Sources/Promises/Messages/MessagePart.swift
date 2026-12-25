@@ -11,7 +11,12 @@ public protocol MessagePart: Sendable {
   typealias Answer = MessageAnswer
 }
 
-public enum MessageAnswer: String, Codable, Sendable { case yes, notNow, no, ignored }
+public enum MessageAnswer: String, Codable, Sendable {
+  case yes, notNow, no, ignored
+  /// "Send fewer": this kind comes at most half as often, and said twice it stops. The lock's faults
+  /// and the driving warning take no notice.
+  case fewer
+}
 
 /// The only part that sends a reminder. It counts them, and deletes only what it made.
 public protocol Outbox: Sendable {

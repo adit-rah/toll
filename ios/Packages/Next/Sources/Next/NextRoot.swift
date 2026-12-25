@@ -1,34 +1,47 @@
-import Promises
-import Stage
-import StageRules
 import SwiftUI
 
-/// What a render of the new app opens on: `new-<what>`, such as `new-home` (docs/renders.md). Each is
-/// a page written as data, drawn by the stage.
+/// The app. It opens on the list of what can be tried. A part adds its row to `TryList` when there's
+/// something of it to see.
 public struct NextRoot: View {
-  let name: String
+  let scene: String?
+  let timeZone: String
+  let now: @Sendable () -> Date
+  let endOldLock: @Sendable () async -> Bool
 
-  /// Nil when the launch didn't ask for the new app.
+  public init(
+    timeZone: String, now: @escaping @Sendable () -> Date,
+    endOldLock: @escaping @Sendable () async -> Bool
+  ) {
+    scene = nil
+    self.timeZone = timeZone
+    self.now = now
+    self.endOldLock = endOldLock
+  }
+
+  /// What a render opens on: `new-<what>`, such as `new-list` (docs/renders.md). It stands still on
+  /// an evening in December, so two renders match, and ends nothing. Nil when the launch didn't ask.
   public init?(arguments: [String]) {
     guard let flag = arguments.firstIndex(of: "-TollDemo"), arguments.indices.contains(flag + 1),
       arguments[flag + 1].hasPrefix("new-")
     else { return nil }
-    name = String(arguments[flag + 1].dropFirst(4))
+    scene = String(arguments[flag + 1].dropFirst(4))
+    timeZone = "America/Toronto"
+    now = { Date(timeIntervalSince1970: 1_798_068_000) }
+    endOldLock = { true }
   }
 
   public var body: some View {
-    if name == "type" {
-      TypeSample()
-    } else if let window = WindowScene(name) {
-      window
-    } else {
-      let scene = DemoScene(rawValue: name) ?? .parts
-      let windows = PageWindows(runs: false)
-      StageView(
-        features: FeatureList().adding(DemoPages.self), start: PageID(scene.rawValue),
-        host: DemoHost(scene), ink: windows.ink
-      ) {
-        windows.view($0)
+    switch scene {
+    case nil, "list": TryList(timeZone: timeZone, now: now, endOldLock: endOldLock)
+    case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
+    case "type": TypeSample()
+    case let other?:
+      if let window = WindowScene(other) {
+        window
+      } else if let demo = DemoScene(rawValue: other) {
+        PagesDemo(scene: demo)
+      } else {
+        Text(other)
       }
     }
   }

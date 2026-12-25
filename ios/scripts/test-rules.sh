@@ -7,10 +7,13 @@ cd "$(dirname "$0")/../Packages"
 [ $# -gt 0 ] || set -- $(for tests in */Tests; do echo "${tests%/Tests}"; done)
 LOGS=$(mktemp -d); export LOGS
 one() {
-  local log="$LOGS/$1.log" said
-  if swift test --package-path "$1" >"$log" 2>&1 && said=$(grep "Test run with" "$log"); then echo "$1: $said"; return 0; fi
+  local log="$LOGS/$1.log" said flags=""
+  # The made-up lives are thousands of nights: built for speed, they take a third of the time.
+  [ "$1" = Proof ] && flags="-c release -Xswiftc -enable-testing"
+  if swift test --package-path "$1" $flags >"$log" 2>&1 && said=$(grep "Test run with" "$log"); then echo "$1: $said"; return 0; fi
   echo "::error::$1 failed, or ran no tests"
-  grep -E "error:|✘|recorded an issue" "$log" | head -60 | grep . || tail -40 "$log"
+  # With the lines after each, which carry the seed and the steps.
+  grep -E -A30 "error:|✘|recorded an issue" "$log" | head -150 | grep . || tail -40 "$log"
   return 1
 }
 export -f one

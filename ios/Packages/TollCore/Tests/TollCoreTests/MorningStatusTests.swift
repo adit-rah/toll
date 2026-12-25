@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Last night's card folds to one row each morning (founder, 25 Nov): the night's outcome at a

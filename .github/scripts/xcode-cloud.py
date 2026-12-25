@@ -5,6 +5,7 @@ outside ios/ so changing it never makes a release.
   xcode-cloud.py watch [TAG]    wait for TAG's Xcode Cloud run, report its errors, then TestFlight's
   xcode-cloud.py rebuild TAG    start a new Xcode Cloud run for TAG, then watch it
   xcode-cloud.py audience       exit 1 unless founders are the only people TestFlight gives builds to
+  xcode-cloud.py internal       warn if, with unfinished parts in the app, a build could be submitted by hand
   xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
 
 The key comes from ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY (the .p8's text). Standard library and
@@ -169,6 +170,9 @@ def testflight(app: str, number: int) -> bool:
             beta = next((x["attributes"] for x in builds.get("included", []) if x["type"] == "buildBetaDetails"), {})
             if state != "PROCESSING":
                 say(f"\n### TestFlight build {number}: {state}, internal testing {beta.get('internalBuildState')}")
+                kind = builds["data"][0]["attributes"].get("buildAudienceType")
+                if kind != "INTERNAL_ONLY" and unfinished():
+                    warn(f"This build holds unfinished parts and could be submitted by hand ({kind}). Don't.")
                 return state == "VALID"
         time.sleep(60)
     say(f"\n### TestFlight build {number}: not processed after 40 minutes")
@@ -235,6 +239,65 @@ def founders_only(groups: list[dict]) -> list[str]:
     return problems
 
 
+def store_only(workflow: dict) -> bool:
+    """Starts on `store-` tags and on nothing else by itself or by hand."""
+    conditions = [k for k, v in workflow.items() if k.endswith("StartCondition") and v]
+    source = (workflow.get("tagStartCondition") or {}).get("source") or {}
+    patterns = source.get("patterns") or []
+    return (conditions == ["tagStartCondition"] and not source.get("isAllMatch") and bool(patterns)
+            and all(p["pattern"].startswith("store-") for p in patterns))
+
+
+def store_eligible(workflows: list[dict]) -> list[str]:
+    """What would let a founders' build reach the App Store, given the workflows' attributes. Pure, so it
+    can be tested. In doubt it's a problem: an audience that isn't said counts as eligible."""
+    archiving = [w for w in workflows if w.get("isEnabled") and not store_only(w)
+                 and any(a.get("actionType") == "ARCHIVE" for a in w.get("actions") or [])]
+    problems = [
+        f"Xcode Cloud workflow “{w.get('name')}”: set its Archive action's Distribution Preparation to "
+        "TestFlight (Internal Testing Only)."
+        for w in archiving
+        if any(a.get("buildDistributionAudience") != "INTERNAL_ONLY"
+               for a in w["actions"] if a.get("actionType") == "ARCHIVE")
+    ]
+    if not archiving:
+        problems.append("No enabled Xcode Cloud workflow with an Archive action was found.")
+    return problems
+
+
+def unfinished() -> bool:
+    """Whether the app loads anything unfinished. Fails, rather than say no, if the check can't tell."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    check = subprocess.run([str(root / "ios/scripts/check-unfinished.sh"), "--source"],
+                           capture_output=True, text=True)
+    if check.returncode == 0:
+        return False
+    if "isn't finished" not in check.stdout:
+        sys.exit(f"Can't tell whether the app holds anything unfinished: {check.stdout}{check.stderr}")
+    return True
+
+
+def warn(problem: str) -> None:
+    say(f"- {problem}")
+    print(f"::warning::{problem}", flush=True)
+
+
+def internal(ci: str) -> int:
+    """Only says so: nothing is submitted by itself, and founders' builds don't wait for a setting."""
+    if not unfinished():
+        return 0
+    workflows = [w["attributes"] for w in every(f"/v1/ciProducts/{ci}/workflows?limit=200")[0]]
+    problems = store_eligible(workflows)
+    if not problems:
+        say("Builds of this app are for internal testing only.")
+        return 0
+    say("### Don't submit this build\n")
+    say("The app holds unfinished parts, and App Store Connect would accept a build of it:\n")
+    for problem in problems:
+        warn(problem)
+    return 0
+
+
 def audience(app: str) -> int:
     groups = []
     for group in every(f"/v1/apps/{app}/betaGroups?limit=200")[0]:
@@ -263,13 +326,16 @@ def main() -> int:
     if verb == "store":
         apps = call(f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"]
         return store(apps[0]["id"]) if apps else 1
-    tag = sys.argv[2] if len(sys.argv) > 2 else subprocess.run(
+    tag = sys.argv[2] if len(sys.argv) > 2 else None if verb == "internal" else subprocess.run(
         ["git", "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD"],
         capture_output=True, text=True, check=True).stdout.strip()
     app, ci = product()
+    if verb == "internal":
+        return internal(ci)
     if verb == "rebuild":
         if audience(app):  # a new build reaches testers like a release does
             return 1
+        internal(ci)
         rebuild(ci, tag)
     deadline = time.time() + 75 * 60
     run = None

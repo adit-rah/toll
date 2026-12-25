@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// What VoiceOver is told as a pause moves on (D139): its wait starting, and the apps opening,

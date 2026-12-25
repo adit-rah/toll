@@ -38,7 +38,7 @@ extension BufferSuggestion {
   public init(
     nights: [BufferNight], now: Date, calendar: Calendar, config: TollConfig = .defaults
   ) {
-    let current = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+    let current = UnlockSupply.week(containing: now, calendar: calendar, config: config.lock)
     let from =
       calendar.date(byAdding: .day, value: -7 * config.suggestion.lookbackWeeks, to: current)
       ?? current
@@ -54,7 +54,7 @@ extension BufferSuggestion {
   /// The pauses' week (D70) a night belongs to: Monday's night starts one.
   static func week(of night: Date, _ calendar: Calendar, _ config: TollConfig) -> Date {
     let noon = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: night) ?? night
-    return UnlockSupply.week(containing: noon, calendar: calendar, config: config)
+    return UnlockSupply.week(containing: noon, calendar: calendar, config: config.lock)
   }
 
   /// One side's weeks, oldest first. A week counts only when every night the lock ran says where

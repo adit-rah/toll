@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D68, #104: one heads-up 20 minutes before each night that will block, asked for after the first

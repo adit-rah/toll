@@ -12,7 +12,7 @@ public enum PauseAnnouncement {
     guard let door = state.door, door.phase != before else { return nil }
     switch door.phase {
     case .waiting:
-      let seconds = door.wait(config)
+      let seconds = door.wait(config.lock)
       return Copy.Door.waitStartedSpoken(minutes: seconds / 60, seconds: seconds % 60)
     case .open:
       guard let expiresAt = door.expiresAt else { return nil }

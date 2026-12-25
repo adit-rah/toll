@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D132: the heads-up only when the person chose it, settled once for files from before; at most
@@ -114,13 +115,13 @@ struct HeadsUpChoiceTests {
     var s = state()
     run(&s, date(2026, 11, 17, 21))
     #expect(
-      s.runtime.nextHeadsUp
+      s.nextHeadsUp
         == HeadsUpMark(at: date(2026, 11, 17, 22, 10), night: date(2026, 11, 17, 0)))
     #expect(apply(.saveBlock(later), &s, date(2026, 11, 17, 22, 15)) == nil)
     run(&s, date(2026, 11, 17, 22, 15))
-    #expect(s.runtime.headsUpNight == date(2026, 11, 17, 0))
+    #expect(s.headsUpNight == date(2026, 11, 17, 0))
     #expect(schedule(s, date(2026, 11, 17, 22, 15)).first?.at == date(2026, 11, 18, 22, 40))
-    #expect(s.runtime.nextHeadsUp?.at == date(2026, 11, 18, 22, 40))
+    #expect(s.nextHeadsUp?.at == date(2026, 11, 18, 22, 40))
   }
 
   /// The app's refresh plans from a file without reconciling: a mark whose time has passed counts.
@@ -136,7 +137,7 @@ struct HeadsUpChoiceTests {
     run(&s, date(2026, 11, 17, 21))
     #expect(apply(.saveBlock(later), &s, date(2026, 11, 17, 22)) == nil)
     run(&s, date(2026, 11, 17, 22))
-    #expect(s.runtime.headsUpNight == nil)
+    #expect(s.headsUpNight == nil)
     #expect(schedule(s, date(2026, 11, 17, 22)).first?.at == date(2026, 11, 17, 22, 40))
   }
 

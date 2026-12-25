@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D163's second review: a stale status just after buying, an empty lookup that isn't an answer,

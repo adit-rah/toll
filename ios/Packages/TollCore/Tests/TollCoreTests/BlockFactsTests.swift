@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// A block's line reads without words: each fact carries what its glyph shows (#78, #110).
@@ -81,7 +82,7 @@ struct HoursLengthTests {
   }
 }
 
-/// Past `blocks.foldAbove` other blocks fold into one row, which opens by itself while one is on
+/// Past `blockScreens.foldAbove` other blocks fold into one row, which opens by itself while one is on
 /// (#110).
 struct BlockGroupTests {
   func with(others count: Int) -> DuskState {
@@ -124,7 +125,7 @@ struct BlockGroupTests {
 
   @Test func theThresholdIsConfig() {
     var config = TollConfig.defaults
-    config.blocks.foldAbove = 1
+    config.blockScreens.foldAbove = 1
     let s = with(others: 2)
     let blocks = BlocksSnapshot(
       state: s, now: date(2026, 11, 17, 19), calendar: london, config: config)

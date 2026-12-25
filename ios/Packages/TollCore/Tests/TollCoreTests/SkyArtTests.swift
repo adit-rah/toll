@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sky's true details: the moon as it was, the light of the hour, each star's real colour, the

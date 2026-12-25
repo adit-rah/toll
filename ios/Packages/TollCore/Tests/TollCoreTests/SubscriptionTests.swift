@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D163: being entitled. Lifetime bought and not revoked, or Monthly active, in Apple's
