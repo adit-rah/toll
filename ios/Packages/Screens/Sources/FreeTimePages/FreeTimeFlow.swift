@@ -90,8 +90,8 @@ public enum FreeTimeFlow: Feature {
     return Page(
       .freeTime, .list, wayOut: .close, title: words.whenDoYouWantIt,
       parts: [
-        .timeBar(bar), .steppers(steppers), .words(words.locks(clock(lock), minutesAfter: ends)),
-      ],
+        .timeBar(bar)
+      ] + steppers.map { .steppers([$0]) } + [.words(words.locks(clock(lock), minutesAfter: ends))],
       main: PageButton("save", shared.save, .main), finePrint: words.cannotBlock)
   }
 
