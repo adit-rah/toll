@@ -41,14 +41,19 @@ struct FreeTimeTests {
     return planner
   }
 
-  static func snapshot(_ planner: Planner, at now: Date) -> Snapshot {
+  static func snapshot(_ planner: Planner, at now: Date, lock locks: TimeOfDay = .init(23, 10))
+    -> Snapshot
+  {
     let calendar = calendar
-    let night = Night(containing: now, in: calendar)
     var snapshot = Snapshot.standIn(People.losesTrack)
     snapshot.now = now
     snapshot.calendar = calendar
     snapshot.lock = LockStatus(.open, span: nil, apps: 6, unlocksLeft: 3, version: 1)
-    snapshot.tonight = planner.tonight(night)
+    snapshot.usual = UsualHours(every: .init(lock: locks, unlock: locks.adding(8 * 60)))
+    // As the app has it: the night that's on until it unlocks, then the evening ahead.
+    snapshot.planState = planner.plan(at: now).map(PlanState.here) ?? .notMade
+    snapshot.tonight = planner.tonight(
+      Snapshot.tonightsNight(at: now, usual: snapshot.usual, calendar: calendar))
     snapshot.situation = []
     return snapshot
   }
@@ -57,7 +62,7 @@ struct FreeTimeTests {
   func itEndsBeforeTheLockWhateverHourThatIs(_ lock: TimeOfDay, _ night: Night) async throws {
     let planner = await Self.planner(lock: lock, on: night)
     let locks = Self.at(night, lock.hour, lock.minute)
-    let snapshot = Self.snapshot(planner, at: locks.addingTimeInterval(-3600))
+    let snapshot = Self.snapshot(planner, at: locks.addingTimeInterval(-3600), lock: lock)
     let free = try #require(FreeTime.tonight(snapshot, EveningKept()))
     #expect(free.start < free.end)
     #expect(free.end <= locks)
@@ -81,7 +86,7 @@ struct FreeTimeTests {
     let night = Self.nights[0]
     let planner = await Self.planner(
       lock: .init(2, 30), free: (.init(23, 40), .init(0, 40)), on: night)
-    let snapshot = Self.snapshot(planner, at: Self.at(night, 23, 50))
+    let snapshot = Self.snapshot(planner, at: Self.at(night, 23, 50), lock: .init(2, 30))
     let free = try #require(FreeTime.tonight(snapshot, EveningKept()))
     #expect(free.start == Self.at(night, 23, 40))
     #expect(free.end == Self.at(night, 0, 40))
@@ -145,8 +150,10 @@ struct FreeTimeTests {
     let night = Self.nights[0]
     let planner = await Self.planner(
       lock: .init(2, 30), free: (.init(0, 10), .init(1, 10)), on: night)
-    #expect(FreeTime.toAskAbout(Self.snapshot(planner, at: Self.at(night, 1, 30)), .init()) == nil)
-    #expect(FreeTime.toAskAbout(Self.snapshot(planner, at: Self.at(night, 9)), .init()) != nil)
+    let late = Self.snapshot(planner, at: Self.at(night, 1, 30), lock: .init(2, 30))
+    #expect(FreeTime.toAskAbout(late, .init()) == nil)
+    let morning = Self.snapshot(planner, at: Self.at(night, 11), lock: .init(2, 30))
+    #expect(FreeTime.toAskAbout(morning, .init()) != nil)
   }
 
   @Test func someoneTheAppSuggestsNothingToIsNotAsked() async {
