@@ -23,7 +23,9 @@ struct Writer {
       Writer(
         lock + "Files/StateFile.swift", 1,
         ["shared/state.v", "shared/state.partial-", "shared/state.unreadable-"]),
-      Writer(lock + "Files/TransitionLog.swift", 3, ["shared/transitions.jsonl"]),
+      Writer(lock + "Files/TransitionLog.swift", 4, ["shared/transitions.jsonl"]),
+      Writer(lock + "Nights/NightKeeper.swift", 1, ["shared/transitions.jsonl"]),
+      Writer(core + "TollScreenTime/Coordinator+Live.swift", 1, ["shared/transitions.jsonl"]),
       Writer(lock + "Files/WindowsFile.swift", 3, ["shared/windows.json"]),
       Writer(lock + "Nights/NightLog.swift", 2, ["shared/nights.jsonl"]),
       Writer(
@@ -75,20 +77,21 @@ struct Writer {
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
-    // The one that writes for every `SavedStore`.
+    // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
-    Writer(ours + "SavedFiles/DeleteEverything.swift", 1, ["shared/erasing.json"]),
+    Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
+    Writer(
+      ours + "SavedFiles/DeleteEverything.swift", 2,
+      ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
     // These only clear.
-    Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 3, []),
-    Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 2, []),
+    Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 1, []),
+    Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
     Writer(
-      "Packages/PostOffice/Sources/PostOfficeDevice/KeychainSafe.swift", 2,
-      [
-        "iCloudKeychain/post.box", "iCloudKeychain/post.removed.", "keychain/post.device",
-        "keychain/post.outbox", "keychain/post.inbox",
-      ]),
+      "Packages/PostOffice/Sources/PostOfficeDevice/KeychainSafe.swift", 2, friends),
+    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 2, lockFiles),
+    Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Deleted.swift", 1, ["keychain/phone-test.removed"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
@@ -99,16 +102,16 @@ struct Writer {
       test + "PhoneTestDevice/SetupChecks.swift", 2,
       ["iCloudKeychain/phone-test.sync", "timers/phonetest."]),
     Writer(
-      test + "PhoneTestSharedDevice/Journal.swift", 3,
+      test + "PhoneTestSharedDevice/Journal.swift", 4,
       ["shared/phone-test/entries.txt", "shared/phone-test-probe", "own/phone-test.txt"]),
     Writer(
       test + "PhoneTestSharedDevice/TestLock.swift", 2, ["shields/phonetest", "timers/phonetest."]),
     Writer(test + "PhoneTestWidgetDevice/TestWidget.swift", 1, ["widget/phone-test"]),
     Writer(
-      "Monitor/PhoneTestWake.swift", 3,
+      "Monitor/PhoneTestWake.swift", 5,
       ["shared/phone-test/pending.json", "shared/phone-test/entries.txt"]),
     Writer(
-      "ShieldAction/PhoneTestTap.swift", 2,
+      "ShieldAction/PhoneTestTap.swift", 4,
       [
         "shared/phone-test/selection.json", "shared/phone-test/pending.json",
         "shared/phone-test/tokens.json", "shared/phone-test/refresh.json",
@@ -130,28 +133,26 @@ struct Writer {
     Waiting(until: .words("Messenger("), writes: ["kept/messages.json"]),
     Waiting(
       until: .folder("Packages/Lock/Sources/LockDevice"),
-      writes: Set(
-        [
-          "kept/lock.json", "kept/lock-spare.json", "kept/lock-beside.json", "kept/lock-looking",
-          "kept/lock.aside-", "shields/lock.",
-        ]
-          + Saved.lockTimers.map { "timers/\($0)" })),
-    Waiting(
-      until: .folder("Packages/PostOffice"),
-      writes: [
-        "iCloudKeychain/post.box", "iCloudKeychain/post.removed.", "keychain/post.device",
-        "keychain/post.outbox", "keychain/post.inbox",
-      ]),
+      writes: lockFiles.union(lockWithiPhone)),
+    Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(
       until: .folder("Packages/PhoneTest"),
       writes: Set(Saved.phoneTest.map(\.id))),
   ]
 
+  private static let friends = Set(Saved.friends.map(\.id)).subtracting(elsewhere)
+  private static let lockFiles = Set(Saved.lock.filter(\.place.isFile).map(\.id))
+  private static let lockWithiPhone = Set(Saved.lock.filter { !$0.place.isFile }.map(\.id))
+
   /// Not on the phone at all: the post office's server keeps it, and no code here writes it.
   static let elsewhere: Set<String> = ["server/box"]
 
-  /// Names that look like a file's and aren't one the app writes: what's shipped inside it.
-  static let shipped: Set<String> = []
+  /// Names that look like a file's and aren't one the app writes: what's shipped inside it, and the
+  /// end of a file that isn't whole yet.
+  static let shipped: Set<String> = [".new"]
+
+  /// Typed in a call that writes, and not a name of what's written.
+  static let otherWords: Set<String> = ["Copied."]
 
   private static let lock = "Packages/Lock/Sources/Lock/"
   private static let core = "Packages/TollCore/Sources/"

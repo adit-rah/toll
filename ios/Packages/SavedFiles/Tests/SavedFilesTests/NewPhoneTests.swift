@@ -53,13 +53,13 @@ struct NewPhoneTests {
     #expect(mark.current(new: "ours") == "theirs")
   }
 
-  @Test func anEarlierPhoneIsTheSameUnlessNothingSaysSo() {
-    func isAnother(_ setUp: KeychainLook, _ timers: Bool = false, _ shut: Bool = false) -> Bool {
-      EarlierPhone.isAnother(setUpHere: setUp, hasTimers: timers, holdsAppsShut: shut)
+  @Test func theAppsAreOnlyAskedAgainWhenNothingSaysItsTheSamePhone() {
+    func isAsked(_ setUp: KeychainLook, _ timers: Bool = false, _ shut: Bool = false) -> Bool {
+      EarlierPhone.needsAppsAgain(setUpHere: setUp, hasTimers: timers, holdsAppsShut: shut)
     }
-    #expect(isAnother(.nothing))
-    #expect(!isAnother(.found("1")) && !isAnother(.shut))
-    #expect(!isAnother(.nothing, true) && !isAnother(.nothing, false, true))
+    #expect(isAsked(.nothing))
+    #expect(!isAsked(.found("1")) && !isAsked(.shut))
+    #expect(!isAsked(.nothing, true) && !isAsked(.nothing, false, true))
   }
 
   static let place = SavedPlace(

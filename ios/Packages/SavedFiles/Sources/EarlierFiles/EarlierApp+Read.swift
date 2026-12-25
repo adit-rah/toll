@@ -2,24 +2,11 @@ import Foundation
 import Promises
 
 extension EarlierApp {
-  init(_ found: EarlierSteps.Found) {
-    let file = Raw(found.object)
-    let locks = file["blocks"].list.compactMap(EarlierLock.init)
-    let places = file["places"].list
-    let knowsPlaces = file["location"].text ?? "places" == "places"
-    let margins = Margins(file)
-    let home = locks.first(where: \.isNight)?.place
-
-    schema = found.schema
-    isNewer = found.isNewer
-    isSetUp = file["setupFinishedAt"].date != nil && locks.contains(where: \.isNight)
-    chosen = Chosen(
-      locks, places, home: home, knowsPlaces: knowsPlaces, before: margins.before.now,
-      after: margins.after.now)
-
+  init(_ file: Raw) {
     let edits = file["pending"].map
-    let moved = file["pendingPlaces"].map
-    let changedLocks = locks.compactMap { lock -> EarlierLock? in
+    let locks = file["blocks"].list.compactMap(EarlierLock.init)
+    // The update ends whatever was locked, so what waited for that is what they want now.
+    let wanted = locks.compactMap { lock -> EarlierLock? in
       guard let edit = edits[lock.id] else { return lock }
       if edit["delete"].value != nil { return lock.isNight ? lock : nil }
       return EarlierLock(edit["save"]["_0"]) ?? lock
@@ -27,49 +14,34 @@ extension EarlierApp {
     let new = edits.compactMap { id, edit in
       locks.contains { $0.id == id } ? nil : EarlierLock(edit["save"]["_0"])
     }.sorted { $0.id < $1.id }
-    let changedPlaces = places.map { moved[$0["id"].text ?? ""] ?? $0 }
-    let later = Chosen(
-      changedLocks + new, changedPlaces, home: home, knowsPlaces: knowsPlaces,
-      before: margins.before.next, after: margins.after.next)
-    self.later = later == chosen ? nil : later
-    self.margins = margins
+    let night = wanted.first(where: \.isNight)
 
-    running = file["runtime"]["active"].map.compactMap { id, end in
-      guard let until = end.date, let lock = locks.first(where: { $0.id == id }) else { return nil }
-      return Running(daytime: lock.isNight ? nil : lock.ids.first, until: until)
-    }.sorted { $0.until < $1.until }
-
-    let door = file["door"]
-    let doorLock = door["block"].text
-    opened = door["openedAt"].date.flatMap { from in
-      door["expiresAt"].date.map { until in
-        Opened(
-          from: from, until: until,
-          isNight: doorLock.map { id in locks.contains { $0.id == id && $0.isNight } } ?? true)
-      }
-    }
+    isSetUp = file["setupFinishedAt"].date != nil && night != nil
+    chosen = Chosen(
+      night, (wanted + new).filter { !$0.isNight }, before: Self.minutes(file["gap"]),
+      after: Self.minutes(file["after"]))
 
     let supply = locks.first(where: \.isNight).map { file["supplies"][$0.id] }
     spent = supply.flatMap { supply in
       supply["week"].date.map { Spent(count: max(0, supply["spent"].int ?? 0), week: $0) }
     }
-    seen = file["presence"].map.compactMap { id, last in
-      guard let inside = last["isInside"].bool, let at = last["at"].date else { return nil }
-      return Seen(place: UUID(earlier: id), isInside: inside, at: at)
-    }.sorted { $0.at < $1.at }
-    wantsReminder = found.schema >= 7 && file["headsUp"].bool == true
-
     if let off = file["offs"].list.last(where: { $0["ended"].date == nil }),
-      let since = off["since"].date
+      off["since"].date != nil
     {
-      stopped = .turnedOff(since: since, until: off["until"].date)
-    } else if let night = locks.first(where: \.isNight), !night.isOn {
-      stopped = .turnedOff(since: .distantPast, until: nil)
-    } else if file["trial"]["entitled"].bool == false {
-      stopped = .ranOut
+      stopped = Stopped(until: off["until"].date)
+    } else if night?.isOn == false || file["trial"]["entitled"].bool == false {
+      stopped = Stopped(until: nil)
     } else {
       stopped = nil
     }
+  }
+
+  /// It locked some minutes before their sleep and after it.
+  private static func minutes(_ side: Raw) -> Int {
+    let waiting = side["pending"]
+    return max(
+      0,
+      waiting["grows"]["_0"].int ?? waiting["fixed"]["_0"].int ?? side["minutes"].int ?? 0)
   }
 }
 
@@ -78,9 +50,7 @@ struct EarlierLock {
   let id: String
   let isNight: Bool
   let name: String
-  let place: String?
   let isOn: Bool
-  let onlyAtPlace: Bool
   let apps: EarlierApp.Apps
   let unlocksAWeek: Int
   let rules: [Rule]
@@ -90,6 +60,21 @@ struct EarlierLock {
     let days: Set<Int>
     let start: TimeOfDay
     let end: TimeOfDay
+
+    /// By the day it starts on, 1 is Sunday.
+    var weekdays: Set<Int> { Set(days.map { $0 % 7 + 1 }) }
+
+    /// When it locked for these times of sleep. A start moved back past midnight is a day earlier, and
+    /// it was never longer than a day less 15 minutes.
+    func locking(before: Int, after: Int) -> Rule {
+      let length = (end.minutes - start.minutes + 1440) % 1440
+      let room = max(0, 1440 - 15 - length)
+      let lead = min(before, room)
+      let from = start.adding(-lead)
+      return Rule(
+        days: from.minutes > start.minutes ? Set(days.map { ($0 + 5) % 7 + 1 }) : days,
+        start: from, end: end.adding(min(after, room - lead)))
+    }
   }
 
   init?(_ lock: Raw) {
@@ -106,9 +91,7 @@ struct EarlierLock {
     self.rules = rules
     isNight = lock["kind"].text == "sleep"
     name = lock["name"].text ?? ""
-    place = lock["place"].text
     isOn = lock["isOn"].bool ?? true
-    onlyAtPlace = lock["onlyAtPlace"].bool ?? false
     unlocksAWeek = min(max(lock["pauses"]["weekly"].int ?? 3, 0), 7)
     let categories = lock["categoryCount"].int ?? 0
     let kept = categories > 0 && (lock["keptOpenCount"].int ?? 0) > 0
@@ -121,55 +104,30 @@ struct EarlierLock {
   var ids: [UUID] {
     rules.indices.map { UUID(earlier: $0 == 0 ? id : "\(id) \($0)") }
   }
-
-  /// By the day it starts on, 1 is Sunday.
-  static func weekday(_ day: Int) -> Int { day % 7 + 1 }
 }
 
 extension EarlierApp.Chosen {
-  init(
-    _ locks: [EarlierLock], _ places: [Raw], home: String?, knowsPlaces: Bool, before: Int,
-    after: Int
-  ) {
-    let night = locks.first(where: \.isNight)
+  init(_ night: EarlierLock?, _ others: [EarlierLock], before: Int, after: Int) {
     var hours: [Int: UsualHours.Hours] = [:]
-    var byDay: [DaytimeLock] = []
-    var other: [UUID: EarlierApp.Apps] = [:]
     for rule in night?.rules ?? [] {
-      let kept = Margins.hours(rule, before: before, after: after)
-      for day in kept.days {
+      let kept = rule.locking(before: before, after: after)
+      for weekday in kept.weekdays {
         // Before noon belongs to the evening before.
-        let evening = kept.start.minutes < 720 ? (day + 5) % 7 + 1 : day
-        let weekday = EarlierLock.weekday(evening)
-        hours[weekday] = hours[weekday] ?? .init(lock: kept.start, unlock: kept.end)
-      }
-    }
-    for lock in locks where !lock.isNight {
-      let sameApps = lock.apps.data == nil || lock.apps.data == night?.apps.data
-      // It was waiting to be allowed to know the place, so it never locked anywhere.
-      let waits = lock.place != nil && lock.onlyAtPlace && !knowsPlaces
-      for (id, rule) in zip(lock.ids, lock.rules) {
-        byDay.append(
-          DaytimeLock(
-            id: id, name: lock.name, weekdays: Set(rule.days.map(EarlierLock.weekday)),
-            from: rule.start, to: rule.end, place: lock.place.map(UUID.init(earlier:)),
-            on: lock.isOn && !waits))
-        if !sameApps { other[id] = lock.apps }
+        let evening = kept.start.minutes < 720 ? (weekday + 5) % 7 + 1 : weekday
+        hours[evening] = hours[evening] ?? .init(lock: kept.start, unlock: kept.end)
       }
     }
     usual = hours.isEmpty ? nil : UsualHours(byWeekday: hours)
-    rules = NightRules(
-      unlocksAWeek: night?.unlocksAWeek ?? 3, onlyAtHome: night?.place != nil && knowsPlaces)
+    rules = NightRules(unlocksAWeek: night?.unlocksAWeek ?? 3)
     apps = night?.apps ?? EarlierApp.Apps()
-    daytime = byDay
-    daytimeApps = other
-    self.places = places.compactMap { place in
-      guard let id = place["id"].text, let latitude = place["latitude"].number,
-        let longitude = place["longitude"].number
-      else { return nil }
-      return SavedPlace(
-        id: UUID(earlier: id), name: place["name"].text ?? "", latitude: latitude,
-        longitude: longitude, meters: place["radiusMeters"].number ?? 150, isHome: id == home)
+    daytime = others.flatMap { lock in
+      zip(lock.ids, lock.rules).map { id, rule in
+        DaytimeLock(
+          id: id, name: lock.name, weekdays: rule.weekdays, from: rule.start, to: rule.end,
+          on: false)
+      }
     }
+    daytimeApps = Dictionary(
+      others.flatMap { lock in lock.ids.map { ($0, lock.apps) } }, uniquingKeysWith: { a, _ in a })
   }
 }

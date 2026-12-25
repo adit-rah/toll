@@ -16,9 +16,11 @@ final class PretendPhone: ErasingPhone {
     var dies: Int?
     /// A closing that was begun and isn't over.
     var closing = false
-    /// A timer locks again while files are being erased.
+    /// A timer that had just gone off locks again while files are being erased.
     var locksAgain = false
     var isLocked = true
+    /// iPhone won't clear what holds apps shut.
+    var neverOpens = false
   }
   let kept = Mutex(Kept())
   let folders: Folders
@@ -48,18 +50,28 @@ final class PretendPhone: ErasingPhone {
     return step(what.rawValue) { kept in
       if kept.stuck.contains(what) { return false }
       if what == .locks { kept.isLocked = false }
-      if what == .files, kept.locksAgain { kept.isLocked = true }
+      if what == .files, kept.locksAgain {
+        kept.isLocked = true
+        kept.locksAgain = false
+      }
       if what == .keychain, !keepingBox { kept.boxKeys = false }
       kept.left.remove(what)
       return true
     }
   }
 
-  func openApps() async -> Bool {
-    step("openApps") { kept in
+  func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+    var left: Set<Erased> = []
+    let isOpen = step("lookAgain") { kept in
+      if kept.neverOpens { return false }
       kept.isLocked = false
       return true
     }
+    if !isOpen { left.insert(.locks) }
+    for what in [Erased.files, .keychain] where await !erase(what, keepingBox: keepingBox) {
+      left.insert(what)
+    }
+    return left
   }
 
   func closeBox() async -> Bool {

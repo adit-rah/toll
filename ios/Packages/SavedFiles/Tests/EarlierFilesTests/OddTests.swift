@@ -8,16 +8,42 @@ import Testing
 struct OddTests {
   typealias S = Samples
 
-  @Test func nothingStartsForSomeoneItHadStoppedLocking() throws {
-    let ranOut = try S.changed("v15") {
-      $0["trial"] = ["entitled": false]
-      $0["runtime"] = [String: Any]()
+  private static func night(_ days: [Int], _ start: String, _ end: String) -> [String: Any] {
+    [
+      "id": "sleep", "kind": "sleep", "apps": "AQ==", "appCount": 1,
+      "schedule": ["rules": [["days": days, "window": ["start": start, "end": end]]]],
+    ]
+  }
+
+  private static func only(
+    _ start: String, _ end: String, days: [Int] = Array(1...7), version: String = "v15",
+    _ change: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> EarlierApp {
+    try S.changed(version) {
+      $0["blocks"] = [night(days, start, end)]
+      for key in ["pending", "gap", "after"] { $0[key] = nil }
+      change(&$0)
     }
-    let hand = ranOut.handOver(at: S.date(18, 15), in: S.calendar)
-    #expect(hand.night == nil)
-    #expect(hand.paused == .init(from: S.date(18, 15), until: nil))
-    // Nothing they chose is lost.
-    #expect(hand.chosen.usual != nil && hand.chosen.apps.data == Data([1]))
+  }
+
+  // MARK: It wasn't locking
+
+  @Test func nothingStartsForSomeoneItHadStoppedLocking() throws {
+    let ranOut = try S.changed("v15") { $0["trial"] = ["entitled": false] }
+    let turnedOff = try S.changed("v15") {
+      var locks = $0["blocks"] as? [[String: Any]] ?? []
+      locks[0]["isOn"] = false
+      $0["blocks"] = locks
+      $0["pending"] = nil
+    }
+    for app in [ranOut, turnedOff] {
+      for now in [S.date(18, 15), S.date(18, 23, 30)] {
+        let hand = app.handOver(at: now, in: S.calendar)
+        #expect(hand.paused == .init(from: now, until: nil))
+        // Nothing they chose is lost.
+        #expect(hand.chosen.usual != nil && hand.chosen.apps.data == Data([1]))
+      }
+    }
   }
 
   @Test func turnedOffStaysOffUntilThen() throws {
@@ -29,35 +55,53 @@ struct OddTests {
       }
     }
     let week = try off("2026-11-24T07:00:00Z")
-    let hand = week.handOver(at: S.date(17, 23, 30), in: S.calendar)
-    #expect(hand.night == nil)
-    #expect(hand.paused == .init(from: S.date(17, 15), until: S.date(24, 7)))
+    let now = S.date(17, 23, 30)
+    #expect(
+      week.handOver(at: now, in: S.calendar).paused == .init(from: now, until: S.date(24, 7)))
     #expect(week.handOver(at: S.date(24, 8), in: S.calendar).paused == nil)
     #expect(try off(nil).handOver(at: S.date(28, 8), in: S.calendar).paused?.until == nil)
+    #expect(try off(nil).handOver(at: S.date(28, 8), in: S.calendar).paused != nil)
+    // Off until 1 am in a night's hours: nothing locks before the next lock time.
+    let short = try off("2026-11-18T01:00:00Z").handOver(at: now, in: S.calendar)
+    #expect(short.paused?.until == S.date(18, 7, 20))
   }
 
   @Test func aLockTheyEndedStaysEnded() throws {
-    let hand = try S.app("v15").handOver(at: S.date(17, 23, 30), in: S.calendar, wasEnded: true)
-    #expect(hand.night == nil && hand.opened == nil)
-    #expect(hand.paused == .init(from: S.date(17, 23, 30), until: nil))
+    let now = S.date(17, 23, 30)
+    let hand = try S.app("v15").handOver(at: now, in: S.calendar, wasEnded: true)
+    #expect(hand.paused == .init(from: now, until: nil))
   }
 
-  /// Bed at 12:30 am after a Thursday was kept as Thursday until version 13, and as Friday from it on.
+  // MARK: The next lock time
+
+  /// Hours that run past noon, looked at after breakfast.
+  @Test func aNightThatsOverDoesntStartAgain() throws {
+    let app = try Self.only("22:30", "13:00")
+    #expect(app.handOver(at: S.date(18, 8, 30), in: S.calendar).paused?.until == S.date(18, 13))
+    #expect(app.handOver(at: S.date(18, 12, 30), in: S.calendar).paused?.until == S.date(18, 13))
+    #expect(app.handOver(at: S.date(18, 13), in: S.calendar).paused == nil)
+  }
+
+  @Test func minutesChosenAfterMidnightCount() throws {
+    let app = try Self.only("02:30", "10:00") {
+      $0["gap"] = [
+        "minutes": 30,
+        "history": [
+          ["night": "1970-01-01T00:00:00Z", "minutes": 15],
+          ["night": "2026-11-18T00:00:00Z", "minutes": 30],
+        ],
+      ]
+    }
+    #expect(app.chosen.usual?.byWeekday[3]?.lock == TimeOfDay(2))
+    #expect(app.handOver(at: S.date(18, 1), in: S.calendar).paused == nil)
+  }
+
+  // MARK: Hours
+
+  /// Bed at 12:10 am after a Thursday was kept as Thursday until version 13, and as Friday from it on.
   @Test func aBedtimeAfterMidnightStaysOnItsOwnNight() throws {
     func app(_ version: String, _ days: [Int]) throws -> EarlierApp {
-      try S.changed(version) {
-        $0["pending"] = nil
-        $0["blocks"] = [
-          [
-            "id": "sleep", "kind": "sleep", "apps": "AQ==",
-            "schedule": ["rules": [["days": days, "window": ["start": "00:10", "end": "08:00"]]]],
-          ] as [String: Any]
-        ]
-        $0["gap"] = ["minutes": 15]
-        $0["after"] = nil
-        $0["timing"] = nil
-        $0["runtime"] = nil
-      }
+      try Self.only("00:10", "08:00", days: days, version: version) { $0["gap"] = ["minutes": 15] }
     }
     let hours = UsualHours.Hours(lock: TimeOfDay(23, 55), unlock: TimeOfDay(8))
     for app in [try app("v12", [4]), try app("v13", [5])] {
@@ -70,65 +114,73 @@ struct OddTests {
   }
 
   @Test func sleepInTheDayComesOver() throws {
-    let app = try S.changed("v15") {
-      $0["pending"] = nil
-      $0["blocks"] = [
-        [
-          "id": "sleep", "kind": "sleep", "apps": "AQ==", "appCount": 1,
-          "schedule": ["rules": [["days": [2], "window": ["start": "08:00", "end": "15:00"]]]],
-        ] as [String: Any]
-      ]
-      $0["runtime"] = ["active": ["sleep": "2026-11-17T15:10:00Z"]]
-      $0["gap"] = ["minutes": 15]
-      $0["timing"] = nil
-    }
+    let app = try Self.only("08:00", "15:00", days: [2]) { $0["gap"] = ["minutes": 15] }
     // Tuesday morning belongs to Monday's evening.
     #expect(app.chosen.usual?.byWeekday.keys.sorted() == [2])
-    let hand = app.handOver(at: S.date(17, 10), in: S.calendar)
-    #expect(hand.night?.night == Night(year: 2026, month: 11, day: 16))
-    #expect(hand.night?.span == Span(lock: S.date(17, 7, 45), unlock: S.date(17, 15, 10)))
+    let hand = app.handOver(at: S.date(17, 14), in: S.calendar)
+    #expect(hand.paused?.until == S.date(17, 15))
+    #expect(app.handOver(at: S.date(17, 7), in: S.calendar).paused == nil)
   }
 
-  @Test func aLockOfTheDayWithTheSameAppsStaysOn() throws {
+  /// Minutes on both sides never make a lock longer than a day less 15 minutes.
+  @Test func aLockIsNeverADayLong() throws {
+    let app = try Self.only("12:00", "11:30") {
+      $0["gap"] = ["minutes": 90]
+      $0["after"] = ["minutes": 90]
+    }
+    #expect(
+      app.chosen.usual?.byWeekday[3] == .init(lock: TimeOfDay(11, 45), unlock: TimeOfDay(11, 30)))
+  }
+
+  // MARK: Apps
+
+  @Test func anAppTheDayKeepsOpenStaysOpen() throws {
     let app = try S.changed("v15") {
       var locks = $0["blocks"] as? [[String: Any]] ?? []
       locks[1]["apps"] = "AQ=="
       $0["blocks"] = locks
       $0["pending"] = nil
-      $0["runtime"] = ["active": ["study": "2026-11-17T17:00:00Z"]]
     }
-    #expect(app.chosen.daytime.first?.on == true && app.chosen.daytimeApps.isEmpty)
-    let hand = app.handOver(at: S.date(17, 12), in: S.calendar)
-    #expect(hand.night == nil)
-    #expect(
-      hand.daytimeOn == [
-        .init(id: S.study, span: Span(lock: S.date(17, 9), unlock: S.date(17, 17)))
-      ])
+    #expect(app.chosen.daytimeApps[S.study]?.keptOpen == Data([5]))
   }
 
-  @Test func aLockThatNeverKnewItsPlaceDoesntStartEverywhere() throws {
+  @Test func appsKeptOpenNeedACategoryAndANumber() throws {
+    func kept(_ categories: Int, _ count: Int) throws -> Data? {
+      try Self.only("22:30", "07:00") {
+        var night = Self.night(Array(1...7), "22:30", "07:00")
+        night["categoryCount"] = categories
+        night["keptOpenCount"] = count
+        night["keptOpen"] = "BQ=="
+        $0["blocks"] = [night]
+      }.chosen.apps.keptOpen
+    }
+    #expect(try kept(1, 1) == Data([5]))
+    #expect(try kept(1, 0) == nil && kept(0, 1) == nil)
+  }
+
+  /// Its apps can't be read, so the earlier app locked none then. It mustn't lock the night's.
+  @Test func aDaysLockWithoutAppsLocksNone() throws {
     let app = try S.changed("v15") {
       var locks = $0["blocks"] as? [[String: Any]] ?? []
-      locks[1]["apps"] = "AQ=="
-      locks[1]["onlyAtPlace"] = true
+      locks[1]["apps"] = NSNull()
       $0["blocks"] = locks
-      $0["location"] = "scheduleOnly"
+      $0["pending"] = nil
     }
     #expect(app.chosen.daytime.first?.on == false)
-    // The night locks by its hours, wherever they are.
-    #expect(!app.chosen.rules.onlyAtHome)
+    #expect(app.chosen.daytimeApps[S.study]?.data == nil)
+    #expect(app.chosen.daytimeApps[S.study] != nil)
   }
+
+  // MARK: Odd files
 
   @Test func oneOddValueCostsOnlyItself() throws {
     let app = try S.changed("v15") {
-      $0["places"] = [["id": "home"], 7]
       $0["supplies"] = "x"
-      $0["door"] = ["openedAt": 3]
       $0["blocks"] = ($0["blocks"] as? [Any] ?? []) + ["junk", ["id": "x"]]
       $0["gap"] = NSNull()
     }
-    #expect(app.isSetUp && app.chosen.places.isEmpty)
-    #expect(app.chosen.usual?.byWeekday[1]?.lock == TimeOfDay(22, 30))
+    #expect(app.isSetUp && app.spent == nil)
+    #expect(app.chosen.usual?.byWeekday[1]?.lock == TimeOfDay(23))
     #expect(app.chosen.apps.data == Data([1]))
   }
 
@@ -146,7 +198,7 @@ struct OddTests {
       $0["schema"] = 16
       $0["minReader"] = 16
     }
-    #expect(app.isNewer && app.isSetUp && app.chosen.usual != nil)
+    #expect(app.isSetUp && app.chosen.usual != nil)
   }
 
   @Test func theSameNameAlwaysGivesTheSameId() {

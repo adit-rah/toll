@@ -8,27 +8,27 @@ extension Saved {
 
   private static let earlierFiles: [Saved] =
     [
-      file(EarlierNames.state, "Apps, lock times, places, tonight and unlocks", inBackup: true),
+      file(EarlierNames.state, "Apps, lock times, places, tonight and unlocks"),
       file(
-        "state.unreadable-", "A copy of that file from when it couldn't be read", inBackup: true,
+        "state.unreadable-", "A copy of that file from when it couldn't be read",
         many: true),
       file(
-        "state.partial-", "A copy from when part of it couldn't be read", inBackup: true, many: true
+        "state.partial-", "A copy from when part of it couldn't be read", many: true
       ),
-      file("state.v", "A copy from before an update", inBackup: true, many: true),
-      file(EarlierNames.windows, "When apps lock and unlock", inBackup: true),
-      file("transitions.jsonl", "When apps locked and unlocked", inBackup: true),
+      file("state.v", "A copy from before an update", many: true),
+      file(EarlierNames.windows, "When apps lock and unlock"),
+      file("transitions.jsonl", "When apps locked and unlocked"),
       file(EarlierNames.nights, "Each night's lock, and sleep from Apple Health", health: true),
       file("model.json", "What was worked out from those nights", health: true),
-      file("store.jsonl", "What was bought", inBackup: true),
-      file("ledger-readback.txt", "How many nights came back from the Keychain", inBackup: true),
-      file(EarlierNames.ended, "That you ended the earlier lock", inBackup: true),
-      file("gate-state.json", "Left by the first version", inBackup: true, age: .leftOver),
-      file("spool.jsonl", "Left by the first version", inBackup: true, age: .leftOver),
-      file("tokens.json", "Left by the first version", inBackup: true, age: .leftOver),
+      file("store.jsonl", "What was bought"),
+      file("ledger-readback.txt", "How many nights came back from the Keychain"),
+      file(EarlierNames.ended, "That you ended the earlier lock"),
+      file("gate-state.json", "Left by the first version", age: .leftOver),
+      file("spool.jsonl", "Left by the first version", age: .leftOver),
+      file("tokens.json", "Left by the first version", age: .leftOver),
       file("setup-draft.json", "Setup, half done", health: true, in: .own),
       file(
-        "toll.sqlite", "Left by the first version", inBackup: true, many: true, in: .own,
+        "toll.sqlite", "Left by the first version", many: true, in: .own,
         age: .leftOver),
     ]
 
@@ -85,13 +85,13 @@ extension Saved {
       test("phone-test", "What the test widget shows", .widget, noName: true),
     ]
 
+  /// The earlier app had most of them in a backup. The first launch takes them out.
   private static func file(
-    _ name: String, _ holds: String, inBackup: Bool = false, health: Bool = false,
-    many: Bool = false, in place: Place = .shared, age: Age = .earlier
+    _ name: String, _ holds: String, health: Bool = false, many: Bool = false,
+    in place: Place = .shared, age: Age = .earlier
   ) -> Saved {
     let kept = SavedFile(
-      name, holds: holds, writer: .app, kept: .untilDeleted, inBackup: inBackup, aboutHealth: health
-    )
+      name, holds: holds, writer: .app, kept: .untilDeleted, aboutHealth: health)
     return Saved(kept, place, many ? .starting(name) : nil, age: age)
   }
 

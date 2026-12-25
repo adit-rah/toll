@@ -10,8 +10,11 @@ struct Scan {
     #"\bfopen\("#, #"\bNSKeyedArchiver\b"#, #"\bsqlite3_open"#, #"\bModelContainer\("#,
     #"\bNSPersistentContainer\("#, #"\bOutputStream\("#,
     #"\bAppGroup\.file\("#, #"\bCoordinatedFile\.(append|change|update)\("#, #"\bStateFile<\w+>\("#,
-    #"\bSavedStore(<\w+>)?\("#, #"\bPhoneDisk\(\)\.put"#,
-    #"\.set\([^\n]*forKey:"#, #"@AppStorage\b"#, #"@SceneStorage\b"#,
+    #"\bSavedStore(<\w+>)?\("#, #"\.put\((?:[^()]|\([^()]*\))*\bopens:"#, #"\bTransitionLog\("#,
+    #"\b(open|openat|creat)\((?:[^()]|\([^()]*\))*\bO_(CREAT|WRONLY|RDWR)"#,
+    #"\b(Darwin|Glibc)\.(write|open|rename)\("#,
+    #"\.set(Value)?\((?:[^()]|\([^()]*\))*\bforKey:"#, #"\bKeychain\(\)\.set\("#,
+    #"\bKeychainSafe\("#, #"@AppStorage\b"#, #"@SceneStorage\b"#,
     #"\bNSUbiquitousKeyValueStore\b"#, #"\bSecItem(Add|Update)\("#, #"\bkeychain\.set\("#,
     #"\bManagedSettingsStore\("#, #"\.startMonitoring\("#, #"\bCLMonitor\("#,
     #"\bUNNotificationRequest\("#, #"\bAlarmManager\.shared\.schedule\("#,
@@ -28,6 +31,8 @@ struct Scan {
     /// From `ios/`.
     let path: String
     let calls: Int
+    /// What's typed as a name in the calls themselves.
+    let typed: Set<String>
     let fileNames: [String]
     let code: String
   }
@@ -36,14 +41,43 @@ struct Scan {
   /// call, and neither is a choice someone can make.
   static func source(_ path: String, _ text: String) throws -> Source {
     let code = replace(text, by: "$1", #"("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*[\s\S]*?\*/"#)
-    let bare = replace(code, by: "\"\"", #""(?:\\.|[^"\\\n])*""#)
       .replacingOccurrences(of: "case rename(", with: "")
+    let string = try NSRegularExpression(pattern: #""(?:\\.|[^"\\\n])*""#)
+    let strings = string.matches(in: code, range: NSRange(code.startIndex..., in: code)).map(
+      \.range)
+    // As long as the code, so a place in one is the same place in the other.
+    let bare = NSMutableString(string: code)
+    for range in strings {
+      bare.replaceCharacters(in: range, with: String(repeating: "\"", count: range.length))
+    }
     let calls = try NSRegularExpression(pattern: writes.map { "(?:\($0))" }.joined(separator: "|"))
-      .numberOfMatches(in: bare, range: NSRange(bare.startIndex..., in: bare))
+      .matches(in: bare as String, range: NSRange(location: 0, length: bare.length)).map {
+        call(from: $0.range.location, in: bare)
+      }
+    let whole = NSString(string: code)
+    let typed = strings.filter { string in
+      calls.contains { NSLocationInRange(string.location, $0) }
+    }.map { String(whole.substring(with: $0).dropFirst().dropLast()) }
     let names = try NSRegularExpression(pattern: fileName)
       .matches(in: code, range: NSRange(code.startIndex..., in: code))
-      .compactMap { Range($0.range(at: 1), in: code).map { String(code[$0]) } }
-    return Source(path: path, calls: calls, fileNames: names, code: code)
+      .map { whole.substring(with: $0.range(at: 1)) }
+    return Source(
+      path: path, calls: calls.count, typed: Set(typed), fileNames: names, code: code)
+  }
+
+  /// To the bracket that closes it.
+  private static func call(from start: Int, in code: NSString) -> NSRange {
+    var depth = 0
+    for index in start..<code.length {
+      switch code.character(at: index) {
+      case 0x28: depth += 1
+      case 0x29:
+        depth -= 1
+        if depth == 0 { return NSRange(location: start, length: index - start) }
+      default: break
+      }
+    }
+    return NSRange(location: start, length: code.length - start)
   }
 
   private static func replace(_ text: String, by new: String, _ pattern: String) -> String {

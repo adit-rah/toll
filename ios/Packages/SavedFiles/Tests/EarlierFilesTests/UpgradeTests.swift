@@ -30,82 +30,40 @@ struct UpgradeTests {
     }
   }
 
-  @Test(arguments: Samples.all) func appsTimesAndPlacesComeOver(_ name: String) throws {
+  @Test(arguments: Samples.all) func appsAndTimesComeOver(_ name: String) throws {
     let app = try S.app(name)
-    let version = S.version(name)
-    #expect(app.isSetUp && !app.isNewer)
-    #expect(app.schema == (version < 2 ? 1 : version < 3 ? 2 : Int(version)))
-    let before = version < 2.08 ? 0 : 15
-    let after = version < 4 ? 0 : 10
-    let hours = UsualHours.Hours(lock: TimeOfDay(22, 30 - before), unlock: TimeOfDay(7, after))
-    #expect(app.chosen.usual == UsualHours(every: hours))
+    #expect(app.isSetUp)
     #expect(app.chosen.apps.data == Data([1]))
-    #expect(app.chosen.apps.count == (version < 2 ? nil : 4))
+    #expect(app.chosen.apps.count == (S.version(name) < 2 ? nil : 4))
     #expect(app.chosen.apps.keptOpen == nil)
-    #expect(app.chosen.rules == NightRules(unlocksAWeek: version < 9 ? 3 : 4, onlyAtHome: true))
-    let home = try #require(app.chosen.places.first)
-    #expect(home.id == S.home && home.isHome)
-    #expect(home.latitude == 51.5 && home.longitude == -0.12 && home.meters == 150)
-    #expect(app.seen.contains { $0.place == S.home && $0.isInside })
-    #expect(app.wantsReminder == (version >= 7))
-    guard version >= 2 else { return }
-    #expect(app.chosen.places.map(\.id) == [S.home, S.library])
-    // It locked other apps, and there's one list of apps now.
+    #expect(app.chosen.usual == UsualHours(every: S.hours(name)))
+    #expect(app.chosen.rules == NightRules(unlocksAWeek: 3))
+  }
+
+  /// The update came in the night. Nothing locks until the next lock time, and nothing stays.
+  @Test(arguments: Samples.all) func theNextLockIsTheNextLockTime(_ name: String) throws {
+    let app = try S.app(name)
+    let end = S.date(18, 0) + Double(S.hours(name).unlock.minutes * 60)
+    let night = app.handOver(at: S.date(17, 23, 30), in: S.calendar)
+    #expect(night.paused == .init(from: S.date(17, 23, 30), until: end))
+    #expect(night.counted.count == (S.version(name) < 9 ? 0 : 1))
+    #expect(app.handOver(at: end, in: S.calendar).paused == nil)
+    #expect(app.handOver(at: S.date(18, 15), in: S.calendar).paused == nil)
+  }
+
+  @Test func daytimeLocksComeOverTurnedOff() throws {
+    let app = try S.changed("v15") { $0["pending"] = nil }
     #expect(
       app.chosen.daytime == [
         DaytimeLock(
           id: S.study, name: "Study", weekdays: [2, 3, 4, 5, 6], from: TimeOfDay(9),
-          to: TimeOfDay(17), place: S.library)
+          to: TimeOfDay(17), on: false)
       ])
-    #expect(app.chosen.daytimeApps[S.study]?.data != nil)
-  }
-
-  @Test(arguments: Samples.all) func aLockThatsOnEndsWhenItWasGoingTo(_ name: String) throws {
-    let app = try S.app(name)
-    let version = S.version(name)
-    let now = S.date(17, 23, 30)
-    let hand = app.handOver(at: now, in: S.calendar)
-    let on = try #require(hand.night)
-    #expect(on.night == Night(year: 2026, month: 11, day: 17))
-    #expect(on.span.unlock == S.date(18, 7))
-    // From version 5 this week locked 30 minutes earlier still.
-    let minutes = version < 2.08 ? 30 : version < 5 ? 15 : -15
-    #expect(on.span.lock == S.date(17, 22) + Double(minutes * 60))
-    #expect(hand.tonight == nil && hand.daytimeOn.isEmpty && hand.paused == nil)
-    // What was waiting still waits.
-    #expect((hand.later != nil) == (version >= 2))
-    #expect(hand.chosen == app.chosen)
-    #expect(hand.counted.count == (version < 9 ? 0 : 1))
-    #expect(hand.opened == nil)
-  }
-
-  @Test func theNightsOwnEditStartsOnceNothingIsLocked() throws {
-    let app = try S.app("v2-10-last-night")
-    let morning = app.handOver(at: S.date(18, 8), in: S.calendar)
-    #expect(morning.night == nil && morning.later == nil)
-    #expect(
-      morning.chosen.usual?.byWeekday[4] == .init(lock: TimeOfDay(22, 45), unlock: TimeOfDay(7)))
-    #expect(morning.chosen.daytime.isEmpty)
-    #expect(morning.tonight == nil)
-  }
-
-  @Test func tonightKeepsThisWeeksEarlierStart() throws {
-    let app = try S.changed("v15") { $0["pending"] = [String: Any]() }
-    let hand = app.handOver(at: S.date(18, 15), in: S.calendar)
-    // 30 minutes before sleep from now on, and 30 more this week.
-    #expect(hand.chosen.usual?.byWeekday[4]?.lock == TimeOfDay(22))
-    #expect(hand.tonight?.span == Span(lock: S.date(18, 21, 30), unlock: S.date(19, 7, 20)))
-    let next = app.handOver(at: S.date(24, 15), in: S.calendar)
-    #expect(next.tonight == nil)
-  }
-
-  @Test func anUnlockUnderWayStillEnds() throws {
-    let now = S.date(17, 23, 5)
-    for name in ["v9", "v15"] {
-      let hand = try S.app(name).handOver(at: now, in: S.calendar)
-      #expect(hand.opened == .init(from: S.date(17, 23, 1), until: S.date(17, 23, 11)))
-      #expect(hand.night?.span.unlock == S.date(18, 7))
-    }
+    #expect(app.chosen.daytimeApps[S.study]?.data == Data([2]))
+    #expect(app.chosen.daytimeApps[S.study]?.keptOpen == Data([5]))
+    #expect(app.chosen.rules.unlocksAWeek == 4)
+    // One deleted while it was locked is gone.
+    #expect(try S.app("v15").chosen.daytime.isEmpty)
   }
 
   @Test func unlocksUsedThisWeekStayUsed() throws {
@@ -114,5 +72,17 @@ struct UpgradeTests {
     // Monday before noon is still last week, and after it a new one.
     #expect(app.handOver(at: S.date(23, 11), in: S.calendar).counted.count == 1)
     #expect(app.handOver(at: S.date(23, 12), in: S.calendar).counted.isEmpty)
+  }
+
+  @Test func anotherIPhoneAsksForTheAppsAndKeepsTheRest() throws {
+    let app = try S.changed("v15") { $0["pending"] = nil }
+    let there = app.forgettingApps()
+    #expect(there.chosen.apps.data == nil && there.chosen.daytimeApps[S.study]?.data == nil)
+    #expect(there.chosen.daytimeApps.count == 1)
+    #expect(there.chosen.usual == app.chosen.usual && there.chosen.daytime == app.chosen.daytime)
+    let now = S.date(18, 15)
+    #expect(
+      there.handOver(at: now, in: S.calendar).counted
+        == app.handOver(at: now, in: S.calendar).counted)
   }
 }

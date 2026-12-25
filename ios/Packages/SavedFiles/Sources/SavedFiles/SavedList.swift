@@ -27,6 +27,11 @@ extension Saved {
     SavedFile(
       "erasing.json", holds: "That you deleted everything, and what's left to do", writer: .app,
       kept: .whileTrue), .shared, opens: .always)
+  /// Made while there's room for it, so that on a full disk only its name has to change.
+  static let eraseReady = Saved(
+    SavedFile(
+      "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
+      kept: .always), .shared, opens: .always)
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
@@ -34,7 +39,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, settings, erasing, whichPhone,
+    plan, messages, settings, erasing, eraseReady, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
@@ -73,16 +78,16 @@ extension Saved {
     "night.", "day.", "check.", "daycheck.", "end.", "tonight.", "relock.", "wait.", "midday",
     "retry.",
   ]
-  /// What holds its apps shut: `lock.1`, `lock.2` and on. iPhone can't say which there are, so clearing
+  /// What holds its apps shut: `lock`, `lock.1` and on. iPhone can't say which there are, so clearing
   /// them goes through every number the lock may use. iPhone allows 50 names in all.
-  public static let lockShields = (1...20).map { "lock.\($0)" }
+  public static let lockShields = ["lock"] + (1...20).map { "lock.\($0)" }
 
   static let lock =
     [
       lockBook, lockSpare, lockBeside, lockLooking, lockAside,
       Saved(
-        SavedFile("lock.", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
-        .shields, .starting("lock."), opens: .always),
+        SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
+        .shields, .starting("lock"), opens: .always),
     ]
     + lockTimers.map {
       Saved(
@@ -92,36 +97,51 @@ extension Saved {
 
   // MARK: Friends
 
-  /// The Keychain's word for everything the post office keeps.
-  public static let boxKeys = "post.box"
+  /// The post office's word for its items in the Keychain.
+  public static let postService = "post"
 
-  static let friends = [
-    Saved(
-      SavedFile(
-        boxKeys, holds: "The keys to your box, and your friends' names and boxes",
-        writer: .friends, kept: .untilDeleted), .iCloudKeychain),
-    Saved(
-      SavedFile(
-        "post.removed.", holds: "A friend you removed, so an old note can't bring them back",
-        writer: .friends, kept: .untilDeleted), .iCloudKeychain, .starting("post.removed.")),
+  /// What closing a box takes: its keys, that it's closing, and this iPhone's own mark to sign with.
+  /// Nothing of a friend's is in them.
+  static let closesBox = [
+    synced("post.box", "Which box is yours, and which iPhone opens it"),
+    synced("post.keys.", "The keys to your box", many: true),
+    synced("post.off.", "That a box was closed", many: true),
+    synced("post.closing.", "That a box is being closed", many: true),
     Saved(
       SavedFile(
         "post.device", holds: "This iPhone's own key to the box", writer: .friends,
         kept: .untilDeleted), .keychain),
-    Saved(
-      SavedFile(
-        "post.outbox", holds: "Sealed notes waiting to be sent", writer: .friends,
-        kept: .whileTrue), .keychain),
-    Saved(
-      SavedFile(
-        "post.inbox", holds: "Notes from friends you haven't opened", writer: .friends,
-        kept: .whileTrue), .keychain),
-    Saved(
-      SavedFile(
-        "box", holds: "Sealed notes and where to deliver them. Nobody but you can read them",
-        writer: .friends, kept: .days(98)), .server, .unnamed),
   ]
 
-  /// Written with the post office's own names in the Keychain.
-  public static let postService = "post"
+  static let friends =
+    closesBox + [
+      synced("post.friend.", "A friend's name and where their box is", many: true),
+      synced("post.link.", "An invitation you sent", many: true),
+      synced(
+        "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),
+      Saved(
+        SavedFile(
+          "post.outbox", holds: "Sealed notes waiting to be sent", writer: .friends,
+          kept: .whileTrue), .keychain),
+      Saved(
+        SavedFile(
+          "post.inbox", holds: "Notes from friends you haven't opened", writer: .friends,
+          kept: .whileTrue), .keychain),
+      Saved(
+        SavedFile(
+          "box", holds: "Sealed notes and where to deliver them. Nobody but you can read them",
+          writer: .friends, kept: .days(98)), .server, .unnamed),
+    ]
+
+  /// Whether an item stays until the box is closed, by the two names the Keychain has for it.
+  public static func closesBox(service: String?, account: String?) -> Bool {
+    guard service == postService, let account else { return false }
+    return closesBox.contains { $0.name.covers(account) }
+  }
+
+  private static func synced(_ name: String, _ holds: String, many: Bool = false) -> Saved {
+    Saved(
+      SavedFile(name, holds: holds, writer: .friends, kept: .untilDeleted), .iCloudKeychain,
+      many ? .starting(name) : nil)
+  }
 }

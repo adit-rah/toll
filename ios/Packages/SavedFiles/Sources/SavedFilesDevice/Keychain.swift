@@ -62,13 +62,15 @@
       return texts
     }
 
-    /// Erases every item, whoever wrote it, here and in iCloud Keychain. The box's keys can stay until
-    /// the box is closed.
+    /// Erases every item, whoever wrote it, here and in iCloud Keychain. What closing the box takes can
+    /// stay until it's closed.
     public func erase(keepingBox: Bool) -> Bool {
       func ours() -> [[String: Any]]? {
         all()?.filter { item in
-          !(keepingBox && item[kSecAttrService as String] as? String == Saved.postService
-            && item[kSecAttrAccount as String] as? String == Saved.boxKeys)
+          !(keepingBox
+            && Saved.closesBox(
+              service: item[kSecAttrService as String] as? String,
+              account: item[kSecAttrAccount as String] as? String))
         }
       }
       for item in ours() ?? [] { SecItemDelete(Self.query(for: item) as CFDictionary) }

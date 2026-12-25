@@ -18,8 +18,6 @@ enum Samples {
     calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
     return calendar
   }()
-  static let home = UUID(earlier: "home")
-  static let library = UUID(earlier: "library")
   static let study = UUID(earlier: "study")
 
   static func data(_ name: String, _ kind: String = "json") throws -> Data {
@@ -51,6 +49,18 @@ enum Samples {
     calendar.date(
       from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute))
       ?? .distantPast
+  }
+
+  /// What locks from now on, with the change each had waiting for the morning: bed at 11 pm, and
+  /// more minutes before it from version 3 and after it from version 4.
+  static func hours(_ name: String) -> UsualHours.Hours {
+    switch version(name) {
+    case ..<2: .init(lock: TimeOfDay(22, 30), unlock: TimeOfDay(7))
+    case ..<2.08: .init(lock: TimeOfDay(23), unlock: TimeOfDay(7))
+    case ..<3: .init(lock: TimeOfDay(22, 45), unlock: TimeOfDay(7))
+    case ..<4: .init(lock: TimeOfDay(22, 30), unlock: TimeOfDay(7))
+    default: .init(lock: TimeOfDay(22, 30), unlock: TimeOfDay(7, 20))
+    }
   }
 
   /// How far each sample has got: 2.08 for "v2-08-gap", 9 for "v9".

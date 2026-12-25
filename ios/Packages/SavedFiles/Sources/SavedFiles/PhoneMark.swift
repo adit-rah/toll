@@ -43,11 +43,14 @@ public struct PhoneMark: Sendable {
   }
 }
 
-/// Whether the earlier app's files came here from another iPhone. It wrote no word, but finishing setup
-/// left an item in this phone's Keychain that never moves, and only a phone it ran on has its timers or
-/// holds apps shut. Those may have been taken down since, so their absence alone says nothing.
+/// Whether the earlier app's files came here from another iPhone, where the chosen apps mean nothing.
+/// It wrote no word, but finishing setup left an item in this phone's Keychain that never moves, and
+/// only a phone it ran on has its timers or holds apps shut.
+///
+/// All three can be gone on the phone it always ran on. So this only ever decides whether to ask for the
+/// apps again. Everything else comes over either way.
 public enum EarlierPhone {
-  public static func isAnother(setUpHere: KeychainLook, hasTimers: Bool, holdsAppsShut: Bool)
+  public static func needsAppsAgain(setUpHere: KeychainLook, hasTimers: Bool, holdsAppsShut: Bool)
     -> Bool
   {
     setUpHere == .nothing && !hasTimers && !holdsAppsShut

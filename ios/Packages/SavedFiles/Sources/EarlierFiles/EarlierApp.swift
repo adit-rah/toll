@@ -1,37 +1,24 @@
 import Foundation
 import Promises
 
-/// What the app before this one had saved, in today's terms. Its files are only ever read.
+/// What comes over from the app before this one: the apps, the usual times, the unlocks used and the
+/// daytime locks. Its files are only ever read. A night that was going on when the update came isn't
+/// part of it, nor a time changed for one night: the new lock starts at the next lock time.
 public struct EarlierApp: Sendable, Equatable {
-  /// The version of the file, 1 to 15, and whether something newer than all of them wrote it.
-  public let schema: Int
-  public let isNewer: Bool
   /// Setup was finished, so there's a night to bring over.
   public let isSetUp: Bool
-  /// What was in force.
-  public let chosen: Chosen
-  /// The same with the changes that were waiting for apps to unlock. Nil when none were.
-  public let later: Chosen?
+  public internal(set) var chosen: Chosen
   /// Why it wasn't locking, if it wasn't meant to.
-  public let stopped: Stopped?
-  /// Which places they were at, as iPhone last said.
-  public let seen: [Seen]
-  /// They had chosen a reminder before the lock.
-  public let wantsReminder: Bool
-
-  let running: [Running]
-  let opened: Opened?
+  let stopped: Stopped?
   let spent: Spent?
-  let margins: Margins
 
   public struct Chosen: Sendable, Equatable {
     public var usual: UsualHours?
     public var rules: NightRules
     public var apps: Apps
+    /// Turned off, each with its own apps in `daytimeApps`.
     public var daytime: [DaytimeLock]
-    /// The apps of the daytime locks that have other ones than the night.
     public var daytimeApps: [UUID: Apps]
-    public var places: [SavedPlace]
   }
 
   public struct Apps: Sendable, Equatable {
@@ -42,30 +29,9 @@ public struct EarlierApp: Sendable, Equatable {
     public var keptOpen: Data?
   }
 
-  public enum Stopped: Sendable, Equatable {
-    /// They turned it off, until then or until they turn it on.
-    case turnedOff(since: Date, until: Date?)
-    /// It had stopped locking by itself.
-    case ranOut
-  }
-
-  public struct Seen: Sendable, Equatable {
-    public let place: UUID
-    public let isInside: Bool
-    public let at: Date
-  }
-
-  struct Running: Sendable, Equatable {
-    /// Nil is the night.
-    let daytime: UUID?
-    let until: Date
-  }
-
-  struct Opened: Sendable, Equatable {
-    let from: Date
-    let until: Date
-    /// Nil is the night, `daytime` one of the others, and `every` a file from before each had its own.
-    let isNight: Bool
+  struct Stopped: Sendable, Equatable {
+    /// Nil is until they turn it on.
+    let until: Date?
   }
 
   struct Spent: Sendable, Equatable {
@@ -73,11 +39,19 @@ public struct EarlierApp: Sendable, Equatable {
     /// The Monday its week began.
     let week: Date
   }
+
+  /// On another iPhone the chosen apps mean nothing, so they have to be chosen again. The rest stays.
+  public func forgettingApps() -> EarlierApp {
+    var app = self
+    app.chosen.apps = Apps()
+    app.chosen.daytimeApps = app.chosen.daytimeApps.mapValues { _ in Apps() }
+    return app
+  }
 }
 
 /// What the earlier app's one file gave.
 public enum EarlierReading: Sendable, Equatable {
-  /// There's a file and nothing in it can be read. It says nothing about whether apps are locked.
+  /// There's a file and nothing in it can be read.
   case unreadable
   case app(EarlierApp)
 
@@ -86,13 +60,13 @@ public enum EarlierReading: Sendable, Equatable {
       self = .unreadable
       return
     }
-    self = .app(EarlierApp(found))
+    self = .app(EarlierApp(Raw(found)))
   }
 }
 
 extension UUID {
-  /// The earlier app named its places and locks in words. The same word always gives the same id, so
-  /// reading a file twice brings nothing over twice. The lock works them out the same way.
+  /// The earlier app named its locks in words. The same word always gives the same id, so reading a
+  /// file twice brings nothing over twice.
   init(earlier name: String) {
     if let id = UUID(uuidString: name) {
       self = id

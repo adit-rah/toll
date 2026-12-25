@@ -13,6 +13,9 @@ public protocol Disk: Sendable {
   func remove(_ url: URL) throws
   /// Everything in a folder. Empty when there's no folder, and nil when it can't be told.
   func names(in folder: URL) -> [String]?
+  /// Every later copy of the phone leaves it out: a file, or a folder and whatever comes into it.
+  func keepOutOfBackup(_ url: URL) throws
+  func make(folder: URL) throws
   /// Runs `body` while no other program changes the file. False when it couldn't, and then nothing ran.
   func hold(_ url: URL, _ body: () -> Void) -> Bool
 }
@@ -32,12 +35,12 @@ public struct PhoneDisk: Disk {
     do {
       return .data(try Data(contentsOf: url))
     } catch {
-      return isMissing(error, url) ? .nothing : .shut
+      return Self.isMissing(error) ? .nothing : .shut
     }
   }
 
   /// Only a plain "there's no such file" counts. Any other failure means there may be one.
-  private func isMissing(_ error: any Error, _ url: URL) -> Bool {
+  static func isMissing(_ error: any Error) -> Bool {
     let code = (error as? CocoaError)?.code
     return code == .fileReadNoSuchFile || code == .fileNoSuchFile
   }
@@ -58,14 +61,7 @@ public struct PhoneDisk: Disk {
     #else
       try data.write(to: url)
     #endif
-    #if canImport(Darwin)
-      if !inBackup {
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        var marked = url
-        try marked.setResourceValues(values)
-      }
-    #endif
+    if !inBackup { try keepOutOfBackup(url) }
     let file = try FileHandle(forUpdating: url)
     defer { try? file.close() }
     #if canImport(Darwin)
@@ -90,14 +86,28 @@ public struct PhoneDisk: Disk {
 
   public func remove(_ url: URL) throws {
     do { try FileManager.default.removeItem(at: url) } catch let error {
-      guard isMissing(error, url) else { throw error }
+      guard Self.isMissing(error) else { throw error }
     }
   }
 
   public func names(in folder: URL) -> [String]? {
     do { return try FileManager.default.contentsOfDirectory(atPath: folder.path) } catch {
-      return isMissing(error, folder) ? [] : nil
+      return Self.isMissing(error) ? [] : nil
     }
+  }
+
+  public func keepOutOfBackup(_ url: URL) throws {
+    #if canImport(Darwin)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      var marked = url
+      marked.removeAllCachedResourceValues()
+      try marked.setResourceValues(values)
+    #endif
+  }
+
+  public func make(folder: URL) throws {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
   }
 
   public func hold(_ url: URL, _ body: () -> Void) -> Bool {

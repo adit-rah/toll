@@ -18,8 +18,8 @@ struct EarlierFolderTests {
     "block_end":"2026-11-11T07:00:00Z"}
     """
 
-  private func read(_ disk: PretendDisk) -> EarlierFolder.Found {
-    EarlierFolder(shared: DeleteTests.shared, disk: disk).read(in: Self.calendar)
+  private func read(_ disk: PretendDisk, copies: [String] = []) -> EarlierFolder.Found {
+    EarlierFolder(shared: DeleteTests.shared, disk: disk).read(copies: copies, in: Self.calendar)
   }
 
   @Test func readingChangesNothing() {
@@ -36,13 +36,42 @@ struct EarlierFolderTests {
     #expect(disk.files == before && disk.steps == 0)
   }
 
-  @Test func aBrokenFileStillGivesTheTimes() {
+  /// It's still the same person. Their nights come over, and the rest is asked.
+  @Test func aLostFileIsStillTheSamePerson() {
     let disk = PretendDisk()
     disk.put("{\"schema\":15,", at: Self.state)
-    #expect(read(disk) == .unreadable(usual: nil, wasEnded: false))
-    disk.put(Self.night, at: "/shared/nights.jsonl")
-    let hours = UsualHours(every: .init(lock: TimeOfDay(22, 30), unlock: TimeOfDay(7)))
-    #expect(read(disk) == .unreadable(usual: hours, wasEnded: false))
+    #expect(read(disk) == .lost(wasEnded: false))
+    disk.put("", at: "/shared/old-lock-ended")
+    #expect(read(disk) == .lost(wasEnded: true))
+    for name in ["nights.jsonl", "windows.json", "state.unreadable-1700000000.json"] {
+      let disk = PretendDisk()
+      disk.put(Self.night, at: "/shared/\(name)")
+      #expect(read(disk) == .lost(wasEnded: false), "\(name)")
+    }
+    let copy = "dusk-nights 1 2026\n1110 1 630 1140 640 0 0 - -\n"
+    #expect(read(PretendDisk(), copies: [copy]) == .lost(wasEnded: false))
+  }
+
+  @Test func whatTheNewAppWritesIsntTheEarlierOnes() {
+    let disk = PretendDisk()
+    for saved in Saved.all where saved.age != .earlier && saved.place == .shared {
+      disk.put("{}", at: "/shared/\(saved.file.id)")
+    }
+    #expect(read(disk, copies: ["junk"]) == .nothing)
+  }
+
+  /// The first launch takes everything the earlier app wrote out of backups, and leaves it as it was.
+  @Test func theFirstLaunchTakesTheEarlierFilesOutOfBackups() {
+    let disk = PretendDisk()
+    for path in [
+      Self.state, "/shared/nights.jsonl", "/shared/model.json", "/shared/state.v14.json",
+      "/own/Library/Application Support/setup-draft.json", "/shared/kept/plan.json",
+      "/shared/settings.json",
+    ] { disk.put("x", at: path) }
+    let before = disk.files.mapValues(\.data)
+    #expect(DeleteTests.folders.prepare(disk: disk))
+    #expect(disk.inBackup == ["/shared/settings.json"])
+    #expect(disk.files.mapValues(\.data) == before)
   }
 
   @Test func aLockedPhoneSaysNotYet() {
@@ -51,28 +80,9 @@ struct EarlierFolderTests {
     disk.put(Self.night, at: "/shared/nights.jsonl")
     disk.lock(true)
     let folder = EarlierFolder(shared: DeleteTests.shared, disk: disk)
-    #expect(folder.read(in: Self.calendar) == .shut)
+    #expect(folder.read(copies: [], in: Self.calendar) == .shut)
     #expect(folder.nights(copies: [], in: Self.calendar) == nil)
     disk.lock(false)
     #expect(folder.nights(copies: ["junk"], in: Self.calendar)?.count == 1)
-  }
-
-  /// A new iPhone gets the times and rules, and is asked for its apps.
-  @Test func anotherPhoneForgetsTheLockAndTheApps() throws {
-    let sample = Scan.ios.appending(
-      path: "Packages/SavedFiles/Tests/EarlierFilesTests/Samples/v15.json")
-    guard case .app(let app) = EarlierReading(try Data(contentsOf: sample)) else {
-      Issue.record("it wasn't read")
-      return
-    }
-    let night = Night(year: 2026, month: 11, day: 17)
-    let now = try #require(night.date(at: TimeOfDay(23, 5), in: Self.calendar))
-    let here = app.handOver(at: now, in: Self.calendar)
-    #expect(here.night != nil && here.opened != nil && here.chosen.apps.data != nil)
-    let there = app.forgettingThePhone().handOver(at: now, in: Self.calendar)
-    #expect(there.night == nil && there.opened == nil && there.daytimeOn.isEmpty)
-    #expect(there.chosen.apps.data == nil && there.seen.isEmpty)
-    #expect(there.chosen.usual != nil && there.chosen.places.count == 2)
-    #expect(there.counted == here.counted)
   }
 }

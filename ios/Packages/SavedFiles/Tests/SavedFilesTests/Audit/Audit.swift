@@ -11,6 +11,7 @@ struct Audit {
 
   func faults() -> [String] {
     unknownWriters() + goneWriters() + unknownWrites() + neverWritten() + unknownNames()
+      + unknownTyped()
   }
 
   /// The code writes, and nobody said what.
@@ -24,13 +25,14 @@ struct Audit {
     }
   }
 
-  /// The part is here and the file that wrote isn't, or it writes nothing now. The earlier app's go
-  /// when it does.
+  /// The part is here and the file that wrote isn't, or it writes nothing now. The earlier app's can go
+  /// at any time.
   private func goneWriters() -> [String] {
     writers.compactMap { writer in
       let source = sources.first { $0.path == writer.path }
       if let source { return source.calls == 0 ? "\(writer.path) writes nothing any more" : nil }
-      return isHere(partOf: writer.path) ? "\(writer.path) is gone" : nil
+      let isNow = list.contains { $0.age == .now && writer.writes.contains($0.id) }
+      return isNow && isHere(partOf: writer.path) ? "\(writer.path) is gone" : nil
     }
   }
 
@@ -46,11 +48,10 @@ struct Audit {
   private func neverWritten() -> [String] {
     let here = writers.filter { writer in sources.contains { $0.path == writer.path } }
     return list.compactMap { saved -> String? in
-      if saved.age == .leftOver || Writer.elsewhere.contains(saved.id) { return nil }
+      if Writer.elsewhere.contains(saved.id) { return nil }
       let its = here.filter { $0.writes.contains(saved.id) }
       if its.isEmpty {
-        if saved.age == .earlier, !hasEarlierApp { return nil }
-        return isWaited(for: saved) ? nil : "nothing writes \(saved.id)"
+        return saved.age != .now || isWaited(for: saved) ? nil : "nothing writes \(saved.id)"
       }
       return its.contains { types(saved, near: $0.path) }
         ? nil : "\(saved.id) isn't named anywhere near what writes it"
@@ -62,7 +63,9 @@ struct Audit {
     sources.flatMap { source in
       source.fileNames.filter { name in
         let last = name.split(separator: "/").last.map(String.init) ?? name
-        return !name.hasPrefix(".") && !Writer.shipped.contains(last)
+        // Half a name, in a file the table says everything about.
+        if name.hasPrefix("."), writers.contains(where: { $0.path == source.path }) { return false }
+        return !Writer.shipped.contains(last)
           && !list.contains { saved in
             saved.place.isFile
               && (saved.covers(fileNamed: name) || saved.name.text?.hasSuffix("/\(last)") == true)
@@ -71,7 +74,19 @@ struct Audit {
     }
   }
 
-  private var hasEarlierApp: Bool { sources.contains { $0.path.hasPrefix("Packages/TollCore/") } }
+  /// A name in the call that writes, of something nobody listed, in a file that's known. A sentence is
+  /// no name.
+  private func unknownTyped() -> [String] {
+    sources.flatMap { source in
+      source.typed.subtracting(Writer.otherWords).filter { name in
+        name.wholeMatch(of: /[\w.\-]+/) != nil
+          && !list.contains { saved in
+            saved.name.covers(name) || saved.file.id == name
+              || saved.name.text?.hasSuffix("/\(name)") == true
+          }
+      }.sorted().map { "\(source.path) writes \"\($0)\", which isn't on the list" }
+    }
+  }
 
   private func isWaited(for saved: Saved) -> Bool {
     waiting.contains { wait in
@@ -87,7 +102,7 @@ struct Audit {
     let parts = path.split(separator: "/")
     // The two test files in the extensions come and go with their package.
     if parts[0] != "Packages" { return false }
-    return sources.contains { $0.path.hasPrefix("Packages/\(parts[1])/") }
+    return sources.contains { $0.path.hasPrefix(parts.prefix(4).joined(separator: "/") + "/") }
   }
 
   private func types(_ saved: Saved, near path: String) -> Bool {
@@ -97,9 +112,11 @@ struct Audit {
     // "block.3" is typed "block.\(index)".
     let last = name.split(separator: "/").last.map(String.init) ?? name
     let typed = "\"" + last.prefix { !$0.isNumber }
+    let start = last.hasSuffix(".") ? String(last.dropLast()) : last
     return sources.contains { source in
       source.path.hasPrefix(part)
         && (source.code.contains(typed) || source.code.contains("case " + last)
+          || source.code.contains("\"\(start)\"")
           || source.path == path && source.code.contains("SavedStore"))
     }
   }

@@ -4,17 +4,8 @@ import Foundation
 /// it was written, so nothing that changes later can break reading an old one. A version that only
 /// added something needs no step: what's missing reads as not chosen.
 enum EarlierSteps {
-  /// The last version there was.
-  static let last = 15
-
-  struct Found {
-    var object: [String: Any]
-    var schema: Int
-    /// A version this has never seen wrote it. It's still read, as far as it can be.
-    var isNewer: Bool
-  }
-
-  static func read(_ data: Data) -> Found? {
+  /// A file from a version this has never seen is still read, as far as it can be.
+  static func read(_ data: Data) -> [String: Any]? {
     guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
       return nil
     }
@@ -22,8 +13,7 @@ enum EarlierSteps {
     guard schema > 1 || object["settings"] is [String: Any] else { return nil }
     var new = object
     for step in steps where step.from >= schema { new = step.run(new) }
-    return Found(
-      object: new, schema: schema, isNewer: (object["minReader"] as? Int ?? schema) > last)
+    return new
   }
 
   /// A file without `minReader` came from a version that kept whatever number it found, so a higher
@@ -44,11 +34,10 @@ enum EarlierSteps {
     Step(from: 12, run: twelveToThirteen),
   ]
 
-  /// One lock at one home becomes a list of locks and places.
+  /// One lock becomes a list of locks.
   @Sendable private static func oneToTwo(_ old: [String: Any]) -> [String: Any] {
     var new = old
     let settings = Raw(old["settings"])
-    let home = settings["home"]
     func lock(_ from: Raw) -> [String: Any]? {
       guard let window = from["window"].value else { return nil }
       var lock: [String: Any] = [
@@ -56,7 +45,6 @@ enum EarlierSteps {
         "schedule": ["rules": [["days": Array(1...7), "window": window]]],
       ]
       lock["apps"] = from["blocked"].value
-      if home.value != nil { lock["place"] = "home" }
       return lock
     }
     new["blocks"] = [lock(settings)].compactMap(\.self)
@@ -64,19 +52,6 @@ enum EarlierSteps {
       new["pending"] = ["sleep": ["save": ["_0": held]]]
     } else {
       new["pending"] = nil
-    }
-    if var place = home.value as? [String: Any] {
-      place["id"] = "home"
-      place["name"] = ""
-      new["places"] = [place]
-      let seen = Raw(old["presence"])
-      if let inside = seen["isHome"].bool, let at = seen["at"].value {
-        new["presence"] = ["home": ["isInside": inside, "at": at]]
-      }
-    }
-    new["location"] = old["homeCheck"] as? String == "windowOnly" ? "scheduleOnly" : "places"
-    if old["blockOn"] as? Bool == true, let end = old["blockEndsAt"] {
-      new["runtime"] = ["active": ["sleep": end]]
     }
     new["trial"] = ["entitled": old["entitled"] ?? true]
     return new

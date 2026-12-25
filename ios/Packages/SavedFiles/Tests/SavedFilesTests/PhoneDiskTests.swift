@@ -76,4 +76,26 @@ struct PhoneDiskTests {
       #expect(end.count == 150 && Set(end.words).count == 150)
     }
   }
+
+  /// Half of a new file from before may open less often than this one has to, so it's never reused.
+  @Test func aHalfWrittenFileIsNeverReused() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "half-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try PhoneDisk().make(folder: folder)
+    let (half, other) = (folder.appending(path: "a.new"), folder.appending(path: "other"))
+    try Data("half".utf8).write(to: half)
+    try FileManager.default.linkItem(at: half, to: other)
+    try PhoneDisk().put(Data("whole".utf8), at: half, opens: .always, inBackup: false)
+    #expect(try Data(contentsOf: half) == Data("whole".utf8))
+    #expect(try Data(contentsOf: other) == Data("half".utf8))
+  }
+
+  /// Everything but "there's no such file" means there may be one, and then nothing is written over it.
+  @Test func aFileThatCantBeOpenedIsntMissing() {
+    for code in [CocoaError.fileReadNoPermission, .fileReadUnknown, .fileReadCorruptFile] {
+      #expect(!PhoneDisk.isMissing(CocoaError(code)))
+    }
+    #expect(PhoneDisk.isMissing(CocoaError(.fileReadNoSuchFile)))
+    #expect(PhoneDisk.isMissing(CocoaError(.fileNoSuchFile)))
+  }
 }

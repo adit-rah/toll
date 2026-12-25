@@ -25,67 +25,83 @@ public struct Folders: Sendable {
     }
   }
 
-  /// Makes the kept folder and marks it, and marks the earlier files about health again. Every launch
-  /// does it first: a mark can be lost, and a new file has to find the folder marked. False when the
-  /// folder isn't there or isn't marked, and then nothing about health may be written.
-  public func prepare() -> Bool {
-    do {
-      try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
-      for saved in Saved.all where saved.file.aboutHealth && saved.age != .now {
-        if let folder = folder(for: saved.place), let name = saved.name.text {
-          try? Self.keepOutOfBackup(folder.appendingPathComponent(name))
+  /// Makes the kept folder and marks it, and marks every file the earlier app left: on another iPhone
+  /// those would bring back a night that's long over, or sleep from Apple Health. Every launch does it
+  /// first, because a mark can be lost. False when the folder isn't there or isn't marked, and then
+  /// nothing about health may be written.
+  public func prepare(disk: any Disk = PhoneDisk()) -> Bool {
+    for place in [Saved.Place.shared, .own] {
+      guard let folder = folder(for: place) else { continue }
+      for name in disk.names(in: folder) ?? [] {
+        guard let saved = Saved.owner(ofFileNamed: name, in: place), saved.age != .now else {
+          continue
         }
+        try? disk.keepOutOfBackup(folder.appendingPathComponent(name))
       }
-      try Self.keepOutOfBackup(kept)
+    }
+    do {
+      try disk.make(folder: kept)
+      try disk.keepOutOfBackup(kept)
       return true
     } catch {
       return false
     }
   }
 
-  static func keepOutOfBackup(_ url: URL) throws {
-    #if canImport(Darwin)
-      var values = URLResourceValues()
-      values.isExcludedFromBackup = true
-      var marked = url
-      marked.removeAllCachedResourceValues()
-      try marked.setResourceValues(values)
-    #endif
-  }
-
-  /// Once its times and apps are safe in the new files, the earlier app's own file has no reason to be
-  /// in a backup: on another iPhone it would bring a night back that's long over. It isn't changed.
-  public func retireEarlierFiles(disk: any Disk = PhoneDisk()) {
-    for name in disk.names(in: shared) ?? [] {
-      guard let saved = Saved.owner(ofFileNamed: name, in: .shared), saved.age != .now else {
-        continue
-      }
-      try? Self.keepOutOfBackup(shared.appendingPathComponent(name))
-    }
-  }
-
   /// Empties every folder, and makes the kept one again so that whatever is written next is covered.
-  /// The note that deleting isn't over stays until it is.
+  /// The note that deleting isn't over stays until it is. True when nothing is left.
   public func erase(disk: any Disk = PhoneDisk()) -> Bool {
     let sweep = Sweep(disk: disk)
-    let note = Saved.erasing.file.id
-    var all = [
-      sweep.empty(shared, keeping: ["Library", note]),
-      sweep.empty(shared.appendingPathComponent("Library"), keeping: Self.apples),
-    ]
-    all += ["Application Support", "Caches"].map {
-      sweep.empty(shared.appendingPathComponent("Library/\($0)"))
-    }
-    if let own {
-      all += ["Documents", "tmp", "Library/Application Support", "Library/Caches"].map {
-        sweep.empty(own.appendingPathComponent($0))
+    var isEmpty = sweep.empty(shared, keeping: ["Library", Saved.erasing.file.id])
+    for library in [shared, own].compactMap({ $0?.appendingPathComponent("Library") }) {
+      // iPhone's pictures of the last screens are in here too.
+      isEmpty = sweep.empty(library, keeping: Self.apples) && isEmpty
+      for folder in ["Application Support", "Caches"] {
+        isEmpty = sweep.empty(library.appendingPathComponent(folder)) && isEmpty
       }
     }
-    _ = prepare()
-    return all.allSatisfy(\.self)
+    for folder in ["Documents", "tmp"] {
+      guard let own else { break }
+      isEmpty = sweep.empty(own.appendingPathComponent(folder)) && isEmpty
+    }
+    _ = prepare(disk: disk)
+    return isEmpty
   }
 
   /// Folders iPhone makes in `Library`. The first two are emptied, and the settings are erased as
   /// settings.
   private static let apples: Set<String> = ["Application Support", "Caches", "Preferences"]
+}
+
+/// Empties a folder, whatever is in it: a file nobody can read, one from a newer version, one that
+/// isn't on the list.
+public struct Sweep: Sendable {
+  private let disk: any Disk
+
+  public init(disk: any Disk = PhoneDisk()) { self.disk = disk }
+
+  /// What iPhone keeps in the app's folders for itself.
+  static func isApples(_ name: String) -> Bool {
+    name.hasPrefix(".com.apple.") || name.hasPrefix("com.apple.")
+  }
+
+  /// `keeping` are folders swept on their own, and the note that says deleting isn't over. True when
+  /// nothing else is left.
+  public func empty(_ folder: URL, keeping: Set<String> = []) -> Bool {
+    func ours() -> [String]? {
+      disk.names(in: folder)?.filter { !keeping.contains($0) && !Self.isApples($0) }
+    }
+    for name in ours() ?? [] { try? disk.remove(folder.appendingPathComponent(name)) }
+    return ours()?.isEmpty == true
+  }
+
+  /// Files that aren't on the list, for a test build to complain about.
+  public func strangers(in folder: URL, _ place: Saved.Place) -> [String] {
+    (disk.names(in: folder) ?? []).filter {
+      !Self.isApples($0) && $0 != "Library" && $0 != Folders.keptName
+        && Saved.owner(ofFileNamed: $0, in: place) == nil
+    }.filter { name in
+      !Saved.all.contains { $0.name.text?.hasPrefix("\(name)/") == true }
+    }.sorted()
+  }
 }

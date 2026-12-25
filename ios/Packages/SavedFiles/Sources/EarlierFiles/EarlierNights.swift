@@ -42,16 +42,6 @@ public enum EarlierNights {
     return all.values.sorted { $0.night < $1.night }
   }
 
-  /// The usual times, from the last night there is, for someone whose own file can't be read.
-  public static func usual(from log: Data, in calendar: Calendar) -> UsualHours? {
-    guard let span = read(log: log).last(where: { $0.planned != nil })?.planned else { return nil }
-    func time(_ date: Date) -> TimeOfDay {
-      let parts = calendar.dateComponents([.hour, .minute], from: date)
-      return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
-    }
-    return UsualHours(every: .init(lock: time(span.lock), unlock: time(span.unlock)))
-  }
-
   private static func night(_ text: String?) -> Night? {
     let parts = (text ?? "").split(separator: "-").compactMap { Int($0) }
     guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else {

@@ -18,35 +18,42 @@ public struct EarlierFolder: Sendable {
     /// It was, and its file can't be opened now. Apps may be locked: change nothing and ask again.
     case shut
     case app(EarlierApp, wasEnded: Bool)
-    /// Nothing in its file can be read. `usual` is from the last night it recorded, if there is one,
-    /// and the apps have to be chosen again. Apps may still be locked.
-    case unreadable(usual: UsualHours?, wasEnded: Bool)
+    /// It was here, and its file is gone or can't be read. It's the same person: `nights` still come
+    /// over, and apps and times have to be asked for. Apps may still be locked.
+    case lost(wasEnded: Bool)
   }
 
-  public func read(in calendar: Calendar) -> Found {
+  /// `copies` are the nights the Keychain has.
+  public func read(copies: [String], in calendar: Calendar) -> Found {
     let wasEnded = file(EarlierNames.ended) != .nothing
     switch file(EarlierNames.state) {
-    case .nothing: return .nothing
     case .shut: return .shut
     case .data(let data):
       if case .app(let app) = EarlierReading(data) { return .app(app, wasEnded: wasEnded) }
-      let log = log()
-      return .unreadable(
-        usual: log.flatMap { EarlierNights.usual(from: $0, in: calendar) }, wasEnded: wasEnded)
+      return .lost(wasEnded: wasEnded)
+    case .nothing:
+      guard let names = disk.names(in: shared) else { return .shut }
+      let hasNights = copies.contains {
+        EarlierNights.read(year: $0, in: calendar)?.isEmpty == false
+      }
+      return hasNights || names.contains(where: isTheEarlierApps)
+        ? .lost(wasEnded: wasEnded) : .nothing
     }
   }
 
   /// Every night, from the log and from the copies the Keychain has. Nil when the log can't be opened
   /// now, so nobody takes "not yet" for "none".
   public func nights(copies: [String], in calendar: Calendar) -> [NightRecord]? {
-    guard file(EarlierNames.nights) != .shut else { return nil }
-    let years = copies.compactMap { EarlierNights.read(year: $0, in: calendar) }
-    return EarlierNights.merged(
-      log().map(EarlierNights.read(log:)) ?? [], years.flatMap(\.self))
+    let years = copies.compactMap { EarlierNights.read(year: $0, in: calendar) }.flatMap(\.self)
+    switch file(EarlierNames.nights) {
+    case .shut: return nil
+    case .nothing: return EarlierNights.merged([], years)
+    case .data(let log): return EarlierNights.merged(EarlierNights.read(log: log), years)
+    }
   }
 
-  private func log() -> Data? {
-    if case .data(let data) = file(EarlierNames.nights) { data } else { nil }
+  private func isTheEarlierApps(_ name: String) -> Bool {
+    Saved.owner(ofFileNamed: name, in: .shared)?.age == .earlier
   }
 
   private func file(_ name: String) -> OnDisk { disk.look(at: shared.appendingPathComponent(name)) }

@@ -10,7 +10,10 @@ struct DeleteTests {
   static let folders = Folders(shared: shared, own: URL(filePath: "/own"))
   static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-  /// One file for every file on the list, and what isn't on it.
+  static let ready = "/shared/erasing-ready.json"
+
+  /// One file for every file on the list, and what isn't on it. The app was opened before, so the note
+  /// for deleting is ready.
   static func full() -> PretendDisk {
     let disk = PretendDisk()
     for saved in Saved.all {
@@ -23,7 +26,12 @@ struct DeleteTests {
       "/shared/kept/plan.aside-1.json", "/shared/kept/from-a-newer-version.json",
       "/shared/kept/plan.json.new", "/shared/new-folder/a", "/shared/Library/Caches/x",
       "/own/Documents/x", "/own/tmp/x", "/own/Library/Application Support/x",
+      "/own/Library/Caches/x", "/own/Library/SplashBoard/Snapshots/last.ktx",
     ] { disk.put("not json", at: path) }
+    disk.put(
+      #"{"schema":1,"value":{"left":[\#(Erased.allCases.map { "\"\($0)\"" }.joined(separator: ","))]}}"#,
+      at: ready)
+    try? disk.remove(URL(filePath: "/shared/erasing.json"))
     return disk
   }
 
@@ -39,12 +47,15 @@ struct DeleteTests {
 
   @Test func everythingGoes() async throws {
     let disk = Self.full()
-    disk.put("apple's", at: "/shared/.com.apple.mobile_container_manager.metadata.plist")
+    let apples = [
+      "/own/Library/Caches/com.apple.metal/x", "/own/Library/Preferences/com.advan.toll.plist",
+      "/shared/.com.apple.mobile_container_manager.metadata.plist",
+    ]
+    for path in apples { disk.put("apple's", at: path) }
     let (delete, phone) = try Self.make(disk)
     let result = await delete.start(at: Self.now)
     #expect(result.isDone && phone.now.left.isEmpty && !phone.now.isLocked)
-    #expect(
-      disk.files.keys.sorted() == ["/shared/.com.apple.mobile_container_manager.metadata.plist"])
+    #expect(disk.files.keys.sorted() == apples)
     #expect(await delete.goOn(at: Self.now) == nil)
   }
 
@@ -53,7 +64,8 @@ struct DeleteTests {
     let (delete, phone) = try Self.make(disk)
     phone.change { $0.isOnline = false }
     let result = await delete.start(at: Self.now)
-    #expect(result.left == [.box] && result.canStartAgain)
+    #expect(result.left == [.box] && result.canStartAgain && !result.isDone)
+    #expect(result.stays.map(\.file.id).contains("post.keys."))
     // The keys to the box are all that stays, and the note.
     #expect(phone.now.boxKeys && !phone.now.isLocked)
     #expect(disk.files.keys.sorted() == ["/shared/erasing.json"])
@@ -65,7 +77,7 @@ struct DeleteTests {
     phone.change { $0.isOnline = true }
     #expect(await delete.goOn(at: Self.now + 7200)?.isDone == true)
     #expect(phone.now.left.isEmpty && !phone.now.boxKeys && phone.now.isLocked)
-    #expect(disk.files.keys.sorted() == ["/shared/kept/plan.json"])
+    #expect(disk.files.keys.sorted() == [Self.ready, "/shared/kept/plan.json"])
   }
 
   /// They made a new box before the note was gone. Only a closing that was begun is finished.
@@ -131,7 +143,101 @@ struct DeleteTests {
     let (delete, phone) = try Self.make(Self.full())
     phone.change { $0.locksAgain = true }
     #expect(await delete.start(at: Self.now).isDone)
-    #expect(!phone.now.isLocked && phone.now.done.last == "openApps")
+    #expect(!phone.now.isLocked && phone.now.done.contains("lookAgain"))
+  }
+
+  @Test func itIsntDoneWhileAppsAreShut() async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.neverOpens = true }
+    let result = await delete.start(at: Self.now)
+    #expect(result.left == [.locks] && !result.canStartAgain)
+    phone.change { $0.neverOpens = false }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+  }
+
+  /// Any one thing that can't be removed, wherever it is.
+  @Test func itIsntDoneWhileAFileIsLeft() async throws {
+    for path in Self.full().files.keys where path != Self.ready {
+      let disk = Self.full()
+      disk.stick(Set(Self.parents(of: path)))
+      let (delete, _) = try Self.make(disk)
+      let result = await delete.start(at: Self.now)
+      #expect(result.left == [.files] && !result.canStartAgain, "\(path)")
+    }
+  }
+
+  private static func parents(of path: String) -> [String] {
+    let parts = path.split(separator: "/")
+    return parts.indices.map { "/" + parts[...$0].joined(separator: "/") }
+  }
+
+  /// The day they asked counts, however often it's tried again.
+  @Test func theWaitForTheBoxStartsWhenTheyAsked() async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change {
+      $0.isOnline = false
+      $0.stuck = [.files]
+    }
+    _ = await delete.start(at: Self.now)
+    _ = await delete.goOn(at: Self.now + 86_400 * 50)
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now + 86_400 * 60)?.left == [.box])
+    #expect(await delete.goOn(at: Self.now + 86_400 * 99)?.isDone == true)
+  }
+
+  /// The note can't be opened, so nobody knows what's left. Whatever was written could be erased.
+  @Test func nobodyStartsWhileTheNoteIsShut() async throws {
+    let disk = Self.full()
+    disk.put("{}", at: "/shared/erasing.json")
+    disk.lock(true)
+    let (delete, phone) = try Self.make(disk)
+    #expect(await delete.goOn(at: Self.now)?.canStartAgain == false)
+    #expect(phone.now.done.isEmpty)
+  }
+
+  @Test func theNoteIsReadyAfterTheFirstLaunch() async throws {
+    let disk = PretendDisk()
+    let (delete, _) = try Self.make(disk)
+    #expect(await delete.goOn(at: Self.now) == nil)
+    #expect(
+      disk.files
+        == Self.full().files.filter { $0.key == Self.ready }.mapValues { old in
+          var new = old
+          new.opens = .always
+          new.inBackup = false
+          return new
+        })
+  }
+
+  /// Nothing was ready, and the disk is full until the files are gone.
+  @Test func roomThatErasingMakesIsUsedForTheNote() async throws {
+    let disk = Self.full()
+    try disk.remove(URL(filePath: Self.ready))
+    let phone = RoomyPhone(phone: PretendPhone(folders: Self.folders, disk: disk), disk: disk)
+    phone.phone.change { $0.dies = 9 }
+    disk.set(.full)
+    let delete = try #require(DeleteEverything(phone: phone, shared: Self.shared, disk: disk))
+    _ = await delete.start(at: Self.now)
+    phone.phone.change { $0.dies = nil }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(phone.phone.now.left.isEmpty && disk.files.isEmpty)
+  }
+
+  private struct RoomyPhone: ErasingPhone {
+    let phone: PretendPhone
+    let disk: PretendDisk
+
+    func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
+      let isGone = await phone.erase(what, keepingBox: keepingBox)
+      if what == .files { disk.set(.none) }
+      return isGone
+    }
+    func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+      await phone.lookAgain(keepingBox: keepingBox)
+    }
+    func closeBox() async -> Bool { await phone.closeBox() }
+    func finishClosingBox() async -> Bool { await phone.finishClosingBox() }
+    func forgetClosingBox() async -> Bool { await phone.forgetClosingBox() }
   }
 
   /// Without a note there's nothing to go on with, whatever a broken one says.

@@ -10,15 +10,13 @@
 
   /// Takes down what the earlier app had set up with iPhone.
   public enum EarlierOnPhone {
-    /// Whether its files came here from another iPhone.
-    public static func isAnotherPhone() -> Bool {
-      EarlierPhone.isAnother(
+    /// Whether the apps it locked have to be chosen again, because its files may have come here from
+    /// another iPhone. Ask before `takeDownLock`.
+    public static func needsAppsAgain() -> Bool {
+      EarlierPhone.needsAppsAgain(
         setUpHere: Keychain().earlierSetUpHere,
         hasTimers: !DeviceActivityCenter().activities.isEmpty,
-        holdsAppsShut: EarlierNames.shields.contains {
-          ManagedSettingsStore(named: .init($0)).shield.applications != nil
-            || ManagedSettingsStore(named: .init($0)).shield.applicationCategories != nil
-        })
+        holdsAppsShut: PhoneLocks.holdsAppsShut(EarlierNames.shields))
     }
 
     /// Its shields, and every timer that isn't the new lock's. The update ends the earlier lock, so this

@@ -11,7 +11,8 @@
   /// Erases what's on this phone and with iPhone. The app hands in what only one part may do: the
   /// lock's own command, the places it watches and the box.
   public struct EraseOnPhone: ErasingPhone {
-    /// The post office's side.
+    /// The post office's side. `finish` and `forget` also erase what was kept for the closing, except
+    /// what a box made since uses.
     public struct Box: Sendable {
       let close, finish, forget: @Sendable () async -> Bool
 
@@ -46,7 +47,7 @@
       switch what {
       case .locks:
         await lock()
-        return await openApps()
+        return openApps()
       case .box: return await closeBox()
       case .alarms: return Self.cancelAlarms()
       case .notifications: return await Self.removeNotifications()
@@ -63,7 +64,18 @@
       }
     }
 
-    public func openApps() async -> Bool {
+    public func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+      var left: Set<Erased> = []
+      // First, so that nothing wakes after the files are gone.
+      if !openApps() { left.insert(.locks) }
+      if !folders.erase() { left.insert(.files) }
+      if !Keychain().erase(keepingBox: keepingBox) { left.insert(.keychain) }
+      return left
+    }
+
+    /// Clears what holds apps shut and stops every timer, without asking the lock: by now its file is
+    /// gone, and it would write a new one.
+    private func openApps() -> Bool {
       func open() {
         PhoneLocks.clearShields(Saved.shieldNames)
         ManagedSettingsStore().clearAllSettings()
@@ -74,7 +86,7 @@
       open()
       center.stopMonitoring()
       open()
-      return center.activities.isEmpty
+      return center.activities.isEmpty && !PhoneLocks.holdsAppsShut(Saved.shieldNames)
     }
 
     public func closeBox() async -> Bool { await box?.close() ?? true }
@@ -104,6 +116,14 @@
   }
 
   enum PhoneLocks {
+    static func holdsAppsShut(_ names: [String]) -> Bool {
+      names.contains { name in
+        let shield = ManagedSettingsStore(named: .init(name)).shield
+        return shield.applications != nil || shield.applicationCategories != nil
+          || shield.webDomains != nil || shield.webDomainCategories != nil
+      }
+    }
+
     static func clearShields(_ names: [String]) {
       for name in names {
         ManagedSettingsStore(named: .init(name)).clearAllSettings()

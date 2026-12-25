@@ -28,16 +28,36 @@ struct ListTests {
     }
   }
 
-  /// A file with no health in it that's kept out of a backup sits in the folder that is, or is marked
-  /// by whoever writes it. Of the new ones, only the settings are in one.
+  /// Of all the files there are. One that isn't in the kept folder is marked when it's written, and the
+  /// earlier app's at the first launch.
   @Test func onlyTheSettingsAreInABackup() {
     let new = Saved.app + Saved.lock + Saved.friends
-    #expect(new.filter(\.isInBackup) == [.settings])
-    #expect(new.filter { $0.place.isFile && $0.place != .kept } == [.settings, .erasing])
+    #expect(Saved.all.filter { $0.place.isFile && $0.isInBackup } == [.settings])
+    #expect(!new.contains { $0 != .settings && $0.isInBackup })
   }
 
   @Test func theLockOpensItsFilesBeforeAnyone() {
     for saved in Saved.lock { #expect(saved.opens == .always) }
+  }
+
+  /// Sleep from Apple Health is in these, and so is what someone said about theirs.
+  @Test func whatIsAboutHealthSaysSo() {
+    let names = Saved.all.filter(\.file.aboutHealth).map(\.file.id)
+    #expect(names.sorted() == ["model.json", "nights.jsonl", "plan.json", "setup-draft.json"])
+  }
+
+  /// Closing a box that couldn't be closed offline takes these, and nothing of a friend's.
+  @Test func onlyWhatClosesTheBoxStays() {
+    func stays(_ name: String) -> Bool { Saved.closesBox(service: "post", account: name) }
+    for name in ["post.box", "post.keys.1", "post.off.1", "post.closing.a.1", "post.device"] {
+      #expect(stays(name), "\(name)")
+    }
+    for name in [
+      "post.friend.1.a", "post.link.1.a", "post.removed.1.a", "post.outbox", "post.inbox",
+      "phone.mark",
+    ] { #expect(!stays(name), "\(name)") }
+    #expect(!Saved.closesBox(service: "saved", account: "post.box"))
+    #expect(!Saved.closesBox(service: "post", account: nil))
   }
 
   /// An earlier timer that begins like a new one would be left running.
@@ -45,6 +65,7 @@ struct ListTests {
     for old in EarlierNames.timers {
       for new in Saved.lockTimers { #expect(!old.hasPrefix(new) && !new.hasPrefix(old)) }
     }
+    #expect(Saved.shieldNames.contains("lock") && Saved.shieldNames.contains("lock.19"))
     #expect(Set(EarlierNames.shields).isDisjoint(with: Saved.lockShields))
     #expect(!EarlierNames.reminders.contains { $0.hasPrefix("message") })
   }

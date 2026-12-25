@@ -73,11 +73,4 @@ struct NightsTests {
     #expect(all.map(\.night.day) == Array(9...17))
     #expect(all[1] == log[0])
   }
-
-  @Test func theLastNightGivesTheTimesBack() throws {
-    let log = try S.data("past", "jsonl")
-    let usual = EarlierNights.usual(from: log, in: S.calendar)
-    #expect(usual?.byWeekday[1] == .init(lock: TimeOfDay(21, 30), unlock: TimeOfDay(7, 15)))
-    #expect(EarlierNights.usual(from: Data(), in: S.calendar) == nil)
-  }
 }

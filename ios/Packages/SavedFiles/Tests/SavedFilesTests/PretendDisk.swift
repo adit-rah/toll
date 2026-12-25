@@ -28,6 +28,9 @@ final class PretendDisk: Disk {
     /// Locked since a restart: only what opens always can be opened.
     var isLocked = false
     var stopped = false
+    var stuck: Set<String> = []
+    /// Folders kept out of every backup.
+    var outOfBackup: Set<String> = []
   }
   private let state = Mutex(State())
   private let turn = NSLock()
@@ -45,6 +48,16 @@ final class PretendDisk: Disk {
       $0.trouble = trouble
       $0.steps = 0
       $0.stopped = false
+    }
+  }
+  /// These can't be removed.
+  func stick(_ paths: Set<String>) { state.withLock { $0.stuck = paths } }
+  /// What a backup of this phone would hold.
+  var inBackup: [String] {
+    state.withLock { state in
+      state.files.filter { path, file in
+        file.inBackup && !state.outOfBackup.contains { path.hasPrefix($0 + "/") }
+      }.keys.sorted()
     }
   }
   func lock(_ isLocked: Bool) { state.withLock { $0.isLocked = isLocked } }
@@ -106,9 +119,22 @@ final class PretendDisk: Disk {
 
   func remove(_ url: URL) throws {
     try step { state in
+      if state.stuck.contains(url.path) { throw Failed() }
       state.files = state.files.filter { $0.key != url.path && !$0.key.hasPrefix(url.path + "/") }
     }
   }
+
+  func keepOutOfBackup(_ url: URL) throws {
+    try step { state in
+      if state.files[url.path] != nil {
+        state.files[url.path]?.inBackup = false
+      } else {
+        state.outOfBackup.insert(url.path)
+      }
+    }
+  }
+
+  func make(folder: URL) throws { try step { _ in } }
 
   func names(in folder: URL) -> [String]? {
     state.withLock { state in
