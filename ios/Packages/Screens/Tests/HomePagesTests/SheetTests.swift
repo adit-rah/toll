@@ -1,0 +1,189 @@
+import Foundation
+import Promises
+import StandIns
+import Testing
+
+@testable import HomePages
+
+@Suite struct SheetTests {
+  typealias State = TonightSheets.State
+
+  static func tap(_ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot)
+    -> [PageStep]
+  {
+    TonightSheets.tap(input, on: page, &state, now)
+  }
+
+  @Test func lockingEarlyIsThePicture() {
+    let page = sheet(.lockNow, at(18, 20))
+    #expect(page.title?.text == "Lock your apps now?")
+    guard case .dragToLock(_, let before, let past) = page.parts.first else {
+      Issue.record("nothing to drag")
+      return
+    }
+    #expect(
+      before.text.plain == "6 apps, until 7:00 am. Swipe the light down, or tap the button.")
+    #expect(past.text == "Let go to lock.")
+    #expect(page.main?.label.text == "Lock apps now")
+    #expect(page.others.map(\.label.text) == ["Not now"])
+  }
+
+  @Test(arguments: ["lock", "drag"])
+  func lockingIsNeverSentTwice(how: String) {
+    var state = State()
+    let now = at(20, 0)
+    #expect(
+      Self.tap(.tap(how), on: .lockNow, &state, now)
+        == [.send(.lock(.lockNow(from: .app))), .go(.goodnight)])
+    #expect(Self.tap(.tap("lock"), on: .lockNow, &state, now) == [.go(.goodnight)])
+    #expect(Self.tap(.tap("drag"), on: .lockNow, &state, now) == [.go(.goodnight)])
+    #expect(sheet(.lockNow, now, state).main?.enabled == false)
+  }
+
+  @Test func onceAppsAreLockedThePageOffersNoSecondLock() {
+    let page = sheet(.lockNow, at(23, 30, state: .locked(Locked(since: moment(23, 10)))))
+    #expect(page.title?.text == "Your apps are already locked.")
+    #expect(page.main == nil)
+  }
+
+  @Test func goodnightSaysLockedAndUndoTakesItBack() async {
+    let lock = StandInLock(People.losesTrack)
+    _ = await lock.send(.lockNow(from: .app), at: moment(22, 30))
+    let now = snapshot(lock, at(22, 30))
+    let page = sheet(.goodnight, now)
+    #expect(page.title?.text == "Goodnight.")
+    #expect(page.lead?.text.plain == "Apps locked until 7:00 am.")
+    #expect(page.others.map(\.label.text) == ["Tap anywhere to close"])
+    let until = now.now.addingTimeInterval(10)
+    #expect(page.parts == [.undo(id: "undo", Phrase("Undo"), until: until)])
+    var state = State()
+    #expect(
+      Self.tap(.tap("undo"), on: .goodnight, &state, now)
+        == [.send(.lock(.undo(from: .app))), .close])
+    #expect(Self.tap(.tap("undo"), on: .goodnight, &state, now) == [.close])
+    #expect(Self.tap(.leftAlone, on: .goodnight, &state, now) == [.close])
+  }
+
+  @Test func aRefusalIsSaidAndNothingClaimsALock() {
+    var now = at(22, 30)
+    now.facts[.lockRefused] = Fact(.tooEarly, source: .told, asOf: now.now)
+    let page = sheet(.goodnight, now)
+    #expect(page.title?.text == "Not locked")
+    #expect(page.lead?.text == TonightWords().refusal(.tooEarly).text)
+    #expect(home(now).texts.contains(TonightWords().refusal(.tooEarly).text.plain))
+  }
+
+  // MARK: Sleeping in the day
+
+  @Test func aLockStartingInTheDayAsksFirst() {
+    var state = State()
+    let now = at(17, 30)
+    #expect(Self.tap(.tap("lock"), on: .lockNow, &state, now) == [.go(.sleepInDay)])
+    let page = sheet(.sleepInDay, now)
+    #expect(page.title?.text == "Do you usually sleep in the day?")
+    #expect(Self.tap(.choose("sleep", "no"), on: .sleepInDay, &state, now) == [.close])
+    #expect(
+      Self.tap(.choose("sleep", "yes"), on: .sleepInDay, &state, now)
+        == [.send(.lock(.lockNow(from: .app))), .go(.goodnight)])
+  }
+
+  @Test func someoneWhoseUsualLockIsInTheDayIsntAskedAgain() {
+    var state = State()
+    let now = at(7, 0, People.shiftWorker)
+    #expect(
+      Self.tap(.tap("lock"), on: .lockNow, &state, now).first
+        == .send(.lock(.lockNow(from: .app))))
+  }
+
+  // MARK: Later, and not at all
+
+  @Test func lockingLaterIsThePicture() {
+    let page = sheet(.lockLater, at(23, 0))
+    guard case .choices(_, let choices, _, _) = page.parts.first else {
+      Issue.record("no choices")
+      return
+    }
+    #expect(
+      choices.map(\.name.text.plain) == [
+        "10 minutes later", "30 minutes later", "Choose a time", "Skip tonight",
+      ])
+    #expect(
+      choices.map { $0.detail?.text.plain ?? "" } == [
+        "Apps lock at 11:20 pm", "Apps lock at 11:40 pm", "Up to 1 hour later",
+        "No lock until tomorrow at 11:10 pm",
+      ])
+  }
+
+  @Test func laterNeverGoesPastAnHourAfterTheUsualTime() async {
+    let lock = StandInLock(People.losesTrack)
+    _ = await lock.send(.lockLater(moment(23, 50)), at: moment(22, 0))
+    let now = snapshot(lock, at(22, 0))
+    guard case .choices(_, let choices, _, _) = sheet(.lockLater, now).parts.first else {
+      Issue.record("no choices")
+      return
+    }
+    #expect(choices.map(\.id) == ["10", "choose", "skip"])
+    var state = State()
+    _ = Self.tap(.step("time", 1), on: .lockLaterTime, &state, now)
+    _ = Self.tap(.step("time", 1), on: .lockLaterTime, &state, now)
+    _ = Self.tap(.step("time", 1), on: .lockLaterTime, &state, now)
+    #expect(
+      Self.tap(.tap("save"), on: .lockLaterTime, &state, now).first
+        == .send(.lock(.lockLater(moment(24, 0).addingTimeInterval(600)))))
+  }
+
+  @Test func skippingIsThePictureAndAsksFirst() {
+    let page = sheet(.skipTonight, at(18, 20))
+    #expect(page.title?.text == "Skip tonight’s lock?")
+    #expect(page.lead?.text.plain == "Your apps stay unlocked until tomorrow at 11:10 pm.")
+    #expect(page.main?.label.text == "Skip tonight")
+    #expect(page.others.map(\.label.text) == ["Keep tonight’s lock"])
+    var state = State()
+    let now = at(18, 20)
+    #expect(
+      Self.tap(.tap("skip-now"), on: .skipTonight, &state, now)
+        == [.send(.lock(.skipTonight)), .close])
+    #expect(Self.tap(.tap("skip-now"), on: .skipTonight, &state, now) == [.close])
+  }
+
+  // MARK: Ending an early lock
+
+  @Test func anEarlyLockCanBeEndedUntilTheUsualTime() {
+    let locked = LockState.locked(Locked(since: moment(22), early: true))
+    let now = at(22, 30, state: locked)
+    var state = Home.State()
+    #expect(Home.tap(.choose("night", "unlock"), on: .tonight, &state, now) == [.go(.endEarly)])
+    let page = sheet(.endEarly, now)
+    #expect(page.title?.text == "You locked your apps early.")
+    #expect(page.main?.label.text == "Keep them locked")
+    guard case .choices(_, let choices, _, _) = page.parts.first else {
+      Issue.record("no choices")
+      return
+    }
+    #expect(choices.map(\.name.text.plain) == ["Unlock until 11:10 pm", "It’s urgent"])
+    let after = at(23, 30, state: locked)
+    #expect(
+      Home.tap(.choose("night", "unlock"), on: .tonight, &state, after)
+        == [.go(.unlockReasons)])
+  }
+
+  // MARK: Tonight, and why
+
+  @Test func anOrdinaryNightSaysItsUsual() {
+    let page = sheet(.tonightWhy, at(18, 20))
+    #expect(page.title?.text == "Tonight")
+    #expect(page.rowLines == ["11:10 pm 6 apps lock", "7:00 am Apps unlock"])
+    #expect(page.main == nil)
+    #expect(page.others.map(\.label.text) == ["Lock later, or skip tonight"])
+  }
+
+  @Test func aChangedNightSaysWhyAndGoesBack() async {
+    let lock = StandInLock(People.losesTrack)
+    _ = await lock.send(.lockLater(moment(23, 40)), at: moment(22, 0))
+    let now = snapshot(lock, at(22, 0))
+    let page = sheet(.tonightWhy, now)
+    #expect(page.rows.first?.detail?.text == "Later tonight, as you chose")
+    #expect(page.rowLines.last == "Thursday Back to 11:10 pm")
+    #expect(page.main?.label.text == "Use my usual times tonight")
+  }
+}

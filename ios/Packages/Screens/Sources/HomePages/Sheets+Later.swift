@@ -1,0 +1,95 @@
+import Foundation
+import Promises
+import Words
+
+/// Locking later tonight, or not at all.
+extension TonightSheets {
+  /// Why tonight can't be moved, or nil when it can.
+  private static func noChange(_ id: PageID, _ now: Snapshot, _ words: TonightWords) -> Page? {
+    switch now.lock.state {
+    case .open, .due, .away:
+      now.lock.span == nil ? said(id, words.nothingWillLock, nil, words) : nil
+    case .skipped: said(id, words.noLockTonight, words.youSkipped, words)
+    case .broken, .notSetUp: said(id, words.lockingIsOff, nil, words)
+    case .paused: said(id, words.noLockTonight, words.paused, words)
+    case .locked, .waiting, .overdue: said(id, words.alreadyLocked, nil, words)
+    case .unlocked: said(id, words.notLocked, words.appsAreUnlocked, words)
+    }
+  }
+
+  /// The latest a "later" may be: an hour past the usual time, however many times it's asked.
+  private static func latest(_ now: Snapshot, _ span: Span) -> Date {
+    let usual = now.lock.tonight == .later ? now.usualLock(of: now.night) : nil
+    return (usual ?? span.lock).addingTimeInterval(Double(Numbers.latestLaterMinutes) * 60)
+  }
+
+  /// The times that can be chosen by hand. Nil when there's no room left.
+  static func laterWindow(_ now: Snapshot) -> ClosedRange<Date>? {
+    guard let span = now.lock.span else { return nil }
+    let step = Double(Numbers.timeStepMinutes) * 60
+    let first = max(span.lock, now.now).addingTimeInterval(step)
+    let last = min(latest(now, span), span.unlock.addingTimeInterval(-step))
+    return first <= last ? first...last : nil
+  }
+
+  static func chosenTime(_ state: State, _ window: ClosedRange<Date>) -> Date {
+    min(max(state.later ?? window.lowerBound, window.lowerBound), window.upperBound)
+  }
+
+  private static func nextLock(_ now: Snapshot) -> (day: String, at: String)? {
+    now.nextUsualLock(after: now.night).map { (now.day($0), now.clock($0)) }
+  }
+
+  static func later(_ now: Snapshot, _ words: TonightWords) -> Page {
+    if let no = noChange(.lockLater, now, words) { return no }
+    guard let span = now.lock.span else { return said(.lockLater, words.notLocked, nil, words) }
+    // Once the lock time has passed, the screen is for someone half asleep: no times to work out.
+    let night = now.lock.isNight
+    var choices = Numbers.laterChoices.compactMap { minutes -> Choice? in
+      let time = span.lock.addingTimeInterval(Double(minutes) * 60)
+      guard time > now.now, time < span.unlock, time <= latest(now, span) else { return nil }
+      let detail = night ? nil : words.appsLockAt(now.clock(time))
+      return Choice(String(minutes), words.later(minutes), detail: detail)
+    }
+    if !night, laterWindow(now) != nil {
+      choices.append(Choice("choose", words.chooseATime, detail: words.upToAnHour))
+    }
+    let until = night ? nil : nextLock(now).map { words.noLockUntil($0.day, $0.at) }
+    choices.append(Choice("skip", words.shared.skipTonight, detail: until))
+    return Page(
+      .lockLater, .above, wayOut: .close, title: words.laterQuestion,
+      parts: [.choices(id: "later", choices, chosen: [], many: false)])
+  }
+
+  static func laterTime(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
+    if let no = noChange(.lockLaterTime, now, words) { return no }
+    guard !now.lock.isNight, let window = laterWindow(now) else {
+      return said(.lockLaterTime, words.laterQuestion, nil, words)
+    }
+    let time = chosenTime(state, window)
+    let stepper = Stepper(
+      "time", words.lockStepper, Phrase(now.clock(time)), less: words.earlier,
+      more: words.laterButton)
+    return Page(
+      .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToAnHour,
+      parts: [.steppers([stepper])],
+      main: PageButton("save", words.shared.save, .main, enabled: !state.justSent(now)))
+  }
+
+  static func skip(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
+    if let no = noChange(.skipTonight, now, words) { return no }
+    var lead: Phrase?
+    if !now.lock.isNight {
+      var said = nextLock(now).map { words.stayUnlockedUntil($0.day, $0.at) }
+      if let alarm = now.moment(.alarm), alarm.at > now.now, let first = said {
+        said = "\(first) \(words.alarmRings(now.clock(alarm.at)))"
+      }
+      lead = said.map { Phrase($0) }
+    }
+    return Page(
+      .skipTonight, .above, wayOut: .close, title: words.skipQuestion, lead: lead,
+      main: PageButton(
+        "skip-now", words.shared.skipTonight, .main, enabled: !state.justSent(now)),
+      others: [PageButton("close", words.keepTonight, .outline)])
+  }
+}
