@@ -23,7 +23,7 @@ import Testing
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
     "erasing.json": .ownNote, "erasing-ready.json": .ownNote, "phone.mark": .ownNote,
-    "upkeep.json": .ownNote, "night.json": .goes(.windows),
+    "upkeep.json": .ownNote, "night.json": .goes(.windows), "choices.json": .goes(.plan),
     "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks),
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),

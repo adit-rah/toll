@@ -99,7 +99,9 @@ struct RealPages: View {
     await app.refresh()
     steps += 1
     await app.fillIn()
-    for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
+    for step in Setup.owed(app.snapshot()) + SettingsPart.owed(app.snapshot()) {
+      _ = await app.carryOut(step)
+    }
     steps += 1
   }
 

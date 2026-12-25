@@ -45,7 +45,7 @@ public struct LockAsks: Sendable {
     developers = DeveloperKeeper()
     keepers = [
       help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
-      LockFeelKeeper(), developers,
+      LockFeelKeeper(), SettingsPart(kept: folder), developers,
     ]
     sends = Sends()
     phone = AskingFromApp(help: help, asks: asks, sends: sends)

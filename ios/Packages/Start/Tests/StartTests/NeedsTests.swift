@@ -28,6 +28,7 @@ private final class Silent: Mouth {
     return [
       HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
       LockFeelKeeper(),
+      SettingsPart(kept: nil, hands: .init(switches: ({ [] }, { _, _ in }), understood: {})),
     ]
   }
 

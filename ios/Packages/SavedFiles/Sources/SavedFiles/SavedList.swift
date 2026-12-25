@@ -38,6 +38,11 @@ extension Saved {
     SavedFile(
       "night.json", holds: "Who you chose to call first, and what the voice names",
       writer: .app, kept: .untilDeleted), .kept)
+  public static let choices = Saved(
+    SavedFile(
+      "choices.json",
+      holds: "How you arranged your home screen, the day you're back, and what you answered",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
