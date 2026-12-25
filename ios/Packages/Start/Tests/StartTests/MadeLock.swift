@@ -40,6 +40,9 @@ final class MadeLock: StartingLock {
   }
 
   private let iPhone = IPhone()
+  /// The iPhone's lock lets one program at a time read and write, so this one does too: otherwise a
+  /// look that was under way writes back what a deletion has just taken away.
+  private let turn = Mutex(())
   /// Where its files are when not in memory.
   private let folder: SharedFolder?
   private let kept = Mutex((gate: Gate?.none, begins: [String]()))
@@ -79,15 +82,20 @@ final class MadeLock: StartingLock {
     kept.withLock { $0.begins.append("begin") }
     await kept.withLock { $0.gate }?.wait()
     let apps = AppChoice(data: Data([1]), count: 1)
-    _ = run.begin(
-      with: LockStart(usual: nil, apps: apps, nights: nights), id: UUID(), at: now)
+    turn.withLock { _ in
+      _ = run.begin(
+        with: LockStart(usual: nil, apps: apps, nights: nights), id: UUID(), at: now)
+    }
     kept.withLock { $0.begins.append("begun") }
   }
 
-  func look(at now: Date) async { _ = run.wake(.app, id: UUID(), at: now) }
+  func look(at now: Date) async {
+    turn.withLock { _ in _ = run.wake(.app, id: UUID(), at: now) }
+  }
   func status(at now: Date) -> LockStatus { run.status(at: now) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    run.wake(.app, command, id: UUID(), at: now)?.answer ?? .refused(.readOnly, status(at: now))
+    let answer = turn.withLock { _ in run.wake(.app, command, id: UUID(), at: now)?.answer }
+    return answer ?? .refused(.readOnly, status(at: now))
   }
   private var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }

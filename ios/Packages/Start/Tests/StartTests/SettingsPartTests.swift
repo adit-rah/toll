@@ -45,7 +45,7 @@ private final class ShutDisk: Disk {
   }
 
   private func part(_ disk: any Disk = PhoneDisk()) -> SettingsPart {
-    SettingsPart(kept: folder, disk: disk)
+    SettingsPart(PartContext(kept: folder, disk: disk))
   }
 
   private func now() throws -> Snapshot {
@@ -180,7 +180,7 @@ private final class ShutDisk: Disk {
 
   @Test func whatNothingDoesYetIsNeitherShownNorTaken() async throws {
     let now = try now()
-    let nobody = SettingsPart(kept: nil)
+    let nobody = SettingsPart(PartContext(kept: nil))
     #expect(try await send(.turn(.cards, on: false), to: nobody, now) == nil)
     #expect(try await send(.understood, to: nobody, now) == nil)
     #expect(try await send(.copyNights(true), to: nobody, now) == nil)
@@ -192,7 +192,7 @@ private final class ShutDisk: Disk {
     var off: Set<String> = []
     var wasRead = false
     let app = SettingsPart(
-      kept: nil,
+      PartContext(kept: nil),
       hands: .init(
         switches: (
           { off }, { off = $1 ? off.subtracting([$0.rawValue]) : off.union([$0.rawValue]) }
@@ -206,7 +206,7 @@ private final class ShutDisk: Disk {
 
   @Test func deletingEverythingLeavesNothingInMemory() async throws {
     let now = try now()
-    let part = SettingsPart(kept: nil)
+    let part = SettingsPart(PartContext(kept: nil))
     await tell(.lieAwake, ["no"], part)
     try await send(.set(fact: naps.id, .yes(true)), to: part, now)
     part.forget()

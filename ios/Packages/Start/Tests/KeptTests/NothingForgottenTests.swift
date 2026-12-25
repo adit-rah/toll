@@ -9,9 +9,11 @@ import Testing
 @testable import Messages
 @testable import PlanEngine
 @testable import PostOffice
+@testable import QuestionPages
 @testable import SavedFiles
 @testable import Sealing
 @testable import SetupPages
+@testable import SundayPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -20,7 +22,11 @@ struct NothingForgottenTests {
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
-      "plan.json": [Filled(Made.state, new: State())],
+      "plan.json": [
+        Filled(
+          PlanContents(Made.state), new: PlanContents(), starts: [State()],
+          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+      ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
@@ -30,6 +36,9 @@ struct NothingForgottenTests {
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
       "choices.json": [Filled(Made.choices, new: SettingsKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
+      "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
+      "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
+      "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
@@ -64,6 +73,7 @@ struct NothingForgottenTests {
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
     "phone.mark": "One word",
+    "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
     "window-gift.": "Apple's receipt, as Apple wrote it",
@@ -103,13 +113,6 @@ struct NothingForgottenTests {
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
   }
 
-  /// What these remember is in no file yet. The code that opens one names its type, and that ends
-  /// the wait.
-  private static func isInNoFile(_ name: String, in code: [Code]) -> Bool {
-    ["LeavingKept", "SundayKept", "PlanContents"].contains(name)
-      && !code.contains { $0.text.contains("File<\(name)>") || $0.text.contains("Store<\(name)>") }
-  }
-
   /// Types that say themselves how they're read are where a field is forgotten.
   @Test func everyTypeThatReadsItselfIsTried() throws {
     let met = try Self.filled().values.joined().reduce(into: Set<String>()) {
@@ -122,8 +125,7 @@ struct NothingForgottenTests {
     let wrappers: Set = ["Maybe", "Readable"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
-    for name in Set(own).subtracting(wrappers).subtracting(around)
-    where !Self.isInNoFile(name, in: code) {
+    for name in Set(own).subtracting(wrappers).subtracting(around) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }

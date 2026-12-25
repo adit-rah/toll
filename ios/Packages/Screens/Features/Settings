@@ -1,0 +1,18 @@
+feature About
+feature Changes
+feature DeleteAll
+feature Settings
+feature Switches
+feature WorkedOut
+library
+tests LearnPages
+tests Messages/Messages
+tests SavedFiles/SavedFiles
+suite SettingsOnRealLockTests LearnPages SettingsPages Messages/Messages PlanEngine/PlanEngine PlanEngine/PlanEngineDevice Lock/LockRules Lock/LockDevice SavedFiles/SavedFiles
+later friend-settings
+later hard-time
+later new-baby
+later ramadan
+later shifts
+later something-big
+later windows

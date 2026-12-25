@@ -10,82 +10,28 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import features
+
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
 # The app before the parts. They keep their own rules until the piece that replaces each one lands.
 OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 
-# What each package's own code may import: "package/target" wins over "package". Tests aren't checked.
-# A package missing from here fails, so a new part starts by saying what it may load.
-MAY_IMPORT = {
-    "Promises": {"Foundation"},
-    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
-             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
-             "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
-             "UIKit",
-             "CantSleepPages", "ContactsUI", "StartKeepers", "Voice", "VoiceDevice", "SetupPages", "SleepRecord",
-             "SleepRecordDevice", "NextDevice"},
-    "Next/NextDevice": {"Foundation", "SwiftUI", "UIKit", "OSLog"},
-    "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
-    "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
-    # Every feature's pages. No SwiftUI: the stage draws them.
-    "Screens": {"Foundation", "Promises", "Words"},
-    "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
-    "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
-    "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
-    "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
-    "Screens/ScreenCheck": {"Promises", "Proof"},
-    "Screens/SundayPages": {"Foundation", "Promises", "Words", "PlanEngine"},
-    "TryPages": {"Foundation", "Promises", "StandIns"},
-    "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "SleepRecord",
-                    "Synchronization"},
-    "Start/StartKeepers": {"Foundation", "Promises", "Start", "SavedFiles", "CantSleepPages", "HealthPages",
-                           "SetupPages", "LockSettingsPages", "Voice", "PlanPages", "QuestionPages", "SundayPages",
-                           "SettingsPages"},
-    "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
-                          "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
-                          "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
-    "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
-    "SleepRecord/SleepRecord": {"Foundation", "Promises", "Synchronization"},
-    "SleepRecord/SleepRecordDevice": {"Foundation", "Promises", "SleepRecord", "HealthKit"},
-    "Look/Words": {"Foundation", "Promises"},
-    "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
-    "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
-    "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
-    # The web page for someone without the app, written out as files. The app never loads it.
-    "InvitePage/InvitePage": {"Foundation", "Promises", "Look", "Words", "WindowEngine"},
-    "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
-    "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
-    "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Synchronization", "Darwin", "Glibc", "OSLog", "DeviceActivity",
-                        "ManagedSettings"},
-    "Lock/LockInApp": {"Foundation", "Promises", "LockDevice", "FamilyControls"},
-    # A build to throw away: the pages that ask a real iPhone.
-    "PhoneTest": {"Foundation", "PhoneTest"},
-    "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
-    "PhoneTest/PhoneTestDevice": {
-        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "Promises", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
-        "DeviceActivity", "HealthKit", "ManagedSettings", "Security", "SwiftUI", "UIKit", "UserNotifications"},
-    # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
-    "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
-    "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
-    "PostOffice/PostOfficeDevice": {"Foundation", "Security", "PostOffice"},
-    "Lock/Lock": {"Foundation", "Synchronization"},
-    "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
-                         "FamilyControls", "OSLog"},
-    "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
-    "Messages/SafetyCheck": {"Foundation", "Promises"},
-    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
-    "Voice/Voice": {"Foundation", "Promises", "CantSleepPages"},
-    "Voice/VoiceDevice": {"Foundation", "Voice", "CantSleepPages", "AVFoundation"},
-    "PlanEngine": {"Foundation", "Promises", "Synchronization"},
-    "Friends": {"Foundation", "Promises", "Synchronization"},
-    "Friends/FriendsDevice": {"Foundation", "Friends", "Promises", "SavedFiles"},
-    "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
-    "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
-    "SavedFiles/SavedFiles": {"Foundation", "Promises", "EarlierFiles"},
-    "SavedFiles/SavedFilesDevice": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Security", "AlarmKit",
-                                    "BackgroundTasks", "CoreLocation", "DeviceActivity", "ManagedSettings",
-                                    "UserNotifications", "WidgetKit"},
-}
+# What each target may import is in its package's Walls file, one target a line, so a new part says it
+# in a file of its own. A package without one fails.
+def declared(root):
+    """{"Package" or "Package/Target": what it may import}, from every Walls file."""
+    may = {}
+    for file in sorted(root.glob("*/Walls")):
+        for line in file.read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                target, _, names = line.partition(":")
+                key = file.parent.name if target == "*" else f"{file.parent.name}/{target}"
+                may[key] = set(names.split())
+    return may
+
+
+MAY_IMPORT = declared(ROOT)
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
                      r"|\bimport\s+(FoundationNetworking|Network|CloudKit|WebKit|MultipeerConnectivity)\b"
@@ -128,8 +74,9 @@ WALLS = [
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
-                                           "Next/NextDevice"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
+                                           "Next/NextDevice", "Trouble/OpeningOnPhone"}),
+    # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages",
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
@@ -177,7 +124,8 @@ def strings(text):
 
 def faults(root, name_of_app=None):
     shown = spelled(name_of_app or app_name())
-    found = []
+    found = features.faults(root)
+    screens = features.parts(root)
     for package in sorted(p for p in root.iterdir() if (p / "Package.swift").exists() and p.name not in OLD):
         for file in (package / "Sources").glob("*.swift"):
             found.append(f"{package.name}/Sources/{file.name}: put it in a target's folder")
@@ -192,8 +140,11 @@ def faults(root, name_of_app=None):
                     line = text.count("\n", 0, start) + 1
                     found.append(f"{where}:{line}: spells the app's name, take it from AppName")
             may = MAY_IMPORT.get(name, MAY_IMPORT.get(package.name))
+            if package.name == "Screens" and target.name[:-5] in screens:
+                needs = [line[1] for line in screens[target.name[:-5]] if line[0] == "needs"]
+                may = may | {n.split("/")[-1] for n in needs if "/" in n or n.endswith("Pages")}
             if may is None:
-                found.append(f"{name}: say what it may import, in ios/scripts/check-walls.py")
+                found.append(f"{name}: say what it may import, in ios/Packages/{package.name}/Walls")
                 continue
             for file in sorted(target.rglob("*.swift")):
                 text = file.read_text()

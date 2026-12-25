@@ -3,6 +3,7 @@ import CantSleepPages
 import Foundation
 import Promises
 import Proof
+import SettingsPages
 import Start
 import StartKeepers
 import Testing
@@ -25,11 +26,12 @@ private final class Silent: Mouth {
         Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
         alarm: { _ in nil }, random: { 0 })
     }
-    return [
+    let own: [any Keeper] = [
       HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
       LockFeelKeeper(),
-      SettingsPart(kept: nil, hands: .init(switches: ({ [] }, { _, _ in }), understood: {})),
-    ] + ForNow.all
+    ]
+    let found = PartContext(kept: nil).found
+    return own + found.compactMap { $0 as? any Keeper }
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() {
@@ -102,11 +104,14 @@ private struct Walked {
 
   mutating func walk<F: Feature>(_ feature: F.Type) {
     for moment in Pages.moments {
+      var now = moment.now
+      // As the app shows them: what it can't do yet isn't there to tap.
+      now.own.hideInSettings(SettingsPart.Hands().hides)
       for page in feature.pages {
-        var states = [feature.start(page, moment.now)]
+        var states = [feature.start(page, now)]
         // Two taps deep, which reaches what a choice on the page turns on.
         for _ in 0..<2 {
-          states = states.flatMap { tap(feature, page, $0, moment.now) }
+          states = states.flatMap { tap(feature, page, $0, now) }
         }
       }
     }

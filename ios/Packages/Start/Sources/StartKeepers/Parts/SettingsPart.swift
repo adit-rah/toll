@@ -6,7 +6,7 @@ import Start
 
 /// What the settings pages ask for that no other part does: the home screen's order, the day someone is
 /// back, their city, and what they said, each to be seen, corrected and deleted.
-@MainActor public final class SettingsPart: Keeper {
+@MainActor public final class SettingsPart: Keeper, MadePart {
   /// What only the app can do for these pages. With a nil one nothing is promised: its command fails,
   /// and its switches aren't shown.
   public struct Hands {
@@ -18,8 +18,14 @@ import Start
 
     /// Home doesn't read the order yet, and nothing sets an alarm.
     public static let notYetToday: Set<NotYet> = [
-      .homeScreen, .homePart(.thisWeek), .homePart(.test), .alarms,
+      .homeScreen, .homePart(.thisWeek), .homePart(.test), .alarms, .asking(.calendar),
+      .asking(.location),
     ]
+
+    /// What the settings pages leave out, so that nothing on them does nothing.
+    public var hides: Set<NotYet> {
+      notYet.union(switches == nil ? MessageSwitch.allCases.map(NotYet.message) : [])
+    }
 
     public init(
       notYet: Set<NotYet> = notYetToday,
@@ -45,8 +51,10 @@ import Start
   /// Something was deleted and the file may still have it.
   private var isOwed = false
 
-  public init(kept folder: URL?, hands: Hands = Hands(), disk: any Disk = PhoneDisk()) {
-    file = folder.flatMap { AnswersFile(.choices, kept: $0, disk: disk) }
+  public convenience init(_ context: PartContext) { self.init(context, hands: Hands()) }
+
+  public init(_ context: PartContext, hands: Hands) {
+    file = context.kept.flatMap { AnswersFile(.choices, kept: $0, disk: context.disk) }
     self.hands = hands
   }
 
@@ -63,8 +71,7 @@ import Start
   }
 
   public func write(into own: inout OwnState) {
-    let silent = hands.switches == nil ? MessageSwitch.allCases.map(NotYet.message) : []
-    own.hideInSettings(hands.notYet.union(silent))
+    own.hideInSettings(hands.hides)
     own[.switchedOff] = hands.switches?.off()
     own[.homeOrder] = kept.home
     own[.back] = kept.back
