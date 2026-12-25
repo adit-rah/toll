@@ -51,7 +51,7 @@ private struct SaysYes: AskingPhone {
   private func host(_ pretend: PretendStart) async -> AppHost {
     let clock = clock
     let host = AppHost(
-      Starter(pretend), phone: SaysYes(), sky: .toronto, clock: { clock.now },
+      Starter(pretend), phone: SaysYes(), keepers: [], sky: .toronto, clock: { clock.now },
       calendar: { calendar })
     await host.refresh()
     return host
@@ -106,7 +106,8 @@ private struct SaysYes: AskingPhone {
   @Test func pagesLookBackOverEveryNightThereIs() async {
     let night = PastNight(Night(year: 2026, month: 12, day: 20), nil)
     let host = AppHost(
-      Starter(PretendStart()), phone: SaysYes(), sky: .toronto, clock: { .distantPast },
+      Starter(PretendStart()), phone: SaysYes(), keepers: [], sky: .toronto,
+      clock: { .distantPast },
       calendar: { calendar }, past: { _, _ in [night] })
     #expect(host.snapshot().past == [night])
   }

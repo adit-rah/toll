@@ -29,7 +29,7 @@ private struct NobodyToAsk: AskingPhone {
   private func host() async -> AppHost {
     let now = now
     let host = AppHost(
-      Starter(PretendStart(messages: messenger)), phone: NobodyToAsk(), sky: .toronto,
+      Starter(PretendStart(messages: messenger)), phone: NobodyToAsk(), keepers: [], sky: .toronto,
       clock: { now }, calendar: { utc })
     await host.refresh()
     return host

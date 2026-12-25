@@ -12,6 +12,7 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [
     .library(name: "Start", targets: ["Start"]),
+    .library(name: "StartKeepers", targets: ["StartKeepers"]),
     .library(name: "StartDevice", targets: ["StartDevice"]),
   ],
   dependencies: [
@@ -19,11 +20,21 @@ let package = Package(
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
+    .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
+    .package(path: "../Screens"),
+    .package(path: "../Voice"),
   ],
   targets: [
     // The order, and what each failure turns off. It touches nothing itself.
     .target(name: "Start", dependencies: [promises, earlier, saved]),
+    // What does and keeps things for the features' own pages.
+    .target(
+      name: "StartKeepers",
+      dependencies: [
+        "Start", promises, saved, .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "Voice", package: "Voice"),
+      ]),
     // The real parts, and the list of what still stands in for one.
     .target(
       name: "StartDevice",
@@ -39,7 +50,12 @@ let package = Package(
     .testTarget(
       name: "StartTests",
       dependencies: [
-        "Start", promises, earlier, saved, .product(name: "StandIns", package: "Promises"),
+        "Start", "StartKeepers", promises, earlier, saved,
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "AllPages", package: "Screens"),
+        .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "Proof", package: "Proof"),
+        .product(name: "Voice", package: "Voice"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),

@@ -88,7 +88,7 @@ struct Writer {
       ours + "SavedFiles/DeleteEverything.swift", 2,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
-      ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json"]),
+      ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json", "kept/night.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
@@ -150,6 +150,9 @@ struct Writer {
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    "Packages/Next/Sources/Next/NightPages.swift",
+    // Keeps only through `AnswersFile`, which is in the table.
+    "Packages/Start/Sources/StartKeepers/NightChoices.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",

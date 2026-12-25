@@ -8,6 +8,7 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
+  private let keepers: [any Keeper]
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
   private let calendar: () -> Calendar
@@ -17,17 +18,20 @@ public final class AppHost {
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
+  /// Something changed that no tap caused.
+  public var changed: () -> Void = {}
 
   /// How long the lock's "no" stays on screen.
   static let refusalLasts: TimeInterval = 60
 
   public init(
-    _ starter: Starter, phone: any AskingPhone, sky: SkyPlace,
+    _ starter: Starter, phone: any AskingPhone, keepers: [any Keeper], sky: SkyPlace,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] }
   ) {
     self.starter = starter
     self.phone = phone
+    self.keepers = keepers
     self.sky = sky
     self.past = past
     self.clock = clock
@@ -43,6 +47,8 @@ public final class AppHost {
 
   /// At launch and at every return to the front.
   public func refresh() async {
+    // Taken here and not at init, so that the host that's on screen is the one that hears.
+    for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
     take(await starter.start(at: clock(), in: calendar()))
   }
 
@@ -66,6 +72,8 @@ public final class AppHost {
         .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
     let lock = started.lock
     let plan = started.plan
+    var own = OwnState()
+    for keeper in keepers { keeper.write(into: &own) }
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: status, usual: lock?.usual(),
       rules: lock?.rules() ?? .init(), daytime: lock?.daytime() ?? [], nights: lock?.nights() ?? [],
@@ -75,7 +83,7 @@ public final class AppHost {
       planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
       facts: plan?.facts(at: now) ?? Facts(), sky: sky,
       friends: started.friends?.friends.friends(at: now) ?? [],
-      myLook: started.friends?.friends.myLook(), allowed: allowed,
+      myLook: started.friends?.friends.myLook(), allowed: allowed, own: own,
       planState: started.planState(at: now),
       deletion: started.deletion)
     if let refusal, shows(refusal, at: now, state: status.state) {
@@ -123,6 +131,8 @@ public final class AppHost {
     switch command {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
+      // Before the files go, so that nothing writes one again.
+      for keeper in keepers { keeper.forget() }
       started = await starter.deleteEverything(at: now, in: calendar())
       return
     // With no lock to ask, the way out is still there.
@@ -145,7 +155,9 @@ public final class AppHost {
     // Listed as standing in: no part takes these yet.
     // "Try again" on a page: everything is read again.
     case .own(let asked) where asked == Self.tryAgain: await refresh()
-    case .window, .evening, .own: break
+    case .own(let asked):
+      for keeper in keepers where keeper.part == asked.part { keeper.carryOut(asked) }
+    case .window, .evening: break
     }
     // After it's carried out, so that nothing someone asked for waits on this.
     await started.messages?.messages.heard(command, at: now)

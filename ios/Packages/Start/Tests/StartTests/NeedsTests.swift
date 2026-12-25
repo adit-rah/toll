@@ -1,0 +1,71 @@
+import AllPages
+import CantSleepPages
+import Foundation
+import Promises
+import Proof
+import Start
+import StartKeepers
+import Testing
+import Voice
+
+private final class Silent: Mouth {
+  func open() -> Bool { false }
+  func say(_ word: String, loudness: Float) async {}
+  func close() {}
+}
+
+/// Every page the app has is tapped, and whatever it sends or asks has to have someone to take it.
+@MainActor struct NeedsTests {
+  private func keepers() -> [any Keeper] {
+    let choices = NightChoices(kept: nil)
+    let voice = VoiceKeeper(choices) { topic in
+      Speaker(
+        Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
+        alarm: { _ in nil }, random: { 0 })
+    }
+    return [HelpKeeper(choices), voice]
+  }
+
+  @Test func everyPagesCommandsAndQuestionsAreTaken() {
+    var walked = Walked()
+    for feature in AllPages.features { walked.walk(feature) }
+    // The walk is worthless if it sends nothing.
+    #expect(walked.parts.contains(VoiceCommand.part))
+    #expect(walked.questions.contains(.chooseContact))
+    let taken = Set(keepers().map(\.part)).union(["app"])
+    #expect(walked.parts.subtracting(taken) == [])
+    #expect(walked.questions.subtracting(SystemQuestion.answered) == [])
+  }
+}
+
+private struct Walked {
+  var parts: Set<String> = []
+  var questions: Set<SystemQuestion> = []
+
+  mutating func walk<F: Feature>(_ feature: F.Type) {
+    for moment in Pages.moments {
+      for page in feature.pages {
+        var states = [feature.start(page, moment.now)]
+        // Two taps deep, which reaches what a choice on the page turns on.
+        for _ in 0..<2 {
+          states = states.flatMap { tap(feature, page, $0, moment.now) }
+        }
+      }
+    }
+  }
+
+  private mutating func tap<F: Feature>(
+    _ feature: F.Type, _ page: PageID, _ state: F.State, _ now: Snapshot
+  ) -> [F.State] {
+    feature.page(page, state, now).taps(at: now.now).map { input in
+      var next = state
+      var steps = feature.tap(input, on: page, &next, now)
+      for case .ask(let question) in steps {
+        questions.insert(question)
+        steps += feature.tap(.answered(question, true), on: page, &next, now)
+      }
+      for case .send(.own(let command)) in steps { parts.insert(command.part) }
+      return next
+    }
+  }
+}

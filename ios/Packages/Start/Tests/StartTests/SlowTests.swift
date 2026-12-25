@@ -45,7 +45,7 @@ private let calendar = Calendar(identifier: .gregorian)
 
   @MainActor @Test func pagesWaitForThePlan() async {
     let host = AppHost(
-      Starter(PretendStart(slow)), phone: Deaf(), sky: .toronto, clock: { now },
+      Starter(PretendStart(slow)), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
       calendar: { calendar })
     await host.refresh()
     #expect(!host.isKnown)
@@ -58,7 +58,7 @@ private let calendar = Calendar(identifier: .gregorian)
     phone.planFile = .unreadable
     let pretend = PretendStart(phone)
     let host = AppHost(
-      Starter(pretend), phone: Deaf(), sky: .toronto, clock: { now },
+      Starter(pretend), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
       calendar: { calendar })
     await host.refresh()
     #expect(host.snapshot().planState == .unreadable)

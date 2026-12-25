@@ -26,11 +26,14 @@ public enum NextLaunch {
     Task { await parts() }
   }
 
+  /// One of each for the running app, however often the pages are made again.
+  private static let night = NightPages()
+
   /// What the real pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> AppHost? {
     starter.map {
       AppHost(
-        $0, phone: PhoneAsking(), sky: .toronto, clock: clock,
+        $0, phone: night.phone, keepers: night.keepers, sky: .toronto, clock: clock,
         calendar: { .autoupdatingCurrent },
         past: { phone?.pastNights(at: $0, in: $1) ?? [] })
     }

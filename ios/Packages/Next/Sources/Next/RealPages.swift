@@ -52,7 +52,10 @@ struct RealPages: View {
   /// Turns over after each step, so that the page is read again.
   private var steps = 0
 
-  init(_ app: AppHost) { self.app = app }
+  init(_ app: AppHost) {
+    self.app = app
+    app.changed = { [weak self] in self?.steps += 1 }
+  }
 
   var isKnown: Bool {
     _ = steps
