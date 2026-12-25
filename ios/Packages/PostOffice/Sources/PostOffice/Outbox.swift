@@ -73,6 +73,15 @@ extension Post {
 
   public func flush() async throws(PostError) { _ = try await sendWaiting() }
 
+  public func dropWaiting(to box: BoxAddress) async throws(PostError) {
+    await enter(.outgoing)
+    defer { leaveTurn(.outgoing) }
+    var outbox = try loadOutbox()
+    outbox.letters.removeAll { $0.box.number == box.number }
+    if outbox.letters.isEmpty { outbox.failingSince = nil }
+    try save(outbox)
+  }
+
   /// Sends what's waiting, and returns the ids it gave up on.
   private func sendWaiting() async throws(PostError) -> Set<Data> {
     await enter(.outgoing)
