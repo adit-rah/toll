@@ -30,7 +30,8 @@
         .accessibilityShowsLargeContentViewer {
           Text((way == .back ? shared.back : shared.close).text)
         }
-        if let step { Say(step, .small) }
+        // With its arrow, not after the room a thumb needs around it.
+        if let step { Say(step, .small).padding(.leading, -StageNumbers.stepPull) }
         Spacer(minLength: 0)
         if let corner {
           PageButtonView(button: corner, context: context, flush: true)

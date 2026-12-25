@@ -20,6 +20,7 @@ public enum Rule: String, Sendable, CaseIterable {
   case sleepTimeWhenOff = "no-sleep-time-for-someone-who-has-them-off"
   case friendAwake = "nothing-says-a-friend-is-awake"
   case sentAtNight = "nothing-sent-to-a-friend-from-midnight-to-5-am"
+  case healthOffer = "health-nothing-an-answer-takes-away"
 }
 
 public struct Violation: Sendable, CustomStringConvertible {

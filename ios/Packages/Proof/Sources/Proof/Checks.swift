@@ -102,6 +102,9 @@ struct MessageWatch {
     }
     for message in [shown, question].compactMap({ $0 }) {
       checkSleep(message, situation, at: now, who: who, &faults)
+      if healthForbids(message, situation) {
+        faults.add(.healthOffer, who, now, "\(message.id) offers it")
+      }
     }
   }
 }

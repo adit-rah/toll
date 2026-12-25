@@ -8,12 +8,21 @@
     let id: String
     let choices: [WindowChoice]
     let chosen: WindowID?
+    let showing: WindowShowing
     let context: Context
 
     var body: some View {
       let columns = Fit.windowColumns(
-        count: choices.count, anyDetail: choices.contains { $0.detail != nil }, context.text)
-      if columns == 1 {
+        count: choices.count, anyDetail: choices.contains { $0.detail != nil }, showing: showing,
+        context.text)
+      if showing == .strip {
+        ScrollView(.horizontal) {
+          HStack(spacing: Metrics.Gap.choices) {
+            ForEach(choices) { small($0) }
+          }
+        }
+        .scrollIndicators(.hidden)
+      } else if columns == 1 {
         VStack(spacing: Metrics.Gap.choices) {
           ForEach(choices) { row($0) }
         }
@@ -44,6 +53,14 @@
       .multilineTextAlignment(.leading)
     }
 
+    private func small(_ choice: WindowChoice) -> some View {
+      button(choice) {
+        picture(choice.id)
+          .frame(width: 52, height: 60)
+          .overlay(outline(choice, otherwise: context.palette.cardLine.color))
+      }
+    }
+
     private func row(_ choice: WindowChoice) -> some View {
       button(choice) {
         let layout =
@@ -51,11 +68,11 @@
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
           : AnyLayout(HStackLayout(spacing: 16))
         layout {
-          picture(choice.id).frame(width: 64, height: 84)
+          picture(choice.id).frame(width: 90, height: 120)
           names(choice)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(8)
+        .padding(13)
         .background(outline(choice, otherwise: context.palette.cardLine.color))
       }
     }
@@ -66,7 +83,7 @@
           picture(choice.id)
             .aspectRatio(0.72, contentMode: .fit)
             .overlay(outline(choice, otherwise: .clear))
-          names(choice)
+          if showing != .pictures { names(choice) }
         }
       }
     }
@@ -86,10 +103,8 @@
         label()
       }
       .buttonStyle(Pressed())
-      .accessibilityElement(children: .ignore)
       .accessibilityLabel(Reading.sentence([choice.name, choice.detail]))
-      .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { context.send(.choose(id, choice.id.rawValue)) }
+      .accessibilityAddTraits(picked ? .isSelected : [])
     }
   }
 
@@ -149,10 +164,7 @@
         label()
       }
       .buttonStyle(Pressed())
-      .accessibilityElement(children: .ignore)
       .accessibilityLabel(Reading.sentence([tile.name, tile.detail]))
-      .accessibilityAddTraits(.isButton)
-      .accessibilityAction { context.send(.tap(tile.id.uuidString)) }
     }
   }
 
@@ -221,6 +233,8 @@
       .padding(Metrics.widgetMargin)
       .frame(width: wide ? nil : 158, alignment: .leading)
       .frame(maxWidth: wide ? .infinity : nil, minHeight: 158, alignment: .topLeading)
+      // As tall as it is on the Home Screen, and never stretched to fill a short page.
+      .fixedSize(horizontal: false, vertical: true)
       .background(context.window(nil, false).accessibilityHidden(true))
       .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
       .accessibilityElement(children: .combine)

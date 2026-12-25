@@ -38,6 +38,12 @@
     let ink: SkyInk?
     @Binding var frames: SkyFrames
 
+    /// How tall the words and choices are, the buttons under them, and the room for both.
+    @State private var list = 0.0
+    @State private var buttons = 0.0
+    @State private var space = 0.0
+    @State private var anchoredHeight = 0.0
+
     nonisolated private static let space = "page"
 
     private var arrangement: Arrangement {
@@ -59,22 +65,66 @@
 
     var body: some View {
       let arranged = arrangement
+      let pinned =
+        !arranged.choosing || Fit.buttonsStay(list: list, buttons: buttons, room: space)
       VStack(spacing: 0) {
         above
-        Scrolling(scrolled: context.scrolled) {
-          content(arranged)
+        VStack(spacing: 0) {
+          // With nothing but the buttons below the edge, no fade: a faded button looks switched off.
+          Scrolling(spare: pinned ? 0 : buttons, scrolled: context.scrolled) {
+            content(arranged, bottomInside: !pinned)
+          }
+          if pinned { bottom(arranged, inside: false) }
         }
-        if !arranged.pinned.isEmpty {
-          ButtonStack(buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context)
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 12)
-            .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
+        .onGeometryChange(for: Double.self) {
+          $0.size.height
+        } action: {
+          space = $0
         }
       }
       .foregroundStyle(context.ink)
+      // Buttons keep their own taps. Anything else closes a page that says so.
+      .contentShape(Rectangle())
+      .gesture(TapGesture().onEnded(leave), isEnabled: closing != nil)
       .coordinateSpace(.named(Self.space))
       // A short fade, with or without Reduce Motion, so the words never snap from dark to light.
       .animation(.easeInOut(duration: StageNumbers.fade), value: ink)
+    }
+
+    /// The page's own buttons and the small words under them.
+    @ViewBuilder private func bottom(_ arranged: Arrangement, inside: Bool) -> some View {
+      let fineStays = page.finePrint != nil && !context.text.isAccessibility
+      if !arranged.pinned.isEmpty || fineStays || closing != nil {
+        VStack(spacing: 12) {
+          if !arranged.pinned.isEmpty {
+            ButtonStack(
+              buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context)
+          }
+          if let fine = page.finePrint, !context.text.isAccessibility { small(fine) }
+          if let words = closing {
+            Button(action: leave) {
+              small(words).frame(maxWidth: .infinity, minHeight: Metrics.tap)
+            }
+            .buttonStyle(Pressed())
+          }
+        }
+        .padding(.horizontal, inside ? 0 : Metrics.margin)
+        .padding(.top, 12)
+        .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
+        .onGeometryChange(for: Double.self) {
+          $0.size.height
+        } action: {
+          buttons = $0
+        }
+      }
+    }
+
+    private var closing: Phrase? {
+      if case .anywhere(let words) = page.wayOut { words } else { nil }
+    }
+
+    private func small(_ words: Phrase) -> some View {
+      Say(words, .small).multilineTextAlignment(.center)
     }
 
     /// iPhone measures off the main actor, so this takes what it needs with it.
@@ -86,7 +136,7 @@
     /// The way out and, under a picture, the room the picture takes.
     @ViewBuilder private var above: some View {
       let bar = VStack(spacing: 0) {
-        if let way = page.wayOut {
+        if let way = page.wayOut, closing == nil {
           WayOutBar(
             way: way, step: page.step, corner: arrangement.corner, context: context, ink: onSky,
             leave: leave
@@ -105,20 +155,27 @@
       }
     }
 
-    private func content(_ arranged: Arrangement) -> some View {
+    private func content(_ arranged: Arrangement, bottomInside: Bool) -> some View {
       VStack(alignment: .leading, spacing: 0) {
-        if arranged.centered { Spacer(minLength: 0) }
+        if arranged.centered && !arranged.atTop { Spacer(minLength: 0) }
         VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
           // Under a way out, the small button is up in its bar.
-          header(centered: arranged.centered, corner: page.wayOut == nil ? arranged.corner : nil)
+          header(
+            centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
+            corner: page.wayOut == nil || closing != nil ? arranged.corner : nil)
           blocks(arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil)
         }
-        .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
+        .onGeometryChange(for: CGRect.self, of: measured) {
+          frames.words = $0
+          list = $0.height + Metrics.Gap.wordsToWhatTheyIntroduce + anchoredHeight
+        }
         .frame(maxWidth: .infinity, alignment: arranged.centered ? .center : .leading)
         .multilineTextAlignment(arranged.centered ? .center : .leading)
         .foregroundStyle(wordsSitOnSky ? onSky : context.ink)
         if page.parts.contains(where: { if case .dragToLock = $0 { true } else { false } }) {
           DragHandle(screen: room.width, pull: context.pull)
+        } else if arranged.leadLast {
+          Color.clear.frame(height: Metrics.Gap.wordsToWhatTheyIntroduce)
         } else {
           Spacer(minLength: Metrics.Gap.wordsToWhatTheyIntroduce)
         }
@@ -130,19 +187,35 @@
           .padding(.bottom, page.layout == .home ? (arranged.pinned.isEmpty ? 16 : 20) : 16)
           .onGeometryChange(for: CGRect.self, of: measured) {
             frames.anchoredTop = $0.minY
+            anchoredHeight = $0.height
+            list = (frames.words?.height ?? 0) + Metrics.Gap.wordsToWhatTheyIntroduce + $0.height
           }
         }
+        if bottomInside { bottom(arranged, inside: true) }
+        after(arranged)
       }
       .padding(.horizontal, Metrics.margin)
     }
 
-    @ViewBuilder private func header(centered: Bool, corner: PageButton?) -> some View {
-      let lit = context.now.lock.span != nil && !context.night
+    /// What large text moves below the buttons, where it scrolls with them.
+    @ViewBuilder private func after(_ arranged: Arrangement) -> some View {
+      VStack(spacing: Metrics.Gap.aThingAndItsWords) {
+        if arranged.leadLast, let lead = page.lead { Say(lead, .lead) }
+        if context.text.isAccessibility, let fine = page.finePrint { small(fine) }
+      }
+      .frame(maxWidth: .infinity)
+      .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder private func header(centered: Bool, lead: Phrase?, corner: PageButton?)
+      -> some View
+    {
+      let lit = SkySpan.of(context.now, home: page.layout == .home) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
         : room.between
-      if page.title != nil || page.lead != nil || corner != nil {
+      if page.title != nil || lead != nil || corner != nil {
         VStack(alignment: centered ? .center : .leading, spacing: Metrics.Gap.aThingAndItsWords) {
           let layout =
             context.text.isAccessibility
@@ -159,7 +232,7 @@
               PageButtonView(button: corner, context: context, flush: true).fixedSize()
             }
           }
-          if let lead = page.lead { Say(lead, .lead) }
+          if let lead { Say(lead, .lead) }
         }
         .frame(maxWidth: width, alignment: centered ? .center : .leading)
       }
@@ -170,87 +243,6 @@
         let before = index == 0 ? after : blocks[index - 1].kind
         BlockView(block: block, context: context)
           .padding(.top, before.map { BlockKind.gap($0, block.kind) } ?? 0)
-      }
-    }
-  }
-
-  /// The window's color of land under a list that comes up into the picture, over the whole width
-  /// and to the bottom of the phone.
-  struct ListGround: View {
-    let color: Color
-    let listTop: Double
-
-    var body: some View {
-      VStack(spacing: 0) {
-        Color.clear.frame(height: max(0, listTop - StageNumbers.groundFade))
-        LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
-          .frame(height: StageNumbers.groundFade)
-        color
-      }
-      .accessibilityHidden(true)
-    }
-  }
-
-  @MainActor enum NearLand {
-    static func color(_ light: LightLevel) -> Color {
-      switch light {
-      case .day: Colors.textOnDaySky.color
-      case .locked: Colors.lockedPage.color
-      case .awake: Colors.awakePage.color
-      case .paper: Colors.paperPage.color
-      case .evening, .lists: Colors.listPage.color
-      }
-    }
-  }
-
-  /// The empty sky around the light, the one place a drag down starts. The button on the page does the
-  /// same, so VoiceOver passes it by.
-  struct DragHandle: View {
-    let screen: Double
-    let pull: (CGSize, Bool) -> Void
-
-    var body: some View {
-      Color.clear
-        .frame(width: screen / 2)
-        .frame(minHeight: Metrics.Gap.wordsToWhatTheyIntroduce, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .gesture(
-          DragGesture(minimumDistance: 16)
-            .onChanged { pull($0.translation, false) }
-            .onEnded { pull($0.translation, true) }
-        )
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .accessibilityHidden(true)
-    }
-  }
-
-  /// Scrolls only when it has to, and then its last line fades so people see there's more.
-  struct Scrolling<Content: View>: View {
-    var scrolled: () -> Void = {}
-    @ViewBuilder var content: Content
-    @State private var more = false
-
-    var body: some View {
-      GeometryReader { space in
-        ScrollView {
-          content.frame(minHeight: space.size.height, alignment: .top)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .onScrollPhaseChange { _, _ in scrolled() }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-          geometry.contentSize.height > geometry.visibleRect.maxY + 1
-        } action: { _, below in
-          more = below
-        }
-        .mask {
-          VStack(spacing: 0) {
-            Color.black
-            LinearGradient(
-              colors: [.black, more ? .clear : .black], startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: StageNumbers.scrollFade)
-          }
-        }
       }
     }
   }

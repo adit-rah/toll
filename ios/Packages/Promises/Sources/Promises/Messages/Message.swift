@@ -5,13 +5,17 @@ import Foundation
 public struct Phrase: Codable, Sendable, Hashable {
   public let text: String
   public let spoken: String?
+  /// Fewer words, drawn at the accessibility sizes. VoiceOver still says it all.
+  public let large: String?
 
-  public init(_ text: String, spoken: String? = nil) {
+  public init(_ text: String, spoken: String? = nil, large: String? = nil) {
     self.text = text
     self.spoken = spoken
+    self.large = large
   }
 
   public var voice: String { spoken ?? text }
+  public func drawn(atLargeText: Bool) -> String { atLargeText ? large ?? text : text }
 }
 
 /// Something the app would like to say. It can't be drawn or sent until the safety check approves it.
