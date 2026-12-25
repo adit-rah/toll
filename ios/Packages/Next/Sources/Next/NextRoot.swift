@@ -1,20 +1,34 @@
-import Promises
-import StandIns
 import SwiftUI
 
-/// What a render of the new app opens on: `new-<what>`, such as `new-page-tonight` (docs/renders.md).
+/// The new app while it's unfinished. It opens on the list of what can be tried. A part adds its row to
+/// `TryList` when there's something of it to see.
 public struct NextRoot: View {
-  let scene: String
+  let scene: String?
+  let timeZone: String
+  let now: @Sendable () -> Date
 
-  /// Nil when the launch didn't ask for the new app.
+  public init(timeZone: String, now: @escaping @Sendable () -> Date) {
+    scene = nil
+    self.timeZone = timeZone
+    self.now = now
+  }
+
+  /// What a render of the new app opens on: `new-<what>`, such as `new-list` (docs/renders.md). It
+  /// stands still on an evening in December, so two renders match. Nil when the launch didn't ask.
   public init?(arguments: [String]) {
     guard let flag = arguments.firstIndex(of: "-TollDemo"), arguments.indices.contains(flag + 1),
       arguments[flag + 1].hasPrefix("new-")
     else { return nil }
     scene = String(arguments[flag + 1].dropFirst(4))
+    timeZone = "America/Toronto"
+    now = { Date(timeIntervalSince1970: 1_798_068_000) }
   }
 
   public var body: some View {
-    Text(scene)
+    switch scene {
+    case nil, "list": TryList(timeZone: timeZone, now: now)
+    case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
+    case let other?: Text(other)
+    }
   }
 }

@@ -26,7 +26,7 @@ Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen
 
 | Scenario | Opens on |
 |---|---|
-| `new-<what>` | The new app, drawn by `Next` (`NextRoot`) |
+| `new-<what>` | The new app, drawn by `Next` (`NextRoot`): `new-list` is the second app's list, `new-lock` its stand-in lock |
 | `empty` | The empty window |
 | `welcome` · `fit` · `setup-sleep-found` · `setup-sleep-weekends` · `setup-sleep-ask` · `setup-sleep-none` · `setup-around` · `setup-around-before` · `setup-around-off` · `screen-time` · `screen-time-allowed` · `screen-time-denied` · `blocklist` · `ready` · `ready-health` | Each onboarding screen (D68, #144; the home step is `setup-home`, D153; the deal is `deal`, D165). Dusk with Get started; Fit Dusk to your sleep; Your sleep found in Health (a demo watch's four weeks, asleep about 11:20 pm, up about 7:10 am), with Fri and Sat nights apart, asked, and asked after Health had fewer than 7 nights; the time around sleep as recommended (30 growing to 60 before, 15 growing to 30 after), the sheet for the side before sleep, and with the side after set to none; Ready as recommended and after Health. Screen Time is assumed from `blocklist` on |
 | `home-fit-card` · `fit-sheet` · `fit-sheet-sleep` · `fit-sheet-around` | One-time flow #1 for people set up before #144: its card on Tonight's evening, and its sheet on each of its three steps, from their own night and gap |

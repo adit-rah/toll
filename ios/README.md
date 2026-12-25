@@ -11,6 +11,8 @@
 
 The minimum is iOS 26.5, where the block screen can open the app directly (decisions D2). Logic lives in `Packages/` (see each package README). Targets use synchronized folders: add a file to the folder, never to `project.pbxproj`.
 
+`Preview/Preview.xcodeproj` is a second app for the unfinished parts (`docs/preview-app.md`).
+
 ## Configuration
 `Config/Base.xcconfig` holds the bundle id, App Group and team id. The bundle ids are Toll's: their Family Controls approvals carry over. To sign with a different team locally, put `DEVELOPMENT_TEAM = <team id>` in `Config/Signing.xcconfig` (git-ignored).
 
