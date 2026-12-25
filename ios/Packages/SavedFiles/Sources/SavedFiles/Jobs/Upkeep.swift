@@ -67,7 +67,7 @@ public actor Upkeep {
     // The clock was ahead when it was written.
     note.first = min(note.first, now)
     for job in jobs where !note.gaveUp.contains(job.name) {
-      if isStopped { return }
+      if isStopped { break }
       note.trying = job.name
       // Without the note nobody would know what stopped the app.
       guard store.write(note) == .saved else { return }

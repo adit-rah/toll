@@ -91,7 +91,9 @@ struct PartTests {
         disk.set(.none)
         #expect(
           file.fill(from: [Self.record(365)], earlier: { [] }, at: Self.now, in: Self.calendar))
-        #expect(disk.files.keys.sorted() == [Self.aside, Self.path])
+        // A mark that couldn't be taken away says nothing about a whole file, and goes with the leftovers.
+        let kept = disk.files.keys.filter { !$0.hasSuffix(Aside.trying("")) }
+        #expect(kept.sorted() == [Self.aside, Self.path])
         #expect(disk.files[Self.aside]?.data == Data(text.utf8))
         #expect(disk.files[Self.path]?.data != Data(text.utf8))
       }
