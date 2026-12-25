@@ -26,6 +26,10 @@ extension TonightWords {
 
   var lockedEarly: Phrase { "You locked your apps early.".phrase }
   func unlockUntil(_ at: String) -> Phrase { "Unlock until \(at)".phrase }
+  func planUnreadable(stillLockingAt at: String?) -> Phrase {
+    let cannot = "Your plan can’t be read right now."
+    return (at.map { "\(cannot) Your apps still lock at \($0)." } ?? cannot).phrase
+  }
   var theyStayOpen: Phrase { "They stay open.".phrase }
   var tooLateToMove: Phrase { "It’s too late to move tonight’s lock.".phrase }
   var lockTimeHasPassed: Phrase { "Your lock time has passed.".phrase }
