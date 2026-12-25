@@ -55,7 +55,7 @@ struct NothingForgottenTests {
       "post.link.": [Filled(Made.link)],
       "post.removed.": [Filled(Made.removal)],
       "post.device": [Filled(Made.device)],
-      "post.outbox": [Filled(Made.outbox, new: PostOffice. Outbox())],
+      "post.outbox": [Filled(Made.outbox, new: PostOffice.Outbox())],
       "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
     ]
   }
