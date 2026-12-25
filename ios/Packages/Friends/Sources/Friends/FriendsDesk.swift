@@ -1,0 +1,182 @@
+import Foundation
+import Promises
+import Synchronization
+
+/// The friends part. A command changes the list here and saves it, and only then is anything sent, so a
+/// phone that dies in between tells later what it still has to. It never asks the lock anything, and
+/// nothing it's told says what the lock did.
+public final class FriendsDesk: FriendsPart {
+  struct Held {
+    var circle = Circle()
+    var isReadable = true
+    /// It never will be readable. Beginning again brings friends back from iCloud, without names.
+    var isBroken = false
+    var isOffline = false
+    var wasNotSaved = false
+    /// Only while the app is open: whoever comes back taps the link again.
+    var newLink: InviteAnswer?
+    var opened: URL?
+  }
+  let held = Mutex(Held())
+  let store: any CircleStore
+  let letters: any LettersPart
+  let calendar: @Sendable () -> Calendar
+  let newPass: @Sendable () -> WritePass
+  let wait: @Sendable () async throws -> ICloudWait
+  private let last = Mutex<Task<Void, Never>?>(nil)
+
+  /// `newPass` makes one nobody could guess. `wait` gives iCloud its minute.
+  public init(
+    store: any CircleStore, letters: any LettersPart, calendar: @escaping @Sendable () -> Calendar,
+    newPass: @escaping @Sendable () -> WritePass,
+    wait: (@Sendable () async throws -> ICloudWait)? = nil
+  ) {
+    self.store = store
+    self.letters = letters
+    self.calendar = calendar
+    self.newPass = newPass
+    self.wait = wait ?? { try await letters.waitForICloud() }
+    held.withLock {
+      $0.isReadable = false
+      again(&$0)
+    }
+  }
+
+  /// A list that couldn't be opened is tried again every time until it can.
+  func again(_ held: inout Held) {
+    guard !held.isReadable, !held.isBroken else { return }
+    switch store.read() {
+    case .nothing: held.isReadable = true
+    case .circle(let circle):
+      held.circle = circle
+      held.isReadable = true
+    case .shut: break
+    case .broken: held.isBroken = true
+    }
+  }
+
+  // MARK: What's shown
+
+  public func now(at now: Date) -> FriendsNow {
+    held.withLock { held in
+      again(&held)
+      guard held.isReadable else { return FriendsNow(place: .unread, mayWrite: false) }
+      var shown = held.circle.now(at: now, in: calendar())
+      shown.isOffline = held.isOffline
+      shown.wasNotSaved = held.wasNotSaved
+      shown.newLink = held.newLink
+      shown.joining = held.opened.map { joining($0, held.circle, at: now) }
+      return shown
+    }
+  }
+
+  public func friends(at now: Date) -> [Friend] { self.now(at: now).friends }
+  public func myLook() -> WindowLook? { held.withLock { $0.circle.settings.look } }
+  public func goodnight() -> Goodnight { held.withLock { $0.circle.settings.goodnight } }
+  public func showFirst() -> ShowFirst { held.withLock { $0.circle.settings.showFirst } }
+
+  public func window(of friend: Friend, at now: Date) -> FriendWindow {
+    Hours.window(
+      of: Seen(look: friend.look, timeZone: friend.timeZone, goesOutAt: friend.goesOutAt),
+      goodnight: friend.isQuiet ? nil : friend.saidGoodnight, at: now, calendar())
+  }
+
+  public func note(at now: Date) -> (from: Friend, Note)? {
+    let shown = self.now(at: now)
+    let from = shown.goToBed.first ?? shown.friends.first { shown.notes[$0.id] != nil }?.id
+    guard let friend = shown.friends.first(where: { $0.id == from }) else { return nil }
+    return (friend, shown.goToBed.isEmpty ? shown.notes[friend.id] ?? .goodnight : .goToBed)
+  }
+
+  // MARK: What's asked
+
+  public func send(_ command: FriendCommand, at now: Date) async -> Bool {
+    switch command {
+    case .begin: return await begin(at: now)
+    case .startFresh: return await wish(.startFresh, at: now)
+    case .useHere: return await wish(.useMine, at: now)
+    case .turnOff: return await inTurn { await self.turnOff() }
+    case .invite(let name):
+      let answer = await invite(name, at: now)
+      held.withLock { $0.newLink = answer }
+      if case .link = answer { return true }
+      return false
+    case .openLink(let link):
+      held.withLock { $0.opened = link }
+      return true
+    case .doneWithLink:
+      held.withLock {
+        $0.newLink = nil
+        $0.opened = nil
+      }
+      return true
+    case .acceptInvitation(let url, let name, let look):
+      guard let link = letters.invitation(from: url) else { return false }
+      let accepted = change {
+        $0.accept(link, named: name, look: look, at: now, in: self.calendar(), pass: self.newPass)
+      }
+      guard accepted else { return false }
+      held.withLock { $0.opened = nil }
+      if circle.place == .looking { _ = await begin(at: now) }
+    default:
+      let mustHold =
+        switch command {
+        case .goQuiet, .takeDown, .mayTell, .mayTellMeToGoToBed, .endInvitation: true
+        default: false
+        }
+      let done = change(evenUnsaved: mustHold) {
+        $0.carryOut(command, at: now, in: self.calendar(), pass: self.newPass)
+      }
+      guard done else { return false }
+    }
+    await inTurn {
+      // Someone who has just answered may have sent the pass they're to be written to with.
+      let isMeeting = self.circle.people.contains { !$0.isSure }
+      if isMeeting { await self.look(at: now) } else { await self.runErrands(at: now) }
+    }
+    return true
+  }
+
+  public func lookAgain(at now: Date) async {
+    held.withLock { again(&$0) }
+    await findOut(at: now)
+    await inTurn {
+      await self.finishClosing()
+      await self.look(at: now)
+    }
+  }
+
+  var circle: Circle { held.withLock { $0.circle } }
+
+  /// Changes the list and saves it. With no room on the iPhone nothing changes, but someone who's
+  /// leaving a friend has left all the same.
+  @discardableResult
+  func change(evenUnsaved: Bool = false, _ edit: (inout Circle) -> Bool) -> Bool {
+    held.withLock {
+      again(&$0)
+      guard $0.isReadable else { return false }
+      var next = $0.circle
+      guard edit(&next) else { return false }
+      if next == $0.circle { return true }
+      let isSaved = store.write(next)
+      $0.wasNotSaved = !isSaved
+      guard isSaved || evenUnsaved else { return false }
+      $0.circle = next
+      return true
+    }
+  }
+
+  /// One after another, in the order they were asked, so two never tell the same thing.
+  func inTurn<Value: Sendable>(_ work: @escaping @Sendable () async -> Value) async -> Value {
+    let task = last.withLock { last in
+      let before = last
+      let task = Task {
+        await before?.value
+        return await work()
+      }
+      last = Task { _ = await task.value }
+      return task
+    }
+    return await task.value
+  }
+}

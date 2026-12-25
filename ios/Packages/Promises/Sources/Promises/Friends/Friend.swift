@@ -4,7 +4,8 @@ import Foundation
 /// awake, when they locked, or when a note was seen, and none may be added.
 public struct Friend: Codable, Sendable, Equatable, Identifiable {
   public let id: UUID
-  /// What this person calls them. Typed on this phone, kept on it, and never sent.
+  /// What this person calls them. Typed on this phone, kept on it, and never sent. Empty until they've
+  /// typed one: pages and notifications then say "Friend".
   public var name: String
   public var look: WindowLook
   /// Their clock. Nil if they've switched off sharing it.
@@ -15,11 +16,17 @@ public struct Friend: Codable, Sendable, Equatable, Identifiable {
   public var saidGoodnight: Night?
   /// Always shows on the widget.
   public var pinned: Bool
+  /// Nothing passes between them and this person, and they aren't told. Their window only follows the
+  /// clock.
+  public var isQuiet: Bool
+  /// "Sam can tell me to go to bed."
+  public var mayTellMe: Bool
   public var since: Night
 
   public init(
     id: UUID, name: String, look: WindowLook, timeZone: String?, goesOutAt: TimeOfDay? = nil,
-    saidGoodnight: Night? = nil, pinned: Bool = false, since: Night
+    saidGoodnight: Night? = nil, pinned: Bool = false, isQuiet: Bool = false,
+    mayTellMe: Bool = true, since: Night
   ) {
     self.id = id
     self.name = name
@@ -28,6 +35,8 @@ public struct Friend: Codable, Sendable, Equatable, Identifiable {
     self.goesOutAt = goesOutAt
     self.saidGoodnight = saidGoodnight
     self.pinned = pinned
+    self.isQuiet = isQuiet
+    self.mayTellMe = mayTellMe
     self.since = since
   }
 }
@@ -69,36 +78,94 @@ public enum Note: String, Codable, Sendable, CaseIterable {
   case goodnight, goToBed, goodMorning, bigDay, sleepIn, talkTomorrow
 }
 
+/// What someone can do with friends. It changes this phone at once, and tells a friend's only what they
+/// would see.
 ///
 /// Nothing leaves this phone between midnight and 5:00 am, by this phone's clock: a note, an answer or
-/// a new window that arrives at 3:00 am says that someone is awake. It waits for the morning, or is
-/// dropped if it was about the night. The part that sends keeps to it, so no page has to remember.
+/// a new window that arrives at 3:00 am says that someone is awake. A note is refused then, and
+/// everything else waits. The part that sends keeps to it, so no page has to remember.
 public enum FriendCommand: Codable, Sendable, Equatable {
-  case acceptInvitation(URL, WindowLook)
-  case send(Note, to: UUID)
-  case askToTurnIn(at: TimeOfDay, with: UUID)
-  case answerTurnIn(with: UUID, yes: Bool)
-  case lend(WindowID, to: UUID)
+  // MARK: Being there
+
+  /// Looks for this person's keys, and makes a box when they've none. For when they begin making a
+  /// window: for someone new it takes a minute.
+  case begin
+  /// "Start fresh", after being told this phone is still looking.
+  case startFresh
+  /// "Use Friends on this iPhone?"
+  case useHere
+  /// Closes the box and erases it. The app then never talks to a server. Friends aren't told.
+  case turnOff
+
+  // MARK: Windows
+
+  /// Makes a link for someone. The name is what this person calls them, and stays on this phone. What
+  /// came of it is `FriendsNow.newLink`.
+  case invite(String)
+  /// A link was tapped. What it is comes in `FriendsNow.joining`, and nothing is answered yet.
+  case openLink(URL)
+  /// The new link was shared, or the opened one put away.
+  case doneWithLink
+  /// Answers a link. The name is what this person calls them, and stays on this phone.
+  case acceptInvitation(URL, named: String, WindowLook)
+  /// Ends a link nobody has answered, or puts away one that has ended.
+  case endInvitation(String)
+  /// Whether someone who was taken down, and has answered a link, comes back.
+  case letBack(String, Bool)
+  case sawHung(UUID)
+  case choseWindow
+  case nameThem(UUID, String)
   case pin(UUID, Bool)
-  case rename(UUID, String)
+  case mayTell(UUID, Bool)
   /// Their copy of this window follows only the clock from now on. They aren't told.
   case goQuiet(UUID)
+  case hearAgain(UUID)
   case takeDown(UUID)
+
+  // MARK: Notes
+
+  case send(Note, to: UUID)
+  /// "Not yet", or apps are locked. Nobody is told.
+  case doneWithGoToBed(UUID)
+  case askToTurnIn(at: Date, with: UUID)
+  case answerTurnIn(with: UUID, yes: Bool)
+  case doneWithTurnIn(UUID)
+  case lend(WindowID, to: UUID)
+  case give(WindowID, receipt: Data, to: UUID)
+  /// It has been hung or put away. Nobody is told which.
+  case doneWithPresent(String)
+
+  // MARK: Settings
+
   case setLook(WindowLook)
   case sayGoodnight(Goodnight)
+  /// The hour for "by itself", chosen for this.
+  case goOutAt(TimeOfDay)
   /// "Friends can tell me to go to bed."
   case mayTellMeToGoToBed(Bool)
   case showFirst(ShowFirst)
   case shareTimeZone(Bool)
-  /// Closes the box and erases it. The app then never talks to a server.
-  case turnOff
 }
 
 public enum Goodnight: String, Codable, Sendable, CaseIterable {
   case whenITap
-  /// The usual lock hour is sent once, and the light goes out by the clock. Nothing is sent at night.
+  /// An hour they chose is sent once, and the light goes out by the clock. Nothing is sent at night.
   case byItself
   case never
+}
+
+/// What came of asking for a link.
+public enum InviteAnswer: Sendable, Equatable {
+  /// It holds the look of the window, and the rest after the `#`, which no server sees. No name.
+  case link(URL)
+  case full
+  /// It's between midnight and 5:00 am.
+  case byDay
+  case offline
+  /// The iPhone is full, so nothing was made.
+  case notSaved
+  /// Friends isn't on this phone: `FriendsNow.place` says why.
+  case notHere
 }
 
 /// Who comes first in the widget. Only this person ever sees it.
@@ -113,12 +180,12 @@ public protocol FriendsPart: Sendable {
   func myLook() -> WindowLook?
   func goodnight() -> Goodnight
   func showFirst() -> ShowFirst
-  /// A link to send. It holds the look of the window, and the rest after the `#`, which no server sees.
-  func invitation(at now: Date) async -> URL?
+  func now(at now: Date) -> FriendsNow
   func window(of friend: Friend, at now: Date) -> FriendWindow
   /// The newest note from today that still shows.
   func note(at now: Date) -> (from: Friend, Note)?
+  /// False when it can't be done, or couldn't be saved.
   func send(_ command: FriendCommand, at now: Date) async -> Bool
-  /// The lock says a goodnight may go now: the 10 seconds to undo have passed.
-  func goodnightMayGo(at now: Date) async
+  /// Takes in what has come and sends what's waiting. When the app opens or iPhone wakes it.
+  func lookAgain(at now: Date) async
 }

@@ -27,6 +27,8 @@ MAY_IMPORT = {
     # Every feature's pages. No SwiftUI: the stage draws them.
     "Screens": {"Foundation", "Promises", "Words"},
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
+    "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
+    "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
@@ -60,6 +62,8 @@ MAY_IMPORT = {
     "Messages/SafetyCheck": {"Foundation", "Promises"},
     "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
+    "Friends": {"Foundation", "Promises", "Synchronization"},
+    "Friends/FriendsDevice": {"Foundation", "Friends", "Promises", "SavedFiles"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
     "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
     "SavedFiles/SavedFiles": {"Foundation", "Promises", "EarlierFiles"},

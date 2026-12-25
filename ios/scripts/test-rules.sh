@@ -9,7 +9,7 @@ LOGS=$(mktemp -d); export LOGS
 one() {
   local log="$LOGS/$1.log" said flags=""
   # The made-up lives are thousands of nights: built for speed, they take a third of the time.
-  [ "$1" = Proof ] && flags="-c release -Xswiftc -enable-testing"
+  case $1 in Proof | Lock) flags="-c release -Xswiftc -enable-testing" ;; esac
   # The lives on the real lock are the slow half: CI runs them beside the rest.
   case "$1 ${PROOF_PART:-}" in
     "Proof lives") flags="$flags --filter Real" ;;
