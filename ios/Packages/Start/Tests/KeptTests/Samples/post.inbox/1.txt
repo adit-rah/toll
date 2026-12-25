@@ -34,9 +34,18 @@ held[].note.order: whole number
 held[].note.reads: whole number
 held[].note.sender: text
 held[].until: whole number
+kept[].data: text
+kept[].known: yes or no
+kept[].name: text
+kept[].order: whole number
+kept[].sender: text
+kept[].sent: whole number
+kept[].until: whole number
 pieces.one.hashes[]: text
 pieces.one.have.1: text
 pieces.one.parts: whole number
 pieces.one.runsOut: whole number
 seen.one: whole number
+shut[].bytes: text
+shut[].came: whole number
 toErase[]: text
