@@ -77,10 +77,16 @@ struct Writer {
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
       ["kept/messages.json", "shared/start.json"]),
+    Writer("Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
+    // Only the same files again, in today's shape.
+    Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
+    Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
+    // Looks whether apps are locked, and sets nothing.
+    Writer(features + "App/BareLock.swift", 1, []),
     // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
@@ -171,7 +177,8 @@ struct Writer {
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
-    features + "App/AppDelegate.swift", features + "App/AppModel+Upgrades.swift",
+    features + "App/Launch.swift",
+    features + "App/AppModel+Upgrades.swift",
     features + "App/OldLock.swift", features + "Demo/DemoNight.swift",
     features + "Demo/DemoPolish.swift", features + "Demo/DemoScenario.swift",
   ]

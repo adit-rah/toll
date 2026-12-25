@@ -48,6 +48,8 @@ public final class AppHost {
   /// False until the lock and the plan have been read. Pages shown before that would take a plan
   /// that's slow to read for none.
   public private(set) var isKnown = false
+  /// They've been waited for long enough to say so. Something else may hold their files.
+  public private(set) var isStuck = false
 
   /// At launch and at every return to the front.
   public func refresh() async {
@@ -56,8 +58,22 @@ public final class AppHost {
     take(await starter.start(at: clock(), in: calendar()))
   }
 
-  /// Fills in whatever was still being read. Comes back when it's all in.
-  public func fillIn() async {
+  /// Someone tries again, and is told only if it lasts again.
+  public func waitAgain() { isStuck = false }
+
+  /// Files that had stopped the app are read once more, at the next `refresh`.
+  public func readAgain() async { await starter.readAgain() }
+
+  /// Fills in whatever was still being read. Comes back when it's all in, and calls `stuck` when that
+  /// takes too long to say nothing.
+  public func fillIn(stuck: @escaping () -> Void = {}) async {
+    let late = Task {
+      try? await Task.sleep(for: lockPatience)
+      guard !Task.isCancelled, !isKnown, !isStuck else { return }
+      isStuck = true
+      stuck()
+    }
+    defer { late.cancel() }
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     await readSleep()
   }
@@ -74,6 +90,8 @@ public final class AppHost {
   private func take(_ new: Started) {
     started = new
     isKnown = !new.reading.contains(.plan)
+    // The start has given the lock its time already.
+    isStuck = !isKnown && (isStuck || new.reading.contains(.lock))
   }
 
   public func snapshot() -> Snapshot {
@@ -191,7 +209,9 @@ public final class AppHost {
     case .answer: break
     case .open(let page): toOpen = page
     // "Try again" on a page: everything is read again.
-    case .own(let asked) where asked == Self.tryAgain: await refresh()
+    case .own(let asked) where asked == Self.tryAgain:
+      await readAgain()
+      await refresh()
     case .own, .window, .evening: taken = false
     }
     // After it's carried out, so that nothing someone asked for waits on this.

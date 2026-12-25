@@ -18,7 +18,9 @@ public actor Upkeep {
   private let store: SavedStore<Note>
   private let build: String
   private var running: Task<Void, Never>?
-  private var isStopped = false
+  private var isOver = false
+  private var isPaused = false
+  private var isStopped: Bool { isOver || isPaused }
 
   /// Nil never happens for this file.
   public init?(_ jobs: [any Job], kept: URL, disk: any Disk = PhoneDisk()) {
@@ -45,8 +47,16 @@ public actor Upkeep {
 
   /// Nothing more is written once this comes back, and nothing begins again in this run of the app.
   public func stop() async {
-    isStopped = true
+    isOver = true
     await running?.value
+  }
+
+  /// Leaves off after this piece, for when the app is about to be put to sleep: one that's ended in its
+  /// sleep looks like one that a job stopped. It goes on at the next `run`.
+  public func pause() async {
+    isPaused = true
+    await running?.value
+    isPaused = false
   }
 
   private func go(at now: Date) async {
