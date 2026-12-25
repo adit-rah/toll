@@ -188,10 +188,10 @@ the iPhone that holds it. "Delete everything" there deletes only what's on that 
 iPhones are told it's off only once the server has closed it.
 
 `closeBox` always asks the server, and keys go only when it says the box is closed or gone. Deleting
-everything asks about every box there's any sign of (`boxesSeen`, `close`, then `goOnClosing` at later
-launches), and each gets its own answer: closed, held elsewhere, waiting, or without the keys to ask.
-`letGo` erases this iPhone's mark once nothing is left that takes it. Setting Friends up here again
-closes what was waiting first.
+everything (`deleteBoxes`, then `goOnClosing` at later launches) writes "close it" for every box
+there's any sign of, and each gets its own answer: closed, held elsewhere, waiting, or without the keys
+to ask. That wish is this iPhone's own, and stands until the server says closed or the person chooses
+to use the box here, which is written before anything is sent.
 
 Limits, each with a test that marks it:
 

@@ -87,13 +87,16 @@ extension Post {
 
   // MARK: off
 
-  /// Off everywhere, or being turned off from this iPhone and the server not yet told. That it's
-  /// closing is written twice: where the other iPhones' Keychain can't take it away, and beside the keys.
+  /// Off everywhere, or to be closed. One to be closed that another iPhone is known to hold is still
+  /// the box that's there. That it's closing is written twice, so that nothing more is sent even if
+  /// one of the two can't be written. Only this iPhone's own copy is ever asked about later.
   func isOff(_ number: String) throws(PostError) -> Bool {
     if try isMarkedOff(number) { return true }
-    if try knownDevice()?.closing?[number] != nil { return true }
-    guard let mine = try closingName(number) else { return false }
-    do { return try keys.read(mine) != nil } catch { throw .offline }
+    let mine = try knownDevice()
+    if mine?.moved == number { return false }
+    if mine?.closing?[number] != nil { return true }
+    guard let name = try closingName(number) else { return false }
+    do { return try keys.read(name) != nil } catch { throw .offline }
   }
 
   /// Off everywhere, on the server's word.
@@ -108,7 +111,8 @@ extension Post {
 
   func startClosing(_ number: String) throws(PostError) {
     var mine = try device()
-    try put(true, Self.closingName + mine.id + "." + number)
+    // Nothing is sent for a box another iPhone holds, so nothing beside the keys has to stop it.
+    if mine.moved != number { try put(true, Self.closingName + mine.id + "." + number) }
     guard mine.closing?[number] == nil else { return }
     var closing = mine.closing ?? [:]
     closing[number] = now().timeIntervalSince1970
@@ -116,15 +120,23 @@ extension Post {
     try save(mine)
   }
 
-  func stopClosing(_ number: String) throws(PostError) {
+  func unmarkClosing(_ number: String) throws(PostError) {
     if let name = try closingName(number) { try erase(name) }
+  }
+
+  func stopClosing(_ number: String) throws(PostError) {
+    try unmarkClosing(number)
     guard var mine = try knownDevice(), mine.closing?[number] != nil else { return }
     mine.closing?[number] = nil
     try save(mine)
   }
 
-  func endClosing() throws(PostError) {
-    for number in try knownDevice()?.closing?.keys.map({ $0 }) ?? [] { try stopClosing(number) }
+  /// The person's newest word on this box, "use it here". It ends the wish to close it, and no other.
+  func choose(_ number: String) throws(PostError) {
+    var mine = try device()
+    mine.number = number
+    try save(mine)
+    try stopClosing(number)
   }
 
   func isOff(_ state: BoxState) throws(PostError) -> Bool { try isOff(number(of: state)) }

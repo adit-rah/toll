@@ -30,13 +30,13 @@ extension Post {
     numbers.formUnion(unseen)
     // Written down first: from here nothing more leaves this phone.
     for number in numbers { try startClosing(number) }
-    // A note on its way out is waited for only now: it sees the mark and goes no further.
+    // A note on its way out is waited for only now: it sees the wish and goes no further.
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     if !numbers.isEmpty { try forget() }
     var isElsewhere = false
     do throws(PostError) {
-      try await finishClosing()
+      try await finishClosing(asking: numbers)
     } catch .movedAway {
       isElsewhere = true
     }
@@ -45,9 +45,56 @@ extension Post {
     if isElsewhere || isKnown { throw .movedAway }
   }
 
-  /// Every box there's any sign of, here or in iCloud, but those the server has said are closed and
-  /// nothing is left of. One whose forgetting was stopped half way is seen until it's finished.
-  public func boxesSeen() throws(PostError) -> Set<String> {
+  /// For deleting everything: the wish to close is written for every box there's any sign of, here or
+  /// in iCloud, then each is asked about, and each gets its own answer. None is called closed without
+  /// the server's word. Nil when the boxes can't be read or the wishes can't be written: nothing has
+  /// begun.
+  public func deleteBoxes() async -> [String: BoxClosing]? {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    unsigned = []
+    let boxes: Set<String>
+    do throws(PostError) {
+      boxes = try boxesSeen()
+      for number in boxes { try startClosing(number) }
+      // This iPhone's mark may stay for long: Apple's addresses don't stay with it.
+      if var mine = try knownDevice() {
+        (mine.alert, mine.widget, mine.untold) = (nil, nil, false)
+        try save(mine)
+      }
+    } catch {
+      return nil
+    }
+    await enter(.outgoing)
+    defer { leaveTurn(.outgoing) }
+    do throws(PostError) { try forget() } catch { return nil }
+    return await closings(boxes)
+  }
+
+  /// Goes on with it at later launches, asking only about boxes still to be closed. It never writes a
+  /// new wish, so a box chosen to be used here since is left alone. Empty when no wish is left, nil
+  /// when that can't be read.
+  public func goOnClosing() async -> [String: BoxClosing]? {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    let boxes: Set<String>
+    do throws(PostError) {
+      boxes = Set(try knownDevice()?.closing?.keys.map { $0 } ?? [])
+    } catch {
+      return nil
+    }
+    return await closings(boxes)
+  }
+
+  private func closings(_ boxes: Set<String>) async -> [String: BoxClosing] {
+    var answers: [String: BoxClosing] = [:]
+    for number in boxes { answers[number] = await closing(number) }
+    letGo()
+    return answers
+  }
+
+  /// Every box there's any sign of, but those the server has said are closed and nothing is left of.
+  func boxesSeen() throws(PostError) -> Set<String> {
     var left = try named()
     left.formUnion(try madeKeys().keys)
     if let state = try stored() { left.insert(try number(of: state)) }
@@ -59,69 +106,24 @@ extension Post {
     return left
   }
 
-  /// Closes these, for deleting everything, and says where each has got to. Empty when it couldn't
-  /// even be written down: nothing has begun, so this is what to ask again. An answer means it has.
-  public func close(_ boxes: Set<String>) async -> [String: BoxClosing] {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
-    unsigned = []
-    do throws(PostError) {
-      // All written down before the first is asked about.
-      for number in boxes where try !isMarkedOff(number) { try startClosing(number) }
-    } catch {
-      return [:]
-    }
-    await enter(.outgoing)
-    defer { leaveTurn(.outgoing) }
-    do throws(PostError) { try forget() } catch { return [:] }
-    var answers: [String: BoxClosing] = [:]
-    for number in boxes { answers[number] = await closing(number) }
-    return answers
-  }
-
-  /// Goes on with them at later launches. One that's in use here again, and isn't being closed, was
-  /// set up again: it's left out.
-  public func goOnClosing(_ boxes: Set<String>) async -> [String: BoxClosing] {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
-    var answers: [String: BoxClosing] = [:]
-    for number in boxes {
-      do throws(PostError) {
-        if let state = try load(), try self.number(of: state) == number, try !isOff(state),
-          try isOurs(state)
-        {
-          continue
-        }
-        // Without its keys there's nothing to write down: it's asked about again when they come.
-        if try keysTo(number) != nil, try !isMarkedOff(number) { try startClosing(number) }
-        answers[number] = await closing(number)
-      } catch {
-        answers[number] = .waiting
-      }
-    }
-    return answers
-  }
-
   private func closing(_ number: String) async -> BoxClosing {
     do throws(PostError) {
       if try isMarkedOff(number) {
-        try stopClosing(number)
-        try eraseStored(number)
-        try forgetBox(number)
+        try forgetClosed(number)
         return .closed
       }
-      guard let keys = try keysTo(number) else {
-        guard try knownDevice()?.moved == number else { return .noKeys }
-        try stopClosing(number)
-        return .elsewhere
+      let isElsewhere = try knownDevice()?.moved == number
+      guard let keys = try keysTo(number) else { return isElsewhere ? .elsewhere : .noKeys }
+      do throws(PostError) {
+        guard !unsigned.contains(number) else { throw .refused }
+        try await askToClose(BoxState(keys: keys, holder: ""))
+        return .closed
+      } catch {
+        if error == .refused { unsigned.insert(number) }
+        return error == .movedAway || isElsewhere ? .elsewhere : .waiting
       }
-      guard !unsigned.contains(number) else { return .waiting }
-      try await askToClose(BoxState(keys: keys, holder: ""))
-      try eraseStored(number)
-      return .closed
     } catch {
-      if error == .refused { unsigned.insert(number) }
-      return error == .movedAway ? .elsewhere : .waiting
+      return .waiting
     }
   }
 
@@ -131,35 +133,20 @@ extension Post {
     return state.keys
   }
 
-  /// Erases this iPhone's own mark, unless the box in use is here or something is still being closed,
-  /// which takes the mark. In a turn of its own, so setting Friends up waits for it. False if the mark
-  /// stays for that, or the Keychain couldn't be read or written.
-  public func letGo() async -> Bool {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
+  /// This iPhone's own mark goes by itself once no wish is left and no box is in use here. One that
+  /// can't be read or written stays, and is looked at again.
+  private func letGo() {
     do throws(PostError) {
-      guard try knownDevice() != nil else { return true }
-      if let state = try load(), try !isOff(state), try isOurs(state) { return true }
-      let mine = try knownDevice()
-      guard mine?.closing?.isEmpty ?? true else { return false }
+      guard let mine = try knownDevice(), mine.closing?.isEmpty ?? true else { return }
+      if let number = mine.number, try !isMarkedOff(number) { return }
       do { try kept.write(nil, to: Self.deviceName) } catch { throw .notSaved }
-      return true
-    } catch {
-      return false
-    }
+    } catch {}
   }
 
   /// The server has said another iPhone holds it, and nothing since says it's closed.
   private func isKnownElsewhere() throws(PostError) -> Bool {
     guard let moved = try knownDevice()?.moved else { return false }
     return try !isMarkedOff(moved)
-  }
-
-  /// This iPhone set the box up or moved it here, and nothing says it has gone since. One with nothing
-  /// of its own yet holds no box.
-  private func isOurs(_ state: BoxState) throws(PostError) -> Bool {
-    guard let mine = try knownDevice(), state.holder == mine.id else { return false }
-    return try holds(state)
   }
 
   /// Boxes there's word of here with no keys to ask about them: iCloud is late, or was turned off.

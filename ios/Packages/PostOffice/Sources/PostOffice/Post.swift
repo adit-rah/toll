@@ -68,18 +68,17 @@ public actor Post: PostPart, LettersPart {
       mine.untold = true
       try save(mine)
     }
+    // Making keys while theirs are on the way would leave them with two boxes.
+    guard state != nil || waited.found else { throw .looking }
+    let chosen = state ?? BoxState(keys: PhoneKeys(), holder: mine.id)
+    // The one place the choice to use a box here is written, before anything about it is sent. If it
+    // can't be written, nothing is made or moved.
+    try choose(try number(of: chosen))
     guard let box = state else {
-      // Making keys while theirs are on the way would leave them with two boxes.
-      guard waited.found else { throw .looking }
-      let made = PhoneKeys()
-      try keep(made)
-      let box = BoxState(keys: made, holder: mine.id)
-      mine.number = try number(of: box)
-      try save(mine)
-      try save(box)
+      try keep(chosen.keys)
+      try save(chosen)
       _ = try await tell()
-      try endClosing()
-      return try address(of: box)
+      return try address(of: chosen)
     }
     let here = try holds(box)
     if here, box.holder == mine.id {
@@ -91,8 +90,6 @@ public actor Post: PostPart, LettersPart {
     } else {
       try await move(box)
     }
-    // Set up here again: what was waiting to be closed stays as it is.
-    try endClosing()
     return try address(of: box)
   }
 

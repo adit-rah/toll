@@ -67,7 +67,12 @@ final class HolderRule: FakeServer {
         return Answer(status: 200, body: try JSONEncoder().encode(all))
       }
     }
-    return try await boxes.post(path, body: body, signature: signature)
+    let answer = try await boxes.post(path, body: body, signature: signature)
+    // As the server does: a closed box has no holder.
+    if path == "/close", answer.status == 200 {
+      state.withLock { $0.marks[asked.box] = nil }
+    }
+    return answer
   }
 }
 

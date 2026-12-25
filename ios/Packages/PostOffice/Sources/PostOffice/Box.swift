@@ -38,7 +38,8 @@ struct Device: Codable, Sendable {
   var number: String?
   /// The box the server said another iPhone holds.
   var moved: String?
-  /// The boxes this iPhone is closing, and since when. Here, so it outlasts what iCloud carries.
+  /// The boxes the person's newest word is to close, and since when. Choosing to use one here ends
+  /// that. Kept here only, so nothing iCloud carries can change it.
   var closing: [String: Double]?
 
   /// What tells the server which iPhone is asking: a different one for every box, and never sent to

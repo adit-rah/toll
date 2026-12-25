@@ -6,22 +6,16 @@ import Sealing
 // close one.
 extension Post {
   /// Takes the box over at the server, which ends every waiting link and says what passes it has.
+  /// Asking again after a lost answer ends the same way.
   func move(_ state: BoxState) async throws(PostError) {
     var mine = try device()
-    let number = try number(of: state)
-    let before = (holder: state.holder, moved: mine.moved)
-    mine.moved = nil
-    mine.number = number
     mine.untold = true
     try save(mine)
-    // What every iPhone shares is written only once the server has answered.
-    do throws(PostError) {
-      _ = try await tell(take: true)
-    } catch {
-      mine.moved = before.moved ?? (before.holder == mine.id ? nil : number)
-      try save(mine)
-      throw error
-    }
+    // Until the server answers, nothing here or in iCloud says the box has come.
+    _ = try await tell(take: true)
+    mine = try device()
+    mine.moved = nil
+    try save(mine)
     _ = try await tell()
   }
 
@@ -47,19 +41,24 @@ extension Post {
     return try isHere(state) ? .here : .elsewhere
   }
 
-  /// Closes every box that's off, and only those. One that can't be closed doesn't stop the others.
-  func finishClosing() async throws(PostError) {
+  /// Closes every box that's off, and those in `asked`, and only those. One that can't be closed
+  /// doesn't stop the others.
+  func finishClosing(asking asked: Set<String> = []) async throws(PostError) {
     var closing: [String: PhoneKeys] = [:]
-    for (number, box) in try madeKeys() where try isOff(number) { closing[number] = box.keys }
-    if let stored = try stored(), try isOff(stored) {
-      closing[try number(of: stored)] = stored.keys
+    for (number, box) in try madeKeys() {
+      let isOff = try isOff(number)
+      if isOff || asked.contains(number) { closing[number] = box.keys }
+    }
+    if let stored = try stored() {
+      let number = try number(of: stored)
+      let isOff = try isOff(number)
+      if isOff || asked.contains(number) { closing[number] = stored.keys }
     }
     var failed: PostError?
     for (number, keys) in closing {
       do throws(PostError) {
         guard !unsigned.contains(number) else { throw .refused }
         try await askToClose(BoxState(keys: keys, holder: ""))
-        try eraseStored(number)
       } catch {
         if error == .refused { unsigned.insert(number) }
         if failed == nil || failed == .movedAway { failed = error }
@@ -79,7 +78,8 @@ extension Post {
   }
 
   /// Only once the server has closed it are the other iPhones told it's off: one that's been moved
-  /// from must not turn off the one that holds the box.
+  /// from must not turn off the one that holds the box. The wish to close is ended last, so that a
+  /// launch after one stopped half way finishes it.
   func askToClose(_ box: BoxState, take: Bool = false) async throws(PostError) {
     let number = try number(of: box)
     do throws(PostError) {
@@ -89,12 +89,18 @@ extension Post {
     } catch .boxGone {
       // The server's word that there's no such box.
     } catch {
-      if error == .movedAway { try stopClosing(number) }
+      // Another iPhone holds it: the wish stays here, and nothing is left beside the keys it shares.
+      if error == .movedAway { try unmarkClosing(number) }
       throw error
     }
     try turnOff(number)
-    try stopClosing(number)
+    try forgetClosed(number)
+  }
+
+  func forgetClosed(_ number: String) throws(PostError) {
+    try eraseStored(number)
     try forgetBox(number)
+    try stopClosing(number)
   }
 
   /// Starting fresh on this iPhone closes the older box, if its keys ever turn up.
