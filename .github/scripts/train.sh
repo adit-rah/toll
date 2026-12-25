@@ -6,6 +6,9 @@
 #
 #   .github/scripts/train.sh claude/train-<n> claude/<what> [claude/<what> …]
 #   .github/scripts/train.sh line        only the Mac line
+#   .github/scripts/train.sh hold        cancels the waiting picture runs of branches from before the
+#                                        mac-side lines, which would take every Mac, and notes them
+#   .github/scripts/train.sh release     runs the noted ones again, once the train's build has a Mac
 set -euo pipefail
 repo=${REPO:-adit-rah/toll}
 
@@ -22,7 +25,35 @@ line() {
   grep . <<<"$found" | sort -u || echo "  none"
 }
 
-[ "${1:-}" != line ] || { line; exit; }
+# A run uses its own commit's workflow, so only cancelling keeps an old one out of the way.
+hold() {
+  local held id sha
+  held=$(git rev-parse --git-common-dir)/held-renders
+  git fetch -q origin
+  gh api "repos/$repo/actions/workflows/render.yml/runs?status=queued&per_page=100" \
+    --jq '.workflow_runs[] | "\(.id) \(.head_sha) \(.head_branch)"' |
+    while read -r id sha branch; do
+      # A commit that can't be read here is left alone.
+      said=$(git show "$sha:.github/workflows/render.yml" 2>/dev/null) || continue
+      case $said in *mac-side-*) continue ;; esac
+      gh api -X POST "repos/$repo/actions/runs/$id/cancel" --silent || continue
+      echo "$id" >>"$held"
+      echo "held $id  $branch"
+    done
+}
+
+release() {
+  local held id left=""
+  held=$(git rev-parse --git-common-dir)/held-renders
+  [ -s "$held" ] || { echo "nothing is held"; return; }
+  for id in $(sort -u "$held"); do
+    if gh api -X POST "repos/$repo/actions/runs/$id/rerun" --silent; then echo "running again: $id"
+    else echo "not run again: $id" >&2; left+="$id"$'\n'; fi
+  done
+  printf '%s' "$left" >"$held"
+}
+
+case ${1:-} in line | hold | release) "$1"; exit ;; esac
 [ $# -ge 2 ] || { echo "train.sh claude/train-<n> claude/<what> [claude/<what> …]" >&2; exit 2; }
 train=$1; shift
 case $train in claude/train-*) ;; *) echo "no: a train is named claude/train-…" >&2; exit 2 ;; esac

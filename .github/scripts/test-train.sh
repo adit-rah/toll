@@ -9,8 +9,10 @@ mkdir "$dir/bin"
 cat >"$dir/bin/gh" <<'G'
 #!/bin/sh
 case $2 in
+  */render.yml/runs*) cat "$HELD_RUNS" ;;
   *status=queued*) echo 1 ;;
   */runs/1/jobs*) echo "  waiting 9 min  claude/other  render" ;;
+  -X) echo "$4" >>"$HELD_RUNS.posted" ;;
 esac
 G
 chmod +x "$dir/bin/gh"
@@ -52,3 +54,16 @@ if "$script" claude/train-1 claude/c >/dev/null 2>&1; then fail "a train was wri
 [ "$(git branch --show-current)" = claude/a ] || fail "the caller's checkout moved"
 [ "$(git worktree list | wc -l)" = 1 ] || fail "a worktree was left behind"
 echo "ok: no train is written over, and the checkout is left as it was"
+
+# Only a picture run from before the lines is held, and release runs it again.
+render() { git checkout -q -B "$1" origin/main; mkdir -p .github/workflows; echo "$2" >.github/workflows/render.yml; git add -A; git commit -qm "$1"; git push -q origin "$1"; git rev-parse HEAD; }
+old=$(render claude/old "group: render")
+new=$(render claude/new "group: mac-side-1")
+export HELD_RUNS="$dir/runs"
+printf '7 %s claude/old\n8 %s claude/new\n' "$old" "$new" >"$HELD_RUNS"
+"$script" hold >/dev/null
+"$script" release >/dev/null
+posted=$(sed 's|.*/runs/||' "$HELD_RUNS.posted" | tr '\n' ' ')
+[ "$posted" = "7/cancel 7/rerun " ] || fail "held and released '$posted', not run 7"
+[ "$("$script" release)" = "nothing is held" ] || fail "a released run is still noted"
+echo "ok: old picture runs are held and run again, others left alone"
