@@ -29,7 +29,8 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     let app = await start(pretend)
     #expect(
       pretend.asked == [
-        "folders", "deletion", "lock", "read", "places", "clear", "plan", "messages", "friends",
+        "folders", "deletion", "lock", "read", "places", "clear", "look", "plan", "messages",
+        "friends",
       ])
     #expect(app.off.isEmpty)
     #expect(app.maySetUp)
@@ -76,6 +77,15 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     _ = await start(pretend)
     #expect(pretend.asked.contains("made-up plan") && pretend.asked.contains("made-up messages"))
     #expect(!pretend.asked.contains("plan") && !pretend.asked.contains("messages"))
+  }
+
+  @Test func theLockLooksAtEveryReturnToTheFront() async {
+    let pretend = PretendStart()
+    let starter = Starter(pretend)
+    _ = await starter.start(at: now, in: calendar)
+    _ = await starter.start(at: now, in: calendar)
+    #expect(pretend.looks == 2)
+    #expect(pretend.asked.filter { $0 == "read" }.count == 1)
   }
 
   @Test func askedTwiceAtOnceItRunsOnce() async {
