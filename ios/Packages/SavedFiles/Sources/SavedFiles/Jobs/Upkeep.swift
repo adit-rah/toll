@@ -50,6 +50,8 @@ public actor Upkeep {
   }
 
   private func go(at now: Date) async {
+    // "Delete everything" may have been through since.
+    if isStopped { return }
     var note: Note
     switch store.read() {
     case .value(let kept), .part(let kept, _): note = kept

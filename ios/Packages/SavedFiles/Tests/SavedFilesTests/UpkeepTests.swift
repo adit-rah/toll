@@ -85,6 +85,16 @@ struct UpkeepTests {
     #expect(next.did == 3)
   }
 
+  /// "Delete everything" stops it first, and an app that's asked again must not put a file back.
+  @Test func onceStoppedItWritesNothingAtAll() async throws {
+    let disk = PretendDisk()
+    let job = Counting("one")
+    let upkeep = try Self.upkeep([job], disk)
+    await upkeep.stop()
+    await upkeep.run(at: Self.now)
+    #expect(job.did == 0 && disk.files.isEmpty && disk.steps == 0)
+  }
+
   @Test func askedTwiceAtOnceItRunsOnce() async throws {
     let job = Counting("one")
     let upkeep = try Self.upkeep([job], PretendDisk())
