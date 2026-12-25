@@ -15,8 +15,8 @@ public enum Mornings: Feature {
     var other: TimeOfDay?
     /// Chosen, and waiting for iPhone's own question to be answered.
     var waiting: Wish?
-    /// The time last chosen here, so a page can't call it "No alarm" before anything has changed.
-    var wanted: TimeOfDay?
+    /// What they last chose here, so nothing older is called on before it's there.
+    var wanted: Wish?
     var chosenAt: Date?
   }
 
@@ -44,7 +44,7 @@ public enum Mornings: Feature {
     case .yourMornings: later(now).map { yourMornings($0, now) } ?? choose(id, state, now)
     case .anotherTime: another(state, now)
     case .alarmSet: standing(state, now)
-    case .saturday: isFriday(now) ? saturday(now) : choose(id, state, now)
+    case .saturday: asksAboutSaturday(now) ? saturday(now) : choose(id, state, now)
     default: choose(id, state, now)
     }
   }
@@ -108,7 +108,7 @@ public enum Mornings: Feature {
   /// iPhone asks once, at the first alarm someone chooses. Either answer keeps their choice: after a no
   /// the next page says to set their own.
   static func wish(_ wish: Wish, _ state: inout State, _ now: Snapshot) -> [PageStep] {
-    state.wanted = wish.time
+    state.wanted = wish
     state.chosenAt = now.now
     if now.allowed[.alarms] == nil {
       state.waiting = wish

@@ -156,7 +156,7 @@ struct MorningsTests {
       let steps = Mornings.tap(.choose("saturday", choice), on: .saturday, &state, now)
       var own = OwnState()
       for case .send(let command) in steps { _ = own.keepAlarm(command, at: now.now) }
-      #expect(own[.alarm]?.once == .init(friday, time))
+      #expect(own[.alarm]?.once == .init(friday, time, chosen: now.now))
       #expect(steps.contains(.send(.answer(message: "ask-saturday", .yes))))
     }
     // On Friday morning, the night ahead is still the one that ends on Saturday.

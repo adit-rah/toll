@@ -63,8 +63,9 @@ extension Mornings {
 
   // MARK: - Friday evening
 
-  static func isFriday(_ now: Snapshot) -> Bool {
-    now.calendar.component(.weekday, from: now.now) == 6
+  /// Only of someone with an alarm: there's nothing to change for anyone else.
+  static func asksAboutSaturday(_ now: Snapshot) -> Bool {
+    now.calendar.component(.weekday, from: now.now) == 6 && WakeTimes(now)?.weekends != nil
   }
 
   /// The night that starts this evening, also when it's still morning.

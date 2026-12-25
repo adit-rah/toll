@@ -15,10 +15,8 @@ extension Mornings {
       Page(
         .alarmSet, .above, wayOut: .close, title: title, lead: lead, main: main, others: others)
     }
-    switch now.nextAlarm {
-    case .on(let ring): return page(words.alarmOn, schedule(ring, now), ok, [other])
-    case .setYourOwn(let ring, let why):
-      let title = words.setYourOwn(now.clock(ring))
+    func setYourOwn(_ time: TimeOfDay, _ why: AlarmsHeld.Trouble) -> Page {
+      let title = words.setYourOwn(time)
       let then = PageButton("done", shared.ok)
       switch why {
       case .notAsked:
@@ -28,14 +26,26 @@ extension Mornings {
         return page(title, words.reason(why), settings, [then])
       case .notSet: return page(title, refusal(state, now), ok, [other])
       }
-    case .noAlarm, .unknown:
-      // They chose a time and nothing shows it arrived.
-      if let wanted = state.wanted {
-        return page(words.setYourOwn(wanted), refusal(state, now), ok, [other])
-      }
-      // With no plan to read, nobody can say there's no alarm, or that there's one.
-      let title = now.nextAlarm == .noAlarm ? words.noAlarm : words.setYourOwn
-      return page(title, nil, ok, [other])
+    }
+    // Whatever iPhone still holds, it isn't what they chose.
+    if let wanted = state.wanted, !isTaken(wanted, now) {
+      return setYourOwn(wanted.time, now.allowed[.alarms] == false ? .notAllowed : .notSet)
+    }
+    switch now.nextAlarm {
+    case .on(let ring): return page(words.alarmOn, schedule(ring, now), ok, [other])
+    case .setYourOwn(let ring, let why): return setYourOwn(now.clock(ring), why)
+    case .noAlarm: return page(words.noAlarm, nil, ok, [other])
+    // Nobody can say there's no alarm, or that there's one.
+    case .unknown: return page(words.setYourOwn, nil, ok, [other])
+    }
+  }
+
+  private static func isTaken(_ wish: Wish, _ now: Snapshot) -> Bool {
+    guard let times = WakeTimes(now) else { return false }
+    return switch wish {
+    case .everyDay(let time): times.weekdays == time && times.weekends == time
+    case .extraHour(let time, let weekend): times.weekdays == time && times.weekends == weekend
+    case .once(let night, let time): times.time(after: night) == time
     }
   }
 
@@ -47,14 +57,13 @@ extension Mornings {
     return words.reason(.notSet)
   }
 
-  /// The one morning when it's different, else every week's times.
+  /// Every week's times when they're true of every morning, else only the next one.
   private static func schedule(_ ring: Date, _ now: Snapshot) -> Phrase {
-    let moment = Phrase(Format.moment(ring, now: now.now, in: now.calendar).capitalizedFirst)
-    guard let times = WakeTimes(now), let weekdays = times.weekdays, let weekends = times.weekends,
-      [weekdays, weekends].contains(now.clock(ring)), times.next == ring, !times.isOnce(ring)
-    else { return moment }
-    return weekdays == weekends
-      ? words.everyDay(weekdays) : words.laterOnWeekends(weekdays, weekends)
+    switch now.alarmWeek {
+    case .everyDay(let time)?: words.everyDay(time)
+    case .weekends(let weekend, let time)?: words.laterOnWeekends(time, weekend)
+    case nil: Phrase(Format.moment(ring, now: now.now, in: now.calendar).capitalizedFirst)
+    }
   }
 
   // MARK: - Your mornings

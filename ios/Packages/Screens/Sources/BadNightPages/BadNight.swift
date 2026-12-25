@@ -37,6 +37,8 @@ public enum BadNight: Feature {
   static func needsWarning(_ state: State, _ now: Snapshot) -> Bool {
     let slept = now.facts.value(.lastNightMinutes, at: now.now)
     return state.badly || slept.map { $0 < Numbers.shortNightMinutes } == true
+      // Said without a number to those whose sleep times stay hidden.
+      || now.situation.contains(.veryShortNight)
       || now.own[.roughDay]?.night == lastNight(now)
       || now.facts.value(.fallsAsleepInDay, at: now.now) == true
   }
@@ -45,7 +47,9 @@ public enum BadNight: Feature {
     needsWarning(state, now) ? [.warning(SafetyCheck.drivingWarning)] : []
   }
 
+  /// The night they last got up from. It's the same one until they've slept again, also past midnight.
   static func lastNight(_ now: Snapshot) -> Night {
+    if let up = lastUp(now) { return up.night }
     let isMorning = now.calendar.component(.hour, from: now.now) < 12
     return now.night.adding(isMorning ? 0 : -1, in: now.calendar)
   }
@@ -98,7 +102,7 @@ public enum BadNight: Feature {
     if let ends = state.napEnds, ends > now.now {
       return napping(words.alarm.setYourOwn(now.clock(ends)), nil, state, now)
     }
-    guard mayNap(now) else { return planForToday(.nap, now) }
+    guard mayNap(now, at: now.now) else { return planForToday(.nap, now) }
     let ends = now.clock(AlarmChoices.napEnds(Numbers.napMinutes, from: now.now))
     let refused = now.allowed[.alarms] == false
     return Page(

@@ -26,7 +26,7 @@ extension BadNight {
   static func today(_ now: Snapshot) -> [Row] {
     var rows: [Row] = []
     func add(_ id: String, _ minutes: Int, _ name: Phrase, _ topics: Set<Message.Topic>) {
-      add(id, wake(now)?.addingTimeInterval(Double(minutes) * 60), name, nil, topics)
+      add(id, lastUp(now)?.wake.addingTimeInterval(Double(minutes) * 60), name, nil, topics)
     }
     func add(
       _ id: String, _ at: Date?, _ name: Phrase, _ detail: Phrase?, _ topics: Set<Message.Topic>
@@ -40,9 +40,9 @@ extension BadNight {
     add("outside", Numbers.outside, words.goOutside, [.reminder])
     add("task", Numbers.hardestTask, words.hardestTask, [.reminder])
     add("coffee", lastCoffee(now), words.lastCoffee, nil, [.reminder])
-    if mayNap(now), let wake = wake(now), now.clock(wake).minutes < Numbers.napIfAwakeBy {
+    if let wake = lastUp(now)?.wake, now.clock(wake).minutes < Numbers.napIfAwakeBy {
       let at = wake.addingTimeInterval(Double(Numbers.nap) * 60)
-      add("nap", at, words.napFor20, words.onlyIfYouWant, [.nap])
+      if mayNap(now, at: at) { add("nap", at, words.napFor20, words.onlyIfYouWant, [.nap]) }
     }
     if let lock = usualLock(now) {
       add("lock", lock, words.lockAsUsual, words.whenSleepy, [.lockTime])
@@ -50,11 +50,26 @@ extension BadNight {
     return rows
   }
 
-  /// Offered only after the health question has a clear no, and never to someone with trouble
-  /// sleeping.
-  static func mayNap(_ now: Snapshot) -> Bool {
+  /// Offered only after the health question has a clear no, never to someone with trouble sleeping, and
+  /// not so late that it takes sleep from the night.
+  static func mayNap(_ now: Snapshot, at time: Date) -> Bool {
     now.facts.value(.healthAnswer, at: now.now)?.mayOfferEarlierNapOrTest == true
-      && may([.nap], now)
+      && may([.nap], now) && latestNap(now).map { time <= $0 } == true
+  }
+
+  private static func latestNap(_ now: Snapshot) -> Date? {
+    guard let up = lastUp(now) else { return nil }
+    let asleep =
+      now.facts.value(.asleep, at: now.now)
+      ?? now.usual?.nearest(to: up.night.weekday(in: now.calendar))?.lock
+    return asleep.flatMap { next($0, after: up.wake, now) }?
+      .addingTimeInterval(-Double(SafetyCheck.napBeforeSleepMinutes) * 60)
+  }
+
+  private static func next(_ time: TimeOfDay, after date: Date, _ now: Snapshot) -> Date? {
+    now.calendar.nextDate(
+      after: date, matching: DateComponents(hour: time.hour, minute: time.minute),
+      matchingPolicy: .nextTime)
   }
 
   /// The one safety check, so a page never says what the widget may not.
@@ -65,22 +80,26 @@ extension BadNight {
     return SafetyCheck().check(message, for: now.situation, at: now.now) != nil
   }
 
-  /// The last usual wake-up that has happened, whatever hours they sleep.
-  private static func wake(_ now: Snapshot) -> Date? {
-    [-1, 0].compactMap { offset -> Date? in
+  /// The usual wake-up they last had, whatever hours they sleep, and the night before it. These pages
+  /// are only for someone who's up, so in the later half of a night it's the one just ahead.
+  static func lastUp(_ now: Snapshot) -> (night: Night, wake: Date)? {
+    [-2, -1, 0].compactMap { offset -> (night: Night, wake: Date)? in
       let night = now.night.adding(offset, in: now.calendar)
-      return now.usual?.byWeekday[night.weekday(in: now.calendar)].flatMap {
-        night.span(lock: $0.lock, unlock: $0.unlock, in: now.calendar)?.unlock
-      }
-    }.filter { $0 <= now.now }.max()
+      guard let hours = now.usual?.nearest(to: night.weekday(in: now.calendar)),
+        let span = night.span(lock: hours.lock, unlock: hours.unlock, in: now.calendar)
+      else { return nil }
+      let middle = span.lock.addingTimeInterval(span.unlock.timeIntervalSince(span.lock) / 2)
+      return middle <= now.now ? (night, span.unlock) : nil
+    }.last
   }
 
   /// Earlier than on other days, and never later. Only for someone whose plan has a last coffee.
   private static func lastCoffee(_ now: Snapshot) -> Date? {
-    guard let wake = wake(now), let usual = now.plan?.line(.lastCoffee)?.time else { return nil }
+    guard let wake = lastUp(now)?.wake, let usual = now.plan?.line(.lastCoffee)?.time else {
+      return nil
+    }
     let today = wake.addingTimeInterval(Double(Numbers.lastCoffee) * 60)
-    let night = Night(containing: wake, in: now.calendar).adding(1, in: now.calendar)
-    return [today, night.date(at: usual, in: now.calendar)].compactMap { $0 }.min()
+    return [today, next(usual, after: wake, now)].compactMap { $0 }.min()
   }
 
   /// Nil when tonight's lock isn't the usual one, or there's none, so nothing untrue is said.
