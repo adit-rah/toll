@@ -158,6 +158,16 @@ def in_app(text):
     return set(re.findall(r"(?<![.\w])[a-z]\w*(?![\w(])", body))
 
 
+def bare(code):
+    return re.sub(r"\s|//[^\n]*", "", code)
+
+
+def there(folder, prefix):
+    """The text of each of a list's files as the train has them."""
+    listed = git("ls-tree", "-r", "--name-only", "HEAD", "--", folder).split()
+    return [at("HEAD", p) for p in listed if re.fullmatch(rf"{prefix}(\+\w+)?\.swift", p.rsplit("/", 1)[-1])]
+
+
 def saved(base, branch, put, part):
     """The app's new saved files, out of SavedList into a file of the part's own."""
     if "+ found" not in at("HEAD", SAVED):
@@ -167,7 +177,13 @@ def saved(base, branch, put, part):
     new = [n for n in spans if n not in rows(was) and n in in_app(text)]
     if not new:
         return {}
-    lines = "".join(text[a:b] for a, b in (spans[n] for n in new))
+    # One the train already has, from a branch this one shares work with, isn't declared again.
+    have = {name: bare(t[a:b]) for t in there(SAVED.rsplit("/", 1)[0], "SavedList") for name, (a, b) in rows(t).items()}
+    for name in new:
+        if name in have and have[name] != bare(text[slice(*spans[name])]):
+            sys.exit(f"the list has another {name}")
+    add = [n for n in new if n not in have]
+    lines = "".join(text[a:b] for a, b in (spans[n] for n in add))
     for a, b in sorted((spans[n] for n in new), reverse=True):
         text = text[:a] + text[b:]
     start = text.index("static let app = [")
@@ -178,8 +194,8 @@ def saved(base, branch, put, part):
     text = text[:start] + app + text[end:]
     put(SAVED, text)
     var = part[0].lower() + part[1:] + "Rows"
-    return {f"ios/Packages/SavedFiles/Sources/SavedFiles/SavedList+{part}.swift":
-            f"extension Saved {{\n{lines}\n  static let {var}: [Saved] = [{', '.join(new)}]\n}}\n"}
+    return {} if not add else {f"ios/Packages/SavedFiles/Sources/SavedFiles/SavedList+{part}.swift":
+            f"extension Saved {{\n{lines}\n  static let {var}: [Saved] = [{', '.join(add)}]\n}}\n"}
 
 
 def writer_items(text):
@@ -196,18 +212,21 @@ def writers(base, branch, put, part):
     if "+ found" not in at("HEAD", WRITERS):
         return {}
     was, text = at(base, WRITERS), at(branch, WRITERS)
-    bare = lambda item: re.sub(r"\s|//[^\n]*", "", item)
-    before = {bare(item) for _, _, item in writer_items(was)}
-    paths = {re.sub(r",\s*\d.*", "", i, flags=re.S) for i in before}
-    new = [w for w in writer_items(text) if re.sub(r",\s*\d.*", "", bare(w[2]), flags=re.S) not in paths]
+    path = lambda item: re.sub(r",\s*\d.*", "", bare(item), flags=re.S)
+    paths = {path(item) for _, _, item in writer_items(was)}
+    new = [w for w in writer_items(text) if path(w[2]) not in paths]
     if not new:
         return {}
-    items = "".join(f"{item},\n" for _, _, item in new)
+    have = {path(i): bare(i) for t in there(AUDIT, "Writers") for _, _, i in writer_items(t)}
+    for _, _, item in new:
+        if path(item) in have and have[path(item)] != bare(item):
+            sys.exit(f"the writers already say something else about {path(item)}")
+    items = "".join(f"{item},\n" for _, _, item in new if path(item) not in have)
     for a, b, _ in reversed(new):
         text = text[:a] + text[b:]
     put(WRITERS, text)
     var = part[0].lower() + part[1:] + "Writers"
-    return {f"{AUDIT}/Writers+{part}.swift":
+    return {} if not items else {f"{AUDIT}/Writers+{part}.swift":
             f"extension Writer {{\n  static let {var}: [Writer] = [\n{items}  ]\n}}\n"}
 
 
