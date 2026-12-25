@@ -6,9 +6,12 @@
   /// Apple's speech, from voices already on the phone. It plays with the mute switch on and never
   /// sets the volume.
   @MainActor final class PhoneMouth: NSObject, Mouth, AVSpeechSynthesizerDelegate {
-    /// Something else wants the speaker, or it would come out loud: a call, the alarm, Siri,
-    /// headphones pulled out.
+    /// The headphones went, so it would come out loud, or iPhone's sound was reset.
     var cut: () -> Void = {}
+    /// Something else wants the speaker: a call, a timer, Siri.
+    var taken: () -> Void = {}
+    /// It's done with it, and whether iPhone says the voice may go on.
+    var free: (Bool) -> Void = { _ in }
 
     private let session = AVAudioSession.sharedInstance()
     private let speech = AVSpeechSynthesizer()
@@ -56,13 +59,21 @@
       }
     }
 
-    func close() {
+    var isAloud: Bool {
+      session.currentRoute.outputs.contains { $0.portType == .builtInSpeaker }
+    }
+
+    func pause() {
       speech.stopSpeaking(at: .immediate)
       silence?.stop()
       silence = nil
+      if let id = saying?.id { finished(id) }
+    }
+
+    func close() {
+      pause()
       // What was playing before isn't told to carry on: it would wake someone who had dozed off.
       try? session.setActive(false)
-      if let id = saying?.id { finished(id) }
     }
 
     private func finished(_ id: ObjectIdentifier) {
@@ -88,9 +99,23 @@
 
     // iPhone posts these from other threads.
     @objc nonisolated private func interrupted(_ note: Notification) {
-      let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-      guard type == AVAudioSession.InterruptionType.began.rawValue else { return }
-      Task { @MainActor in self.cut() }
+      func value(_ key: String) -> UInt? { note.userInfo?[key] as? UInt }
+      guard
+        let type = value(AVAudioSessionInterruptionTypeKey)
+          .flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+      else { return }
+      if type == .ended {
+        let options = AVAudioSession.InterruptionOptions(
+          rawValue: value(AVAudioSessionInterruptionOptionKey) ?? 0)
+        let mayGoOn = options.contains(.shouldResume)
+        Task { @MainActor in self.free(mayGoOn) }
+      } else if value(AVAudioSessionInterruptionReasonKey)
+        == AVAudioSession.InterruptionReason.routeDisconnected.rawValue
+      {
+        Task { @MainActor in self.cut() }
+      } else {
+        Task { @MainActor in self.taken() }
+      }
     }
 
     @objc nonisolated private func routeChanged(_ note: Notification) {

@@ -23,4 +23,59 @@ import Testing
       #expect(sentence < button, "\(text)")
     }
   }
+
+  /// The person they chose comes first, because they chose them by day for this moment. The emergency
+  /// button is next. It does what the sentence says, so the sentence waits below.
+  @Test(arguments: [nil, "Maya", "Maximiliana Featherstonehaugh-Cholmondeley"])
+  func atTheLargestTextTheButtonsThatCallComeFirst(chosen: String?) {
+    var now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(1, 14))
+    now.own.callFirst = chosen.map { SomeoneToCall(name: $0, number: "5550100") }
+    let help = PageID("help")
+    let page = CantSleepFlow.page(help, CantSleepFlow.start(help, now), now)
+    let arranged = Arrangement.of(page, LightLevel.of(page, now), .accessibility5)
+    #expect(arranged.leadLast && page.lead?.text.contains("in danger") == true)
+    #expect(arranged.top.isEmpty && arranged.pinned.isEmpty)
+    #expect(arranged.anchored == [.buttons(page.others)])
+    let first = chosen == nil ? ["emergency"] : ["person", "emergency"]
+    #expect(page.others.map(\.id).starts(with: first))
+    let seen = Drawn.wholeOnTheFirstScreen(page.others)
+    #expect(seen.starts(with: first))
+    #expect(chosen != nil || seen.contains("crisis-call"))
+  }
+}
+
+/// How tall the buttons are at the largest text on a standard iPhone, in points, measured on a picture
+/// of this page. Pictures are the proof; this notices words that grow.
+private enum Drawn {
+  static let firstButton = 284.0
+  static let screenEnds = 812.0
+  static let oneLine = 84.0
+  static let anotherLine = 67.5
+  static let gap = 12.0
+  static let lettersInALine = 12
+
+  static func wholeOnTheFirstScreen(_ buttons: [PageButton]) -> [String] {
+    var top = firstButton
+    var seen: [String] = []
+    for button in buttons {
+      let more = Double(lines(button.label.drawn(atLargeText: true)) - 1)
+      let end = top + oneLine + anotherLine * more
+      if end <= screenEnds { seen.append(button.id) }
+      top = end + gap
+    }
+    return seen
+  }
+
+  private static func lines(_ words: String) -> Int {
+    var lines = 1
+    var used = 0
+    for word in words.split(separator: " ") {
+      if used > 0, used + 1 + word.count > lettersInALine {
+        lines += 1
+        used = 0
+      }
+      used += (used > 0 ? 1 : 0) + word.count
+    }
+    return lines
+  }
 }

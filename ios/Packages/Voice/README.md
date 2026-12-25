@@ -10,4 +10,6 @@ The app keeps one `Speaker`, from `PhoneVoice.speaker`:
 - `alarm` gives the alarm that's next, or ringing. It's quiet before then.
 - The app's `Info.plist` needs `UIBackgroundModes` with `audio`, or it goes quiet when the screen locks.
 
-Once stopped, by anything, it starts again only from "Play".
+Interrupted for less than a minute, it goes on by itself if iPhone says it may. Interrupted for longer,
+it stays quiet, and "Play" goes on with what's left of its 10 minutes. Once stopped, by "Stop", the
+headphones or the end of the 10 minutes, it starts again only from "Play".

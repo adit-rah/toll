@@ -65,13 +65,16 @@ struct HelpWords: WordBook {
   let chooseAnother = Phrase("Choose someone else")
   let remove = Phrase("Remove")
 
-  /// A name too long for the button gives its first word, or else the words without a name.
+  /// A name too long for the button gives its first word, or else the words without a name. At the
+  /// largest text a name keeps to one line, so the next button stays in sight. VoiceOver says it all.
   func call(_ person: SomeoneToCall) -> Phrase {
     let longest = 30
+    let oneLine = 12
     let name = person.name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     let short = name.count <= longest ? name : name.split(separator: " ").first.map(String.init)
     guard let short, !short.isEmpty, short.count <= longest else { return someoneIKnow }
-    return Phrase("Call \(short)")
+    let cut = name.count <= oneLine ? name : name.prefix(oneLine - 1) + "…"
+    return Phrase("Call \(short)", spoken: "Call \(name)", large: "Call \(cut)")
   }
 
   var lines: [Line] {
