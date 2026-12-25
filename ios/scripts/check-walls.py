@@ -39,7 +39,7 @@ MAY_IMPORT = {
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
-    "Widgets/WidgetRules": {"Foundation", "Promises", "Messages"},
+    "Widgets/WidgetRules": {"Foundation", "Promises", "Messages", "Words"},
     "Widgets/WidgetViews": {"SwiftUI", "Promises", "Look", "WidgetRules", "WindowDrawing", "WindowEngine"},
     "Widgets/WidgetsDevice": {"Foundation", "SwiftUI", "UIKit", "AppIntents", "WidgetKit", "Promises",
                               "Messages", "SavedFiles", "SavedFilesDevice", "Words", "WidgetRules",

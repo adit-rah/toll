@@ -10,6 +10,8 @@ enum Numbers {
   static let lightStep: TimeInterval = 10 * 60
   /// How long before the lock the light is worth drawing again for.
   static let lightComesDown: TimeInterval = 5 * 3600
+  /// How many steps the Lock Screen ring has.
+  static let ringSteps = 20.0
   /// A second tap this soon after the first is the same tap.
   static let sameTap: TimeInterval = 2
 }
