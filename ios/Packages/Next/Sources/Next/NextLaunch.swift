@@ -1,6 +1,7 @@
 import AlarmDevice
 import Foundation
 import PhoneTestDevice
+import Promises
 import SavedFilesDevice
 import SleepRecordDevice
 import StandIns
@@ -27,6 +28,13 @@ public enum NextLaunch {
     let phone = PhoneStart(places: places, lock: lock)
     self.phone = phone
     starter = Starter(phone)
+    taps = NotificationTaps.listen { await tapped($0, clock) }
+    // The times iPhone is given are clock times, so they're all decided again.
+    for name in [Notification.Name.NSSystemTimeZoneDidChange, .NSSystemClockDidChange] {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+        Task { await matchAlarms(clock) }
+      }
+    }
     Task {
       // Before the parts are read, so that "I'm up" on a ringing alarm waits for nothing.
       await ImUp.listen { await gotUp(at: $0) }
@@ -35,6 +43,29 @@ public enum NextLaunch {
       // Whatever woke the app. With a page on its way, that one's reading does it over.
       await matchAlarms(clock)
     }
+  }
+
+  private static var taps: NotificationTaps?
+  /// A page a tap asked for before there was anyone to show it.
+  private static var asked: PageID?
+  /// Set by whoever shows pages.
+  static var pageAsked: (() -> Void)?
+
+  static func takeAsked() -> PageID? {
+    defer { asked = nil }
+    return asked
+  }
+
+  /// A tap on a notification or on one of its buttons.
+  private static func tapped(
+    _ command: AppCommand, _ clock: @escaping @Sendable () -> Date
+  ) async {
+    guard case .open(let page) = command else {
+      await made(clock: clock)?.carryOut(fromOutside: command)
+      return
+    }
+    asked = page
+    pageAsked?()
   }
 
   /// Work on the saved files that can wait until the first page has been there for a while.

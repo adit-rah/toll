@@ -1,0 +1,153 @@
+import Foundation
+import Messages
+import Promises
+import StandIns
+import Synchronization
+import Testing
+
+@testable import Start
+
+private let calendar: Calendar = {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = TimeZone(identifier: "America/Toronto") ?? .gmt
+  return calendar
+}()
+
+/// A Monday, at noon.
+private let noon = Date(timeIntervalSince1970: 1_797_872_400)
+
+/// The real messages over the real host, with a pretend list where iPhone keeps what's waiting.
+@MainActor struct PlanningTests {
+  private let list = Waiting()
+  private let messenger: Messenger
+  private let start: PretendStart
+
+  init() {
+    var phone = Phone()
+    phone.seat = .standIn
+    phone.planFile = .aPlan
+    let messenger = Messenger(
+      appName: "Appname", plan: PretendPlan(file: .aPlan), calendar: { calendar })
+    let list = list
+    self.messenger = messenger
+    start = PretendStart(
+      phone, standingIn: Evenings(), onDelete: { _ in await list.empty() }, messages: messenger,
+      outbox: Postbox(messenger, centre: list))
+  }
+
+  private func host(_ keepers: [any HostedPart] = []) async -> AppHost {
+    let host = AppHost(
+      Starter(start), phone: Unasked(), keepers: keepers, sky: .toronto, clock: { noon },
+      calendar: { calendar })
+    await host.refresh()
+    await host.fillIn()
+    await host.leave()
+    return host
+  }
+
+  private func reminders() async -> [String] {
+    await list.pending().filter { $0.contains("lock-reminder") }
+  }
+
+  @Test func openingPlansTheWeekOnceHoweverOftenItIsAsked() async {
+    let host = await host()
+    let first = await list.pending()
+    #expect(await !reminders().isEmpty)
+
+    async let one: Void = host.leave()
+    async let two: Void = host.leave()
+    _ = await (one, two)
+    let after = await list.pending()
+    #expect(after.sorted() == first.sorted())
+    #expect(Set(after).count == after.count)
+  }
+
+  @Test func aNotificationTurnedOffIsGoneFromWhatIPhoneHolds() async {
+    let host = await host()
+    #expect(await !reminders().isEmpty)
+
+    _ = await host.carryOut(.send(.turn(message: "reminderBeforeLock", on: false)))
+    await host.leave()
+    #expect(await reminders() == [])
+  }
+
+  @Test func aWidgetsTapPlansAgainBeforeItIsDone() async {
+    let host = await host()
+    await list.empty()
+    await host.carryOut(fromOutside: .turn(message: "cards", on: false))
+    #expect(await !reminders().isEmpty)
+  }
+
+  @Test func nothingIsPlannedBeforeSetupIsFinished() async {
+    _ = await host([Unfinished()])
+    #expect(await list.pending() == [])
+  }
+
+  @Test func deletingEverythingLeavesNothingPlanned() async {
+    let host = await host([Unfinished(after: .lock(.deleteEverything))])
+    #expect(await !list.pending().isEmpty)
+
+    _ = await host.carryOut(.send(.lock(.deleteEverything)))
+    await host.leave()
+    #expect(await list.pending() == [])
+  }
+}
+
+/// Setup, as far as the messages can tell: unfinished from the start, or from when its file goes.
+@MainActor private final class Unfinished: HostedPart {
+  var changed: () -> Void = {}
+  private var isUnfinished: Bool
+  private let after: AppCommand?
+
+  init(after: AppCommand? = nil) {
+    self.after = after
+    isUnfinished = after == nil
+  }
+
+  func fill(_ snapshot: inout Snapshot) {}
+  func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? { nil }
+  func forget() { isUnfinished = true }
+  func holdsBackMessages(_ snapshot: Snapshot) -> Bool { isUnfinished }
+}
+
+private actor Waiting: NotificationCentre {
+  private var held: [String] = []
+
+  func isAllowed() -> Bool { true }
+  func add(_ planned: Planned) -> Bool {
+    held.append(planned.identifier)
+    return true
+  }
+  func pending() -> [String] { held }
+  func remove(_ identifiers: [String]) { held.removeAll { identifiers.contains($0) } }
+  func delivered() -> [String] { [] }
+  func removeDelivered(_ identifiers: [String]) {}
+  func empty() { held = [] }
+}
+
+/// Locks every night at 11, and it's open now.
+private struct Evenings: LockPart {
+  private var hours: UsualHours { UsualHours(every: .init(lock: .init(23), unlock: .init(7))) }
+
+  func status(at now: Date) -> LockStatus {
+    let night = Night(containing: now, in: calendar)
+    let span = hours.byWeekday[night.weekday(in: calendar)].flatMap {
+      night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
+    }
+    return LockStatus(.open, span: span, apps: 3, unlocksLeft: 3, version: 1)
+  }
+  func send(_ command: LockCommand, at now: Date) async -> LockAnswer { .done(status(at: now)) }
+  func nights() -> [NightRecord] { [] }
+  func usual() -> UsualHours? { hours }
+  func rules() -> NightRules { .init() }
+  func daytime() -> [DaytimeLock] { [] }
+  func places() -> [SavedPlace] { [] }
+}
+
+private struct Unasked: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
+  func share(_ shared: Shared) async {}
+}

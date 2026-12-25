@@ -35,6 +35,13 @@ public enum MessageAnswer: String, Codable, Sendable {
 public protocol Outbox: Sendable {
   func send(_ message: ApprovedMessage, at when: Date, sound: Bool) async -> Sent
   func cancel(_ id: Message.ID) async
+  /// Takes back what no longer holds and adds what now does, a week ahead. `appIsOpen` holds back what
+  /// someone looking at the app can see for themselves.
+  func replan(_ snapshot: Snapshot, appIsOpen: Bool) async
+}
+
+extension Outbox {
+  public func replan(_ snapshot: Snapshot, appIsOpen: Bool) async {}
 }
 
 public enum Sent: String, Codable, Sendable {
