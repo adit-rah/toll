@@ -19,8 +19,11 @@ public struct RootView: View {
     } else if let bare = Launch.here.bare {
       PlainPage(bare)
     } else {
-      NextRoot(timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock())
-        .task(id: phase) { if phase == .active { await Launch.here.firstPageStays() } }
+      NextRoot(
+        timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
+        stuck: { AnyView(StuckPage(tryAgain: $0)) }
+      )
+      .task(id: phase) { if phase == .active { await Launch.here.firstPageStays() } }
     }
   }
 }

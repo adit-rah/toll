@@ -37,11 +37,10 @@ import UIKit
     }
   }
 
-  /// The first page is there. Called off when it goes, or the app does.
+  /// The first page is there. Called off when it goes, or the app does. A page that's drawn over a
+  /// thread that never comes free isn't there.
   func firstPageStays() async {
-    try? await Task.sleep(for: .seconds(OpeningWatch.stays))
-    guard !Task.isCancelled, let opening else { return }
-    opening.stayed()
+    guard let opening, await opening.watchThread() else { return }
     // Not in the task of the page, which is called off when it goes.
     Task(priority: .utility) { await NextLaunch.tidy(at: Date()) }
   }

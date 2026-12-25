@@ -10,13 +10,21 @@ public struct NextRoot: View {
   let timeZone: String
   let now: @Sendable () -> Date
   let lock: AnyView?
+  let stuck: StuckPage?
 
-  /// `lock` is the page to try the lock on. Only the app loads the lock, so it brings the page.
-  public init(timeZone: String, now: @escaping @Sendable () -> Date, lock: AnyView?) {
+  /// What's shown while the app can't read what it needs, and what it calls for "Try again".
+  public typealias StuckPage = (_ tryAgain: @escaping () -> Void) -> AnyView
+
+  /// `lock` is the page to try the lock on. Only the app loads the lock, so it brings the page, and
+  /// the one for when the app is stuck, whose "It's urgent" needs it.
+  public init(
+    timeZone: String, now: @escaping @Sendable () -> Date, lock: AnyView?, stuck: StuckPage?
+  ) {
     scene = nil
     self.timeZone = timeZone
     self.now = now
     self.lock = lock
+    self.stuck = stuck
   }
 
   /// What a render opens on: `new-<what>`, such as `new-list` (docs/renders.md). It stands still on
@@ -29,6 +37,7 @@ public struct NextRoot: View {
     timeZone = "America/Toronto"
     now = { Date(timeIntervalSince1970: 1_798_068_000) }
     lock = nil
+    stuck = nil
   }
 
   @Environment(\.scenePhase) private var phase
@@ -50,7 +59,7 @@ public struct NextRoot: View {
   @ViewBuilder private func page(_ scene: String?) -> some View {
     switch scene {
     case nil, "list":
-      TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening()
+      TryList(timeZone: timeZone, now: now, lock: lock, stuck: stuck).phoneTestListening()
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)

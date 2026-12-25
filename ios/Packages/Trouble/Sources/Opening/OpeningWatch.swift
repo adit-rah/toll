@@ -16,7 +16,7 @@ public protocol NoteKeeping: Sendable {
 public final class OpeningWatch: Sendable {
   /// Openings in a row that never got there before one is bare.
   static let enough = 2
-  /// How long the first page has to stay, in seconds.
+  /// How long the first page has to stay with its thread free, in seconds.
   public static let stays: TimeInterval = 5
 
   private enum Stage {
@@ -61,7 +61,7 @@ public final class OpeningWatch: Sendable {
     move { $0 == .opening ? .left : nil }.map { write($0, at: lastFailed) }
   }
 
-  /// The first page has been there for `stays`.
+  /// The first page has been there for `stays`, and its thread was free all along.
   public func stayed() {
     move { $0 == .bare || $0 == .there ? nil : .there }.map { write($0, at: nil) }
   }

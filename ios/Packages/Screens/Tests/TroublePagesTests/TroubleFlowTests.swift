@@ -62,6 +62,14 @@ import Words
         == [nil, nil, nil, nil, "They may not lock again tonight."])
   }
 
+  /// Everything else on it is the same page.
+  @Test func itSaysWhatsWrong() {
+    var now = moment(.open)
+    now.snag?.events = [.init(.cantRead, times: 1, last: nil)]
+    #expect(page(now).title?.text == "\(AppName.current) can’t open your plan yet")
+    #expect(page(moment(.open)).title?.text == "\(AppName.current) didn’t open properly")
+  }
+
   /// "It's urgent" opens apps, and a second tap in the same place is still "It's urgent".
   @Test func noButtonEverMoves() {
     for now in everyLock {
