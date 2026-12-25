@@ -402,7 +402,7 @@ for variant in $VARIANTS; do
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl ui "$UDID" content_size "$size"
   # simctl has no switch for Bold Text; this is the setting's own key, read when the app launches.
-  case $variant in *bold*) bold=true ;; *) bold=false ;; esac
+  case $variant in *dark*) bold=true ;; *) bold=false ;; esac
   xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool "$bold"
   # The walk first: a launch of its own removes the app.
   while IFS= read -r line; do
