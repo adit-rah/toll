@@ -278,8 +278,8 @@ public struct LockRun<Phone: LockPhone> {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
     var unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
-    if book.unlock?.hasNoTimer == true {
-      unwanted = unwanted.filter { LockBook.endOfWayOut($0) == nil }
+    if let open = book.unlock, open.hasNoTimer {
+      unwanted = unwanted.filter { (LockBook.endOfWayOut($0) ?? .distantFuture) > open.locksAgain }
     }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
     book.rememberTheClock(in: calendar)

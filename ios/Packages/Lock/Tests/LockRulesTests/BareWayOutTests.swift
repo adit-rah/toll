@@ -162,15 +162,22 @@ struct BareWayOutTests {
   }
 
   /// The clock is set back before anything looked. It's 5 minutes from that look then, not half an hour.
-  @Test(arguments: [-1800.0, -90, 120]) func theClockMovesMeanwhile(step: Double) throws {
+  @Test(arguments: [-1800.0, -90, 120], [false, true])
+  func theClockMovesMeanwhile(step: Double, refused: Bool) throws {
     let (lived, phone) = try locked()
     let end = try #require(open(lived, phone))
+    if refused { phone.refuses = { $0.name.hasPrefix("relock.") } }
     lived.now += 60 + step
     lived.ask(nil)
-    #expect(!lived.isShut && lived.broken() == nil)
+    #expect(!lived.isShut && (refused || lived.broken() == nil))
     let left = min(end, lived.now + 300)
     #expect(lived.status.state == .unlocked(.urgent, locksAgain: left))
+    lived.use(to: left - 30)
+    lived.ask(nil)
+    #expect(lived.status.state == .unlocked(.urgent, locksAgain: left))
     lived.use(to: left + 60)
+    // With no timer of its own, it's the next look that locks them.
+    if refused { lived.ask(nil) }
     #expect(lived.isShut && lived.book.note?.urgent == 1)
   }
 
