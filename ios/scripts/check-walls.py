@@ -28,7 +28,7 @@ MAY_IMPORT = {
         "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AppIntents", "SwiftUI", "WidgetKit"},
     "PhoneTest/PhoneTestDevice": {
         "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
-        "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
+        "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
 }
 
 # What the app people have today loads, and so everything in a release. A piece is added here on the day

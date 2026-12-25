@@ -13,9 +13,10 @@
           Text(question.whatToDo)
           ForEach(missing, id: \.self) { Text("This build has no \($0.name), so this can't run.") }
         }
-        if question.needsScreenTime && question != .memory { AppChoice(model: model) }
+        if question.locks && question != .memory { AppChoice(model: model) }
         Section {
           switch question {
+          case .setup: EmptyView()
           case .alarms, .note, .link, .health, .daylight, .place:
             OpenButtons(question: question, model: model)
           case .widget, .refresh, .five, .update, .app, .delete, .calls, .memory:

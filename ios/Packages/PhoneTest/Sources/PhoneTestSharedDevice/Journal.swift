@@ -5,16 +5,31 @@
   /// The one file of entries, in the App Group when the build has one so the extensions can add to
   /// it. Only ever appended to.
   public enum Journal {
-    public static var folder: URL {
-      let group = Bundle.main.object(forInfoDictionaryKey: "PhoneTestAppGroup") as? String
-      let base =
-        group.flatMap {
-          FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
-        }
-        ?? URL.applicationSupportDirectory
-      let folder = base.appending(path: "phone-test", directoryHint: .isDirectory)
-      try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-      return folder
+    public static var group: String {
+      Bundle.main.object(forInfoDictionaryKey: "TollAppGroup") as? String ?? "group.com.advan.toll"
+    }
+
+    /// In the App Group when it can be written, so the extensions add to the same file; otherwise
+    /// the app's own folder, so the pages still work when the group is broken.
+    public static let folder: URL = {
+      let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+      for base in [shared, URL.applicationSupportDirectory].compactMap({ $0 }) {
+        let folder = base.appending(path: "phone-test", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if FileManager.default.isWritableFile(atPath: folder.path) { return folder }
+      }
+      return URL.temporaryDirectory
+    }()
+
+    /// Writes, reads and removes a file in the App Group. Throws what iPhone said.
+    public static func probeGroup() throws {
+      guard
+        let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+      else { throw CocoaError(.fileNoSuchFile) }
+      let probe = shared.appending(path: "phone-test-probe")
+      try Data("ok".utf8).write(to: probe)
+      _ = try Data(contentsOf: probe)
+      try FileManager.default.removeItem(at: probe)
     }
 
     static var file: URL { folder.appending(path: "entries.txt") }

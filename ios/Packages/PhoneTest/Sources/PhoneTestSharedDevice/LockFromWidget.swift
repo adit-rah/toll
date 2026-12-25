@@ -14,7 +14,7 @@
       let closed = Phone.age < 5
       let boot = Phone.boot
       let last = Journal.entries().last { $0.kind == "widget.tap" }?.number("boot")
-      TestLock.lock()
+      try TestLock.lock()
       Journal.add(
         "widget.tap",
         [

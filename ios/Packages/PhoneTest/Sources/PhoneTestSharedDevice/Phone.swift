@@ -35,6 +35,13 @@
       return Date().timeIntervalSince1970 - TimeInterval(start.tv_sec)
     }
 
+    /// When iPhone last started, by its own clock.
+    public static var bootTime: Int {
+      var time = timeval()
+      var size = MemoryLayout<timeval>.stride
+      return sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0 ? Int(time.tv_sec) : 0
+    }
+
     private struct Boot: Codable {
       var time: Int
       var count: Int
@@ -42,10 +49,7 @@
 
     /// Counts restarts. The kernel's boot time moves a little when the clock is corrected.
     public static var boot: Int {
-      var time = timeval()
-      var size = MemoryLayout<timeval>.stride
-      guard sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0 else { return 0 }
-      let now = Int(time.tv_sec)
+      let now = bootTime
       let last = Journal.kept(Boot.self, as: "boot")
       if let last, abs(last.time - now) <= 120 { return last.count }
       let count = (last?.count ?? 0) + 1

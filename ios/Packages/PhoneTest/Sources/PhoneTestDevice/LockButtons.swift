@@ -13,29 +13,27 @@
       case .widget:
         Button("A tap did nothing") { model.note("widget.nothing") }
         Button("A tap was slower than 2 seconds") { model.note("widget.slow") }
-        unlock
       case .five:
-        Button("Lock the apps") { lock() }
         Button("Unlock for 5 minutes") { start { try TestLock.unlockForFiveMinutes() } }
-        unlock
       case .update:
-        Button("Lock for 20 minutes") { start { try TestLock.lock(minutes: 20) } }
-        Button("Lock for 1 hour") { start { try TestLock.lock(minutes: 60) } }
-        unlock
+        Button("Lock for 15 minutes") { start { try TestLock.lock(.update) } }
       case .refresh, .app:
-        Button("Lock the apps") { lock() }
-        unlock
+        lockButton
       case .delete: delete
       case .calls:
-        Button("Lock the apps") { lock() }
+        lockButton
         Button("The phone call rang") { model.note("calls.phone", ["rang": "1"]) }
         Button("The phone call didn't ring") { model.note("calls.phone", ["rang": "0"]) }
         Button("The chat call rang") { model.note("calls.chat", ["did": "rang"]) }
         Button("Only a notification came") { model.note("calls.chat", ["did": "notification"]) }
         Button("Nothing came") { model.note("calls.chat", ["did": "nothing"]) }
-        unlock
       default: EmptyView()
       }
+      Button("End all test locks") { model.endAll() }
+    }
+
+    private var lockButton: some View {
+      Button("Lock for 15 minutes") { start { try TestLock.lock() } }
     }
 
     @ViewBuilder private var delete: some View {
@@ -48,34 +46,28 @@
       Button("Lock, I'm going to delete it") { remove("delete") }
       Button("Lock, I'm going to offload it") { remove("offload") }
       Text("Share your results first: deleting takes them with it.")
-      unlock
     }
 
-    private var unlock: some View {
-      Button("Unlock and end the test") {
-        TestLock.finish(.five)
-        TestLock.finish(.update)
-        TestLock.unlock()
-        model.said = "Unlocked."
-      }
-    }
-
-    private func lock() {
-      TestLock.lock()
-      model.said = TestLock.isLocked ? "Locked." : "Nothing locked. Choose apps first."
-    }
-
+    /// Nothing locks without the timer that ends it.
     private func start(_ work: () throws -> Void) {
+      guard Phone.extensions.contains(.monitor) else {
+        model.said = "This build has no lock timer, so nothing was locked."
+        return
+      }
+      guard TestLock.hasChoice else {
+        model.said = "Choose apps first."
+        return
+      }
       do {
         try work()
-        model.said = "Started."
+        model.said = "Started. It ends by itself within 15 minutes."
       } catch {
-        model.said = "iPhone refused: \(error.localizedDescription)"
+        model.said = "iPhone refused: \(error)"
       }
     }
 
     private func remove(_ how: String) {
-      lock()
+      start { try TestLock.lock() }
       guard TestLock.isLocked else { return }
       Deleted.mark = (how, Phone.install)
       model.said = "Locked. Remove the app now."
@@ -84,7 +76,7 @@
     private func answer(_ how: String, opened: Bool) {
       model.note("delete.answer", ["how": how, "opened": opened ? "1" : "0"])
       Deleted.mark = nil
-      TestLock.unlock()
+      TestLock.endAll()
     }
   }
 #endif

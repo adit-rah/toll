@@ -7,26 +7,24 @@ no apps, nothing from Health.
 
     swift run --package-path ios/Packages/PhoneTest phone-test-answers phone-test.txt
 
-It opens as `NextRoot` scene `new-phone-test` (`new-phone-test-<question>` opens one page).
+It opens as `NextRoot` scene `new-phone-test` (`new-phone-test-<question>` opens one page), in the
+app itself, so it has the app's Screen Time access, App Group and extensions.
 
-## What the app that holds it needs
+## The locks
 
-| For | Needs |
-| --- | --- |
-| Alarms | `NSAlarmKitUsageDescription` |
-| Health, daylight | the HealthKit capability and `NSHealthShareUsageDescription` |
-| Places | both location usage strings |
-| The link | the URL scheme `phonetest` |
-| Alarms and places with the app closed | `PhoneTestLaunch.resume()` in the app's `init` |
-| Alarm and widget buttons | the app declares an `AppIntentsPackage` that includes `PhoneTestIntents` |
-| Anything that locks | the Family Controls capability (development is enough from Xcode) |
-| Extensions writing results | an App Group on every target, named in `PhoneTestAppGroup` in each Info.plist |
-| Unlock for 5 minutes, update, memory | a monitor extension: `final class Monitor: PhoneTestMonitor {}` |
-| Which app, widget redraw | a shield action extension: `final class ShieldAction: PhoneTestShieldAction {}` |
-| The widget | a widget extension whose bundle holds `PhoneTestWidget()` |
+Every lock a page makes ends by itself within 15 minutes, and "End all test locks" ends them at
+once. It's a store of its own, `phonetest`. The monitor extension ends it
+(`ios/Monitor/PhoneTestWake.swift`), and the shield action extension records taps
+(`ios/ShieldAction/PhoneTestTap.swift`). Those two files and `TestLock` share names and formats.
 
-The extensions load `PhoneTestSharedDevice` (and the widget `PhoneTestWidgetDevice`), never the pages.
-A page whose part is missing says so.
+## Also in the app for these pages
 
-Not here: universal links (they need a web address), a note pushed from a server, and how the real
-widgets draw.
+`NSAlarmKitUsageDescription` and the URL scheme `phonetest` in `ios/Config/App-Info.plist`, and two
+push callbacks in `TollAppDelegate`. They go when the phone test goes.
+
+## Not here
+
+The widget's two pages need a widget extension whose bundle holds `PhoneTestWidget()`, and say so
+until there is one. Recording an alarm's Stop may need the app to declare an `AppIntentsPackage`
+that includes `PhoneTestIntents`; until then, tap "rang on time". Also not here: universal links, a
+note pushed from a server, and how the real widgets draw.

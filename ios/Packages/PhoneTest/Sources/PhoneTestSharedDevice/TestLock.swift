@@ -5,22 +5,25 @@
   @preconcurrency import ManagedSettings
   import PhoneTest
 
-  /// A lock of the chosen apps, in a store of its own, and the timers that wake to end it.
+  /// A lock of the chosen apps, in a store of its own. No lock is put up before the timer that ends
+  /// it, at most 15 minutes on, is running. The monitor extension reads the same files and names
+  /// (ios/Monitor/PhoneTestWake.swift), so change both together.
   public enum TestLock {
-    public enum Timer: String, Codable, Sendable {
-      /// Unlocked for 5 minutes, to be locked again.
-      case five
-      /// Locked until a time, to be unlocked.
-      case update
-
-      public var activity: DeviceActivityName { DeviceActivityName("phonetest.\(rawValue)") }
-    }
+    public enum Kind: String, Codable, Sendable { case plain, five, update }
 
     public struct Pending: Codable, Sendable {
+      public var kind: Kind
+      /// When it ends, whatever else happens.
       public var due: Date
       public var install: String
       public var boot: Int
+      /// For five: locked again already, or never unlocked.
+      public var relocked: Bool
     }
+
+    /// The shortest interval iPhone times.
+    static let length: TimeInterval = 900
+    static let activity = DeviceActivityName("phonetest.lock")
 
     private static var store: ManagedSettingsStore {
       ManagedSettingsStore(named: .init("phonetest"))
@@ -38,7 +41,13 @@
       store.shield.applications?.isEmpty == false || store.shield.applicationCategories != nil
     }
 
-    public static func lock() {
+    public static var pending: Pending? { Journal.kept(Pending.self, as: "pending") }
+
+    public static var hasChoice: Bool {
+      !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty
+    }
+
+    private static func shield() {
       let chosen = selection
       store.shield.applications =
         chosen.applicationTokens.isEmpty ? nil : chosen.applicationTokens
@@ -46,62 +55,79 @@
         chosen.categoryTokens.isEmpty ? nil : .specific(chosen.categoryTokens)
     }
 
-    public static func unlock() { store.clearAllSettings() }
-
-    public static func pending(_ timer: Timer) -> Pending? {
-      Journal.kept(Pending.self, as: timer.rawValue)
+    public static func lock(_ kind: Kind = .plain) throws {
+      try start(kind, relocked: true)
+      shield()
     }
 
-    public static func finish(_ timer: Timer) {
-      Journal.keep(Pending?.none, as: timer.rawValue)
-      DeviceActivityCenter().stopMonitoring([timer.activity])
-    }
-
-    /// The 5 minutes are the warning of a 15-minute interval, the shortest iPhone allows.
+    /// Locked again by the timer's warning, 10 minutes before its end.
     public static func unlockForFiveMinutes() throws {
-      try start(.five, due: Date().addingTimeInterval(300), length: 900, warning: 10)
-      unlock()
+      try start(.five, relocked: false)
+      store.clearAllSettings()
     }
 
-    public static func lock(minutes: Int) throws {
-      let length = TimeInterval(minutes * 60)
-      try start(.update, due: Date().addingTimeInterval(length), length: length, warning: nil)
-      lock()
+    private static func start(_ kind: Kind, relocked: Bool) throws {
+      let next = Pending(
+        kind: kind, due: Date().addingTimeInterval(length), install: Phone.install,
+        boot: Phone.bootTime, relocked: relocked)
+      DeviceActivityCenter().stopMonitoring([activity])
+      Journal.keep(next, as: "pending")
+      do {
+        try arm(next)
+      } catch {
+        endAll()
+        throw error
+      }
     }
 
-    private static func start(_ timer: Timer, due: Date, length: TimeInterval, warning: Int?) throws
-    {
+    private static func arm(_ pending: Pending) throws {
       let calendar = Calendar.current
       let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-      let now = Date()
       try DeviceActivityCenter().startMonitoring(
-        timer.activity,
+        activity,
         during: DeviceActivitySchedule(
-          intervalStart: calendar.dateComponents(parts, from: now),
-          intervalEnd: calendar.dateComponents(parts, from: now.addingTimeInterval(length)),
-          repeats: false, warningTime: warning.map { DateComponents(minute: $0) }))
-      Journal.keep(Pending(due: due, install: Phone.install, boot: Phone.boot), as: timer.rawValue)
+          intervalStart: calendar.dateComponents(
+            parts, from: pending.due.addingTimeInterval(-length)),
+          intervalEnd: calendar.dateComponents(parts, from: pending.due), repeats: false,
+          warningTime: pending.relocked ? nil : DateComponents(minute: 10)))
     }
 
-    /// Writes down what a lock looks like each time the app is looked at.
+    /// The one way out of every test lock. The records stay.
+    public static func endAll() {
+      Journal.keep(Pending?.none, as: "pending")
+      store.clearAllSettings()
+      DeviceActivityCenter().stopMonitoring([activity])
+    }
+
+    /// Run whenever the app is looked at: ends a lock that's over, and starts its timer again if
+    /// something else in the app stopped it.
     public static func look() {
       let now = Date()
-      if let five = pending(.five),
-        now.timeIntervalSince(five.due) > TimeInterval(Limits.lateSeconds)
+      guard var current = pending else {
+        if isLocked { store.clearAllSettings() }
+        return
+      }
+      if current.kind == .five && !current.relocked
+        && now > current.due.addingTimeInterval(TimeInterval(Limits.lateSeconds) - 600)
       {
         Journal.add("five.missed")
-        finish(.five)
-        lock()
+        current.relocked = true
+        Journal.keep(current, as: "pending")
+        shield()
       }
-      if let update = pending(.update) {
-        let over = Int(now.timeIntervalSince(update.due))
+      let over = Int(now.timeIntervalSince(current.due))
+      if current.kind == .update {
         Journal.add(
           "update.opened",
           [
             "running": over < 0 ? "1" : "0", "locked": isLocked ? "1" : "0",
-            "updated": update.install == Phone.install ? "0" : "1", "over": "\(max(over, 0))",
+            "updated": current.install == Phone.install ? "0" : "1", "over": "\(max(over, 0))",
           ])
-        if over >= 0 && !isLocked { finish(.update) }
+      }
+      if over >= 0 {
+        endAll()
+      } else if !DeviceActivityCenter().activities.contains(activity) {
+        do { try arm(current) } catch { endAll() }
       }
     }
   }

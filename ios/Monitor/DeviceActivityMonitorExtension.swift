@@ -13,6 +13,8 @@ import TollScreenTime
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
+    if PhoneTestWake.took(activity, .start) { return }
+    defer { PhoneTestWake.keep() }
     switch Activity(activity) {
     case .window: Coordinator.live().wake(.windowStart)
     case .sweep: Coordinator.live().wake(.sweepStart).recordNight()
@@ -26,6 +28,8 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
   override func intervalDidEnd(for activity: DeviceActivityName) {
     super.intervalDidEnd(for: activity)
+    if PhoneTestWake.took(activity, .end) { return }
+    defer { PhoneTestWake.keep() }
     switch Activity(activity) {
     case .window: Coordinator.live().wake(.windowEnd)
     case .sweep: Coordinator.live().wake(.sweepEnd)
@@ -41,6 +45,8 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   /// hold's, is a second chance 15 minutes in, before its end two hours on (D130, D148).
   override func intervalWillEndWarning(for activity: DeviceActivityName) {
     super.intervalWillEndWarning(for: activity)
+    if PhoneTestWake.took(activity, .warning) { return }
+    defer { PhoneTestWake.keep() }
     switch Activity(activity) {
     case .door: Coordinator.live().wake(.doorEnd)
     case .sweep: Coordinator.live().wake(.sweepEnd)

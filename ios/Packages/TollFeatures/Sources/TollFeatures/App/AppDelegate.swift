@@ -11,4 +11,18 @@ public final class TollAppDelegate: NSObject, UIApplicationDelegate {
     model.start()
     return true
   }
+
+  // For the phone test's setup page, which shows what iPhone answers. The token is dropped.
+  public func application(
+    _ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    NotificationCenter.default.post(name: .init("phonetest.push"), object: nil)
+  }
+
+  public func application(
+    _ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error
+  ) {
+    NotificationCenter.default.post(
+      name: .init("phonetest.push"), object: nil, userInfo: ["error": error.localizedDescription])
+  }
 }

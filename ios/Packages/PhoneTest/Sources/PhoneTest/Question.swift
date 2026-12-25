@@ -1,5 +1,6 @@
 /// What a phone is asked, one page each. The raw value starts every entry's kind.
 public enum Question: String, CaseIterable, Sendable, Identifiable {
+  case setup
   case alarms, note, link, health, daylight, place
   case widget, refresh
   case five, update, app, delete, calls, memory
@@ -8,6 +9,7 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
 
   public var title: String {
     switch self {
+    case .setup: "Is my iPhone set up right?"
     case .alarms: "20 alarms on a locked phone"
     case .note: "A quiet notification"
     case .link: "A link that opens the app"
@@ -27,6 +29,8 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
 
   public var whatToDo: String {
     switch self {
+    case .setup:
+      "Tap Ask and check, allow what iPhone asks, then share the results."
     case .alarms:
       "Set alarms, lock the phone, and press Stop on each as soon as it rings. Say so here if one rang late or not at all."
     case .note:
@@ -42,15 +46,15 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     case .widget:
       "Add the widget, swipe this app away and tap its button, 50 times. Restart the phone now and then."
     case .refresh:
-      "With a lock running, open a locked app and tap its button, then look at the widget. 20 times."
+      "Lock, open a locked app and tap its button, then look at the widget. 20 times."
     case .five:
-      "Lock the chosen apps, tap Unlock for 5 minutes, swipe this app away and keep using the unlocked app."
+      "Tap Unlock for 5 minutes, swipe this app away and keep using a chosen app until it locks."
     case .update:
-      "Start a lock, install this app again from the computer, and open it before and after the unlock time."
+      "Start a lock, install a new build from TestFlight, and open this app before and after it ends."
     case .app:
       "Choose a whole group, lock it, open 3 of its apps and tap the button on each. Again after a restart."
     case .delete:
-      "Share your results, lock, delete this app, install it again and say whether your apps opened. Then offload."
+      "Share your results, lock, delete this app, install it again and say if your apps opened. Then offload."
     case .calls:
       "Lock a chat app, have someone call you in it and by phone, and say what happened."
     case .memory:
@@ -58,23 +62,23 @@ public enum Question: String, CaseIterable, Sendable, Identifiable {
     }
   }
 
-  /// Family Controls: it runs from Xcode on a paid developer account, and not from TestFlight until
-  /// Apple has approved the bundle ID.
-  public var needsScreenTime: Bool {
+  /// Whether the page locks apps. Every such lock ends by itself within 15 minutes, which takes
+  /// Screen Time access and the lock timer.
+  public var locks: Bool {
     switch self {
     case .five, .update, .app, .delete, .calls, .memory, .widget, .refresh: true
-    case .alarms, .note, .link, .health, .daylight, .place: false
+    case .setup, .alarms, .note, .link, .health, .daylight, .place: false
     }
   }
 
   /// The extensions the app must be built with, by their extension point.
   public var needsExtensions: [ExtensionKind] {
     switch self {
-    case .five, .update, .memory: [.monitor]
-    case .app: [.shieldAction]
-    case .widget: [.widget]
-    case .refresh: [.widget, .shieldAction]
-    case .alarms, .note, .link, .health, .daylight, .place, .delete, .calls: []
+    case .five, .update, .memory, .delete, .calls: [.monitor]
+    case .app: [.monitor, .shieldAction]
+    case .widget: [.monitor, .widget]
+    case .refresh: [.monitor, .widget, .shieldAction]
+    case .setup, .alarms, .note, .link, .health, .daylight, .place: []
     }
   }
 }

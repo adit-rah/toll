@@ -26,6 +26,11 @@ private func times(_ count: Int, _ make: (Int) -> Entry) -> [Entry] { (0..<count
     #expect(line.hasSuffix("x.y k=My-Phone-a-b"))
   }
 
+  @Test func anErrorKeepsItsWords() {
+    let one = entry("setup.push", ["answer": "no", "text": "no valid \"aps\" entitlement = none"])
+    #expect(Entry(line: one.line) == one)
+  }
+
   @Test func timesAreUTC() {
     #expect(entry("x.y").line.hasPrefix("2027-01-15T08:00:00Z"))
   }
@@ -36,6 +41,16 @@ private func times(_ count: Int, _ make: (Int) -> Entry) -> [Entry] { (0..<count
     #expect(Judge.verdict(question, []).result == .cantTell)
   }
 
+  @Test func setupFailsOnAnyNoAndKeepsTheNewestAnswer() {
+    let yes = entry("setup.push", ["answer": "yes"], at: 1)
+    let no = entry("setup.push", ["answer": "no", "text": "refused"])
+    #expect(Judge.verdict(.setup, [no]).result == .fail)
+    #expect(Judge.verdict(.setup, [no]).seen == "push: no (refused)")
+    #expect(Judge.verdict(.setup, [no, yes]).result == .pass)
+    let unsure = entry("setup.health", ["answer": "can't-tell"])
+    #expect(Judge.verdict(.setup, [yes, unsure]).result == .cantTell)
+  }
+
   private func stopped(_ count: Int, after: Int = 3) -> [Entry] {
     times(count) { entry("alarms.stopped", ["alarm": "a\($0)", "after": "\(after)"]) }
   }
@@ -43,6 +58,12 @@ private func times(_ count: Int, _ make: (Int) -> Entry) -> [Entry] { (0..<count
   @Test func twentyAlarmsPass() {
     #expect(Judge.verdict(.alarms, stopped(20)).result == .pass)
     #expect(Judge.verdict(.alarms, stopped(19)).result == .cantTell)
+  }
+
+  @Test func tappedAlarmsAreNotCountedTwice() {
+    let tapped = times(20) { _ in entry("alarms.rangOnTime") }
+    #expect(Judge.verdict(.alarms, tapped).result == .pass)
+    #expect(Judge.verdict(.alarms, stopped(12) + tapped.prefix(12)).result == .cantTell)
   }
 
   @Test func aSlowStopDoesNotCountAndOneLateAlarmFails() {

@@ -11,6 +11,7 @@ public enum Judge {
     let mine = entries.filter { $0.kind.hasPrefix(question.rawValue + ".") }
     if mine.isEmpty { return Verdict(question, .cantTell, "not run") }
     switch question {
+    case .setup: return setup(mine)
     case .alarms: return alarms(mine)
     case .note: return note(mine)
     case .link: return link(mine)
@@ -32,6 +33,23 @@ public enum Judge {
     entries.filter { $0.kind == kind }
   }
 
+  /// The newest answer for each thing checked.
+  private static func setup(_ entries: [Entry]) -> Verdict {
+    let newest = Dictionary(entries.map { ($0.kind, $0) }, uniquingKeysWith: { _, new in new })
+    let answers = newest.values.compactMap { entry in
+      entry.fields["answer"].map {
+        (name: String(entry.kind.dropFirst(6)), answer: $0, entry: entry)
+      }
+    }.sorted { $0.name < $1.name }
+    let seen = answers.map { one in
+      let why = one.answer == "yes" ? "" : one.entry.fields["text"].map { " (\($0))" } ?? ""
+      return "\(one.name): \(one.answer)\(why)"
+    }.joined(separator: "; ")
+    if answers.contains(where: { $0.answer == "no" }) { return Verdict(.setup, .fail, seen) }
+    let all = !answers.isEmpty && answers.allSatisfy { $0.answer == "yes" }
+    return Verdict(.setup, all ? .pass : .cantTell, seen)
+  }
+
   private static func alarms(_ entries: [Entry]) -> Verdict {
     let stopped = kind(entries, "alarms.stopped")
     let bad = kind(entries, "alarms.rangLate").count + kind(entries, "alarms.didNotRing").count
@@ -39,11 +57,13 @@ public enum Judge {
       stopped.filter { ($0.number("after") ?? .max) <= Limits.alarmStopSeconds }
         .compactMap { $0.fields["alarm"] })
     let slow = stopped.count - onTime.count
+    // A tap on "rang on time" counts where iPhone didn't write the Stop down, never both.
+    let good = max(onTime.count, kind(entries, "alarms.rangOnTime").count)
     let seen =
-      "\(onTime.count) of \(Limits.alarms) stopped within \(Limits.alarmStopSeconds) s, "
+      "\(good) of \(Limits.alarms) stopped within \(Limits.alarmStopSeconds) s, "
       + "\(max(slow, 0)) stopped later, \(bad) late or silent"
     if bad > 0 { return Verdict(.alarms, .fail, seen) }
-    return Verdict(.alarms, onTime.count >= Limits.alarms ? .pass : .cantTell, seen)
+    return Verdict(.alarms, good >= Limits.alarms ? .pass : .cantTell, seen)
   }
 
   private static func note(_ entries: [Entry]) -> Verdict {

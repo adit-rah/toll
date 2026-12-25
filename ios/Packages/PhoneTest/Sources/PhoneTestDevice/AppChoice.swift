@@ -17,7 +17,7 @@
               try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
               choosing = true
             } catch {
-              model.said = "Screen Time access didn't work: run this from Xcode on a paid account."
+              model.said = "Screen Time access didn't work: \(error)"
             }
           }
         }

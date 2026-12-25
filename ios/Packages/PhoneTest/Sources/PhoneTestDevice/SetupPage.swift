@@ -1,0 +1,69 @@
+#if os(iOS)
+  import PhoneTest
+  import PhoneTestSharedDevice
+  import SwiftUI
+
+  struct SetupPage: View {
+    let model: TestModel
+    @State private var checks: [String: Check] = [:]
+    @State private var running = false
+
+    var body: some View {
+      List {
+        Section {
+          Text(Question.setup.whatToDo)
+          Button("Ask and check") { Task { await run(asking: true) } }
+            .disabled(running)
+          // Text, not a file, so it can be shared when nothing can be written.
+          ShareLink("Share results", item: report)
+        }
+        Section {
+          ForEach(SetupChecks.names, id: \.self) { name in
+            VStack(alignment: .leading) {
+              Text("\(title(name)): \(checks[name]?.answer.rawValue ?? "checking")")
+              if let text = checks[name]?.text, !text.isEmpty {
+                Text(text).textSelection(.enabled)
+              }
+            }
+          }
+        }
+      }
+      .navigationTitle(Question.setup.title)
+      .navigationBarTitleDisplayMode(.inline)
+      .task { await run(asking: false) }
+    }
+
+    /// What's on file, plus this page's answers in case the file couldn't take them.
+    private var report: String {
+      let kept = Journal.entries().filter { !$0.kind.hasPrefix("setup.") }
+      return Report.file(
+        [model.facts] + kept + SetupChecks.names.compactMap { checks[$0]?.entry })
+    }
+
+    private func run(asking: Bool) async {
+      guard !running else { return }
+      running = true
+      defer { running = false }
+      // One at a time: iPhone shows one question at a time.
+      for name in SetupChecks.names {
+        let check = await SetupChecks.run(name, asking: asking)
+        checks[name] = check
+        Journal.add(check.entry.kind, check.entry.fields)
+      }
+      model.reload()
+    }
+
+    private func title(_ name: String) -> String {
+      switch name {
+      case "screenTime": "Screen Time permission"
+      case "groupApp": "App Group, read by the app"
+      case "groupMonitor": "App Group, read by the monitor"
+      case "notifications": "Notifications"
+      case "health": "Health"
+      case "alarms": "Alarms"
+      case "keychain": "iCloud Keychain"
+      default: "Push"
+      }
+    }
+  }
+#endif

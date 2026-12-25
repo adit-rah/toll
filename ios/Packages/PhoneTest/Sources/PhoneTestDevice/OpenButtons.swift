@@ -69,6 +69,7 @@
       }
       DatePicker("Each morning at", selection: $time, displayedComponents: .hourAndMinute)
       Button("Set the next 7 mornings") { say { await Alarms.set(mornings) } }
+      Button("One rang on time, if it isn't counted") { model.note("alarms.rangOnTime") }
       Button("One rang late") { model.note("alarms.rangLate") }
       Button("One didn't ring") { model.note("alarms.didNotRing") }
       Button("Cancel all alarms") {
