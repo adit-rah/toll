@@ -119,6 +119,14 @@ def faults(root, name_of_app=None):
             found.append(f"{package.name}/Sources/{file.name}: put it in a target's folder")
         for target in sorted(p for p in (package / "Sources").iterdir() if p.is_dir()):
             name = f"{package.name}/{target.name}"
+            # Before the list is asked, so a new package is covered without being named anywhere.
+            for file in sorted(target.rglob("*.swift")):
+                text = file.read_text()
+                where = f"{package.name}/{file.relative_to(package)}"
+                named = [start for start, string in strings(text) for _ in shown.finditer(string)]
+                for start in named[1 if where == NAME_PLACE else 0:]:
+                    line = text.count("\n", 0, start) + 1
+                    found.append(f"{where}:{line}: spells the app's name, take it from AppName")
             may = MAY_IMPORT.get(name, MAY_IMPORT.get(package.name))
             if may is None:
                 found.append(f"{name}: say what it may import, in ios/scripts/check-walls.py")
@@ -136,10 +144,6 @@ def faults(root, name_of_app=None):
                     for m in pattern.finditer(bare):
                         line = bare.count("\n", 0, m.start()) + 1
                         found.append(f"{where}:{line}: {what} ({m[0].strip()})")
-                named = [start for start, string in strings(text) for _ in shown.finditer(string)]
-                for start in named[1 if where == NAME_PLACE else 0:]:
-                    line = text.count("\n", 0, start) + 1
-                    found.append(f"{where}:{line}: spells the app's name, take it from AppName")
     return found
 
 
@@ -242,7 +246,9 @@ def test():
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "New/Sources/New").mkdir(parents=True)
         (Path(folder) / "New/Package.swift").touch()
-        ok = any("say what it may import" in g for g in faults(Path(folder)))
+        (Path(folder) / "New/Sources/New/A.swift").write_text(f'let s = "Open {name}"\n')
+        got = faults(Path(folder))
+        ok = any("say what it may import" in g for g in got) and any("spells the app's name" in g for g in got)
         print("ok:" if ok else "FAILED:", "a package nobody described")
         failed += not ok
     with tempfile.TemporaryDirectory() as folder:
