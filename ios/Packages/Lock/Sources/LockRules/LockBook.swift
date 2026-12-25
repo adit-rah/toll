@@ -105,6 +105,9 @@ public struct LockBook: Codable, Equatable, Sendable {
     daytimeApps.compactMap { one in one.id.map { ($0, one.apps) } }
   }
 
+  /// iPhone's last answer about Screen Time access.
+  package var lastAccess: Access { access }
+
   /// Whether a program looked at this one last.
   package func isLater(than other: LockBook) -> Bool {
     (clock?.at ?? .distantPast) >= (other.clock?.at ?? .distantPast)

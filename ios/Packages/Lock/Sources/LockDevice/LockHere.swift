@@ -8,17 +8,14 @@ import Promises
 public struct LockHere: Sendable {
   /// This iPhone's own mark, when the app knows it.
   private let phone: String?
-  private let isExtension: Bool
+  private let access: (@Sendable () -> Access)?
 
-  /// For the app.
-  public init(phone: String?) {
+  /// For the app, which can ask iPhone about access.
+  public init(phone: String?, access: @escaping @Sendable () -> Access) {
     self.phone = phone
-    isExtension = false
+    self.access = access
   }
-  private init() {
-    phone = nil
-    isExtension = true
-  }
+  private init() { (phone, access) = (nil, nil) }
 
   /// All that an extension does.
   public static func look(_ wake: LockWake) { LockHere().run(wake) }
@@ -69,7 +66,7 @@ public struct LockHere: Sendable {
     known.phone = phone
     known.places = places
     known.ticks = PhoneClock.ticks()
-    known.isExtension = isExtension
+    known.access = access?()
     #if os(iOS)
       return PhoneLock(AppleScreenTime(), SharedFolder(), in: .current, known)
     #else

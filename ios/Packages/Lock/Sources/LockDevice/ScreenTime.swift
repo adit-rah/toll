@@ -4,7 +4,6 @@ import LockRules
 /// Apple's calls, one for one and with nothing decided, so a test can be an iPhone that refuses,
 /// forgets, is late or restarts.
 public protocol ScreenTime {
-  func access() -> Access
   func timers() -> [String]
   /// False when iPhone refused it. One that's running under this name is replaced.
   func start(_ name: String, _ hours: TimerHours) -> Bool

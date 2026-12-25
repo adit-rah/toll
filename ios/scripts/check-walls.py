@@ -27,7 +27,8 @@ MAY_IMPORT = {
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Darwin", "Glibc", "OSLog", "DeviceActivity",
-                        "FamilyControls", "ManagedSettings"},
+                        "ManagedSettings"},
+    "Lock/LockInApp": {"Foundation", "LockDevice", "FamilyControls"},
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},
@@ -67,7 +68,7 @@ APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 # its clock reads which boot this is from a file.
 # Loading it is for the app and its extensions, which aren't checked here, and for the old packages. Naming
 # it in the list above doesn't help another part.
-THE_LOCK = {"Lock", "LockRules", "LockDevice", "LockOnPhone"}
+THE_LOCK = {"Lock", "LockRules", "LockDevice", "LockInApp", "LockOnPhone"}
 LOCK_FILES = {"Lock/Sources/Lock/Files/", "Lock/Sources/LockOnPhone/SystemClock.swift",
               "Lock/Sources/LockDevice/SharedFolder.swift", "Lock/Sources/LockDevice/PhoneClock.swift"}
 

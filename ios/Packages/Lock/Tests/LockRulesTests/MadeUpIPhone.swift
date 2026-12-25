@@ -19,7 +19,7 @@ final class MadeUpIPhone: FakePhone {
     known.phone = id
     known.places = places
     known.ticks = ticks
-    known.isExtension = isExtension
+    known.access = isExtension ? nil : access
     return PhoneLock(self, saved == .nowhere ? nil : self, in: calendar, known)
   }
 
@@ -153,7 +153,6 @@ final class MadeUpIPhone: FakePhone {
 }
 
 extension MadeUpIPhone: ScreenTime {
-  func access() -> Access { access }
   func timers() -> [String] { hidesTimers ? [] : Array(timers.keys) }
   func start(_ name: String, _ hours: TimerHours) -> Bool {
     let timer = timer(name, hours)

@@ -1,4 +1,4 @@
-import LockDevice
+import LockInApp
 import SwiftUI
 import TollFeatures
 
@@ -6,7 +6,7 @@ import TollFeatures
 struct TollApp: App {
   @UIApplicationDelegateAdaptor(TollAppDelegate.self) private var delegate
   @Environment(\.scenePhase) private var phase
-  private let lock = LockHere(phone: nil)
+  private let lock = LockHere.app(phone: nil)
 
   var body: some Scene {
     WindowGroup {

@@ -22,6 +22,6 @@ for part in $loaded; do
   case $part in LockDevice|LockRules|Promises) ;; *) echo "::error::the monitor loads $part"; status=1 ;; esac
 done
 for framework in $frameworks; do
-  case $framework in UIKit.framework|SwiftUI.framework) echo "::error::the monitor loads $framework"; status=1 ;; esac
+  case $framework in UIKit.framework|SwiftUI.framework|FamilyControls.framework) echo "::error::the monitor loads $framework"; status=1 ;; esac
 done
 exit $status

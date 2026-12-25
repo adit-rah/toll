@@ -11,9 +11,9 @@ public struct PhoneLock: LockPhone {
     public var places: [UUID: Bool] = [:]
     /// Seconds nobody can change by setting the clock.
     public var ticks: Ticks?
-    /// An extension is only run while Screen Time access is there, and is often told that nobody ever
-    /// asked for it. The app is told the truth.
-    public var isExtension = false
+    /// iPhone's answer about Screen Time access. Nil in an extension: asking there loads too much, and
+    /// the answer is often wrong. It goes by what the app was last told.
+    public var access: Access?
     public init() {}
   }
 
@@ -77,12 +77,11 @@ public struct PhoneLock: LockPhone {
   }
 
   public func reading(for book: LockBook) -> LockReading {
-    let access = screenTime.access()
     let gone = book.daytimeChoices.filter { !screenTime.canRead($0.apps) }.map(\.id)
     return LockReading(
-      access: known.isExtension && access == .notAsked ? .allowed : access,
+      access: known.access ?? book.lastAccess,
       appsReadable: screenTime.canRead(book.nightChoice), daytimeAppsGone: Set(gone),
-      choicesAreVoid: !known.isExtension && access == .off,
+      choicesAreVoid: known.access == .off,
       places: known.places, ticks: known.ticks, phone: known.phone)
   }
 }

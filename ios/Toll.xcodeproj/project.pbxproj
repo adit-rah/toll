@@ -7,7 +7,7 @@
 	objects = {
 /* Begin PBXBuildFile section */
 		701100000000000000000100 /* TollFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000200 /* TollFeatures */; };
-		701100000000000000000101 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000201 /* LockDevice */; };
+		701100000000000000000101 /* LockInApp in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000201 /* LockInApp */; };
 		701100000000000000000110 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000210 /* LockDevice */; };
 		701100000000000000000111 /* Words in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000211 /* Words */; };
 		701100000000000000000120 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000220 /* LockDevice */; };
@@ -120,7 +120,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				701100000000000000000100 /* TollFeatures in Frameworks */,
-				701100000000000000000101 /* LockDevice in Frameworks */,
+				701100000000000000000101 /* LockInApp in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -220,7 +220,7 @@
 			name = Toll;
 			packageProductDependencies = (
 				701100000000000000000200 /* TollFeatures */,
-				701100000000000000000201 /* LockDevice */,
+				701100000000000000000201 /* LockInApp */,
 			);
 			productName = Toll;
 			productReference = 701100000000000000000020 /* Toll.app */;
@@ -851,10 +851,10 @@
 			package = 701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/TollFeatures" */;
 			productName = TollFeatures;
 		};
-		701100000000000000000201 /* LockDevice */ = {
+		701100000000000000000201 /* LockInApp */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */;
-			productName = LockDevice;
+			productName = LockInApp;
 		};
 		701100000000000000000210 /* LockDevice */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -1,5 +1,5 @@
 import FamilyControls
-import LockDevice
+import LockInApp
 import Promises
 import SwiftUI
 
@@ -29,7 +29,10 @@ struct LockPage: View {
         }
         Section("Set up") {
           Button("Allow Screen Time") { allow() }
-          Button("Choose apps (\(book.nightChoice.count) chosen)") { isChoosing = true }
+          Button("Choose apps (\(book.nightChoice.count) chosen)") {
+            chosen = book.nightChoice.forPicker
+            isChoosing = true
+          }
           DatePicker("Lock", selection: $locks, displayedComponents: .hourAndMinute)
           DatePicker("Unlock", selection: $unlocks, displayedComponents: .hourAndMinute)
           Button("Use these times every night") { useTimes() }
