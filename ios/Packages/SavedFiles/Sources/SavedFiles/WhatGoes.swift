@@ -18,15 +18,14 @@ public struct KeychainName: Sendable, Hashable {
 /// once the server has closed the box or says it's gone, and it's never taken from here, whatever this
 /// iPhone believes. So a deleting that stops anywhere and starts over can't break the other iPhone.
 extension Saved {
-  /// `keepingBox` while the server hasn't answered: closing the box takes this iPhone's own key too.
-  public static func goes(from all: [KeychainName], keepingBox: Bool) -> Set<KeychainName> {
-    let marks = goesOnceClosed(from: all)
-    return Set(
+  /// This iPhone's own key to the box, and that a box was closed, stay as well until every answer is
+  /// written down.
+  public static func goes(from all: [KeychainName]) -> Set<KeychainName> {
+    Set(
       all.filter { item in
         if outlasting.contains(where: { $0.covers(item) }) { return false }
         guard item.service == postService else { return true }
-        if item.isSynced { return marks.contains(item) }
-        return item.account != postDevice || !keepingBox
+        return !item.isSynced && item.account != postDevice
       })
   }
 

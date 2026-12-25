@@ -11,21 +11,23 @@
   /// Erases what's on this phone and with iPhone. The app hands in what only one part may do: the
   /// lock's own command, the places it watches and the box.
   public struct EraseOnPhone: ErasingPhone {
-    /// The post office's side. `close` is told whether to take the box over from another iPhone.
-    /// Both erase this iPhone's own key to the box once it's known, unless Friends is on here again.
+    /// The post office's side. Each is what `ErasingPhone` says of it.
     public struct Box: Sendable {
-      let close: @Sendable (Bool) async -> BoxAnswer
-      let finish: @Sendable () async -> BoxAnswer
-      let isHere: @Sendable () async -> Bool
+      let seen: @Sendable () async -> Set<String>?
+      let close: @Sendable (Set<String>) async -> [String: BoxAnswer]
+      let goOn: @Sendable (Set<String>) async -> [String: BoxAnswer]
+      let letGo: @Sendable () async -> Bool
 
       public init(
-        close: @escaping @Sendable (Bool) async -> BoxAnswer,
-        finish: @escaping @Sendable () async -> BoxAnswer,
-        isHere: @escaping @Sendable () async -> Bool
+        seen: @escaping @Sendable () async -> Set<String>?,
+        close: @escaping @Sendable (Set<String>) async -> [String: BoxAnswer],
+        goOn: @escaping @Sendable (Set<String>) async -> [String: BoxAnswer],
+        letGo: @escaping @Sendable () async -> Bool
       ) {
+        self.seen = seen
         self.close = close
-        self.finish = finish
-        self.isHere = isHere
+        self.goOn = goOn
+        self.letGo = letGo
       }
     }
 
@@ -46,12 +48,12 @@
       self.box = box
     }
 
-    public func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
+    public func erase(_ what: Erased) async -> Bool {
       switch what {
       case .locks:
         await lock()
         return openApps()
-      case .box: return await closeBox(takingOver: false).isKnown
+      case .box: return true
       case .alarms: return Self.cancelAlarms()
       case .notifications: return await Self.removeNotifications()
       case .places: return await places()
@@ -60,19 +62,19 @@
         return true
       case .files: return folders.erase()
       case .choices: return Self.forgetChoices()
-      case .keychain: return Keychain().erase(keepingBox: keepingBox)
+      case .keychain: return Keychain().erase()
       case .widgets:
         WidgetCenter.shared.reloadAllTimelines()
         return true
       }
     }
 
-    public func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+    public func lookAgain() async -> Set<Erased> {
       var left: Set<Erased> = []
       // First, so that nothing wakes after the files are gone.
       if !openApps() { left.insert(.locks) }
       if !folders.erase() { left.insert(.files) }
-      if !Keychain().erase(keepingBox: keepingBox) { left.insert(.keychain) }
+      if !Keychain().erase() { left.insert(.keychain) }
       return left
     }
 
@@ -92,18 +94,21 @@
       return center.activities.isEmpty && !PhoneLocks.holdsAppsShut(Saved.shieldNames)
     }
 
-    public func closeBox(takingOver: Bool) async -> BoxAnswer {
-      forgetting(await box?.close(takingOver) ?? .closed)
+    public func boxes() async -> Set<String>? {
+      guard let box else { return [] }
+      return await box.seen()
     }
-    public func finishClosingBox() async -> BoxAnswer {
-      forgetting(await box?.finish() ?? .closed)
+    public func close(_ boxes: Set<String>) async -> [String: BoxAnswer] {
+      await box?.close(boxes) ?? [:]
     }
-    public func hasFriends() async -> Bool { await box?.isHere() ?? false }
-
-    /// That a box was closed is told to no one once no keys are left. If it can't go now it's harmless.
-    private func forgetting(_ answer: BoxAnswer) -> BoxAnswer {
-      if answer.isKnown { Keychain().forgetClosedBox() }
-      return answer
+    public func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
+      await box?.goOn(boxes) ?? [:]
+    }
+    public func letGo() async -> Bool {
+      guard await box?.letGo() ?? true else { return false }
+      // That a box was closed is told to no one once no keys are left. If it can't go now it's harmless.
+      Keychain().forgetClosedBox()
+      return true
     }
 
     private static func cancelAlarms() -> Bool {

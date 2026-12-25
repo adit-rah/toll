@@ -63,11 +63,11 @@
     }
 
     /// Erases every item, whoever wrote it, here and in iCloud Keychain, but what `Saved.goes` leaves.
-    public func erase(keepingBox: Bool) -> Bool {
-      erase { Saved.goes(from: $0, keepingBox: keepingBox) }
+    public func erase() -> Bool {
+      erase { Saved.goes(from: $0) }
     }
 
-    /// Once the server has answered about a box that waited to be closed.
+    /// Once nothing waits to be closed any more.
     public func forgetClosedBox() {
       _ = erase { Saved.goesOnceClosed(from: $0) }
     }

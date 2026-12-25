@@ -141,31 +141,6 @@ struct BoxTests {
     #expect(try await phone.post().friendsHere() == .here)
   }
 
-  /// Friends on another iPhone is closed by its own tap, wherever that's killed, and never by going on
-  /// later by itself.
-  @Test func theTapTakesOverOrIsAskedForAgain() async throws {
-    var steps = 0
-    var wasKilled = true
-    while wasKilled {
-      steps += 1
-      let (phone, other, iCloud) = try await phones(.elsewhere)
-      let before = contents(iCloud)
-      _ = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
-      _ = await phone.open(steps) { await $0.closeFromHere(at: DeleteTests.now) }
-      wasKilled = phone.life.isOver
-      let next = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
-      let note: Comment = "killed after \(steps)"
-      if phone.server.boxes.isEmpty {
-        #expect(next == nil || next?.isDone == true, note)
-        try await check(.here, phone, other, before, note)
-      } else {
-        #expect(next?.ending == .heldElsewhere, note)
-        try await check(.elsewhere, phone, other, before, note)
-      }
-    }
-    #expect(steps > 2)
-  }
-
   /// The list against what's really there: over, waiting, told and untold.
   @Test(arguments: Box.allCases, [true, false])
   func whateverStaysIsOnTheListWithItsReason(_ box: Box, isOnline: Bool) async throws {
@@ -193,13 +168,15 @@ struct BoxTests {
       let (phone, _, _) = try await phones(.here)
       phone.server.connect(false)
       _ = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+      let old = try #require(phone.server.boxes.first)
       phone.server.connect(true)
       phone.life.start(dyingAfter: nil)
       let post = phone.post()
-      async let closing = BoxAnswer(finishing: post)
+      async let closing = post.goOnClosing([old])
       for _ in 0..<turns { await Task.yield() }
       let box = try await post.openBox(deliverTo: nil, after: .startFresh)
       _ = await closing
+      #expect(await post.letGo(), "after \(turns)")
       #expect(phone.kept.read("post.device") != nil, "after \(turns)")
       #expect(try await post.friendsHere() == .here, "after \(turns)")
       #expect(phone.server.boxes.contains(box.number), "after \(turns)")

@@ -187,60 +187,42 @@ struct RealPhone: ErasingPhone {
     return !life.isOver
   }
 
-  func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
+  func erase(_ what: Erased) async -> Bool {
     switch what {
     case .files: DeleteTests.folders.erase(disk: disk)
-    case .keychain: sweep { Saved.goes(from: $0, keepingBox: keepingBox) }
+    case .keychain: sweep { Saved.goes(from: $0) }
     default: !life.isOver
     }
   }
 
-  func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+  func lookAgain() async -> Set<Erased> {
     var left: Set<Erased> = []
-    for what in [Erased.files, .keychain] where await !erase(what, keepingBox: keepingBox) {
+    for what in [Erased.files, .keychain] where await !erase(what) {
       left.insert(what)
     }
     return left
   }
 
-  func closeBox(takingOver: Bool) async -> BoxAnswer {
-    forgetting(await BoxAnswer(closing: post(), takingOver: takingOver))
+  func boxes() async -> Set<String>? { try? await post().boxesSeen() }
+  func close(_ boxes: Set<String>) async -> [String: BoxAnswer] {
+    await post().close(boxes).mapValues(BoxAnswer.init)
   }
-
-  func finishClosingBox() async -> BoxAnswer {
-    forgetting(await BoxAnswer(finishing: post()))
+  func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer] {
+    await post().goOnClosing(boxes).mapValues(BoxAnswer.init)
   }
-
-  func hasFriends() async -> Bool { (try? await post().friendsHere()) == .here }
-
-  private func forgetting(_ answer: BoxAnswer) -> BoxAnswer {
-    if answer.isKnown { _ = sweep { Saved.goesOnceClosed(from: $0) } }
-    return answer
+  func letGo() async -> Bool {
+    guard await post().letGo() else { return false }
+    _ = sweep { Saved.goesOnceClosed(from: $0) }
+    return true
   }
 }
 
 // As `Next` has it, which only builds for an iPhone.
 extension BoxAnswer {
-  init(closing post: Post, takingOver: Bool) async {
-    do throws(PostError) {
-      try await post.closeBox(takingOver: takingOver)
-      self = .closed
-    } catch {
-      self =
-        switch error {
-        case .movedAway: .elsewhere
-        case .looking: .noKeys
-        default: .waiting
-        }
-    }
-  }
-
-  init(finishing post: Post) async {
+  init(_ answer: BoxClosing) {
     self =
-      switch await post.goOnClosingBox() {
-      case .closed:
-        // Stopped after the answer and before it was written down, it's still to be told.
-        (try? await post.friendsHere()) == .elsewhere ? .elsewhere : .closed
+      switch answer {
+      case .closed: .closed
       case .elsewhere: .elsewhere
       case .waiting: .waiting
       case .noKeys: .noKeys

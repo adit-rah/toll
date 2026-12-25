@@ -31,34 +31,37 @@ public enum Erased: String, Codable, Sendable, CaseIterable {
 /// The phone, as deleting needs it. Every one of these can be done again and again, and answers whether
 /// nothing is left.
 public protocol ErasingPhone: Sendable {
-  /// `box` is never asked for here. `keepingBox` while the server hasn't answered about the box: what
-  /// closing it takes stays in the Keychain, and nothing else.
-  func erase(_ what: Erased, keepingBox: Bool) async -> Bool
+  /// `box` is never asked for here. What the box has in the Keychain stays, but for notes.
+  func erase(_ what: Erased) async -> Bool
   /// The last look, after everything: stops timers, opens apps and erases what was written meanwhile.
   /// Gives what's there all the same.
-  func lookAgain(keepingBox: Bool) async -> Set<Erased>
-  /// Asks the server to erase the box. `takingOver` is for a box another iPhone holds, when the person
-  /// has said they no longer have that iPhone.
-  func closeBox(takingOver: Bool) async -> BoxAnswer
-  /// Goes on with a closing that got no answer, and then forgets what was kept for it. It never starts
-  /// one: the box there is now may be a new one.
-  func finishClosingBox() async -> BoxAnswer
-  /// Whether Friends is on, on this iPhone, now.
-  func hasFriends() async -> Bool
+  func lookAgain() async -> Set<Erased>
+  /// The number of every box there's any sign of, here or in iCloud, that nobody has closed. Nil when
+  /// that can't be read now.
+  func boxes() async -> Set<String>?
+  /// Asks the server to erase each of them, and forgets those it has. No answer about one is that
+  /// it couldn't even be begun.
+  func close(_ boxes: Set<String>) async -> [String: BoxAnswer]
+  /// Asks again about the ones still written down. One that's in use here again is left out.
+  func goOnClosing(_ boxes: Set<String>) async -> [String: BoxAnswer]
+  /// Once every answer is written down: erases what this iPhone kept to ask with, unless Friends is on
+  /// here again.
+  func letGo() async -> Bool
 }
 
-/// What's known about the box after asking.
+/// What's known about one box.
 public enum BoxAnswer: String, Codable, Sendable {
-  /// Closed or gone, and forgotten in iCloud too. Or there was none.
+  /// The server has said it's closed or gone. It's forgotten in iCloud too.
   case closed
   /// Another iPhone holds it. What's in iCloud is left for that one.
   case elsewhere
-  /// No answer yet. All of it stays.
+  /// No answer yet.
   case waiting
-  /// This iPhone had a box, and its keys aren't here to ask with.
+  /// Its keys aren't here to ask with.
   case noKeys
 
-  public var isKnown: Bool { self == .closed || self == .elsewhere }
+  /// Nothing more is needed to ask about it.
+  var isKnown: Bool { self == .closed || self == .elsewhere }
 }
 
 public struct EraseResult: Sendable, Equatable {
@@ -78,22 +81,27 @@ public struct EraseResult: Sendable, Equatable {
     switch ending {
     case .done: []
     case .stillGoing: [.erasing] + (left.contains(.box) ? Saved.waitsForBox : [])
-    case .heldElsewhere: [.erasing] + Saved.waitsForBox.filter(\.place.travels)
-    case .couldntCheck: [.erasing] + Saved.waitsForBox.filter { !$0.place.travels }
+    case .heldElsewhere:
+      [.erasing] + Saved.waitsForBox.filter { $0.place.travels || left.contains(.box) }
+    case .couldntCheck: [.erasing] + Saved.waitsForBox
     }
   }
 
-  init(left: some Collection<Erased>, isNoteSafe: Bool, box: BoxAnswer = .closed) {
+  init(left: some Collection<Erased>, isNoteSafe: Bool, boxes: some Collection<BoxAnswer> = []) {
     // A note that couldn't be changed still says "everything".
     let left = left.isEmpty && !isNoteSafe ? [.files] : Array(left)
     self.left = left
     canStartAgain = isNoteSafe && left.allSatisfy { $0 == .box }
+    // "Done" only when nothing else can be said.
     ending =
-      switch (left, box) {
-      case ([], .elsewhere): .heldElsewhere
-      case ([], _): .done
-      case ([.box], .noKeys): .couldntCheck
-      default: .stillGoing
+      if !canStartAgain || boxes.contains(.waiting) {
+        .stillGoing
+      } else if boxes.contains(.noKeys) {
+        .couldntCheck
+      } else if boxes.contains(.elsewhere) {
+        .heldElsewhere
+      } else {
+        left.isEmpty ? .done : .stillGoing
       }
   }
 }
@@ -102,12 +110,31 @@ struct EraseNote: Codable, Sendable, Equatable {
   /// Nil in a note that was made ready before anyone asked.
   var asked: Date?
   var left: [Erased]
-  /// The last answer about the box, while the person still has to hear it or it can still change.
-  var box: BoxAnswer?
-  /// They've read that it couldn't be checked, so it's looked at again without a word.
+  /// Every box there was a sign of, by its number, with the last answer. Nil until it could be looked.
+  var boxes: [String: BoxAnswer]?
+  /// They've read that one couldn't be checked, so it's looked at again without a word.
   var isTold: Bool?
 
   static let ready = EraseNote(asked: nil, left: Erased.allCases)
   /// Only the box is left, so whatever is on the phone now came after.
   var isOnlyBox: Bool { left.allSatisfy { $0 == .box } }
+  var open: [String: BoxAnswer] { (boxes ?? [:]).filter { $0.value != .closed } }
+  /// What the person hasn't read.
+  var toTell: [BoxAnswer] { open.values.filter { isTold != true || $0 != .noKeys } }
+  /// Nothing more has to be asked with what this iPhone kept.
+  var isKnown: Bool { boxes?.values.allSatisfy(\.isKnown) == true }
+
+  mutating func wait(for seen: Set<String>) {
+    boxes = (boxes ?? [:]).merging(seen.map { ($0, .waiting) }) { old, _ in old }
+  }
+
+  /// One that ends doesn't end the others, and no answer changes nothing.
+  mutating func hear(_ answers: [String: BoxAnswer]) {
+    for (number, answer) in answers where answer != .waiting || boxes?[number] == nil {
+      // The keys went later. Where it is hasn't changed.
+      if answer == .noKeys, boxes?[number] == .elsewhere { continue }
+      if boxes?[number] != answer { isTold = nil }
+      boxes?[number] = answer
+    }
+  }
 }
