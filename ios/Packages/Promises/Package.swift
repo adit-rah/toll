@@ -8,7 +8,7 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [
     .library(name: "Promises", targets: ["Promises"]),
-    // A stand-in for each part, and twelve made-up people. For tests and previews, never the app.
+    // A stand-in for each part, and twelve made-up people. For tests, previews and the unfinished app, never a store build.
     .library(name: "StandIns", targets: ["StandIns"]),
   ],
   targets: [

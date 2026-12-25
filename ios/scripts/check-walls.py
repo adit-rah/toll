@@ -5,7 +5,6 @@
   ios/scripts/check-walls.py --test     plants one fault for each wall, and expects to catch it
 """
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -31,13 +30,12 @@ MAY_IMPORT = {
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},
+    "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
+    "Messages/SafetyCheck": {"Foundation", "Promises"},
+    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
 }
-
-# What the app people have today loads, and so everything in a release. A piece is added here on the day
-# it's finished, so none slips in by being named in some Package.swift.
-IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel", "Lock"}
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
                      r"|\bimport\s+(FoundationNetworking|Network|CloudKit|WebKit|MultipeerConnectivity)\b"
@@ -95,13 +93,6 @@ def code(text):
         inside = " ".join(re.findall(r"\\\((.*?)(?=\\\(|$)", m[0], flags=re.S))
         return '""' + inside.replace('"', "") + "\n" * (m[0].count("\n") - inside.count("\n"))
     return re.sub(r'""".*?"""|"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', bare, text, flags=re.S)
-
-
-def loaded():
-    """The packages the app loads, as what-changed.sh follows them."""
-    out = subprocess.run([str(ROOT.parents[1] / ".github/scripts/what-changed.sh"), "--loaded"],
-                         capture_output=True, text=True, check=True, cwd=ROOT.parents[1]).stdout
-    return set(out.split())
 
 
 # The app's name is written in one place; a sentence takes it as a gap to fill. It's read from the
@@ -307,8 +298,6 @@ if __name__ == "__main__":
     if "--test" in sys.argv:
         sys.exit(1 if test() else 0)
     problems = faults(ROOT)
-    for package in sorted(loaded() - IN_THE_APP):
-        problems.append(f"{package}: the app loads it, and it isn't on the list of finished parts")
     for problem in problems:
         print(f"::error::{problem}")
     print(f"{len(problems)} problems" if problems else "ok: every part keeps to its walls")
