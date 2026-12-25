@@ -106,6 +106,17 @@ for branch in "$@"; do
     swift format --in-place $joined
     git diff --quiet || git commit -qam "Merge $branch: joined lists laid out again"
   fi
+  # Every manifest the merge touched has to load.
+  broken=""
+  for manifest in $(git diff --name-only "$before" HEAD -- 'ios/Packages/*/Package.swift'); do
+    command -v swift >/dev/null && [ -f "$manifest" ] || continue
+    swift package --manifest-cache none --package-path "${manifest%/*}" dump-package >/dev/null 2>&1 || broken+=" $manifest"
+  done
+  if [ -n "$broken" ]; then
+    git reset -q --hard "$before"
+    left+="  $branch: these don't load:$broken"$'\n'
+    continue
+  fi
   if ! said=$(python3 ios/scripts/check-walls.py 2>&1); then
     git reset -q --hard "$before"
     left+="  $branch: breaks a wall: $(grep -m1 error <<<"$said" | sed 's/^::error:://' || true)"$'\n'

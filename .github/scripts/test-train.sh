@@ -85,3 +85,13 @@ git fetch -q origin
 list=$(git show origin/claude/train-5:ios/scripts/check-walls.py)
 case $list in *'"E"'*'"F"'*) ;; *) fail "an entry is missing: $list" ;; esac
 echo "ok: two branches that added to a list are both kept"
+
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+git checkout -q claude/a
+branch claude/m ios/Packages/M/Package.swift 'let package = nonsense'
+git checkout -q claude/a
+if command -v swift >/dev/null; then
+  out=$("$script" claude/train-6 claude/m 2>&1) && fail "a manifest that doesn't load was merged: $out"
+  case $out in *"claude/m: these don't load"*) ;; *) fail "it isn't named: $out" ;; esac
+  echo "ok: a manifest that doesn't load is left out"
+fi
