@@ -74,7 +74,7 @@ public struct EraseResult: Sendable, Equatable {
     switch ending {
     case .heldElsewhere: .elsewhere
     case .couldntCheck: .noKeys
-    case .done, .stillGoing: nil
+    default: nil
     }
   }
 
