@@ -8,7 +8,7 @@ import Start
 
 /// The shop's part of the running app: what this person has, kept, and Apple's store behind it. The
 /// rules are all in `ShopRules`.
-public final class ShopKeeper: MadePart {
+public final class ShopKeeper: MadePart, GivingPart {
   public var changed: () -> Void = {}
   private let file: SavedStore<ViewKept>?
   private let cloud: (any Travelling)?
