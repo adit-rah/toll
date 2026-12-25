@@ -1,0 +1,80 @@
+import Foundation
+import Promises
+
+/// When someone falls asleep and wakes up, as they typed it.
+struct SleepTimes: Codable, Sendable, Equatable {
+  var asleep: TimeOfDay
+  var awake: TimeOfDay
+
+  /// What the lock can hold.
+  var isPossible: Bool {
+    Numbers.sleepMinutes.contains((awake.minutes - asleep.minutes + 1440) % 1440)
+  }
+}
+
+/// The rows of "What keeps you up?", by the ids the plan knows.
+enum KeptUpBy: String, Codable, Sendable, CaseIterable {
+  case losesTrack, onlyFreeTime, cantStopThinking, notSleepyYet, troubleSleeping, scheduleChanges
+}
+
+/// What setup keeps, so someone who leaves halfway finds every answer again. It never holds that they
+/// have trouble sleeping: only the plan keeps that.
+public struct SetupKept: Codable, Sendable, Equatable {
+  /// The last step reached.
+  var page: PageID = .setup
+  var keepsUp: [KeptUpBy] = []
+  /// "What keeps you up?" was answered, also if nothing was ticked.
+  var answered = false
+  var week: SleepTimes?
+  var weekend: SleepTimes?
+  /// The plan was given a weekend, so it has to hear when there's none any more.
+  var sentWeekend = false
+  var bed: TimeOfDay?
+  var justTheLock = false
+  var sleepsInDay = false
+  /// iPhone's app list has been offered.
+  var sawApps = false
+  var finished = false
+
+  public init() {}
+
+  /// Whatever another version didn't write, or this one can't read, is as if it was never answered.
+  public init(from decoder: any Decoder) throws {
+    let held = try decoder.container(keyedBy: CodingKeys.self)
+    func read<T: Decodable>(_ key: CodingKeys) -> T? {
+      (try? held.decodeIfPresent(T.self, forKey: key)) ?? nil
+    }
+    page = read(.page) ?? .setup
+    keepsUp = read(.keepsUp) ?? []
+    answered = read(.answered) ?? false
+    week = read(.week)
+    weekend = read(.weekend)
+    sentWeekend = read(.sentWeekend) ?? false
+    bed = read(.bed)
+    justTheLock = read(.justTheLock) ?? false
+    sleepsInDay = read(.sleepsInDay) ?? false
+    sawApps = read(.sawApps) ?? false
+    finished = read(.finished) ?? false
+  }
+}
+
+extension OwnKey where Value == SetupKept {
+  static var setup: Self { .init("setup") }
+}
+
+extension OwnState {
+  static let setupPart = "setup"
+
+  /// Whoever carries out `AppCommand.own` calls this. False when the command is another part's.
+  public mutating func keepSetup(_ command: OwnCommand) -> Bool {
+    guard let kept = command.read(as: SetupKept.self, for: Self.setupPart) else { return false }
+    self[.setup] = kept
+    return true
+  }
+}
+
+extension SetupKept {
+  var saving: [PageStep] {
+    (try? OwnCommand(OwnState.setupPart, self)).map { [.send(.own($0))] } ?? []
+  }
+}

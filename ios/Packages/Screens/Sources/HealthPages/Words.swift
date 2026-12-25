@@ -1,0 +1,85 @@
+import Promises
+import Words
+
+/// Every sentence about health on these pages, each once and exactly as it was given.
+struct HealthWords: WordBook {
+  let name: AppName
+  var shared: SharedWords { SharedWords(name: name) }
+
+  // The health check.
+  var doAnyApply: Phrase { "Do any of these apply to you?".phrase }
+  var canBeRisky: Phrase {
+    "Changing sleep habits can be risky with some conditions. Your answer stays on your iPhone."
+      .phrase
+  }
+  func condition(_ one: Health.Condition) -> Phrase {
+    switch one {
+    case .pregnant: "I’m pregnant".phrase
+    case .epilepsy: "I have epilepsy".phrase
+    case .bipolar: "I have bipolar disorder".phrase
+    case .medicine: "I take medicine that affects sleep".phrase
+    }
+  }
+  var skipTests: Phrase { "Skip, and turn tests off".phrase }
+  var testsAreOff: Phrase { "Tests are off.".phrase }
+  var askADoctorFirst: Phrase {
+    ("Changing sleep habits can be risky with these. Ask a doctor first. "
+      + "Everything else in \(name) still works.").phrase
+  }
+  var changeAnswers: Phrase { "Change my answers".phrase }
+
+  // What happens at night.
+  var doAnyHappen: Phrase { "Do any of these happen to you?".phrase }
+  var asksOnce: Phrase { "\(name) asks once. Your answers stay on your iPhone.".phrase }
+  func sign(_ sign: HealthSign) -> Phrase {
+    switch sign {
+    case .gasping: "I wake up gasping".phrase
+    case .stopsBreathing: "Someone says I stop breathing".phrase
+    case .restlessLegs: "My legs feel restless in bed".phrase
+    case .sleepyByDay: "I fall asleep during the day".phrase
+    case .snores: "I snore loudly".phrase
+    }
+  }
+  var talkToADoctor: Phrase { "Talk to a doctor about this.".phrase }
+  var saidGasping: Phrase {
+    "You said you wake up gasping. A doctor can find out why. \(name) can’t.".phrase
+  }
+  var dontDrive: Phrase { "If you feel sleepy, don’t drive.".phrase }
+  var makeNotes: Phrase { "Make notes for the doctor".phrase }
+  var alreadySeen: Phrase { "I’ve already seen a doctor".phrase }
+
+  // Notes for a doctor.
+  var notesTitle: Phrase { "Notes for your appointment".phrase }
+  var madeWith: Phrase {
+    "Made with \(name), a phone app. \(name) can’t diagnose anything.".phrase
+  }
+  func name(of line: NoteLine) -> Phrase {
+    switch line {
+    case .fallsAsleep: "Usually falls asleep".phrase
+    case .lateUnlocks: "Unlocked apps after \(Format.time(Numbers.lateUnlock))".phrase
+    }
+  }
+  func count(_ some: Int, of all: Int) -> Phrase {
+    Phrase("\(some) of \(all)", spoken: Format.count(some, of: all, "nights"))
+  }
+  var inMyWords: Phrase { "In my words".phrase }
+  var removeAnyLine: Phrase { "Remove any line before you share this.".phrase }
+  var printOrSend: Phrase { "Print or send".phrase }
+
+  var lines: [Line] {
+    let headlines = [doAnyApply, testsAreOff, doAnyHappen, talkToADoctor, notesTitle]
+    let text = [
+      canBeRisky, askADoctorFirst, asksOnce, saidGasping, dontDrive, madeWith, removeAnyLine,
+    ]
+    let buttons = [skipTests, changeAnswers, makeNotes, alreadySeen, printOrSend]
+    let labels =
+      Health.Condition.allCases.map(condition) + HealthSign.allCases.map(sign)
+      + NoteLine.allCases.map(name(of:)) + [inMyWords, count(9, of: 28)]
+    return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
+      + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
+  }
+}
+
+extension String {
+  var phrase: Phrase { Phrase(self) }
+}

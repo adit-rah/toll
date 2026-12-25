@@ -6,7 +6,10 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = []
+let features: [String] = [
+  "Health",
+  "Setup",
+]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -15,6 +18,8 @@ let pages: [Target.Dependency] = [
 let testing: [Target.Dependency] = [
   "ScreenCheck",
   .product(name: "StandIns", package: "Promises"),
+  // The real plan, so a test sees what an answer does and not only that it was sent.
+  .product(name: "PlanEngine", package: "PlanEngine"),
 ]
 
 let package = Package(
@@ -23,6 +28,7 @@ let package = Package(
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Stage"),
   ],

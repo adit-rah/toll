@@ -1,0 +1,111 @@
+import Foundation
+import Promises
+import Words
+
+/// The first pages anyone sees: when they sleep, what keeps them up, which apps lock, the plan that
+/// follows, a window and the widget. Every step works with nothing allowed and nothing known.
+public enum Setup: Feature {
+  public static let pages: [PageID] = [
+    .setup, .sleepTimes, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
+    .typeTimes, .weekendTimes, .lockTimes, .daySleep, .whichApps, .noAccess, .firstPlan, .pastLock,
+    .firstWindow, .widget, .widgetSteps, .justTheLock,
+  ]
+  /// Where someone who left comes back to. The pages between them come again, with the same answers
+  /// filled in.
+  static let landings: [PageID] = [.setup, .sleepTimes, .keepsUp, .whichApps, .firstPlan]
+
+  public struct State: Sendable, Equatable {
+    var kept: SetupKept
+    /// Said here, or known to the plan already.
+    var hasTrouble: Bool
+    /// Times on a page that nobody has agreed to yet.
+    var draft: Draft?
+    var bed: TimeOfDay?
+    /// Lines switched off here, so each keeps its place and its time.
+    var off: [PlanLine] = []
+    var window: WindowID?
+
+    /// No page may say when they sleep.
+    var leavesSleepAlone: Bool { hasTrouble || kept.justTheLock }
+    var thinks: Bool { kept.keepsUp.contains(.cantStopThinking) }
+  }
+
+  struct Draft: Sendable, Equatable {
+    var week: SleepTimes
+    var weekend: SleepTimes?
+  }
+
+  static let words = SetupWords(name: .current)
+  static var shared: SharedWords { words.shared }
+
+  /// The pages to open for someone who hasn't finished, the first at the bottom. Empty once they have,
+  /// and for someone who had a lock before this.
+  public static func unfinished(_ now: Snapshot) -> [PageID] {
+    guard let kept = now.own[.setup] else { return now.usual == nil ? [.setup] : [] }
+    if kept.finished { return [] }
+    let reached = landings.firstIndex(of: kept.page) ?? 0
+    return Array(landings.prefix(reached + 1))
+  }
+
+  public static func start(_ page: PageID, _ now: Snapshot) -> State {
+    var kept = now.own[.setup] ?? SetupKept()
+    let hasTrouble = now.situation.contains(.troubleSleeping)
+    // Chosen in Settings, or by another part.
+    if now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
+    return State(kept: kept, hasTrouble: hasTrouble)
+  }
+
+  public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    if now.lock.isNight { return whileLocked(id, now) }
+    return switch id {
+    case .sleepTimes: sleepTimes
+    case .keepsUp: keepsUp(state)
+    case .howOften: howOften
+    case .notTreated: notTreated
+    case .aboutCBTI: aboutCBTI
+    case .intoBed: intoBed(state, now)
+    case .foundTimes: foundTimes(state, now)
+    case .typeTimes: typeTimes(state, now)
+    case .weekendTimes: weekendTimes(state, now)
+    case .lockTimes: lockTimes(id, state, now)
+    case .daySleep: daySleep
+    case .whichApps: whichApps
+    case .noAccess: noAccess
+    case .firstPlan: firstPlan(state, now)
+    case .pastLock: pastLock(now)
+    case .firstWindow: firstWindow(state, now)
+    case .widget: widget
+    case .widgetSteps: widgetSteps(now)
+    case .justTheLock: justTheLock
+    default: hello
+    }
+  }
+
+  /// A page left open while the lock comes asks nothing more.
+  private static func whileLocked(_ id: PageID, _ now: Snapshot) -> Page {
+    let until = now.lock.isLocked ? now.lock.span?.unlock : nil
+    return Page(
+      id, .above, title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
+      lead: until == nil ? nil : shared.callsStillWork,
+      main: PageButton("home", shared.ok, .main))
+  }
+
+  public static func tap(
+    _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
+  ) -> [PageStep] {
+    let before = now.own[.setup]
+    let steps = answer(input, on: page, &state, now)
+    for case .go(let next) in steps where landings.contains(next) { state.kept.page = next }
+    // First, so nothing answered is lost if they leave here.
+    return (state.kept == before ? [] : state.kept.saving) + steps
+  }
+
+  static func step(_ number: Int) -> Phrase { words.step(number, of: Numbers.steps) }
+}
+
+extension Snapshot {
+  func clock(_ date: Date) -> TimeOfDay {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+  }
+}
