@@ -1,0 +1,123 @@
+import Foundation
+import Promises
+
+/// A window, as its file describes it. Colors are "#rrggbb" or a name the engine knows; points are
+/// three words, see `PathText`.
+public struct WindowSpec: Decodable, Sendable {
+  public var id: String
+  public var version: Int
+  /// The oldest engine that can draw it.
+  public var engine: Int
+  /// How high above the horizon the light goes down behind, if the window says. The engine also
+  /// looks at the land itself.
+  var edge: Double
+  /// Where the light hangs, as a share of the width.
+  var lightX: Double
+  /// Clouds after the lock: no stars and no moon.
+  var cloudy: Bool?
+  /// How much the evening sky behind the words is darkened.
+  var scrim: Double?
+  /// Four colors, top to horizon, for each time.
+  var sky: [String: [String]]
+  /// Far, middle and near land for each time.
+  var land: [String: [String]]
+  var layers: [Layer]
+
+  public struct Layer: Decodable, Sendable {
+    var kind: Kind
+    var name: String?
+    /// Path text, for a shape.
+    var d: String?
+    /// One color, or "offset color" pairs for a gradient from top to bottom.
+    var paint: [String]?
+    /// Used instead by daylight.
+    var day: [String]?
+    var opacity: Double?
+    var lockedOpacity: Double?
+    var stroke: Double?
+    /// All of these must hold: "tall", "snow", "unlocked", "night".
+    var when: [String]?
+    /// Land the light can go behind.
+    var hides: Bool?
+    /// How strong it is in a one-color picture. Without it, it isn't in one.
+    var mono: Double?
+    /// Also drawn upside down below the horizon, this strong.
+    var mirror: Double?
+
+    var seed: Int?
+    /// Above (negative) or below the horizon.
+    var base: Double?
+    // A roofline
+    var low: Double?
+    var high: Double?
+    var widths: [Double]?
+    var scale: Double?
+    var pitched: Double?
+    /// The roofline the light goes down behind.
+    var behindLight: Bool?
+    // A ridge
+    var amplitude: Double?
+    var roughness: Double?
+    // Lit windows on a roofline
+    var on: String?
+    var size: Double?
+    var gaps: [Double]?
+    var below: Double?
+    // Ripples and falling things
+    var count: Int?
+    // A glow under the light
+    var radius: [Double]?
+    // What moves
+    var at: String?
+    var layers: [Layer]?
+    var speed: Double?
+    var rest: Double?
+    var margin: Double?
+    var slant: Double?
+    var sway: Double?
+
+    public enum Kind: String, Decodable, Sendable {
+      case shape, roofline, ridge, windows, ripples, shimmer, glow, smoke, drift, fall
+    }
+
+    var isAlive: Bool { [.smoke, .drift, .fall].contains(kind) }
+  }
+
+  /// The newest kind of window this engine draws.
+  public static let engineVersion = 1
+
+  /// Nil when the file can't be read or asks for a newer engine.
+  public static func read(_ data: Data) -> WindowSpec? {
+    guard let spec = try? JSONDecoder().decode(WindowSpec.self, from: data),
+      spec.engine <= engineVersion,
+      ["eve", "late", "lock", "day", "dawn"].allSatisfy({
+        spec.sky[$0]?.count == 4 && spec.land[$0]?.count == 3
+      })
+    else { return nil }
+    return spec
+  }
+
+  /// The window with this id from inside the package. A missing or damaged one is Rooftops.
+  public static func named(_ id: WindowID) -> WindowSpec {
+    load(id.rawValue) ?? load(WindowID.rooftops.rawValue) ?? .bare
+  }
+
+  private static func load(_ name: String) -> WindowSpec? {
+    guard let url = Bundle.module.url(forResource: name, withExtension: "json"),
+      let data = try? Data(contentsOf: url)
+    else { return nil }
+    return read(data)
+  }
+
+  /// Only if the package itself were broken: a sky and nothing else.
+  private static var bare: WindowSpec {
+    let times = ["eve", "late", "lock", "day", "dawn"]
+    return WindowSpec(
+      id: "bare", version: 1, engine: 1, edge: 0, lightX: 0.8,
+      sky: Dictionary(
+        uniqueKeysWithValues: times.map { ($0, Array(repeating: "#0b1029", count: 4)) }),
+      land: Dictionary(
+        uniqueKeysWithValues: times.map { ($0, Array(repeating: "#060714", count: 3)) }),
+      layers: [])
+  }
+}

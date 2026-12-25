@@ -1,0 +1,22 @@
+{
+  "id": "plain", "version": 1, "engine": 1, "edge": 0, "lightX": 0.8,
+  "sky": {
+    "eve": ["#1b2a52", "#46497a", "#9a6681", "#e2a27e"],
+    "late": ["#0d1433", "#1a2149", "#363464", "#66507a"],
+    "lock": ["#060a1c", "#0a1029", "#131739", "#211f46"],
+    "day": ["#86b0d6", "#a3c2de", "#b3cde0", "#dbe6ea"],
+    "dawn": ["#6a90b6", "#a8bccd", "#e6cdbc", "#f6dfbd"]
+  },
+  "land": {
+    "eve": ["#5c4e74", "#373055", "#181832"],
+    "late": ["#2b2a55", "#1a1b3c", "#0b0c20"],
+    "lock": ["#151737", "#0d1026", "#060816"],
+    "day": ["#8fa4bb", "#64789a", "#35435e"],
+    "dawn": ["#9aa2b8", "#6d7a94", "#3c465f"]
+  },
+  "layers": [
+    {"kind": "shape", "d": "M 0 0 2 C .22 0 -1 .36 0 -11 .6 0 -10 C .84 0 -9 .9 0 -1 1 0 1 V b H 0 0 Z",
+     "paint": ["0 mid", "0.1 mix(mid,near,0.6)", "0.5 near", "1 near"], "hides": true, "mono": 0.36},
+    {"kind": "glow", "base": 3, "radius": [110, 9], "opacity": 0.22, "below": -4, "when": ["unlocked"]}
+  ]
+}
