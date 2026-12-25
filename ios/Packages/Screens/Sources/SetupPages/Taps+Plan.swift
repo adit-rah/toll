@@ -137,6 +137,8 @@ extension Setup {
     case .tap("tomorrow"):
       return start(&state) + askOrGo(on: page, now)
     case .tap("lock-now"):
+      // Apps or access may have gone since the page was drawn. It then says so, and Goodnight can't.
+      guard canLock(now), let on = LockTimes(now)?.on(now), mayLockNow(on, now) else { return [] }
       return start(&state) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
