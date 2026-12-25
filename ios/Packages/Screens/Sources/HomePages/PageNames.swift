@@ -1,0 +1,23 @@
+import Promises
+
+extension PageID {
+  public static let lockNow = PageID("lock-now")
+  public static let goodnight = PageID("goodnight")
+  public static let tonightWhy = PageID("tonight-why")
+  public static let lockLater = PageID("lock-later")
+  public static let lockLaterTime = PageID("lock-later-time")
+  public static let skipTonight = PageID("skip-tonight")
+  public static let endEarly = PageID("end-early-lock")
+  public static let sleepInDay = PageID("sleep-in-day")
+
+  // Drawn by other parts.
+  static let unlockReasons = PageID("unlock")
+  static let unlocked = PageID("unlocked")
+  static let cantSleep = PageID("cant-sleep")
+  static let writeTasks = PageID("tasks")
+  static let yourPlan = PageID("your-plan")
+  static let freeTime = PageID("free-time")
+  static let lastCoffee = PageID("why-lastCoffee")
+  static let alarmTime = PageID("alarm-time")
+  static let tellUs = PageID("tell-us")
+}

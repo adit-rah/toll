@@ -19,6 +19,8 @@ public struct Snapshot: Sendable {
     get { if case .here(let plan) = planState { plan } else { nil } }
     set { planState = newValue.map(PlanState.here) ?? .notMade }
   }
+  /// The plan's lines for the night that's going on, until apps unlock. From then on, for the evening
+  /// ahead. `Snapshot.tonightsNight` says which. The morning just had is read with `morning(_:)`.
   public var tonight: Tonight?
   public var offer: PlanOffer?
   public var holdingStill: HoldingStill?
@@ -80,4 +82,39 @@ public struct Snapshot: Sendable {
   }
 
   public var night: Night { Night(containing: now, in: calendar) }
+}
+
+extension Snapshot {
+  /// Which night `tonight` is for: the earliest one that hasn't unlocked yet, by the usual times.
+  /// Someone who sleeps by day can unlock after noon, so the night before is looked at too.
+  public static func tonightsNight(at now: Date, usual: UsualHours?, calendar: Calendar) -> Night {
+    let night = Night(containing: now, in: calendar)
+    for offset in [-1, 0] {
+      let one = night.adding(offset, in: calendar)
+      if let hours = usual?.byWeekday[one.weekday(in: calendar)],
+        let span = one.span(lock: hours.lock, unlock: hours.unlock, in: calendar), span.unlock > now
+      {
+        return one
+      }
+    }
+    return night.adding(usual == nil ? 0 : 1, in: calendar)
+  }
+
+  /// The wake-up side of a line, such as going outside or the alarm: this morning's while the next
+  /// lock is still ahead, else the one in `tonight`. `tonight` turns to the evening ahead when apps
+  /// unlock, so this morning is read from the plan.
+  public func morning(_ kind: PlanLineKind) -> Tonight.Moment? {
+    let ahead = tonight?.lines.first { $0.line.kind == kind }
+    guard let tonight, let plan, !lock.isNight,
+      let hours = usual?.byWeekday[tonight.night.weekday(in: calendar)],
+      let next = tonight.night.date(at: hours.lock, in: calendar), next > now
+    else { return ahead }
+    let night = tonight.night.adding(-1, in: calendar)
+    let lines = night.isWeekend(in: calendar) ? plan.weekend ?? plan.lines : plan.lines
+    guard let line = lines.first(where: { $0.kind == kind }), let time = line.time,
+      let before = usual?.byWeekday[night.weekday(in: calendar)],
+      let at = night.span(lock: before.lock, unlock: time, in: calendar)?.unlock
+    else { return ahead }
+    return .init(line, at: at)
+  }
 }
