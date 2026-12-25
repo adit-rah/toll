@@ -18,6 +18,8 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"SwiftUI", "Promises", "StandIns"},
+    "Look/Words": {"Foundation", "Promises"},
+    "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
 }
 
@@ -27,8 +29,13 @@ NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNet
 CLOCK = re.compile(r"\bDate\(\)|\bDate\.now\b|\bCalendar\.(current|autoupdatingCurrent)\b"
                    r"|\bTimeZone\.(current|autoupdatingCurrent)\b|\bLocale\.current\b|\.random\(|\.randomElement\(|\.shuffled\(|\bUUID\(\)"
                    r"|\bSystemRandomNumberGenerator\b")
-LOOK = re.compile(r"\bColor\(|\bColor\.[a-z]|\bUIColor\b|\.font\(|\bFont\.|\bwithAnimation\b|\.animation\(|\.transition\("
-                  r"|\.foregroundStyle\(\.|\bRoundedRectangle\(")
+# A color, a font or a movement, however it's written.
+NAMED_COLOR = r"(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray|primary|secondary|accentColor)\b"
+LOOK = re.compile(r"\bColor\(|\bColor\.[a-z]|\bUIColor\b|#colorLiteral\b|\.font\(|\bFont\.|\bwithAnimation\b|\.animation\(|\.transition\("
+                  r"|\bAnimation\.|\.(?:easeIn|easeOut|easeInOut|interpolatingSpring|interactiveSpring|snappy|bouncy)\b|\.(?:spring|linear)\("
+                  r"|\b(?:phaseAnimator|keyframeAnimator|symbolEffect|contentTransition|matchedGeometryEffect)\b"
+                  r"|\.foregroundStyle\(\.|\.(?:foregroundColor|tint|background|fill|stroke|strokeBorder|shadow|border)\(\s*(?:color:\s*)?\." + NAMED_COLOR +
+                  r"|\bRoundedRectangle\(")
 APPROVE = re.compile(r"@_spi\(SafetyCheck\)")
 
 # (what it catches, the pattern, who may do it)
@@ -47,6 +54,18 @@ def code(text):
     """The code without comments and strings, so a sentence about a color isn't one."""
     return re.sub(r'""".*?"""|"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/',
                   lambda m: ('"' * 2 if m[0][0] == '"' else "") + "\n" * m[0].count("\n"), text, flags=re.S)
+
+
+# The app's name is written in one place; a sentence takes it as a gap to fill.
+NAME = re.compile(r"\bDusk\b")
+NAME_PLACE = "Look/Sources/Words/AppName.swift"
+
+
+def strings(text):
+    """Each string in the code, with where it starts. Comments aren't sentences anyone is shown."""
+    for m in re.finditer(r'//[^\n]*|/\*.*?\*/|#*""".*?"""#*|#*"(?:\\.|[^"\\\n])*"#*', text, re.S):
+        if m[0][0] != "/":
+            yield m.start(), m[0]
 
 
 def faults(root):
@@ -71,6 +90,10 @@ def faults(root):
                     for m in pattern.finditer(bare):
                         line = bare.count("\n", 0, m.start()) + 1
                         found.append(f"{where}:{line}: {what} ({m[0].strip()})")
+                named = [start for start, string in strings(text) for _ in NAME.finditer(string)]
+                for start in named[1 if where == NAME_PLACE else 0:]:
+                    line = text.count("\n", 0, start) + 1
+                    found.append(f"{where}:{line}: spells the app's name, take it from AppName")
     return found
 
 
@@ -84,8 +107,14 @@ def test():
         "let n = Int.random(in: 0..<3)": "rolls dice",
         "let c = Color.red": "chooses a color",
         "func f() { withAnimation { } }": "chooses a color",
+        "let v = view.tint(.orange)": "chooses a color",
+        "let v = view.background(.black)": "chooses a color",
+        "let a: Animation = .easeOut(duration: 1)": "chooses a color",
+        "let v = view.symbolEffect(.pulse)": "chooses a color",
+        'let s = "Pause Dusk"': "spells the app's name",
+        'let s = """\n  Open Dusk.\n  """': "spells the app's name",
     }
-    fine = 'import Foundation\n// a note about Date() and Color.red\nlet s = "import SwiftUI Date()"\nlet d = Date(timeIntervalSince1970: 0)\n'
+    fine = 'import Foundation\n// a note about Date(), Color.red and "Dusk"\nlet k = "duskStore"\nlet s = "import SwiftUI Date()"\nlet d = Date(timeIntervalSince1970: 0)\n'
     failed = 0
     for source, expected in [(fine, None), *planted.items()]:
         with tempfile.TemporaryDirectory() as folder:
@@ -97,6 +126,16 @@ def test():
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "ordinary code passes", "" if ok else got)
             failed += not ok
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / "Look/Sources/Words"
+        target.mkdir(parents=True)
+        (Path(folder) / "Look/Package.swift").touch()
+        (target / "AppName.swift").write_text('let current = "Dusk"\n')
+        ok = faults(Path(folder)) == []
+        (target / "AppName.swift").write_text('let current = "Dusk"\nlet s = "Get Dusk"\n')
+        ok = ok and any("spells the app's name" in g for g in faults(Path(folder)))
+        print("ok:" if ok else "FAILED:", "the name in its one place, and only once")
+        failed += not ok
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "New/Sources/New").mkdir(parents=True)
         (Path(folder) / "New/Package.swift").touch()
