@@ -33,12 +33,14 @@ extension PlanPageWords {
       .theyRemovedIt, .notAsked, .answerRuledItOut, .situation, .shortOfSleep, .justTheLock,
     ]
     let locks: [LockState] = [
-      .broken(.accessOff), .notSetUp(.apps), .paused(.chosen, until: nil), .open,
+      .broken(.accessOff), .broken(.filesUnusable), .notSetUp(.apps), .notSetUp(.times),
+      .paused(.chosen, until: nil), .away, .skipped, .overdue(since: .distantPast), .open,
     ]
     return outs.map(why)
       + locks.map { lockDetail(LockStatus($0, span: nil, apps: 6, unlocksLeft: 3, version: 0)) }
       + [
-        notInYourPlan, alarm, alarmOn, onWeekends(at), openTheCurtains, onYourHomeScreen,
+        notInYourPlan, appsUnlock, alarm, alarmOn, onWeekends(at), openTheCurtains,
+        onYourHomeScreen,
         onceItsLight, until(at), appsLock, lockName(1), lockName(6), bedWhenSleepy, often,
         whatWasUsed, whenYouFallAsleep, whenYouWake, source(.sleep(nights: 1)),
         source(.sleep(nights: 28)), source(.steps(days: 21)), source(.typed), mostDays,

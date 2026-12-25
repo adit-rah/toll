@@ -7,7 +7,7 @@ import Words
 public enum Questions: Feature {
   public static let pages: [PageID] = [
     .askCoffee, .askWakes, .askOutside, .askLeaving, .leavingWeekdays, .leavingWeekends, .askAsFar,
-    .askKept, .offer,
+    .askKept, .offer, .askLeaveOpen, .askFewerNights,
   ]
 
   public struct State: Equatable, Sendable {
@@ -34,6 +34,8 @@ public enum Questions: Feature {
         id, words.outside, words.changesPlan,
         [Choice("yes", words.shared.yes), Choice("no", words.shared.no)], words)
     case .askLeaving: return leaving(state, words)
+    case .askLeaveOpen: return leaveOpen(now, words)
+    case .askFewerNights: return fewerNights(now, words)
     case .leavingWeekdays, .leavingWeekends: return wheel(id, state, now, words)
     case .askAsFar:
       return Page(
@@ -75,6 +77,9 @@ public enum Questions: Feature {
     case .offer:
       // Someone careful is offered no change of times, not even back to a later one.
       return !careful && now.offer != nil && said(now) != nil
+    case .askLeaveOpen: return now.facts.value(.leaveOpen, at: now.now) != nil
+    case .askFewerNights:
+      return !careful && now.facts.value(.fewerNights, at: now.now)?.late.isEmpty == false
     default: return true
     }
   }
@@ -83,7 +88,7 @@ public enum Questions: Feature {
     now.facts.value(.offerSaid, at: now.now).flatMap { $0.offer == now.offer?.id ? $0 : nil }
   }
 
-  private static func quiet(_ id: PageID, _ words: QuestionWords) -> Page {
+  static func quiet(_ id: PageID, _ words: QuestionWords) -> Page {
     Page(id, .list, wayOut: .close, title: words.nothingToAsk)
   }
 

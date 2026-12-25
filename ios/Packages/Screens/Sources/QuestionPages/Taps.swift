@@ -48,10 +48,22 @@ extension Questions {
     case (.leavingWeekends, .tap("none")):
       state.leaving.weekend = nil
       return [.back]
+    case (.askLeaveOpen, .tap("yes")):
+      return learned(now.facts.value(.leaveOpen, at: now.now)?.yes, page)
+    case (.askFewerNights, .tap("yes")):
+      return learned(now.facts.value(.fewerNights, at: now.now)?.yes, page)
+    case (.askLeaveOpen, .tap("keep")), (.askFewerNights, .tap("keep")):
+      return [.send(.answer(message: page.rawValue, .no)), .close]
     case (.offer, .tap("accept")): return answer(true, now)
     case (.offer, .tap("keep")): return answer(false, now)
     default: return []
     }
+  }
+
+  /// Carries the change that came with the question, so no page makes one up.
+  private static func learned(_ change: LockCommand?, _ page: PageID) -> [PageStep] {
+    guard let change else { return [.close] }
+    return [.send(.lock(change)), .send(.answer(message: page.rawValue, .yes)), .close]
   }
 
   private static func answer(_ yes: Bool, _ now: Snapshot) -> [PageStep] {
@@ -73,7 +85,8 @@ extension Questions {
   /// The messages count this, and wait before they ask anything again.
   private static func notNow(_ page: PageID) -> [PageStep] {
     switch page {
-    case .askCoffee, .askWakes, .askOutside, .askLeaving, .askAsFar, .askKept:
+    case .askCoffee, .askWakes, .askOutside, .askLeaving, .askAsFar, .askKept, .askLeaveOpen,
+      .askFewerNights:
       [.send(.answer(message: page.rawValue, .notNow))]
     default: []
     }

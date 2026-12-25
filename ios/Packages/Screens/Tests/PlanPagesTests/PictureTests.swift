@@ -72,3 +72,29 @@ private func pictured() async -> Phone {
         == "7:00 am | Wake up | Set your own alarm for 7:00 am. 8:00 am on weekends")
   }
 }
+
+@Suite struct LockTruthTests {
+  @Test func onceAppsAreLockedTheUnlockComesFirst() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(2, 1, 14)
+    phone.lock.pretend(.locked(Locked(since: phone.now.addingTimeInterval(-7200))))
+    #expect(phone.drawn.rowLines.first == "7:00 am | Apps unlock")
+    #expect(!phone.drawn.rowLines.joined().contains("apps lock"))
+    #expect(!phone.drawn.rowLines.joined().contains("11:10"))
+    #expect(phone.drawn.lead == nil)
+  }
+
+  @Test(arguments: [
+    LockState.broken(.accessOff), .paused(.chosen, until: nil), .away, .notSetUp(.apps),
+  ])
+  func noTimeIsPutToALockThatIsNotComing(_ state: LockState) async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(1, 23, 0)
+    phone.lock.pretend(state)
+    #expect(!phone.drawn.rowLines.joined().contains("11:10 pm"))
+    #expect(phone.drawn.lead?.text.contains("apps lock") != true)
+    phone.open(.why(.lock))
+    #expect(phone.drawn.title?.text.contains("11:10") == false)
+    #expect(!phone.drawn.everything.contains("Dusk does this for you"))
+  }
+}

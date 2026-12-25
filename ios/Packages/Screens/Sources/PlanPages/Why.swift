@@ -15,6 +15,8 @@ enum Why {
     let time = shown.time
     let title: Phrase =
       if night {
+        kind == .lock && now.lock.isLocked ? words.appsUnlock : now.name(of: kind, words)
+      } else if kind == .lock, !now.lock.outlook.keepsItsTime {
         now.name(of: kind, words)
       } else if let time {
         words.why(Format.time(time))
@@ -24,6 +26,9 @@ enum Why {
     let said = words.reason(shown)
     let health = words.health(kind)
     var parts: [Part] = state.undoPart(now, words)
+    if kind == .lock, !now.lock.outlook.willLock {
+      parts.append(.words(words.lockDetail(now.lock)))
+    }
     if let refused = refusal(state, kind, line, now, words) { parts.append(.words(refused)) }
     // Coffee's sentence and what was used already say why, unless they or tonight changed it.
     let needsReason = kind != .lastCoffee || line.byHand || shown.reason == .tonightOnly

@@ -32,13 +32,20 @@ public struct PlanPageWords: WordBook {
   func until(_ at: String) -> Phrase { "Until \(at)".phrase }
   var appsLock: Phrase { "Apps lock".phrase }
   func lockName(_ apps: Int) -> Phrase { apps > 0 ? shared.appsLock(apps) : appsLock }
+  var appsUnlock: Phrase { "Apps unlock".phrase }
   /// Only a lock that will come is said to be done for them.
   func lockDetail(_ lock: LockStatus) -> Phrase {
-    switch lock.state {
-    case .broken, .notSetUp(.access), .notSetUp(.times): "Locking is off".phrase
-    case .notSetUp(.apps): "You haven’t chosen any apps.".phrase
-    case .paused: "Paused".phrase
-    default: "\(name) does this for you".phrase
+    switch lock.outlook {
+    case .locks, .due, .locked, .unlocked: "\(name) does this for you".phrase
+    case .overdue: "Apps should be open by now".phrase
+    case .wontLock(.paused): "Paused".phrase
+    case .wontLock(.away): "Off while you’re away".phrase
+    case .wontLock(.skipped): "Not tonight".phrase
+    case .wontLock(.accessOff), .wontLock(.appsGone), .wontLock(.timersRefused):
+      "Locking is off".phrase
+    case .wontLock(.noApps): "You haven’t chosen any apps.".phrase
+    case .wontLock(.noTimes): "No lock times yet".phrase
+    case .wontLock(.cantTell): "\(name) can’t check the lock right now".phrase
     }
   }
   var bedWhenSleepy: Phrase { "Bed when you’re sleepy".phrase }

@@ -12,10 +12,21 @@ enum PlanList {
     }
     let night = now.lock.isNight
     var rows: [Row] = []
+    if night, let row = appsUnlock(now, words) { rows.append(row) }
     for line in plan.lines {
+      // Once the lock time has come, the lock is no longer ahead. What's ahead is the unlock.
+      if night, line.kind == .lock { continue }
       // The alarm that rings as the apps unlock is part of waking up.
       if line.kind == .alarm, line.time == plan.line(.unlock)?.time { continue }
-      if let row = row(line, plan, now, words) { rows.append(row) }
+      if let row = row(line, plan, now, words) {
+        // With nothing of its own to say, waking up is the row above it.
+        if night, line.kind == .unlock, row.detail == nil,
+          rows.contains(where: { $0.id == "apps-unlock" && $0.time == row.time })
+        {
+          continue
+        }
+        rows.append(row)
+      }
       if line.kind == .lock, let bed = bed(plan, now, words) { rows.append(bed) }
     }
     var parts: [Part] = state.undoPart(now, words) + [.rows(rows)]
@@ -34,10 +45,24 @@ enum PlanList {
       picture: next.map { .window(now.window, at: $0.time) })
   }
 
+  private static func appsUnlock(_ now: Snapshot, _ words: PlanPageWords) -> Row? {
+    let span: Span? =
+      switch now.lock.outlook {
+      case .locked(let span), .unlocked(_, let span): span
+      case .locks, .due, .overdue, .wontLock: nil
+      }
+    guard let span else { return nil }
+    return Row(
+      "apps-unlock", time: Phrase(Format.time(now.timeOfDay(span.unlock))), words.appsUnlock,
+      end: .nothing(nil), strong: true)
+  }
+
   private static func next(_ now: Snapshot, _ words: PlanPageWords)
     -> (said: Phrase, time: TimeOfDay)?
   {
-    guard let moment = now.tonight?.next(after: now.now) else { return nil }
+    let comes = now.lock.outlook.willLock
+    let ahead = now.tonight?.lines.first { $0.at > now.now && (comes || $0.line.kind != .lock) }
+    guard let moment = ahead else { return nil }
     let time = now.timeOfDay(moment.at)
     return (words.next(moment.line.kind, Format.time(time)), time)
   }
@@ -47,8 +72,9 @@ enum PlanList {
   ) -> Row? {
     if let time = line.time, !now.maySay(time) { return nil }
     if line.time == nil, now.lock.isNight { return nil }
-    var time = line.time.map { Phrase(Format.time($0)) }
-    if line.kind == .goOutside, line.time == nil { time = nil }
+    // No time is put to a lock that isn't coming.
+    let held = line.kind == .lock && !now.lock.outlook.keepsItsTime
+    let time = held ? nil : line.time.map { Phrase(Format.time($0)) }
     return Row(
       line.kind.rawValue, time: time, now.name(of: line.kind, words),
       detail: detail(line, plan, now, words),

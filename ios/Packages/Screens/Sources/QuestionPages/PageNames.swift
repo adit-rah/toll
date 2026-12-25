@@ -11,6 +11,8 @@ extension PageID {
   public static let askAsFar = PageID("ask-as-far")
   public static let askKept = PageID("ask-kept")
   public static let offer = PageID("offer")
+  public static let askLeaveOpen = PageID("ask-leave-open")
+  public static let askFewerNights = PageID("ask-fewer-nights")
 
   // Drawn by other parts.
   static let alarmTime = PageID("alarm-time")

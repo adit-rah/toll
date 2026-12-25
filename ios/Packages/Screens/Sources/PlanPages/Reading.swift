@@ -3,6 +3,14 @@ import Promises
 import Words
 
 /// What a page says about a line. Every time comes from the plan.
+extension LockOutlook {
+  /// A night skipped keeps its time: the next one locks then.
+  var keepsItsTime: Bool {
+    if case .wontLock(.skipped) = self { return true }
+    return willLock
+  }
+}
+
 extension Snapshot {
   /// The clock time of one of the plan's or the lock's moments, where they are.
   func timeOfDay(_ date: Date) -> TimeOfDay {

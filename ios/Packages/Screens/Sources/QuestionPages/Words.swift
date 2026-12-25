@@ -53,15 +53,45 @@ public struct QuestionWords: WordBook {
   var everySunday: Phrase { "Yes, keep every Sunday".phrase }
   var notReally: Phrase { "Not really".phrase }
 
+  var leaveOpen: Phrase { "Leave this app open at night?".phrase }
+  func unlockedFromIt(_ times: Int, weeks: Int) -> Phrase {
+    "You unlocked your apps from it \(times)\u{a0}times in \(weeks)\u{a0}weeks.".phrase
+  }
+  var leaveIt: Phrase { "Leave it open".phrase }
+  var keepLocked: Phrase { "Keep it locked".phrase }
+
+  var fewerNights: Phrase { "Lock only on the nights you need it?".phrase }
+  func ranLate(_ days: Phrase, weeks: Int) -> Phrase {
+    "You’ve kept your plan for \(weeks)\u{a0}weeks. Before that, \(days.text) ran late.".phrase
+  }
+  var thoseNights: Phrase { "Only those nights".phrase }
+  var everyNight: Phrase { "Keep every night".phrase }
+
+  private static let weekdayNames = [
+    "Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays",
+  ]
+
+  /// "Sundays and Thursdays".
+  func nights(_ weekdays: [Int]) -> Phrase {
+    let names = weekdays.sorted().map { Self.weekdayNames[($0 + 6) % 7] }
+    guard let last = names.last, names.count > 1 else { return (names.first ?? "").phrase }
+    return "\(names.dropLast().joined(separator: ", ")) and \(last)".phrase
+  }
+
   public var lines: [Line] {
     let headlines = [
-      coffee, wakes, outside, leaveHome, asFar, keptEightWeeks, nothingToAsk,
+      leaveOpen, fewerNights, coffee, wakes, outside, leaveHome, asFar, keptEightWeeks,
+      nothingToAsk,
     ]
     let buttons =
       coffeeAnswers.map(\.1) + wakeAnswers.map(\.1) + [
-        differs, chooseWakeUp, keepItAsItIs, monthly, everySunday, notReally, noUsualTime,
+        leaveIt, keepLocked, thoseNights, everyNight, nights([1, 5]), differs, chooseWakeUp,
+        keepItAsItIs, monthly, everySunday, notReally, noUsualTime,
       ]
-    let texts = [changesPlan, helpsCoffee, stopsHere, isItHelping]
+    let texts = [
+      unlockedFromIt(4, weeks: 2), ranLate(nights([1, 5]), weeks: 8), changesPlan, helpsCoffee,
+      stopsHere, isItHelping,
+    ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + texts.map { Line($0, .text) } + [weekdays, weekends].map { Line($0, .label) }
   }
