@@ -25,9 +25,4 @@ extension PageID {
   static let stopWithFriend = PageID("friend-stop")
   public static let stayingSafe = PageID("staying-safe")
   static let turnFriendsOff = PageID("friends-off")
-
-  // Drawn by other parts.
-  static let invite = PageID("invite")
-  static let yourWindow = PageID("yourWindow")
-  static let friendsFull = PageID("friendsFull")
 }

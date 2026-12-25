@@ -125,7 +125,7 @@ extension FriendWords {
         bothSaidYes($0, time), youAnd($0, time), asksToTurnIn($0, time), noMoreNotes($0),
       ]
     } + [
-      notesAgain(time), offline, forTheMorning, notHere, phoneFull, listLost, toLookAt(1),
+      notesAgain(time), forTheMorning, notHere, phoneFull, listLost, toLookAt(1),
       toLookAt(20), nobodyIsTold, quietNow, neverTold, whenBack, wouldLockUntil(time), cantLock,
       alreadyLocked, nobodySaysSo, arentLocked, lockedUntil(time), youLockAt(time), nothingLocks,
       wouldLockThen, lockAnyway(time), tooEarly, nobodyAsks, theirsTonight, nothingToLend,

@@ -1,4 +1,5 @@
 import Foundation
+import InvitePages
 import Promises
 
 /// What each tap asks for. A command to a friend is the friends part's to carry out or refuse, and one
@@ -32,10 +33,9 @@ extension FriendPages {
       return [.go(.oneFriend)]
     }
     switch id {
-    case "invite":
-      guard !friends.isFull else { return [.go(.friendsFull)] }
-      return [.send(.friends(.doneWithLink)), .go(.invite), .send(.friends(.begin))]
-    case "window": return [.go(.yourWindow)]
+    case "invite", "window", "retry", "fresh", "here", "choose", "later", "seen":
+      var door = Invite.start(.friends, now)
+      return Invite.tap(.tap(id), on: .friends, &door, now)
     case "go-to-bed": return [.go(.goToBed)]
     case "turn-in-ask": return [.go(.turnInAsk)]
     case "turn-in":

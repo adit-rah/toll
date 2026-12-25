@@ -211,9 +211,10 @@ import Testing
   }
 
   /// No name was typed: "Friend" by itself, and "your friend" in a sentence.
-  @Test func aFriendWithNoName() {
+  @Test(arguments: ["", "Friend"])
+  func aFriendWithNoName(_ name: String) {
     let now = at(22, 42) {
-      $0.friends[0].name = ""
+      $0.friends[0].name = name
       $0.goToBed = [id(0)]
     }
     #expect(draw(.goToBed, now).title?.plain == "Your friend says go to bed.")

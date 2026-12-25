@@ -6,12 +6,14 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Friends"]
+let features: [String] = ["Friends", "Invite"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
   .product(name: "Words", package: "Look"),
 ]
+/// The Friends tab before there's anyone to show is the invitation's.
+let more: [String: [Target.Dependency]] = ["Friends": ["InvitePages"]]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
   .product(name: "StandIns", package: "Promises"),
@@ -20,7 +22,12 @@ let testing: [Target.Dependency] = [
 let package = Package(
   name: "Screens",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "AllPages", targets: ["AllPages"])],
+  products: [
+    .library(name: "AllPages", targets: ["AllPages"]),
+    // For the walk from a message to a hung window, which runs it over the real Friends.
+    .library(name: "FriendsPages", targets: ["FriendsPages"]),
+    .library(name: "InvitePages", targets: ["InvitePages"]),
+  ],
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
@@ -29,7 +36,7 @@ let package = Package(
   ],
   targets: features.flatMap { name -> [Target] in
     [
-      .target(name: "\(name)Pages", dependencies: pages),
+      .target(name: "\(name)Pages", dependencies: pages + (more[name] ?? [])),
       .testTarget(
         name: "\(name)PagesTests", dependencies: [.byName(name: "\(name)Pages")] + pages + testing),
     ]

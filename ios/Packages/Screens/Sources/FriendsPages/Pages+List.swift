@@ -1,4 +1,5 @@
 import Foundation
+import InvitePages
 import Promises
 import Words
 
@@ -8,24 +9,32 @@ extension FriendPages {
     let words = FriendWords()
     let friends = now.friendsNow
     if now.lock.isNight {
+      if let door = FriendsDoor.page(now) { return door }
       return Page(
         .friends, .list, title: words.shared.friends, lead: notesAgain(now, words),
         parts: [.friendWindows(tiles(now))], tab: .friends)
     }
-    if let next = friends.toCheck.first { return check(next, state, now) }
-    if let next = friends.wantsBack.first { return letBack(next, now) }
+    // On their other iPhone, or not read yet: there's nobody here to be asked about.
+    if friends.place != .elsewhere, friends.place != .unread {
+      if let next = friends.toCheck.first { return check(next, state, now) }
+      if let next = friends.wantsBack.first { return letBack(next, now) }
+    }
+    if let door = FriendsDoor.page(now, above: waiting(now), below: links(now)) { return door }
 
     let mine = Row(
       "window", words.shared.yourWindow,
       detail: words.shared.windowName(now.ownFriendWindow.look.window),
       mark: .window(now.ownFriendWindow))
-    let lead: Phrase? =
-      friends.isOffline ? words.offline : friends.mayWrite ? nil : notesAgain(now, words)
+    let looking = FriendsDoor.waiting(now)
+    let closed = friends.mayWrite ? nil : notesAgain(now, words)
+    let lead = friends.isOffline ? InviteWords().offline : looking?.lead ?? closed
+    var parts = waiting(now) + notes(now) + [.rows([mine]), .friendWindows(tiles(now))]
+    parts += links(now)
+    if let looking { parts.append(.note(looking.note)) }
     return Page(
       .friends, .list, title: words.shared.friends, lead: lead,
-      corner: PageButton("invite", words.invite),
-      parts: waiting(now) + notes(now) + [.rows([mine]), .friendWindows(tiles(now))] + links(now)
-        + notSaved(now), tab: .friends)
+      corner: PageButton("invite", words.invite), parts: parts + notSaved(now),
+      main: looking?.main, others: looking.map { [$0.other] } ?? [], tab: .friends)
   }
 
   static func tiles(_ now: Snapshot) -> [FriendTile] {

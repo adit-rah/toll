@@ -96,7 +96,8 @@ extension FriendPages {
       .friendName, .list, wayOut: .back, title: words.theirName, lead: words.nameStays,
       parts: [
         .field(
-          id: "name", value: state.name ?? friend.name, prompt: words.theirName, spoken: false)
+          id: "name", value: state.name ?? (friend.called.isUnnamed ? "" : friend.name),
+          prompt: words.theirName, spoken: false)
       ] + notSaved(now),
       main: PageButton("save-name", words.shared.save, .main))
   }

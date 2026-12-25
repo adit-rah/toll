@@ -1,19 +1,23 @@
 import Foundation
+import InvitePages
 import Promises
 import Words
 
 /// What someone calls a friend, or "Friend" until they've typed a name. In a sentence that's "your
 /// friend". It's never sent.
 struct Called: Sendable, Equatable {
+  let isUnnamed: Bool
   /// By itself, as under a window.
   let alone: String
   let first: String
   let inside: String
 
   init(_ name: String) {
-    alone = name.isEmpty ? "Friend" : name
-    first = name.isEmpty ? "Your friend" : name
-    inside = name.isEmpty ? "your friend" : name
+    let nobody = InviteWords().aFriend.text
+    isUnnamed = name.isEmpty || name == nobody
+    alone = isUnnamed ? nobody : name
+    first = isUnnamed ? "Your friend" : name
+    inside = isUnnamed ? "your friend" : name
   }
 }
 
@@ -41,9 +45,6 @@ public struct FriendWords: WordBook {
   var linkWaits: Phrase { "Tap to send it again".phrase }
   var linkEnded: Phrase { "This link has ended".phrase }
   func notesAgain(_ time: String) -> Phrase { "You can send notes again at \(time).".phrase }
-  var offline: Phrase {
-    "No internet. Windows still follow the clock, and your notes will go when you’re back.".phrase
-  }
   var forTheMorning: Phrase { "This can wait for the morning.".phrase }
   var notHere: Phrase { "This window isn’t up any more.".phrase }
   var phoneFull: Phrase { "This iPhone is full, so nothing was saved.".phrase }
