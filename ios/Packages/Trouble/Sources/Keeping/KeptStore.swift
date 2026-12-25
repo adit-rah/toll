@@ -29,7 +29,6 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   /// The one `store` writes to.
   private let disk: NotingDisk
   private let beside: SavedStore<WaitingSave>
-  private let format: Format<Value>
   private let join: Join<Value>
   private let clock: @Sendable () -> Date
   private let state = Mutex(State())
@@ -41,18 +40,15 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   /// Saving the same thing again is left for this long after it failed: the plan asks at every look.
   private static var pause: TimeInterval { 5 }
 
-  init?(
-    _ saved: Saved, beside: Saved, in folder: URL, format: Format<Value>, join: Join<Value>,
-    disk: any Disk, clock: @escaping @Sendable () -> Date
+  init(
+    _ store: Store, beside: SavedStore<WaitingSave>, join: Join<Value>,
+    clock: @escaping @Sendable () -> Date
   ) {
-    let noting = NotingDisk(disk)
-    guard let store = Store(saved, in: folder, format: format, disk: noting),
-      let beside = SavedStore<WaitingSave>(beside, in: folder, disk: disk)
-    else { return nil }
-    self.store = store
+    // The store only says that saving failed. Its disk hears why.
+    let noting = NotingDisk(store.disk)
+    self.store = store.on(noting)
     self.disk = noting
     self.beside = beside
-    self.format = format
     self.join = join
     self.clock = clock
   }
@@ -149,11 +145,11 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     state.hasTakenUp = true
     if case .nothing = found { return }
     state.isBeside = true
-    guard case .value(let kept) = found, let now = format.whole(kept.now) else {
+    guard case .value(let kept) = found, let now = store.whole(kept.now) else {
       state.isBeside = !beside.delete()
       return
     }
-    let was = kept.was.map(format.whole)
+    let was = kept.was.map(store.whole)
     // It was there and can't be read any more, so nobody can say that the file is as it was.
     if case .some(.none) = was {
       state.isBeside = !beside.delete()
@@ -231,8 +227,8 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
 
   private func keepBeside(_ held: Held, in state: inout State) {
     // Without knowing what the file had, nobody could tell later whether this is out of date.
-    guard canUse, let was = held.was, let now = try? format.data(of: held.now) else { return }
-    let kept = WaitingSave(was: was.flatMap { try? format.data(of: $0) }, now: now)
+    guard canUse, let was = held.was, let now = try? store.data(of: held.now) else { return }
+    let kept = WaitingSave(was: was.flatMap { try? store.data(of: $0) }, now: now)
     if beside.write(kept) == .saved {
       state.isBeside = true
       return

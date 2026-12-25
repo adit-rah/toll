@@ -16,8 +16,9 @@ private struct Opened {
   {
     waiting = Waiting(clock: { clock.now })
     store = try #require(
-      waiting.store(
-        .plan, beside: .waitingPlan, in: folder, format: Format(), join: join, disk: disk))
+      waiting.keep(
+        #require(SavedStore(.plan, in: folder, disk: disk)),
+        beside: #require(SavedStore(.waitingPlan, in: folder, disk: disk)), join: join))
   }
 }
 
@@ -149,10 +150,9 @@ private let byEntry = Join<[String: Int]>.changes { was, now, there in
     #expect(app.store.read().value == nil)
     #expect(disk.state.withLock { $0.files.isEmpty })
     #expect(app.waiting.unsaved().isEmpty)
-    #expect(
-      app.waiting.store(
-        .messages, beside: .waitingMessages, in: folder, format: Format<Choices>(), join: .whole(),
-        disk: disk) == nil)
+    let messages = try #require(SavedStore<Choices>(.messages, in: folder, disk: disk))
+    let beside = try #require(SavedStore<WaitingSave>(.waitingMessages, in: folder, disk: disk))
+    #expect(app.waiting.keep(messages, beside: beside, join: .whole()) == nil)
   }
 
   /// Something else writes the file too: what it added stays, and so does what someone changed here.

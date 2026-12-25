@@ -19,23 +19,19 @@ public final class Waiting: Sendable {
 
   public init(clock: @escaping @Sendable () -> Date) { self.clock = clock }
 
-  /// The same one again for the same file, or two would each think they know what's in it. Nil once
-  /// it's shut.
-  public func store<Value: Codable & Sendable & Equatable>(
-    _ saved: Saved, beside: Saved, in folder: URL, format: Format<Value>, join: Join<Value>,
-    disk: any Disk = PhoneDisk()
+  /// `store`, with what couldn't be saved kept in memory and in `beside`. The same one again for the same
+  /// file, or two would each think they know what's in it. Nil once it's shut.
+  public func keep<Value: Codable & Sendable & Equatable>(
+    _ store: SavedStore<Value>, beside: SavedStore<WaitingSave>, join: Join<Value>
   ) -> KeptStore<Value>? {
     stores.withLock { stores in
       guard stores.isOpen else { return nil }
-      if let one = stores.all.first(where: { $0.id == saved.id }) {
+      if let one = stores.all.first(where: { $0.id == store.saved.id }) {
         return one as? KeptStore<Value>
       }
-      guard
-        let store = KeptStore(
-          saved, beside: beside, in: folder, format: format, join: join, disk: disk, clock: clock)
-      else { return nil }
-      stores.all.append(store)
-      return store
+      let kept = KeptStore(store, beside: beside, join: join, clock: clock)
+      stores.all.append(kept)
+      return kept
     }
   }
 

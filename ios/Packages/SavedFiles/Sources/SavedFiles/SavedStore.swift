@@ -6,7 +6,7 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public let saved: Saved
   private let folder: URL
   private let format: Format<Value>
-  private let disk: any Disk
+  public private(set) var disk: any Disk
   private let name: String
   private let run: Attempt.Run
 
@@ -61,6 +61,13 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     self.run = run
   }
 
+  /// The same file through another disk, for someone who wants to know how each write went.
+  public func on(_ disk: any Disk) -> Self {
+    var store = self
+    store.disk = disk
+    return store
+  }
+
   public func read() -> Reading { look().reading }
 
   @discardableResult
@@ -109,6 +116,17 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
         try? disk.remove(folder.appendingPathComponent(old))
       }
     }
+  }
+
+  /// A value as the file would have it, for keeping it somewhere else meanwhile.
+  public func data(of value: Value) throws -> Data { try format.encode(value) }
+
+  /// What such a copy says. Nil when any of it can't be read.
+  public func whole(_ data: Data) -> Value? {
+    guard case .value(let value, let state) = format.quick(data) ?? format.rest(data),
+      state.lost.isEmpty
+    else { return nil }
+    return value
   }
 
   private var url: URL { folder.appendingPathComponent(name) }

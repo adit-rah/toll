@@ -75,14 +75,12 @@ struct Writer {
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
-      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
+      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 3,
       ["kept/messages.json", "kept/waiting-messages.json", "shared/start.json"]),
     Writer(
-      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1,
+      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 2,
       ["kept/plan.json", "kept/waiting-plan.json"]),
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
-    // This one writes for every `KeptStore`.
-    Writer("Packages/Trouble/Sources/Keeping/KeptStore.swift", 4, []),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
@@ -166,9 +164,12 @@ struct Writer {
     // Ask iPhone which timers and shields there are.
     test + "PhoneTestDevice/RealTests.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
+    ours + "SavedFiles/Folders+Sizes.swift",
     ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
-    // It writes through each file's own store, which has a line above.
+    // These write through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",
+    "Packages/Trouble/Sources/Keeping/KeptStore.swift",
+    "Packages/Trouble/Sources/Keeping/Waiting.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",

@@ -11,9 +11,9 @@ struct GatedPlan: PlanStore {
   let gate: Gate
 
   init?(kept: URL, gate: Gate, disk: any Disk = PhoneDisk()) {
-    guard
-      let store = gate.waiting.store(
-        .plan, beside: .waitingPlan, in: kept, format: .plan, join: .whole(), disk: disk)
+    guard let file = SavedStore(.plan, in: kept, format: .plan, disk: disk),
+      let beside = SavedStore<WaitingSave>(.waitingPlan, in: kept, disk: disk),
+      let store = gate.waiting.keep(file, beside: beside, join: .whole())
     else { return nil }
     (self.store, self.gate) = (store, gate)
   }
