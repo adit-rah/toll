@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 import StandIns
+import SundayPages
 
 /// The app with every part standing in. What's done to it stays done until it's let go.
 @MainActor public final class StandInApp {
@@ -56,7 +57,62 @@ import StandIns
       snapshot.facts = Facts()
       snapshot.myLook = nil
     }
+    fixtures(&snapshot)
     return snapshot
+  }
+
+  private func fixtures(_ snapshot: inout Snapshot) {
+    let now = snapshot.now
+    let calendar = snapshot.calendar
+    let night = snapshot.night
+    let sunday = night.adding(1 - night.weekday(in: calendar) % 7, in: calendar)
+    let review = night.weekday(in: calendar) == 7 ? night : sunday
+    func said<V>(_ value: V) -> Fact<V> { Fact(value, source: .told, asOf: now) }
+    snapshot.past = (-35..<0).map { back in
+      let day = night.adding(back, in: calendar)
+      let start: NightRecord.Start = back == -3 ? .never : .onTime
+      return PastNight(day, NightRecord(night: day, planned: nil, start: start, end: .onTime, version: 1))
+    }
+    let times = [(6, 55), (7, 5), (6, 50), (7, 0), (7, 2), (8, 10), (8, 25)]
+    snapshot.facts[.awake] = said(TimeOfDay(7))
+    snapshot.facts[.recentWakeUps] = said((-7..<0).map {
+      WakeUp(review.adding($0, in: calendar), TimeOfDay(times[$0 + 7].0, times[$0 + 7].1))
+    })
+    let asleep = [(23, 40), (23, 30), (23, 45), (0, 40), (0, 20), (23, 40), (23, 30)]
+    snapshot.facts[.recentSleepStarts] = said((-7..<0).map {
+      SleepStart(night.adding($0, in: calendar), TimeOfDay(asleep[$0 + 7].0, asleep[$0 + 7].1))
+    })
+    snapshot.facts[.sleepTracked] = said(true)
+    snapshot.facts[.planAsks] = said([.awakeLonger, .sooner])
+    snapshot.facts[.lockMoved] = said(LockMoved(minutes: 30, weeks: 2))
+    snapshot.facts[.wantsMoreSleep] = said(true)
+    var own = OwnState()
+    _ = (try? OwnCommand("sunday", SundayKept(done: review.adding(-7, in: calendar)))).map { own.keepSunday($0) }
+    snapshot.own = own
+    snapshot.offer = PlanOffer(
+      id: UUID(uuid: (1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)),
+      change: .earlier(lock: TimeOfDay(22, 55)), ends: now + 86_400)
+    snapshot.planHistory = [3, 14, 40].map {
+      PlanEvent(at: now - Double($0) * 86_400, what: .added(.lastCoffee))
+    }
+    switch person.id {
+    case "typed-times": snapshot.own = OwnState()
+    case "sleeps-fine":
+      snapshot.offer = nil
+      snapshot.holdingStill = .newChangeSettling
+    case "insomnia":
+      snapshot.facts[.earlierStopped] = said(true)
+      snapshot.situation = []
+    case "steps-only":
+      snapshot.facts[.sleepTracked] = said(false)
+      snapshot.facts[.recentSleepStarts] = nil
+    case "new-parent":
+      snapshot.own = OwnState()
+      snapshot.past = []
+      snapshot.facts = Facts()
+      snapshot.situation = []
+    default: break
+    }
   }
 
   /// iPhone says yes to everything. Nothing is called, texted, opened or shared.
