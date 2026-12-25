@@ -37,7 +37,7 @@ import Testing
 }
 
 /// The phone's disk, which can stop opening what's on it.
-private final class ShutDisk: Disk {
+final class ShutDisk: Disk {
   let shut = Mutex(false)
   private let phone = PhoneDisk()
 

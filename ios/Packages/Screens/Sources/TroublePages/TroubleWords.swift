@@ -30,7 +30,8 @@ struct TroubleWords: WordBook {
   func happened(_ what: Snag.What) -> Phrase {
     switch what {
     case .didntOpen: didntOpen
-    case .cantRead: cantRead
+    // Nothing tells of the last three yet, and they have no words of their own.
+    case .cantRead, .notSaved, .lost, .crashed: cantRead
     }
   }
   func times(_ count: Int) -> Phrase { Phrase(Format.count(max(1, count), "time")) }
