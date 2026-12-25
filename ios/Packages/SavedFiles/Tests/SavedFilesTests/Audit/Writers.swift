@@ -81,6 +81,7 @@ struct Writer {
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
+    Writer("Packages/TheDay/Sources/TheDayDevice/PhoneDay.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
@@ -94,7 +95,11 @@ struct Writer {
       ours + "SavedFiles/DeleteEverything.swift", 2,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
-      ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json", "kept/night.json"]),
+      ours + "SavedFiles/AnswersFile.swift", 1,
+      [
+        "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
+      ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
@@ -167,6 +172,7 @@ struct Writer {
     ours + "SavedFilesDevice/Folders+Phone.swift",
     "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
+    "Packages/Start/Sources/StartKeepers/MadePart.swift",
     "Packages/Start/Sources/StartKeepers/NightChoices.swift",
     "Packages/Start/Sources/StartKeepers/SetupKeeper.swift",
     // Reads which scene a render wants next.

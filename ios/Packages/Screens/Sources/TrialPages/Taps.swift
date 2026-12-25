@@ -20,7 +20,7 @@ extension TenDays {
     case .tap("start"): return begin(state, here)
     case .tap("running"): return [.go(.testRunning)]
     case .tap("ready"): return [.go(.testReady)]
-    case .tap("end"): return own(.end) + [plan(on: false), .go(.testEnded)]
+    case .tap("end"): return own(.end) + [.go(.testEnded)]
     case .tap("again"):
       state.pair = here.newest?.pair
       return [.go(.testStart)]
@@ -42,7 +42,7 @@ extension TenDays {
 
   private static func begin(_ state: State, _ now: Now) -> [PageStep] {
     guard now.mayStart else { return [.close] }
-    return own(.start(now.pair(state))) + [plan(on: true), .go(.testRunning)]
+    return own(.start(now.pair(state))) + [.go(.testRunning)]
   }
 
   private static func kept(_ id: String, _ state: inout State, _ now: Now) -> [PageStep] {
@@ -67,10 +67,5 @@ extension TenDays {
 
   private static func own(_ command: TrialCommand) -> [PageStep] {
     (try? OwnCommand(TrialCommand.part, command)).map { [.send(.own($0))] } ?? []
-  }
-
-  /// The plan stands still while a test is on.
-  private static func plan(on: Bool) -> PageStep {
-    .send(.plan(.told(question: PlanQuestion.test.rawValue, answers: [on ? "on" : "off"])))
   }
 }

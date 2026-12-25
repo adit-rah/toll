@@ -9,6 +9,9 @@ import Promises
   /// Every command is offered, the lock's and the plan's too, so a part may note what passes. Nil
   /// leaves it to the next part, and then to the host.
   func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer?
+  /// What the plan has to know from this part that nobody tapped, such as a test that ended by itself.
+  /// Asked after everything that can change it. A part says each thing once.
+  func tellsPlan(_ now: Snapshot) -> [PlanCommand]
   /// Nil when the question isn't this part's.
   func ask(_ question: SystemQuestion) async -> Bool?
   /// "Delete everything". The files go by the list; this is what's held in memory.
@@ -24,6 +27,7 @@ public enum PartAnswer: Sendable, Equatable {
 
 extension HostedPart {
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.

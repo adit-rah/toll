@@ -29,7 +29,8 @@ import Trials
     life.tap("start")
     #expect(life.page == .testRunning)
     #expect(life.drawn.title?.text == "Results on Saturday, January\u{a0}9")
-    #expect(life.sent.contains(.plan(.told(question: "test", answers: ["on"]))))
+    // Whoever keeps the test tells the plan, which also hears of one that ends by itself.
+    #expect(life.sent.count == 1)
     life.tap("done")
     #expect(life.closed)
   }
@@ -73,7 +74,7 @@ import Trials
     life.tap("end")
     #expect(life.drawn.title?.text == "You ended the test.")
     #expect(life.drawn.lead?.text == "Your 6\u{a0}nights are saved.")
-    #expect(life.sent.last == .plan(.told(question: "test", answers: ["off"])))
+    #expect(life.now.own.trials?.all.last?.ended == .byThem)
     life.tap("again")
     #expect(life.drawn.title?.text == "Your test: coffee and lights")
   }

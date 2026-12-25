@@ -217,4 +217,18 @@ import Testing
     let data = try JSONEncoder().encode(life.trials)
     #expect(try JSONDecoder().decode(Trials.self, from: data) == life.trials)
   }
+
+  /// A thousand starts, a second apart: each day of the ten is as often the one as the other.
+  @Test func theMomentMixesTheDaysFairly() {
+    var firsts = Array(repeating: 0, count: 10)
+    var orders: Set<[Trial.Side]> = []
+    for second in 0..<1000 {
+      var dice = Throw(at: Date(timeIntervalSince1970: 1_798_000_000 + Double(second)))
+      let order = Trial(Life.pair, starts: Life.start, using: &dice).order
+      orders.insert(order)
+      for (day, side) in order.enumerated() where side == .first { firsts[day] += 1 }
+    }
+    #expect(firsts.allSatisfy { (430...570).contains($0) }, "\(firsts)")
+    #expect(orders.count > 200)
+  }
 }

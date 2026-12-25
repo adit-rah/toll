@@ -1,0 +1,226 @@
+import Foundation
+import PlanEngine
+import Promises
+import SavedFiles
+import StandIns
+import StartKeepers
+import Testing
+import TheDay
+import Trials
+
+@testable import Start
+
+@MainActor private final class Folder {
+  let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  deinit { try? FileManager.default.removeItem(at: url) }
+  var context: PartContext { PartContext(kept: url) }
+}
+
+private func evening(_ day: Int = 0) -> Snapshot {
+  var now = Snapshot.standIn(
+    People.losesTrack, at: TimeOfDay(18, 0), night: Night(year: 2026, month: 12, day: 28))
+  now.now = now.now.addingTimeInterval(Double(day) * 86_400)
+  now.situation = []
+  now.facts[.healthAnswer] = Fact(.clear, source: .told, asOf: now.now)
+  now.facts[.recentSleepStarts] = Fact(
+    (1...14).reversed().map {
+      SleepStart(
+        Night(containing: now.now, in: now.calendar).adding(-$0, in: now.calendar),
+        TimeOfDay(23, 40))
+    }, source: .measured(nights: 14), asOf: now.now)
+  return now
+}
+
+private let pair = Pair(
+  Change(.lateCoffee, at: .init(14, 50)), Change(.brightLights, at: .init(22, 0)))
+private let running = FactKey<Bool>("test.running")
+
+@MainActor struct TrialsKeeperTests {
+  private let folder = Folder()
+
+  private func send(_ command: TrialCommand, _ keeper: TrialsKeeper, _ now: Snapshot) async throws {
+    let own = try OwnCommand(TrialCommand.part, command)
+    #expect(await keeper.carryOut(.own(own), at: now.now) == .done)
+  }
+
+  private func shown(_ keeper: TrialsKeeper, _ now: Snapshot) -> Snapshot {
+    var now = now
+    keeper.fill(&now)
+    return now
+  }
+
+  @Test func aTestIsThereTheNextTimeTheAppOpens() async throws {
+    let keeper = TrialsKeeper(folder.context)
+    #expect(shown(keeper, evening()).own.trials == Trials())
+    try await send(.start(pair), keeper, evening())
+    let now = shown(keeper, evening())
+    #expect(now.own.trials?.all.count == 1)
+    #expect(now.facts.value(running, at: now.now) == true)
+    #expect(shown(TrialsKeeper(folder.context), evening()).own.trials == now.own.trials)
+  }
+
+  @Test func thePlanIsToldOnceAndAgainWhenItEndsByItself() async throws {
+    let keeper = TrialsKeeper(folder.context)
+    _ = shown(keeper, evening())
+    #expect(keeper.tellsPlan(evening()).isEmpty)
+    try await send(.start(pair), keeper, evening())
+    guard case .told("test", let said)? = keeper.tellsPlan(evening()).first else {
+      Issue.record("The plan wasn't told")
+      return
+    }
+    #expect(said.count == 11 && said.first == "on")
+    for day in 1...3 {
+      _ = shown(keeper, evening(day))
+      #expect(keeper.tellsPlan(evening(day)).isEmpty)
+    }
+    var ill = evening(4)
+    ill.situation = .ill
+    #expect(shown(keeper, ill).own.trials?.all.last?.ended == .somethingChanged)
+    #expect(keeper.tellsPlan(ill) == [.told(question: "test", answers: ["off"])])
+    #expect(keeper.tellsPlan(ill).isEmpty)
+    // The next time the app opens it's said again, in case the plan missed it.
+    let next = TrialsKeeper(folder.context)
+    _ = shown(next, evening(5))
+    #expect(next.tellsPlan(evening(5)) == [.told(question: "test", answers: ["off"])])
+  }
+
+  @Test func withNoHealthAnswerItNeverStartsOne() async throws {
+    let keeper = TrialsKeeper(folder.context)
+    var now = evening()
+    now.facts[.healthAnswer] = nil
+    _ = shown(keeper, now)
+    try await send(.start(pair), keeper, now)
+    #expect(shown(keeper, now).own.trials?.all.isEmpty == true)
+  }
+
+  @Test func deletingEverythingForgetsIt() async throws {
+    let keeper = TrialsKeeper(PartContext(kept: nil))
+    _ = shown(keeper, evening())
+    try await send(.start(pair), keeper, evening())
+    keeper.forget()
+    #expect(shown(keeper, evening()).own.trials == Trials())
+  }
+}
+
+private final class PretendDay: DayPhone {
+  var allowed: Bool?
+  var rings: [Date?] = []
+  var reads = 0
+  func ask() async -> Bool {
+    allowed = true
+    return true
+  }
+  func calendars() -> [NamedCalendar] { [NamedCalendar(id: "w", name: "Work")] }
+  func busy(in id: String, _ day: DateInterval) -> [DateInterval] {
+    reads += 1
+    return id == "w"
+      ? [DateInterval(start: day.start.addingTimeInterval(36_000), duration: 3600)] : []
+  }
+  func ring(at time: Date?) async { rings.append(time) }
+}
+
+@MainActor struct DayKeeperTests {
+  private let folder = Folder()
+  private let phone = PretendDay()
+
+  private func send(_ command: DayCommand, _ keeper: DayKeeper, _ now: Snapshot) async throws {
+    let own = try OwnCommand(DayCommand.part, command)
+    #expect(await keeper.carryOut(.own(own), at: now.now) == .done)
+  }
+
+  private func shown(_ keeper: DayKeeper, _ now: Snapshot) -> Snapshot {
+    var now = now
+    keeper.fill(&now)
+    return now
+  }
+
+  @Test func onlyTheCalendarTheyPickIsRead() async throws {
+    let keeper = DayKeeper(folder.context, phone: phone)
+    var now = shown(keeper, evening())
+    #expect(now.allowed[.calendar] == nil && now.own.day?.calendars == [])
+    #expect(await keeper.ask(.calendar) == true)
+    #expect(await keeper.ask(.alarms) == nil)
+    now = shown(keeper, evening())
+    #expect(now.allowed[.calendar] == true && now.own.day?.calendars.count == 1)
+    #expect(now.own.day?.busy == [] && phone.reads == 0)
+    try await send(.pick(.calendar("w")), keeper, evening())
+    #expect(shown(keeper, evening()).own.day?.busy.count == 1)
+    _ = shown(keeper, evening())
+    #expect(phone.reads == 1)
+    #expect(shown(DayKeeper(folder.context, phone: phone), evening()).own.day?.work?.name == "Work")
+  }
+
+  @Test func theTimerRingsWhenThePageSaysAndEndingItTakesTheRingAway() async throws {
+    let keeper = DayKeeper(folder.context, phone: phone)
+    _ = shown(keeper, evening())
+    try await send(.startTimer, keeper, evening())
+    let until = shown(keeper, evening()).own.day?.kept.timer(at: evening().now)
+    #expect(until == evening().now.addingTimeInterval(600))
+    #expect(phone.rings == [until])
+    try await send(.endTimer, keeper, evening())
+    #expect(phone.rings == [until, nil])
+    try await send(.looked, keeper, evening())
+    #expect(phone.rings.count == 2)
+  }
+
+  @Test func aPhoneWithNoCalendarStillKeepsTheAnswer() async throws {
+    let keeper = DayKeeper(folder.context, phone: nil)
+    _ = shown(keeper, evening())
+    #expect(await keeper.ask(.calendar) == nil)
+    try await send(.pick(.none), keeper, evening())
+    #expect(shown(keeper, evening()).own.day?.kept.picked == Picked.none)
+  }
+}
+
+/// Has one thing to say to the plan, once.
+private final class Says: HostedPart {
+  var changed: () -> Void = {}
+  private var isSaid = false
+  func fill(_ snapshot: inout Snapshot) {}
+  func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? { nil }
+  func forget() {}
+  func tellsPlan(_ now: Snapshot) -> [PlanCommand] {
+    defer { isSaid = true }
+    return isSaid ? [] : [.told(question: "test", answers: ["off"])]
+  }
+}
+
+@MainActor struct TellingThePlanTests {
+  private func host(_ start: PretendStart) -> AppHost {
+    AppHost(
+      Starter(start), phone: AsksNothing(), keepers: [Says()], sky: .toronto,
+      clock: { evening().now }, calendar: { evening().calendar })
+  }
+
+  @Test func itHearsWithoutATap() async {
+    var phone = Phone()
+    phone.planFile = .aPlan
+    let start = PretendStart(phone)
+    let host = host(start)
+    await host.refresh()
+    await host.refresh()
+    #expect(start.planHeard == [.told(question: "test", answers: ["off"])])
+  }
+
+  @Test func aPlanThatCantBeReadIsToldLater() async {
+    var phone = Phone()
+    phone.planFile = .unreadable
+    let start = PretendStart(phone)
+    let part = Says()
+    let host = AppHost(
+      Starter(start), phone: AsksNothing(), keepers: [part], sky: .toronto,
+      clock: { evening().now }, calendar: { evening().calendar })
+    await host.refresh()
+    #expect(start.planHeard.isEmpty)
+    // It wasn't asked either, so it still has it to say.
+    #expect(!part.tellsPlan(evening()).isEmpty)
+  }
+}
+
+private struct AsksNothing: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
+  func share(_ shared: Shared) async {}
+}

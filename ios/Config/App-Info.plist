@@ -14,6 +14,8 @@
 	</array>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>$(APP_NAME) sets the alarms you ask for.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>$(APP_NAME) reads only when events start and end, in the calendar you choose. It never reads what they are, and never changes one.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -10,11 +10,12 @@ let package = Package(
     .library(name: "TheDay", targets: ["TheDay"]),
     .library(name: "TheDayDevice", targets: ["TheDayDevice"]),
   ],
-  dependencies: [.package(path: "../Promises")],
+  dependencies: [.package(path: "../Look"), .package(path: "../Promises")],
   targets: [
     .target(name: "TheDay", dependencies: [.product(name: "Promises", package: "Promises")]),
-    // iPhone's calendars, with no rule in it.
-    .target(name: "TheDayDevice", dependencies: ["TheDay"]),
+    // iPhone's calendars and its alarm, with no rule in it.
+    .target(
+      name: "TheDayDevice", dependencies: ["TheDay", .product(name: "Look", package: "Look")]),
     .testTarget(
       name: "TheDayTests",
       dependencies: [

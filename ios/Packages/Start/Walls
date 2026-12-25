@@ -1,4 +1,4 @@
 # What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
 Start: Foundation EarlierFiles Promises SavedFiles SleepRecord Synchronization
 StartDevice: Foundation AlarmKit EarlierFiles Messages MessagesDevice PlanEngine PlanEngineDevice Promises SavedFiles SavedFilesDevice StandIns Start Synchronization UIKit UserNotifications
-StartKeepers: Foundation CantSleepPages HealthPages LockSettingsPages PlanPages Promises QuestionPages SavedFiles SetupPages Start SundayPages Voice
+StartKeepers: Foundation CantSleepPages DayPages HealthPages LockSettingsPages PlanPages Promises QuestionPages SavedFiles SetupPages Start SundayPages TheDay TheDayDevice Trials Voice Words

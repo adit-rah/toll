@@ -1,0 +1,106 @@
+import DayPages
+import Foundation
+import Promises
+import SavedFiles
+import Start
+import TheDay
+import TheDayDevice
+import Words
+
+/// Which calendar is work, today's events in it as times alone, and the 10-minute timer.
+public final class DayKeeper: Keeper, MadePart {
+  public let part = DayCommand.part
+  public var changed: () -> Void = {}
+  private let phone: (any DayPhone)?
+  private let file: AnswersFile<DayKept>?
+  private var held = DayKept()
+  private var isRead = false
+  private var now: (time: Date, calendar: Calendar)?
+  /// The calendar is asked at most once a minute, because pages are drawn far more often.
+  private var seen: (at: Date, picked: Picked?, calendars: [NamedCalendar], busy: [DateInterval])?
+
+  public convenience init(_ context: PartContext) {
+    #if canImport(AlarmKit) && canImport(EventKit)
+      self.init(context, phone: PhoneDay(title: TimerWords.isUp(.current)))
+    #else
+      self.init(context, phone: nil)
+    #endif
+  }
+
+  public init(_ context: PartContext, phone: (any DayPhone)?) {
+    self.phone = phone
+    file = context.kept.flatMap { AnswersFile(.day, kept: $0, disk: context.disk) }
+  }
+
+  public func fill(_ snapshot: inout Snapshot) {
+    now = (snapshot.now, snapshot.calendar)
+    if let allowed = phone?.allowed { snapshot.allowed[.calendar] = allowed }
+    write(into: &snapshot.own)
+  }
+
+  public func write(into own: inout OwnState) {
+    read()
+    guard isRead else { return }
+    look()
+    own.day = DayNow(kept: held, calendars: seen?.calendars ?? [], busy: seen?.busy ?? [])
+  }
+
+  public func ask(_ question: SystemQuestion) async -> Bool? {
+    guard question == .calendar, let phone else { return nil }
+    let answer = await phone.ask()
+    seen = nil
+    return answer
+  }
+
+  public func carryOut(_ command: AppCommand, at time: Date) async -> PartAnswer? {
+    guard case .own(let asked) = command, asked.part == part else { return nil }
+    now?.time = time
+    let before = held.timer
+    carryOut(asked)
+    // Rings at the moment the page says, or not at all.
+    if held.timer != before { await phone?.ring(at: held.timer?.end) }
+    return .done
+  }
+
+  public func carryOut(_ command: OwnCommand) {
+    read()
+    guard isRead, let now, let asked = command.read(as: DayCommand.self, for: part) else { return }
+    held.carryOut(asked, at: now.time, in: now.calendar)
+    file?.keep(held)
+  }
+
+  public func forget() {
+    held = DayKept()
+    isRead = false
+    seen = nil
+  }
+
+  private func look() {
+    guard let phone, phone.allowed == true, let now else {
+      seen = nil
+      return
+    }
+    if let seen, seen.picked == held.picked, (0..<60).contains(now.time.timeIntervalSince(seen.at))
+    {
+      return
+    }
+    var busy: [DateInterval] = []
+    if case .calendar(let id) = held.picked,
+      let day = now.calendar.dateInterval(of: .day, for: now.time)
+    {
+      busy = phone.busy(in: id, day)
+    }
+    seen = (now.time, held.picked, phone.calendars(), busy)
+  }
+
+  /// A file that can't be read yet is asked again, never taken for one that isn't there.
+  private func read() {
+    guard !isRead else { return }
+    switch file?.read() {
+    case .none, .some(.none): break
+    case .kept(let kept): held = kept
+    case .unread: return
+    }
+    isRead = true
+  }
+}

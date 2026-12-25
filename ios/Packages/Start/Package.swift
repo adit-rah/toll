@@ -17,6 +17,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../Lock"),
+    .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
@@ -27,6 +28,8 @@ let package = Package(
     .package(path: "../PostOffice"),
     .package(path: "../Screens"),
     .package(path: "../SleepRecord"),
+    .package(path: "../TheDay"),
+    .package(path: "../Trials"),
     .package(path: "../Voice"),
   ],
   targets: [
@@ -47,7 +50,12 @@ let package = Package(
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "DayPages", package: "Screens"),
+        .product(name: "TheDay", package: "TheDay"),
+        .product(name: "TheDayDevice", package: "TheDay"),
+        .product(name: "Trials", package: "Trials"),
         .product(name: "Voice", package: "Voice"),
+        .product(name: "Words", package: "Look"),
       ]),
     // The real parts, and the list of what still stands in for one.
     .target(
@@ -70,6 +78,8 @@ let package = Package(
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "TheDay", package: "TheDay"),
+        .product(name: "Trials", package: "Trials"),
         .product(name: "Proof", package: "Proof"),
         .product(name: "Voice", package: "Voice"),
         .product(name: "PlanEngine", package: "PlanEngine"),
@@ -94,6 +104,8 @@ let package = Package(
         .product(name: "Sealing", package: "PostOffice"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
+        .product(name: "TheDay", package: "TheDay"),
+        .product(name: "Trials", package: "Trials"),
       ]),
   ]
 )

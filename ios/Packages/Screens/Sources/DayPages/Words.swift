@@ -18,6 +18,8 @@ struct DayWords: WordBook {
     "It rings at \(Format.time(time)). Your apps aren’t locked.".phrase
   }
   var notLocked: Phrase { "Your apps aren’t locked.".phrase }
+  /// What the alarm says as it rings.
+  var tenAreUp: Phrase { "10\u{a0}minutes are up.".phrase }
   var endEarly: Phrase { "End early".phrase }
 
   var whichIsWork: Phrase { "Which calendar is work?".phrase }
@@ -35,7 +37,7 @@ struct DayWords: WordBook {
 
   var lines: [Line] {
     let late = TimeOfDay(12, 50)
-    let headlines = [noEvents(until: late), putItDown, whichIsWork, whereItWent]
+    let headlines = [tenAreUp, noEvents(until: late), putItDown, whichIsWork, whereItWent]
     let texts = [takeTen, rings(at: late), notLocked, countsHours, fromBoth, fromFreeTime]
     let buttons = [startTimer, endEarly, addFreeTime, whichIsWork]
     let labels = [work, everythingElse, length(430), length(60), hour(late), hour(.init(7, 0))]

@@ -56,6 +56,7 @@ public final class AppHost {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
     for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
     take(await starter.start(at: clock(), in: calendar()))
+    await tellPlan()
   }
 
   /// Someone tries again, and is told only if it lasts again.
@@ -76,6 +77,16 @@ public final class AppHost {
     defer { late.cancel() }
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     await readSleep()
+    await tellPlan()
+  }
+
+  /// Only a plan that can be read is told: one that can't would forget it.
+  private func tellPlan() async {
+    guard isKnown, let plan = started.plan, plan.canRead() else { return }
+    let now = snapshot()
+    for part in keepers {
+      for command in part.tellsPlan(now) { _ = await plan.send(command, at: now.now) }
+    }
   }
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.
@@ -143,7 +154,10 @@ public final class AppHost {
   public func carryOut(_ step: PageStep) async -> PageInput? {
     switch step {
     // A command nobody takes is a failure the page is told of, never silence.
-    case .send(let command): return await send(command) ? nil : .failed(step)
+    case .send(let command):
+      let taken = await send(command)
+      await tellPlan()
+      return taken ? nil : .failed(step)
     // iPhone never says whether they said yes: the answer only means asked, and the nights read.
     case .ask(.health) where sleep != nil:
       await sleep?.ask()
