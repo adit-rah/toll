@@ -33,9 +33,8 @@ private final class Silent: Mouth {
     return own + found.compactMap { $0 as? any Keeper }
   }
 
-  @Test func everyPagesCommandsAndQuestionsAreTaken() {
-    var walked = Walked()
-    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+  @Test func everyPagesCommandsAndQuestionsAreTaken() async {
+    let walked = await Walked.everywhere.value
     // The walk is worthless if it sends nothing.
     #expect(walked.parts.contains(VoiceCommand.part))
     #expect(walked.questions.contains(.chooseContact))
@@ -53,8 +52,7 @@ private final class Silent: Mouth {
   static let notTaken: Set<String> = ["evening", "window"]
 
   @Test func everyCommandAPageCanSendHasAPartThatTakesIt() async {
-    var walked = Walked()
-    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+    let walked = await Walked.everywhere.value
     var phone = Phone()
     phone.seat = .standIn
     let host = AppHost(
@@ -70,11 +68,9 @@ private final class Silent: Mouth {
     #expect(dropped == Self.notTaken)
   }
 
-  @Test func noTapLeadsNowhere() {
-    var walked = Walked()
-    let features = AllPages.features + [NotBuilt.self]
-    for feature in features { walked.walk(feature) }
-    let drawn = Set(features.flatMap { $0.pages })
+  @Test func noTapLeadsNowhere() async {
+    let walked = await Walked.everywhere.value
+    let drawn = Set((AllPages.features + [NotBuilt.self]).flatMap { $0.pages })
     #expect(walked.opens.subtracting(drawn).map(\.rawValue).sorted() == [])
   }
 }
@@ -104,7 +100,21 @@ struct Silently: AskingPhone {
   func share(_ shared: Shared) async {}
 }
 
-private struct Walked {
+private struct Walked: Sendable {
+  /// Once for all who ask, on a thread of its own. It takes seconds, and a test that times something
+  /// would be timing this if it ran on the main thread or on one of the few that tasks share.
+  static let everywhere = Task {
+    await withCheckedContinuation { done in
+      let thread = Thread {
+        var walked = Walked()
+        for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+        done.resume(returning: walked)
+      }
+      thread.stackSize = 8 << 20
+      thread.start()
+    }
+  }
+
   var parts: Set<String> = []
   var questions: Set<SystemQuestion> = []
   var opens: Set<PageID> = []

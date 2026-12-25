@@ -8,7 +8,7 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
-    weekendsOffer, weekdayOffer, goBackOffer, howSlept, freeTimeSpent,
+    weekendsOffer, weekdayOffer, goBackOffer, askAboutAtHome, howSlept, freeTimeSpent,
   ]
 
   static func ask(
