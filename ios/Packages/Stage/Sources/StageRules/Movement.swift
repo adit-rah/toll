@@ -1,0 +1,106 @@
+import Promises
+
+/// The 8 ways to move between screens, and no others.
+public enum Movement: Sendable, Equatable, CaseIterable {
+  case iPhonesOwn, set, rise, open, dim, push, tilt, step
+
+  public var seconds: Double {
+    switch self {
+    case .iPhonesOwn: 0
+    case .set: StageNumbers.set
+    case .rise: StageNumbers.rise
+    case .open: StageNumbers.open
+    case .dim: StageNumbers.dim
+    case .push: StageNumbers.push
+    case .tilt: StageNumbers.tilt
+    case .step: StageNumbers.step
+    }
+  }
+}
+
+/// Why the page is changing, beyond what the two pages say.
+public struct MoveCause: Sendable, Equatable {
+  public var iPhoneDraws = false
+  public var lockHappened = false
+  public var firstLookThisMorning = false
+  public var fromOutside = false
+  /// The tab whose stack both pages are in.
+  public var tab: Page.Tab?
+
+  public init(
+    iPhoneDraws: Bool = false, lockHappened: Bool = false, firstLookThisMorning: Bool = false,
+    fromOutside: Bool = false, tab: Page.Tab? = nil
+  ) {
+    self.iPhoneDraws = iPhoneDraws
+    self.lockHappened = lockHappened
+    self.firstLookThisMorning = firstLookThisMorning
+    self.fromOutside = fromOutside
+    self.tab = tab
+  }
+}
+
+public struct Motion: Sendable, Equatable {
+  public enum Shape: Sendable, Equatable {
+    /// iPhone draws it.
+    case system
+    /// The picture changes height, then the words change.
+    case tilt
+    /// The words fade out, then in.
+    case step
+    case set, rise, push, dim, open
+    /// Everything fades into the next page at once.
+    case fade
+  }
+  public let shape: Shape
+  public let seconds: Double
+}
+
+public struct MoveSettings: Sendable, Equatable {
+  public var reduceMotion = false
+  public var lowPower = false
+  public var afterLock = false
+
+  public init(reduceMotion: Bool = false, lowPower: Bool = false, afterLock: Bool = false) {
+    self.reduceMotion = reduceMotion
+    self.lowPower = lowPower
+    self.afterLock = afterLock
+  }
+}
+
+extension Movement {
+  /// The one ordered rule. No screen chooses its own.
+  public static func between(_ from: Page, _ to: Page, _ cause: MoveCause) -> Movement {
+    if cause.iPhoneDraws { return .iPhonesOwn }
+    if cause.lockHappened { return .set }
+    if cause.firstLookThisMorning { return .rise }
+    if cause.fromOutside { return .open }
+    if from.light == .awakeAtNight || to.light == .awakeAtNight { return .dim }
+    let lists: [Page.Tab] = [.sleep, .friends, .settings]
+    if from.layout == .list, to.layout == .list, cause.tab.map(lists.contains) == true {
+      return .push
+    }
+    return from.layout == to.layout ? .step : .tilt
+  }
+
+  /// What's really shown. With Reduce Motion every movement is a fade. After the lock and in Low Power
+  /// Mode nothing slides.
+  public func motion(_ settings: MoveSettings) -> Motion {
+    if self == .iPhonesOwn { return Motion(shape: .system, seconds: 0) }
+    let fade = Motion(shape: .fade, seconds: StageNumbers.fade)
+    if settings.reduceMotion { return fade }
+    let slides = [.push, .tilt, .open, .rise].contains(self)
+    if slides, settings.afterLock || settings.lowPower { return fade }
+    let shape: Motion.Shape =
+      switch self {
+      case .iPhonesOwn: .system
+      case .set: .set
+      case .rise: .rise
+      case .open: .open
+      case .dim: .dim
+      case .push: .push
+      case .tilt: .tilt
+      case .step: .step
+      }
+    return Motion(shape: shape, seconds: seconds)
+  }
+}

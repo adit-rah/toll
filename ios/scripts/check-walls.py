@@ -17,8 +17,16 @@ OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice",
-             "SavedFilesDevice", "Start", "StartDevice"},
+    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
+             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFilesDevice", "AllPages", "TryPages", "Observation",
+             "Start", "StartDevice"},
+    "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
+    "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
+    # Every feature's pages. No SwiftUI: the stage draws them.
+    "Screens": {"Foundation", "Promises", "Words"},
+    "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
+    "Screens/ScreenCheck": {"Promises", "Proof"},
+    "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
@@ -166,7 +174,7 @@ def faults(root, name_of_app=None):
                 for m in re.finditer(r"(?:^|;)\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:public |internal |package |private )?import\s+(?:(?:struct|class|enum|func|protocol)\s+)?(\w+)", bare, re.M):
                     if m[1] in THE_LOCK and package.name != "Lock":
                         found.append(f"{where}: only the app and its extensions load {m[1]}, a part uses Promises")
-                    elif m[1] not in may:
+                    elif m[1] not in may and not ("SCREENS" in may and m[1].endswith("Pages")):
                         found.append(f"{where}: {target.name} may not import {m[1]}")
                 for what, pattern, who in WALLS:
                     if (name in who or where in who or any(w.endswith("/") and where.startswith(w) for w in who)

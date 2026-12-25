@@ -1,0 +1,194 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+  import Words
+
+  #if canImport(UIKit)
+    import UIKit
+  #endif
+
+  /// Draws the page someone is on, runs its feature and moves between pages.
+  public struct StageView<Window: View>: View {
+    let host: any StageHost
+    private let window: (StageBackdrop) -> Window
+    private let ink: (StageBackdrop, CGSize) -> SkyInk?
+    /// A page asked for from outside, by a widget or a notification. The stage empties it once the
+    /// page is open, so the same one can be asked for again.
+    @Binding private var opened: PageID?
+
+    @State var journey: Journey?
+    @State var now: Snapshot
+    @State var motion = Movement.step.motion(MoveSettings())
+    @State var visit = 0
+    @State var goingBack = false
+    @State var faded = false
+    @State var pulled = 0.0
+    @State var deaf = false
+    /// Anything someone does, so the 30 seconds start again.
+    @State var touches = 0
+    @State var locks = 0
+    @State var underway = Underway()
+    /// Measured from the page on show, so the window can keep its light and land clear of it.
+    @State private var sky = SkyFrames()
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
+    @Environment(\.scenePhase) private var scenePhase
+
+    public init(
+      features: FeatureList, start: PageID, host: any StageHost,
+      opened: Binding<PageID?> = .constant(nil),
+      ink: @escaping (StageBackdrop, CGSize) -> SkyInk? = { _, _ in nil },
+      @ViewBuilder window: @escaping (StageBackdrop) -> Window
+    ) {
+      let now = host.snapshot()
+      self.host = host
+      self.window = window
+      self.ink = ink
+      _opened = opened
+      _now = State(initialValue: now)
+      _journey = State(initialValue: Journey(features, at: start, now))
+      LookFonts.register()
+    }
+
+    var page: Page? { journey?.page(now) }
+    var light: LightLevel { page.map { .of($0, now) } ?? .lists }
+
+    public var body: some View {
+      GeometryReader { space in
+        let room = Room(
+          width: space.size.width, height: space.size.height, safeTop: space.safeAreaInsets.top,
+          safeBottom: space.safeAreaInsets.bottom, text: TextSize(typeSize))
+        if let page {
+          screen(page, room)
+        }
+      }
+      .overlay { if faded { black } }
+      .simultaneousGesture(TapGesture().onEnded { touches += 1 })
+      .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
+      .sensoryFeedback(.impact(flexibility: .soft), trigger: locks)
+      // Every tap can bring a countdown with it, so the clock is set again.
+      .task(id: [visit, touches]) { await keepTime() }
+      .task(id: [visit, touches]) { await waitAlone() }
+      .onAppear { if light.isNight { host.dimScreen() } }
+      .onChange(of: light.isNight) { if light.isNight { host.dimScreen() } }
+      .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
+      .onChange(of: opened, initial: true) { openAsked() }
+      #if canImport(UIKit)
+        .onReceive(
+          NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)
+        ) { _ in touches += 1 }
+      #endif
+    }
+
+    private func openAsked() {
+      guard let asked = opened else { return }
+      opened = nil
+      move(MoveCause(fromOutside: true)) { $0.go(asked, now) }
+    }
+
+    /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
+    private func darkWords(_ page: Page, _ room: Room) -> Bool {
+      // With no picture the words are on the page's own color, which only paper makes pale.
+      guard room.pictureHeight(page) > 0 else { return light == .paper }
+      if let ink = skyInk(page, room) { return ink == .dark }
+      return light == .day
+    }
+
+    private func context(_ page: Page, _ room: Room) -> Context {
+      Context(
+        light: .of(page, now), text: room.text, width: room.between, now: now,
+        send: { send($0) },
+        scrolled: { touches += 1 },
+        pull: { pull($0, ended: $1) },
+        window: { picture, moves in
+          AnyView(
+            window(StageBackdrop(picture: picture, snapshot: now, moves: moves, thumbnail: true)))
+        })
+    }
+
+    private func screen(_ page: Page, _ room: Room) -> some View {
+      let context = context(page, room)
+      return VStack(spacing: 0) {
+        ZStack {
+          PageView(
+            page: page, room: room, context: context, leave: leave,
+            ink: skyInk(page, room), frames: $sky
+          )
+          .id(visit)
+          .transition(motion.transition(back: goingBack))
+        }
+        .clipped()
+        if let tab = page.tab {
+          TabBar(current: tab, ink: context.ink, show: show)
+            .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
+        }
+      }
+      .padding(.bottom, page.tab == nil ? Fit.bottomPadding(safeBottom: room.safeBottom) : 0)
+      // A page that has just arrived takes no tap for a moment.
+      .allowsHitTesting(!deaf)
+      .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }
+      .preferredColorScheme(darkWords(page, room) ? .light : .dark)
+    }
+
+    /// What the window behind this page is asked to draw.
+    private func backdrop(_ page: Page) -> StageBackdrop {
+      let onSky = page.layout == .home || page.layout == .whole
+      let top = page.layout == .home ? sky.anchoredTop : nil
+      return StageBackdrop(
+        picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
+        pulled: pulled, moves: page.layout == .home,
+        words: onSky ? [sky.words].compactMap { $0 } : [],
+        horizon: top.map { $0 - StageNumbers.landAboveList })
+    }
+
+    private func skyInk(_ page: Page, _ room: Room) -> SkyInk? {
+      let height = room.pictureHeight(page)
+      guard height > 0 else { return nil }
+      return ink(backdrop(page), CGSize(width: room.width, height: height))
+    }
+
+    /// The page's color, and the picture where the layout has one. It isn't replaced between pages,
+    /// so it stays in sight the whole way.
+    private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
+      let height = room.pictureHeight(page)
+      let land = context.palette.page?.color ?? NearLand.color(context.light)
+      return ZStack(alignment: .top) {
+        land
+        if height > 0 {
+          window(backdrop(page))
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay(alignment: .bottom) {
+              if page.layout == .above {
+                LinearGradient(
+                  colors: [land.opacity(0), land], startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: Metrics.Page.pictureFade)
+              }
+            }
+            .clipped()
+        }
+        if height > 0, NightPicture.isShaded(page.picture, night: context.night) {
+          land.opacity(StageNumbers.nightShade).frame(height: height)
+        }
+        if page.layout == .home, height > 0, let words = sky.words, let top = sky.anchoredTop,
+          Fit.listNeedsGround(wordsEnd: words.maxY, listTop: top)
+        {
+          ListGround(color: NearLand.color(context.light), listTop: top)
+        }
+      }
+      .animation(motion.shape == .tilt ? motion.animation : nil, value: height)
+    }
+
+    private var black: some View {
+      BlackOver {
+        faded = false
+        touches += 1
+      }
+    }
+  }
+#endif

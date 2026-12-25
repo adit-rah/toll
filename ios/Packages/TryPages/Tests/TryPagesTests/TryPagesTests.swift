@@ -1,0 +1,84 @@
+import Foundation
+import Promises
+import StandIns
+import Testing
+
+@testable import TryPages
+
+private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_000_000) }
+
+@Suite struct ScenarioTests {
+  @Test func aPageByItself() throws {
+    let scenario = try #require(Scenario("page-cant-sleep"))
+    #expect(scenario == Scenario(page: PageID("cant-sleep")))
+  }
+
+  @Test func aPersonAnHourAndAStateInAnyOrder() throws {
+    let one = try #require(Scenario("page-tonight+night-owl+0114+locked"))
+    let other = try #require(Scenario("page-tonight+locked+0114+night-owl"))
+    #expect(one == other)
+    #expect(one.person == "night-owl")
+    #expect(one.time == TimeOfDay(1, 14))
+    #expect(one.state == .locked)
+  }
+
+  @Test(arguments: [
+    "page-", "window-roofs", "page-tonight+nobody", "page-tonight+2460", "page-tonight++locked",
+    "page-tonight+114",
+  ])
+  func anythingElseIsNot(_ name: String) {
+    #expect(Scenario(name) == nil)
+  }
+
+  @Test(arguments: People.all.map(\.id))
+  func everyPersonCanBeAskedFor(_ id: String) {
+    #expect(Scenario("page-tonight+\(id)")?.made.id == id)
+  }
+}
+
+@MainActor @Suite struct StandInAppTests {
+  @Test(arguments: Scenario.State.allCases)
+  func everyStateIsWhatTheLockSays(_ state: Scenario.State) {
+    var scenario = Scenario(page: .tonight)
+    scenario.state = state
+    let snapshot = StandInApp(scenario, clock: stopped).snapshot()
+    #expect(snapshot.lock.state == state.lock(at: snapshot.now))
+  }
+
+  @Test func aNewPhoneKnowsNothing() throws {
+    let app = StandInApp(try #require(Scenario("page-tonight+new")), clock: stopped)
+    let snapshot = app.snapshot()
+    #expect(snapshot.usual == nil && snapshot.plan == nil && snapshot.tonight == nil)
+    #expect(snapshot.friends.isEmpty && snapshot.myLook == nil && snapshot.allowed.isEmpty)
+  }
+
+  @Test func whatIsDoneStaysDone() async {
+    let app = StandInApp(Scenario(page: .tonight), clock: stopped)
+    #expect(!app.snapshot().lock.isLocked)
+    _ = await app.carryOut(.send(.lock(.lockNow(from: .app))))
+    #expect(app.snapshot().lock.isLocked)
+    let task = UUID()
+    _ = await app.carryOut(.send(.evening(.saveTask(id: task, text: "Post the letter"))))
+    _ = await app.carryOut(.send(.evening(.tick(task, true))))
+    #expect(app.snapshot().tasks.map(\.done) == [true])
+  }
+
+  @Test func iPhoneSaysYes() async {
+    let app = StandInApp(Scenario(page: .tonight), clock: stopped)
+    let answer = await app.carryOut(.ask(.notifications))
+    #expect(answer == .answered(.notifications, true))
+    #expect(app.snapshot().allowed[.notifications] == true)
+  }
+
+  @Test func askingToOpenAPageTwiceIsTwoAsks() async {
+    let app = StandInApp(Scenario(page: .tonight), clock: stopped)
+    _ = await app.carryOut(.send(.open(.sleep)))
+    _ = await app.carryOut(.send(.open(.sleep)))
+    #expect(app.toOpen?.page == .sleep && app.toOpen?.count == 2)
+  }
+
+  @Test func aStoppedClockDrawsTheSameTwice() {
+    let app = StandInApp(Scenario(page: .tonight), clock: stopped)
+    #expect(app.snapshot().now == app.snapshot().now)
+  }
+}

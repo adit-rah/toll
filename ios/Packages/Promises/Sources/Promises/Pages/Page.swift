@@ -18,6 +18,12 @@ public struct Page: Sendable, Equatable, Identifiable {
   /// Under it, at most two. A page for someone awake at night has no filled button, and up to four
   /// outlines.
   public let others: [PageButton]
+  /// `main` and the first outline share a line: "Add free time", "End free time".
+  public let beside: Bool
+  /// A few small words under the buttons.
+  public let finePrint: Phrase?
+  /// Drawn again each second, for a page whose words count down.
+  public let everySecond: Bool
   public let tab: Tab?
   public let light: Light
   /// Which window the picture is. Nil is the person's own, as it looks now.
@@ -28,7 +34,8 @@ public struct Page: Sendable, Equatable, Identifiable {
     title: Phrase? = nil,
     lead: Phrase? = nil, corner: PageButton? = nil, parts: [Part] = [], main: PageButton? = nil,
     others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual,
-    picture: Picture? = nil
+    picture: Picture? = nil, beside: Bool = false, finePrint: Phrase? = nil,
+    everySecond: Bool = false
   ) {
     self.id = id
     self.layout = layout
@@ -40,6 +47,9 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.parts = parts
     self.main = main
     self.others = others
+    self.beside = beside
+    self.finePrint = finePrint
+    self.everySecond = everySecond
     self.tab = tab
     self.light = light
     self.picture = picture
@@ -63,7 +73,11 @@ public struct Page: Sendable, Equatable, Identifiable {
   }
 
   /// Back inside a flow, Close at its start.
-  public enum WayOut: Sendable, Equatable { case back, close }
+  public enum WayOut: Sendable, Equatable {
+    case back, close
+    /// A tap on anything that isn't a button closes, and these words at the bottom say so.
+    case anywhere(Phrase)
+  }
 
   public enum Tab: String, Sendable, CaseIterable { case tonight, sleep, friends, settings }
 
@@ -95,8 +109,16 @@ public struct PageButton: Sendable, Equatable, Identifiable {
   public let label: Phrase
   public let kind: Kind
   public let enabled: Bool
+  /// Drawn before the label.
+  public let symbol: Symbol?
 
-  public init(_ id: String, _ label: Phrase, _ kind: Kind = .words, enabled: Bool = true) {
+  public enum Symbol: Sendable, Equatable { case microphone }
+
+  public init(
+    _ id: String, _ label: Phrase, _ kind: Kind = .words, enabled: Bool = true,
+    symbol: Symbol? = nil
+  ) {
+    self.symbol = symbol
     self.id = id
     self.label = label
     self.kind = kind
@@ -109,6 +131,8 @@ public struct PageButton: Sendable, Equatable, Identifiable {
     case outline
     /// Skips, leaves or explains: words only.
     case words
+    /// Underlined words at the page's edge, such as "Where this comes from".
+    case link
     /// Can't be brought back.
     case delete
   }

@@ -1,5 +1,6 @@
 import PhoneTestDevice
 import SwiftUI
+import TryPages
 
 /// Everything that can be tried, each saying what's real and what's a stand-in.
 struct TryList: View {
@@ -19,11 +20,29 @@ struct TryList: View {
     "How friends’ windows look": "window-friends",
   ]
 
+  private let pages: KeyValuePairs<String, DemoScene> = [
+    "Tonight": .home,
+    "Tonight, locked": .locked,
+    "A setup question": .question,
+    "Your plan": .plan,
+    "Friends": .friends,
+    "Settings": .settings,
+    "Every part": .parts,
+  ]
+
   var body: some View {
     NavigationStack {
       List {
         Section {
           NavigationLink("Is my iPhone set up right?") { PhoneTestHome() }
+        }
+        Section {
+          NavigationLink("Try the whole app") {
+            PageTrial(Scenario(page: .tonight), clock: now)
+          }
+          NavigationLink("Every page") { PageBrowser(now: now) }
+        } footer: {
+          Text("Real: the screens that are built. Stand-in: everything behind them.")
         }
         Section("What you can try") {
           NavigationLink {
@@ -34,6 +53,19 @@ struct TryList: View {
               Text("Real: the screen and your clock. Stand-in: the lock. No app is locked.")
             }
           }
+        }
+        Section {
+          ForEach(pages, id: \.value) { name, scene in
+            NavigationLink(name) {
+              PagesDemo(scene: scene)
+            }
+          }
+        } header: {
+          Text("Pages")
+        } footer: {
+          Text(
+            "Real: how pages are drawn and move. Made up: what they say, and every button’s effect."
+          )
         }
         Section {
           ForEach(windows, id: \.value) { name, scene in
