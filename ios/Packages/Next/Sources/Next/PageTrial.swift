@@ -23,7 +23,7 @@ struct PageTrial: View {
     if AllPages.ids.contains(page) {
       let windows = PageWindows(runs: runs)
       StageView(
-        features: AllPages.list, start: page, host: host, opened: $host.opened, ink: windows.ink
+        features: AllPages.list, start: page, host: host, opened: $host.opened, sky: windows.sky
       ) {
         windows.view($0)
       }
