@@ -17,8 +17,9 @@ extension RealPhone {
     }
     watch.wayOutBegins()
     // Refused, it waits and opens again, and a look that was going on may run meanwhile.
-    let opened = BareWayOut(iphone, wait: { _ in self.wake(.app) }).open(
-      at: wall, in: iphone.calendar)
+    let way = BareWayOut(
+      iphone, wait: { _ in self.wake(.app) }, forget: { iphone.removeAnswer() })
+    let opened = way.open(at: wall, in: iphone.calendar)
     let until = opened.locksAgain?.ISO8601Format() ?? "with no timer"
     watch.step("\(wall.ISO8601Format()) the app can't open, the way out: \(phone.shield), \(until)")
     watch.wayOut(
@@ -30,6 +31,10 @@ extension RealPhone {
       let tapped = wall
       arrive(at: Date(timeIntervalSinceReferenceDate: real + Double(1 + roll(20))))
       wake(.tap, .unlock(.urgent), asked: tapped)
+    } else if counting != nil, chance(20) {
+      arrive(at: Date(timeIntervalSinceReferenceDate: real + Double(5 + roll(60))))
+      watch.tappedAgain()
+      wake(.app, .unlock(.urgent))
     }
     if chance(30) { calledEarly(end, iphone) }
   }

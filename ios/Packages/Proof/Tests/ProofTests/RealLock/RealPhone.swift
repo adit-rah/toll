@@ -160,7 +160,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
     guard at > real, at < now.timeIntervalSinceReferenceDate else { return }
     arrive(at: Date(timeIntervalSinceReferenceDate: at))
     hear()
-    wake(chance(50) ? .app : .tap, .unlock(.urgent))
+    wake(chance(50) ? .app : .tap, chance(25) ? .unlockForHelp : .unlock(.urgent))
   }
 
   private func misbehave() {
@@ -260,6 +260,8 @@ final class RealPhone: LockPart, @unchecked Sendable {
           hear()
           wake(.app)
           byDay()
+          // Someone reaches for help, with apps locked or about to be.
+          if chance(3) { wake(chance(50) ? .app : .tap, .unlockForHelp) }
         }
       case .woke: hear()
       }
@@ -279,6 +281,14 @@ final class RealPhone: LockPart, @unchecked Sendable {
     lock.withLock {
       arrive(at: now)
       hear()
+      // A page asks what a button would do before anyone presses it.
+      if chance(10) {
+        let held = (phone.shield, phone.data, Set(phone.timers.keys))
+        _ = run.would(command, id: UUID(), at: wall)
+        if held != (phone.shield, phone.data, Set(phone.timers.keys)) {
+          watch.fault("asking what a command would do changed something", "\(command)")
+        }
+      }
       if let answer = wake(chance(50) ? .app : .tap, command)?.answer {
         // The clock steps just after a choice, by a second or by up to an hour, either way. The
         // lives' own rules know nothing of that, so only the phones they don't judge do it.
@@ -296,6 +306,18 @@ final class RealPhone: LockPart, @unchecked Sendable {
         return answer
       }
       return .refused(.readOnly, run.status(at: wall))
+    }
+  }
+
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    lock.withLock {
+      arrive(at: now)
+      let held = (phone.shield, phone.data, Set(phone.timers.keys))
+      let answer = run.would(command, id: UUID(), at: wall)
+      if held != (phone.shield, phone.data, Set(phone.timers.keys)) {
+        watch.fault("asking what a command would do changed something", "\(command)")
+      }
+      return answer
     }
   }
 

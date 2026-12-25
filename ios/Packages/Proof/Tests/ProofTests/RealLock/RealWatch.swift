@@ -23,6 +23,7 @@ struct RealWatch {
   private var openUntil: Double?
   /// The night's "It's urgent" count a tap on the way out should leave, once the lock has looked.
   private var owed: (since: Date, urgent: Int)?
+  private var helpAt: Date?
   private var setSince = false
   private var restartedSince = false
   /// What this phone has done to the lock so far, so a fault says what it takes to happen.
@@ -57,6 +58,9 @@ struct RealWatch {
     openUntil = seconds.map { real + $0 }
     owed = seconds == nil ? nil : counting
   }
+
+  /// The lock's own "It's urgent" once the app works again is a tap of its own.
+  mutating func tappedAgain() { owed?.urgent += 1 }
 
   mutating func wayOutBegins() {
     promised = nil
@@ -103,9 +107,22 @@ struct RealWatch {
   ) {
     let isShut = phone.isShut()
     // "It's urgent" and "I'm up" always work. Too early to be up is the one "no" there is.
+    if ask == .unlockForHelp {
+      if case .refused = result?.answer { fault("help refused", "after \(wake)") }
+      if !isShut { openUntil = max(openUntil ?? 0, real + 3600) }
+      helpAt = wall
+    }
+    // Nothing is written down about the hour of help.
+    if let helpAt, let note = result?.book.note,
+      note.unlockedAt.contains(where: {
+        abs($0.timeIntervalSince(helpAt)) < 1 || $0 == .distantPast
+      })
+    {
+      fault("the hour of help is in the night's record", "\(note.unlockedAt)")
+    }
     // "I'm up" ends a night. A daytime lock on its own isn't one.
     let isUp = ask == .imUp && result?.book.night != nil
-    if isShut, ask == .unlock(.urgent) || isUp {
+    if isShut, ask == .unlock(.urgent) || ask == .unlockForHelp || isUp {
       var tooEarly = false
       if case .refused(.tooEarly, _) = result?.answer { tooEarly = true }
       if !tooEarly { fault("urgent or I'm up left apps shut", "\(phone.saved)") }
@@ -127,7 +144,9 @@ struct RealWatch {
     if let openUntil, isShut, real < openUntil - 61 {
       fault("urgent didn't keep apps open", "\(Int(openUntil - real)) s short, after \(wake)")
     }
-    if ask == .unlock(.urgent), !isShut, case .done = result?.answer { openUntil = real + 300 }
+    if ask == .unlock(.urgent), !isShut, case .done = result?.answer {
+      openUntil = max(openUntil ?? 0, real + 300)
+    }
     // What a page shows, and what a widget would read by itself.
     let widget = LockRun(phone, in: phone.calendar).status(at: wall)
     let status = result?.status ?? widget
@@ -184,7 +203,7 @@ struct RealWatch {
     let isWayOut = openUntil.map { real < $0 } ?? false
     var persons = isWayOut
     switch ask {
-    case .imUp, .unlock(.urgent): persons = true
+    case .imUp, .unlock(.urgent), .unlockForHelp: persons = true
     case .undo, .deleteEverything, .endEarlyLock: persons = persons || !refused
     default: break
     }
