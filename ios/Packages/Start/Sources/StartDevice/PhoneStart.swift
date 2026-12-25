@@ -23,10 +23,9 @@
     /// What the parts handed out now write through.
     private let gate = Mutex(Gate())
     private let folders: Folders?
-    private let places: @Sendable () async -> Bool
+    private let places: EraseOnPhone.Places
 
-    /// `places` stops watching every place, from the one object that may.
-    public init(places: @escaping @Sendable () async -> Bool) {
+    public init(places: EraseOnPhone.Places) {
       folders = Folders.onPhone(isApp: true)
       self.places = places
     }
@@ -101,7 +100,7 @@
     }
 
     /// Through the one object that watches them: a second watcher would not be safe.
-    public func stopEarlierPlaces() async { _ = await places() }
+    public func stopEarlierPlaces() async { _ = await places.stopAll() }
 
     public func clearEarlier() async { await EarlierOnPhone.takeDownTheRest() }
 

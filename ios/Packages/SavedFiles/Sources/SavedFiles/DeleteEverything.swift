@@ -52,16 +52,20 @@ public struct DeleteEverything: Sendable {
     var left: [Erased] = []
     for what in begun.left {
       let isGone =
-        what == .box
-        ? await closeOldBox(askedAt: asked, now: now)
-        : await phone.erase(what, keepingBox: begun.left.contains(.box))
+        if what == .box {
+          await closeOldBox(askedAt: asked, now: now)
+        } else if let names = begun.names?[what.rawValue] {
+          await phone.erase(what, named: names)
+        } else {
+          await phone.erase(what, keepingBox: begun.left.contains(.box))
+        }
       if !isGone { left.append(what) }
     }
     // However this goes, the note can only ever reach what was left.
     if left.isEmpty {
       note.delete()
     } else if left != begun.left {
-      note.write(EraseNote(asked: asked, left: left))
+      note.write(EraseNote(asked: asked, left: left, names: begun.names))
     }
     return EraseResult(left: left, isNoteSafe: true)
   }
@@ -87,11 +91,12 @@ public struct DeleteEverything: Sendable {
     left.subtract([.locks, .files, .keychain])
     left.formUnion(await phone.lookAgain(keepingBox: left.contains(.box)))
     let rest = Erased.allCases.filter(left.contains)
-    let isSafe =
-      rest.isEmpty
-      ? note.delete()
-      : note.write(EraseNote(asked: everything.asked, left: rest)) == .saved
-    return EraseResult(left: rest, isNoteSafe: isSafe)
+    // Nothing can have been set up yet, so whatever is there now is from before.
+    var names: [String: [String]] = [:]
+    for what in rest where what.isNamed { names[what.rawValue] = await phone.names(of: what) }
+    let new = EraseNote(asked: everything.asked, left: rest, names: names.isEmpty ? nil : names)
+    let isSafe = rest.isEmpty ? note.delete() : note.write(new) == .saved
+    return EraseResult(left: rest, isNoteSafe: isSafe, isNamed: new.isNamed)
   }
 
   /// Giving the ready note its real name takes no room.

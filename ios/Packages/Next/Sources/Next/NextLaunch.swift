@@ -1,4 +1,5 @@
 import PhoneTestDevice
+import SavedFilesDevice
 import Start
 import StartDevice
 
@@ -7,9 +8,14 @@ import StartDevice
 public enum NextLaunch {
   private static var starter: Starter?
 
-  /// `places` stops watching every place, from the one object that may.
-  public static func resume(places: @escaping @Sendable () async -> Bool) {
+  /// The three are the places watched, from the one object that may watch them.
+  public static func resume(
+    stopPlaces: @escaping @Sendable () async -> Bool,
+    placeNames: @escaping @Sendable () async -> [String]?,
+    stopNamed: @escaping @Sendable ([String]) async -> Bool
+  ) {
     PhoneTestLaunch.resume()
+    let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
     starter = Starter(PhoneStart(places: places))
     Task { await parts() }
   }
