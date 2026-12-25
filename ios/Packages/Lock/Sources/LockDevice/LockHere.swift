@@ -39,10 +39,9 @@ public struct LockHere: Sendable {
     await Task.detached { run(wake, command, places, at: now) }.value
   }
 
-  /// There was a lock before this one, and this one has nothing yet. `begin` is next.
-  public var isFirstTime: Bool {
-    if case .earlier = lock()?.read() { true } else { false }
-  }
+  /// This lock has never been here. `begin` is next, with what the one before it left, what came with a
+  /// backup, or nothing.
+  public var isFirstTime: Bool { lock()?.peek().isFirst ?? false }
   public func begin(with start: LockStart, at now: Date = Date()) async {
     await Task.detached {
       work { LockRun($0, in: .current).begin(with: start, id: UUID(), at: now) }

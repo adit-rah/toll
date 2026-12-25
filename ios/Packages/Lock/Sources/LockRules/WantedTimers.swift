@@ -43,6 +43,14 @@ extension LockBook {
   }
 
   static let retryName = "retry."
+  /// How each of its timers begins. One that's running says there was a lock here.
+  static let timerNames = [
+    "night.", "day.", "check.", "daycheck.", "tonight.", "end.", "wait.", "relock.", "midday",
+    retryName,
+  ]
+  package static func isTimer(_ name: String) -> Bool {
+    timerNames.contains { name.hasPrefix($0) }
+  }
   /// For when nothing could be read: in a few minutes, or at the first use of the phone after that.
   static func retry(at now: Date, in calendar: Calendar) -> LockTimer {
     let at = now + LockNumbers.retry

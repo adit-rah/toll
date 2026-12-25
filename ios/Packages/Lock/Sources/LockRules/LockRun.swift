@@ -36,12 +36,20 @@ public enum LockRead {
   /// Nothing of this lock is there yet, and the one before it left its files. The app reads those and
   /// calls `begin`.
   case earlier
-  /// Nothing is there. `hadOne` when something says there was.
+  /// Nothing is there. `hadOne` when something says there was. Otherwise the app calls `begin`.
   case none(LockSpare?, hadOne: Bool)
   /// It's there and can't be read now, such as before the phone is first unlocked after a restart.
   case unreadable(LockSpare?)
   /// The place both programs keep their files is missing.
   case nowhere
+
+  /// This lock has never been here.
+  package var isFirst: Bool {
+    switch self {
+    case .earlier, .none(_, hadOne: false): true
+    case .book, .newer, .none, .unreadable, .nowhere: false
+    }
+  }
 
   fileprivate func mayHaveOld(_ wake: LockWake) -> Bool {
     switch self {
@@ -97,8 +105,8 @@ public struct LockRun<Phone: LockPhone> {
         started.answer = result.answer
         return started
       }
-      // Only a person starts a new one.
-      guard wake == .app || command != nil else { return nil }
+      // Only a person starts a new one, and `begin` is first: the app may know something to begin with.
+      guard command != nil || hadOne && wake == .app else { return nil }
       return run(book, wake, command, id, at: now)
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
@@ -117,11 +125,11 @@ public struct LockRun<Phone: LockPhone> {
     }
   }
 
-  /// The first look for someone who had the lock before this one. Nothing locks before the next lock
+  /// The first look on this phone, with whatever is known already. Nothing locks before the next lock
   /// time.
   @discardableResult
   public func begin(with start: LockStart, id: UUID, at now: Date) -> LockResult? {
-    guard case .earlier = phone.read() else { return wake(.app, id: id, at: now) }
+    guard phone.read().isFirst else { return wake(.app, id: id, at: now) }
     _ = phone.began(.app, at: now)
     defer { phone.ended() }
     let result = run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)

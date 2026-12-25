@@ -24,15 +24,15 @@ struct LockFiles {
     var schema: Int
   }
 
-  /// `isShut` is whether iPhone holds apps shut for this lock. `keeps` is false for whoever only shows
+  /// `wasHere` is whether iPhone still has a shield or a timer of this lock's. `keeps` is false for whoever only shows
   /// what's there: nothing is put aside.
-  func read(keeps: Bool = true, isShut: () -> Bool) -> LockRead {
+  func read(keeps: Bool = true, wasHere: () -> Bool) -> LockRead {
     switch disk.look(at: Self.book) {
     case .shut: return .unreadable(spare())
     case .nothing:
       if disk.look(at: Self.spare) != .nothing { return .none(spare(), hadOne: true) }
       if disk.hasEarlierLock() { return .earlier }
-      return .none(nil, hadOne: isShut())
+      return .none(nil, hadOne: wasHere())
     case .data(let data):
       guard let schema = try? JSONDecoder().decode(Version.self, from: data).schema,
         let (book, lost) = Self.decode(data)
