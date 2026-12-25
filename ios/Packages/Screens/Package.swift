@@ -17,7 +17,9 @@ import PackageDescription
 struct Part {
   let name: String
   let lines: [[String]]
-  func all(_ key: String) -> [String] { lines.filter { $0[0] == key }.compactMap { $0.dropFirst().first } }
+  func all(_ key: String) -> [String] {
+    lines.filter { $0[0] == key }.compactMap { $0.dropFirst().first }
+  }
 }
 
 let folder = "\(Context.packageDirectory)/Features"
