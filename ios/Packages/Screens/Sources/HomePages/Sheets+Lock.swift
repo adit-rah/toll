@@ -50,7 +50,7 @@ extension TonightSheets {
     if let no = noLockNow(.sleepInDay, now, words) { return no }
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
     return Page(
-      .sleepInDay, .list, wayOut: .back, title: words.sleepInDay,
+      .sleepInDay, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
       lead: words.wouldLock(unlockTime(now)),
       parts: [.choices(id: "sleep", choices, chosen: [], many: false)])
   }

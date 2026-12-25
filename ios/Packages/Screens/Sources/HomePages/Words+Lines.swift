@@ -11,7 +11,7 @@ extension TonightWords {
 
   private var headlines: [Phrase] {
     [
-      lockQuestion, goodnight, sleepInDay, lockedEarly, laterQuestion, skipQuestion, notLocked,
+      lockQuestion, goodnight, lockedEarly, laterQuestion, skipQuestion, notLocked,
       alreadyLocked, notYet, nothingWillLock, lockingIsOff, nothingLocks, skipBeforeLockTime,
     ]
   }

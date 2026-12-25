@@ -44,13 +44,13 @@ extension LockSettings {
   static func sleepInDay(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
     if now.lock.isNight {
       return Page(
-        .sleepDayTimes, .list, wayOut: .back, title: words.sleepInDay,
+        .sleepDayTimes, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
         lead: words.changeAfterUnlock)
     }
     let new = draft(state.asking, state, now)
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
     return Page(
-      .sleepDayTimes, .list, wayOut: .back, title: words.sleepInDay,
+      .sleepDayTimes, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
       lead: words.wouldLock(Format.time(new.lock), to: Format.time(new.unlock)),
       parts: [.choices(id: "day", choices, chosen: [], many: false)])
   }

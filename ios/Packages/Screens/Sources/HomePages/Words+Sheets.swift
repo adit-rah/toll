@@ -22,7 +22,6 @@ extension TonightWords {
   var notLocked: Phrase { "Not locked".phrase }
   var arentLocked: Phrase { "Your apps aren’t locked.".phrase }
 
-  var sleepInDay: Phrase { "Do you usually sleep in the day?".phrase }
   func wouldLock(_ unlock: String) -> Phrase { "Apps would lock now, until \(unlock).".phrase }
 
   var lockedEarly: Phrase { "You locked your apps early.".phrase }

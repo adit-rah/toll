@@ -49,7 +49,9 @@ extension TonightWords {
 
   public func refusal(_ refusal: LockAnswer.Refusal) -> Phrase {
     switch refusal {
-    case .tooEarly: "It’s too early to lock. You can from 6\u{a0}hours before.".phrase
+    case .tooEarly:
+      "It’s too early to lock. You can lock from 6\u{a0}hours before your lock time."
+        .phrase
     case .tooLate: "That time has passed.".phrase
     case .alreadyLocked: "Your apps are already locked.".phrase
     case .notLocked: "Your apps aren’t locked.".phrase

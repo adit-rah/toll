@@ -68,7 +68,6 @@ public struct LockSettingsWords: WordBook {
   var weekendDiffers: Phrase { "Friday and Saturday are different".phrase }
   var longest: Phrase { "A lock can be 14 hours at most.".phrase }
   var changeAfterUnlock: Phrase { "You can change the times after apps unlock.".phrase }
-  var sleepInDay: Phrase { "Do you usually sleep in the day?".phrase }
   func wouldLock(_ lock: String, to unlock: String) -> Phrase {
     "Apps would lock from \(lock) to \(unlock).".phrase
   }
