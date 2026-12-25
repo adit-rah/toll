@@ -82,7 +82,10 @@ let package = Package(
     .testTarget(
       name: "KeptTests",
       dependencies: [
-        "StartKeepers", promises, saved,
+        "StartKeepers", "StartDevice", "Start", promises, saved,
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "PlanEngineDevice", package: "PlanEngine"),
+        .product(name: "LockDevice", package: "Lock"),
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),

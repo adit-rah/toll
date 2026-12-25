@@ -1,0 +1,203 @@
+import Foundation
+import PlanEngine
+import PlanEngineDevice
+import Promises
+import Synchronization
+
+@testable import SetupPages
+@testable import StartDevice
+@testable import StandIns
+
+typealias PlanFile = ProbePlan
+/// v0.4.0's own `GatedPlan` over its own `PlanFile`, in a folder.
+final class ProbePlan: PlanStore, @unchecked Sendable {
+  let real: GatedPlan
+  let folder: URL
+  var isShut = false
+  init(_ folder: URL) { self.folder = folder; real = GatedPlan(file: PlanEngineDevice.PlanFile(folder: folder), gate: Gate()) }
+  func read() -> PlanStored { real.read() }
+  func write(_ data: Data) { real.write(data) }
+  func delete() { real.delete() }
+}
+
+/// A new phone with the real plan on it, and someone tapping. Each tap is answered before the next, as
+/// the app does it.
+final class Phone {
+  var calendar: Calendar { lock.calendar }
+  let lock: NewLock
+  let file: PlanFile
+  var planner: Planner
+  var own = OwnState()
+  var allowed: [SystemQuestion: Bool] = [:]
+  var now: Date
+  /// What iPhone will answer.
+  var says: [SystemQuestion: Bool] = [:]
+  var chooses = 6
+  var asked: [SystemQuestion] = []
+  /// Every command in order, to see what was sent and when.
+  var sent: [AppCommand] = []
+  var page: PageID = .setup
+  var state: Setup.State
+
+  init(_ zone: String = "America/Toronto", day: Int = 6, _ hour: Int = 19, _ minute: Int = 0, kept: URL) async
+  {
+    let lock = NewLock(zone)
+    self.lock = lock
+    let file = PlanFile(kept)
+    self.file = file
+    planner = Planner(store: file, lock: lock, calendar: { lock.calendar })
+    // A Wednesday.
+    now = Phone.date(day, hour, minute, lock.calendar)
+    state = Setup.State(kept: SetupKept(), hasTrouble: false)
+  }
+
+  static func date(_ day: Int, _ hour: Int, _ minute: Int, _ calendar: Calendar) -> Date {
+    calendar.date(
+      from: DateComponents(year: 2027, month: 1, day: day, hour: hour, minute: minute))!
+  }
+  func go(_ day: Int, _ hour: Int, _ minute: Int = 0) {
+    now = Self.date(day, hour, minute, calendar)
+  }
+
+  var snapshot: Snapshot {
+    let night = Night(containing: now, in: calendar)
+    var all = Snapshot(
+      now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
+      nights: lock.nights(), plan: planner.plan(at: now), tonight: planner.tonight(night),
+      offer: planner.offer(at: now), situation: planner.situation(at: now),
+      facts: planner.facts(at: now), sky: .toronto, allowed: allowed, own: own)
+    if !planner.canRead() { (all.planState, all.situation, all.facts) = (.unreadable, [], Facts()) }
+    return all
+  }
+
+  var drawn: Page { Setup.page(page, state, snapshot) }
+
+  /// The app starts again, and can or can't read the plan it saved.
+  func restart(planIsShut: Bool) {
+    file.isShut = planIsShut
+    let lock = lock
+    planner = Planner(store: file, lock: lock, calendar: { lock.calendar })
+  }
+
+  /// The phone lands somewhere else, and the app is opened there.
+  func fly(to zone: String) async {
+    lock.iPhone.live(to: now)
+    lock.iPhone.calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
+    lock.opened(at: now)
+    await planner.settle(at: now)
+  }
+
+  /// The app was closed. It opens where they left.
+  func reopen() {
+    page = Setup.unfinished(snapshot).last ?? .tonight
+    state = Setup.start(page, snapshot)
+  }
+
+  func tap(_ id: String) async { await put(.tap(id)) }
+  func choose(_ id: String, _ choice: String) async { await put(.choose(id, choice)) }
+
+  func put(_ input: PageInput) async {
+    await carryOut(Setup.tap(input, on: page, &state, snapshot))
+  }
+
+  func carryOut(_ steps: [PageStep]) async {
+    for step in steps {
+      switch step {
+      case .go(let next): page = next
+      case .send(let command): await carryOut(command)
+      case .ask(let question):
+        asked.append(question)
+        let answer = says[question] ?? true
+        if question != .chooseApps, question != .health { allowed[question] = answer }
+        if question == .chooseApps, answer {
+          _ = await lock.send(
+            .choose(AppChoice(data: chooses == 0 ? nil : Data([1]), count: chooses)), at: now)
+        }
+        await put(.answered(question, answer))
+      default: break
+      }
+    }
+  }
+
+  func carryOut(_ command: AppCommand) async {
+    sent.append(command)
+    switch command {
+    case .lock(let command): _ = await lock.send(command, at: now)
+    case .plan(let command): _ = await planner.send(command, at: now)
+    case .own(let command): _ = own.keepSetup(command)
+    default: break
+    }
+  }
+
+  // MARK: - Nights
+
+  /// Four weeks of the same night, as Health or the step counter has them.
+  func sleeps(
+    _ asleep: TimeOfDay, _ awake: TimeOfDay, weekendLater: Int = 0, from: SleepDay.From = .sleep
+  ) {
+    let tonight = Night(containing: now, in: calendar)
+    let nights = (-28..<0).compactMap { ago -> SleepDay? in
+      let night = tonight.adding(ago, in: calendar)
+      let later = night.isWeekend(in: calendar) ? weekendLater : 0
+      return night.span(
+        lock: asleep.adding(later), unlock: awake.adding(later), in: calendar
+      ).map {
+        SleepDay(asleep: $0.lock, wake: $0.unlock, zone: calendar.timeZone.identifier, from: from)
+      }
+    }
+    planner.read(nights: nights, at: now)
+  }
+
+  /// So many nights with the lock, each held to the end, and whatever was offered on the way.
+  func live(_ nights: Int) async -> [PlanChange] {
+    var offers: [PlanChange] = []
+    for _ in 0..<nights {
+      let night = Night(containing: now, in: calendar)
+      if let hours = lock.usual()?.byWeekday[night.weekday(in: calendar)],
+        let span = night.span(lock: hours.lock, unlock: hours.unlock, in: calendar)
+      {
+        lock.record(.init(night: night, planned: span, start: .onTime, end: .onTime, version: 1))
+      }
+      now = calendar.date(byAdding: .day, value: 1, to: now)!
+      await planner.settle(at: now)
+      if let offer = planner.offer(at: now) { offers.append(offer.change) }
+    }
+    return offers
+  }
+
+  var hours: UsualHours.Hours? { lock.usual()?.byWeekday[4] }
+}
+
+extension PlanChange {
+  var locksEarlier: Bool {
+    switch self {
+    case .earlier, .earlyStart, .clocksChange: true
+    default: false
+    }
+  }
+}
+
+extension Page {
+  /// Everything on it that can be read, for a test that looks for a sentence or a time.
+  var says: [String] {
+    var all = [title, lead, main?.label].compactMap { $0?.text } + others.map(\.label.text)
+    for part in parts {
+      switch part {
+      case .words(let words), .note(let words), .heading(let words): all.append(words.text)
+      case .warning(let words, let detail, _): all += [words, detail].compactMap { $0?.text }
+      case .card(let card):
+        all += [card.label, card.title, card.detail].compactMap { $0?.text }
+      case .rows(let rows):
+        all += rows.flatMap { [$0.time, $0.name, $0.detail].compactMap { $0?.text } }
+      case .steppers(let steppers): all += steppers.flatMap { [$0.name.text, $0.value.text] }
+      case .choices(_, let choices, _, _): all += choices.map(\.name.text)
+      case .bullets(let some), .steps(let some): all += some.map(\.text)
+      case .windows(_, let some, _, _): all += some.map(\.name.text)
+      case .widget(let message, _): all += [message.title, message.detail].compactMap { $0?.text }
+      case .button(let button): all.append(button.label.text)
+      default: break
+      }
+    }
+    return all.map { $0.replacingOccurrences(of: "\u{a0}", with: " ") }
+  }
+}
