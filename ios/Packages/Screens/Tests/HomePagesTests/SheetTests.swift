@@ -187,3 +187,18 @@ import Testing
     #expect(page.main?.label.text == "Use my usual times tonight")
   }
 }
+
+/// Someone who sets an alarm is told it still rings.
+@Test func skippingWithAnAlarmSaysItStillRings() async {
+  let lock = StandInLock(People.losesTrack)
+  _ = await lock.send(.skipTonight, at: moment(18, 20))
+  var now = snapshot(lock, at(18, 20))
+  let alarm = PlanLine(.alarm, at: TimeOfDay(7, 0), reason: .theyChose)
+  let rings = moment(7).addingTimeInterval(86_400)
+  now.tonight = Tonight(night: now.night, lines: [.init(alarm, at: rings)])
+  #expect(home(now).rowLines == ["7:00 am Your alarm still rings"])
+  var open = at(18, 20)
+  open.tonight = now.tonight
+  let lead = sheet(.skipTonight, open).lead?.text.plain
+  #expect(lead?.hasSuffix("Your alarm still rings at 7:00 am.") == true)
+}
