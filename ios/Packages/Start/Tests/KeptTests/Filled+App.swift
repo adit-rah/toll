@@ -40,6 +40,7 @@ enum Made {
       keepsUp: [.cantStopThinking], troubleOften: true, health: true, sleepyByDay: true,
       justTheLock: true, under18: true, coffee: .morning, alarm: true, outside: true, bedTime: time,
       lieAwake: true, sleepsInDay: true, easyStart: true, wantsMore: true, enough: true)
+    (state.answers.awakeStops, state.answers.monthlyReviews) = (true, true)
     let times = Usual.Times(asleep: time, awake: morning)
     state.typed = .init(week: times, weekend: times)
     state.lockTimes = usual
@@ -66,13 +67,17 @@ enum Made {
       handLock: time, lastChange: night, answered: night, askedWeekend: true, steadyMornings: true,
       declined: ["earlyStart": night], lateNo: .init(night: night, lock: date, times: 2),
       helping: night, unlockedAsked: night)
+    state.waits.awake = [.init(review: night, yes: true)]
+    state.waits.reviewed = night
     state.event = .init(night: night, lastEnd: date, firstStart: later)
     state.tonight = .init(night: night, change: .lateEvent(lock: date))
     state.clocks = .init(night: night, minutes: 60)
+    state.unsure = [.awake]
     state.testRunning = true
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night
+    state.forgotAt = date
     return state
   }
 
@@ -122,7 +127,8 @@ enum Made {
 
   static let settings = SettingsCopy(
     usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
-  static let homeOrder = HomeOrder(order: [.tasks, .test], hidden: [.thisWeek])
+  static let homeOrder = HomeOrder(
+    order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
   static let upkeep = Upkeep.Note(

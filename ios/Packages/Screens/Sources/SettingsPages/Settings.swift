@@ -131,10 +131,14 @@ public enum Settings: Feature {
       row(.notifications, words.notificationsName, words.tellsYou),
       row(.calendar, words.calendar, words.earlyStarts),
       row(.location, words.location, words.places),
-    ]
+    ].filter { row in
+      guard let question = SystemQuestion(rawValue: row.id) else { return true }
+      return now.allowed[question] != nil || now.own.does(.asking(question))
+    }
     if now.own.does(.alarms) {
       rows.insert(
-        row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))), at: 3)
+        row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))),
+        at: min(3, rows.count))
     }
     // Each of these is asked when it's first needed, and most people never need them.
     if now.allowed[.reminders] != nil {

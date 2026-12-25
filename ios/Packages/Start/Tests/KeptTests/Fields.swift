@@ -1,5 +1,7 @@
 import Foundation
 
+@testable import SavedFiles
+
 /// A value taken apart, field by field, whatever its type.
 struct Fields {
   /// Every type that was met, written out in full.
@@ -95,13 +97,34 @@ struct Fields {
 /// A filled-in value of one type that's kept.
 struct Filled {
   let faults: @Sendable () -> (faults: [String], met: Set<String>)
+  /// The file it would be in.
+  let written: @Sendable () throws -> Tree
+  /// What the app reads in such a file: each field, and what was left out. Nil when it can't.
+  let read: @Sendable (Tree) throws -> (fields: [String: String], lost: Set<String>)?
+  /// Whether what's broken in the file costs only itself.
+  let isMended: Bool
 
   /// `new` is the type before anything is in it, where it has one, and `starts` the same for types
   /// inside it that need something from the start.
   /// `unkept` are fields that are left out of the file on purpose, each with its reason.
   init<Value: Codable & Sendable>(
-    _ value: Value, new: Value? = nil, starts: [any Sendable] = [], unkept: [String: String] = [:]
+    _ value: Value, new: Value? = nil, starts: [any Sendable] = [], unkept: [String: String] = [:],
+    format: Format<Value>? = nil
   ) {
+    isMended = format?.new != nil
+    written = {
+      try Tree(try format?.encode(value) ?? JSONEncoder().encode(value))
+    }
+    read = { tree in
+      let data = try tree.data()
+      guard let format else {
+        return try (Fields.flat(JSONDecoder().decode(Value.self, from: data)), [])
+      }
+      guard case .value(let value, let state) = format.quick(data) ?? format.rest(data) else {
+        return nil
+      }
+      return (Fields.flat(value), state.lost)
+    }
     faults = {
       var fields = Fields()
       fields.starts = starts

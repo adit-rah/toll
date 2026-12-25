@@ -14,8 +14,6 @@ import Testing
     "free-time",
     "tasks",
     "tell-us",
-    "why-lastCoffee",
-    "your-plan",
     "friend-settings",
     "hard-time",
     "new-baby",

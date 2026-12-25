@@ -108,7 +108,8 @@
     }
 
     public func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? {
-      guard let folders, let copies = Keychain().earlierNights() else { return nil }
+      guard let folders else { return nil }
+      let copies = Keychain().earlierNights()
       return EarlierFolder(shared: folders.shared).nights(copies: copies, in: calendar)
     }
 
@@ -117,8 +118,9 @@
     }
 
     public func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found {
-      // The copies are part of telling whether it was ever here.
-      guard let folders, let copies = Keychain().earlierNights() else { return .shut }
+      guard let folders else { return .shut }
+      // The copies are part of telling whether it was ever here, and are not waited for.
+      let copies = Keychain().earlierNights()
       let found = EarlierFolder(shared: folders.shared).read(copies: copies, in: calendar)
       guard case .app(let app, let wasEnded) = found, EarlierOnPhone.needsAppsAgain() else {
         return found
@@ -145,7 +147,9 @@
       guard keeps else { return StandIn.messages() }
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
-      guard let folders, let store = SavedStore<History>(.messages, in: folders.kept),
+      guard let folders,
+        let store = SavedStore(
+          .messages, in: folders.kept, format: Format(new: History())),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History

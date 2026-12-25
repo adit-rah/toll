@@ -231,7 +231,8 @@ public actor Starter {
         case .nothing: break
         }
       }
-      guard let nights = await phone.readEarlierNights(in: calendar) else { return false }
+      // Without them the lock begins all the same. The file of all nights asks for them again.
+      let nights = await phone.readEarlierNights(in: calendar) ?? []
       // Noted first: after `begin` nobody would ask again.
       if isLost { await phone.setLost(true) }
       await phone.stopEarlierPlaces()

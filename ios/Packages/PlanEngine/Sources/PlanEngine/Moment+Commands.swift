@@ -193,11 +193,15 @@ extension Moment {
     var answered = false
     if situation.contains(.justTheLock) {
       state.answers.justTheLock = on
+      state.unsure.remove(.justTheLock)
       answered = true
     }
     if situation.contains(.healthCaution) {
       // Taking it off never answers a health check nobody was asked.
-      if on || state.answers.health == true { state.answers.health = on }
+      if on || state.answers.health == true {
+        state.answers.health = on
+        state.unsure.remove(.health)
+      }
       answered = true
     }
     if situation.contains(.troubleSleeping) {
@@ -207,12 +211,14 @@ extension Moment {
         state.answers.keepsUp.remove(.troubleSleeping)
         state.answers.troubleOften = false
       }
+      state.unsure.subtract([.keepsUp, .troubleOften])
       answered = true
     }
     let dated = situation.subtracting([
       .justTheLock, .healthCaution, .troubleSleeping, .veryShortNight,
     ])
     if !dated.isEmpty {
+      state.unsure.remove(.situations)
       let open = state.situations.firstIndex { $0.raw == dated.rawValue && $0.to == nil }
       if on, open == nil {
         state.situations.append(.init(raw: dated.rawValue, from: night, to: nil))
@@ -232,6 +238,7 @@ extension Moment {
   mutating func hear(_ question: PlanQuestion, _ values: [String]) {
     let value = values.first
     let yes = value.flatMap { ["yes": true, "no": false][$0] }
+    if let known = Unsure(answeredBy: question) { state.unsure.remove(known) }
     switch question {
     case .keepsUp: state.answers.keepsUp = Set(values.compactMap(KeepsUp.init(rawValue:)))
     case .troubleHowOften: state.answers.troubleOften = value == "often"
@@ -251,7 +258,13 @@ extension Moment {
     case .enough: state.answers.enough = yes
     case .sooner:
       if let value { state.moves.sooner = .init(steps: state.moves.steps, answer: value) }
+      // Lying awake longer is the same report, whichever way it was asked.
+      if value == "longer" { heardAwake(true) }
+    case .awakeLonger: if let yes { heardAwake(yes) }
+    case .reviewed: state.waits.reviewed = Review.sunday(at: now, in: calendar)
     case .helping, .keptEightWeeks:
+      if value == "monthly" { state.answers.monthlyReviews = true }
+      if value == "weekly" { state.answers.monthlyReviews = false }
       state.waits.helping = Review.sunday(at: now, in: calendar)
     case .asFarAsItGoes:
       state.answers.enough = true
@@ -261,7 +274,7 @@ extension Moment {
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test: state.testRunning = value == "on"
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
-    case .start, .times, .awakeLonger, .reviewed: break
+    case .start, .times: break
     }
   }
 

@@ -28,7 +28,7 @@ private final class Silent: Mouth {
     return [
       HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
       LockFeelKeeper(),
-    ]
+    ] + ForNow.all
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() {

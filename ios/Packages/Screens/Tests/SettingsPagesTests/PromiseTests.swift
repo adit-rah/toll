@@ -93,6 +93,17 @@ import Testing
     #expect(state.home?.hidden == [.daytimeLock])
   }
 
+  @Test func whatNothingAsksForYetIsntOffered() {
+    var now = at(20, 30)
+    now.allowed = [:]
+    now.own.hideInSettings([.asking(.calendar), .asking(.location)])
+    var ids: [String] { Settings.page(.canUse, .init(), now).rows.map(\.id) }
+    #expect(!ids.contains("calendar") && !ids.contains("location") && ids.contains("health"))
+    // Once iPhone has an answer, there's something to change.
+    now.allowed[.location] = true
+    #expect(!ids.contains("calendar") && ids.contains("location"))
+  }
+
   @Test func noAlarmIsPromisedWhileNothingSetsOne() {
     func words(_ now: Snapshot) -> String {
       let pages = [

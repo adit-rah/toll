@@ -5,7 +5,7 @@ extension PageID {
   public static let pause = PageID("pause")
   /// Shown once, after a pause with no end.
   public static let pausedOpen = PageID("paused-open")
-  public static let whatsChanged = PageID("whats-changed")
+  public static let whatsChanged = PageID("something-changed")
   public static let ill = PageID("ill")
   public static let away = PageID("away")
   public static let awayDay = PageID("away-day")
