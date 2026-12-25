@@ -4,12 +4,13 @@ import Promises
 /// What a friend's note asks a notification for.
 public enum FriendEvent: Sendable, Equatable {
   case goToBed(Friend)
-  case turnIn(Friend, at: TimeOfDay)
+  /// `mayAccept` is the friend's page's own answer to whether "Yes" may be offered.
+  case turnIn(Friend, at: TimeOfDay, mayAccept: Bool)
   case gave(Friend, window: String)
 
   var friend: Friend {
     switch self {
-    case .goToBed(let friend), .turnIn(let friend, _), .gave(let friend, _): friend
+    case .goToBed(let friend), .turnIn(let friend, _, _), .gave(let friend, _): friend
     }
   }
 }
@@ -193,6 +194,12 @@ public struct Context: Sendable {
       situation.insert(.veryShortNight)
     }
     return situation
+  }
+
+  /// What would stop an earlier lock being offered isn't there.
+  var mayOfferEarlierLock: Bool {
+    health.mayOfferEarlierNapOrTest && !situation.contains(.healthCaution)
+      && !situation.contains(.troubleSleeping)
   }
 
   /// The lock that's on, or the next one.
