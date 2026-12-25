@@ -12,7 +12,7 @@ public final class AppHost {
   private let clock: () -> Date
   private let calendar: () -> Calendar
 
-  private var started = Started()
+  private(set) var started = Started()
   private var allowed: [SystemQuestion: Bool] = [:]
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
@@ -33,6 +33,9 @@ public final class AppHost {
     self.clock = clock
     self.calendar = calendar
   }
+
+  /// What a page sends for "Try again".
+  static let tryAgain = try? OwnCommand("app", "tryAgain")
 
   /// False until the lock and the plan have been read. Pages shown before that would take a plan
   /// that's slow to read for none.
@@ -67,12 +70,13 @@ public final class AppHost {
       now: now, calendar: calendar, lock: status, usual: lock?.usual(),
       rules: lock?.rules() ?? .init(), daytime: lock?.daytime() ?? [], nights: lock?.nights() ?? [],
       past: past(now, calendar),
-      plan: plan?.plan(at: now), tonight: plan?.tonight(Night(containing: now, in: calendar)),
+      tonight: plan?.tonight(Night(containing: now, in: calendar)),
       offer: plan?.offer(at: now), holdingStill: plan?.holdingStill(at: now),
       planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
       facts: plan?.facts(at: now) ?? Facts(), sky: sky,
       friends: started.friends?.friends.friends(at: now) ?? [],
-      myLook: started.friends?.friends.myLook(), allowed: allowed)
+      myLook: started.friends?.friends.myLook(), allowed: allowed,
+      planState: started.planState(at: now))
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,
@@ -137,6 +141,8 @@ public final class AppHost {
       await started.messages?.messages.answered(message, answer, at: now)
     case .open(let page): toOpen = page
     // Listed as standing in: no part takes these yet.
+    // "Try again" on a page: everything is read again.
+    case .own(let asked) where asked == Self.tryAgain: await refresh()
     case .window, .evening, .own: break
     }
   }

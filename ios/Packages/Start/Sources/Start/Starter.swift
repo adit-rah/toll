@@ -190,7 +190,7 @@ public actor Starter {
     if kept.planning != nil { app.reading.formUnion([.plan, .messages]) }
     if kept.writing != nil { app.reading.insert(.messages) }
     if kept.meeting != nil { app.reading.insert(.friends) }
-    if app.reading.contains(.plan) { app.maySetUp = false }
+    if app.planState(at: now) != .notMade { app.maySetUp = false }
     if app.plan == nil { app.off.insert(.plan) }
     if app.messages == nil { app.off.insert(.messages) }
     if app.friends == nil { app.off.insert(.friends) }

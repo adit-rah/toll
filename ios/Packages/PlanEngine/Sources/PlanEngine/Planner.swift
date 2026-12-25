@@ -111,6 +111,13 @@ public final class Planner: PlanPart {
 
   public func plan(at now: Date) -> Plan? { read(at: now) { $0.plan() } }
 
+  public func canRead() -> Bool {
+    kept.withLock {
+      again(&$0)
+      return $0.readable
+    }
+  }
+
   public func tonight(_ night: Night) -> Tonight? {
     let calendar = calendar()
     guard let noon = Clock.date(day: night, at: .init(12), in: calendar) else { return nil }

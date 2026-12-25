@@ -25,6 +25,8 @@ struct Phone: Equatable, Sendable {
   var earlier = Read.app
   var saves = true
   var hasPlan = true
+  /// What plan.json holds. Nobody has set one up unless a test says so.
+  var planFile = PlanFile.nothing
   var hasMessages = true
   var hasFriends = true
   /// How late these two answer.
@@ -42,6 +44,7 @@ struct Phone: Equatable, Sendable {
   var isFull = false
 
   enum Seat { case real, standIn, none }
+  enum PlanFile { case nothing, aPlan, unreadable }
   enum Read { case app, unfinished, shut, lost, nothing }
 }
 
@@ -152,7 +155,8 @@ final class PretendStart: StartingPhone {
 
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
     try? await Task.sleep(for: phone.planTakes)
-    return ask(keeps ? "plan" : "made-up plan").hasPlan ? StandInPlan(People.losesTrack) : nil
+    let phone = ask(keeps ? "plan" : "made-up plan")
+    return phone.hasPlan ? PretendPlan(file: phone.planFile) : nil
   }
 
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
@@ -219,4 +223,33 @@ struct PretendLock: StartingLock {
   func rules() -> NightRules { rest.rules() }
   func daytime() -> [DaytimeLock] { rest.daytime() }
   func places() -> [SavedPlace] { rest.places() }
+}
+
+/// The stand-in, over a file that may hold nothing or not open.
+struct PretendPlan: PlanPart {
+  let file: Phone.PlanFile
+  private let made = StandInPlan(People.losesTrack)
+
+  init(file: Phone.PlanFile) { self.file = file }
+
+  func canRead() -> Bool { file != .unreadable }
+  func plan(at now: Date) -> Plan? { file == .aPlan ? made.plan(at: now) : nil }
+  func tonight(_ night: Night) -> Tonight? { file == .aPlan ? made.tonight(night) : nil }
+  func offer(at now: Date) -> PlanOffer? { nil }
+  func holdingStill(at now: Date) -> HoldingStill? { nil }
+  func situation(at now: Date) -> Situation { [] }
+  func history() -> [PlanEvent] { [] }
+  func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
+    await made.send(command, at: now)
+  }
+  func questions(at now: Date) -> [PlanQuestion] { [] }
+  func facts(at now: Date) -> Facts { Facts() }
+  func healthAnswer() -> HealthAnswer { made.healthAnswer() }
+  func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords {
+    made.words(for: offer, name: name, at: now)
+  }
+  func opensCurtains() -> Bool { false }
+  func read(nights: [SleepDay], at now: Date) {}
+  func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {}
+  func settle(at now: Date) async {}
 }

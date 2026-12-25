@@ -78,6 +78,7 @@ final class DooredPlan: PlanPart {
     return work(plan)
   }
 
+  func canRead() -> Bool { inside(false) { $0.canRead() } }
   func plan(at now: Date) -> Plan? { inside(nil) { $0.plan(at: now) } }
   func tonight(_ night: Night) -> Tonight? { inside(nil) { $0.tonight(night) } }
   func offer(at now: Date) -> PlanOffer? { inside(nil) { $0.offer(at: now) } }

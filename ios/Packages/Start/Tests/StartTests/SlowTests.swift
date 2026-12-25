@@ -19,6 +19,7 @@ private let calendar = Calendar(identifier: .gregorian)
     phone.backup = SettingsCopy(usual: hours, rules: NightRules(), daytime: [], phone: "old")
     phone.planTakes = .seconds(2)
     phone.settingsTake = .seconds(2)
+    phone.planFile = .aPlan
     return phone
   }
 
@@ -30,10 +31,14 @@ private let calendar = Calendar(identifier: .gregorian)
     #expect(first.lock?.usual() == hours)
     #expect(first.plan == nil && first.reading == [.plan, .messages])
     #expect(!first.off.contains(.plan) && !first.off.contains(.messages))
-    #expect(!first.maySetUp)
+    #expect(!first.maySetUp && first.planState(at: now) == .reading)
 
     let all = try #require(await starter.rest(at: now, in: calendar))
-    #expect(all.plan != nil && all.messages != nil && all.reading.isEmpty && all.maySetUp)
+    #expect(all.plan != nil && all.messages != nil && all.reading.isEmpty && !all.maySetUp)
+    guard case .here = all.planState(at: now) else {
+      Issue.record("\(all.planState(at: now))")
+      return
+    }
     #expect(pretend.asked.filter { $0 == "plan" }.count == 1)
     #expect(await starter.rest(at: now, in: calendar) == nil)
   }
@@ -46,6 +51,32 @@ private let calendar = Calendar(identifier: .gregorian)
     #expect(!host.isKnown)
     await host.fillIn()
     #expect(host.isKnown && host.snapshot().plan != nil)
+  }
+
+  @MainActor @Test func aPlanThatCantBeReadIsNotNone() async throws {
+    var phone = Phone()
+    phone.planFile = .unreadable
+    let pretend = PretendStart(phone)
+    let host = AppHost(
+      Starter(pretend), phone: Deaf(), sky: .toronto, clock: { now },
+      calendar: { calendar })
+    await host.refresh()
+    #expect(host.snapshot().planState == .unreadable)
+    #expect(host.started.maySetUp == false)
+    #expect(host.started.lock != nil)
+
+    let starts = pretend.asked.filter { $0 == "folders" }.count
+    _ = await host.carryOut(.send(.own(try OwnCommand("app", "tryAgain"))))
+    #expect(pretend.asked.filter { $0 == "folders" }.count == starts + 1)
+  }
+
+  @Test func onlyWithNoPlanMayOneBeSetUp() async {
+    for (file, may) in [(Phone.PlanFile.nothing, true), (.aPlan, false), (.unreadable, false)] {
+      var phone = Phone()
+      phone.planFile = file
+      let app = await Starter(PretendStart(phone)).start(at: now, in: calendar)
+      #expect(app.maySetUp == may, "\(file)")
+    }
   }
 }
 

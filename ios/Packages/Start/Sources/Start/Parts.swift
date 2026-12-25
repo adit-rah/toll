@@ -84,14 +84,22 @@ public struct Started: Sendable {
   /// Parts that haven't answered yet. They're not off and there isn't "none" of anything in them:
   /// nobody knows yet. `Starter.rest` gives them when they're in.
   public internal(set) var reading: Set<AppPart> = []
-  /// False while deleting could still erase whatever is set up next, and while the plan hasn't been
-  /// read, so that nothing is set up over it.
+  /// False while deleting could still erase whatever is set up next, and unless there's no plan yet,
+  /// so that nothing is set up over one.
   public internal(set) var maySetUp = true
   /// "Delete everything" couldn't even be written down, which means the iPhone is full. Everything
   /// is still there.
   public internal(set) var couldNotDelete = false
+
   /// What's still on the phone after "Delete everything", to be told.
   public internal(set) var stays: [Saved] = []
+
+  public func planState(at now: Date) -> PlanState {
+    if reading.contains(.plan) { return .reading }
+    // No part to ask is not the same as no plan.
+    guard let plan, plan.canRead() else { return .unreadable }
+    return plan.plan(at: now).map(PlanState.here) ?? .notMade
+  }
 }
 
 /// The phone, as starting needs it. A nil answer is a part that couldn't be started. Nothing here
