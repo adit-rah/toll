@@ -50,6 +50,30 @@ import Testing
     for feature in AllPages.features { #expect(Self.outOfReach(feature) == [], "\(feature)") }
   }
 
+  @Test("No heading is parted from what it heads")
+  func headingsStay() {
+    for feature in AllPages.features { #expect(Self.parted(feature) == [], "\(feature)") }
+  }
+
+  /// Pages where a heading is left at the top while what follows it sits at the foot.
+  private static func parted<F: Feature>(_ feature: F.Type) -> Set<String> {
+    var found: Set<String> = []
+    for now in Moments.all {
+      for id in F.pages {
+        let page = F.page(id, F.start(id, now), now)
+        for text in [TextSize.large, .accessibility5] {
+          for light in [LightLevel.lists, .locked] {
+            let arranged = Arrangement.of(page, light, text)
+            if arranged.top.last?.kind == .heading, !arranged.anchored.isEmpty {
+              found.insert(id.rawValue)
+            }
+          }
+        }
+      }
+    }
+    return found
+  }
+
   private static func outOfReach<F: Feature>(_ feature: F.Type) -> Set<String> {
     var found: Set<String> = []
     for now in Moments.all {

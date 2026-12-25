@@ -45,7 +45,7 @@
           }
           if !above { Spacer(minLength: 0) }
           if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
-          if context.light.choicesOpen(chosen: chosen, many: many) {
+          if context.light.choicesOpen(chosen: chosen, many: many, on: context.layout) {
             Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
           }
         }

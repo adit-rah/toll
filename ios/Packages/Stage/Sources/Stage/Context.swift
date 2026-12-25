@@ -7,6 +7,7 @@
   /// What every part needs to draw itself.
   @MainActor struct Context {
     let light: LightLevel
+    let layout: Page.Layout
     let text: TextSize
     /// Between the margins.
     let width: CGFloat
