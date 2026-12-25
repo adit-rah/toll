@@ -21,7 +21,8 @@ extension NoteContent {
         && Plain.box(hello.box) && Plain.pass(hello.pass)
         && hello.answering.map(Plain.answer) != false
     case .window(let look): Plain.window(look.window.rawValue)
-    case .lend(let window, _), .gift(let window, _): Plain.window(window.rawValue)
+    case .lend(let window, _), .gift(let window, _, _): Plain.window(window.rawValue)
+    case .gotGift(let end): end.count <= 32
     case .timeZone(let zone): Plain.zone(zone)
     case .said, .turnInAsk, .turnInAnswer, .goesOutAt, .takeDown: true
     }

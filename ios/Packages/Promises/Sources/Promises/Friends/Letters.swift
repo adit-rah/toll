@@ -92,7 +92,12 @@ public enum NoteContent: Codable, Sendable, Equatable {
   case turnInAsk(at: Date, night: Night)
   case turnInAnswer(yes: Bool, at: Date, night: Night)
   case lend(WindowID, night: Night)
-  case gift(WindowID, receipt: Data)
+  /// `again` is a gift sent once more because no `gotGift` came back. It shows no notification, and is
+  /// taken as the first one is.
+  case gift(WindowID, receipt: Data, again: Bool)
+  /// A gift has arrived, so it needn't be sent again: the end of its receipt, 32 bytes at most. It's
+  /// for the sender's phone alone, and no page shows it.
+  case gotGift(Data)
   case window(WindowLook)
   case timeZone(String?)
   /// "By itself": the usual hour, sent once and again only when it changes. Nil switches it off.
