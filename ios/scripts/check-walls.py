@@ -30,6 +30,7 @@ MAY_IMPORT = {
     # Every feature's pages. No SwiftUI: the stage draws them.
     "Screens": {"Foundation", "Promises", "Words"},
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
+    "Screens/FriendsPages": {"Foundation", "Promises", "Words", "InvitePages"},
     "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
     "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
     "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
@@ -128,6 +129,7 @@ WALLS = [
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
                                            "Next/NextDevice"}),
+    # The last writes the engine's picture out as it came.
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by

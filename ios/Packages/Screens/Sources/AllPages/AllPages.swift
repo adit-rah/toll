@@ -1,4 +1,5 @@
 import CantSleepPages
+import FriendsPages
 import HealthPages
 import HomePages
 import InvitePages
@@ -16,6 +17,7 @@ public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
     CantSleepFlow.self,
+    FriendPages.self,
     Health.self,
     Home.self,
     Invite.self,

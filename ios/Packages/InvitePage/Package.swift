@@ -32,6 +32,7 @@ let package = Package(
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "Friends", package: "Friends"),
+        .product(name: "FriendsPages", package: "Screens"),
         .product(name: "InvitePages", package: "Screens"),
         .product(name: "PostOffice", package: "PostOffice"),
       ]),

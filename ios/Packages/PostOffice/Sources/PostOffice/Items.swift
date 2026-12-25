@@ -6,7 +6,8 @@ import Sealing
 // the iPhone that holds the box. iCloud brings them in any order, so none may be lost to an older
 // list: a removal or a turning off, once written, wins over everything.
 
-struct MadeKeys: Codable, Sendable {
+struct MadeKeys: SharedByPhones, Sendable {
+  static let whose: String? = "keys"
   var keys: PhoneKeys
   var made: Double
   /// The iPhone that made them.
@@ -14,7 +15,8 @@ struct MadeKeys: Codable, Sendable {
 }
 
 /// A pass that's never good again.
-struct Removal: Codable, Sendable {
+struct Removal: SharedByPhones, Sendable {
+  static let whose: String? = nil
   /// The server has answered for it.
   var heard = false
   /// For a link's pass, the day the link would have ended by itself. Nil for a person's.
@@ -24,7 +26,8 @@ struct Removal: Codable, Sendable {
 }
 
 /// A link waiting for an answer, named by its secret.
-struct Link: Codable, Sendable {
+struct Link: SharedByPhones, Sendable {
+  static let whose: String? = "pass"
   var pass: String
   /// The first day it's no longer good.
   var ends: Int
@@ -47,12 +50,15 @@ extension Post {
     } catch { throw .offline }
   }
 
-  private func items<Value: Decodable>(_ type: Value.Type, _ prefix: String)
-    throws(PostError) -> [String: Value]
-  {
+  /// An item that can't be read costs that item and no other: it's `instead`, or left out.
+  private func items<Value: Decodable>(
+    _ type: Value.Type, _ prefix: String, instead: Value? = nil
+  ) throws(PostError) -> [String: Value] {
     var found: [String: Value] = [:]
     for name in try names(prefix) {
-      do { found[name] = try keys.load(type, prefix + name) } catch { throw .offline }
+      let data: Data?
+      do { data = try keys.read(prefix + name) } catch { throw .offline }
+      found[name] = data.flatMap { (try? JSONDecoder().decode(type, from: $0)) ?? instead }
     }
     return found
   }
@@ -161,7 +167,8 @@ extension Post {
   // MARK: passes
 
   func removals(_ state: BoxState) throws(PostError) -> [String: Removal] {
-    try items(Removal.self, Self.removedName + number(of: state) + ".")
+    // One that can't be read is still a removal: someone taken down never comes back by a fault.
+    try items(Removal.self, Self.removedName + number(of: state) + ".", instead: Removal())
   }
 
   /// The first word on a pass stands, but once the server has heard it stays heard, and a removal by

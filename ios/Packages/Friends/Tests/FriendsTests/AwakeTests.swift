@@ -14,6 +14,7 @@ struct AwakeTests {
         .begin, .startFresh, .useHere, .invite("Zebedee"), .openLink(link), .doneWithLink,
         .acceptInvitation(link, named: "Zebedee", sea),
         .endInvitation("none"), .letBack("none", true), .sawHung(id), .choseWindow,
+        .keep(id, named: "Zebedee"),
         .nameThem(id, "Zebedee"), .pin(id, true), .mayTell(id, false), .doneWithGoToBed(id),
         .askToTurnIn(at: now.addingTimeInterval(1800), with: id),
         .answerTurnIn(with: id, yes: true),
@@ -25,7 +26,7 @@ struct AwakeTests {
     for command in all {
       switch command {
       case .begin, .startFresh, .useHere, .invite, .openLink, .doneWithLink, .acceptInvitation,
-        .endInvitation, .letBack, .sawHung,
+        .endInvitation, .letBack, .keep, .sawHung,
         .choseWindow, .nameThem, .pin, .mayTell, .doneWithGoToBed, .askToTurnIn, .answerTurnIn,
         .doneWithTurnIn, .lend, .give, .doneWithPresent, .setLook, .sayGoodnight, .goOutAt,
         .mayTellMeToGoToBed, .showFirst, .shareTimeZone, .send, .turnOff, .goQuiet, .hearAgain,
