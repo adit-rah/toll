@@ -47,6 +47,8 @@ struct WouldTests {
           !life.lived.book.seen.contains(where: { !$0.isInside })
         else { continue }
         let phone = Lived(copying: life.lived)
+        // They'd stand still from here on, and the clock would seem to be set every minute.
+        phone.phone.ticks = nil
         phone.ask(nil)
         let (before, next) = (phone.locks, phone.status.next)
         #expect(status.next == next, "person \(number * 2)")
@@ -97,15 +99,20 @@ struct WouldTests {
     #expect(lived.status.next?.starts == lived.now + 300)
   }
 
-  /// New times saved in a daytime lock are tonight's.
+  /// New times saved in a daytime lock are tonight's already. Saved at night they wait until it's over.
   @Test func newTimesSavedInALockCount() throws {
     let lived = try Lived.setUp()
     _ = study(lived, .init(15), .init(16))
     lived.use(to: try lived.date(7, 15, 30))
     let new = LockCommand.setUsual(UsualHours(every: .init(lock: .init(22), unlock: .init(7))))
     let said = lived.would(new)
-    #expect(said.isFromMorning && said.status.next?.starts == (try lived.date(7, 22)))
+    #expect(said.refusal == nil && !said.isFromMorning)
+    #expect(said.status.next?.starts == (try lived.date(7, 22)))
     #expect(said.status.span?.unlock == (try lived.date(7, 16)))
+    lived.use(to: try lived.date(8, 1))
+    let atNight = lived.would(new)
+    #expect(atNight.isFromMorning)
+    #expect(atNight.status.next?.starts == (try lived.date(8, 22)))
   }
 
   @Test func pausedForGoodNothingIsNext() throws {
@@ -146,6 +153,25 @@ struct WouldTests {
     #expect(!lived.isShut)
     lived.use(to: try lived.date(8, 23, 11))
     #expect(lived.isShut)
+  }
+
+  /// A page asks this while it's being drawn, also after a year of nights.
+  @Test func askingIsQuick() throws {
+    let lived = Lived(onIPhone: true)
+    try lived.go(7, 14)
+    lived.begin()
+    lived.ask(.choose(AppChoice(data: Data(repeating: 7, count: 20_000), count: 40)))
+    lived.send(.setUsual(UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))))
+    _ = study(lived, .init(15), .init(16))
+    for _ in 0..<365 {
+      lived.now += 86_400 - 3600
+      for _ in 0..<4 { lived.use(to: lived.now + 900) }
+    }
+    let clock = ContinuousClock()
+    let took = (0..<20).map { _ in clock.measure { _ = lived.would(.unlock(.fiveMinutes)) } }
+    let middle = took.sorted()[10]
+    print("ASKED in \(middle), the slowest \(took.max() ?? middle)")
+    #expect(middle < .milliseconds(50))
   }
 
   // MARK: Two that must always hold
@@ -193,6 +219,50 @@ struct WouldTests {
     lived.send(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))))
     lived.use(to: try lived.date(7, 23, 5))
     #expect(lived.isShut && lived.status.apps == 3)
+  }
+
+  /// The file is lost while apps are shut. Every way on from there works.
+  enum Out: CaseIterable { case urgent, stopLocking, theEnd }
+  @Test(arguments: Lost.allCases, Out.allCases)
+  func nobodyIsStuckInALockWhoseFileIsLost(lost: Lost, out: Out) throws {
+    for onIPhone in [false, true] {
+      let lived = Lived(onIPhone: onIPhone)
+      try lived.go(7, 14)
+      lived.begin()
+      lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
+      lived.send(.setUsual(UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))))
+      lived.use(to: try lived.date(8, 1))
+      switch lost {
+      case .unreadable: lived.phone.saved = .unreadable
+      case .gone: (lived.phone.saved, lived.phone.hadOne) = (.nothing, true)
+      }
+      lived.ask(nil)
+      #expect(lived.isShut && lived.status.isLocked)
+      let again = LockCommand.choose(AppChoice(data: Data([2]), count: 3))
+      #expect(lived.would(again).refusal == .readOnly && lived.send(again)?.refusal == .readOnly)
+      switch out {
+      case .urgent: #expect(lived.send(.unlock(.urgent))?.refusal == nil)
+      case .stopLocking:
+        let stop = LockCommand.pause(.chosen, until: nil)
+        #expect(lived.would(stop).refusal == nil)
+        #expect(lived.send(stop)?.refusal == nil)
+      case .theEnd:
+        lived.use(to: try lived.date(8, 6, 59))
+        #expect(lived.isShut)
+        lived.use(to: try lived.date(8, 7, 1))
+      }
+      #expect(!lived.isShut)
+      #expect(lived.send(again)?.refusal == nil)
+      lived.send(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))))
+      #expect(!lived.isShut)
+      lived.use(to: try lived.date(8, 23, 5))
+      // "Stop locking" goes on until they turn it on again.
+      #expect(lived.isShut == (out != .stopLocking))
+      guard out == .stopLocking else { continue }
+      lived.send(.resume)
+      lived.use(to: try lived.date(9, 23, 5))
+      #expect(lived.isShut)
+    }
   }
 
   /// A file that can't be opened now is left alone by everything else: it may be fine in a minute.
