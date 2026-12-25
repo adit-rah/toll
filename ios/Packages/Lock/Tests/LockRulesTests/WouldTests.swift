@@ -47,6 +47,8 @@ struct WouldTests {
           !life.lived.book.seen.contains(where: { !$0.isInside })
         else { continue }
         let phone = Lived(copying: life.lived)
+        // They'd stand still from here on, and the clock would seem to be set every minute.
+        phone.phone.ticks = nil
         phone.ask(nil)
         let (before, next) = (phone.locks, phone.status.next)
         #expect(status.next == next, "person \(number * 2)")
@@ -147,6 +149,25 @@ struct WouldTests {
     #expect(!lived.isShut)
     lived.use(to: try lived.date(8, 23, 11))
     #expect(lived.isShut)
+  }
+
+  /// A page asks this while it's being drawn, also after a year of nights.
+  @Test func askingIsQuick() throws {
+    let lived = Lived(onIPhone: true)
+    try lived.go(7, 14)
+    lived.begin()
+    lived.ask(.choose(AppChoice(data: Data(repeating: 7, count: 20_000), count: 40)))
+    lived.send(.setUsual(UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))))
+    _ = study(lived, .init(15), .init(16))
+    for _ in 0..<365 {
+      lived.now += 86_400 - 3600
+      for _ in 0..<4 { lived.use(to: lived.now + 900) }
+    }
+    let clock = ContinuousClock()
+    let took = (0..<20).map { _ in clock.measure { _ = lived.would(.unlock(.fiveMinutes)) } }
+    let middle = took.sorted()[10]
+    print("ASKED in \(middle), the slowest \(took.max() ?? middle)")
+    #expect(middle < .milliseconds(50))
   }
 
   // MARK: Two that must always hold
