@@ -11,30 +11,39 @@ permissions:
 jobs:
   time:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     container: swift:6.3-noble
     strategy:
       fail-fast: false
       matrix:
-        package: [Screens]
-        config: [debug, release]
-        ref: [claude/p20-settings, claude/p18-sundays, claude/p16-plan, claude/p46-needs]
+        mode: [apart, one-scratch]
     steps:
       - uses: actions/checkout@v5
+      - run: apt-get update -qq && apt-get install -yqq python3 python3-pil >/dev/null
+      - uses: actions/setup-node@v5
         with:
-          ref: ${{ matrix.ref }}
+          node-version: 22
       - name: Time
         shell: bash
         env:
-          PACKAGE: ${{ matrix.package }}
-          CONFIG: ${{ matrix.config }}
+          MODE: ${{ matrix.mode }}
           PROOF_QUICK: "1"
         run: |
-          flags=""
-          [ "$CONFIG" = release ] && flags="-c release -Xswiftc -enable-testing"
-          cd ios/Packages/$PACKAGE
-          nproc
-          t() { local s=$(date +%s); "$@" > /tmp/out 2>&1 || { tail -30 /tmp/out; return 1; }; echo "TIME $1-$2 ${label}: $(( $(date +%s) - s ))s"; grep "Test run with" /tmp/out || true; }
-          label=cold t swift build --build-tests $flags
-          label=cold t swift test --skip-build $flags
-          du -sh .build
+          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          export POST_OFFICE_URL=http://127.0.0.1:8787
+          cd ios/Packages
+          all=$(for t in */Tests; do echo "${t%/Tests}"; done)
+          run() {
+            local flags="" extra="" s=$(date +%s) b
+            case $1 in Proof|Lock|Windows) flags="-c release -Xswiftc -enable-testing";; esac
+            [ "$MODE" = one-scratch ] && extra="--scratch-path /tmp/scratch"
+            swift build --build-tests --package-path $1 $flags $extra >/tmp/$1.log 2>&1 || { echo "FAILED build $1"; grep -m20 error: /tmp/$1.log; }
+            b=$(date +%s)
+            swift test --skip-build --package-path $1 $flags $extra >/tmp/$1.log 2>&1 || { echo "FAILED test $1"; grep -m20 -E "error:|✘" /tmp/$1.log; }
+            echo "TIME $1 build $((b-s))s test $(($(date +%s)-b))s"; grep "Test run with" /tmp/$1.log || echo "NO TESTS $1"
+          }
+          export -f run
+          s=$(date +%s)
+          if [ "$MODE" = apart ]; then printf '%s\n' $all | xargs -P 4 -I{} bash -c 'run {}'
+          else for p in $all; do run $p; done; fi
+          echo "TIME total $(($(date +%s)-s))s"
