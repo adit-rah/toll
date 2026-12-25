@@ -9,7 +9,7 @@ import Synchronization
 import Testing
 
 /// A disk whose files can't be opened for a while, as before a phone is first unlocked.
-private final class ShutDisk: Disk {
+private final class LockedPhoneDisk: Disk {
   let isShut = Mutex(true)
   private let disk = PhoneDisk()
 
@@ -153,7 +153,7 @@ private final class ShutDisk: Disk {
       await tell(.lieAwake, ["no"], part())
       await tell(.keepsUp, ["worry"], part())
 
-      let disk = ShutDisk()
+      let disk = LockedPhoneDisk()
       let early = part(disk)
       await tell(.outside, ["yes"], early)
       try await send(.forget(fact: "told.keepsUp"), to: early, now)

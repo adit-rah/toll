@@ -9,7 +9,7 @@ import Start
 @MainActor public final class SettingsPart: Keeper, MadePart {
   /// Left out of the pages, so that nothing on them does nothing: home doesn't read its order yet,
   /// nothing asks iPhone for these two, and no message heeds its switch.
-  public static let notYet = Set<NotYet>([
+  public nonisolated static let notYet = Set<NotYet>([
     .homeScreen, .homePart(.thisWeek), .homePart(.test), .asking(.calendar),
     .asking(.location),
   ]).union(MessageSwitch.allCases.map(NotYet.message))
