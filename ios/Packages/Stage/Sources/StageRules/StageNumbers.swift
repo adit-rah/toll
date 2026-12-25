@@ -56,6 +56,8 @@ public enum StageNumbers {
   /// Past this many points, letting go locks.
   public static let dragToLock = 80.0
 
+  /// The middle of a question's first answer is never higher than this above the safe bottom.
+  public static let highestAnswer = 585.0
 
   // The drag to the right that goes back.
   /// It's told from a tap and a scroll after this many points. iPhone asks after about 10, in any

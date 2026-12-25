@@ -4,31 +4,6 @@
   import StageRules
   import SwiftUI
 
-  /// The sizes of the phone and the words, which decide where everything goes.
-  struct Room {
-    let width: Double
-    let height: Double
-    let safeTop: Double
-    let safeBottom: Double
-    let text: TextSize
-
-    var between: Double { width - Metrics.margin * 2 }
-    var screen: Double { height + safeTop + safeBottom }
-
-    func pictureHeight(_ page: Page) -> Double {
-      if page.layout == .list { return 0 }
-      // Awake at night and on paper there's only the color of the page.
-      if text.dropsPicture || page.light != .usual { return 0 }
-      return page.layout == .above ? Fit.pictureHeight(screen: screen, text) : screen
-    }
-  }
-
-  /// Where the page on show put its words, in the screen's points.
-  struct SkyFrames: Equatable {
-    var words: CGRect?
-    var anchoredTop: Double?
-  }
-
   /// The words and buttons of one page, in its layout. The picture and tabs are drawn around it.
   struct PageView: View {
     let page: Page
@@ -44,6 +19,8 @@
     @State private var buttons = 0.0
     @State private var space = 0.0
     @State private var anchoredHeight = 0.0
+    /// The words over a question's answers.
+    @State private var overAnswers = 0.0
 
     nonisolated private static let space = "page"
 
@@ -66,6 +43,15 @@
 
     private var list: Double {
       written > 0 ? written + Metrics.Gap.wordsToWhatTheyIntroduce + anchoredHeight : 0
+    }
+
+    /// What's left of the room with everything in it. Nil until the page is measured.
+    private var spare: Double? { list > 0 && space > 0 ? space - list - buttons : nil }
+
+    private func lowered(_ arranged: Arrangement) -> Double {
+      guard let answers = arranged.answers, let spare, overAnswers > 0 else { return 0 }
+      return Reach.lowered(
+        firstAnswer: space + margin - overAnswers - answers.toFirst, spare: spare)
     }
 
     private var margin: Double {
@@ -191,21 +177,34 @@
       let above = min(cut.beforeButtons, Closing.Drawn.above(page, arranged))
       let anchoredCut = arranged.anchored.isEmpty ? 0 : above
       let spacerCut = arranged.anchored.isEmpty ? above : 0
+      let lower = lowered(arranged)
+      let words = arranged.answers?.start ?? arranged.top.count
+      let over: BlockKind? = page.lead != nil ? .text : page.title != nil ? .title : nil
       return VStack(alignment: .leading, spacing: 0) {
         if arranged.centered && !arranged.atTop { Spacer(minLength: 0) }
         VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
-          // Under a way out, the small button is up in its bar.
-          header(
-            centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
-            corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
-            closer: cut.underTitle)
+          VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
+            // Under a way out, the small button is up in its bar.
+            header(
+              centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
+              corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
+              closer: cut.underTitle)
+            blocks(Array(arranged.top.prefix(words)), after: over, closer: cut.beforeParts)
+          }
+          .onGeometryChange(for: Double.self) {
+            $0.size.height
+          } action: {
+            overAnswers = $0
+          }
+          // A question's answers come down together, to where a thumb reaches the first.
           blocks(
-            arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil,
-            closer: cut.beforeParts)
+            Array(arranged.top.dropFirst(words)),
+            after: words == 0 ? over : arranged.top[words - 1].kind,
+            closer: (words == 0 ? cut.beforeParts : 0) - lower)
         }
         .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
         .onGeometryChange(for: Double.self) {
-          [lost = cut.underTitle + cut.beforeParts] in
+          [lost = cut.underTitle + cut.beforeParts - lower] in
           $0.size.height + lost
         } action: {
           written = $0
