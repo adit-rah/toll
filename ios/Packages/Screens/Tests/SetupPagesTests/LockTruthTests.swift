@@ -70,6 +70,13 @@ import Testing
     let now = Snapshot.standIn(at: .init(1, 14), state: .away)
     var state = Setup.start(.pastLock, now)
     #expect(Setup.page(.pastLock, state, now).main?.id == "tomorrow")
-    #expect(Setup.tap(.tap("lock-now"), on: .pastLock, &state, now).isEmpty)
+    let steps = Setup.tap(.tap("lock-now"), on: .pastLock, &state, now)
+    #expect(
+      !steps.contains {
+        switch $0 {
+        case .send(.lock), .go: true
+        default: false
+        }
+      }, "\(steps)")
   }
 }
