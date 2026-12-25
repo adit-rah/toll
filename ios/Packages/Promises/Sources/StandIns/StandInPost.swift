@@ -5,9 +5,32 @@ import Promises
 public actor StandInPostOffice {
   private var boxes: [BoxAddress: (notes: [SealedNote], passes: Set<WritePass>)] = [:]
   private var made = 0
+  private var down = false
+  /// Letters written by `StandInLetters`, by the number each sealed note carries.
+  private var letters: [UInt32: StandInLetter] = [:]
+  private var written: UInt32 = 0
   public init() {}
 
-  fileprivate func open() -> BoxAddress {
+  /// Makes every call fail, as when the server can't be reached.
+  public func goDown(_ down: Bool = true) { self.down = down }
+  private func up() throws(PostError) {
+    if down { throw .offline }
+  }
+
+  func write(_ letter: StandInLetter) -> Data {
+    written += 1
+    letters[written] = letter
+    var bytes = Data(withUnsafeBytes(of: written.bigEndian) { Data($0) })
+    bytes.append(Data(count: SealedNote.length - bytes.count))
+    return bytes
+  }
+
+  func letter(_ note: SealedNote) -> StandInLetter? {
+    letters[note.bytes.prefix(4).reduce(0) { $0 << 8 | UInt32($1) }]
+  }
+
+  fileprivate func open() throws(PostError) -> BoxAddress {
+    try up()
     made += 1
     let box = BoxAddress(number: "\(made)", publicKey: Data([UInt8(made % 256)]))
     boxes[box] = ([], [])
@@ -16,28 +39,56 @@ public actor StandInPostOffice {
   fileprivate func leave(_ note: SealedNote, in box: BoxAddress, _ pass: WritePass)
     throws(PostError)
   {
+    try up()
     guard note.bytes.count == SealedNote.length else { throw .notANote }
     guard let held = boxes[box] else { throw .boxGone }
     guard held.passes.contains(pass) else { throw .refused }
     boxes[box]?.notes.append(note)
   }
   fileprivate func collect(_ box: BoxAddress) throws(PostError) -> [SealedNote] {
+    try up()
     guard let held = boxes[box] else { throw .boxGone }
     boxes[box]?.notes = []
     return held.notes
   }
   fileprivate func set(_ pass: WritePass, _ allowed: Bool, in box: BoxAddress) throws(PostError) {
+    try up()
     guard boxes[box] != nil else { throw .boxGone }
     if allowed { boxes[box]?.passes.insert(pass) } else { boxes[box]?.passes.remove(pass) }
   }
-  fileprivate func close(_ box: BoxAddress) { boxes[box] = nil }
+  fileprivate func close(_ box: BoxAddress) throws(PostError) {
+    try up()
+    boxes[box] = nil
+  }
 }
 
-/// One phone's side of it.
+/// One phone's side of it. Like the real one, it asks nothing between midnight and 5:00 am by its
+/// clock but to close the box. The clock is noon on a fixed day unless a test turns it.
 public actor StandInPost: PostPart {
   private let office: StandInPostOffice
   private var box: BoxAddress?
-  public init(_ office: StandInPostOffice) { self.office = office }
+  private let now: @Sendable () -> Date
+  private let calendar: Calendar
+
+  public init(
+    _ office: StandInPostOffice,
+    now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_014_400) },
+    calendar: Calendar = StandInPost.utc
+  ) {
+    self.office = office
+    self.now = now
+    self.calendar = calendar
+  }
+
+  public static let utc: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    return calendar
+  }()
+
+  private func byDay() throws(PostError) {
+    if (0..<5).contains(calendar.component(.hour, from: now())) { throw .notNow }
+  }
 
   private func mine() throws(PostError) -> BoxAddress {
     guard let box else { throw .boxGone }
@@ -45,23 +96,33 @@ public actor StandInPost: PostPart {
   }
   public func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress {
     if let box { return box }
-    let new = await office.open()
+    try byDay()
+    let new = try await office.open()
     box = new
     return new
   }
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
-  { try await office.leave(note, in: box, pass) }
+  {
+    try byDay()
+    try await office.leave(note, in: box, pass)
+  }
   public func collect() async throws(PostError) -> [SealedNote] {
-    try await office.collect(try mine())
+    let box = try mine()
+    try byDay()
+    return try await office.collect(box)
   }
   public func allow(_ pass: WritePass) async throws(PostError) {
-    try await office.set(pass, true, in: try mine())
+    let box = try mine()
+    try byDay()
+    try await office.set(pass, true, in: box)
   }
   public func refuse(_ pass: WritePass) async throws(PostError) {
-    try await office.set(pass, false, in: try mine())
+    let box = try mine()
+    try byDay()
+    try await office.set(pass, false, in: box)
   }
   public func closeBox() async throws(PostError) {
-    if let box { await office.close(box) }
+    if let box { try await office.close(box) }
     box = nil
   }
 }

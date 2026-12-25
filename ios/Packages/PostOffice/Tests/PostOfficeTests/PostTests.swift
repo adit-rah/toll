@@ -9,7 +9,7 @@ import Testing
   let server = Stub()
   let phone = Phone(server)
   await #expect(throws: PostError.boxGone) { _ = try await phone.post.collect() }
-  #expect(try await phone.post.read(friends: [], at: noon).isEmpty)
+  #expect(try await phone.post.read(friends: []).isEmpty)
   await #expect(throws: PostError.boxGone) { try await phone.post.allow(pass) }
   await #expect(throws: PostError.boxGone) { try await phone.post.refuse(pass) }
   try await phone.post.deliverWidgets(to: Data([1]))
@@ -115,7 +115,7 @@ func eachAnswerIsUnderstood(status: Int, body: String, error: PostError) async t
   await #expect(throws: PostError.boxGone) { _ = try await phone.post.collect() }
   #expect(server.paths.dropFirst(before) == ["/close"])
   #expect(phone.keys.read(Post.boxName) == nil)
-  #expect(try await phone.post.read(friends: [], at: noon).isEmpty)
+  #expect(try await phone.post.read(friends: []).isEmpty)
   try await phone.post.flush()
   #expect(server.paths.count == before + 1)
   // Friends again is a new box, with nothing of the old one.
@@ -140,7 +140,8 @@ private struct Locked: Safe {
 
 @Test func whatCannotBeReadIsNeverWrittenOver() async {
   let server = Stub()
-  let post = Post(wire: server, keys: Locked(), kept: Locked(), now: { noon }, pause: { _ in })
+  let post = Post(
+    wire: server, keys: Locked(), kept: Locked(), links: links, now: { noon }, pause: { _ in })
   await #expect(throws: PostError.offline) { _ = try await post.openBox(deliverTo: nil) }
   await #expect(throws: PostError.offline) { try await post.closeBox() }
   #expect(server.asked.isEmpty)

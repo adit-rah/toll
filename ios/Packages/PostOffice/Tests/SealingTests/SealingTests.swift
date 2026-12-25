@@ -50,10 +50,9 @@ private struct Pair {
   var inbox = Inbox()
   let notes = try pair.send(content)
   #expect(notes.allSatisfy { $0.bytes.count == SealedNote.length })
-  #expect(
-    try pair.receive(notes, inbox: &inbox) == [
-      Received(sender: pair.adit.publicKey(), content: content)
-    ])
+  let got = try pair.receive(notes, inbox: &inbox)
+  #expect(got.map(\.content) == [content])
+  #expect(got.map(\.sender) == [try pair.adit.publicKey()])
 }
 
 @Test func aHelloIsHeardFromSomeoneNewAndOnlyWithTheirOwnKey() throws {
@@ -186,4 +185,23 @@ func anyChangeOnTheWayIsRefused(at index: Int) throws {
 ])
 func aBrokenLinkIsNoInvitation(text: String) throws {
   #expect(Invitation(link: try #require(URL(string: text))) == nil)
+}
+
+@Test func whatWasReadStaysUntilItsDone() throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  let got = try pair.receive(pair.send(.takeDown), inbox: &inbox)
+  inbox = try JSONDecoder().decode(Inbox.self, from: JSONEncoder().encode(inbox))
+  #expect(inbox.unread == got)
+  inbox.done(Set(got.map(\.id)))
+  #expect(inbox.unread.isEmpty)
+}
+
+@Test func whatFollowsAHelloIsHeardBeforeTheFriendsPartHasTakenItIn() throws {
+  let pair = Pair()
+  var inbox = Inbox()
+  for note in try pair.send(try hello(from: pair.adit)) + pair.send(.timeZone("A/B")) {
+    inbox.take(try Sealer(pair.sam).open(note), friends: [], at: noon)
+  }
+  #expect(inbox.unread.count == 2)
 }

@@ -16,13 +16,39 @@ async function friends() {
   return { server, sam, noor, toSam, toNoor, hash };
 }
 
-test("a note is handed over once, then erased", async () => {
+test("a note is handed over until its owner says it has it, then erased", async () => {
   const { server, sam, noor, toSam } = await friends();
-  const sealed = note();
-  assert.equal((await noor.leave(sam.box, toSam, sealed)).status, 204);
-  assert.deepEqual(await sam.collect(), [sealed]);
-  assert.deepEqual(await sam.collect(), []);
+  const [first, second] = [note(), note()];
+  assert.equal((await noor.leave(sam.box, toSam, first)).status, 204);
+  assert.deepEqual(await sam.collect(), [first]);
+  assert.deepEqual(await sam.collect(), [first], "an answer lost on the way loses nothing");
+  await noor.leave(sam.box, toSam, second);
+  assert.deepEqual(await sam.collect([first]), [second]);
+  assert.deepEqual(await sam.collect([first, second]), []);
   assert.deepEqual(server.dump().notes, []);
+});
+
+test("nobody erases another box's notes, and only so many come at once", async () => {
+  const { server, sam, noor, toSam, hash } = await friends();
+  const sealed = note();
+  await noor.leave(sam.box, toSam, sealed);
+  await noor.collect([sealed]);
+  assert.equal(server.dump().notes!.length, 1);
+  const more = [random(32), random(32), random(32)];
+  await sam.open([toSam, ...more].map(hash));
+  const all = [sealed];
+  for (const pass of more) {
+    for (let n = 0; n < 30; n++) {
+      all.push(note());
+      await noor.leave(sam.box, pass, all.at(-1)!);
+    }
+  }
+  const first = (await sam.collect()) as string[];
+  assert.deepEqual(first, all.slice(0, 90));
+  assert.deepEqual(await sam.collect(first), all.slice(90));
+  assert.deepEqual(await sam.collect(all.slice(90)), []);
+  assert.equal((await sam.signed("/collect", { have: Array(91).fill("a".repeat(43)) })).status, 400);
+  assert.equal((await sam.signed("/collect", { have: ["short"] })).status, 400);
 });
 
 test("without a pass, or with a cancelled one, a note is refused", async () => {
@@ -40,7 +66,7 @@ test("only the owner opens, empties or closes a box", async () => {
   await noor.leave(sam.box, toSam);
   const before = server.dump();
   for (const path of ["/open", "/collect", "/close"]) {
-    const fields = { box: sam.box, key: sam.key, passes: [] };
+    const fields = { box: sam.box, key: sam.key, passes: [], have: [] };
     assert.equal((await noor.signed(path, fields, other)).status, 403, path);
     assert.equal((await noor.signed(path, fields)).status, 403, path);
     assert.equal((await noor.post(path, JSON.stringify({ ...fields, stamp: server.clock.now }))).status, 403, path);
@@ -52,7 +78,7 @@ test("only the owner opens, empties or closes a box", async () => {
 
 test("a signed call is no use later, or for another call", async () => {
   const { server, sam } = await friends();
-  const stale = await sam.signed("/collect", { stamp: server.clock.now - 301 });
+  const stale = await sam.signed("/collect", { stamp: server.clock.now - 301, have: [] });
   assert.equal(stale.status, 401);
   assert.deepEqual(await stale.json(), { error: "stale", now: server.clock.now });
   const body = JSON.stringify({ box: sam.box, stamp: server.clock.now });

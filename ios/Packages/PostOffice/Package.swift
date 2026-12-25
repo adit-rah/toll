@@ -29,6 +29,9 @@ let package = Package(
     .target(name: "PostOfficeDevice", dependencies: ["PostOffice"]),
     .testTarget(name: "SealingTests", dependencies: ["Sealing", promises] + crypto),
     .testTarget(
-      name: "PostOfficeTests", dependencies: ["PostOffice", "Sealing", promises] + crypto),
+      name: "PostOfficeTests",
+      dependencies: [
+        "PostOffice", "Sealing", promises, .product(name: "StandIns", package: "Promises"),
+      ] + crypto),
   ]
 )

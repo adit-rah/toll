@@ -1,6 +1,6 @@
 // The four calls. Nothing here writes a log line, and nothing may.
 import { base64url, fromBase64, wake } from "./apple.ts";
-import { clockSlack, largestRequest, mostPasses, noteLength, noteLife, noteLifeStep, notesADay } from "./limits.ts";
+import { clockSlack, largestRequest, mostPasses, noteLength, noteLife, noteLifeStep, notesADay, notesAtOnce } from "./limits.ts";
 import type { Context, Env, World } from "./platform.ts";
 
 interface Box {
@@ -129,23 +129,23 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   const number = text(fields.box, boxNumber);
   const pass = text(fields.pass, thirtyTwoBytes);
   const note = text(fields.note, /^[A-Za-z0-9+/]+={0,2}$/);
-  let length = 0;
+  let bytes: Uint8Array<ArrayBuffer>;
   try {
-    length = fromBase64(note).length;
+    bytes = fromBase64(note);
   } catch {
     throw notANote();
   }
-  if (length !== noteLength || typeof fields.shows !== "boolean") throw notANote();
+  if (bytes.length !== noteLength || typeof fields.shows !== "boolean") throw notANote();
 
   const box = await find(env, number);
   if (!box) throw new Refusal(404, "boxGone");
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
-  const hash = base64url(new Uint8Array(digest));
+  const hash = await sha256(new TextEncoder().encode(pass));
   const allowed = await env.DB.prepare("SELECT 1 AS yes FROM passes WHERE box = ? AND pass = ?").bind(number, hash).first();
   if (!allowed) throw refused();
 
   // The same bytes twice is a phone trying again after losing our answer.
-  const waiting = await env.DB.prepare("SELECT 1 AS yes FROM notes WHERE box = ? AND note = ?").bind(number, note).first();
+  const named = await sha256(bytes);
+  const waiting = await env.DB.prepare("SELECT 1 AS yes FROM notes WHERE box = ? AND hash = ?").bind(number, named).first();
   if (waiting) return new Response(null, { status: 204 });
 
   const now = world.now();
@@ -160,10 +160,10 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
 
   const expires = Math.floor((now + noteLife) / noteLifeStep) * noteLifeStep;
   await env.DB.prepare(
-    `INSERT INTO notes (box, note, expires) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM boxes WHERE number = ?)
+    `INSERT INTO notes (box, note, hash, expires) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM boxes WHERE number = ?)
      ON CONFLICT DO NOTHING`,
   )
-    .bind(number, note, expires, number)
+    .bind(number, note, named, expires, number)
     .run();
 
   // After the answer, so how long Apple takes says nothing to the sender.
@@ -182,20 +182,32 @@ async function deliver(env: Env, world: World, number: string, box: Box, shows: 
   }
 }
 
-/** Hands over what's waiting and erases it, in one step. */
+/**
+ * Erases the notes the owner says it has saved, then hands over what's waiting without erasing it: an
+ * answer lost on the way loses nothing. A note nobody says they have ends by itself within 48 hours.
+ */
 async function collect(call: Call): Promise<Response> {
   const { fields, env, world } = call;
   const number = text(fields.box, boxNumber);
+  if (!Array.isArray(fields.have) || fields.have.length > notesAtOnce) throw notANote();
+  const have = fields.have.map((hash) => text(hash, thirtyTwoBytes));
   const box = await find(env, number);
   if (!box) throw new Refusal(404, "boxGone");
   await signedBy(box.key, call);
   const now = world.now();
   await env.DB.prepare("UPDATE boxes SET week = ? WHERE number = ? AND week <> ?").bind(week(now), number, week(now)).run();
-  const taken = await env.DB.prepare("DELETE FROM notes WHERE box = ? RETURNING note, expires")
-    .bind(number)
-    .all<{ note: string; expires: number }>();
-  return Response.json({ notes: taken.results.filter((row) => row.expires > now).map((row) => row.note) });
+  if (have.length) {
+    const marks = have.map(() => "?").join(",");
+    await env.DB.prepare(`DELETE FROM notes WHERE box = ? AND hash IN (${marks})`).bind(number, ...have).run();
+  }
+  const waiting = await env.DB.prepare("SELECT note FROM notes WHERE box = ? AND expires > ? ORDER BY rowid LIMIT ?")
+    .bind(number, now, notesAtOnce)
+    .all<{ note: string }>();
+  return Response.json({ notes: waiting.results.map((row) => row.note) });
 }
+
+const sha256 = async (data: Uint8Array<ArrayBuffer>) =>
+  base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", data)));
 
 async function close(call: Call): Promise<Response> {
   const { fields, env } = call;

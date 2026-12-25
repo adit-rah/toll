@@ -21,7 +21,7 @@ Each is a `POST` with a JSON body, so no box number is ever in an address.
 | --- | --- | --- | --- |
 | `/open` | `box`, `key`, `alert`, `widget`, `passes` (hashes), `stamp` | Yes | Makes a box, or says everything about it again. A pass left out is cancelled |
 | `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone |
-| `/collect` | `box`, `stamp` | Yes | Hands over waiting notes and erases them |
+| `/collect` | `box`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90 |
 | `/close` | `box`, `stamp` | Yes | Erases everything about the box |
 
 The signature (Ed25519, in a `signature` header) covers the path, a new line and the body. A stamp more
@@ -39,6 +39,9 @@ the power to change the code.
 made with a key only the two phones can work out, and the sender's key is inside it. The keys friends
 seal to never reach the server.
 
+A note stays until its owner's phone says it has saved it, which it does straight away, or for 48 hours
+at most. `have` names notes by a hash of their sealed bytes.
+
 **From the database, as it is at one moment:**
 
 1. For each box: a random number, the owner's signing key, the two addresses Apple gave, the week the
@@ -53,7 +56,8 @@ Nothing in it says which box belongs to the person writing.
 the free plan and 30 on the paid one. So "erased" means gone from the server's use, not gone from
 someone with the account. In that window they can see:
 
-5. When each note arrived and was collected, to the second, so when a box's owner opens the app.
+5. When each note arrived and was erased, to the second, so when a box's owner opens the app (never
+   between midnight and 5:00 am their time: the phone asks nothing then).
 6. Closed boxes and collected notes (still sealed).
 7. New friendships, probably: a new box appears, a note reaches another box, and both boxes' passes
    change within a minute or so. This links two numbers.
@@ -89,13 +93,14 @@ hides network addresses (Oblivious HTTP), which is a second server.
 
 ## The night
 
-Nothing leaves a phone for a friend between midnight and 5:00 am by that phone's clock: a note arriving
-then would say its sender was awake. The phone's side keeps to it in the one call that reaches a friend,
-so nothing built on top can forget. The server doesn't check, since it would need each phone's time zone.
+A phone asks nothing of the server between midnight and 5:00 am by its own clock: a note arriving then,
+or a trace of the phone here, would say someone was awake. The one exception is closing the box, which a
+person asked for. The phone's side keeps to it in the one place that reaches the server, so nothing built
+on top can forget. The server doesn't check, since it would need each phone's time zone.
 
 ## Other things to know
 
-- A note collected is erased at once. If the answer is lost on the way, the note is lost with it.
+- "Erased" means from the database in use. Its history keeps it for the days above, still sealed.
 - "30 a day for a pair" is 30 each way: the server doesn't know which two passes make a pair.
 - Closing a box leaves the notes its owner had already sent: they're in friends' boxes, unsigned.
 - Anyone can open boxes. Before it goes live, give it a rate limit at Cloudflare.

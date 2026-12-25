@@ -2,15 +2,6 @@ import Foundation
 import Promises
 import Sealing
 
-/// What `send` did with a note.
-public enum Sent: Sendable, Equatable {
-  case gone
-  /// It's kept, and goes when it may and the server can be reached.
-  case waiting
-  /// It can't go: the friend's box is closed, the pass is cancelled, or its time passed.
-  case not
-}
-
 struct Outbox: Codable, Sendable {
   struct Letter: Codable, Sendable {
     var id: String
@@ -31,7 +22,7 @@ extension Post {
   /// dropped instead: a goodnight is no use in the morning.
   public func send(
     _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
-  ) async throws(PostError) -> Sent {
+  ) async throws(PostError) -> LetterSent {
     guard let state = try load(), !state.closing else { return .not }
     let notes: [SealedNote]
     do { notes = try Sealer(state.keys).seal(content, to: box.publicKey, at: now()) } catch {
@@ -39,7 +30,7 @@ extension Post {
     }
     let id = randomBytes(16).urlSafe
     try await queue(.init(id: id, notes: notes, box: box, pass: pass, notAfter: notAfter))
-    let dropped = try await flush()
+    let dropped = try await sendWaiting()
     if dropped.contains(id) { return .not }
     return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
   }
@@ -52,9 +43,10 @@ extension Post {
     try save(outbox)
   }
 
-  /// Sends what's waiting. Called when the app is opened or woken. Returns the ids it gave up on.
-  @discardableResult
-  public func flush() async throws(PostError) -> Set<String> {
+  public func flush() async throws(PostError) { _ = try await sendWaiting() }
+
+  /// Sends what's waiting, and returns the ids it gave up on.
+  private func sendWaiting() async throws(PostError) -> Set<String> {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()
@@ -71,8 +63,10 @@ extension Post {
           letter.notes.removeFirst()
           outbox.failingSince = nil
         } catch .offline {
-          // Midnight passing on the way isn't the server being down.
-          if mayGoNow { outbox.failingSince = outbox.failingSince ?? now }
+          outbox.failingSince = outbox.failingSince ?? now
+          break letters
+        } catch .notNow {
+          // Midnight passed on the way. That isn't the server being down.
           break letters
         } catch .tooMany {
           // Tomorrow, if it's still worth sending then.
@@ -96,39 +90,12 @@ extension Post {
     return dropped
   }
 
-  /// Since when the server couldn't be reached with a note waiting.
-  public func failingSince() throws(PostError) -> Date? { try loadOutbox().failingSince }
-
-  /// For the extension that opens the note a notification carries. It only looks: the note is still
-  /// waiting at the server, and `read` takes it. Nil leaves the notification's own words, and so does a
-  /// gift, which comes in pieces.
-  public func peek(_ note: Data, friends: Set<Data>, at now: Date) throws(PostError) -> Received? {
-    guard let state = try load(), !state.closing else { return nil }
-    var inbox = try loadInbox()
-    let opened = try? Sealer(state.keys).open(SealedNote(bytes: note, shows: true))
-    return opened.flatMap { inbox.take($0, friends: friends, at: now) }
-  }
-
-  /// Collects and opens what's waiting, and keeps only what's to be believed. `friends` are their
-  /// public keys.
-  public func read(friends: Set<Data>, at now: Date) async throws(PostError) -> [Received] {
-    // Looked at first: the server erases what it hands over, so nothing is collected that couldn't
-    // be recorded.
-    _ = try loadInbox()
-    let notes: [SealedNote]
-    do { notes = try await collect() } catch .boxGone { return [] }
-    guard !notes.isEmpty, let state = try load(), !state.closing else { return [] }
-    let sealer = Sealer(state.keys)
-    var inbox = try loadInbox()
-    let received = notes.compactMap { note in
-      (try? sealer.open(note)).flatMap { inbox.take($0, friends: friends, at: now) }
-    }
-    do { try kept.save(inbox, Self.inboxName) } catch { throw .offline }
-    return received
-  }
-
-  private func loadInbox() throws(PostError) -> Inbox {
+  func loadInbox() throws(PostError) -> Inbox {
     do { return try kept.load(Inbox.self, Self.inboxName) ?? Inbox() } catch { throw .offline }
+  }
+
+  func save(_ inbox: Inbox) throws(PostError) {
+    do { try kept.save(inbox, Self.inboxName) } catch { throw .offline }
   }
 
   func loadOutbox() throws(PostError) -> Outbox {

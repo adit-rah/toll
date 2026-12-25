@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS counts (
 CREATE TABLE IF NOT EXISTS notes (
   box     TEXT NOT NULL,
   note    TEXT NOT NULL,    -- 1,024 sealed bytes
+  hash    TEXT NOT NULL,    -- of those bytes: how the owner says it has them
   expires INTEGER NOT NULL,
-  PRIMARY KEY (box, note)
+  PRIMARY KEY (box, hash)
 );

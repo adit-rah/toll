@@ -46,6 +46,9 @@ final class Stub: Wire {
     }
     switch reply {
     case .offline: throw Offline()
+    // A yes with nothing to say, to a collect, is an empty box.
+    case .status(204, _) where path == "/collect":
+      return Answer(status: 200, body: Data(#"{"notes":[]}"#.utf8))
     case .status(let status, let body): return Answer(status: status, body: Data(body.utf8))
     }
   }
@@ -72,10 +75,12 @@ struct Phone {
     self.wire = wire
     self.clock = clock
     post = Post(
-      wire: wire, keys: keys, kept: kept, now: { clock.now }, calendar: { calendar },
+      wire: wire, keys: keys, kept: kept, links: links, now: { clock.now }, calendar: { calendar },
       pause: { _ in })
   }
 }
+
+let links = URL(string: "https://example.invalid/w") ?? URL(filePath: "/")
 
 let somebody = BoxAddress(
   number: "AAAAAAAAAAAAAAAAAAAAAA", publicKey: (try? PhoneKeys().publicKey()) ?? Data())

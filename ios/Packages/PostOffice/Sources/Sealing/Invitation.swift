@@ -1,25 +1,8 @@
 import Foundation
 import Promises
 
-/// What an invitation link carries. The window's look is in the address, so the page it opens can draw
-/// it. Everything private is after `#`, which a browser never sends anywhere.
-public struct Invitation: Sendable, Equatable {
-  public var look: WindowLook
-  public var name: String
-  public var box: BoxAddress
-  /// Good for the answer to this link and nothing after: the inviter cancels it on the first answer,
-  /// or after 7 days.
-  public var pass: WritePass
-  public var timeZone: String?
-
-  public init(look: WindowLook, name: String, box: BoxAddress, pass: WritePass, timeZone: String?) {
-    self.look = look
-    self.name = name
-    self.box = box
-    self.pass = pass
-    self.timeZone = timeZone
-  }
-
+/// How an `Invitation` is written into a link, and read out of one.
+extension Invitation {
   private struct Private: Codable {
     var n: String
     var b: String

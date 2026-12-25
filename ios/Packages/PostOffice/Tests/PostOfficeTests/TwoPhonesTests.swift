@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 import Sealing
+import StandIns
 import Testing
 
 @testable import PostOffice
@@ -26,7 +27,77 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
   ]
 }
 
-@Test(.enabled(if: local != nil)) func twoPhonesBecomeFriendsAndExchangeEveryKindOfNote()
+/// Two phones become friends by a link and send each other every kind of note. The same story for the
+/// real post office and for the stand-in the friends part is built against.
+private struct Story {
+  let aditBox: BoxAddress
+  let samBox: BoxAddress
+  let passes: [WritePass]
+}
+
+private func becomeFriendsAndWrite(
+  _ adit: any LettersPart, _ sam: any LettersPart, now: Date
+) async throws -> Story {
+  let night = Night(year: 2027, month: 1, day: 15)
+  let look = WindowLook(window: WindowID(rawValue: "snowfield"), shape: .arch, frame: .blue)
+
+  let aditBox = try await adit.openBox(deliverTo: randomBytes(32))
+  let linkPass = WritePass(secret: randomBytes(32).urlSafe)
+  try await adit.allow(linkPass)
+  let link = try #require(
+    adit.link(
+      for: Invitation(look: look, name: "Aditname", box: aditBox, pass: linkPass, timeZone: nil)))
+
+  // Sam opens the link and hangs one back.
+  let invited = try #require(sam.invitation(from: link))
+  let samBox = try await sam.openBox(deliverTo: randomBytes(32))
+  try await sam.deliverWidgets(to: randomBytes(32))
+  let samPass = WritePass(secret: randomBytes(32).urlSafe)
+  try await sam.allow(samPass)
+  let answer = NoteContent.hello(
+    .init(name: "Samname", box: samBox, pass: samPass, look: look, timeZone: nil))
+  #expect(
+    try await sam.send(answer, to: invited.box, pass: invited.pass, notAfter: now + 86400) == .gone)
+
+  let first = try await adit.read(friends: [])
+  #expect(first.map(\.content) == [answer])
+  // It comes back until it's done with, then never again.
+  #expect(try await adit.read(friends: []) == first)
+  try await adit.done(Set(first.map(\.id)))
+  #expect(try await adit.read(friends: []).isEmpty)
+  let aditPass = WritePass(secret: randomBytes(32).urlSafe)
+  try await adit.allow(aditPass)
+  try await adit.refuse(linkPass)
+  let back = NoteContent.hello(
+    .init(name: "Aditname", box: aditBox, pass: aditPass, look: look, timeZone: nil))
+  #expect(try await adit.send(back, to: samBox, pass: samPass, notAfter: now + 86400) == .gone)
+  let heard = try await sam.read(friends: [aditBox.publicKey])
+  #expect(heard.map(\.content) == [back])
+  try await sam.done(Set(heard.map(\.id)))
+  // The link is dead, and nothing says why.
+  #expect(try await sam.send(answer, to: aditBox, pass: linkPass, notAfter: now + 86400) == .not)
+
+  // Every kind, each way. A day holds 30 for a pair's direction.
+  let kinds = everyKind(night, at: now + 3600)
+  for (from, to, sender, box, pass) in [
+    (sam, adit, samBox, aditBox, aditPass), (adit, sam, aditBox, samBox, samPass),
+  ] {
+    for content in kinds {
+      let sent = try await from.send(content, to: box, pass: pass, notAfter: now + 86400)
+      #expect(sent == .gone, "\(content)")
+    }
+    let got = try await to.read(friends: [sender.publicKey])
+    #expect(got.count == kinds.count)
+    // The sender's key comes out of the seal, proven.
+    #expect(got.allSatisfy { $0.sender == sender.publicKey })
+    #expect(kinds.allSatisfy { kind in got.contains { $0.content == kind } })
+    try await to.done(Set(got.map(\.id)))
+    #expect(try await to.read(friends: [sender.publicKey]).isEmpty)
+  }
+  return Story(aditBox: aditBox, samBox: samBox, passes: [linkPass, aditPass, samPass])
+}
+
+@Test(.enabled(if: local != nil)) func twoPhonesExchangeEveryKindOfNoteThroughTheServer()
   async throws
 {
   let url = try #require(local)
@@ -38,77 +109,65 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
     TimeZone(secondsFromGMT: (12 - Int(now.timeIntervalSince1970 / 3600) % 24) * 3600))
   let adit = Phone(wire, clock: Clock(now), calendar: day)
   let sam = Phone(wire, clock: Clock(now), calendar: day)
-  let night = Night(year: 2027, month: 1, day: 15)
-  let look = WindowLook(window: WindowID(rawValue: "snowfield"), shape: .arch, frame: .blue)
+  let story = try await becomeFriendsAndWrite(adit.post, sam.post, now: now)
 
-  let aditToken = randomBytes(32)
-  let samToken = randomBytes(32)
-  let aditBox = try await adit.post.openBox(deliverTo: aditToken)
-  let linkPass = WritePass(secret: randomBytes(32).urlSafe)
-  try await adit.post.allow(linkPass)
-  let link = try Invitation(
-    look: look, name: "Aditname", box: aditBox, pass: linkPass, timeZone: nil
-  )
-  .link(from: try #require(URL(string: "https://example.invalid/w")))
-
-  // Sam opens the link and hangs one back.
-  let invited = try #require(Invitation(link: link))
-  let samBox = try await sam.post.openBox(deliverTo: samToken)
-  try await sam.post.deliverWidgets(to: randomBytes(32))
-  let samPass = WritePass(secret: randomBytes(32).urlSafe)
-  try await sam.post.allow(samPass)
-  let answer = NoteContent.hello(
-    .init(name: "Samname", box: samBox, pass: samPass, look: look, timeZone: nil))
-  #expect(
-    try await sam.post.send(
-      answer, to: invited.box, pass: invited.pass, notAfter: now + 86400)
-      == .gone)
-
-  let first = try await adit.post.read(friends: [], at: now)
-  #expect(first.map(\.content) == [answer])
-  let aditPass = WritePass(secret: randomBytes(32).urlSafe)
-  try await adit.post.allow(aditPass)
-  try await adit.post.refuse(linkPass)
-  let back = NoteContent.hello(
-    .init(name: "Aditname", box: aditBox, pass: aditPass, look: look, timeZone: nil))
-  _ = try await adit.post.send(
-    back, to: samBox, pass: samPass, notAfter: now + 86400)
-  #expect(try await sam.post.read(friends: [aditBox.publicKey], at: now).map(\.content) == [back])
-  // The link is dead.
-  let again = SealedNote(bytes: randomBytes(SealedNote.length), shows: false)
-  await #expect(throws: PostError.refused) {
-    try await sam.post.leave(again, in: aditBox, pass: linkPass)
-  }
-
-  // Every kind, each way. A day holds 30 for a pair's direction.
-  let kinds = everyKind(night, at: now + 3600)
-  for (from, to, sender, box, pass) in [
-    (sam, adit, samBox, aditBox, aditPass), (adit, sam, aditBox, samBox, samPass),
-  ] {
-    for content in kinds {
-      let sent = try await from.post.send(
-        content, to: box, pass: pass, notAfter: now + 86400)
-      #expect(sent == .gone, "\(content)")
-    }
-    let got = try await to.post.read(friends: [sender.publicKey], at: now)
-    #expect(got.count == kinds.count)
-    // The sender's key comes out of the seal, proven.
-    #expect(got.allSatisfy { $0.sender == sender.publicKey })
-    #expect(kinds.allSatisfy { kind in got.contains { $0.content == kind } })
-    #expect(try await to.post.collect().isEmpty)
-  }
-
-  try await readEverything(url, secrets: [linkPass, aditPass, samPass], boxes: (aditBox, samBox))
+  try await readEverything(url, secrets: story.passes, boxes: (story.aditBox, story.samBox))
 
   // Turning Friends off erases the box.
   try await adit.post.closeBox()
+  let again = SealedNote(bytes: randomBytes(SealedNote.length), shows: false)
   await #expect(throws: PostError.boxGone) {
-    try await sam.post.leave(again, in: aditBox, pass: aditPass)
+    try await sam.post.leave(again, in: story.aditBox, pass: story.passes[1])
   }
   let after = try await everything(url)
   let kept = try #require(after["now"] as? [String: [[String: Any]]])
   // Gone from every table. What Adit had sent is still Sam's mail, and names nobody.
-  #expect(!String(describing: kept).contains(aditBox.number))
+  #expect(!String(describing: kept).contains(story.aditBox.number))
+}
+
+@Test func theStandInTellsTheSameStory() async throws {
+  let office = StandInPostOffice()
+  let (adit, sam) = (StandInLetters(office), StandInLetters(office))
+  _ = try await becomeFriendsAndWrite(adit, sam, now: Date(timeIntervalSince1970: 1_800_014_400))
+}
+
+/// The rules a screen is built on, asked of both. The real one talks to a server that always says yes.
+@Test(arguments: [false, true])
+func bothKeepTheSameRules(standIn: Bool) async throws {
+  let clock = Clock()
+  let server = Stub()
+  let office = StandInPostOffice()
+  let letters: any LettersPart =
+    standIn
+    ? StandInLetters(office, now: { clock.now }, calendar: toronto)
+    : Phone(server, clock: clock).post
+  // Before there's a box.
+  #expect(try await letters.read(friends: []).isEmpty)
+  await #expect(throws: PostError.boxGone) { try await letters.allow(pass) }
+  #expect(try await letters.send(.takeDown, to: somebody, pass: pass, notAfter: noon + 60) == .not)
+
+  let box = try await letters.openBox(deliverTo: nil)
+  // The server, or the way to it, is down.
+  server.always(.offline)
+  await office.goDown()
+  clock.now = moment(1, 15, 23)
+  let waits = try await letters.send(.takeDown, to: box, pass: pass, notAfter: moment(1, 16, 12))
+  #expect(waits == .waiting)
+  #expect(try await letters.failingSince() == moment(1, 15, 23))
+  // In the night nothing is asked, and nothing is thrown at a screen that reads.
+  clock.now = moment(1, 16, 2)
+  #expect(try await letters.read(friends: []).isEmpty)
+  await #expect(throws: PostError.notNow) { try await letters.allow(pass) }
+  #expect(
+    try await letters.send(.takeDown, to: box, pass: pass, notAfter: moment(1, 16, 1)) == .not)
+  // Past its time, it's dropped.
+  clock.now = moment(1, 16, 13)
+  try await letters.flush()
+  server.always(.status(204))
+  await office.goDown(false)
+  try await letters.closeBox()
+  #expect(
+    try await letters.send(.takeDown, to: box, pass: pass, notAfter: moment(1, 17, 0)) == .not)
 }
 
 private func everything(_ url: URL) async throws -> [String: Any] {
@@ -146,7 +205,9 @@ private func readEverything(_ url: URL, secrets: [WritePass], boxes: (BoxAddress
         #expect(!(line.contains(boxes.0.number) && line.contains(boxes.1.number)), "\(table)")
       }
     }
-    for note in step["notes"] ?? [] { #expect(Set(note.keys) == ["box", "note", "expires"]) }
+    for note in step["notes"] ?? [] {
+      #expect(Set(note.keys) == ["box", "note", "hash", "expires"])
+    }
   }
   // Apple hears where to deliver and a sealed note. No box, and nothing about the sender.
   for push in try #require(all["pushes"] as? [[String: Any]]) {

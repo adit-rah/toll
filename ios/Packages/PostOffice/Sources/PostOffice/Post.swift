@@ -16,14 +16,17 @@ struct BoxState: Codable, Sendable {
 }
 
 /// The phone's side of the post office. Until `openBox` is called there's no box, and every call but
-/// `leave` comes back without touching the network.
-public actor Post: PostPart {
+/// `leave` comes back without touching the network. Between midnight and 5:00 am by this phone's clock
+/// nothing but closing the box touches it.
+public actor Post: PostPart, LettersPart {
   static let boxName = "post.box"
   let wire: any Wire
   /// Keys and passes. Synced to the person's other iPhones.
   let keys: any Safe
   /// Notes waiting to go, and notes already taken. Stays on this phone.
   let kept: any Safe
+  /// The address invitation links are made from.
+  let links: URL
   let now: @Sendable () -> Date
   private let calendar: @Sendable () -> Calendar
   private let pause: @Sendable (Int) async -> Void
@@ -33,7 +36,7 @@ public actor Post: PostPart {
   var waiting: [Lane: [CheckedContinuation<Void, Never>]] = [:]
 
   public init(
-    wire: any Wire, keys: any Safe, kept: any Safe,
+    wire: any Wire, keys: any Safe, kept: any Safe, links: URL,
     now: @escaping @Sendable () -> Date = { Date() },
     calendar: @escaping @Sendable () -> Calendar = { Calendar.autoupdatingCurrent },
     pause: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
@@ -41,6 +44,7 @@ public actor Post: PostPart {
     self.wire = wire
     self.keys = keys
     self.kept = kept
+    self.links = links
     self.now = now
     self.calendar = calendar
     self.pause = pause
@@ -60,10 +64,14 @@ public actor Post: PostPart {
     }
     var box = state ?? BoxState(number: randomBytes(16).urlSafe, keys: PhoneKeys())
     // Nil means "no news", not "stop delivering": iPhone may not have given the address yet.
+    let news = state == nil || box.behind || (token != nil && token != box.alert)
     box.alert = token ?? box.alert
-    box.behind = true
-    try save(box)
-    try await tell()
+    // In the night, a box with nothing new to say answers from the phone.
+    if news || mayGoNow {
+      box.behind = true
+      try save(box)
+      try await tell()
+    }
     return try address(of: box)
   }
 
@@ -101,7 +109,7 @@ public actor Post: PostPart {
     try await finishClosing()
   }
 
-  private func finishClosing() async throws(PostError) {
+  func finishClosing() async throws(PostError) {
     guard let state = try load() else { return }
     try await signed("/close", state, [:])
     do { try keys.write(nil, to: Self.boxName) } catch { throw .offline }
@@ -109,26 +117,18 @@ public actor Post: PostPart {
 
   // MARK: notes
 
-  /// The only way anything reaches a friend. Between midnight and 5:00 am by this phone's clock it
-  /// sends nothing and throws `offline`, which every caller already answers by keeping the note for
-  /// later.
+  /// The only way anything reaches a friend.
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   {
     let body = try encode([
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
     ])
-    _ = try read(try await send("/leave", body, signature: nil, forAFriend: true))
+    _ = try read(try await ask("/leave", body, signature: nil))
   }
 
-  /// Whether something for a friend may leave at this moment.
-  public static func mayGo(at now: Date, in calendar: Calendar) -> Bool {
-    let hour = calendar.component(.hour, from: now)
-    return !(Numbers.quietFrom..<Numbers.quietUntil).contains(hour)
-  }
-
-  var mayGoNow: Bool { Self.mayGo(at: now(), in: calendar()) }
-
+  /// The bare post office: hands over what's waiting and erases it there. The friends part uses
+  /// `read`, which erases nothing it hasn't saved first.
   public func collect() async throws(PostError) -> [SealedNote] {
     await enter(.owner)
     defer { leaveTurn(.owner) }
@@ -139,9 +139,28 @@ public actor Post: PostPart {
       throw .boxGone
     }
     if state.behind { try await tell() }
+    var all: [Data] = []
+    var have: [String] = []
+    for _ in 0..<Numbers.mostBatches {
+      let batch: [Data]
+      do { batch = try await fetch(state, have: have) } catch {
+        // What's in hand is handed over; the server still has it too.
+        if all.isEmpty { throw error }
+        break
+      }
+      if batch.isEmpty { break }
+      all += batch.filter { !all.contains($0) }
+      have = batch.map { Digest.of($0) }
+    }
+    // Whether it showed was the sender's business with the server; it no longer matters here.
+    return all.map { SealedNote(bytes: $0, shows: false) }
+  }
+
+  /// One batch of what's waiting. The server erases what `have` names and hands over the rest.
+  func fetch(_ state: BoxState, have: [String]) async throws(PostError) -> [Data] {
     let data: Data
     do {
-      data = try await signed("/collect", state, [:])
+      data = try await signed("/collect", state, ["have": have])
     } catch .boxGone {
       // Erased after 90 days away. The same number and passes, so friends can write again.
       try await tell()
@@ -149,8 +168,7 @@ public actor Post: PostPart {
     }
     struct Waiting: Decodable { let notes: [Data] }
     guard let waiting = try? JSONDecoder().decode(Waiting.self, from: data) else { throw .offline }
-    // Whether it showed was the sender's business with the server; it no longer matters here.
-    return waiting.notes.map { SealedNote(bytes: $0, shows: false) }
+    return waiting.notes
   }
 
   // MARK: telling the server
@@ -166,7 +184,7 @@ public actor Post: PostPart {
   }
 
   /// Says everything about the box. Sent whole, so a lost call is put right by the next.
-  private func tell() async throws(PostError) {
+  func tell() async throws(PostError) {
     guard var state = try load() else { return }
     let ownerKey: Data
     do { ownerKey = try state.keys.ownerKey() } catch { throw .offline }
@@ -181,7 +199,7 @@ public actor Post: PostPart {
   }
 
   @discardableResult
-  private func signed(_ path: String, _ state: BoxState, _ fields: [String: Any])
+  func signed(_ path: String, _ state: BoxState, _ fields: [String: Any])
     async throws(PostError) -> Data
   {
     for correction in [true, false] {
@@ -195,7 +213,7 @@ public actor Post: PostPart {
       } catch {
         throw .offline
       }
-      let reply = try await send(path, body, signature: signature)
+      let reply = try await ask(path, body, signature: signature)
       struct Stale: Decodable { let now: Double }
       if reply.status == 401, correction,
         let stale = try? JSONDecoder().decode(Stale.self, from: reply.body)
@@ -208,14 +226,24 @@ public actor Post: PostPart {
     throw .offline
   }
 
-  /// Tries again when nothing comes back or the server fails. A refusal is never tried again.
-  private func send(
-    _ path: String, _ body: Data, signature: String?, forAFriend: Bool = false
-  ) async throws(PostError) -> Answer {
+  /// Whether the server may be asked anything at this moment. In the small hours nothing is: a note
+  /// arriving then, or a trace of the phone at the server, would say someone was awake.
+  public static func mayGo(at now: Date, in calendar: Calendar) -> Bool {
+    let hour = calendar.component(.hour, from: now)
+    return !(Numbers.quietFrom..<Numbers.quietUntil).contains(hour)
+  }
+
+  var mayGoNow: Bool { Self.mayGo(at: now(), in: calendar()) }
+
+  /// The one way to the server. Tries again when nothing comes back or the server fails; a refusal is
+  /// never tried again. In the night it asks nothing but to close the box, which a person asked for.
+  private func ask(_ path: String, _ body: Data, signature: String?) async throws(PostError)
+    -> Answer
+  {
     var waits = Numbers.retryAfter[...]
     while true {
       // Looked at before every try: a retry can cross midnight.
-      if forAFriend, !mayGoNow { throw .offline }
+      if path != "/close", !mayGoNow { throw .notNow }
       if let reply = try? await wire.post(path, body: body, signature: signature),
         reply.status < 500
       {

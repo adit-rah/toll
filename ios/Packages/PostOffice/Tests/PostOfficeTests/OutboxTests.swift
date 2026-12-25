@@ -23,7 +23,7 @@ private func leaves(_ server: Stub) -> Int { server.paths.filter { $0 == "/leave
   (moment(3, 14, 3, 30), false), (moment(3, 14, 5, 0), true), (moment(11, 7, 1, 30), false),
   (moment(11, 7, 4, 59), false), (moment(11, 7, 5, 0), true),
 ])
-func nothingReachesAFriendBetweenMidnightAndFive(at now: Date, may: Bool) async throws {
+func nothingIsAskedOfTheServerBetweenMidnightAndFive(at now: Date, may: Bool) async throws {
   let server = Stub()
   let phone = Phone(server, clock: Clock(now))
   #expect(Post.mayGo(at: now, in: toronto) == may)
@@ -34,6 +34,42 @@ func nothingReachesAFriendBetweenMidnightAndFive(at now: Date, may: Bool) async 
   #expect(server.asked.isEmpty != may)
 }
 
+/// Both nights the clocks change, and the last minute on each side.
+@Test(arguments: [
+  moment(3, 14, 0, 0), moment(3, 14, 1, 59), moment(3, 14, 3, 0), moment(3, 14, 4, 59),
+  moment(11, 7, 0, 0), moment(11, 7, 1, 30), moment(11, 7, 1, 30) + 3600, moment(11, 7, 4, 59),
+])
+func openingTheAppInTheNightLeavesNoTraceButClosingGoesAtOnce(at night: Date) async throws {
+  let (server, phone) = try await ready()
+  let address = try await phone.post.openBox(deliverTo: Data([9]))
+  let before = server.asked.count
+  phone.clock.now = night
+  #expect(try await phone.post.read(friends: []).isEmpty)
+  await #expect(throws: PostError.notNow) { _ = try await phone.post.collect() }
+  try await phone.post.flush()
+  #expect(try await phone.post.openBox(deliverTo: Data([9])) == address)
+  #expect(try await phone.post.openBox(deliverTo: nil) == address)
+  await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: Data([8])) }
+  await #expect(throws: PostError.notNow) { try await phone.post.allow(pass) }
+  await #expect(throws: PostError.notNow) { try await phone.post.refuse(pass) }
+  await #expect(throws: PostError.notNow) { try await phone.post.deliverWidgets(to: Data([7])) }
+  let sent = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: night + 86400)
+  #expect(sent == .waiting)
+  #expect(server.asked.count == before)
+  try await phone.post.closeBox()
+  #expect(server.paths.dropFirst(before) == ["/close"])
+}
+
+@Test func whatChangedInTheNightIsToldInTheMorning() async throws {
+  let (server, phone) = try await ready()
+  phone.clock.now = moment(1, 16, 3)
+  await #expect(throws: PostError.notNow) { try await phone.post.allow(pass) }
+  phone.clock.now = moment(1, 16, 5)
+  _ = try await phone.post.read(friends: [])
+  #expect(server.paths.suffix(2) == ["/open", "/collect"])
+  #expect(server.asked[server.asked.count - 2].fields.contains(Digest.of(pass.secret)))
+}
+
 @Test func itGoesByTheSendersOwnClock() async throws {
   var tokyo = Calendar(identifier: .gregorian)
   tokyo.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
@@ -41,7 +77,7 @@ func nothingReachesAFriendBetweenMidnightAndFive(at now: Date, may: Bool) async 
   let note = SealedNote(bytes: Data(count: SealedNote.length), shows: false)
   let there = Phone(server, calendar: tokyo)
   // Noon in Toronto is 2:00 am in Tokyo.
-  await #expect(throws: PostError.offline) {
+  await #expect(throws: PostError.notNow) {
     try await there.post.leave(note, in: somebody, pass: pass)
   }
   #expect(server.asked.isEmpty)
@@ -52,10 +88,11 @@ func nothingReachesAFriendBetweenMidnightAndFive(at now: Date, may: Bool) async 
   server.always(.offline)
   let clock = Clock(moment(1, 15, 23, 59))
   let post = Post(
-    wire: server, keys: MemorySafe(), kept: MemorySafe(), now: { clock.now }, calendar: { toronto },
+    wire: server, keys: MemorySafe(), kept: MemorySafe(), links: links, now: { clock.now },
+    calendar: { toronto },
     pause: { _ in clock.now = moment(1, 16, 0, 0) })
   let note = SealedNote(bytes: Data(count: SealedNote.length), shows: false)
-  await #expect(throws: PostError.offline) { try await post.leave(note, in: somebody, pass: pass) }
+  await #expect(throws: PostError.notNow) { try await post.leave(note, in: somebody, pass: pass) }
   #expect(server.asked.count == 1)
 }
 

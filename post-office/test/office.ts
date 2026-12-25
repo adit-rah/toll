@@ -1,5 +1,5 @@
 // The real server code on this machine: its SQL on Node's SQLite, and a pretend Apple.
-import { generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { postOffice } from "../src/index.ts";
@@ -85,6 +85,7 @@ export type Office = ReturnType<typeof office>;
 export const random = (length: number) => randomBytes(length).toString("base64url");
 export const token = () => randomBytes(32).toString("hex");
 export const note = () => randomBytes(1024).toString("base64");
+export const named = (sealed: string) => createHash("sha256").update(Buffer.from(sealed, "base64")).digest("base64url");
 
 /** As much of a phone as the server can tell apart: a box, a signing key, addresses and passes. */
 export function phone(server: Office) {
@@ -116,8 +117,9 @@ export function phone(server: Office) {
     leave(to: string, pass: string, sealed = note(), shows = false) {
       return post("/leave", JSON.stringify({ box: to, pass, note: sealed, shows }));
     },
-    async collect() {
-      const response = await signed("/collect", {});
+    /** What's waiting, having said it has `have`. Nothing is erased that it doesn't name. */
+    async collect(have: string[] = []) {
+      const response = await signed("/collect", { have: have.map(named) });
       return response.ok ? ((await response.json()) as { notes: string[] }).notes : response.status;
     },
     close: () => signed("/close", {}),

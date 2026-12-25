@@ -6,6 +6,8 @@ export const noteLife = 48 * 3600;
 export const noteLifeStep = 6 * 3600;
 /** Notes one write pass may leave in one box in a day. */
 export const notesADay = 30;
+/** Notes handed over at once, and hashes taken back: what a request and a D1 statement have room for. */
+export const notesAtOnce = 90;
 /** Weeks without the owner coming by before a box is erased: at least 90 days. */
 export const weeksUnopened = 14;
 /** Twenty friends, and as many invitations waiting. */

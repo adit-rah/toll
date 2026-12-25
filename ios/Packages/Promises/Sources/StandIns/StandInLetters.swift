@@ -1,0 +1,172 @@
+import Foundation
+import Promises
+
+struct StandInLetter: Sendable {
+  let id: String
+  let sender: Data
+  let day: Int
+  let content: NoteContent
+}
+
+/// `LettersPart` for one made-up phone, with nothing sealed: the notes go through `StandInPostOffice`.
+/// It keeps the rules the real one keeps, so the friends part can be built and tested against it.
+public actor StandInLetters: LettersPart {
+  private let office: StandInPostOffice
+  private let post: StandInPost
+  private let now: @Sendable () -> Date
+  private let calendar: Calendar
+  private var box: BoxAddress?
+  /// Passes to allow or cancel that the server hasn't heard of yet, in order.
+  private var untold: [(pass: WritePass, allowed: Bool)] = []
+  private var queued: [(id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date)] =
+    []
+  private var unread: [Received] = []
+  private var seen: Set<String> = []
+  private var failing: Date?
+  private var made = 0
+
+  public init(
+    _ office: StandInPostOffice,
+    now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_014_400) },
+    calendar: Calendar = StandInPost.utc
+  ) {
+    self.office = office
+    self.post = StandInPost(office, now: now, calendar: calendar)
+    self.now = now
+    self.calendar = calendar
+  }
+
+  private var byDay: Bool { !(0..<5).contains(calendar.component(.hour, from: now())) }
+  private var today: Int { Int(now().timeIntervalSince1970 / 86400) }
+
+  public func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress {
+    let box = try await post.openBox(deliverTo: token)
+    self.box = box
+    return box
+  }
+
+  public func closeBox() async throws(PostError) {
+    queued = []
+    unread = []
+    untold = []
+    box = nil
+    failing = nil
+    try await post.closeBox()
+  }
+
+  public func deliverWidgets(to token: Data) async throws(PostError) {}
+
+  public func allow(_ pass: WritePass) async throws(PostError) {
+    guard box != nil else { throw .boxGone }
+    untold.append((pass, true))
+    try await tell()
+  }
+
+  public func refuse(_ pass: WritePass) async throws(PostError) {
+    guard box != nil else { throw .boxGone }
+    untold.append((pass, false))
+    try await tell()
+  }
+
+  private func tell() async throws(PostError) {
+    while let next = untold.first {
+      if next.allowed {
+        try await post.allow(next.pass)
+      } else {
+        try await post.refuse(next.pass)
+      }
+      untold.removeFirst()
+    }
+  }
+
+  public func send(
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
+  ) async throws(PostError) -> LetterSent {
+    guard let mine = self.box else { return .not }
+    made += 1
+    let id = "\(mine.number).\(made)"
+    let letter = StandInLetter(id: id, sender: mine.publicKey, day: today, content: content)
+    let note = SealedNote(bytes: await office.write(letter), shows: false)
+    queued.append((id, note, box, pass, notAfter))
+    let dropped = await sendWaiting()
+    if dropped.contains(id) { return .not }
+    return queued.contains { $0.id == id } ? .waiting : .gone
+  }
+
+  public func flush() async throws(PostError) { _ = await sendWaiting() }
+
+  private func sendWaiting() async -> Set<String> {
+    let moment = now()
+    var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
+    queued.removeAll { dropped.contains($0.id) }
+    guard byDay else { return dropped }
+    for letter in queued {
+      do {
+        try await post.leave(letter.note, in: letter.box, pass: letter.pass)
+        failing = nil
+      } catch .offline {
+        failing = failing ?? moment
+        break
+      } catch .tooMany, .notNow {
+        continue
+      } catch {
+        dropped.insert(letter.id)
+      }
+      queued.removeAll { $0.id == letter.id }
+    }
+    if queued.isEmpty { failing = nil }
+    return dropped
+  }
+
+  public func read(friends: Set<Data>) async throws(PostError) -> [Received] {
+    guard box != nil else { return [] }
+    do {
+      try await tell()
+      for note in try await post.collect() { await take(note, friends: friends) }
+    } catch {
+      if unread.isEmpty, error != .notNow { throw error }
+    }
+    return unread
+  }
+
+  private func take(_ note: SealedNote, friends: Set<Data>) async {
+    guard let letter = await office.letter(note), today <= letter.day + 2,
+      seen.insert(letter.id).inserted
+    else { return }
+    if case .hello(let hello) = letter.content {
+      guard hello.box.publicKey == letter.sender else { return }
+    } else {
+      let saidHello = unread.contains {
+        if case .hello = $0.content { $0.sender == letter.sender } else { false }
+      }
+      guard friends.contains(letter.sender) || saidHello else { return }
+    }
+    unread.append(Received(id: letter.id, sender: letter.sender, content: letter.content))
+  }
+
+  public func done(_ ids: Set<String>) async throws(PostError) {
+    unread.removeAll { ids.contains($0.id) }
+  }
+
+  public func failingSince() async throws(PostError) -> Date? { failing }
+
+  public nonisolated func link(for invitation: Invitation) -> URL? {
+    guard let hidden = try? JSONEncoder().encode(invitation) else { return nil }
+    let look = invitation.look
+    let path = "\(look.window.rawValue)/\(look.shape.rawValue)/\(look.frame.rawValue)"
+    let fragment = hidden.map { String(format: "%02x", $0) }.joined()
+    return URL(string: "https://example.invalid/w/\(path)#\(fragment)")
+  }
+
+  public nonisolated func invitation(from link: URL) -> Invitation? {
+    guard let hex = link.fragment(), hex.count.isMultiple(of: 2) else { return nil }
+    var bytes = Data()
+    var rest = Substring(hex)
+    while !rest.isEmpty {
+      guard let byte = UInt8(rest.prefix(2), radix: 16) else { return nil }
+      bytes.append(byte)
+      rest = rest.dropFirst(2)
+    }
+    return try? JSONDecoder().decode(Invitation.self, from: bytes)
+  }
+}

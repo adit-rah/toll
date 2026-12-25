@@ -1,0 +1,67 @@
+import Foundation
+import Promises
+import Sealing
+
+extension Post {
+  /// For the extension that opens the note a notification carries. It only looks: the note is still
+  /// waiting at the server, and `read` takes it. Nil leaves the notification's own words, and so does a
+  /// gift, which comes in pieces.
+  public func peek(_ note: Data, friends: Set<Data>) throws(PostError) -> Received? {
+    guard let state = try load(), !state.closing else { return nil }
+    var inbox = try loadInbox()
+    let opened = try? Sealer(state.keys).open(SealedNote(bytes: note, shows: true))
+    return opened.flatMap { inbox.take($0, friends: friends, at: now()) }
+  }
+
+  /// Each batch is saved here before the server is told to erase it, so a note survives a lost answer
+  /// or the app being stopped between any two steps.
+  public func read(friends: Set<Data>) async throws(PostError) -> [Received] {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    guard let state = try load() else { return [] }
+    if state.closing {
+      try await finishClosing()
+      return []
+    }
+    var inbox = try loadInbox()
+    do {
+      if state.behind { try await tell() }
+      let sealer = Sealer(state.keys)
+      for _ in 0..<Numbers.mostBatches {
+        let notes = try await fetch(state, have: inbox.toErase)
+        inbox.toErase = []
+        for note in notes {
+          if let opened = try? sealer.open(SealedNote(bytes: note, shows: false)) {
+            inbox.take(opened, friends: friends, at: now())
+          }
+          inbox.toErase.append(Digest.of(note))
+        }
+        try save(inbox)
+        if notes.isEmpty { break }
+      }
+    } catch {
+      // What was saved before is still handed over, and in the night that's all there is.
+      let saved = try loadInbox().unread
+      if saved.isEmpty, error != .notNow { throw error }
+      return saved
+    }
+    return inbox.unread
+  }
+
+  public func done(_ ids: Set<String>) async throws(PostError) {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    var inbox = try loadInbox()
+    inbox.done(ids)
+    try save(inbox)
+  }
+
+  /// Since when the server couldn't be reached with a note waiting.
+  public func failingSince() throws(PostError) -> Date? { try loadOutbox().failingSince }
+
+  public nonisolated func link(for invitation: Invitation) -> URL? {
+    try? invitation.link(from: links)
+  }
+
+  public nonisolated func invitation(from link: URL) -> Invitation? { Invitation(link: link) }
+}
