@@ -8,6 +8,8 @@ struct State: Codable, Sendable, Equatable {
 
   var answers = Answers()
   var typed: Typed?
+  /// Lock times someone chose, as they chose them.
+  var lockTimes: UsualHours?
   var days: [SleepDay] = []
   var situations: [Held] = []
   var own: [String: Own] = [:]
@@ -133,6 +135,7 @@ extension State {
     schema = try get(.schema, State.current)
     answers = try get(.answers, Answers())
     typed = try c.decodeIfPresent(Typed.self, forKey: .typed)
+    lockTimes = try c.decodeIfPresent(UsualHours.self, forKey: .lockTimes)
     days = try get(.days, [])
     situations = try get(.situations, [])
     own = try get(.own, [:])

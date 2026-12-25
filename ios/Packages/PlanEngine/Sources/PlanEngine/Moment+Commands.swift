@@ -177,7 +177,13 @@ extension Moment {
       answered = true
     }
     if situation.contains(.healthCaution) {
-      state.answers.health = on
+      // Taking it off lifts what was said, and never answers a health check nobody was asked.
+      if on {
+        state.answers.health = true
+      } else {
+        if state.answers.health == true { state.answers.health = false }
+        if state.answers.signs == true { state.answers.signs = false }
+      }
       answered = true
     }
     if situation.contains(.troubleSleeping) {
@@ -217,6 +223,7 @@ extension Moment {
     case .troubleHowOften: state.answers.troubleOften = value == "often"
     case .justTheLock: state.answers.justTheLock = yes
     case .health: state.answers.health = HealthAnswer(told: values) == .careful
+    case .healthSigns: hearSigns(values)
     case .under18: state.answers.under18 = yes
     case .coffee: state.answers.coffee = value.flatMap(Coffee.init(rawValue:))
     case .wakes: state.answers.alarm = value.map { $0 == "alarm" }
@@ -238,6 +245,16 @@ extension Moment {
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test: state.testRunning = value == "on"
     case .start, .times, .unlockedOften: break
+    }
+  }
+
+  /// A row this build doesn't know still counts as ticked.
+  private mutating func hearSigns(_ values: [String]) {
+    state.answers.signs = !values.isEmpty && values != ["no"]
+    if values.contains(HealthSign.sleepyByDay.rawValue) {
+      state.answers.sleepyByDay = true
+    } else if state.answers.sleepyByDay != nil {
+      state.answers.sleepyByDay = false
     }
   }
 }
@@ -276,6 +293,8 @@ extension Moment {
       state.moves.holdUntil = nil
       state.moves.sooner = nil
       state.moves.verdict = nil
+    } else if fact == FactKey<Bool>.fallsAsleepInDay.id {
+      state.answers.sleepyByDay = nil
     }
   }
 
