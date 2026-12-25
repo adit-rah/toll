@@ -45,7 +45,7 @@ extension Setup {
     if state.leavesSleepAlone { return lockTimes(.typeTimes, state, now) }
     let draft = draft(state, now)
     var parts = pair("", draft.week)
-    parts.append(.rows([Row("weekends", words.weekendsDiffer)]))
+    parts.append(differ(words.weekendsDiffer))
     // Counted back from getting into bed, which the page after this one says.
     if !(state.thinks && state.kept.bed != nil) {
       let lock = lock(for: draft.week, state)
@@ -94,7 +94,7 @@ extension Setup {
       parts =
         [.heading(words.weeknights)] + parts + [.heading(words.weekend), pair("weekend-", weekend)]
     } else {
-      parts.append(.rows([Row("weekends", words.lockWeekendsDiffer)]))
+      parts.append(differ(words.lockWeekendsDiffer))
     }
     return Page(
       id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
@@ -109,6 +109,10 @@ extension Setup {
         .choices(
           id: "day", [Choice("yes", shared.yes), Choice("no", shared.no)], chosen: [], many: false)
       ])
+  }
+
+  private static func differ(_ words: Phrase) -> Part {
+    .choices(id: "weekends", [Choice("differ", words)], chosen: [], many: false)
   }
 
   private static func pair(_ id: String, _ times: SleepTimes, steps: Bool = true) -> [Part] {

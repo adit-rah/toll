@@ -93,6 +93,7 @@ public enum Setup: Feature {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    if case .leftAlone = input { return now.lock.isNight ? [.fade] : [] }
     let before = now.own[.setup]
     let steps = answer(input, on: page, &state, now)
     for case .go(let next) in steps where landings.contains(next) { state.kept.page = next }

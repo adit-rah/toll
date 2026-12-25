@@ -92,7 +92,7 @@ import Testing
     let phone = await Phone()
     phone.page = .sleepTimes
     await phone.tap("type")
-    await phone.tap("weekends")
+    await phone.choose("weekends", "differ")
     #expect(phone.drawn.says.contains("12:30 am") && phone.drawn.says.contains("9:00 am"))
     await phone.tap("use-both")
     await phone.tap("answered")
@@ -108,12 +108,12 @@ import Testing
   @Test func sameEveryDayTakesTheWeekendBack() async {
     let phone = await Phone()
     phone.page = .typeTimes
-    await phone.tap("weekends")
+    await phone.choose("weekends", "differ")
     await phone.tap("use-both")
     await phone.tap("answered")
     await phone.tap("choose")
     await phone.tap("times")
-    await phone.tap("weekends")
+    await phone.choose("weekends", "differ")
     await phone.tap("same")
     phone.page = .typeTimes
     await phone.tap("use")
@@ -194,7 +194,7 @@ import Testing
     await phone.put(.step("asleep", -1))
     #expect(phone.drawn.says.contains("10:55 pm"))
     #expect(!phone.drawn.says.contains { $0.lowercased().contains("sleep") })
-    await phone.tap("weekends")
+    await phone.choose("weekends", "differ")
     await phone.put(.step("weekend-asleep", 1))
     await phone.tap("use")
     await phone.tap("choose")

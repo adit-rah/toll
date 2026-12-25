@@ -14,9 +14,9 @@ extension Setup {
     // iPhone never says whether they said no, and an empty Health looks the same.
     case .answered(.health, _): return useHealth(&state, now)
     case .tap("type"), .tap("change"): return [.go(.typeTimes)]
-    case .tap("weekends") where page == .typeTimes && !state.leavesSleepAlone:
+    case .choose("weekends", _) where page == .typeTimes && !state.leavesSleepAlone:
       return [.go(.weekendTimes)]
-    case .tap("weekends"):
+    case .choose("weekends", _):
       var draft = draft(state, now)
       draft.weekend = weekend(after: draft.week)
       state.draft = draft

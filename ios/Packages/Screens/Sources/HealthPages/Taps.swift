@@ -5,6 +5,7 @@ extension Health {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     case .tap("done"): return [.close]
     case .choose("conditions", let id):
       if let one = Condition(rawValue: id) { state.conditions.formSymmetricDifference([one]) }
