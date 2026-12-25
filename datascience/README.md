@@ -42,7 +42,7 @@ For each night the outcome is when the person fell asleep, in minutes from plann
 | Figures | `uv run python -m sim.figures` |
 | Replay your own Health data | `uv run python -m replay --health path/to/export.xml --bedtime 23:00 --weekend-bedtime 23:30` |
 | Replay Dusk's night records | `uv run python -m replay --records nights.jsonl` |
-| The buffer suggestion's fixtures for TollCore (#145) | `uv run python -m economy.fixtures` |
+| The buffer suggestion's fixtures (#145) | `uv run python -m economy.fixtures` |
 | The buffer suggestion in the simulator (`reports/buffers.md`) | `uv run python -m economy.buffers --people 2000 --out reports/buffers-final.json` |
 | The pause economy (`reports/pauses.md`, #61) | `uv run python -m economy.pauses grid --out reports/pauses-grid.json` |
 | The trend rule's fixtures (#165) | `uv run python -m trends.fixtures` |

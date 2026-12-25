@@ -1,7 +1,5 @@
 # TollFeatures
 
-One folder per screen (MVP spec §7): a `View` and a `@MainActor @Observable` model holding UI state only. `App/RootView` is the one window.
+The app's root: the delegate, the one window, and the place the lock is joined to the app's start. It opens `Next`.
 
-Invariants
-- No business rules here: they live in `TollCore`, and models call into it.
-- Every string comes from `Copy`.
+No rules here: they live in the parts.

@@ -7,9 +7,9 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 
 ## What's in the app today
 - **The first page** of the new app (`Next`): a list of what can be tried. The stand-in lock is for a made-up person and locks no app. **The lock on this iPhone** is the real one, on a plain page: allow Screen Time, choose apps, set the times.
-- **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, whichever extension is woken first unlocks what that locked and stops its timers. The app's start then has to begin the new lock with what that version saved, and that isn't joined yet, so nothing locks there until it is. The new lock starts at the next lock time. Nothing the earlier version saved is changed.
-- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. `TollCore` still holds some rules only they used (buying, Fit, block limits, Dawn's light); they go with it.
-- **The earlier version's lock** is still in the repo as `Lock`, `TollCore` and `TollData`, and nothing runs it. The app doesn't ask for Health or location, or talk to the App Store.
+- **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, whichever extension is woken first unlocks what that locked and stops its timers. The app's start then begins the new lock with what that version saved. The new lock starts at the next lock time. Nothing the earlier version saved is changed.
+- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them.
+- **The earlier version's code** is gone; `SavedFiles` still reads what it kept. The app doesn't ask for Health or location, or talk to the App Store.
 
 ## Rules that changed in December 2026
 | Before | Now |

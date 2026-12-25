@@ -1,5 +1,7 @@
 # What Dusk keeps on the phone
 
+> The code this page names is gone. It stays as the record of what the earlier version kept on a phone, which `SavedFiles` reads.
+
 **The app no longer runs the earlier version.** Only the monitor and the block screen's buttons still write (state, log, night records, shields, schedules); what the app wrote, on a phone that had it, stays as it was. Where a row below says the app writes or reads, that was the earlier version, and the code a row names for it may be gone.
 
 **What it's for:** every piece of data that outlives a launch, where it lives, its format and version, who writes and reads it, and what happens when its format changes. There is no server: any change of format, any backfill and any new model has to happen on the phone, from what is listed here. The rules every change follows are in `docs/architecture.md`, "Data and its evolution". The decisions it rests on are D11 (one coordinated state file), D28 (Toll's leftovers), D52 and D62 (the model and the night records), D78 and D82 (the free nights' start in the Keychain and iCloud Keychain), D143 and D147 (the night ledger beside it, and its switch), and #140 (data safety).
