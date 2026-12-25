@@ -153,3 +153,8 @@ func fromTheUnlockToNoonTonightIsTheEveningAhead(person: Person) {
     #expect(listed || page.said == "Last coffee by 2:50 pm", "minute \(minute)")
   }
 }
+
+@Test func inTheMorningThisEveningsLockNeedsNoDay() {
+  let page = home(.standIn(People.losesTrack, at: TimeOfDay(7, 45)))
+  #expect(page.headline?.below == "Until 7:00 am")
+}

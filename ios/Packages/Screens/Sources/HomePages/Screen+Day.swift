@@ -129,8 +129,10 @@ extension Screen {
     }
     let night = Night(containing: span.lock, in: now.calendar)
     let unlock = now.clock(span.unlock)
+    // In the morning the next lock is this evening's, which needs no day beside it.
+    let ahead = Snapshot.tonightsNight(at: now.now, usual: now.usual, calendar: now.calendar)
     let until =
-      night > now.night
+      night > ahead
       ? words.nextNight(now.day(span.lock), until: unlock) : words.until(unlock)
     headline(shared.appsLockAt, Phrase(now.clock(span.lock)), below ?? until, opens: true)
   }
