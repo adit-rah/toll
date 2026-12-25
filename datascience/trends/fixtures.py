@@ -1,11 +1,10 @@
-"""Writes the trend rule's parity fixtures (#165) for TollCore's tests.
+"""Writes the trend rule's fixtures (#165).
 
     uv run python -m trends.fixtures
 
-Named cases for each part of the rule, then random people. TollCore's `TrendParityTests` replays every
-case through `SleepTrends`' reader and must give the same values, looks and ways; `tests/test_trends.py`
-checks the committed copies are what this writes. Day 0 is a Monday night (the Swift side reads it as
-2 November 2026); `now` is the night key of the moment the screen is read.
+Named cases for each part of the rule, then random people. `tests/test_trends.py` checks the committed
+file is what this writes. Day 0 is a Monday night; `now` is the night key of the moment the screen is
+read.
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ from .rule import Rule, level_measure, spread_measure
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "fixtures" / "trends.json"
-SWIFT = HERE.parents[1] / "ios/Packages/TollCore/Tests/TollCoreTests/Fixtures/trends/trends.json"
 
 WOBBLE = [-10, 10, -10, 10, -10, 10, 0]
 
@@ -122,10 +120,9 @@ def text() -> str:
 
 def main() -> None:
     body = text()
-    for path in (OUT, SWIFT):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(body)
-        print(path)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(body)
+    print(OUT)
 
 
 if __name__ == "__main__":

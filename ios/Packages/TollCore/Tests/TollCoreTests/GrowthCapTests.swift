@@ -78,10 +78,6 @@ struct GrowthCapTests {
     #expect(Flows.due(state, now: at, calendar: london, history: [])?.id == nil)
     #expect(
       Flows.due(state, now: at, calendar: london, history: healthNights())?.id == Flows.timing.id)
-    let setting = TimingSetting(state, sleep: [], now: at, calendar: london)
-    #expect(setting.kind == .needsSleep)
-    #expect(
-      setting.detail == "Needs sleep in Apple Health on 5 of the last 14 nights. A watch adds it.")
   }
 
   @Test func noStartIsDrawnWithoutHealthsSleep() {
@@ -93,13 +89,6 @@ struct GrowthCapTests {
   }
 
   @Test func theOfferSaysItsSlowAndMayFindNothing() {
-    #expect(
-      Copy.Timing.cardDetail(30)
-        == "Some weeks, apps could lock up to 30 min earlier or later. It's slow, and may find nothing."
-    )
-    #expect(
-      Copy.Timing.slowDetail(TollConfig.defaults.timing.insightAfterNights)
-        == "Nothing shows before 28 nights of sleep from Apple Health")
     #expect(
       TollConfig.defaults.timing.insightAfterNights == ModelArtifact.bundled().insight.minNights)
   }

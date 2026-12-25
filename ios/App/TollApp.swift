@@ -7,7 +7,7 @@ struct TollApp: App {
 
   var body: some Scene {
     WindowGroup {
-      RootView(model: delegate.model)
+      RootView()
     }
   }
 }

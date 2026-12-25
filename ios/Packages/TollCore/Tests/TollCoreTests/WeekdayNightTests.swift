@@ -91,28 +91,6 @@ struct WeekdayNightTests {
     Self.check(.nights(window, weekends: nil), window, window)
   }
 
-  /// The founder's report: asleep at midnight on weeknights, later at weekends. On Thursday
-  /// evening Tonight said the weekend's "apps open at".
-  @Test func thursdayEveningSaysTheWeeknightsWake() {
-    var state = setUp()
-    state.setupFinishedAt = date(2026, 12, 1, 20)
-    state.trial.purchased = true
-    state.after = .growing(from: 15, to: 30)
-    state.blocks[0].schedule = .nights(
-      TimeWindow(start: time(0), end: time(7)), weekends: TimeWindow(start: time(1), end: time(9)))
-    func line(_ day: Int) -> String? {
-      let snapshot = HomeSnapshot(
-        state: state, log: [], now: date(2026, 12, day, 20), calendar: london)
-      guard case .tonight(_, let detail) = snapshot.hero else { return nil }
-      return detail
-    }
-    #expect(line(16) == "At home · apps open at 7:15\u{202F}am")  // Wednesday
-    #expect(line(17) == "At home · apps open at 7:15\u{202F}am")  // Thursday
-    #expect(line(18) == "At home · apps open at 9:15\u{202F}am")  // Friday
-    #expect(line(19) == "At home · apps open at 9:15\u{202F}am")  // Saturday
-    #expect(line(20) == "At home · apps open at 7:15\u{202F}am")  // Sunday
-  }
-
   /// The heads-up and Dawn's reminder read the same rules: one each evening, at its own hours.
   @Test func theHeadsUpAndDawnFollowTheEvening() {
     let week = TimeWindow(start: time(23, 45), end: time(7))
@@ -172,17 +150,5 @@ struct WeekdayNightTests {
     #expect(after.nights == Weekday.weekendNights)
     #expect(after.night(before.window) == before)
     #expect(TimeWindow(start: time(0, 30), end: time(9)).endsNextDay)
-  }
-
-  /// Blocks names the night's evenings: weeknights at 12:30 am are "Weekdays", not Tue to Sat.
-  @Test func blocksNamesTheNightsEvenings() {
-    let schedule = WeeklySchedule(rules: [
-      .init(nights: Weekday.weekdays, window: TimeWindow(start: time(0, 30), end: time(8)))
-    ])
-    #expect(BlocksSnapshot.days(schedule, nights: true) == Copy.Home.weekdays)
-    #expect(
-      BlocksSnapshot.days(
-        .nights(usual, weekends: TimeWindow(start: time(1), end: time(9))), nights: true)
-        == Copy.Home.weekendsDiffer)
   }
 }

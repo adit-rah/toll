@@ -52,9 +52,6 @@ struct TurnOffNightsTests {
       Trial.night(
         since: date(2026, 11, 16, 9), now: date(2026, 11, 18, 9), sleep: s.sleepBlock?.schedule,
         calendar: london, config: .defaults, off: s.offs) == 2)
-    #expect(
-      HomeSnapshot(state: s, log: log, now: date(2026, 11, 18, 9), calendar: london).pill?.night
-        == 2)
     // The seventh free night ends a night later than it would have.
     run(&s, date(2026, 11, 23, 9))
     #expect(s.trial.entitled)
@@ -76,37 +73,7 @@ struct TurnOffNightsTests {
         calendar: london, off: s.offs) == 2)
   }
 
-  @Test func theFreeNightsDotsSkipIt() throws {
-    var s = offTonight()
-    run(&s, date(2026, 11, 18, 9))
-    let free = try #require(
-      FreeNights(state: s, log: log, now: date(2026, 11, 18, 9), calendar: london))
-    #expect(free.bars.count == 7)
-    #expect(!free.bars.contains { $0.key == date(2026, 11, 17, 0) })
-  }
-
   // MARK: The night
-
-  @Test func theNightIsOffNotMissed() throws {
-    var s = offTonight(purchased: true)
-    run(&s, date(2026, 11, 18, 9))
-    let home = HomeSnapshot(state: s, log: log, now: date(2026, 11, 18, 9), calendar: london)
-    #expect(home.band.card != .missedNight)
-    #expect(home.lastNight == nil)
-    let tuesday = try #require(home.bars.first { $0.key == date(2026, 11, 17, 0) })
-    #expect(tuesday.night == .off)
-    #expect(home.bars.first { $0.key == date(2026, 11, 16, 0) }?.night == .stopped(0))
-  }
-
-  /// Even with no line in the night, as when the phone was off all night.
-  @Test func offWithoutALineOfItsOwn() throws {
-    var s = offTonight(purchased: true)
-    run(&s, date(2026, 11, 18, 9))
-    let quiet = Array(log.prefix(3))
-    let home = HomeSnapshot(state: s, log: quiet, now: date(2026, 11, 18, 9), calendar: london)
-    #expect(home.band.card != .missedNight)
-    #expect(home.bars.first { $0.key == date(2026, 11, 17, 0) }?.night == .off)
-  }
 
   /// The record says Off (`dusk.paused`, D74's name for it), and Your sleep leaves it out.
   @Test func theRecordSaysOff() throws {
@@ -124,15 +91,6 @@ struct TurnOffNightsTests {
     let read = try #require(NightRecordLine.past(line, calendar: london))
     #expect(read.off)
     #expect(!read.ran)
-  }
-
-  /// No star: the sky counts nights that ran.
-  @Test func noStar() {
-    var s = offTonight(purchased: true)
-    run(&s, date(2026, 11, 18, 9))
-    let ran = NightsRan.keys(
-      state: s, log: log, history: [], now: date(2026, 11, 18, 9), calendar: london)
-    #expect(ran == [date(2026, 11, 16, 0)])
   }
 
   /// The pauses are as they were: nothing spent, and Monday brings them back as ever.
@@ -182,46 +140,6 @@ struct TurnOffNightsTests {
   }
 
   // MARK: Tonight, the strip and Blocks
-
-  @Test func tonightSaysOffAndUntilWhen() {
-    var s = offTonight(purchased: true)
-    run(&s, date(2026, 11, 17, 20))
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 20), calendar: london)
-    guard case .turnedOff(let until, let detail) = home.hero else {
-      Issue.record("not off: \(home.hero)")
-      return
-    }
-    #expect(until == date(2026, 11, 18, 7))
-    #expect(detail.hasPrefix("Back on tomorrow at"))
-    #expect(home.eyebrow == "Dusk is off")
-    #expect(home.hero.offersTurnOn)
-    // Nothing is offered while off.
-    #expect(home.band.card == nil)
-    #expect(home.timeline?.segments.first { $0.block == sleep }?.state == .off)
-    let rows = BlocksSnapshot.row(
-      s.blocks[0], state: s, now: date(2026, 11, 17, 20), calendar: london)
-    #expect(rows.state == .off)
-
-    var always = s
-    _ = apply(.turnOff(.untilOn), &always, date(2026, 11, 17, 20))
-    let waits = HomeSnapshot(state: always, log: [], now: date(2026, 11, 17, 20), calendar: london)
-    #expect(waits.hero == .turnedOff(until: nil, detail: "Until you turn it on"))
-  }
-
-  /// The morning after a night that ran, turned off: last night's card stays to review.
-  @Test func lastNightStaysToReview() {
-    var s = setUp()
-    s.setupFinishedAt = date(2026, 11, 16, 9)
-    s.trial.start = date(2026, 11, 16, 9)
-    s.trial.purchased = true
-    s.screenTimeAllowed = true
-    run(&s, date(2026, 11, 17, 8))
-    _ = apply(.turnOff(.week), &s, date(2026, 11, 17, 8))
-    let home = HomeSnapshot(
-      state: s, log: Array(log.prefix(3)), now: date(2026, 11, 17, 8, 10), calendar: london)
-    #expect(home.lastNight != nil)
-    #expect(home.band.hasLastNight)
-  }
 
   @Test func settingsRowSaysOff() {
     let s = offTonight(purchased: true)

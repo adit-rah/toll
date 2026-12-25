@@ -30,8 +30,8 @@ struct BreakerTests {
   /// The file is known and makes as many writes as before, to something new.
   @Test(arguments: [
     (
-      "Packages/TollData/Sources/TollData/Location/LocationAccess.swift",
-      ".set(true, forKey: \"askedAlways\")", ".set(true, forKey: \"asleepAt\")"
+      "Packages/TollCore/Sources/TollCore/Persist/EndedLock.swift",
+      "file = \"old-lock-ended\"", "file = \"asleep.json\""
     ),
     (
       "Packages/SavedFiles/Sources/SavedFilesDevice/Keychain.swift",

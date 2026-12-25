@@ -30,12 +30,6 @@ struct HeadsUpTests {
       state, screenTime: screenTime, permission: permission, now: now, calendar: london)
   }
 
-  func snapshot(_ state: DuskState, _ now: Date, notifications: NotificationPermission)
-    -> HomeSnapshot
-  {
-    HomeSnapshot(state: state, log: [], now: now, calendar: london, notifications: notifications)
-  }
-
   func plain(_ text: String?) -> String? { text?.replacingOccurrences(of: "\u{202F}", with: " ") }
 
   // MARK: When
@@ -159,106 +153,13 @@ struct HeadsUpTests {
 
   // MARK: Tonight's card
 
-  /// Until the person answers it, whatever iOS has said: Dawn's reminder may have asked (D132).
-  @Test func theCardComesTheMorningAfterTheFirstNightUntilItsAnswered() {
-    let s = state(chosen: false)
-    #expect(snapshot(s, date(2026, 11, 16, 21, 30), notifications: .notAsked).card == nil)
-    let morning = snapshot(s, date(2026, 11, 17, 7, 30), notifications: .notAsked)
-    #expect(morning.card == .headsUp)
-    #expect(morning.headsUp?.at == date(2026, 11, 17, 22, 10))
-    #expect(snapshot(s, date(2026, 11, 17, 7, 30), notifications: .allowed).card == .headsUp)
-    #expect(snapshot(s, date(2026, 11, 17, 7, 30), notifications: .denied).card == .headsUp)
-    #expect(snapshot(state(), date(2026, 11, 17, 7, 30), notifications: .allowed).card == nil)
-  }
-
-  @Test func homeGoesFirstThenTheHeadsUp() {
-    var s = state(chosen: false)
-    s.blocks[0].place = nil
-    s.places = []
-    #expect(snapshot(s, date(2026, 11, 17, 8), notifications: .notAsked).card == .home)
-    #expect(apply(.dismissCard(.home), &s, date(2026, 11, 17, 8)) == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 8), notifications: .notAsked).card == .headsUp)
-  }
-
   @Test func notNowPutsItAwayForGood() {
     var s = state(chosen: false)
     #expect(apply(.dismissCard(.headsUp), &s, date(2026, 11, 17, 8)) == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 8), notifications: .notAsked).card == nil)
-    #expect(snapshot(s, date(2026, 11, 24, 8), notifications: .allowed).card == nil)
     #expect(!s.dismissed(.home))
     // And nothing arrives, though iOS allows it later for Dawn's reminder.
     #expect(schedule(s, date(2026, 11, 17, 8)).isEmpty)
   }
 
-  @Test func theCardIsQuietAtNightAndGivesWayToWarnings() {
-    var s = state(chosen: false)
-    run(&s, date(2026, 11, 17, 23))
-    #expect(snapshot(s, date(2026, 11, 17, 23), notifications: .notAsked).card == nil)
-    let off = HomeSnapshot(
-      state: state(chosen: false), log: [], now: date(2026, 11, 17, 15), calendar: london,
-      screenTime: false,
-      notifications: .notAsked)
-    #expect(off.screenTimeOff)
-    #expect(off.card == nil)
-    var whileUsing = state(chosen: false)
-    whileUsing.location = .scheduleOnly
-    #expect(snapshot(whileUsing, date(2026, 11, 17, 15), notifications: .notAsked).card == nil)
-  }
-
-  @Test func noCardOnceTheFreeNightsIsOver() {
-    var s = state(purchased: false, finished: date(2026, 11, 1, 21), chosen: false)
-    run(&s, date(2026, 11, 17, 15))
-    #expect(snapshot(s, date(2026, 11, 17, 15), notifications: .notAsked).card == nil)
-  }
-
   // MARK: After "Turn on" (#160)
-
-  /// The offer's answer shows once in its place: on, with when the first one comes, or the way to
-  /// iOS Settings when iOS's prompt was refused. Nothing shows while iOS is still asking.
-  @Test func turnOnSaysItsOnAndWhen() {
-    let s = state()
-    let at = date(2026, 11, 17, 8)
-    let on = HomeSnapshot(
-      state: s, log: [], now: at, calendar: london, notifications: .allowed,
-      headsUpTurnedOn: true)
-    #expect(on.band.items == [.headsUpOn])
-    #expect(on.card == nil)
-    #expect(on.headsUp?.at == date(2026, 11, 17, 22, 10))
-    let refused = HomeSnapshot(
-      state: s, log: [], now: at, calendar: london, notifications: .denied,
-      headsUpTurnedOn: true)
-    #expect(refused.band.items == [.headsUpDenied])
-    #expect(refused.headsUp == nil)
-    let asking = HomeSnapshot(
-      state: s, log: [], now: at, calendar: london, notifications: .notAsked,
-      headsUpTurnedOn: true)
-    #expect(asking.card == .headsUp)
-    // Shown once: without the fact (after "OK", or back from the background) nothing is left.
-    #expect(snapshot(s, at, notifications: .allowed).band.isEmpty)
-  }
-
-  /// D133: notifications turned off in iOS Settings after the heads-up was on. Tonight says so at
-  /// a calm time, with the refused answer's card, until the heads-up is off or iOS allows them.
-  @Test func aRefusalLaterIsSaidAtACalmTime() {
-    var s = state()
-    #expect(s.headsUp == true)
-    #expect(
-      snapshot(s, date(2026, 11, 17, 15), notifications: .denied).band.items == [.headsUpDenied])
-    #expect(snapshot(s, date(2026, 11, 17, 21, 30), notifications: .denied).band.isEmpty)
-    #expect(snapshot(s, date(2026, 11, 17, 15), notifications: .allowed).band.isEmpty)
-    s.headsUp = false
-    #expect(
-      !snapshot(s, date(2026, 11, 17, 15), notifications: .denied).band.items.contains(
-        .headsUpDenied))
-  }
-
-  /// Switched off again in Settings before "OK", it no longer says it's on.
-  @Test func theAnswerFollowsTheSwitch() {
-    var s = state()
-    #expect(apply(.headsUp(false), &s, date(2026, 11, 17, 8)) == nil)
-    let off = HomeSnapshot(
-      state: s, log: [], now: date(2026, 11, 17, 8), calendar: london, notifications: .allowed,
-      headsUpTurnedOn: true)
-    #expect(off.band.isEmpty)
-  }
 }

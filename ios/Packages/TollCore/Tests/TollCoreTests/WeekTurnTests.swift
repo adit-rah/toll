@@ -130,34 +130,4 @@ struct WeekTurnTests {
 
   // MARK: Settings › How it works
 
-  @Test func howItWorksSaysTheRuleWithTheConfigsNumbers() {
-    let lines = Copy.Settings.howItWorksLines(config, in: london)
-    #expect(lines.count == 7)
-    #expect(lines[5] == "A locked app says when it opens, and offers a pause.", "from setup (D152)")
-    #expect(
-      lines[6] == "The first few nights may feel harder than later ones.", "from Ready (D152)")
-    #expect(
-      lines[2]
-        == "Apps lock before you fall asleep and stay locked after you wake. If you let these times grow, they can change every Monday at noon: 15 min longer after a week with few pauses, 15 min shorter after a week with 2 or more."
-    )
-    #expect(
-      lines[3]
-        == "A pause opens the night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon. You can choose how many, or none, on Blocks."
-    )
-  }
-
-  @Test func howItWorksFollowsTheConfig() {
-    var other = config
-    other.door.minutes = 5
-    other.door.waitSeconds = 30
-    other.unlocks.max = 2
-    other.unlocks.refillWeekday = 1
-    other.after.step = 10
-    let lines = Copy.Settings.howItWorksLines(other, in: london)
-    #expect(lines[2].contains("every Sunday at noon: a step longer"))
-    #expect(
-      lines[3]
-        == "A pause opens the night's locked apps for 5 minutes, after a 30-second wait. You get 2 a week, back every Sunday at noon. You can choose how many, or none, on Blocks."
-    )
-  }
 }

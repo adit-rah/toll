@@ -7,9 +7,8 @@
 #   SCENARIOS  one per line: `<scenario>` or `<scenario>: <axe step>; <axe step>…`
 #              (default: every scenario in ALL below). `motion <scenario>: <steps>` also films the
 #              steps into motion.mp4, and `wait <seconds>` is a step there (docs/renders.md, "Motion").
-#   VARIANTS   any of light dark ax5 dark-ax5 xxxl wordless dark-wordless, space-separated (default: light).
+#   VARIANTS   any of light dark ax5 dark-ax5 xxxl, space-separated (default: light).
 #              xxxl is the largest size below the accessibility sizes.
-#              wordless draws every line of text as a placeholder bar (docs/design.md §5).
 #   UDID       the simulator to use (default: render-device.sh picks and boots one)
 #   XCODEBUILD_ARGS  extra xcodebuild arguments (CI passes its package cache)
 #   BUILD_ONLY=1     build and stop
@@ -19,7 +18,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/build/renders}
 DERIVED=$ROOT/build/render-derived
 BUNDLE=com.advan.toll
-ALL="welcome fit setup-sleep-found setup-sleep-weekends setup-sleep-ask setup-sleep-none setup-around setup-around-before setup-around-off screen-time screen-time-allowed screen-time-denied blocklist setup-home setup-home-off ready set-home set-home-off set-home-location set-home-always set-home-location-off set-home-set home-evening home-blocked home-away home-first-week home-last-night home-week home-paused home-location home-location-off home-screen-time-off home-recovered home-read-only home-no-blocks home-morning home-morning-gap home-morning-away home-morning-missed home-morning-card home-day home-strip-night home-strip-day home-pill-purchase home-pause-open home-anywhere home-card home-heads-up home-gap-week home-gap-week-timing home-gap-offer purchase purchase-pending purchase-failed purchase-unanswered purchase-unconfirmed purchase-restore-none purchase-restore-unanswered settings-restore-unanswered purchase-done settings settings-anywhere settings-heads-up-denied settings-while-using insights sleep-monday sleep-best sleep-sky-5 sleep-sky-7 sleep-sky-30 sleep-sky-100 home-morning-landmark sky-share blocks blocks-day block-new block-new-gym block-edit block-edit-on block-night door-choosing door-waiting door-open door-none home-before-bed home-before-bed-card before-bed before-bed-list before-bed-breathe before-bed-words settings-sleep sleep-sky-0 sleep-sky-180 sleep-sky-star sleep-sky-evening sleep-sky-night sleep-sky-morning sleep-sky-names ready-health home-fit-card fit-sheet fit-sheet-sleep fit-sheet-around settings-sleep-after home-morning-open home-morning-landmark-open home-morning-location home-morning-gap-week home-morning-flow home-morning-card-open home-night-hour home-night-hour-monday fit-sheet-around-fitted settings-how-it-works settings-sleep-help sleep-health-improving sleep-health-flat sleep-health-noisy sleep-dusk sleep-few sleep-record sleep-health-empty home-morning-asleep home-morning-asleep-open home-morning-ask-open door-open-used home-pause-waiting home-held-home home-blocked-anywhere sleep-after-trial settings-screen-time-off settings-log welcome-running welcome-bought deal deal-used blocks-many blocks-many-day block-place block-delete home-heads-up-on home-heads-up-denied blocks-off block-edit-off home-timing-card timing-sheet home-timing-held home-timing-week settings-sleep-timing-off settings-sleep-timing-on home-timing-settled sleep-insight-sooner sleep-insight-later sleep-learning home-dawn-offer home-dawn-on home-blocked-dawn home-before-bed-dawn home-morning-dawn-stopped settings-dawn settings-dawn-lcd dawn-preview dawn-start dawn-start-unplugged dawn-start-low dawn-dark dawn-tapped dawn-rise-10 dawn-rise-20 dawn-rise-20-tapped dawn-morning dawn-tapped-side dawn-morning-side deal-buy-pending deal-buy-unanswered home-apps-lost home-paused-night home-heads-up-refused set-home-ask home-not-now sleep-nights-marked home-morning-marked home-awake home-day-paused door-study door-choose door-no-pauses block-night-apps settings-stays-open before-bed-breathe-silent settings-turn-off settings-turn-off-locked settings-keep-nights-off home-off-week home-off-indefinite settings-turn-off-skips home-off-skips-used block-edit-shared purchase-legacy purchase-subscriber purchase-done-beside settings-monthly settings-both home-billing home-lapsed home-billing-off home-unchecked shield home-blocked-black"
+ALL="new-list new-lock new-type new-window-roofs-2030 new-window-roofs-2340 new-window-sea-2030 new-window-plain-2030 new-window-widgets new-window-friends"
 SCENARIOS=${SCENARIOS:-$(printf '%s\n' $ALL)}
 VARIANTS=${VARIANTS:-light}
 SETTLE=${SETTLE:-12}
@@ -60,8 +59,7 @@ APP=$DERIVED/Build/Products/Debug-iphonesimulator/Toll.app
 if [ "${BUILD_ONLY:-0}" = 1 ]; then cat "$TIMINGS" >&2; exit 0; fi
 
 # Ad hoc, like Xcode signs for the simulator. No entitlements: the simulator refuses restricted ones in a
-# signature, so the App Group falls back to a temporary folder and demo launches keep Keychain values in
-# memory (Keychain.inMemory). Family Controls has no simulator support at all; demo launches fake it.
+# signature, so there's no App Group. Family Controls has no simulator support at all.
 for inner in "$APP"/Frameworks/* "$APP"/PlugIns/*.appex; do
   if [ -e "$inner" ]; then codesign --force --sign - "$inner"; fi
 done
@@ -155,7 +153,7 @@ capture() {
   first=$(($(lines) + 1))
   # One scenario that will not open is a finding, not a reason to lose the others.
   if ! { xcrun simctl install "$UDID" "$APP" &&
-    xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo "$scenario" -TollWordless "$wordless"; } \
+    xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo "$scenario"; } \
     >"$dir/launch.txt" 2>&1; then
     echo "$variant/$(slug "$line"): did not launch" >&2
   fi
@@ -188,7 +186,6 @@ for variant in $VARIANTS; do
     *xxxl*) size=extra-extra-extra-large ;;
     *) size=large ;;
   esac
-  case $variant in *wordless*) wordless=YES ;; *) wordless=NO ;; esac
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl ui "$UDID" content_size "$size"
   while IFS= read -r line; do

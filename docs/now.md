@@ -8,7 +8,8 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 ## What's in the app today
 - **The first page** of the new app (`Next`): a list of what can be tried. Today that's the stand-in lock, for a made-up person. No app is locked by it.
 - **No working lock of its own yet.** A phone that had the earlier version keeps locking by its saved settings until the person taps **End the old lock**, which lifts every lock and stops its timers. Nothing that version saved is changed.
-- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) no longer open. Their code is there until it's deleted, and a debug launch can still draw them. Don't add to them or copy their look.
+- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. `TollCore` still holds some rules only they used (buying, Fit, block limits, Dawn's light); they go with it.
+- **The earlier version's lock** is still `Lock`, `TollCore`, `TollData` and the three Screen Time extensions, until the new lock replaces it. The app itself doesn't run it, ask for Health or location, or talk to the App Store.
 
 ## Rules that changed in December 2026
 | Before | Now |
@@ -23,7 +24,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 
 ## Which documents still hold
 - **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
-- **History, not instructions:** `decisions.md`, `design.md`, `icon/`. The old screens' flows, design brief and audit are deleted. Git has them, and older comments still name them.
+- **History, not instructions:** `decisions.md`, `icon/`. The old screens' flows, design documents and audit are deleted. Git has them, and older comments still name them.
 - `flows/data.md` lists the files the earlier version keeps. It goes when the new parts keep their own.
 - **Out of date until the store pages are rewritten:** `app-store.md`, `release-notes.md`, `privacy.md`. Submit nothing from them.
 - `device-protocol.md` has 606 checks and will be replaced by about 15 that can stop a release. `apple-setup.md` is right about IDs and wrong about products and the age rating.
