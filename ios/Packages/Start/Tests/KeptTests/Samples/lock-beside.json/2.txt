@@ -74,189 +74,190 @@ Promises.PauseReason can be chosen
 Promises.PauseReason can be ill
 Promises.UnlockKind can be fiveMinutes
 Promises.UnlockKind can be urgent
-access: text
-apps.count: whole number
-apps.data: text
-apps.keptOpen: text
-appsReadable: yes or no
-appsVoid: yes or no
-clock.at: number
-clock.ticks.boot: text
-clock.ticks.seconds: number
-countedByDay[]: number
-counted[]: number
-daytimeAppsGone[]: text
-daytimeAppsVoid[]: text
-daytimeApps[].apps.count: whole number
-daytimeApps[].apps.data: text
-daytimeApps[].apps.keptOpen: text
-daytimeApps[].id: text
-daytimeOn[].id: text
-daytimeOn[].isAway: yes or no
-daytimeOn[].span.lock: number
-daytimeOn[].span.unlock: number
-daytime[].from.minutes: whole number
-daytime[].id: text
-daytime[].name: text
-daytime[].on: yes or no
-daytime[].place: text
-daytime[].to.minutes: whole number
-daytime[].weekdays[]: whole number
-ended.at: number
-ended.night.day: whole number
-ended.night.month: whole number
-ended.night.year: whole number
-faults[].at: number
-faults[].detail: text
-faults[].kind: text
-freeUntil: number
-laterApps[].apps.count: whole number
-laterApps[].apps.data: text
-laterApps[].apps.keptOpen: text
-laterApps[].id: text
-later[].saveDaytime._0.from.minutes: whole number
-later[].saveDaytime._0.id: text
-later[].saveDaytime._0.name: text
-later[].saveDaytime._0.on: yes or no
-later[].saveDaytime._0.place: text
-later[].saveDaytime._0.to.minutes: whole number
-later[].saveDaytime._0.weekdays[]: whole number
-night.early: yes or no
-night.from: text
-night.isAway: yes or no
-night.night.day: whole number
-night.night.month: whole number
-night.night.year: whole number
-night.since: number
-night.span.lock: number
-night.span.unlock: number
-night.undoUntil: number
-nights[].end.late.minutes: whole number
-nights[].firstUse: number
-nights[].from: text
-nights[].night.day: whole number
-nights[].night.month: whole number
-nights[].night.year: whole number
-nights[].planned.lock: number
-nights[].planned.unlock: number
-nights[].start.late.minutes: whole number
-nights[].unlockedAt[]: number
-nights[].unlocks: whole number
-nights[].urgent: whole number
-nights[].version: whole number
-nights[].whyNotDue: text
-note.blocked: yes or no
-note.end.late.minutes: whole number
-note.firstUse: number
-note.from: text
-note.lockedAt: number
-note.night.day: whole number
-note.night.month: whole number
-note.night.year: whole number
-note.planned.lock: number
-note.planned.unlock: number
-note.start.late.minutes: whole number
-note.unlockedAt[]: number
-note.unlocks: whole number
-note.urgent: whole number
-note.whyNotDue: text
-past.choices[].at: number
-past.choices[].before.at: number
-past.choices[].before.span.lock: number
-past.choices[].before.span.unlock: number
-past.choices[].before.why.turnIn.with: text
-past.choices[].from: text
-past.choices[].night.day: whole number
-past.choices[].night.month: whole number
-past.choices[].night.year: whole number
-past.choices[].span.lock: number
-past.choices[].span.unlock: number
-past.choices[].undoUntil: number
-past.choices[].why.turnIn.with: text
-past.ended[].at: number
-past.ended[].night.day: whole number
-past.ended[].night.month: whole number
-past.ended[].night.year: whole number
-past.pauses[].at: number
-past.pauses[].from: number
-past.pauses[].isSettingUp: yes or no
-past.pauses[].until: number
-past.pauses[].why: text
-pause.at: number
-pause.from: number
-pause.isSettingUp: yes or no
-pause.until: number
-pause.why: text
-pauseEnded: number
-phone: text
-places[].id: text
-places[].isHome: yes or no
-places[].latitude: number
-places[].longitude: number
-places[].meters: whole number
-places[].name: text
-recorded.day: whole number
-recorded.month: whole number
-recorded.year: whole number
-rules.onlyAtHome: yes or no
-rules.unlocksAWeek: whole number
-said[].at: number
-said[].seconds: whole number
-seen[].at: number
-seen[].id: text
-seen[].isInside: yes or no
-setUpAt: number
-skippedToday[].id: text
-skippedToday[].isAsked: yes or no
-skippedToday[].until: number
-timers.doubts.check.1: number
-timers.refused[]: text
-timers.running[].heard: number
-timers.running[].since: number
-timers.running[].timer.hours.daily.from.minutes: whole number
-timers.running[].timer.hours.daily.to.minutes: whole number
-timers.running[].timer.name: text
-timers.running[].timer.secondLook: whole number
-tonight.at: number
-tonight.before.at: number
-tonight.before.span.lock: number
-tonight.before.span.unlock: number
-tonight.before.why.turnIn.with: text
-tonight.from: text
-tonight.night.day: whole number
-tonight.night.month: whole number
-tonight.night.year: whole number
-tonight.span.lock: number
-tonight.span.unlock: number
-tonight.undoUntil: number
-tonight.why.turnIn.with: text
-unlock.endsEarlyLock: yes or no
-unlock.hasNoTimer: yes or no
-unlock.id: text
-unlock.isCounted: yes or no
-unlock.isOpen: yes or no
-unlock.kind: text
-unlock.locksAgain: number
-unlock.opens: number
-usual.byWeekday.1.byHand: yes or no
-usual.byWeekday.1.lock.minutes: whole number
-usual.byWeekday.1.unlock.minutes: whole number
-usual.byWeekday.2.byHand: yes or no
-usual.byWeekday.2.lock.minutes: whole number
-usual.byWeekday.2.unlock.minutes: whole number
-usual.byWeekday.3.byHand: yes or no
-usual.byWeekday.3.lock.minutes: whole number
-usual.byWeekday.3.unlock.minutes: whole number
-usual.byWeekday.4.byHand: yes or no
-usual.byWeekday.4.lock.minutes: whole number
-usual.byWeekday.4.unlock.minutes: whole number
-usual.byWeekday.5.byHand: yes or no
-usual.byWeekday.5.lock.minutes: whole number
-usual.byWeekday.5.unlock.minutes: whole number
-usual.byWeekday.6.byHand: yes or no
-usual.byWeekday.6.lock.minutes: whole number
-usual.byWeekday.6.unlock.minutes: whole number
-usual.byWeekday.7.byHand: yes or no
-usual.byWeekday.7.lock.minutes: whole number
-usual.byWeekday.7.unlock.minutes: whole number
-zone: text
+schema: whole number
+value.access: text
+value.apps.count: whole number
+value.apps.data: text
+value.apps.keptOpen: text
+value.appsReadable: yes or no
+value.appsVoid: yes or no
+value.clock.at: number
+value.clock.ticks.boot: text
+value.clock.ticks.seconds: number
+value.countedByDay[]: number
+value.counted[]: number
+value.daytimeAppsGone[]: text
+value.daytimeAppsVoid[]: text
+value.daytimeApps[].apps.count: whole number
+value.daytimeApps[].apps.data: text
+value.daytimeApps[].apps.keptOpen: text
+value.daytimeApps[].id: text
+value.daytimeOn[].id: text
+value.daytimeOn[].isAway: yes or no
+value.daytimeOn[].span.lock: number
+value.daytimeOn[].span.unlock: number
+value.daytime[].from.minutes: whole number
+value.daytime[].id: text
+value.daytime[].name: text
+value.daytime[].on: yes or no
+value.daytime[].place: text
+value.daytime[].to.minutes: whole number
+value.daytime[].weekdays[]: whole number
+value.ended.at: number
+value.ended.night.day: whole number
+value.ended.night.month: whole number
+value.ended.night.year: whole number
+value.faults[].at: number
+value.faults[].detail: text
+value.faults[].kind: text
+value.freeUntil: number
+value.laterApps[].apps.count: whole number
+value.laterApps[].apps.data: text
+value.laterApps[].apps.keptOpen: text
+value.laterApps[].id: text
+value.later[].saveDaytime._0.from.minutes: whole number
+value.later[].saveDaytime._0.id: text
+value.later[].saveDaytime._0.name: text
+value.later[].saveDaytime._0.on: yes or no
+value.later[].saveDaytime._0.place: text
+value.later[].saveDaytime._0.to.minutes: whole number
+value.later[].saveDaytime._0.weekdays[]: whole number
+value.night.early: yes or no
+value.night.from: text
+value.night.isAway: yes or no
+value.night.night.day: whole number
+value.night.night.month: whole number
+value.night.night.year: whole number
+value.night.since: number
+value.night.span.lock: number
+value.night.span.unlock: number
+value.night.undoUntil: number
+value.nights[].end.late.minutes: whole number
+value.nights[].firstUse: number
+value.nights[].from: text
+value.nights[].night.day: whole number
+value.nights[].night.month: whole number
+value.nights[].night.year: whole number
+value.nights[].planned.lock: number
+value.nights[].planned.unlock: number
+value.nights[].start.late.minutes: whole number
+value.nights[].unlockedAt[]: number
+value.nights[].unlocks: whole number
+value.nights[].urgent: whole number
+value.nights[].version: whole number
+value.nights[].whyNotDue: text
+value.note.blocked: yes or no
+value.note.end.late.minutes: whole number
+value.note.firstUse: number
+value.note.from: text
+value.note.lockedAt: number
+value.note.night.day: whole number
+value.note.night.month: whole number
+value.note.night.year: whole number
+value.note.planned.lock: number
+value.note.planned.unlock: number
+value.note.start.late.minutes: whole number
+value.note.unlockedAt[]: number
+value.note.unlocks: whole number
+value.note.urgent: whole number
+value.note.whyNotDue: text
+value.past.choices[].at: number
+value.past.choices[].before.at: number
+value.past.choices[].before.span.lock: number
+value.past.choices[].before.span.unlock: number
+value.past.choices[].before.why.turnIn.with: text
+value.past.choices[].from: text
+value.past.choices[].night.day: whole number
+value.past.choices[].night.month: whole number
+value.past.choices[].night.year: whole number
+value.past.choices[].span.lock: number
+value.past.choices[].span.unlock: number
+value.past.choices[].undoUntil: number
+value.past.choices[].why.turnIn.with: text
+value.past.ended[].at: number
+value.past.ended[].night.day: whole number
+value.past.ended[].night.month: whole number
+value.past.ended[].night.year: whole number
+value.past.pauses[].at: number
+value.past.pauses[].from: number
+value.past.pauses[].isSettingUp: yes or no
+value.past.pauses[].until: number
+value.past.pauses[].why: text
+value.pause.at: number
+value.pause.from: number
+value.pause.isSettingUp: yes or no
+value.pause.until: number
+value.pause.why: text
+value.pauseEnded: number
+value.phone: text
+value.places[].id: text
+value.places[].isHome: yes or no
+value.places[].latitude: number
+value.places[].longitude: number
+value.places[].meters: whole number
+value.places[].name: text
+value.recorded.day: whole number
+value.recorded.month: whole number
+value.recorded.year: whole number
+value.rules.onlyAtHome: yes or no
+value.rules.unlocksAWeek: whole number
+value.said[].at: number
+value.said[].seconds: whole number
+value.seen[].at: number
+value.seen[].id: text
+value.seen[].isInside: yes or no
+value.setUpAt: number
+value.skippedToday[].id: text
+value.skippedToday[].isAsked: yes or no
+value.skippedToday[].until: number
+value.timers.doubts.check.1: number
+value.timers.refused[]: text
+value.timers.running[].heard: number
+value.timers.running[].since: number
+value.timers.running[].timer.hours.daily.from.minutes: whole number
+value.timers.running[].timer.hours.daily.to.minutes: whole number
+value.timers.running[].timer.name: text
+value.timers.running[].timer.secondLook: whole number
+value.tonight.at: number
+value.tonight.before.at: number
+value.tonight.before.span.lock: number
+value.tonight.before.span.unlock: number
+value.tonight.before.why.turnIn.with: text
+value.tonight.from: text
+value.tonight.night.day: whole number
+value.tonight.night.month: whole number
+value.tonight.night.year: whole number
+value.tonight.span.lock: number
+value.tonight.span.unlock: number
+value.tonight.undoUntil: number
+value.tonight.why.turnIn.with: text
+value.unlock.endsEarlyLock: yes or no
+value.unlock.hasNoTimer: yes or no
+value.unlock.id: text
+value.unlock.isCounted: yes or no
+value.unlock.isOpen: yes or no
+value.unlock.kind: text
+value.unlock.locksAgain: number
+value.unlock.opens: number
+value.usual.byWeekday.1.byHand: yes or no
+value.usual.byWeekday.1.lock.minutes: whole number
+value.usual.byWeekday.1.unlock.minutes: whole number
+value.usual.byWeekday.2.byHand: yes or no
+value.usual.byWeekday.2.lock.minutes: whole number
+value.usual.byWeekday.2.unlock.minutes: whole number
+value.usual.byWeekday.3.byHand: yes or no
+value.usual.byWeekday.3.lock.minutes: whole number
+value.usual.byWeekday.3.unlock.minutes: whole number
+value.usual.byWeekday.4.byHand: yes or no
+value.usual.byWeekday.4.lock.minutes: whole number
+value.usual.byWeekday.4.unlock.minutes: whole number
+value.usual.byWeekday.5.byHand: yes or no
+value.usual.byWeekday.5.lock.minutes: whole number
+value.usual.byWeekday.5.unlock.minutes: whole number
+value.usual.byWeekday.6.byHand: yes or no
+value.usual.byWeekday.6.lock.minutes: whole number
+value.usual.byWeekday.6.unlock.minutes: whole number
+value.usual.byWeekday.7.byHand: yes or no
+value.usual.byWeekday.7.lock.minutes: whole number
+value.usual.byWeekday.7.unlock.minutes: whole number
+value.zone: text

@@ -10,11 +10,15 @@ public protocol MessagePart: Sendable {
   /// Every command someone's tap sends, wherever it was. Some of them answer a question, and it
   /// mustn't be asked again that day.
   func heard(_ command: AppCommand, at now: Date) async
+  /// What someone turned off, by the names `AppCommand.turn` takes.
+  func switchedOff() -> Set<String>
 
   typealias Answer = MessageAnswer
 }
 
 extension MessagePart {
+  public func switchedOff() -> Set<String> { [] }
+
   public func heard(_ command: AppCommand, at now: Date) async {
     if case .answer(let id, let answer) = command { await answered(id, answer, at: now) }
   }

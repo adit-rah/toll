@@ -16,6 +16,10 @@ private final class Silent: Mouth {
   func close() {}
 }
 
+/// Tapping every page is long work, so it's done once, and off the main actor. A test that counts
+/// seconds, or is patient for only so many, waits for it to be over before it starts.
+let everyTap = Task.detached { Walked.everything() }
+
 /// Every page the app has is tapped, and whatever it sends or asks has to have someone to take it.
 @MainActor struct NeedsTests {
   private func keepers() -> [any Keeper] {
@@ -34,7 +38,7 @@ private final class Silent: Mouth {
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() async {
-    let walked = await Walked.everywhere.value
+    let walked = await everyTap.value
     // The walk is worthless if it sends nothing.
     #expect(walked.parts.contains(VoiceCommand.part))
     #expect(walked.questions.contains(.chooseContact))
@@ -52,7 +56,7 @@ private final class Silent: Mouth {
   static let notTaken: Set<String> = ["evening", "window"]
 
   @Test func everyCommandAPageCanSendHasAPartThatTakesIt() async {
-    let walked = await Walked.everywhere.value
+    let walked = await everyTap.value
     var phone = Phone()
     phone.seat = .standIn
     let host = AppHost(
@@ -69,8 +73,8 @@ private final class Silent: Mouth {
   }
 
   @Test func noTapLeadsNowhere() async {
-    let walked = await Walked.everywhere.value
-    let drawn = Set((AllPages.features + [NotBuilt.self]).flatMap { $0.pages })
+    let walked = await everyTap.value
+    let drawn = Set(Walked.features.flatMap { $0.pages })
     #expect(walked.opens.subtracting(drawn).map(\.rawValue).sorted() == [])
   }
 }
@@ -100,25 +104,19 @@ struct Silently: AskingPhone {
   func share(_ shared: Shared) async {}
 }
 
-private struct Walked: Sendable {
-  /// Once for all who ask, on a thread of its own. It takes seconds, and a test that times something
-  /// would be timing this if it ran on the main thread or on one of the few that tasks share.
-  static let everywhere = Task {
-    await withCheckedContinuation { done in
-      let thread = Thread {
-        var walked = Walked()
-        for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
-        done.resume(returning: walked)
-      }
-      thread.stackSize = 8 << 20
-      thread.start()
-    }
-  }
-
+struct Walked: Sendable {
   var parts: Set<String> = []
   var questions: Set<SystemQuestion> = []
   var opens: Set<PageID> = []
   var commands: [AppCommand] = []
+
+  static var features: [any Feature.Type] { AllPages.features + [NotBuilt.self] }
+
+  static func everything() -> Walked {
+    var walked = Walked()
+    for feature in features { walked.walk(feature) }
+    return walked
+  }
 
   mutating func walk<F: Feature>(_ feature: F.Type) {
     for moment in Pages.moments {

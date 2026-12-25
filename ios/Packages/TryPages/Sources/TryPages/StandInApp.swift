@@ -146,7 +146,7 @@ import TellUsPages
     case .evening(let command): change(command, at: now)
     case .open(let page): toOpen = (page, (toOpen?.count ?? 0) + 1)
     // Nothing here says anything, and what a feature keeps for itself has no part to go to.
-    case .answer, .own: break
+    case .answer, .own, .turn: break
     }
   }
 
