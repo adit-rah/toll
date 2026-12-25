@@ -26,7 +26,7 @@ extension Made {
     kept.finished = true
     kept.owesThePlan = true
     kept.choosesApps = true
-    kept.halfway = kept
+    kept.halfway = kept.answers
     return kept
   }
 

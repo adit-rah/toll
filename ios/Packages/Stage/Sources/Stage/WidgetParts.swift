@@ -28,7 +28,8 @@
       .frame(width: wide ? nil : 158, alignment: .leading)
       .frame(
         maxWidth: wide ? .infinity : nil, minHeight: Fit.sampleHeight(screen: context.screen),
-        alignment: .topLeading)
+        alignment: .topLeading
+      )
       // Never stretched to fill a short page.
       .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: Double.self) {

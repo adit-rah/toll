@@ -6,7 +6,7 @@ import Words
 /// lock stays exactly as it is until "Start". Leaving is always possible, and Home never waits for it.
 extension Setup {
   /// They began again and haven't reached "Start". Home may offer to go on, which opens `.setup`.
-  public static func isHalfway(_ now: Snapshot) -> Bool { now.own[.setup]?.halfway != nil }
+  public static func isHalfway(_ now: Snapshot) -> Bool { now.own[.setup]?.isHalfway == true }
 
   /// Someone still in their first setup has no lock of their own yet: it's paused until "Start".
   static func isAgain(_ page: PageID, _ now: Snapshot) -> Bool {
@@ -16,7 +16,10 @@ extension Setup {
   /// Their answers from before, with nothing asked yet.
   static func keptAgain(_ now: Snapshot) -> SetupKept {
     var kept = now.own[.setup] ?? SetupKept()
-    if let halfway = kept.halfway { return halfway }
+    if let halfway = kept.halfway {
+      (kept.answers, kept.halfway) = (halfway, nil)
+      return kept
+    }
     (kept.page, kept.answered, kept.sawApps, kept.choosesApps) = (.setup, false, false, false)
     (kept.week, kept.weekend, kept.locks) = (nil, nil, nil)
     (kept.finished, kept.owesThePlan) = (false, false)
@@ -29,7 +32,7 @@ extension Setup {
     guard state.isAgain, !state.kept.finished else { return state.kept }
     var kept = now.own[.setup] ?? SetupKept()
     kept.finished = true
-    kept.halfway = state.kept
+    kept.halfway = state.kept.answers
     return kept
   }
 
