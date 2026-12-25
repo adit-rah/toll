@@ -64,6 +64,11 @@ public struct SharedWords: WordBook {
   public var howSleepWorks: Phrase { "How sleep works".phrase }
   public var helpWithSleep: Phrase { "Help with sleep".phrase }
   public var sleepInDayQuestion: Phrase { "Do you usually sleep in the day?".phrase }
+  public var planCantBeRead: Phrase { "Your plan can’t be read right now.".phrase }
+  public func appsStillLock(at time: TimeOfDay) -> Phrase {
+    "Your apps still lock at \(Format.time(time)).".phrase
+  }
+  public var tryAgain: Phrase { "Try again".phrase }
   public var appsLockAt: Phrase { "Apps lock at".phrase }
   public var appsLockedUntil: Phrase { "Apps locked until".phrase }
   public var callsStillWork: Phrase { "Phone calls and your other apps still work.".phrase }
@@ -121,13 +126,14 @@ public struct SharedWords: WordBook {
     let buttons = [
       getStarted, continueOn, next, back, close, cancel, done, save, ok, yes, no, noThanks, notNow,
       notTonight, noneOfThese, lockNow, lockAppsNow, unlockMyApps, keepItLocked, keepThemLocked,
+      tryAgain,
       itsUrgent, skipTonight, useTheseTimes, changeTheTimes, chooseApps, seeYourPlan,
       writeTomorrowsTasks, canSleepQuestion, iCantSleep, callOrTextForHelp, seeWhatCanHelp, allow,
       dontAllow, pauseTheApp, keep(TimeOfDay(23, 10)),
     ]
     let late = TimeOfDay(22, 30)
     let text = [
-      sleepInDayQuestion, callsStillWork, appsLock(1), appsLock(50), appsLockedUntil(late),
+      sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1), appsLock(50), appsLockedUntil(late),
       freeTimeUntil(late),
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }

@@ -20,6 +20,13 @@ import Testing
     "unlocked",
     "why-lastCoffee",
     "your-plan",
+    "facts-from",
+    "help-with-sleep",
+    "how-sleep-works",
+    "night-lock",
+    "setup",
+    "setup-times",
+    "something-changed",
   ]
 
   @Test func noTwoFeaturesDrawTheSamePage() {

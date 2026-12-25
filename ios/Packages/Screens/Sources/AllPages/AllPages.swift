@@ -1,7 +1,10 @@
 import HomePages
 import LockSettingsPages
+import PlanPages
 import Promises
+import QuestionPages
 import StageRules
+import SundayPages
 
 /// Every feature the app has. A feature that isn't here can't be opened, and its pages aren't checked.
 public enum AllPages {
@@ -10,6 +13,9 @@ public enum AllPages {
     Home.self,
     TonightSheets.self,
     LockSettings.self,
+    YourPlan.self,
+    Questions.self,
+    Sunday.self,
   ]
 
   public static var list: FeatureList {
