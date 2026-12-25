@@ -182,11 +182,13 @@ public final class StandInLock: LockPart {
           : .unlocked(unlock.kind, locksAgain: min(unlock.closes, next.span.unlock))
       }
       let tonight = kept.nights[next.night]
+      let isEarly = isEarly(kept, next)
       return .locked(
         .init(
-          since: next.span.lock, early: tonight?.why == .byHand,
+          since: next.span.lock, early: isEarly,
           undoUntil: tonight?.undoUntil.flatMap { $0 > now ? $0 : nil },
-          morning: next.span.unlock.timeIntervalSince(now) <= 3600))
+          morning: next.span.unlock.timeIntervalSince(now) <= 3600,
+          locksAgain: isEarly ? locksAgain(kept, next, at: now) : nil))
     }
     if let pause = kept.pause, pause.from <= now, pause.until.map({ now < $0 }) ?? true {
       return .paused(pause.why, until: pause.until)
@@ -303,20 +305,6 @@ public final class StandInLock: LockPart {
 
   private func isLongEnough(_ from: TimeOfDay, _ to: TimeOfDay) -> Bool {
     from.minutes(to: to) == 0 || (from.minutes(to: to) + 1440) % 1440 >= 15
-  }
-
-  private func endEarly(
-    _ kept: inout Kept, _ next: (night: Night, span: Span)?, at now: Date
-  ) -> LockAnswer.Refusal? {
-    guard let next, next.span.contains(now), let tonight = kept.nights[next.night],
-      tonight.why == .byHand
-    else { return .notLocked }
-    let usual = tonight.before?.span ?? usualSpan(kept, next.night)
-    let opens = now.addingTimeInterval(60)
-    guard let usual, usual.lock > opens else { return .tooLate }
-    guard !kept.refusesTimers else { return .timerRefused }
-    kept.ending = (next.night, opens)
-    return nil
   }
 
   /// Ends the pause, and notes when each night it had hidden came back, so that night doesn't count

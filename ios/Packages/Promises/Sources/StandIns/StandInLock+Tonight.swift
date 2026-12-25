@@ -34,7 +34,7 @@ extension StandInLock {
         wasLetGo: wasLetGo)
     case .lockLater(let date):
       guard date > now, date < usual.unlock else { return .tooLate }
-      guard date.timeIntervalSince(own) <= 3600 else { return .tooMuchLater }
+      guard date.timeIntervalSince(own) <= LockCommand.latest else { return .tooMuchLater }
       guard isNear(own, Span(lock: date, unlock: usual.unlock)) else { return .tooEarly }
       kept.nights[night] = Tonight(span: Span(lock: date, unlock: usual.unlock), why: .later)
     case .turnIn(let date, let friend):
@@ -51,6 +51,33 @@ extension StandInLock {
     case .skipTonight: kept.nights[night] = Tonight(span: usual, why: .skipped)
     default: break
     }
+    return nil
+  }
+
+  /// By hand, and before its usual time. In hours that have begun there's nothing early to end.
+  func isEarly(_ kept: Kept, _ on: (night: Night, span: Span)) -> Bool {
+    kept.nights[on.night]?.why == .byHand
+      && usualSpan(kept, on.night).map { on.span.lock < $0.lock } == true
+  }
+
+  /// When apps lock again if this early lock is ended now. Nil when that's before the minute's wait is
+  /// over, or never.
+  func locksAgain(_ kept: Kept, _ on: (night: Night, span: Span), at now: Date) -> Date? {
+    var without = kept
+    without.nights[on.night] = kept.nights[on.night]?.before.map {
+      Tonight(span: $0.span, why: $0.why)
+    }
+    guard let next = lock(without, at: now + 60), next.span.lock > now + 60 else { return nil }
+    return next.span.lock
+  }
+
+  func endEarly(
+    _ kept: inout Kept, _ next: (night: Night, span: Span)?, at now: Date
+  ) -> LockAnswer.Refusal? {
+    guard let next, next.span.contains(now), isEarly(kept, next) else { return .notLocked }
+    guard locksAgain(kept, next, at: now) != nil else { return .tooLate }
+    guard !kept.refusesTimers else { return .timerRefused }
+    kept.ending = (next.night, now.addingTimeInterval(60))
     return nil
   }
 
