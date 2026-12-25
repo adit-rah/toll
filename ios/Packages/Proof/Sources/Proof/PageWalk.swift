@@ -125,7 +125,7 @@ private struct FeatureWalk<F: Feature> {
       }
       walked.order[key] = controls
     }
-    let buttons = ([page.corner, page.main].compactMap { $0 } + page.others).map(\.id)
+    let buttons = ([page.corner, page.main].compactMap { $0 } + page.others)
     for input in page.taps(at: now.now) + [.leftAlone] {
       if tap(input, on: id, state, path, buttons, &walked) { out = true }
     }
@@ -136,7 +136,8 @@ private struct FeatureWalk<F: Feature> {
 
   /// True when it gets someone off this page.
   private mutating func tap(
-    _ input: PageInput, on id: PageID, _ state: F.State, _ path: [PageInput], _ buttons: [String],
+    _ input: PageInput, on id: PageID, _ state: F.State, _ path: [PageInput],
+    _ buttons: [PageButton],
     _ walked: inout Walked
   ) -> Bool {
     var after = state
@@ -165,7 +166,7 @@ private struct FeatureWalk<F: Feature> {
         canLeave.insert(id)
         out = true
       case .ask(let question):
-        if now.lock.isNight {
+        if now.lock.isNight, !isAskedFor(question, by: input, buttons, stayed: shown == id) {
           walked.add(.nothingNew, id, "\(input) asks for \(question), \(here(path))")
         }
         if case .answered = input { break }
@@ -184,14 +185,25 @@ private struct FeatureWalk<F: Feature> {
     if now.lock.isNight, input == .leftAlone, steps != [.fade] || after != state {
       walked.add(.doingNothing, id, "left alone, it does \(steps), \(here(path))")
     }
-    if steps.isEmpty, after == state, mustDoSomething(input, buttons) {
+    if steps.isEmpty, after == state, mustDoSomething(input) {
       walked.add(.leadsSomewhere, id, "nothing happens on \(input), \(here(path))")
     }
     if after != state { visit(id, after, path + [input]) }
     return out
   }
 
-  private func mustDoSomething(_ input: PageInput, _ buttons: [String]) -> Bool {
+  /// iPhone's contact list is the one question allowed at night, and only from a button that says it's
+  /// about a person. Not on the way to another page, and not after another answer.
+  private func isAskedFor(
+    _ question: SystemQuestion, by input: PageInput, _ buttons: [PageButton], stayed: Bool
+  ) -> Bool {
+    guard question == .chooseContact, stayed, case .tap(let id) = input,
+      let words = buttons.first(where: { $0.id == id })?.label.text.lowercased()
+    else { return false }
+    return words.contains("someone") || words.contains("contact")
+  }
+
+  private func mustDoSomething(_ input: PageInput) -> Bool {
     switch input {
     // Refused by iPhone, left alone, emptied, or a time at its limit: staying put is an answer.
     case .answered, .leftAlone, .type, .step: false
