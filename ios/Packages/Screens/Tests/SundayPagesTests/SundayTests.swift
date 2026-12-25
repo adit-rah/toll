@@ -208,3 +208,17 @@ import Words
     #expect(phone.drawn.title?.text == "Nothing to ask right now")
   }
 }
+
+@Suite struct TonightsLockTests {
+  @Test func whatWasChosenIsSaidBackWithTonightsOwnTime() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.at(7, 22)
+    let lock = phone.now
+    phone.at(8, 7)
+    phone.lock.move(tonight: Span(lock: lock, unlock: phone.now))
+    phone.at(7, 12)
+    phone.page = .sundayDone
+    #expect(phone.drawn.title?.text.contains("10:00") == true)
+  }
+}
