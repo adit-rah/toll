@@ -61,6 +61,10 @@ extension Saved {
       holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
       writer: .app,
       kept: .untilDeleted), .kept)
+  public static let zoneSaid = Saved(
+    SavedFile(
+      "zone-said.json", holds: "Which change of time zone you've been told of", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let keptTimes = Saved(
     SavedFile(
       "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
@@ -108,7 +112,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
+    plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, zoneSaid,
+    alarm,
     roughDay, friendsList, settings, startNote, erasing, eraseReady, upkeep, opening, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),

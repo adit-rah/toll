@@ -5,7 +5,6 @@ import StartKeepers
 import Testing
 
 @testable import BadNightPages
-
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -44,6 +43,9 @@ struct NothingForgottenTests {
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "zone-said.json": [
+        Filled(Made.night, new: Night(year: 1, month: 1, day: 1), format: Format())
+      ],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
       "zones.json": [Filled(Made.zones, new: ZoneLog())],
