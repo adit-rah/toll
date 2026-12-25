@@ -118,7 +118,7 @@ public struct FriendsNow: Sendable, Equatable {
   /// This iPhone doesn't know who was taken down before, so everyone who answers a link is asked about.
   public var listWasLost: Bool
   /// What this person has said to each friend for the night or the day it is now.
-  public var said: [UUID: Set<Note>]
+  public var said: [UUID: [Note]]
   /// What came of the last `invite`, until `doneWithLink`.
   public var newLink: InviteAnswer?
   /// The link that was opened, until it's answered or `doneWithLink`.
@@ -140,7 +140,7 @@ public struct FriendsNow: Sendable, Equatable {
     gifts: [Present] = [], allGifts: [Present] = [], invited: [Invited] = [],
     unanswered: [Invited] = [],
     justHung: [UUID] = [], mayChooseWindow: Bool = false, wantsBack: [Invited] = [],
-    listWasLost: Bool = false, said: [UUID: Set<Note>] = [:],
+    listWasLost: Bool = false, said: [UUID: [Note]] = [:],
     newLink: InviteAnswer? = nil, joining: Joining? = nil, isFull: Bool = false,
     mayWrite: Bool = true, isOffline: Bool = false, wasNotSaved: Bool = false,
     settings: FriendSettings = .init()
