@@ -34,6 +34,7 @@ private final class PlainPhone: LockPhone {
   }
   func stop(_ names: [String]) { timers.subtract(names) }
   func liftOld() -> Bool { false }
+  func isOldShut() -> Bool { false }
   func set(_ apps: [AppChoice]) { shut = apps }
   func isShut() -> Bool { !shut.isEmpty }
   func reading(for book: LockBook) -> LockReading {
