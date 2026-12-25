@@ -22,14 +22,18 @@ jobs:
     outputs:
       app: ${{ steps.what.outputs.app }}
       model: ${{ steps.what.outputs.model }}
+      packages: ${{ steps.packages.outputs.names }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - id: what
         run: .github/scripts/what-changed.sh >> "$GITHUB_OUTPUT"
+      - id: packages
+        run: echo "names=$(.github/scripts/packages-to-test.sh)" >> "$GITHUB_OUTPUT"
       - name: Release rules
         run: |
+          .github/scripts/test-packages-to-test.sh
           .github/scripts/test-what-changed.sh
           python3 .github/scripts/test_xcode_cloud.py
 
@@ -57,12 +61,17 @@ jobs:
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
-      # Fewer of the made-up lives and friend groups here, to be quick: nightly.yml runs them all.
+      # A branch tests the packages it changed and those that load them; main tests every one.
       - name: Tests
-        run: ios/scripts/test-rules.sh $(cd ios/Packages && ls -d */Tests | cut -d/ -f1 | grep -vx Proof)
-      # On its own, so it has all 4 processors and its time shows.
+        env:
+          PACKAGES: ${{ needs.changes.outputs.packages }}
+        run: |
+          others=$(printf '%s\n' $PACKAGES | grep -vx -e Proof -e '' || true)
+          [ -z "$others" ] || ios/scripts/test-rules.sh $others
+      # On its own, so it has all 4 processors and its time shows. Fewer of the made-up lives and
+      # friend groups here, to be quick: nightly.yml runs them all.
       - name: Made-up lives, friend groups and pages
-        if: always()
+        if: always() && contains(format(' {0} ', needs.changes.outputs.packages), ' Proof ')
         env:
           PROOF_QUICK: "1"
         run: ios/scripts/test-rules.sh Proof
