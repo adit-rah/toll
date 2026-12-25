@@ -7,6 +7,7 @@ extension PageID {
   public static let outOfBed = PageID("out-of-bed")
   public static let listen = PageID("listen")
   public static let help = PageID("help")
+  public static let notCalled = PageID("not-called")
   public static let whatTheVoiceNames = PageID("voice-names")
   public static let someoneToCall = PageID("someone-to-call")
 }
@@ -14,15 +15,14 @@ extension PageID {
 /// For someone awake at night. Nothing here shows a time, or says how late it is.
 public enum CantSleepFlow: Feature {
   public static let pages: [PageID] = [
-    .cantSleep, .outOfBed, .listen, .help, .whatTheVoiceNames, .someoneToCall,
+    .cantSleep, .outOfBed, .listen, .help, .notCalled, .whatTheVoiceNames, .someoneToCall,
   ]
 
   public struct State: Sendable, Equatable {
     /// When they last tapped "Play something", until whatever speaks has written that down.
     var asked: Date?
     var topic: VoiceTopic?
-    /// Someone whose number can't be understood, since their button was tapped.
-    var cantCall: SomeoneToCall?
+    var notCalled: NotCalled?
   }
 
   static let words = CantSleepWords()
@@ -36,9 +36,10 @@ public enum CantSleepFlow: Feature {
     // Reached by a link from before they answered the health question.
     case .outOfBed: awake(id, now, wayOut: .back)
     case .listen: listening(isPlaying(state, now))
-    case .help: HelpPage.page(now, cantCall: state.cantCall)
+    case .help: HelpPage.page(now)
+    case .notCalled: NotCalledPage.page(state.notCalled ?? .failed(.back), now)
     case .whatTheVoiceNames: voiceNames(state, now)
-    case .someoneToCall: HelpPage.someone(now, cantCall: state.cantCall)
+    case .someoneToCall: HelpPage.someone(now)
     default: awake(id, now, wayOut: .close)
     }
   }
@@ -111,7 +112,7 @@ public enum CantSleepFlow: Feature {
     case .tap("save"):
       let topic = state.topic ?? now.own.voiceTopic
       return own(VoiceCommand.part, VoiceCommand.name(topic)) + [.back]
-    default: return HelpPage.tap(input, on: page, &state.cantCall, now)
+    default: return HelpPage.tap(input, on: page, &state.notCalled, now)
     }
   }
 

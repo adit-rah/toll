@@ -6,34 +6,42 @@ import Words
 enum HelpPage {
   static let words = HelpWords()
 
-  static func page(_ now: Snapshot, cantCall: SomeoneToCall? = nil) -> Page {
-    let place = HelpPlace(now.calendar.timeZone)
-    func button(_ id: String, _ label: Phrase) -> PageButton { PageButton(id, label, .outline) }
-    let someone = now.own.callFirst
-    let emergency = HelpNumber.number(.emergency, in: place) != nil
-    let crisis = HelpNumber.number(.crisisCall, in: place) != nil
-    let buttons = [
-      someone.map { button("person", words.call($0)) },
-      emergency ? button("emergency", words.emergency) : nil,
-      someone == nil ? button("person", words.someoneIKnow) : nil,
-    ]
-    let lines =
-      crisis
-      ? [button("crisis-call", words.crisisCall), button("crisis-text", words.crisisText)]
-      : [button("helpline", words.findHelpline)]
+  static func page(_ now: Snapshot) -> Page {
+    let hasButton = callsEmergencyServices(now)
+    let lines = lines(now)
+    // The person they chose is first. Anyone else comes after emergency services.
+    let place = now.own.callFirst == nil && hasButton ? 1 : 0
     // The largest text puts a lead after the buttons. Where no button says it, the sentence can't wait.
     return Page(
       .help, .list, wayOut: .back, title: CantSleepFlow.shared.callOrTextForHelp,
-      lead: emergency ? words.inDanger : nil,
-      parts: cantCall.map { [.words(words.dialInPhone($0))] } ?? []
-        + (emergency ? [] : [.words(words.inDangerWithNoButton)]),
-      others: buttons.compactMap { $0 } + lines, light: .awakeAtNight,
+      lead: hasButton ? words.inDanger : nil,
+      parts: hasButton ? [] : [.words(words.inDangerWithNoButton)],
+      others: lines.prefix(place) + [person(now)] + lines.dropFirst(place), light: .awakeAtNight,
       finePrint: words.noRecord)
+  }
+
+  static func callsEmergencyServices(_ now: Snapshot) -> Bool {
+    HelpNumber.number(.emergency, in: HelpPlace(now.calendar.timeZone)) != nil
+  }
+
+  static func person(_ now: Snapshot) -> PageButton {
+    PageButton("person", now.own.callFirst.map(words.call) ?? words.someoneIKnow, .outline)
+  }
+
+  /// Emergency services and the crisis lines, wherever they have a number.
+  static func lines(_ now: Snapshot) -> [PageButton] {
+    let place = HelpPlace(now.calendar.timeZone)
+    func button(_ id: String, _ label: Phrase) -> PageButton { PageButton(id, label, .outline) }
+    let emergency = callsEmergencyServices(now) ? [button("emergency", words.emergency)] : []
+    return emergency
+      + (HelpNumber.number(.crisisCall, in: place) != nil
+        ? [button("crisis-call", words.crisisCall), button("crisis-text", words.crisisText)]
+        : [button("helpline", words.findHelpline)])
   }
 
   /// Where the first button on that page is chosen, by day. At night it asks for nothing, and leads to
   /// the page itself.
-  static func someone(_ now: Snapshot, cantCall: SomeoneToCall? = nil) -> Page {
+  static func someone(_ now: Snapshot) -> Page {
     let person = now.own.callFirst
     let choose = PageButton(
       "choose", person == nil ? words.chooseContact : words.chooseAnother, .main)
@@ -41,14 +49,15 @@ enum HelpPage {
     let isNight = now.lock.isNight
     return Page(
       .someoneToCall, .list, wayOut: .back, title: words.someoneToCall, lead: words.firstButton,
-      parts: (isNight ? nil : cantCall).map { [.words(words.chooseOther($0))] } ?? []
-        + (person.map { [.card(Card(title: Phrase($0.name), detail: Phrase($0.number)))] } ?? []),
+      parts: person.map {
+        [.card(Card(title: Phrase($0.name), detail: Phrase($0.number)))]
+      } ?? [],
       main: isNight ? help : choose,
       others: person == nil || isNight ? [] : [PageButton("remove", words.remove)])
   }
 
   static func tap(
-    _ input: PageInput, on page: PageID, _ cantCall: inout SomeoneToCall?, _ now: Snapshot
+    _ input: PageInput, on page: PageID, _ notCalled: inout NotCalled?, _ now: Snapshot
   ) -> [PageStep] {
     let place = HelpPlace(now.calendar.timeZone)
     func number(_ service: HelpNumber.Service) -> String? { HelpNumber.number(service, in: place) }
@@ -58,14 +67,15 @@ enum HelpPage {
     case .tap("crisis-text"): return number(.crisisText).map { opening(now) + [.text($0)] } ?? []
     case .tap("helpline"): return HelpNumber.helplines.map { opening(now) + [.openLink($0)] } ?? []
     case .tap("person"):
-      return now.own.callFirst.map { call($0, &cantCall, now) } ?? [.ask(.chooseContact)]
+      return now.own.callFirst.map { call($0, on: page, &notCalled, now) } ?? [.ask(.chooseContact)]
     case .tap("choose"): return [.ask(.chooseContact)]
     case .answered(.chooseContact, true):
-      guard let picked = now.own.justPicked else { return [] }
-      if page != .someoneToCall { return call(picked, &cantCall, now) }
-      // Kept only if one tap will call them at night.
-      cantCall = NumberToDial(picked.number) == nil ? picked : nil
-      return cantCall == nil ? callFirst(picked) : []
+      // Read as it is, so that someone with no number isn't taken for nobody.
+      guard let picked = now.own[.justPicked] else { return [] }
+      if case .notKept = notCalled, page == .notCalled { return keep(picked, on: page, &notCalled) }
+      return page == .someoneToCall
+        ? keep(picked, on: page, &notCalled) : call(picked, on: page, &notCalled, now)
+    case .failed(let step): return tell(.failed(step), on: page, &notCalled)
     case .tap("remove"): return callFirst(nil)
     default: return []
     }
@@ -73,11 +83,29 @@ enum HelpPage {
 
   /// A number that can't be understood is shown as it's saved, for the Phone app.
   private static func call(
-    _ person: SomeoneToCall, _ cantCall: inout SomeoneToCall?, _ now: Snapshot
+    _ person: SomeoneToCall, on page: PageID, _ notCalled: inout NotCalled?, _ now: Snapshot
   ) -> [PageStep] {
-    let number = NumberToDial(person.number)
-    cantCall = number == nil ? person : nil
-    return opening(now) + (number.map { [.call($0.text)] } ?? [])
+    if person.number.isEmpty { return tell(.noNumber(person), on: page, &notCalled) }
+    guard let number = NumberToDial(person.number) else {
+      return opening(now) + tell(.cantDial(person), on: page, &notCalled)
+    }
+    return opening(now) + [.call(number.text)]
+  }
+
+  private static func keep(
+    _ person: SomeoneToCall, on page: PageID, _ notCalled: inout NotCalled?
+  ) -> [PageStep] {
+    guard NumberToDial(person.number) != nil else {
+      return tell(.notKept(person), on: page, &notCalled)
+    }
+    return callFirst(person) + (page == .notCalled ? [.back] : [])
+  }
+
+  private static func tell(
+    _ why: NotCalled, on page: PageID, _ notCalled: inout NotCalled?
+  ) -> [PageStep] {
+    notCalled = why
+    return page == .notCalled ? [] : [.go(.notCalled)]
   }
 
   private static func callFirst(_ person: SomeoneToCall?) -> [PageStep] {

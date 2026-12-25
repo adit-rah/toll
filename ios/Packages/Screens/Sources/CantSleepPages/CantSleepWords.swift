@@ -59,41 +59,32 @@ struct HelpWords: WordBook {
     Phrase("\(name) keeps no record of this screen. Your iPhone still lists calls and texts.")
   }
 
-  func dialInPhone(_ person: SomeoneToCall) -> Phrase {
-    Phrase("This page can’t call \(person.number). You can call it in the Phone app.")
-  }
-
   let someoneToCall = Phrase("Someone to call at night")
   let firstButton = Phrase("Their name will be the first button on “Call or text for help”.")
   let chooseContact = Phrase("Choose a contact")
   let chooseAnother = Phrase("Choose someone else")
   let remove = Phrase("Remove")
-  func chooseOther(_ person: SomeoneToCall) -> Phrase {
-    Phrase("One tap can’t call \(person.number). Choose someone with another number.")
-  }
 
   /// A name too long for the button is cut. At the largest text it keeps to one line, so the next
   /// button stays in sight. VoiceOver says it all.
   func call(_ person: SomeoneToCall) -> Phrase {
     let name = person.name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     if name.isEmpty { return someoneIKnow }
-    func cut(to longest: Int) -> String {
-      if name.count <= longest { return name }
-      let start = name.prefix(longest - 1)
-      return (start.last == " " ? start.dropLast() : start) + "…"
-    }
     return Phrase(
-      "Call \(cut(to: 30))", spoken: "Call \(name)", large: "Call \(cut(to: 12))")
+      "Call \(Self.cut(name, to: 30))", spoken: "Call \(name)",
+      large: "Call \(Self.cut(name, to: 12))")
+  }
+
+  static func cut(_ name: String, to longest: Int) -> String {
+    if name.count <= longest { return name }
+    let start = name.prefix(longest - 1)
+    return (start.last == " " ? start.dropLast() : start) + "…"
   }
 
   var lines: [Line] {
     let longest = SomeoneToCall(name: String(repeating: "m", count: 30), number: "1")
     return [Line(someoneToCall, .headline)]
-      + [
-        inDanger, inDangerWithNoButton, noRecord, firstButton, dialInPhone(longest),
-        chooseOther(longest),
-      ]
-      .map { Line($0, .text) }
+      + [inDanger, inDangerWithNoButton, noRecord, firstButton].map { Line($0, .text) }
       + [
         emergency, someoneIKnow, crisisCall, crisisText, findHelpline, chooseContact,
         chooseAnother, remove, call(longest),

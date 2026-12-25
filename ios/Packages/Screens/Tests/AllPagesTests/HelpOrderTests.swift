@@ -42,13 +42,41 @@ import Testing
     #expect(seen.starts(with: first))
     #expect(chosen != nil || seen.contains("crisis-call"))
   }
+
+  /// When a call can't be made, the words for it leave emergency services whole on the first screen of
+  /// the smallest iPhone, at the largest text, and the next number begins there.
+  @Test(arguments: ["416-555-0100 ext. B", "+44 (0)20 7946 0958", ""])
+  func whatWentWrongDoesntPushTheNumbersAway(saved: String) {
+    var now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(1, 14))
+    now.own.justPicked = SomeoneToCall(name: "Maximiliana Featherstonehaugh", number: saved)
+    let help = PageID("help")
+    let notCalled = PageID("not-called")
+    for input in [
+      PageInput.answered(.chooseContact, true), .failed(.call("911")), .failed(.text("988")),
+    ] {
+      var state = CantSleepFlow.start(help, now)
+      _ = CantSleepFlow.tap(input, on: help, &state, now)
+      let page = CantSleepFlow.page(notCalled, state, now)
+      #expect(Drawn.lines(page.title?.drawn(atLargeText: true) ?? "") <= 2)
+      let words = page.parts.map {
+        if case .words(let words) = $0 { words.drawn(atLargeText: true) } else { "" }
+      }
+      let seen = Drawn.onTheSmallest(page.others, under: words)
+      #expect(seen.whole.first == "emergency", "\(words)")
+      #expect(seen.begins == "crisis-call", "\(words)")
+    }
+  }
 }
 
-/// How tall the buttons are at the largest text on a standard iPhone, in points, measured on a picture
-/// of this page. Pictures are the proof; this notices words that grow.
+/// How tall things are at the largest text, in points, measured on pictures of this page. Pictures are
+/// the proof; this notices words that grow.
 private enum Drawn {
   static let firstButton = 284.0
   static let screenEnds = 812.0
+  /// On the iPhone SE, with words between the title and the buttons.
+  static let smallestWords = 210.0
+  static let smallestEnds = 667.0
+  static let lineOfWords = 65.6
   static let oneLine = 84.0
   static let anotherLine = 67.5
   static let gap = 12.0
@@ -66,7 +94,23 @@ private enum Drawn {
     return seen
   }
 
-  private static func lines(_ words: String) -> Int {
+  static func onTheSmallest(
+    _ buttons: [PageButton], under words: [String]
+  ) -> (whole: [String], begins: String?) {
+    var top = smallestWords + gap
+    for sentence in words { top += lineOfWords * Double(lines(sentence)) }
+    var whole: [String] = []
+    for button in buttons {
+      let more = Double(lines(button.label.drawn(atLargeText: true)) - 1)
+      let end = top + oneLine + anotherLine * more
+      if end > smallestEnds { return (whole, top < smallestEnds ? button.id : nil) }
+      whole.append(button.id)
+      top = end + gap
+    }
+    return (whole, nil)
+  }
+
+  static func lines(_ words: String) -> Int {
     var lines = 1
     var used = 0
     for word in words.split(separator: " ") {

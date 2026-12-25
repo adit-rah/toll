@@ -182,7 +182,10 @@ private struct FeatureWalk<F: Feature> {
         if now.lock.isNight, isCostly(command) {
           walked.add(.noCostlyTap, id, "\(input) sends \(command), \(here(path))")
         }
-      case .call, .text, .openLink, .share, .fade: break
+      case .call, .text, .openLink:
+        // iPhone may have no way to.
+        if tap(.failed(step), on: shown, after, path + [input], [], &walked) { out = true }
+      case .share, .fade: break
       }
     }
     if now.lock.isNight, input == .leftAlone, steps != [.fade] || after != state {
@@ -209,7 +212,7 @@ private struct FeatureWalk<F: Feature> {
   private func mustDoSomething(_ input: PageInput) -> Bool {
     switch input {
     // Refused by iPhone, left alone, emptied, or a time at its limit: staying put is an answer.
-    case .answered, .leftAlone, .type, .step: false
+    case .answered, .failed, .leftAlone, .type, .step: false
     case .tap, .toggle, .choose, .move, .time, .day: true
     }
   }
