@@ -151,7 +151,10 @@ import Testing
     #expect(phone.state.hasTrouble && Lock(phone) == before)
     await phone.tap("start")
     #expect(phone.snapshot.situation.contains(.troubleSleeping))
-    #expect(phone.lock.status(at: phone.now).span?.lock == Phone.date(7, 23, 0, phone.calendar))
+    // Tonight is a usual night again, at the time they chose on the way.
+    let after = phone.lock.status(at: phone.now)
+    #expect(after.tonight == nil)
+    #expect(after.span?.lock == Phone.date(7, 22, 30, phone.calendar))
     #expect(phone.own[.setup]?.untold == nil && phone.own[.setup]?.halfway == nil)
   }
 
