@@ -25,7 +25,10 @@ private final class Silent: Mouth {
         Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
         alarm: { _ in nil }, random: { 0 })
     }
-    return [HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil)]
+    return [
+      HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
+      LockFeelKeeper(),
+    ]
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() {
@@ -37,7 +40,9 @@ private final class Silent: Mouth {
     // The developer row's part is the app's own, and so are the questions that need the lock.
     let taken = Set(keepers().map(\.part)).union(["app", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
-    let answered = SystemQuestion.answered.union([.screenTime, .chooseApps, .health])
+    let answered = SystemQuestion.answered.union([
+      .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
+    ])
     #expect(walked.questions.subtracting(answered) == [])
   }
 

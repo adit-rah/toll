@@ -36,7 +36,7 @@ MAY_IMPORT = {
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "SleepRecord",
                     "Synchronization"},
     "Start/StartKeepers": {"Foundation", "Promises", "Start", "SavedFiles", "CantSleepPages", "HealthPages",
-                           "SetupPages", "Voice"},
+                           "SetupPages", "LockSettingsPages", "Voice"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
                           "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},

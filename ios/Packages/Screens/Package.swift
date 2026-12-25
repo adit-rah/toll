@@ -44,6 +44,7 @@ let package = Package(
     .library(name: "CantSleepPages", targets: ["CantSleepPages"]),
     // What's kept for these two is named by whoever keeps it.
     .library(name: "HealthPages", targets: ["HealthPages"]),
+    .library(name: "LockSettingsPages", targets: ["LockSettingsPages"]),
     .library(name: "SetupPages", targets: ["SetupPages"]),
   ],
   dependencies: [

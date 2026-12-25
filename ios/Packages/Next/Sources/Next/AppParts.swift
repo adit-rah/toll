@@ -16,10 +16,14 @@ public struct LockAsks: Sendable {
   let screenTime: @Sendable () async -> Bool
   let chooseApps: @Sendable () async -> AppChoice?
 
+  let chooseAlwaysOpen: @Sendable () async -> AppChoice?
+
   public init(
     screenTime: @escaping @Sendable () async -> Bool,
-    chooseApps: @escaping @Sendable () async -> AppChoice?
+    chooseApps: @escaping @Sendable () async -> AppChoice?,
+    chooseAlwaysOpen: @escaping @Sendable () async -> AppChoice?
   ) {
+    self.chooseAlwaysOpen = chooseAlwaysOpen
     self.screenTime = screenTime
     self.chooseApps = chooseApps
   }
@@ -39,7 +43,10 @@ public struct LockAsks: Sendable {
     // No alarm to be quiet before: the app doesn't set one yet.
     let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
     developers = DeveloperKeeper()
-    keepers = [help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder), developers]
+    keepers = [
+      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+      LockFeelKeeper(), developers,
+    ]
     sends = Sends()
     phone = AskingFromApp(help: help, asks: asks, sends: sends)
   }
@@ -75,8 +82,9 @@ private struct AskingFromApp: AskingPhone {
       await help.pick(person)
       return person != nil
     case .screenTime: return await asks.screenTime()
-    case .chooseApps:
-      guard let apps = await asks.chooseApps() else { return false }
+    case .chooseApps, .chooseAlwaysOpen:
+      let ask = question == .chooseApps ? asks.chooseApps : asks.chooseAlwaysOpen
+      guard let apps = await ask() else { return false }
       await sends.lock(.choose(apps))
       return true
     default: return await phone.ask(question)

@@ -39,6 +39,7 @@ let package = Package(
       dependencies: [
         "Start", promises, saved, .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
+        .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "Voice", package: "Voice"),
       ]),
