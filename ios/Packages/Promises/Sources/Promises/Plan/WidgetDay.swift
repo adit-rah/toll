@@ -42,6 +42,13 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     public let lines: [Line]
   }
 
+  /// Whether it can still be believed at this moment.
+  public func holds(at now: Date, in calendar: Calendar) -> Bool {
+    form == Self.form && zone == calendar.timeZone.identifier && from <= now && now < until
+  }
+}
+
+extension WidgetDay {
   public init(
     _ plan: some PlanPart, at now: Date, calendar: Calendar, usual: UsualHours?, window: WindowID,
     sky: SkyPlace, wentOutside: Night? = nil
@@ -68,10 +75,5 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     self.usual = usual
     self.window = window
     self.sky = sky
-  }
-
-  /// Whether it can still be believed at this moment.
-  public func holds(at now: Date, in calendar: Calendar) -> Bool {
-    form == Self.form && zone == calendar.timeZone.identifier && from <= now && now < until
   }
 }

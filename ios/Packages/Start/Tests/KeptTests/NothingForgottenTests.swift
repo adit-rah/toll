@@ -23,6 +23,8 @@ struct NothingForgottenTests {
       "settings.json": [Filled(Made.settings)],
       "start.json": [on],
       "upkeep.json": [Filled(Made.upkeep)],
+      "widget-day.json": [Filled(Made.widgetDay)],
+      "widget-answer.json": [Filled(Made.widgetAnswer)],
       "erasing.json": [Filled(Made.eraseNote)],
       "erasing-ready.json": [Filled(Made.eraseNote)],
       "lock.json": [lockBook],
