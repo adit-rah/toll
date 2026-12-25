@@ -4,8 +4,7 @@ import SwiftUI
 struct TryList: View {
   let timeZone: String
   let now: @Sendable () -> Date
-  let endOldLock: @Sendable () async -> Bool
-  @State private var ended: Bool?
+  let lock: AnyView?
 
   private let windows: KeyValuePairs = [
     "Rooftops, 8:30 pm": "window-roofs-2030",
@@ -21,6 +20,16 @@ struct TryList: View {
     NavigationStack {
       List {
         Section("What you can try") {
+          if let lock {
+            NavigationLink {
+              lock
+            } label: {
+              VStack(alignment: .leading) {
+                Text("The lock on this iPhone")
+                Text("Real: apps lock and unlock. A plain page, until its own are built.")
+              }
+            }
+          }
           NavigationLink {
             LockTrial(timeZone: timeZone, now: now)
           } label: {
@@ -38,17 +47,6 @@ struct TryList: View {
           Text("Windows")
         } footer: {
           Text("Real: the drawing and how it moves. Made up: the night, 23 December in Toronto.")
-        }
-        Section {
-          Button("End the old lock") {
-            Task { ended = await endOldLock() }
-          }
-          if let ended {
-            Text(ended ? "Done. Nothing is locked." : "That didn't finish. Tap again.")
-          }
-        } footer: {
-          Text(
-            "Unlocks apps the earlier version locked and stops its timers. What it saved stays.")
         }
       }
       .navigationTitle("Next")

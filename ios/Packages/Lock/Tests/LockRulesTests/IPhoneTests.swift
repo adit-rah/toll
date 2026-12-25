@@ -67,7 +67,54 @@ struct IPhoneTests {
     #expect(!lived.isShut && !lived.status.isLocked)
   }
 
+  /// iPhone forgets what the choices stood for, and doesn't say so. Nothing may be called locked then.
+  @Test func appsAreChosenAgainAfterAccessWasGone() throws {
+    let (lived, phone) = try setUp()
+    phone.access = .off
+    lived.ask(nil)
+    #expect(lived.status.state == .broken(.accessOff))
+    phone.access = .allowed
+    lived.ask(nil)
+    #expect(lived.status.state == .broken(.appsGone))
+    try lived.go(7, 23, 10)
+    lived.hear()
+    #expect(!lived.isShut && !lived.status.isLocked)
+    lived.ask(.choose(AppChoice(data: Data([4]), count: 2)))
+    #expect(lived.isShut && lived.broken() == nil)
+  }
+
+  /// An extension's word for it isn't enough to throw the choices away.
+  @Test func anExtensionNeverVoidsTheChoices() throws {
+    let (lived, phone) = try setUp()
+    phone.isExtension = true
+    phone.access = .off
+    lived.ask(nil, .timer("midday", isStart: true))
+    phone.access = .allowed
+    try lived.go(7, 23, 10)
+    lived.hear()
+    #expect(lived.isShut)
+  }
+
   // MARK: Shields
+
+  /// iPhone can't list the shields there are, so "Delete everything" opens these by name.
+  @Test func noShieldHasANameThatDeletingDoesntKnow() throws {
+    let known = Set(["lock"] + (1...20).map { "lock.\($0)" })
+    let (lived, phone) = try setUp()
+    try lived.go(7, 9)
+    for number in 0..<30 {
+      let id = UUID()
+      lived.send(
+        .saveDaytime(
+          DaytimeLock(
+            id: id, name: "", weekdays: Set(1...7), from: .init(10), to: .init(11))))
+      lived.ask(.choose(AppChoice(data: Data([9, UInt8(number)]), count: 1), for: id))
+    }
+    lived.use(to: try lived.date(7, 10))
+    #expect(phone.shields.count > 15 && known.isSuperset(of: phone.shields.keys))
+    lived.use(to: try lived.date(7, 11))
+    #expect(phone.shields.isEmpty)
+  }
 
   @Test func eachListOfAppsHasItsOwnShield() throws {
     let (lived, phone) = try setUp()

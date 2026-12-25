@@ -94,8 +94,8 @@ public struct LockRun<Phone: LockPhone> {
       return nil
     case .newer(let theirs, let mine):
       // The newer version may have been here since, and then its own is the later one.
-      let isLater = mine.map { ($0.clock?.at ?? .distantPast) > theirs.clock?.at ?? .distantPast }
-      let book = mine.flatMap { isLater == true ? $0.choosing(as: theirs) : nil } ?? theirs
+      let book =
+        mine.flatMap { theirs.isLater(than: $0) ? nil : $0.choosing(as: theirs) } ?? theirs
       guard let ask, ask.lasts else { return run(book, wake, ask, id, at: now, beside: true) }
       // It belongs in the file this one can't write.
       var result = run(book, wake, nil, id, at: now, beside: true)

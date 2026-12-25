@@ -112,7 +112,11 @@ struct MadeUpLife {
         long ? .random(in: 200...1300, using: &dice) : Int.random(in: 1...300, using: &dice))
       pass(gap * 60 + Double(Int.random(in: 0..<60, using: &dice)))
       if chance(2) { somethingHappens() }
-      if lived.phone.access == .off, chance(20) { lived.phone.access = .allowed }
+      if lived.phone.access == .off, chance(20) {
+        lived.phone.access = .allowed
+        // They're told that these have to be chosen again.
+        look(.choose(AppChoice(data: Data([3]), count: 5)), .app)
+      }
       for _ in 0..<Int.random(in: 1...4, using: &dice) where wrong == nil {
         hear()
         if chance(35) { press() }

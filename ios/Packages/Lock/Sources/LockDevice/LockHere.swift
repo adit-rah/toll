@@ -1,5 +1,6 @@
 import Foundation
-import LockRules
+// Whoever loads the lock on an iPhone gets its commands and its book with it.
+@_exported import LockRules
 import Promises
 
 /// The lock on this iPhone, for the app and its extensions. Every one of them does the same thing:
@@ -76,13 +77,19 @@ public struct LockHere: Sendable {
     #endif
   }
 
-  private var book: LockBook {
-    switch lock()?.read() {
-    case .book(let book, _): book
-    case .newer(let theirs, let mine): mine ?? theirs
-    default: LockBook()
-    }
+  /// As it was last written down, for a page to show.
+  public var book: LockBook { SharedFolder().flatMap { LockFiles(disk: $0).peek() } ?? LockBook() }
+
+  /// When apps unlock, for what a locked app shows. It only reads.
+  public static func unlockTime(at now: Date = Date()) -> TimeOfDay? {
+    let status = LockHere().status(at: now)
+    guard status.isLocked, let unlock = status.span?.unlock else { return nil }
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: unlock)
+    return parts.hour.flatMap { hour in parts.minute.map { TimeOfDay(hour, $0) } }
   }
+
+  /// Whether iPhone says when it was restarted. Without it, only some changes of the clock are seen.
+  public static var knowsRestarts: Bool { PhoneClock.boot != nil }
 }
 
 extension LockHere: LockPart {

@@ -56,12 +56,14 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **Nothing goes to a friend between midnight and 5:00 am** by the sender's clock, a note, an answer or a new window. Its arrival would say that someone is awake.
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
-- **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
+- **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
 - **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 
-`TollCore`, `TollData`, `TollUI`, `TollFeatures` and `SleepModel`, described in the rest of this page, are the earlier app. Its screens no longer open. Its lock runs on a phone that had one until the person ends it (`EndedLock`). Each package goes when the part that replaces it lands.
+`TollCore`, `TollData`, `TollUI`, `TollFeatures` and `SleepModel`, described in the rest of this page, are the earlier app. Its screens no longer open, and nothing runs its lock. The first time the new lock is woken on a phone that had it, it unlocks what the earlier one locked and stops its timers by name. Each package goes when the part that replaces it lands.
 
-**The lock is out already.** `Lock` holds its rules, its part of the state file (`SavedLock`), the night records and the transition log; `LockOnPhone` holds its adapters and the clock. Until the old screens go:
+**The new lock** is three targets in the package `Lock`. `LockRules` is pure: every wake, whatever caused it, only means "look at the clock", and the rules say what must be shut and which timers must be running. `LockDevice` holds the thin layer over Apple's calls and the files; `LockHere` is all that a program sees of it. Tests run the same rules and files on a made-up iPhone that refuses timers, forgets them, is late and restarts.
+
+**The earlier lock is out of the old screens' packages already.** The target `Lock` holds its rules, its part of the state file (`SavedLock`), the night records and the transition log; `LockOnPhone` holds its adapters and the clock. Until the old screens go:
 - `DuskState` holds a `SavedLock` and is its `LockHost`: what only the old app decides (growing buffers, free nights, the reminder) happens in that protocol's hooks, in `DuskState+Lock.swift`. Without a host, `SavedLock` runs the same rules alone.
 - `TollCore` and `TollScreenTime` export `Lock` and `LockOnPhone`, so older code keeps its imports. New code imports `Lock` itself.
 - `state.json` stays one file, with the same keys. Its schema, migrations and fixtures stay in `TollCore`.

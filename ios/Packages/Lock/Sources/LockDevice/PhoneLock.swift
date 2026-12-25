@@ -82,6 +82,7 @@ public struct PhoneLock: LockPhone {
     return LockReading(
       access: known.isExtension && access == .notAsked ? .allowed : access,
       appsReadable: screenTime.canRead(book.nightChoice), daytimeAppsGone: Set(gone),
+      choicesAreVoid: !known.isExtension && access == .off,
       places: known.places, ticks: known.ticks, phone: known.phone)
   }
 }

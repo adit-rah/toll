@@ -44,6 +44,10 @@ public struct LockBook: Codable, Equatable, Sendable {
   var appsReadable = true
   /// Daytime locks whose own apps iPhone no longer knows.
   var daytimeAppsGone: Set<UUID> = []
+  /// Screen Time access was taken away. iPhone then forgets what every choice stood for, and says
+  /// nothing about it when access is back, so those apps have to be chosen again.
+  var appsVoid = false
+  var daytimeAppsVoid: Set<UUID> = []
   var seen: [PlaceSeen] = []
   var clock: ClockAnchor?
   /// The time zone it last looked in.
@@ -65,10 +69,11 @@ public struct LockBook: Codable, Equatable, Sendable {
   var isHolding: Bool { night?.isAway == false || daytimeOn.contains { !$0.isAway } }
   var locksOn: Int { (night == nil ? 0 : 1) + daytimeOn.count }
   /// iPhone lets it lock, and there's something to lock.
-  var canLock: Bool { access == .allowed && apps.isChosen && appsReadable }
+  var canLock: Bool { access == .allowed && apps.isChosen && appsReadable && !appsVoid }
   func canLock(_ id: UUID) -> Bool {
     guard let own = ownApps(of: id) else { return canLock }
     return access == .allowed && own.isChosen && !daytimeAppsGone.contains(id)
+      && !daytimeAppsVoid.contains(id)
   }
   func ownApps(of id: UUID) -> AppChoice? { daytimeApps.first { $0.id == id }?.apps }
   var home: SavedPlace? { places.first(where: \.isHome) }
@@ -99,6 +104,16 @@ public struct LockBook: Codable, Equatable, Sendable {
   public var daytimeChoices: [(id: UUID, apps: AppChoice)] {
     daytimeApps.compactMap { one in one.id.map { ($0, one.apps) } }
   }
+
+  /// Whether a program looked at this one last.
+  package func isLater(than other: LockBook) -> Bool {
+    (clock?.at ?? .distantPast) >= (other.clock?.at ?? .distantPast)
+  }
+
+  /// What kept the lock from doing its work, newest last.
+  public var troubles: [LockFault] { faults }
+  /// The names of the timers iPhone took.
+  public var timerNames: [String] { timers.running.map(\.timer.name) }
 
   /// Apps are open for a while, and nothing is set to lock them again. Whoever shows it has to say so:
   /// they lock when the phone next asks.

@@ -68,11 +68,13 @@ extension LockBook {
     guard let id else {
       self.apps = apps
       appsReadable = true
+      appsVoid = false
       return
     }
     daytimeApps.removeAll { $0.id == id }
     daytimeApps.append(AppsOf(id: id, apps: apps))
     daytimeAppsGone.remove(id)
+    daytimeAppsVoid.remove(id)
   }
 
   mutating func apply(_ command: LockCommand, at now: Date, in calendar: Calendar) {

@@ -7,10 +7,13 @@ import UIKit
 /// The one window: the new app. A debug launch with `-TollDemo <scenario>` shows an earlier screen.
 public struct RootView: View {
   let model: AppModel
+  let lock: AnyView
   @Environment(\.scenePhase) private var scenePhase
 
-  public init(model: AppModel) {
+  /// `lock` is the page to try the lock on.
+  public init(model: AppModel, lock: AnyView) {
     self.model = model
+    self.lock = lock
   }
 
   public var body: some View {
@@ -30,9 +33,7 @@ public struct RootView: View {
   }
 
   private var next: some View {
-    NextRoot(
-      timeZone: TimeZone.current.identifier, now: { Date() },
-      endOldLock: { await OldLock.end() })
+    NextRoot(timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock)
   }
 
   #if DEBUG

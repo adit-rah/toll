@@ -65,7 +65,7 @@ extension LockBook {
       return .notSetUp(apps.data == nil ? .apps : .times)
     }
     if access == .off { return .broken(.accessOff) }
-    if !apps.isChosen || !appsReadable { return .broken(.appsGone) }
+    if !apps.isChosen || !appsReadable || appsVoid { return .broken(.appsGone) }
     return !isAnythingOn && !timers.refused.isEmpty ? .broken(.timersRefused) : nil
   }
 

@@ -25,6 +25,8 @@ public struct LockReading: Equatable, Sendable {
   public var appsReadable: Bool
   /// The daytime locks whose own apps no longer do.
   public var daytimeAppsGone: Set<UUID>
+  /// The app itself was told that access is gone, so iPhone forgets what every choice stood for.
+  public var choicesAreVoid: Bool
   /// The places it can say something about now.
   public var places: [UUID: Bool]
   public var ticks: Ticks?
@@ -32,12 +34,14 @@ public struct LockReading: Equatable, Sendable {
 
   public init(
     access: Access, appsReadable: Bool = true, daytimeAppsGone: Set<UUID> = [],
+    choicesAreVoid: Bool = false,
     places: [UUID: Bool] = [:], ticks: Ticks? = nil,
     phone: String? = nil
   ) {
     self.access = access
     self.appsReadable = appsReadable
     self.daytimeAppsGone = daytimeAppsGone
+    self.choicesAreVoid = choicesAreVoid
     self.places = places
     self.ticks = ticks
     self.phone = phone
@@ -97,6 +101,10 @@ extension LockBook {
     access = reading.access
     appsReadable = reading.appsReadable
     daytimeAppsGone = reading.daytimeAppsGone
+    if reading.choicesAreVoid {
+      appsVoid = apps.data != nil
+      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id))
+    }
     for (id, isInside) in reading.places {
       seen.removeAll { $0.id == id }
       seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
@@ -173,6 +181,7 @@ extension LockBook {
     apps = AppChoice()
     daytimeApps = []
     daytimeAppsGone = []
+    (appsVoid, daytimeAppsVoid) = (false, [])
     laterApps = []
     timers = TimerBook()
     clock = nil

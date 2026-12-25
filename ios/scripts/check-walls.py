@@ -5,6 +5,7 @@
   ios/scripts/check-walls.py --test     plants one fault for each wall, and expects to catch it
 """
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -161,6 +162,31 @@ def faults(root, name_of_app=None):
     return found
 
 
+# What each extension may load. The monitor has about 6 MB, and a lock that iPhone kills locks nothing.
+APPLE = {"Foundation", "DeviceActivity", "ManagedSettings", "ManagedSettingsUI", "UIKit"}
+EXTENSIONS = {
+    "Monitor": ("TollMonitor", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"}),
+    "ShieldAction": ("TollShieldAction", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"}),
+    "ShieldConfig": ("TollShieldConfig", {"LockDevice", "Words"}, APPLE | {"Promises"}),
+}
+
+
+def extension_faults(ios):
+    """The code of each extension, and what the project links to it."""
+    found = []
+    project = (ios / "Toll.xcodeproj/project.pbxproj").read_text()
+    for folder, (target, parts, apple) in EXTENSIONS.items():
+        for file in sorted((ios / folder).rglob("*.swift")):
+            for name in re.findall(r"^[ \t]*(?:@\w+(?:\([^)]*\))?[ \t]+)*(?:\w+[ \t]+)?import[ \t]+(?:(?:struct|class|enum|protocol|func|typealias|let|var)[ \t]+)?(\w+)", code(file.read_text()), re.M):
+                if name not in parts | apple:
+                    found.append(f"{folder}/{file.name}: {folder} may not import {name}")
+        block = re.search(r"packageProductDependencies = \(([^)]*)\);\s*productName = " + target + ";", project)
+        linked = set(re.findall(r"/\* (\w+) \*/", block[1])) if block else {"nothing that can be found"}
+        if linked != parts:
+            found.append(f"{target} links {', '.join(sorted(linked))}, and may link {', '.join(sorted(parts))}")
+    return found
+
+
 # Each way of drawing that once got through.
 STRAY = [
     "let g = LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom)",
@@ -240,6 +266,9 @@ def test():
                                   ("Lock/Engine/A.swift", "let m = FileManager.default", False),
                                   ("Lock/Files/A.swift", "let now = Date()", False),
                                   ("LockOnPhone/SystemClock.swift", "let now = Date()", True),
+                                  ("LockDevice/SharedFolder.swift", "let m = FileManager.default", True),
+                                  ("LockDevice/LockHere.swift", "let m = FileManager.default", False),
+                                  ("LockRules/A.swift", "let now = Date()", False),
                                   ("LockOnPhone/A.swift", "let m = FileManager.default", False)]:
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "Lock/Sources" / path
@@ -284,6 +313,21 @@ def test():
         ok = any("say what it may import" in g for g in got) and any("spells the app's name" in g for g in got)
         print("ok:" if ok else "FAILED:", "a package nobody described")
         failed += not ok
+    here = ROOT.parent
+    for change, expected in [(None, None), ("import", "Monitor may not import TollCore"), ("link", "TollMonitor links LockDevice, TollCore")]:
+        with tempfile.TemporaryDirectory() as folder:
+            ios = Path(folder)
+            for name in [*EXTENSIONS, "Toll.xcodeproj"]:
+                shutil.copytree(here / name, ios / name)
+            if change == "import":
+                (ios / "Monitor/A.swift").write_text("import TollCore\n")
+            if change == "link":
+                project = ios / "Toll.xcodeproj/project.pbxproj"
+                project.write_text(re.sub(r"(/\* LockDevice \*/,)(\s*\);\s*productName = TollMonitor;)", r"\1 X /* TollCore */,\2", project.read_text()))
+            got = extension_faults(ios)
+            ok = got == [] if expected is None else any(expected in g for g in got)
+            print("ok:" if ok else "FAILED:", expected or "the extensions load only the lock", "" if ok else got)
+            failed += not ok
     with tempfile.TemporaryDirectory() as folder:
         sources = Path(folder) / "Promises/Sources"
         sources.mkdir(parents=True)
@@ -298,7 +342,7 @@ def test():
 if __name__ == "__main__":
     if "--test" in sys.argv:
         sys.exit(1 if test() else 0)
-    problems = faults(ROOT)
+    problems = faults(ROOT) + extension_faults(ROOT.parent)
     for problem in problems:
         print(f"::error::{problem}")
     print(f"{len(problems)} problems" if problems else "ok: every part keeps to its walls")

@@ -42,6 +42,15 @@ struct LockFiles {
     }
   }
 
+  /// For whoever only shows what's there: nothing is kept aside, and nothing is written.
+  func peek() -> LockBook? {
+    guard case .data(let data) = disk.look(at: Self.book), let (book, _) = Self.decode(data),
+      let schema = try? JSONDecoder().decode(Version.self, from: data).schema
+    else { return nil }
+    guard schema > Self.schema, let mine = mine() else { return book }
+    return book.isLater(than: mine) ? book : mine
+  }
+
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     let written = Written(schema: Self.schema, value: book)
     guard let data = try? JSONEncoder().encode(written),
