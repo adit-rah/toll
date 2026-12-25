@@ -21,6 +21,7 @@ public enum Rule: String, Sendable, CaseIterable {
   case friendAwake = "nothing-says-a-friend-is-awake"
   case sentAtNight = "nothing-sent-to-a-friend-from-midnight-to-5-am"
   case healthOffer = "health-nothing-an-answer-takes-away"
+  case soldSaysLock = "nothing-sold-says-lock-unlock-or-block"
 }
 
 public struct Violation: Sendable, CustomStringConvertible {

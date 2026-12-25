@@ -105,6 +105,9 @@ struct MessageWatch {
       if healthForbids(message, situation) {
         faults.add(.healthOffer, who, now, "\(message.id) offers it")
       }
+      for words in soldWords(message) {
+        faults.add(.soldSaysLock, who, now, "\(message.id): \"\(words)\"")
+      }
     }
   }
 }
