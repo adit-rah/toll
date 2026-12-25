@@ -1,6 +1,6 @@
 /// The signs someone may tick, told with `.told(question: "healthSigns", answers:)`: every ticked
-/// one, or none. Each telling replaces the last. Any ticked sign makes the answer careful. The fact
-/// `fallsAsleepInDay` is true while `sleepyByDay` is ticked, and false once it's unticked.
+/// one, or none. Each telling replaces the last. The fact `fallsAsleepInDay` is true while
+/// `sleepyByDay` is ticked, and false once it's unticked. No sign changes `healthAnswer()`.
 ///
 /// The health check before a test is another question, told as "health": `["yes"]`, `["no"]` for
 /// "None of these", or `["skip"]`. Neither one answers the other.

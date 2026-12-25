@@ -177,13 +177,8 @@ extension Moment {
       answered = true
     }
     if situation.contains(.healthCaution) {
-      // Taking it off lifts what was said, and never answers a health check nobody was asked.
-      if on {
-        state.answers.health = true
-      } else {
-        if state.answers.health == true { state.answers.health = false }
-        if state.answers.signs == true { state.answers.signs = false }
-      }
+      // Taking it off never answers a health check nobody was asked.
+      if on || state.answers.health == true { state.answers.health = on }
       answered = true
     }
     if situation.contains(.troubleSleeping) {
@@ -248,9 +243,8 @@ extension Moment {
     }
   }
 
-  /// A row this build doesn't know still counts as ticked.
+  /// Signs lead to a doctor and the driving warning. They never answer the health check.
   private mutating func hearSigns(_ values: [String]) {
-    state.answers.signs = !values.isEmpty && values != ["no"]
     if values.contains(HealthSign.sleepyByDay.rawValue) {
       state.answers.sleepyByDay = true
     } else if state.answers.sleepyByDay != nil {
