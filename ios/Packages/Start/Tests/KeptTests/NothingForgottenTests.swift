@@ -1,4 +1,5 @@
-import Alarmimport Foundation
+import Alarm
+import Foundation
 import Promises
 import StartKeepers
 import Testing
