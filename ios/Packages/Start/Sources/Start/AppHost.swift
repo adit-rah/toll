@@ -194,6 +194,16 @@ public final class AppHost {
     return nil
   }
 
+  /// The app was woken and may show no page. Every part sees how things stand, as it would for one. It
+  /// never refreshes, so whoever shows pages goes on hearing them.
+  public func wake() async {
+    take(await starter.start(at: clock(), in: calendar()))
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    guard !started.reading.contains(.plan) else { return }
+    _ = snapshot()
+    for part in keepers { await part.settled() }
+  }
+
   private func answer(_ question: SystemQuestion) async -> Bool? {
     for part in keepers {
       if let answer = await part.ask(question) { return answer }

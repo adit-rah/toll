@@ -18,6 +18,8 @@ import Start
   private var waiting: [(command: AppCommand, at: Date)] = []
 
   private var held: (answer: AlarmsHeld, asOf: Date)?
+  /// iPhone takes one off its list as it rings.
+  private var rang: Date?
   private var asking: Task<Void, Never>?
   /// The newest reading that iPhone's alarms haven't been matched to.
   private var next: Snapshot?
@@ -109,6 +111,7 @@ import Start
       let answer = await alarms.update(for: snapshot)
       guard !Task.isCancelled else { return }
       let isNew = held?.answer != answer
+      rang = held?.answer.rings.last { $0 <= snapshot.now } ?? rang
       held = (answer, snapshot.now)
       let isAwaited = chosen.map { snapshot.now > $0 } ?? false
       if isAwaited { chosen = nil }
@@ -117,11 +120,20 @@ import Start
     asking = nil
   }
 
+  public func settled() async { await asking?.value }
+
+  /// The alarm closest to a moment, so the one that's ringing or the next, for whatever is quiet then.
+  public func ring(near now: Date) -> Date? {
+    ((held?.answer.rings ?? []) + [rang].compactMap { $0 })
+      .min { abs($0.timeIntervalSince(now)) < abs($1.timeIntervalSince(now)) }
+  }
+
   public func forget() async {
     asking?.cancel()
     asking = nil
     next = nil
     held = nil
+    rang = nil
     chosen = nil
     choices = nil
     waiting = []

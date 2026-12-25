@@ -3,6 +3,7 @@ import Foundation
 import Promises
 import SavedFiles
 import StandIns
+import Start
 import StartKeepers
 import Synchronization
 import Testing
@@ -75,6 +76,31 @@ import Testing
     after = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 21), night: friday)
     let shown = await settled(keeper, after)
     #expect(try #require(shown.facts[.alarmsHeld]).asOf > evening.now)
+  }
+
+  /// The voice keeps quiet around it, and iPhone's list has lost it by then.
+  @Test func theOneThatRingsIsStillTheClosest() async {
+    let keeper = keeper()
+    let (ring, next) = (evening.now.addingTimeInterval(30), evening.now.addingTimeInterval(86_400))
+    phone.answer.withLock { $0 = AlarmsHeld(rings: [ring, next]) }
+    _ = await settled(keeper)
+    phone.answer.withLock { $0 = AlarmsHeld(rings: [next]) }
+    let during = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 21), night: friday)
+    _ = await settled(keeper, during)
+    #expect(keeper.ring(near: during.now) == ring)
+    #expect(keeper.ring(near: next.addingTimeInterval(-60)) == next)
+  }
+
+  /// Someone stops an alarm and no page is on screen.
+  @Test func wokenWithNoPageTheAlarmsAreMatched() async throws {
+    var made = Phone()
+    made.seat = .standIn
+    let (keeper, now) = (keeper(), evening.now)
+    let host = AppHost(
+      Starter(PretendStart(made)), phone: Silently(), keepers: [keeper], sky: .toronto,
+      clock: { now }, calendar: { .current })
+    await host.wake()
+    #expect(phone.asked.withLock { $0.last?.now } == now)
   }
 
   @Test func theTimeItselfGoesOnToThePlan() async {
