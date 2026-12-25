@@ -15,11 +15,14 @@ extension Moment {
       guard let old = hours, case .setUsual(let new) = commands(for: change).first else {
         return false
       }
-      return new.byWeekday.allSatisfy { day, held in
-        let length = held.lock.forward(to: held.unlock)
-        let early = old.byWeekday[day].map { held.lock.minutes(to: $0.lock) } ?? 0
-        return length <= Numbers.longestLock && early <= Numbers.mostBeforeUsual
-      }
+      // The lock keeps 3 different sets of times at most.
+      let patterns = Set(new.byWeekday.values.map { [$0.lock.minutes, $0.unlock.minutes] })
+      return patterns.count <= Numbers.patterns
+        && new.byWeekday.allSatisfy { day, held in
+          let length = held.lock.forward(to: held.unlock)
+          let early = old.byWeekday[day].map { held.lock.minutes(to: $0.lock) } ?? 0
+          return length <= Numbers.longestLock && early <= Numbers.mostBeforeUsual
+        }
     }
   }
 

@@ -26,9 +26,10 @@ public final class Planner: PlanPart {
     let records = lock.nights()
     return kept.withLock { kept in
       var state = kept.state
-      observe(&state, now: now, calendar: calendar, hours: hours, records: records)
+      let checked = kept.nights(of: state.days)
+      observe(&state, now: now, calendar: calendar, hours: hours, records: records, read: checked)
       var moment = Moment(
-        state: state, now: now, calendar: calendar, hours: hours, records: records)
+        state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked)
       let out = body(&moment)
       if moment.state != kept.state {
         kept.state = moment.state
@@ -46,30 +47,37 @@ public final class Planner: PlanPart {
   /// What the passing of time changes by itself.
   private func observe(
     _ state: inout State, now: Date, calendar: Calendar, hours: UsualHours?,
-    records: [NightRecord]
+    records: [NightRecord], read: [CleanNight]
   ) {
     let night = Night(containing: now, in: calendar)
     let zone = calendar.timeZone.identifier
     if let held = state.zone, held != zone { state.zoneChanged = night }
     state.zone = zone
-    let moment = Moment(
-      state: state, now: now, calendar: calendar, hours: hours, records: records)
-    guard let week = moment.weeknight else { return }
+    guard let week = hours?.weeknight else { return }
+    // Worked out only when something needs it, since most calls don't.
+    func moment() -> Moment {
+      Moment(state: state, now: now, calendar: calendar, hours: hours, records: records, read: read)
+    }
     // A lock that was there before the plan is one they agreed to.
     if state.started == nil {
+      state.moves.reference = moment().times?.asleep
       state.started = night
-      state.moves.reference = moment.times?.asleep
       state.history.append(.init(at: now, what: .started(lock: week.lock)))
     }
-    let byHand = moment.hours?.byWeekday.values.contains { $0.byHand } == true
+    let byHand = hours?.byWeekday.values.contains { $0.byHand } == true
     if byHand, state.waits.handLock != week.lock {
       state.waits.handLock = week.lock
       state.waits.lockByHand = night
       state.moves.forgetBaseline()
     }
-    if let review = Review(
-      Moment(state: state, now: now, calendar: calendar, hours: hours, records: records))
-    {
+    // Each week's check is made once, the first time the week is looked at.
+    guard let sunday = Review.sunday(at: now, in: calendar), state.moves.verdict?.review != sunday,
+      let started = state.started, sunday > started
+    else { return }
+    if state.moves.steps < Numbers.checkEvery, state.moves.holdUntil == nil {
+      // Nothing has moved far enough to check, and a step taken this week is checked next week.
+      state.moves.verdict = .init(review: sunday, failed: false, holding: false)
+    } else if let review = Review(moment()) {
       review.record(review.check(), in: &state.moves)
     }
   }
@@ -77,8 +85,15 @@ public final class Planner: PlanPart {
   public func plan(at now: Date) -> Plan? { read(at: now) { $0.plan() } }
 
   public func tonight(_ night: Night) -> Tonight? {
-    guard let noon = Clock.date(day: night, at: .init(12), in: calendar()) else { return nil }
-    let span = lock.status(at: noon).span
+    let calendar = calendar()
+    guard let noon = Clock.date(day: night, at: .init(12), in: calendar) else { return nil }
+    // The lock is asked shortly before the usual time: at noon, someone who sleeps by day may still
+    // be in the night before.
+    let usual = lock.usual()?.byWeekday[night.weekday(in: calendar)].flatMap {
+      night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
+    }
+    let early = usual?.lock.addingTimeInterval(Double(-Numbers.mostBeforeUsual * 60))
+    let span = lock.status(at: max(noon, early ?? noon)).span
     return read(at: noon) { $0.tonight(night, span: span) }
   }
 

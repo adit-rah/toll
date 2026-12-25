@@ -49,6 +49,7 @@ enum Numbers {
   static let laterNeeds = 10
   static let laterRounding = 10
   static let longestLock = 14 * 60
+  static let patterns = 3
   /// An offered lock is never further than this before the usual one.
   static let mostBeforeUsual = 6 * 60
   static let unlockedOften = 3

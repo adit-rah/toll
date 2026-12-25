@@ -21,9 +21,12 @@ struct Review {
       let started = moment.state.started, night > started
     else { return nil }
     self.night = night
-    self.moment = Moment(
-      state: moment.state, now: moment.now, calendar: moment.calendar, hours: moment.hours,
-      records: moment.records, asOf: night)
+    self.moment =
+      night == moment.night
+      ? moment
+      : Moment(
+        state: moment.state, now: moment.now, calendar: moment.calendar, hours: moment.hours,
+        records: moment.records, read: moment.read, asOf: night)
   }
 
   private var state: State { moment.state }

@@ -20,6 +20,15 @@ struct Loaded {
   var writable = true
   /// Written by a newer version of the app, which only that version may change.
   var newer = false
+  /// The checked nights, kept until the stored ones change.
+  var checked: (days: [SleepDay], nights: [CleanNight])?
+
+  mutating func nights(of days: [SleepDay]) -> [CleanNight] {
+    if let checked, checked.days == days { return checked.nights }
+    let nights = Days.read(days)
+    checked = (days, nights)
+    return nights
+  }
 
   static func from(_ stored: PlanStored) -> Loaded {
     var loaded = Loaded()

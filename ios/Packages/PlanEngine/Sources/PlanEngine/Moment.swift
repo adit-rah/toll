@@ -9,6 +9,8 @@ struct Moment {
   let calendar: Calendar
   let hours: UsualHours?
   let records: [NightRecord]
+  /// Every night that passed the checks, whenever it was.
+  let read: [CleanNight]
 
   let night: Night
   let nights: [CleanNight]
@@ -17,22 +19,25 @@ struct Moment {
 
   init(
     state: State, now: Date, calendar: Calendar, hours: UsualHours?, records: [NightRecord],
-    asOf: Night? = nil
+    read: [CleanNight]? = nil, asOf: Night? = nil
   ) {
     self.state = state
     self.now = now
     self.calendar = calendar
     self.hours = hours
     self.records = records
+    let read = read ?? Days.read(state.days)
+    self.read = read
     let night = asOf ?? Night(containing: now, in: calendar)
     self.night = night
-    let nights = Days.clean(state.days, before: now).filter { night in
+    let past = Days.once(read, before: now)
+    let nights = past.filter { night in
       !state.isOdd(night.night) && state.since.map { night.night >= $0 } != false
     }
     self.nights = Days.oneClock(Usual.last(Numbers.keptNights, of: nights, before: night))
     usual = Usual.of(Usual.last(Numbers.window, of: self.nights, before: night))
     var situation = state.situation(on: night)
-    if let last = Days.clean(state.days, before: now).last, last.from == .sleep,
+    if let last = past.last, last.from == .sleep,
       Clock.nights(from: last.night, to: night) <= 1, last.minutes < Numbers.veryShortNight
     {
       situation.insert(.veryShortNight)
@@ -40,13 +45,7 @@ struct Moment {
     self.situation = situation
   }
 
-  /// Weeknight hours as the lock has them.
-  var weeknight: UsualHours.Hours? {
-    guard let hours else { return nil }
-    return (1...5).compactMap { hours.byWeekday[$0] }.first
-      ?? hours.byWeekday.min { $0.key < $1.key }?
-      .value
-  }
+  var weeknight: UsualHours.Hours? { hours?.weeknight }
 
   /// Friday's hours, when they differ.
   var weekendHours: UsualHours.Hours? {
@@ -91,5 +90,12 @@ struct Moment {
     let window = checkNights(days)
     guard window.count >= Numbers.checkNeeds else { return nil }
     return TimeOfDay(minutes: Int(Clock.middle(window.map(\.asleep)).rounded()))
+  }
+}
+
+extension UsualHours {
+  /// Weeknight hours as the lock has them.
+  var weeknight: Hours? {
+    (1...5).compactMap { byWeekday[$0] }.first ?? byWeekday.min { $0.key < $1.key }?.value
   }
 }

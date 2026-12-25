@@ -45,7 +45,7 @@ extension Offers {
     var ready: [PlanChange] = []
     if verdict.failed, moment.state.moves.earlier > 0, !waiting("goBack", review) {
       let before = moment.state.moves.baseLock ?? week.lock.adding(moment.state.moves.earlier)
-      ready.append(.goBack(lock: before))
+      if week.lock.minutes(to: before) > 0 { ready.append(.goBack(lock: before)) }
     }
     if let lock = later(review, week), !waiting("lockLater", review) {
       ready.append(.lockLater(lock))

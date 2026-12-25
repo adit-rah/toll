@@ -101,14 +101,13 @@ enum Clock {
     return date(day: day.adding(1, in: calendar), at: time, in: calendar)
   }
 
-  /// How many nights from `a` to `b`.
-  static func nights(from a: Night, to b: Night) -> Int {
-    var utc = Calendar(identifier: .gregorian)
-    utc.timeZone = .gmt
-    func noon(_ n: Night) -> Date {
-      utc.date(from: DateComponents(year: n.year, month: n.month, day: n.day, hour: 12))
-        ?? Date(timeIntervalSince1970: 0)
-    }
-    return Int((noon(b).timeIntervalSince(noon(a)) / 86_400).rounded())
+  /// Nights from one to another. Plain arithmetic on the date, since this is asked very often.
+  static func nights(from a: Night, to b: Night) -> Int { dayNumber(b) - dayNumber(a) }
+
+  private static func dayNumber(_ night: Night) -> Int {
+    let early = night.month <= 2
+    let year = night.year - (early ? 1 : 0)
+    let month = night.month + (early ? 9 : -3)
+    return 365 * year + year / 4 - year / 100 + year / 400 + (153 * month + 2) / 5 + night.day
   }
 }

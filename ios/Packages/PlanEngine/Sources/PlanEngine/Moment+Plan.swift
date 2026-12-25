@@ -143,7 +143,7 @@ extension Moment {
   }
 
   private func lastNight(_ facts: inout Facts, hidden: Bool) {
-    let last = Days.clean(state.days, before: now).last { sleep in
+    let last = Days.once(read, before: now).last { sleep in
       state.forgotLast.map { sleep.night > $0 } != false
         && state.since.map { sleep.night >= $0 } != false
     }
