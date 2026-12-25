@@ -11,6 +11,8 @@ import Voice
 private final class Silent: Mouth {
   func open() -> Bool { false }
   func say(_ word: String, loudness: Float) async {}
+  var isAloud: Bool { true }
+  func pause() {}
   func close() {}
 }
 
