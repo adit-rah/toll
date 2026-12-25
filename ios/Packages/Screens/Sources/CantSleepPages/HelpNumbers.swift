@@ -63,6 +63,8 @@ enum HelpPlace: CaseIterable {
     Dawson_Creek Fort_Nelson
     Whitehorse Dawson Vancouver
     """)
+  /// An iPhone in Coral Harbour that reports Atikokan's zone, which keeps the same time, gives 911,
+  /// where it doesn't answer. Most people in that zone are in Ontario, where it does.
   private static let inNunavut = america(
     "Iqaluit Pangnirtung Coral_Harbour Resolute Rankin_Inlet Cambridge_Bay")
   private static let american = america(

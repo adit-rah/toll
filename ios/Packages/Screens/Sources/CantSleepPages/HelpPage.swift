@@ -51,15 +51,16 @@ enum HelpPage {
     let place = HelpPlace(now.calendar.timeZone)
     func number(_ service: HelpNumber.Service) -> String? { HelpNumber.number(service, in: place) }
     switch input {
-    case .tap("emergency"): return number(.emergency).map { [.call($0)] } ?? []
-    case .tap("crisis-call"): return number(.crisisCall).map { [.call($0)] } ?? []
+    case .tap("emergency"): return number(.emergency).map { opening(now) + [.call($0)] } ?? []
+    case .tap("crisis-call"): return number(.crisisCall).map { opening(now) + [.call($0)] } ?? []
     case .tap("crisis-text"): return number(.crisisText).map { opening(now) + [.text($0)] } ?? []
     case .tap("helpline"): return HelpNumber.helplines.map { opening(now) + [.openLink($0)] } ?? []
-    case .tap("person"): return [now.own.callFirst.map { .call($0.number) } ?? .ask(.chooseContact)]
+    case .tap("person"):
+      return now.own.callFirst.map { opening(now) + [.call($0.number)] } ?? [.ask(.chooseContact)]
     case .tap("choose"): return [.ask(.chooseContact)]
     case .answered(.chooseContact, true):
       guard let picked = now.own.justPicked else { return [] }
-      return page == .someoneToCall ? callFirst(picked) : [.call(picked.number)]
+      return page == .someoneToCall ? callFirst(picked) : opening(now) + [.call(picked.number)]
     case .tap("remove"): return callFirst(nil)
     default: return []
     }
@@ -69,13 +70,14 @@ enum HelpPage {
     CantSleepFlow.own(HelpCommand.part, HelpCommand.callFirst(person))
   }
 
-  /// The app that sends the text or shows the page may itself be one of the locked ones. The Phone app
-  /// never is. An unlock that's open now may end before they've finished, so it's asked for again.
+  /// The app that calls, texts or shows the page may itself be shut. Nobody can be sure that iPhone
+  /// always leaves the Phone app open, so apps are opened for a call as well. An unlock that's open now
+  /// may end before they've finished, so it's asked for again. None of it can stop the call.
   private static func opening(_ now: Snapshot) -> [PageStep] {
     let mayBeShut: Bool =
       switch now.lock.state {
-      case .locked, .waiting, .due, .overdue, .unlocked: true
-      case .notSetUp, .broken, .open, .skipped, .paused, .away: false
+      case .locked, .waiting, .due, .overdue, .unlocked, .broken: true
+      case .notSetUp, .open, .skipped, .paused, .away: false
       }
     return mayBeShut || !now.lock.daytime.isEmpty ? [.send(.lock(.unlock(.urgent)))] : []
   }

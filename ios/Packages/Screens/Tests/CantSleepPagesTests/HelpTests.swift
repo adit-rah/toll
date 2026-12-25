@@ -114,7 +114,8 @@ import Testing
     now.own.callFirst = SomeoneToCall(name: "Maya", number: "+1 416 555 0100")
     #expect(
       buttons(now) == ["Call Maya", "Call emergency services", "Call 9-8-8", "Text 9-8-8"])
-    #expect(tap(.tap("person"), now) == [.call("+1 416 555 0100")])
+    #expect(
+      tap(.tap("person"), now) == [.send(.lock(.unlock(.urgent))), .call("+1 416 555 0100")])
     // Nothing on any page opens the contact list again at night.
     for id in CantSleepFlow.pages {
       let page = CantSleepFlow.page(id, CantSleepFlow.State(), now)
@@ -140,10 +141,22 @@ import Testing
     #expect(label(" Maya\n") == "Call Maya")
   }
 
+  @Test func atTheLargestTextALongNameIsCutAndSaidWhole() {
+    func label(_ name: String) -> Phrase {
+      HelpPage.words.call(SomeoneToCall(name: name, number: "1"))
+    }
+    let long = label("Maximiliana Featherstonehaugh-Cholmondeley")
+    #expect(long.drawn(atLargeText: true) == "Call Maximiliana…")
+    #expect(long.voice == "Call Maximiliana Featherstonehaugh-Cholmondeley")
+    #expect(label("Maya").drawn(atLargeText: true) == "Call Maya")
+  }
+
   @Test func someonePickedAtNightIsCalledAndNotSaved() {
     var now = night()
     now.own.justPicked = SomeoneToCall(name: "Sam", number: "5550101")
-    #expect(tap(.answered(.chooseContact, true), now) == [.call("5550101")])
+    #expect(
+      tap(.answered(.chooseContact, true), now)
+        == [.send(.lock(.unlock(.urgent))), .call("5550101")])
     #expect(tap(.answered(.chooseContact, false), now) == [])
     // Refused or closed, the numbers are still there.
     var state = CantSleepFlow.State()
