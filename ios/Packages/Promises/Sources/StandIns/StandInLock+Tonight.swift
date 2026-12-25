@@ -9,7 +9,15 @@ extension StandInLock {
     guard kept.isSetUp else { return .notSetUp }
     if case .undo(let from) = command { return undo(&kept, next, from: from, at: now) }
     guard next?.span.contains(now) != true else { return .alreadyLocked }
-    guard let target = tonight(kept, next, at: now) else { return .notSetUp }
+    if command == .useUsualTonight {
+      let changed = kept.nights.filter { $0.value.span.unlock > now }.max { $0.key < $1.key }
+      if let changed { kept.nights[changed.key] = nil }
+      return nil
+    }
+    // Only a lock by hand joins hours that have begun.
+    let isByHand = if case .lockNow = command { true } else { false }
+    let begun = isByHand ? begun(kept, at: now) : nil
+    guard let target = begun ?? upcoming(kept, at: now) else { return .notSetUp }
     let night = target.night
     let usual = target.span
     // Measured from the usual time, so asking twice can't go twice as far.
@@ -17,10 +25,13 @@ extension StandInLock {
     let before = kept.nights[night].map { ($0.span, $0.why) }
     switch command {
     case .lockNow:
-      guard isNear(own, Span(lock: now, unlock: usual.unlock)) else { return .tooEarly }
+      let span = Span(lock: now, unlock: usual.unlock)
+      guard isNear(own, span) else { return .tooEarly }
+      guard span.minutes >= 15 else { return .tooLate }
+      let wasLetGo = kept.ended.remove(night) != nil
       kept.nights[night] = Tonight(
-        span: Span(lock: now, unlock: usual.unlock), why: .byHand, before: before,
-        undoUntil: now.addingTimeInterval(10))
+        span: span, why: .byHand, before: before, undoUntil: now.addingTimeInterval(10),
+        wasLetGo: wasLetGo)
     case .lockLater(let date):
       guard date > now, date < usual.unlock else { return .tooLate }
       guard date.timeIntervalSince(own) <= LockCommand.latest else { return .tooMuchLater }
@@ -38,10 +49,44 @@ extension StandInLock {
       guard span.minutes <= 14 * 60 else { return .tooLong }
       kept.nights[self.night(of: span, kept)] = Tonight(span: span, why: .planned)
     case .skipTonight: kept.nights[night] = Tonight(span: usual, why: .skipped)
-    case .useUsualTonight: kept.nights[night] = nil
     default: break
     }
     return nil
+  }
+
+  /// By hand, and before its usual time. In hours that have begun there's nothing early to end.
+  func isEarly(_ kept: Kept, _ on: (night: Night, span: Span)) -> Bool {
+    kept.nights[on.night]?.why == .byHand
+      && usualSpan(kept, on.night).map { on.span.lock < $0.lock } == true
+  }
+
+  /// When apps lock again if this early lock is ended now. Nil when that's before the minute's wait is
+  /// over, or never.
+  func locksAgain(_ kept: Kept, _ on: (night: Night, span: Span), at now: Date) -> Date? {
+    var without = kept
+    without.nights[on.night] = kept.nights[on.night]?.before.map {
+      Tonight(span: $0.span, why: $0.why)
+    }
+    guard let next = lock(without, at: now + 60), next.span.lock > now + 60 else { return nil }
+    return next.span.lock
+  }
+
+  func endEarly(
+    _ kept: inout Kept, _ next: (night: Night, span: Span)?, at now: Date
+  ) -> LockAnswer.Refusal? {
+    guard let next, next.span.contains(now), isEarly(kept, next) else { return .notLocked }
+    guard locksAgain(kept, next, at: now) != nil else { return .tooLate }
+    guard !kept.refusesTimers else { return .timerRefused }
+    kept.ending = (next.night, now.addingTimeInterval(60))
+    return nil
+  }
+
+  /// Setting up and new times never lock on the spot. A lock whose hours have begun is let go, and the
+  /// first one is its next start.
+  func letGo(_ kept: inout Kept, at now: Date) {
+    while let on = lock(kept, at: now), on.span.lock < now, on.span.contains(now) {
+      kept.ended.insert(on.night)
+    }
   }
 
   /// The night a planned lock is for: the one whose usual lock it overlaps.
@@ -57,18 +102,27 @@ extension StandInLock {
     usual.timeIntervalSince(span.lock) <= 6 * 3600 && span.minutes <= 14 * 60
   }
 
-  /// The night a change is about: tonight, skipped or not, or else the next one with a lock.
-  private func tonight(_ kept: Kept, _ next: (night: Night, span: Span)?, at now: Date) -> (
+  /// The lock a change is about: the next that hasn't begun, skipped or paused or not. Never simply this
+  /// evening's: a lock at 10:30 am has begun by noon.
+  private func upcoming(_ kept: Kept, at now: Date) -> (night: Night, span: Span)? {
+    planned(kept, -1...8, at: now).filter { $0.span.lock > now && !kept.ended.contains($0.night) }
+      .min { $0.span.lock < $1.span.lock }
+  }
+
+  /// The one whose hours hold this moment, also when it was let go, skipped or paused.
+  private func begun(_ kept: Kept, at now: Date) -> (night: Night, span: Span)? {
+    planned(kept, -1...1, at: now).filter { $0.span.contains(now) }
+      .min { $0.span.lock < $1.span.lock }
+  }
+
+  private func planned(_ kept: Kept, _ days: ClosedRange<Int>, at now: Date) -> [(
     night: Night, span: Span
-  )? {
-    let night = Night(containing: now, in: calendar)
-    if kept.nights[night]?.why == .skipped, let span = usualSpan(kept, night), span.unlock > now {
-      return (night, span)
+  )] {
+    let tonight = Night(containing: now, in: calendar)
+    return days.compactMap { day in
+      let night = tonight.adding(day, in: calendar)
+      return (kept.nights[night]?.span ?? usualSpan(kept, night)).map { (night, $0) }
     }
-    if let span = usualSpan(kept, night), span.unlock > now, !kept.ended.contains(night) {
-      return (night, kept.nights[night]?.span ?? span)
-    }
-    return next
   }
 
   private func undo(
@@ -78,6 +132,11 @@ extension StandInLock {
       return .nothingToUndo
     }
     guard now < until.addingTimeInterval(from == .widget ? 290 : 0) else { return .tooLate }
+    if tonight.wasLetGo {
+      kept.nights[next.night] = tonight.before.map { Tonight(span: $0.span, why: $0.why) }
+      kept.ended.insert(next.night)
+      return nil
+    }
     let usual = tonight.before?.why == .skipped ? nil : tonight.before?.span
     if tonight.before == nil, let own = usualSpan(kept, next.night), own.lock <= now {
       return .nothingToUndo

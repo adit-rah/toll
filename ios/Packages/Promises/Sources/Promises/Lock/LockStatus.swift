@@ -115,7 +115,15 @@ public struct Locked: Codable, Sendable, Equatable {
   /// The last hour before the unlock time, when "I'm up" unlocks until tonight.
   public let morning: Bool
 
-  public init(since: Date, early: Bool = false, undoUntil: Date? = nil, morning: Bool = false) {
+  /// For an early lock: when apps lock again if it's ended. Nil when it isn't early, or the lock
+  /// doesn't say.
+  public let locksAgain: Date?
+
+  public init(
+    since: Date, early: Bool = false, undoUntil: Date? = nil, morning: Bool = false,
+    locksAgain: Date? = nil
+  ) {
+    self.locksAgain = locksAgain
     self.since = since
     self.early = early
     self.undoUntil = undoUntil

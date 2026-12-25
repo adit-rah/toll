@@ -84,8 +84,9 @@ even sealed: what someone calls a friend is typed on their own phone and stays t
 made with a key only the two phones can work out, and the sender's key is inside it. The keys friends
 seal to never reach the server.
 
-A note stays until its owner's phone says it has saved it, which it does straight away, or for 48 hours
-at most. `have` names notes by a hash of their sealed bytes.
+A note stays until its owner's phone says it's done with it, which it does once the app has saved what
+it said, or for 48 hours at most. So if Friends moves first, the other iPhone is handed it. `have` names
+notes by a hash of their sealed bytes.
 
 **From the database, as it is at one moment:**
 
@@ -179,8 +180,8 @@ Limits, each with a test that marks it:
   writes its copy of the box last, the new one can say Held elsewhere; **Use Friends on this iPhone?**
   puts it right.
 - If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
-- An answer the old iPhone had taken and not finished with when Friends moved doesn't come to the new
-  one. It comes back only if Friends moves back.
+- A note the old iPhone had taken and not finished with comes to the new one, unless it's over 48 hours
+  old by then. One finished with while the old one couldn't reach the server can come to both.
 
 ## The night
 
