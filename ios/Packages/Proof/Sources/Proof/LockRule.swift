@@ -127,11 +127,9 @@ private struct Thing {
   var isButton = false
 
   init(_ value: Any) {
+    var value = value
+    if case .button(let button) = value as? Part { value = button }
     isButton = value is PageButton
-    if case .button(let button) = value as? Part {
-      self.init(button)
-      return
-    }
     let said = wholePhrases(value)
     readings = [
       said.map(\.text), said.map { $0.large ?? $0.text }, said.map(\.voice),
