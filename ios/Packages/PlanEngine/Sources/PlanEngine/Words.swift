@@ -57,6 +57,8 @@ struct OfferContext {
   var weeks = 2
   var wantsMore = false
   var alarm = false
+  /// When apps lock tonight if the question gets no answer.
+  var lockIfNothing: TimeOfDay?
   /// Set only when they've given the alarm a time of its own.
   var alarmAt: TimeOfDay?
   var weekendLater = 0
@@ -140,6 +142,7 @@ extension PlanWords {
       let said = [
         context.eventEnd.map { "You have an event until \(time($0))." },
         context.eventStart.map { "You have something at \(time($0)) tomorrow." },
+        context.lockIfNothing.map { "If you do nothing, apps lock at \(time($0))." },
       ].compactMap { $0 }
       let detail = said.isEmpty ? nil : said.joined(separator: " ")
       return words("Lock at \(at(lock)) tonight?", detail, "Lock at \(at(lock))")

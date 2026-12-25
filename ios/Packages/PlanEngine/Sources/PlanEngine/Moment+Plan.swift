@@ -76,6 +76,10 @@ extension Moment {
     let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
       let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
       var line = line
+      if line.kind == .tomorrowsTasks, isBeforeTheBigDay(night), let usualTime = line.time {
+        line = PlanLine(
+          .tomorrowsTasks, at: usualTime.adding(-Numbers.bigTasksEarlier), reason: .tonightOnly)
+      }
       // An alarm set by hand moves only when an early start would have it ring too late.
       if let latest = input.latest, line.kind == .alarm, line.byHand,
         let own = line.time, latest.minutes(to: own) > 0
@@ -85,7 +89,7 @@ extension Moment {
       // The reason a line has tonight: only what actually moved says so.
       if !line.byHand {
         let same = Lines.day(usualInput).lines.first { $0.kind == line.kind }
-        if morning ? same?.time != line.time : movedEvening {
+        if morning ? same?.time != line.time : movedEvening || line.reason == .tonightOnly {
           line = PlanLine(line.kind, at: line.time, ends: line.ends, reason: .tonightOnly)
         } else if let same {
           line = same
@@ -158,10 +162,7 @@ extension Moment {
     sleepFacts(&facts)
     weeklyFacts(&facts)
     facts[.plannedWakes] = plannedWakes()
-    facts[.zoneChanged] = state.zoneChanged.flatMap {
-      Offers.recent($0, within: Numbers.settling, of: night)
-        ? Fact($0, source: .told, asOf: now) : nil
-    }
+    differentFacts(&facts)
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)
