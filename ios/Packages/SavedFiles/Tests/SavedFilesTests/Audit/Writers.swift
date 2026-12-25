@@ -152,6 +152,7 @@ struct Writer {
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
     features + "App/AppDelegate.swift", features + "App/AppModel+Upgrades.swift",
