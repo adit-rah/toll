@@ -68,14 +68,14 @@ final class TroubleDesk: TroublePart {
   }
 
   func heard(at now: Date) async {
-    let told = state.withLock { state in
+    let heard = state.withLock { state in
       var told = state.told ?? Told()
       told.heard(faults(state), at: now)
       state.told = told
       return told
     }
     // When it can't be saved it's still so until the app closes.
-    store?.write(told)
+    store?.write(heard)
   }
 
   func look() async {

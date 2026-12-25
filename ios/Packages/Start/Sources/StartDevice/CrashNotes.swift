@@ -5,7 +5,7 @@
 
   /// What iPhone itself has noted about this app stopping. It's read when a page may need it, stays on
   /// the iPhone, and is in a report only when someone shares one.
-  final class CrashNotes: NSObject, MXMetricManagerSubscriber {
+  final class CrashNotes: NSObject, MXMetricManagerSubscriber, Sendable {
     private static let listener = CrashNotes()
 
     /// iPhone keeps notes only for an app that listens, so this has to have been called before a crash.

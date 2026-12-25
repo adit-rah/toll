@@ -59,10 +59,12 @@ public enum TroubleFlow: Feature {
   public static let heard = try? OwnCommand("trouble", "heard")
 
   private static func snag(_ now: Snapshot) -> Page {
-    Page(
+    let hasReport = now.snag != nil
+    return Page(
       .snag, .list, title: words.hitASnag, lead: now.snagToTell.flatMap(words.told),
-      main: now.snag == nil ? nil : PageButton("share", words.share, .main),
-      others: [PageButton("notNow", words.notNow)])
+      main: hasReport
+        ? PageButton("share", words.share, .main) : PageButton("notNow", words.notNow, .main),
+      others: hasReport ? [PageButton("notNow", words.notNow)] : [])
   }
 
   /// The buttons stay where they are whatever becomes known: a thumb on its way to one must not land on
