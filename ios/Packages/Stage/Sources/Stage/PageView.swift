@@ -78,6 +78,11 @@
           Scrolling(turnedOver: context.turnedOver, scrolled: context.scrolled) {
             content(arranged, cut, bottomInside: !pinned)
           }
+          // What's cut off mustn't run into the line over the tab.
+          .padding(
+            .bottom,
+            page.tab != nil && (!pinned || arranged.pinned.isEmpty)
+              ? Metrics.Gap.aThingAndItsWords : 0)
           if pinned { bottom(arranged, cut, inside: false) }
         }
         .onGeometryChange(for: Double.self) {
