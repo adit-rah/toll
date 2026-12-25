@@ -15,9 +15,6 @@ public struct Scenario: Equatable, Sendable {
   /// How things stand with friends, where no tap can bring it about.
   public var friends: FriendsState?
 
-  public enum FriendsState: String, CaseIterable, Sendable {
-    case offline, joining, hung, elsewhere, looking
-  }
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
 

@@ -5,8 +5,9 @@ import Words
 /// The Friends tab before there's anyone to show: not used yet, somewhere else, still being looked
 /// for, or a window that has just gone up.
 public enum FriendsDoor {
-  /// Nil when there are friends to show, which another feature draws.
-  public static func page(_ now: Snapshot) -> Page? {
+  /// Nil when there are friends to show, which another feature draws. `above` and `below` are what it
+  /// still has to show with nobody up: a gift, and links that were sent.
+  public static func page(_ now: Snapshot, above: [Part] = [], below: [Part] = []) -> Page? {
     let friends = now.friendsNow
     if now.lock.isNight { return friends.friends.isEmpty ? later(.friends, tab: .friends) : nil }
     if let page = whereItIs(.friends, now, tab: .friends) { return page }
@@ -15,7 +16,7 @@ public enum FriendsDoor {
     let words = InviteWords()
     return Page(
       .friends, .list, title: words.shared.friends, lead: words.hangNext,
-      parts: [.framed([Mine.window(now)])] + notSaved(now),
+      parts: above + [.framed([Mine.window(now)])] + below + notSaved(now),
       main: PageButton("invite", words.invite, .main),
       others: [PageButton("window", words.changeWindow, .outline)], tab: .friends)
   }
@@ -36,6 +37,23 @@ public enum FriendsDoor {
     case "here": return [.send(.friends(.useHere))]
     default: return []
     }
+  }
+
+  /// What the tab says under windows that are already up while Friends is still looked for here.
+  public struct Waiting {
+    public let lead: Phrase
+    public let note: Phrase
+    public let main: PageButton
+    public let other: PageButton
+  }
+
+  public static func waiting(_ now: Snapshot) -> Waiting? {
+    guard now.friendsNow.place == .looking, !now.lock.isNight else { return nil }
+    let words = InviteWords()
+    return Waiting(
+      lead: words.goesWhenReady, note: words.newHere,
+      main: PageButton("fresh", words.startFresh, .main),
+      other: PageButton("retry", words.tryAgain))
   }
 
   static func later(_ id: PageID, tab: Page.Tab?) -> Page {

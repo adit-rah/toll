@@ -10,6 +10,7 @@ let features: [String] = [
   "CantSleep", "Health", "Home", "Invite", "Locked", "LockSettings", "Plan", "Question", "Setup",
   "Sunday",
 ]
+let features: [String] = ["Friends", "Home", "Invite", "LockSettings"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -17,6 +18,8 @@ let pages: [Target.Dependency] = [
 ]
 // What one feature loads beyond the rest, and what only its tests do.
 let more: [String: [Target.Dependency]] = [
+  // The Friends tab before there's anyone to show is the invitation's.
+  "Friends": [.byName(name: "InvitePages")],
   "Home": [.product(name: "SafetyCheck", package: "Messages")],
   "LockSettings": [.byName(name: "HomePages")],
   "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
@@ -64,6 +67,7 @@ let package = Package(
     .library(name: "SundayPages", targets: ["SundayPages"]),
     .library(name: "SetupPages", targets: ["SetupPages"]),
     // For the walk from a message to a hung window, which runs it over the real Friends.
+    .library(name: "FriendsPages", targets: ["FriendsPages"]),
     .library(name: "InvitePages", targets: ["InvitePages"]),
   ],
   dependencies: [

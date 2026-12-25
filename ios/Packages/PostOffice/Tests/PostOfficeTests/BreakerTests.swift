@@ -190,7 +190,7 @@ private final class LateGift: FakeServer {
   let server = LateGift()
   let phone = Phone(server, clock: server.clock)
   _ = try await phone.post.openBox(deliverTo: nil)
-  let gift = NoteContent.gift(WindowID(rawValue: "hills"), receipt: randomBytes(5000))
+  let gift = NoteContent.gift(WindowID(rawValue: "hills"), receipt: randomBytes(5000), again: false)
   let pieces = try Sealer(PhoneKeys()).seal(gift, to: somebody.publicKey, at: noon).count
   let sent = try await phone.post.send(
     gift, to: somebody, pass: pass, notAfter: moment(1, 17, 12))

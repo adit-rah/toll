@@ -75,6 +75,14 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(snapshot.friends.isEmpty && snapshot.myLook == nil && snapshot.allowed.isEmpty)
   }
 
+  @Test(arguments: Scenario.FriendsState.allCases)
+  func howThingsStandWithFriendsShows(_ state: Scenario.FriendsState) throws {
+    let name = "page-friends+1900"
+    let usual = StandInApp(try #require(Scenario(name)), clock: stopped).snapshot()
+    let app = StandInApp(try #require(Scenario("\(name)+\(state.rawValue)")), clock: stopped)
+    #expect(app.snapshot().friendsNow != usual.friendsNow)
+  }
+
   @Test func whatIsDoneStaysDone() async {
     let app = StandInApp(Scenario(page: .tonight), clock: stopped)
     #expect(!app.snapshot().lock.isLocked)

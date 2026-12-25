@@ -1,5 +1,6 @@
 import CantSleepPages
 import HealthPages
+import FriendsPages
 import HomePages
 import InvitePages
 import LockSettingsPages
@@ -17,6 +18,7 @@ public enum AllPages {
   public static let features: [any Feature.Type] = [
     CantSleepFlow.self,
     Health.self,
+    FriendPages.self,
     Home.self,
     Invite.self,
     LockSettings.self,
