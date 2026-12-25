@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import QuestionPages
 import StandIns
 
 /// The app with every part standing in. What's done to it stays done until it's let go.
@@ -88,7 +89,43 @@ import StandIns
       snapshot.myLook = nil
       snapshot.friendsNow = FriendsNow()
     }
+    fixtures(&snapshot)
     return snapshot
+  }
+
+  private func fixtures(_ snapshot: inout Snapshot) {
+    let now = snapshot.now
+    if person.id == "far-friend" { snapshot.situation.insert(.healthCaution) }
+    let offers: [String: (PlanChange, String, String, String, String)] = [
+      "loses-track": (.earlier(lock: TimeOfDay(22, 55)), "Lock at 10:55 pm from now on?",
+        "You wanted more sleep, and last week went well. Go to bed when you feel sleepy.",
+        "Lock at 10:55 pm", "Keep 11:10 pm"),
+      "late-scroller": (.lockLater(TimeOfDay(23, 30)), "Move your lock to 11:30 pm?",
+        "For 2 weeks you’ve usually fallen asleep around midnight. Your lock is at 11:10 pm.",
+        "Move it to 11:30 pm", "Keep 11:10 pm"),
+      "night-owl": (.weekends(lock: TimeOfDay(0, 10), unlock: TimeOfDay(8, 0)),
+        "Lock later on Friday and Saturday?", "You sleep about 1 hour later on those nights.",
+        "Lock at 12:10 am", "Keep 11:10 pm"),
+    ]
+    if let (change, title, detail, accept, keep) = offers[person.id] {
+      let offer = PlanOffer(id: UUID(uuid: (1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1)), change: change,
+        ends: now + 86_400)
+      snapshot.offer = offer
+      snapshot.facts[.offerSaid] = Fact(OfferSaid(offer.id, OfferWords(title: Phrase(title),
+        detail: Phrase(detail), accept: Phrase(accept), keep: Phrase(keep))), source: .told, asOf: now)
+    }
+    let yes = LockCommand.skipTonight
+    snapshot.facts[.leaveOpen] = Fact(LeaveOpenAsk(times: 4, weeks: 2, yes: yes), source: .told, asOf: now)
+    snapshot.facts[.fewerNights] = Fact(FewerNightsAsk(weeks: 8, late: [1, 5], yes: yes), source: .told, asOf: now)
+    snapshot.facts[.planAsks] = Fact([.asFarAsItGoes, .keptEightWeeks], source: .told, asOf: now)
+    if person.id == "loses-track" {
+      snapshot.planHistory = [
+        PlanEvent(at: now - 3 * 86_400, what: .kept(.earlier(lock: TimeOfDay(22, 55))), after: TimeOfDay(23, 10), why: .saidKeep),
+        PlanEvent(at: now - 14 * 86_400, what: .added(.lastCoffee), after: TimeOfDay(14, 50), why: .answered(.coffee)),
+        PlanEvent(at: now - 19 * 86_400, what: .changed(.oneWeekday(weekday: 6, lock: TimeOfDay(0, 10))), why: .sleepsLater),
+        PlanEvent(at: now - 29 * 86_400, what: .started(lock: TimeOfDay(23, 10))),
+      ]
+    }
   }
 
   /// iPhone says yes to everything. Nothing is called, texted, opened or shared.

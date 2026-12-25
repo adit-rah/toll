@@ -10,9 +10,9 @@ let package = Package(
   name: "TryPages",
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "TryPages", targets: ["TryPages"])],
-  dependencies: [.package(path: "../Promises")],
+  dependencies: [.package(path: "../Promises"), .package(path: "../Screens")],
   targets: [
-    .target(name: "TryPages", dependencies: [promises, standIns]),
+    .target(name: "TryPages", dependencies: [promises, standIns, .product(name: "AllPages", package: "Screens")]),
     .testTarget(name: "TryPagesTests", dependencies: ["TryPages", promises, standIns]),
   ]
 )
