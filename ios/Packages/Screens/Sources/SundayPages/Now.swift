@@ -75,19 +75,55 @@ struct Looking {
     now.offer.flatMap { $0.change.isTonightOnly ? nil : $0 }
   }
 
-  /// The lock time tonight, or the next one there is.
-  var lockTime: TimeOfDay? {
+  /// The lock on a usual night, which is what a change moves.
+  var usualLock: TimeOfDay? {
     now.plan?.line(.lock)?.time
-      ?? now.lock.span.map { now.timeOfDay($0.lock) }
       ?? now.usual?.byWeekday[now.night.weekday(in: now.calendar)]?.lock
   }
 
-  /// Whether the next lock of those times is still tonight's.
-  var fromTonight: Bool {
-    guard !now.lock.isNight, let lock = lockTime,
-      let at = now.night.date(at: lock, in: now.calendar)
+  /// From when a time that was just chosen holds.
+  enum From: Equatable {
+    case tonight, tomorrow
+    case day(Night)
+  }
+
+  /// The lock still to come this evening. The lock says when that is: a weekend has its own time,
+  /// and tonight's may have been moved, skipped or paused.
+  private var tonightSpan: Span? {
+    guard !now.lock.isNight, now.lock.state == .open, let span = now.lock.span,
+      span.lock > now.now, Night(containing: span.lock, in: now.calendar) == now.night
+    else { return nil }
+    return span
+  }
+
+  /// Whether a new usual time would still be tonight's. Not once it has gone by, and not where
+  /// tonight already has a time of its own.
+  func holdsTonight(_ time: TimeOfDay) -> Bool {
+    guard tonightSpan != nil, now.lock.tonight == nil,
+      let at = now.night.date(at: time, in: now.calendar)
     else { return false }
     return at > now.now
+  }
+
+  /// The next lock there is, and when. Nil when nothing is set to lock.
+  var nextLock: (time: TimeOfDay, from: From)? {
+    let tomorrow = now.night.adding(1, in: now.calendar)
+    func usual(_ night: Night) -> TimeOfDay? {
+      now.usual?.byWeekday[night.weekday(in: now.calendar)]?.lock
+    }
+    if let span = tonightSpan {
+      // Tonight kept its old time because the new one had already gone by.
+      if now.lock.tonight == .planned, let new = usual(now.night),
+        let at = now.night.date(at: new, in: now.calendar), at <= now.now,
+        let next = usual(tomorrow)
+      {
+        return (next, .tomorrow)
+      }
+      return (now.timeOfDay(span.lock), .tonight)
+    }
+    guard let span = now.lock.span else { return nil }
+    let night = Night(containing: span.lock, in: now.calendar)
+    return (now.timeOfDay(span.lock), night <= tomorrow ? .tomorrow : .day(night))
   }
 }
 

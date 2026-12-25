@@ -8,7 +8,7 @@ import Words
 enum ReviewPages {
   static func first(_ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
-    guard looking.ready, let week = looking.week, let lock = looking.lockTime else {
+    guard looking.ready, let week = looking.week, let lock = looking.usualLock else {
       return Page(
         .sunday, .list, wayOut: .close, title: words.firstWeek, lead: words.nothingToCheck)
     }
@@ -62,7 +62,7 @@ enum ReviewPages {
     let step = step(.sundayNext, looking)
     if looking.offersJustTheLock { return justTheLock(words) }
     if let offer = looking.change, case .earlier(let lock) = offer.change,
-      let old = looking.lockTime
+      let old = looking.usualLock
     {
       let wanted = now.facts.value(.wantsMoreSleep, at: now.now) == true
       return Page(
@@ -75,7 +75,7 @@ enum ReviewPages {
             [
               Choice(
                 "yes", words.yesAt(Format.time(lock)),
-                detail: looking.fromTonight ? words.fromTonight : words.fromTomorrow),
+                detail: looking.holdsTonight(lock) ? words.fromTonight : words.fromTomorrow),
               Choice("keep", words.keepPlan, detail: words.wontAsk),
               Choice("broken", words.somethingIsntWorking),
             ], chosen: [], many: false)
@@ -104,10 +104,23 @@ enum ReviewPages {
       others: [PageButton("plan", words.keepWholePlan, .outline)])
   }
 
+  private static func said(
+    _ lock: (time: TimeOfDay, from: Looking.From), _ looking: Looking, _ words: SundayWords
+  ) -> Phrase {
+    let at = Format.time(lock.time)
+    switch lock.from {
+    case .tonight: return words.locksAt(at, tonight: true)
+    case .tomorrow: return words.locksAt(at, tonight: false)
+    case .day(let night):
+      let now = looking.now
+      return words.locksAt(at, on: Format.monthDay(now.date(of: night), in: now.calendar))
+    }
+  }
+
   /// What was chosen, said back from the times as they are now.
   static func done(_ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
-    guard let lock = looking.lockTime, let night = looking.night else {
+    guard let lock = looking.nextLock, let night = looking.night else {
       return nothing(.sundayDone, words)
     }
     // Once a month is the first Sunday of the next one.
@@ -120,7 +133,7 @@ enum ReviewPages {
     return Page(
       .sundayDone, .above,
       title: looking.kept.keptPlan == night
-        ? words.staysTheSame : words.locksAt(Format.time(lock), tonight: looking.fromTonight),
+        ? words.staysTheSame : said(lock, looking, words),
       lead: words.nextReview(Format.monthDay(next, in: now.calendar)),
       main: PageButton("close", words.shared.close, .main),
       others: monthJustEnded(looking, words))
