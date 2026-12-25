@@ -23,6 +23,12 @@
     }
   }
 
+  /// Where the page on show put its words, in the screen's points.
+  struct SkyFrames: Equatable {
+    var words: CGRect?
+    var anchoredTop: Double?
+  }
+
   /// The words and buttons of one page, in its layout. The picture and tabs are drawn around it.
   struct PageView: View {
     let page: Page
@@ -30,15 +36,24 @@
     let context: Context
     let leave: () -> Void
     let deaf: Bool
+    let ink: SkyInk?
+    @Binding var frames: SkyFrames
+
+    private static let space = "page"
 
     private var arrangement: Arrangement {
       .of(page, context.light, context.text, width: room.between)
     }
 
-    /// Words on the sky take the sky's ink, unless the picture has made way for them.
+    /// Words on the sky take the ink the window asks for, unless the picture has made way for them.
     private var onSky: Color {
-      let picture = room.pictureHeight(page) > 0
-      return picture ? context.palette.textOnSky.color : context.ink
+      guard room.pictureHeight(page) > 0 else { return context.ink }
+      return switch ink {
+      case .light: Colors.text.color
+      case .dark: Colors.textOnDaySky.color
+      case .locked: LightLevel.locked.palette.textOnSky.color
+      case nil: context.palette.textOnSky.color
+      }
     }
 
     private var wordsSitOnSky: Bool { page.layout == .home || page.layout == .whole }
@@ -55,11 +70,17 @@
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 12)
             .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
-            .background(land)
             .allowsHitTesting(!deaf)
         }
       }
       .foregroundStyle(context.ink)
+      .coordinateSpace(.named(Self.space))
+      // A short fade, with or without Reduce Motion, so the words never snap from dark to light.
+      .animation(.easeInOut(duration: StageNumbers.fade), value: ink)
+    }
+
+    private func measured(_ frame: GeometryProxy) -> CGRect {
+      frame.frame(in: .named(Self.space)).offsetBy(dx: 0, dy: room.safeTop)
     }
 
     /// The way out and, under a picture, the room the picture takes.
@@ -81,12 +102,6 @@
       }
     }
 
-    /// The near land under what hangs from the bottom of the home screen.
-    private var land: Color {
-      guard page.layout == .home, room.pictureHeight(page) > 0 else { return .clear }
-      return NearLand.color(context.light)
-    }
-
     private func content(_ arranged: Arrangement) -> some View {
       VStack(alignment: .leading, spacing: 0) {
         if arranged.centered { Spacer(minLength: 0) }
@@ -94,6 +109,7 @@
           header(centered: arranged.centered)
           blocks(arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil)
         }
+        .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
         .frame(maxWidth: .infinity, alignment: arranged.centered ? .center : .leading)
         .multilineTextAlignment(arranged.centered ? .center : .leading)
         .foregroundStyle(wordsSitOnSky ? onSky : context.ink)
@@ -104,19 +120,10 @@
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.bottom, page.layout == .home ? (arranged.pinned.isEmpty ? 16 : 20) : 16)
-          .background {
-            if page.layout == .home, room.pictureHeight(page) > 0 {
-              land
-                .overlay(alignment: .top) {
-                  LinearGradient(
-                    colors: [land.opacity(0), land], startPoint: .top, endPoint: .bottom
-                  )
-                  .frame(height: Metrics.Page.pictureFade)
-                  .offset(y: -Metrics.Page.pictureFade)
-                }
-                .padding(.horizontal, -Metrics.margin)
-                .padding(.top, -16)
-            }
+          .onGeometryChange(for: Double.self) {
+            measured($0).minY
+          } action: {
+            frames.anchoredTop = $0
           }
           .allowsHitTesting(!deaf)
         }

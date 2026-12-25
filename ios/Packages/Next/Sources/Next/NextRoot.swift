@@ -19,13 +19,16 @@ public struct NextRoot: View {
   public var body: some View {
     if name == "type" {
       TypeSample()
+    } else if let window = WindowScene(name) {
+      window
     } else {
       let scene = DemoScene(rawValue: name) ?? .parts
+      let windows = PageWindows(runs: false)
       StageView(
         features: FeatureList().adding(DemoPages.self), start: PageID(scene.rawValue),
-        host: DemoHost(scene)
+        host: DemoHost(scene), ink: windows.ink
       ) {
-        PlainBackdrop($0)
+        windows.view($0)
       }
     }
   }

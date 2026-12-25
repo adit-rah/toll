@@ -12,6 +12,7 @@ let package = Package(
     .package(path: "../Look"),
     .package(path: "../Promises"),
     .package(path: "../Stage"),
+    .package(path: "../Windows"),
   ],
   targets: [
     .target(
@@ -23,6 +24,8 @@ let package = Package(
         .product(name: "StandIns", package: "Promises"),
         .product(name: "Stage", package: "Stage"),
         .product(name: "StageRules", package: "Stage"),
+        .product(name: "WindowDrawing", package: "Windows"),
+        .product(name: "WindowEngine", package: "Windows"),
       ])
   ]
 )

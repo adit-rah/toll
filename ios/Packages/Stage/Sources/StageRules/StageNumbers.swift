@@ -11,6 +11,11 @@ public enum StageNumbers {
   /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
   public static let fade = 0.3
 
+  /// How long after the unlock the window is still given that night. The window's own ease takes it.
+  public static let wakeMinutes = 30.0
+  /// On the home screen the land begins this far above what hangs from the bottom.
+  public static let landAboveList = 144.0
+
   /// A button that has just arrived ignores taps for this long.
   public static let deafOnArrival = 0.3
   /// Past this many points, letting go locks.

@@ -1,5 +1,7 @@
 #if canImport(SwiftUI)
   import Promises
+  import StageRules
+  import SwiftUI
 
   /// What the app does for the stage. The stage moves between pages itself; everything that reaches
   /// past the screen is asked for here.
@@ -23,8 +25,22 @@
     /// Whether the small thing in the window may move here.
     public let moves: Bool
 
-    public init(picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false)
-    {
+    /// A part's own small picture, not the page's.
+    public let thumbnail: Bool
+    /// The night to draw it for.
+    public let span: Span?
+    /// Where the words on the picture are, and where the land should begin, in its own points.
+    public let words: [CGRect]
+    public let horizon: Double?
+
+    public init(
+      picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
+      thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil
+    ) {
+      self.thumbnail = thumbnail
+      span = SkySpan.of(snapshot)
+      self.words = words
+      self.horizon = horizon
       self.picture = picture
       self.snapshot = snapshot
       self.pulled = pulled
