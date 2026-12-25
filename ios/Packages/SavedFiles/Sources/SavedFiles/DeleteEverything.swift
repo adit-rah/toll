@@ -26,11 +26,12 @@ public struct DeleteEverything: Sendable {
     self.disk = disk
   }
 
-  /// Someone asked for it, and said yes.
+  /// Someone asked for it, and said yes. It begins only once that's written down, so that one that's
+  /// cut off is always finished.
   public func start(at now: Date) async -> EraseResult {
     let everything = EraseNote(asked: now, left: Erased.allCases)
-    let isNoted = useReadyNote() || replace(with: everything)
-    return await all(everything, isNoted: isNoted)
+    guard useReadyNote() || replace(with: everything) else { return .notBegun }
+    return await all(everything)
   }
 
   /// For every launch, before anything else is read or written. Nil when nothing was asked or it's done.
@@ -46,7 +47,7 @@ public struct DeleteEverything: Sendable {
     }
     let asked = begun.asked ?? now
     guard begun.isOnlyLeftovers else {
-      return await all(EraseNote(asked: asked, left: Erased.allCases), isNoted: true)
+      return await all(EraseNote(asked: asked, left: Erased.allCases))
     }
     getReady()
     var left: [Erased] = []
@@ -55,7 +56,7 @@ public struct DeleteEverything: Sendable {
         if what == .box {
           await closeOldBox(askedAt: asked, now: now)
         } else if let names = begun.names?[what.rawValue] {
-          await phone.erase(what, named: names)
+          await eraseNamed(what, names)
         } else {
           await phone.erase(what, keepingBox: begun.left.contains(.box))
         }
@@ -70,6 +71,15 @@ public struct DeleteEverything: Sendable {
     return EraseResult(left: left, isNoteSafe: true)
   }
 
+  /// Those of the noted ones that are still there. Gone ones aren't asked for again, so a note that
+  /// couldn't be shortened does nothing twice.
+  private func eraseNamed(_ what: Erased, _ names: [String]) async -> Bool {
+    guard let there = await phone.names(of: what) else { return false }
+    let still = names.filter(Set(there).contains)
+    guard !still.isEmpty else { return true }
+    return await phone.erase(what, named: still)
+  }
+
   /// Goes on with closing the box that was there, and never a newer one.
   private func closeOldBox(askedAt asked: Date, now: Date) async -> Bool {
     if await phone.finishClosingBox() { return true }
@@ -77,16 +87,13 @@ public struct DeleteEverything: Sendable {
     return await phone.forgetClosingBox()
   }
 
-  private func all(_ everything: EraseNote, isNoted: Bool) async -> EraseResult {
-    var isNoted = isNoted
+  private func all(_ everything: EraseNote) async -> EraseResult {
     var left: Set<Erased> = []
     for what in Erased.allCases {
       let isGone =
         what == .box
         ? await phone.closeBox() : await phone.erase(what, keepingBox: left.contains(.box))
       if !isGone { left.insert(what) }
-      // Erasing makes room for a note that had none.
-      if !isNoted { isNoted = replace(with: everything) }
     }
     left.subtract([.locks, .files, .keychain])
     left.formUnion(await phone.lookAgain(keepingBox: left.contains(.box)))

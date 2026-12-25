@@ -74,16 +74,29 @@ public struct EraseResult: Sendable, Equatable {
   /// widgets can wait while someone starts again.
   public let canStartAgain: Bool
 
+  /// False when it couldn't be written down that everything is to go, and so nothing went.
+  public let began: Bool
+
   public var isDone: Bool { left.isEmpty }
 
+  /// Everything is still there, and can be used as before.
+  static let notBegun = EraseResult()
+
+  private init() {
+    left = Erased.allCases
+    canStartAgain = true
+    began = false
+  }
+
   /// What stays on the phone until the box is closed, to be told: "Your box is still there" isn't all.
-  public var stays: [Saved] { left.contains(.box) ? Saved.closesBox : [] }
+  public var stays: [Saved] { began && left.contains(.box) ? Saved.closesBox : [] }
 
   /// `isNamed` is false while what's left couldn't be told apart from what setup would add.
   init(left: some Collection<Erased>, isNoteSafe: Bool, isNamed: Bool = true) {
     // A note that couldn't be changed still says "everything".
     let left = left.isEmpty && !isNoteSafe ? [.files] : Array(left)
     self.left = left
+    began = true
     canStartAgain = isNoteSafe && isNamed && left.allSatisfy(\.letsSetupGoOn)
   }
 }

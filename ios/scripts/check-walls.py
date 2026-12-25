@@ -19,7 +19,7 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice",
              "SavedFilesDevice", "Start", "StartDevice"},
-    "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles"},
+    "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
                           "Synchronization"},

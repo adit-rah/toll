@@ -11,6 +11,7 @@ import SavedFiles
 public actor Starter {
   private struct Kept {
     var lock: LockSeat?
+    var doored: DooredLock?
     var plan: (any PlanPart)?
     var messages: MessageParts?
     var friends: FriendParts?
@@ -18,8 +19,14 @@ public actor Starter {
   private let phone: any StartingPhone
   private var kept = Kept()
   private var running: Task<Started, Never>?
+  private var door = Door()
+  private let patience: Duration
 
-  public init(_ phone: any StartingPhone) { self.phone = phone }
+  /// A deletion waits `patience` at most for a command that's still at work.
+  public init(_ phone: any StartingPhone, patience: Duration = .seconds(3)) {
+    self.phone = phone
+    self.patience = patience
+  }
 
   /// Asked twice at once, it runs once.
   public func start(at now: Date, in calendar: Calendar) async -> Started {
@@ -33,8 +40,8 @@ public actor Starter {
     while let running { _ = await running.value }
     return await alone {
       await $0.letGo()
-      _ = await $0.phone.deleteEverything(at: now)
-      return await $0.run(at: now, in: calendar)
+      let result = await $0.phone.deleteEverything(at: now)
+      return await $0.run(at: now, in: calendar, after: result)
     }
   }
 
@@ -54,18 +61,26 @@ public actor Starter {
     return await task.value
   }
 
+  /// Nothing new gets in, what's inside comes out, and only then is anything closed to it.
   private func letGo() async {
+    await door.shut(waiting: patience)
+    door = Door()
     kept = Kept()
     await phone.letGo()
   }
 
-  private func run(at now: Date, in calendar: Calendar) async -> Started {
+  private func run(at now: Date, in calendar: Calendar, after asked: EraseResult? = nil) async
+    -> Started
+  {
     var app = Started()
     let isCovered = await phone.prepareFolders()
     if !isCovered { app.off.insert(.folders) }
 
     // Before anything else is read or written.
-    if let erased = await phone.finishDeletion(at: now) {
+    // Nothing could be written down, so nothing was deleted.
+    if asked?.began == false { app.couldNotDelete = true }
+    let noted = await phone.finishDeletion(at: now)
+    if let erased = noted ?? asked.flatMap({ $0.began ? $0 : nil }) {
       app.stays = erased.stays
       if !erased.isDone { app.off.insert(.deletion) }
       if !erased.canStartAgain {
@@ -83,22 +98,34 @@ public actor Starter {
       seat = nil
     }
     kept.lock = seat
-    switch seat {
-    case .real(let lock): app.lock = KeepingLock(lock: lock, phone: phone)
-    case .standIn(let lock): app.lock = lock
-    case nil: app.off.insert(.lock)
+    if let seat, kept.doored == nil {
+      kept.doored =
+        switch seat {
+        case .real(let lock):
+          DooredLock(KeepingLock(lock: lock, phone: phone, door: door), door)
+        case .standIn(let lock): DooredLock(lock, door)
+        }
     }
+    app.lock = seat == nil ? nil : kept.doored
+    if app.lock == nil { app.off.insert(.lock) }
     if await phone.isLost() { app.off.insert(.handOver) }
 
     // The plan keeps a health answer, so it needs the covered folder.
     if kept.plan == nil, isCovered, let seat, let lock = app.lock {
-      kept.plan = await phone.plan(lock: lock, keeps: seat.isReal)
+      kept.plan = await phone.plan(lock: lock, keeps: seat.isReal).map { DooredPlan($0, door) }
     }
     await kept.plan?.settle(at: now)
-    if kept.messages == nil, let plan = kept.plan, let seat {
-      kept.messages = await phone.messages(plan: plan, keeps: seat.isReal)
+    if kept.messages == nil, let plan = kept.plan, let seat,
+      let parts = await phone.messages(plan: plan, keeps: seat.isReal)
+    {
+      kept.messages = MessageParts(
+        messages: DooredMessages(parts.messages, door), outbox: DooredOutbox(parts.outbox, door))
     }
-    if kept.friends == nil { kept.friends = await phone.friends() }
+    if kept.friends == nil, let parts = await phone.friends() {
+      kept.friends = FriendParts(
+        friends: DooredFriends(parts.friends, door), letters: DooredLetters(parts.letters, door),
+        post: DooredPost(parts.post, door))
+    }
 
     app.plan = kept.plan
     app.messages = kept.messages

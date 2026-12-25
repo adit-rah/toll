@@ -80,6 +80,9 @@ public struct Started: Sendable {
   public internal(set) var off: Set<AppPart> = []
   /// False while deleting could still erase whatever is set up next.
   public internal(set) var maySetUp = true
+  /// "Delete everything" couldn't even be written down, which means the iPhone is full. Everything
+  /// is still there.
+  public internal(set) var couldNotDelete = false
   /// What's still on the phone after "Delete everything", to be told.
   public internal(set) var stays: [Saved] = []
 }

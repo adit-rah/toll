@@ -131,7 +131,8 @@
         appName: appName, plan: plan, history: history,
         calendar: { Calendar.autoupdatingCurrent }, save: { if gate.isOpen { store.write($0) } })
       return MessageParts(
-        messages: messenger, outbox: Postbox(messenger, centre: PhoneNotifications()))
+        messages: messenger,
+        outbox: Postbox(messenger, centre: GatedCentre(centre: PhoneNotifications(), gate: gate)))
     }
 
     public func friends() async -> FriendParts? {
