@@ -71,6 +71,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
     let wall = asked ?? wall
     let shutBefore = phone.isShut()
     let couldRead = RealWatch.canRead(phone)
+    let hadNoTimer = phone.timers.isEmpty
     var saidLocked = false
     if case .book(let written, _) = phone.peek() {
       saidLocked = written.isAnythingOn && written.unlock?.isOpen != true
@@ -87,7 +88,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
     watch.judge(
       phone, result, ask,
       .init(
-        wasShut: shutBefore, saidLocked: saidLocked, couldRead: couldRead,
+        wasShut: shutBefore, saidLocked: saidLocked, hadNoTimer: hadNoTimer, couldRead: couldRead,
         isRefusing: real < refusingUntil),
       wake: wake, real: real, wall: wall)
     if let timer = phone.refusedAsWrong.first {

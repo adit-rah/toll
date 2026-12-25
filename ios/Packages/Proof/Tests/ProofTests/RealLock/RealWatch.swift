@@ -16,29 +16,38 @@ struct RealWatch {
   private var told: [String] = []
   private var met: Set<String> = []
   /// The end of what's shut, as first said.
-  private var promised: Double?
+  var promised: Double?
   /// The last daytime lock's end, as last read: it may hold apps with no file to say so.
   private var byDayEnd = 0.0
   /// "It's urgent" keeps apps open until then, unless the person asks for them shut.
-  private var openUntil: Double?
+  var openUntil: Double?
   /// The night's "It's urgent" count a tap on the way out should leave, once the lock has looked.
-  private var owed: (since: Date, urgent: Int, tapped: Date)?
+  var owed: (since: Date, urgent: Int, tapped: Date)?
   /// The last urgent unlock, and until when an hour of help may be open.
-  private var lastUrgent = -Double.infinity
-  private var helpUntil = 0.0
+  var lastUrgent = -Double.infinity
+  var helpUntil = 0.0
   /// Help was asked for when nothing could lock within the hour, so the lock kept none. A command, a
   /// flight or a clock change may then bring a lock into it. With nothing touched, one is a fault.
-  private var helpUnkept: Double?
+  var helpUnkept: Double?
   private var helpAt: Date?
-  private var setSince = false
-  private var restartedSince = false
+  /// What the night's record held before the hour was asked for: a way out may have just gone in.
+  private var noted: [Date] = []
+  private var notedBeforeHelp: [Date] = []
+  /// Apps are open with the file still locked, and the look said the files can't be used.
+  private var mustShut = false
+  var setSince = false
+  var restartedSince = false
   /// What this phone has done to the lock so far, so a fault says what it takes to happen.
-  private var done: Set<String> = []
+  var done: Set<String> = []
+
+  /// iPhone voids the chosen apps when access goes, so "apps gone" is true from then on.
+  var accessWasOff = false
 
   /// What was true of the phone as the wake began: what a status may give as its reason.
   struct Before {
     var wasShut = false
     var saidLocked = false
+    var hadNoTimer = false
     var couldRead = true
     var isRefusing = false
   }
@@ -54,67 +63,6 @@ struct RealWatch {
     told.append(what)
     if told.count > 16 { told.removeFirst() }
   }
-  /// The way out asks only iPhone. Without its timer nothing is left that says it was used: the next
-  /// look may lock again, and no record has it.
-  mutating func wayOut(
-    locksAgainIn seconds: Double?, isShut: Bool, real: Double, wall: Date,
-    counting: (since: Date, urgent: Int)?
-  ) {
-    did("way out")
-    if isShut { fault("the way out left apps shut", "") }
-    promised = nil
-    openUntil = seconds.map { real + $0 }
-    guard seconds != nil, let night = counting else {
-      owed = nil
-      return
-    }
-    // In an open hour of help it unlocks nothing, so it isn't counted.
-    if real < helpUntil {
-      owed = nil
-      return
-    }
-    // Two taps before any look are two. Within a minute of another urgent unlock it's the same tap.
-    let before = owed?.since == night.since ? owed?.urgent : nil
-    let isSameTap = real - lastUrgent < 60
-    owed = (night.since, (before ?? night.urgent - 1) + (isSameTap ? 0 : 1), wall)
-    lastUrgent = real
-  }
-
-  mutating func wayOutBegins() {
-    promised = nil
-    openUntil = nil
-  }
-
-  mutating func moved() { helpUnkept = nil }
-
-  mutating func clockSet() {
-    helpUnkept = nil
-    owed = nil
-    // A step of up to an hour may stretch or shorten what's left.
-    if helpUntil > 0 { helpUntil += 3600 }
-    openUntil = nil
-    setSince = true
-    done.insert("clock")
-  }
-  mutating func did(_ what: String) { done.insert(what) }
-  mutating func restarted() {
-    helpUnkept = nil
-    owed = nil
-    openUntil = nil
-    restartedSince = true
-  }
-  mutating func lostTheFile() {
-    owed = nil
-    done.insert("file")
-    promised = nil
-  }
-  /// iPhone voids the chosen apps when access goes, so "apps gone" is true from then on.
-  private var accessWasOff = false
-  mutating func accessChanged(to access: Access) {
-    accessWasOff = accessWasOff || access != .allowed
-    promised = nil
-  }
-
   private static func isSettingUp(_ ask: LockCommand?) -> Bool {
     if case .choose = ask { true } else { false }
   }
@@ -143,15 +91,17 @@ struct RealWatch {
         }
       }
       helpAt = wall
+      notedBeforeHelp = noted
     }
     // Nothing is written down about the hour of help.
     if let helpAt, let note = result?.book.note,
       note.unlockedAt.contains(where: {
-        abs($0.timeIntervalSince(helpAt)) < 1 || $0 == .distantPast
+        !notedBeforeHelp.contains($0) && abs($0.timeIntervalSince(helpAt)) < 1 || $0 == .distantPast
       })
     {
       fault("the hour of help is in the night's record", "\(note.unlockedAt)")
     }
+    noted = result?.book.note?.unlockedAt ?? noted
     // "I'm up" ends a night. A daytime lock on its own isn't one.
     let isUp = ask == .imUp && result?.book.night != nil
     if isShut, ask == .unlock(.urgent) || ask == .unlockForHelp || isUp {
@@ -214,7 +164,22 @@ struct RealWatch {
     }
     let isTrue = isSaidRightly(status, phone, before, ask)
     if !isTrue { fault("says a fault there isn't", "\(status.state) after \(wake)") }
-    if status.hasNoTimerToLock, phone.canWrite, before.couldRead, !before.isRefusing {
+    // Such a look promises nothing, so the next one that sees the timers and can write has to lock.
+    let isLeftOpen = !before.wasShut && before.saidLocked && !isShut
+    // A timer's call that finds no timers changes nothing, as the way out may just have been used.
+    var isNothingToGoBy = false
+    if case .timer = wake { isNothingToGoBy = before.hadNoTimer }
+    if mustShut, !isListHidden, !isNothingToGoBy, phone.canWrite, before.couldRead,
+      !before.isRefusing,
+      phone.access == .allowed, let book = result?.book, book != LockBook()
+    {
+      if !isShut, book.isAnythingOn, book.unlock?.isOpen != true {
+        fault("left open with the file still locked", "after \(wake)")
+      }
+      mustShut = false
+    }
+    if isLeftOpen, status.state == .broken(.filesUnusable) { mustShut = true }
+    if status.hasNoTimerToLock, !isLeftOpen, phone.canWrite, before.couldRead, !before.isRefusing {
       fault("says nothing will lock again, and it will", "\(status.state) after \(wake)")
     }
     switch status.state {
