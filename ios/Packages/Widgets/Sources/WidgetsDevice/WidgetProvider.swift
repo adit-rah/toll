@@ -15,19 +15,23 @@
     let zone: String
   }
 
-  /// Draws ahead what will be true, as far as that can be known.
+  /// Draws ahead what will be true, as far as that can be known. The context is named in full: the
+  /// messages have a `Context` of their own.
   struct WidgetProvider: TimelineProvider {
-    func placeholder(in context: Context) -> WidgetMoment {
+    func placeholder(in context: TimelineProviderContext) -> WidgetMoment {
       moment(at: Date(), WidgetCard(), day: nil, in: calendar)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping @Sendable (WidgetMoment) -> Void) {
+    func getSnapshot(
+      in context: TimelineProviderContext, completion: @escaping @Sendable (WidgetMoment) -> Void
+    ) {
       let made = make()
       completion(made.entries[0])
     }
 
     func getTimeline(
-      in context: Context, completion: @escaping @Sendable (Timeline<WidgetMoment>) -> Void
+      in context: TimelineProviderContext,
+      completion: @escaping @Sendable (Timeline<WidgetMoment>) -> Void
     ) {
       let made = make()
       completion(Timeline(entries: made.entries, policy: .after(made.again)))
