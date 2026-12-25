@@ -35,7 +35,8 @@ struct LockedWords: WordBook {
       spoken: "Your apps unlock in less than 1 minute.")
   }
   func unlockedFor(minutes: Int) -> Phrase {
-    Phrase("Your apps are unlocked for \(Format.minutes(max(1, minutes))).")
+    let time = minutes == 60 ? Format.hours(1) : Format.minutes(max(1, minutes))
+    return Phrase("Your apps are unlocked for \(time).")
   }
   func moreOnMonday(_ unlocks: Int) -> Phrase {
     Phrase("You get \(unlocks) more on Monday at noon.")
@@ -44,7 +45,8 @@ struct LockedWords: WordBook {
   var lines: [Line] {
     let headlines = [
       whatDoYouNeed, unlockIn(seconds: 1), unlockIn(seconds: 60), unlockedFor(minutes: 1),
-      unlockedFor(minutes: 5), unlocked, timeIsUp, noneLeft, stillLocked, shouldBeUnlocked,
+      unlockedFor(minutes: 5), unlockedFor(minutes: 60), unlocked, timeIsUp, noneLeft, stillLocked,
+      shouldBeUnlocked,
     ]
     let text = [
       thenFiveMinutes, thenTheyLock, mayNotLock, cantStart, ifOneIsLocked, moreOnMonday(1),

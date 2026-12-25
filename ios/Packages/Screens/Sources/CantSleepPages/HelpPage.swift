@@ -62,10 +62,10 @@ enum HelpPage {
     let place = HelpPlace(now.calendar.timeZone)
     func number(_ service: HelpNumber.Service) -> String? { HelpNumber.number(service, in: place) }
     switch input {
-    case .tap("emergency"): return number(.emergency).map { opening(now) + [.call($0)] } ?? []
-    case .tap("crisis-call"): return number(.crisisCall).map { opening(now) + [.call($0)] } ?? []
-    case .tap("crisis-text"): return number(.crisisText).map { opening(now) + [.text($0)] } ?? []
-    case .tap("helpline"): return HelpNumber.helplines.map { opening(now) + [.openLink($0)] } ?? []
+    case .tap("emergency"): return number(.emergency).map { opening + [.call($0)] } ?? []
+    case .tap("crisis-call"): return number(.crisisCall).map { opening + [.call($0)] } ?? []
+    case .tap("crisis-text"): return number(.crisisText).map { opening + [.text($0)] } ?? []
+    case .tap("helpline"): return HelpNumber.helplines.map { opening + [.openLink($0)] } ?? []
     case .tap("person"):
       return now.own.callFirst.map { call($0, on: page, &notCalled, now) } ?? [.ask(.chooseContact)]
     case .tap("choose"): return [.ask(.chooseContact)]
@@ -87,9 +87,9 @@ enum HelpPage {
   ) -> [PageStep] {
     if person.number.isEmpty { return tell(.noNumber(person), on: page, &notCalled) }
     guard let number = NumberToDial(person.number) else {
-      return opening(now) + tell(.cantDial(person), on: page, &notCalled)
+      return opening + tell(.cantDial(person), on: page, &notCalled)
     }
-    return opening(now) + [.call(number.text)]
+    return opening + [.call(number.text)]
   }
 
   private static func keep(
@@ -112,15 +112,8 @@ enum HelpPage {
     CantSleepFlow.own(HelpCommand.part, HelpCommand.callFirst(person))
   }
 
-  /// The app that calls, texts or shows the page may itself be shut. Nobody can be sure that iPhone
-  /// always leaves the Phone app open, so apps are opened for a call as well. An unlock that's open now
-  /// may end before they've finished, so it's asked for again. None of it can stop the call.
-  private static func opening(_ now: Snapshot) -> [PageStep] {
-    let mayBeShut: Bool =
-      switch now.lock.state {
-      case .locked, .waiting, .due, .overdue, .unlocked, .broken: true
-      case .notSetUp, .open, .skipped, .paused, .away: false
-      }
-    return mayBeShut || !now.lock.daytime.isEmpty ? [.send(.lock(.unlock(.urgent)))] : []
-  }
+  /// The app that calls, texts or shows the page may itself be shut, or be shut before they've
+  /// finished. Nobody can be sure that iPhone always leaves the Phone app open, so apps are opened for a
+  /// call as well. With nothing locked and no lock near it changes nothing. None of it can stop the call.
+  private static let opening: [PageStep] = [.send(.lock(.unlockForHelp))]
 }

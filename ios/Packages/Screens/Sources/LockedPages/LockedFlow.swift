@@ -143,7 +143,10 @@ public enum LockedFlow: Feature {
       state.asked = nil
       return [.send(.lock(.imUp)), .go(.unlockedForNow)]
     case .choose("need", "awake"): return [.go(.cantSleep)]
-    case .tap("help"): return [.go(.help)]
+    case .tap("help"):
+      // From there apps may be open for longer than what was asked for here.
+      state.asked = nil
+      return [.go(.help)]
     case .tap("keep"):
       state.asked = nil
       // Only a wait has something to call off.

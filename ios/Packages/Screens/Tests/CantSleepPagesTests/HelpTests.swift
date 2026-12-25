@@ -115,7 +115,7 @@ import Testing
     #expect(
       buttons(now) == ["Call Maya", "Call emergency services", "Call 9-8-8", "Text 9-8-8"])
     #expect(
-      tap(.tap("person"), now) == [.send(.lock(.unlock(.urgent))), .call("+14165550100")])
+      tap(.tap("person"), now) == [.send(.lock(.unlockForHelp)), .call("+14165550100")])
     // Nothing on any page opens the contact list again at night.
     for id in CantSleepFlow.pages {
       let page = CantSleepFlow.page(id, CantSleepFlow.State(), now)
@@ -160,7 +160,7 @@ import Testing
     now.own.justPicked = SomeoneToCall(name: "Sam", number: "5550101")
     #expect(
       tap(.answered(.chooseContact, true), now)
-        == [.send(.lock(.unlock(.urgent))), .call("5550101")])
+        == [.send(.lock(.unlockForHelp)), .call("5550101")])
     #expect(tap(.answered(.chooseContact, false), now) == [])
     // Refused or closed, the numbers are still there.
     var state = CantSleepFlow.State()
@@ -187,19 +187,19 @@ import Testing
   // MARK: - While apps are locked
 
   @Test func aLockedAppCantStandInTheWayOfAText() {
-    #expect(tap(.tap("crisis-text"), night()) == [.send(.lock(.unlock(.urgent))), .text("988")])
+    #expect(tap(.tap("crisis-text"), night()) == [.send(.lock(.unlockForHelp)), .text("988")])
     #expect(
-      tap(.tap("helpline"), night(zone: "Europe/Paris")).first == .send(.lock(.unlock(.urgent))))
+      tap(.tap("helpline"), night(zone: "Europe/Paris")).first == .send(.lock(.unlockForHelp)))
   }
 
-  /// The unlock that's open ends in 30 seconds.
+  /// The unlock that's open ends in 30 seconds, or the lock begins then.
   @Test func anUnlockAboutToEndIsAskedForAgain() {
     let soon = night().now.addingTimeInterval(30)
     for kind in [UnlockKind.fiveMinutes, .urgent] {
       let now = night(.unlocked(kind, locksAgain: soon))
-      #expect(tap(.tap("crisis-text"), now) == [.send(.lock(.unlock(.urgent))), .text("988")])
+      #expect(tap(.tap("crisis-text"), now) == [.send(.lock(.unlockForHelp)), .text("988")])
       let abroad = night(.unlocked(kind, locksAgain: soon), zone: "Europe/Paris")
-      #expect(tap(.tap("helpline"), abroad).first == .send(.lock(.unlock(.urgent))))
+      #expect(tap(.tap("helpline"), abroad).first == .send(.lock(.unlockForHelp)))
     }
   }
 }

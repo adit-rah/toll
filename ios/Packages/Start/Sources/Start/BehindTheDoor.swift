@@ -2,7 +2,11 @@ import Foundation
 import Promises
 
 // Every part as the screens get it. A command after the door is shut is refused, and so is whatever
-// would write. "It's urgent" is the one that always gets through: it only ever opens apps.
+// would write. "It's urgent" and reaching for help always get through: they only ever open apps.
+
+extension LockCommand {
+  var isWayOut: Bool { self == .unlock(.urgent) || self == .unlockForHelp }
+}
 
 final class DooredLock: LockPart {
   let lock: any LockPart
@@ -17,7 +21,7 @@ final class DooredLock: LockPart {
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     guard door.enter() else {
-      guard command == .unlock(.urgent) else {
+      guard command.isWayOut else {
         return .refused(.notSetUp, lock.status(at: now))
       }
       // A deletion is at work: nothing of the lock's is written, and nothing locks again.
@@ -47,7 +51,7 @@ final class WayOut: LockPart {
   }
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    guard command == .unlock(.urgent) else {
+    guard command.isWayOut else {
       return .refused(.notSetUp, lock.status(at: now))
     }
     await phone.openEverything()

@@ -157,7 +157,7 @@ public final class AppHost {
       started = await starter.deleteEverything(at: now, in: calendar())
       return
     // With no lock to ask, the way out is still there.
-    case .lock(.unlock(.urgent)) where started.lock == nil:
+    case .lock(let command) where command.isWayOut && started.lock == nil:
       await starter.openEverything()
     case .lock(let command):
       if case .refused(let why, let status) = await started.lock?.send(command, at: now) {

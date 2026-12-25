@@ -71,7 +71,7 @@ import Testing
     now.own.justPicked = odd
     for input in [PageInput.tap("person"), .answered(.chooseContact, true)] {
       let (steps, page) = tap(input, now)
-      #expect(steps == [.send(.lock(.unlock(.urgent))), .go(.notCalled)])
+      #expect(steps == [.send(.lock(.unlockForHelp)), .go(.notCalled)])
       #expect(page.title?.text == "Use the Phone app")
       #expect(page.sentences.first?.text.contains("416-555-0100 ext. B") == true)
       #expect(page.others.map(\.id) == ["emergency", "crisis-call", "crisis-text", "choose"])
