@@ -4,8 +4,9 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
+kinds="real-good real-bad people phones"
 expect() {
-  "$here/count-lives.sh" 10 "$logs" >"$logs/said"
+  "$here/count-lives.sh" 10 "$logs" $kinds >"$logs/said"
   got=$?
   [ $got = "$1" ] || { echo "::error::count-lives: $2 gave $got"; cat "$logs/said"; exit 1; }
 }
@@ -18,4 +19,7 @@ sed -i 's/LIVES phones 9/LIVES phones 10/' "$logs/a.log"
 printf 'FAILED people 3: shut\n    a step\nEND\n' >>"$logs/a.log"
 expect 1 "a failed life"
 grep -q "a step" "$logs/said" || { echo "::error::count-lives: the steps are missing"; exit 1; }
+sed -i '/^FAILED/,/^END/d' "$logs/a.log"
+kinds=""
+expect 1 "a branch with no lives"
 echo "ok: count-lives"

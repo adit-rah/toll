@@ -1,19 +1,27 @@
 name: lives
 
-# The long run of made-up lives on the lock, too heavy for a shared machine. Push any branch to
-# claude/lives-<what> to run it, or run it by hand. It checks nothing else and gates nothing.
+# The long runs, too heavy for a shared machine or for every push. A branch says which it wants by its
+# name, and a run can be started by hand. It checks nothing else and gates nothing.
+#
+#   claude/lives-lock…     made-up lives on the lock, a thousand of each kind the branch has
+#   claude/lives-windows…  words can be read on every day of a year
 on:
   push:
     branches: ["claude/lives-**"]
   workflow_dispatch:
     inputs:
+      what:
+        description: "Which run"
+        type: choice
+        options: [lock, windows]
+        default: lock
       lives:
-        description: "How many lives each of the four kinds lives"
+        description: "lock: how many lives each kind lives"
         required: false
         default: "1000"
 
 concurrency:
-  group: lives-${{ github.ref }}
+  group: lives-${{ github.ref }}-${{ inputs.what }}
   cancel-in-progress: true
 
 permissions:
@@ -23,8 +31,37 @@ env:
   ASKED: ${{ inputs.lives || '1000' }}
 
 jobs:
+  what:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.what.outputs.run }}
+      kinds: ${{ steps.what.outputs.kinds }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: what
+        shell: bash
+        env:
+          BY_HAND: ${{ inputs.what }}
+        run: |
+          case ${BY_HAND:-$GITHUB_REF_NAME} in
+            lock | claude/lives-lock*) run=lock ;;
+            windows | claude/lives-windows*) run=windows ;;
+            *) echo "::error::no run is named by $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+          # Only what this branch has: a kind is asked for when the file that lives it is here.
+          tests=ios/Packages
+          kinds=
+          [ ! -f $tests/Proof/Tests/ProofTests/RealLock/RealLivesTests.swift ] || kinds="real-good real-bad"
+          [ ! -f $tests/Proof/Tests/ProofTests/RealLock/MovingLife.swift ] || kinds="$kinds real-moving"
+          [ ! -f $tests/Lock/Tests/LockRulesTests/LifeTests.swift ] || kinds="$kinds people phones"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "kinds=$kinds" >> "$GITHUB_OUTPUT"
+
   # A tenth of the seeds each, side by side. Built for speed: it takes a third of the time.
-  lives:
+  lock:
+    needs: what
+    if: needs.what.outputs.run == 'lock' && needs.what.outputs.kinds != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container: swift:6.3-noble
@@ -40,14 +77,19 @@ jobs:
         shell: bash
         env:
           PART: ${{ matrix.part }}
+          KINDS: ${{ needs.what.outputs.kinds }}
         run: |
           export LIVES_FROM=$((ASKED * PART / 10)) LIVES_TO=$((ASKED * (PART + 1) / 10))
           status=0
           fast="-c release -Xswiftc -enable-testing"
-          swift test --package-path ios/Packages/Proof $fast --filter RealLockTests \
-            2>&1 | tee real.log || status=1
-          PEOPLE=$LIVES_TO PHONES=$LIVES_TO swift test --package-path ios/Packages/Lock $fast \
-            --filter LifeTests 2>&1 | tee lock.log || status=1
+          if [[ $KINDS == *real-* ]]; then
+            swift test --package-path ios/Packages/Proof $fast --filter RealLockTests \
+              2>&1 | tee real.log || status=1
+          fi
+          if [[ $KINDS == *people* ]]; then
+            PEOPLE=$LIVES_TO PHONES=$LIVES_TO swift test --package-path ios/Packages/Lock $fast \
+              --filter LifeTests 2>&1 | tee lock.log || status=1
+          fi
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()
@@ -55,10 +97,10 @@ jobs:
           name: lives-${{ matrix.part }}
           path: "*.log"
 
-  # Red when a life failed, or fewer lived than were asked.
+  # Red when a life failed, fewer lived than were asked, or the branch has none.
   count:
-    needs: lives
-    if: always()
+    needs: [what, lock]
+    if: always() && needs.what.outputs.run == 'lock'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -70,10 +112,29 @@ jobs:
       - name: How many lived, and which failed
         shell: bash
         env:
-          PARTS: ${{ needs.lives.result }}
+          PARTS: ${{ needs.lock.result }}
+          KINDS: ${{ needs.what.outputs.kinds }}
         run: |
           status=0
-          .github/scripts/count-lives.sh "$ASKED" logs | tee said.txt || status=1
+          .github/scripts/count-lives.sh "$ASKED" logs $KINDS | tee said.txt || status=1
           head -c 900000 said.txt >> "$GITHUB_STEP_SUMMARY"
-          [ "$PARTS" = success ] || { echo "::error::a part ended $PARTS"; status=1; }
+          [ "$PARTS" = success ] || { echo "::error::the lives ended: $PARTS"; status=1; }
           exit $status
+
+  windows:
+    needs: what
+    if: needs.what.outputs.run == 'windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container: swift:6.3-noble
+    steps:
+      - uses: actions/checkout@v5
+      # A filter that finds nothing passes, so that is checked too.
+      - name: Words can be read on every day of a year
+        shell: bash
+        env:
+          WINDOW_DAYS: "365"
+        run: |
+          swift test --package-path ios/Packages/Windows -c release -Xswiftc -enable-testing \
+            --filter wordsCanBeReadAllYear 2>&1 | tee year.log
+          grep -qE "Test run with [1-9]" year.log || { echo "::error::no test ran"; exit 1; }
