@@ -51,7 +51,7 @@ public struct LockAsks: Sendable {
       help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
       LockFeelKeeper(), developers,
     ]
-    let (fill, words) = (Palette.mainButton, Palette.onMainButton)
+    let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
       PhoneAlarms(
         words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
