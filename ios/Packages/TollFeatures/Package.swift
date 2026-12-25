@@ -11,13 +11,16 @@ let package = Package(
     .package(path: "../Next"),
     .package(path: "../Promises"),
     .package(path: "../SavedFiles"),
+    .package(path: "../Screens"),
     .package(path: "../Start"),
     .package(path: "../TollData"),
+    .package(path: "../Trouble"),
   ],
   targets: [
     .target(
       name: "TollFeatures",
       dependencies: [
+        .product(name: "AllPages", package: "Screens"),
         .product(name: "LockInApp", package: "Lock"),
         .product(name: "Next", package: "Next"),
         .product(name: "Promises", package: "Promises"),
@@ -26,6 +29,10 @@ let package = Package(
         .product(name: "Start", package: "Start"),
         .product(name: "StartDevice", package: "Start"),
         .product(name: "TollData", package: "TollData"),
+        .product(name: "Opening", package: "Trouble"),
+        .product(name: "OpeningOnPhone", package: "Trouble"),
+        .product(name: "PlainPages", package: "Trouble"),
+        .product(name: "Trouble", package: "Trouble"),
       ]
     )
   ]
