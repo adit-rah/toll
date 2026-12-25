@@ -17,6 +17,10 @@ private final class Silent: Mouth {
   func close() {}
 }
 
+/// Tapping every page is long work, so it's done once, and off the main actor. A test that counts
+/// seconds, or is patient for only so many, waits for it to be over before it starts.
+let everyTap = Task.detached { Walked.everything() }
+
 /// Every page the app has is tapped, and whatever it sends or asks has to have someone to take it.
 @MainActor struct NeedsTests {
   private func keepers() -> [any Keeper] {
@@ -34,14 +38,14 @@ private final class Silent: Mouth {
     return own + found.compactMap { $0 as? any Keeper }
   }
 
-  @Test func everyPagesCommandsAndQuestionsAreTaken() {
-    var walked = Walked()
-    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+  @Test func everyPagesCommandsAndQuestionsAreTaken() async {
+    let walked = await everyTap.value
     // The walk is worthless if it sends nothing.
     #expect(walked.parts.contains(VoiceCommand.part))
     #expect(walked.questions.contains(.chooseContact))
-    // The developer row's part is the app's own, and so are the questions that need the lock.
-    let taken = Set(keepers().map(\.part)).union(["app", NotBuilt.developerPart])
+    // The developer row's part is the app's own, and so are the questions that need the lock. The host
+    // takes what's said about the app itself, as `TroubleCardTests` tries.
+    let taken = Set(keepers().map(\.part)).union(["app", "trouble", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
       .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
@@ -53,13 +57,12 @@ private final class Silent: Mouth {
   static let notTaken: Set<String> = ["evening", "window"]
 
   @Test func everyCommandAPageCanSendHasAPartThatTakesIt() async {
-    var walked = Walked()
-    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+    let walked = await everyTap.value
     var phone = Phone()
     phone.seat = .standIn
     let host = AppHost(
       Starter(PretendStart(phone)), phone: Silently(), keepers: keepers() + [Developers()],
-      sky: .toronto, clock: { .distantPast }, calendar: { .current })
+      sky: .toronto, clock: { .distantPast }, calendar: { .current }, trouble: AllIsWell())
     await host.refresh()
     var dropped: Set<String> = []
     for command in walked.commands {
@@ -70,11 +73,9 @@ private final class Silent: Mouth {
     #expect(dropped == Self.notTaken)
   }
 
-  @Test func noTapLeadsNowhere() {
-    var walked = Walked()
-    let features = AllPages.features + [NotBuilt.self]
-    for feature in features { walked.walk(feature) }
-    let drawn = Set(features.flatMap { $0.pages })
+  @Test func noTapLeadsNowhere() async {
+    let walked = await everyTap.value
+    let drawn = Set(Walked.features.flatMap { $0.pages })
     #expect(walked.opens.subtracting(drawn).map(\.rawValue).sorted() == [])
   }
 }
@@ -88,6 +89,14 @@ private final class Developers: Keeper {
   func forget() {}
 }
 
+/// The app always has this part, and it's the host that hands it what was said.
+private struct AllIsWell: TroublePart {
+  func snag() -> Snag? { nil }
+  func toTell(at now: Date, in calendar: Calendar, isNight: Bool) -> Snag.What? { nil }
+  func heard(at now: Date) async {}
+  func look() async {}
+}
+
 struct Silently: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
   func call(_ number: String) async -> Bool { true }
@@ -96,11 +105,19 @@ struct Silently: AskingPhone {
   func share(_ shared: Shared) async {}
 }
 
-private struct Walked {
+struct Walked: Sendable {
   var parts: Set<String> = []
   var questions: Set<SystemQuestion> = []
   var opens: Set<PageID> = []
   var commands: [AppCommand] = []
+
+  static var features: [any Feature.Type] { AllPages.features + [NotBuilt.self] }
+
+  static func everything() -> Walked {
+    var walked = Walked()
+    for feature in features { walked.walk(feature) }
+    return walked
+  }
 
   mutating func walk<F: Feature>(_ feature: F.Type) {
     for moment in Pages.moments {

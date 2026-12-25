@@ -13,7 +13,7 @@ import Testing
   enum Shown: Equatable {
     case goes(Goes)
     case stays(Stays)
-    /// Notes about the files themselves. They say nothing about anyone.
+    /// Notes about the files and the app's own faults. They say nothing about anyone.
     case ownNote
   }
 
@@ -22,7 +22,8 @@ import Testing
     "plan.json": .goes(.plan), "all-nights.json": .goes(.plan),
     "sunday.json": .goes(.plan), "leaving.json": .goes(.plan), "kept-times.json": .goes(.plan),
     "bad-night.json": .goes(.plan), "alarm.json": .goes(.messages), "zones.json": .goes(.plan),
-    "opening": .ownNote,
+    "opening": .ownNote, "told.json": .ownNote, "waiting-plan.json": .goes(.plan),
+    "waiting-messages.json": .goes(.messages),
     "setup.json": .goes(.plan), "health.json": .goes(.plan), "start.json": .goes(.windows),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
@@ -85,6 +86,10 @@ import Testing
     "plan.lastReview", "plan.asksAfternoons",
   ]
 
+  /// That they called last night bad. It ends by itself once they've slept. Until then a line about
+  /// driving rests on it, so it can't be taken back here.
+  static let endsByItself: Set<String> = ["lastNight.calledBad"]
+
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
     let packages = URL(fileURLWithPath: #filePath)
@@ -112,6 +117,7 @@ import Testing
     #expect(declared.contains("asleep.settled") && declared.contains("home.question"))
     let onThePage = Set(KnownRow.all.flatMap(\.facts))
     let elsewhere = Self.notAboutThem.union(Self.thePlansOwn).union(Self.theirWindows)
+      .union(Self.endsByItself)
     #expect(declared.subtracting(onThePage).subtracting(elsewhere) == [])
     #expect(elsewhere.isSubset(of: declared) && elsewhere.isDisjoint(with: onThePage))
     #expect(onThePage.subtracting(declared) == [])

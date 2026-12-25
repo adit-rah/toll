@@ -106,4 +106,52 @@ import Testing
     two.sam.restart()
     #expect(two.sam.now.gifts.isEmpty && two.sam.now.allGifts.map(\.receipt) == [Data([7])])
   }
+
+  /// Paid for in the night. It goes once, the day after, and it's announced as any gift is.
+  @Test func oneFromTheNightGoesTheDayAfterAndIsStillNews() async throws {
+    let two = try await Pair()
+    two.clock.now = at(11, 0, 10)
+    #expect(await two.ada.tap(.give(.openSea, receipt: Data([7]), to: try two.ada.friend().id)))
+    for (day, hour) in [(11, 9), (11, 13), (11, 23), (12, 9)] {
+      two.clock.now = at(day, hour)
+      await two.ada.look()
+      #expect(gifts(two.ada).isEmpty)
+    }
+    two.clock.now = at(12, 13)
+    await two.ada.look()
+    #expect(gifts(two.ada) == [two.clock.now])
+    let again = two.ada.letters.sent.compactMap {
+      if case .gift(_, _, let again) = $0.content { again } else { nil }
+    }
+    #expect(again == [false])
+    #expect(two.ada.circle.given.map(\.isUnsent) == [nil])
+  }
+
+  /// Lent in the morning, it's for the night to come.
+  @Test func aLoanFromTheMorningStaysThroughTheNight() async throws {
+    let two = try await Pair()
+    two.clock.now = at(11, 9)
+    #expect(await two.ada.tap(.lend(.openSea, to: try two.ada.friend().id)))
+    for hour in [10, 13, 23] {
+      two.clock.now = at(11, hour)
+      await two.sam.look()
+      #expect(two.sam.now.lent != nil, "\(hour)")
+    }
+    two.clock.now = at(12, 9)
+    #expect(two.sam.now.lent == nil)
+  }
+
+  /// The same evening, however far away it was sent from.
+  @Test(arguments: ["America/Vancouver", "Europe/London", "Asia/Tokyo", "Australia/Sydney"])
+  func goToBedFromFarAwayIsForThisEvening(zone: String) async throws {
+    // By day in all of them.
+    let two = try await Pair(samIn: zone, hung: false)
+    two.clock.now = at(9, 18, 30)
+    try await two.hang()
+    let hour = zone == "Europe/London" ? 18 : 22
+    two.clock.now = at(10, hour)
+    #expect(await two.sam.tap(.send(.goToBed, to: try two.sam.friend().id)))
+    await two.ada.look()
+    #expect(two.ada.now.goToBed.count == 1)
+  }
 }

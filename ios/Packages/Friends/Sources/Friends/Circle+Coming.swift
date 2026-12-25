@@ -33,7 +33,10 @@ extension Circle {
       else { return }
       // Named for what it is, so the same one sent twice is one.
       let name = "\(id) \(window.rawValue) \(night.year)-\(night.month)-\(night.day)"
-      present(Gift(id: name, friend: id, window: window, receipt: nil, night: tonight))
+      // In the morning, one lent for the night that's over has ended.
+      let coming = Hours.toCome(now, calendar)
+      guard coming == tonight || night >= coming else { return }
+      present(Gift(id: name, friend: id, window: window, receipt: nil, night: coming))
     case .gift(let window, let receipt, _):
       // The same receipt is the same gift, however often it comes. It ends in its signature.
       let mark = Self.mark(receipt)
@@ -91,7 +94,8 @@ extension Circle {
     guard !opened.contains(gift.id) else { return }
     // One window is lent at a time: the newest.
     if gift.receipt == nil { presents.removeAll { $0.receipt == nil } }
-    guard presents.count < Numbers.mostPresents else { return }
+    // One that was put away stays for its receipt and takes nobody's place.
+    guard presents.count(where: { !$0.isPutAway }) < Numbers.mostPresents else { return }
     opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
     presents.append(gift)
   }
@@ -104,7 +108,9 @@ extension Circle {
       !people[n].notes.contains(where: { $0.note == note && $0.night == night })
     else { return }
     if note == .goToBed {
-      takeGoToBed(from: n, at: now, tonight, calendar)
+      if Hours.isThisEvening(night, from: zone, at: now, calendar) {
+        takeGoToBed(from: n, at: now, tonight, calendar)
+      }
       return
     }
     people[n].swapped(on: tonight, calendar)
@@ -155,6 +161,8 @@ extension Circle {
       return
     }
     guard hello.answering != nil else { return }
+    // The link is used up, and nobody is told.
+    guard !hasNoPlace else { return close(link) }
     if hasLostLeft || left.contains(received.sender) {
       guard !returning.contains(where: { $0.hello.box == hello.box }) else { return }
       returning.append(

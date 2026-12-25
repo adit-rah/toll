@@ -24,7 +24,7 @@ public enum Invite: Feature {
     return switch id {
     case .invite: invite(state, now)
     case .joining: joining(state, now)
-    case .hung: FriendsDoor.hung(.hung, now, tab: nil) ?? done(.hung, InviteWords().alreadyUp)
+    case .hung: FriendsDoor.hung(.hung, now) ?? done(.hung, InviteWords().alreadyUp)
     case .yourWindow: editor(state, now)
     case .shareWindow: share(state, now)
     case .friendsFull: full()
@@ -86,7 +86,7 @@ public enum Invite: Feature {
       return page
     }
     // "Hang mine" leads here without another page.
-    if let page = FriendsDoor.hung(.joining, now, tab: nil) { return page }
+    if let page = FriendsDoor.hung(.joining, now) { return page }
     switch friends.joining {
     case .window(_, let theirs):
       let notes: [Part] =
@@ -202,7 +202,7 @@ public enum Invite: Feature {
     case .tap("choose"):
       return seen(friends) + [.go(.freeWindow)]
     case .tap("later"), .tap("seen"):
-      return seen(friends) + (page == .friends ? [] : [.close])
+      return seen(friends) + [.close]
     case .tap("keep"):
       let look = state.look ?? Mine.look(now)
       state.look = nil

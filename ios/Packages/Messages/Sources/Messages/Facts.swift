@@ -9,6 +9,8 @@ extension FactKey where Value == Bool {
   /// Ends that day.
   public static var beenOutside: Self { .init("outside.today") }
   public static var weekendsAreTheirs: Self { .init("weekends.theirs") }
+  /// They said they slept badly, until they've slept again.
+  public static var calledBad: Self { .init("lastNight.calledBad") }
   public static var testRunning: Self { .init("test.running") }
   public static var leavingChanges: Self { .init("leaves.changes") }
 }
