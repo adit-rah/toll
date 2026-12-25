@@ -38,6 +38,7 @@ struct State: Codable, Sendable, Equatable {
   var sentEarlier: Night?
   /// Nights before this one have been forgotten.
   var since: Night?
+  var long: LongLook?
   /// The night whose sleep, and any before it, is no longer spoken of.
   var forgotLast: Night?
   /// When they last deleted their nights. Sleep that had begun by then is never taken in again,
@@ -184,6 +185,7 @@ extension State {
     testHides = try get(.testHides, [:])
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
+    long = try c.decodeIfPresent(LongLook.self, forKey: .long)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
     forgotAt = try c.decodeIfPresent(Date.self, forKey: .forgotAt)
     unsure = try get(.unsure, [])
@@ -196,6 +198,14 @@ extension State {
         out.formUnion(Situation(rawValue: held.raw))
       }
     }
+  }
+
+  /// The nights between two on which a situation held.
+  func nights(with wanted: Situation, from: Night, to: Night, _ calendar: Calendar) -> [Night] {
+    let held = situations.filter { Situation(rawValue: $0.raw).contains(wanted) }
+    guard !held.isEmpty else { return [] }
+    return (0..<max(0, Clock.nights(from: from, to: to))).map { from.adding($0, in: calendar) }
+      .filter { night in held.contains { $0.from <= night && ($0.to.map { night < $0 } ?? true) } }
   }
 
   /// Weeks that aren't counted in any result.

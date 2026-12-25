@@ -43,10 +43,12 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Windows` | Drawing a window at a moment | Work out a time |
 | `Stage` | Drawing a page: layouts, parts, movement | Know which feature it is drawing |
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
+| `SleepRecord` | Reading sleep from Apple Health as nights, leaving out any whose ends aren't sure. `SleepRecordDevice` alone loads HealthKit, and `SavedFiles` to keep which time zones the phone has been in; the rules load `Foundation`, `Promises` and `Synchronization` | Write to Health, keep or send what it reads, work out usual times. Nights the plan already has stay until "Delete everything", also after Health is turned off |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
 | `Trials` | The 10-day tests: whose turn a day is, and the nights side by side | Say which change was better |
 | `TheDay` | A gap in the calendar someone picked, and where the day went | Read more of an event than when it starts and ends |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
+| `Alarm` | Which alarms iPhone should hold, and whether it does | Read the lock. Say one is on before iPhone lists it |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |

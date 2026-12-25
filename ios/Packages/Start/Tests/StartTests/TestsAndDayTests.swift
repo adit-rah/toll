@@ -202,6 +202,23 @@ private final class Says: HostedPart {
     #expect(start.planHeard == [.told(question: "test", answers: ["off"])])
   }
 
+  /// "Leave today out" on a widget, with the app closed.
+  @Test func aTapOnTheHomeScreenReachesTheTest() async throws {
+    let folder = Folder()
+    var phone = Phone()
+    phone.planFile = .aPlan
+    let start = PretendStart(phone)
+    let host = AppHost(
+      Starter(start), phone: AsksNothing(), keepers: [TrialsKeeper(folder.context)],
+      sky: .toronto, clock: { evening().now }, calendar: { evening().calendar })
+    let own = try OwnCommand(TrialCommand.part, TrialCommand.notNow)
+    await host.carryOut(fromOutside: .own(own))
+    let kept = TrialsKeeper(folder.context)
+    var now = evening()
+    kept.fill(&now)
+    #expect(now.own.trials?.refused != nil)
+  }
+
   @Test func aPlanThatCantBeReadIsToldLater() async {
     var phone = Phone()
     phone.planFile = .unreadable

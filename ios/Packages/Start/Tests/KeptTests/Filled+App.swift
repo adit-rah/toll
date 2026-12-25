@@ -41,6 +41,10 @@ enum Made {
       justTheLock: true, under18: true, coffee: .morning, alarm: true, outside: true, bedTime: time,
       lieAwake: true, sleepsInDay: true, easyStart: true, wantsMore: true, enough: true)
     (state.answers.awakeStops, state.answers.monthlyReviews) = (true, true)
+    state.answers.saidAfternoons = true
+    state.long = LongLook(
+      nights: [.init(night: night, minutes: 400)],
+      found: TwelveWeeks(.longer, before: 400, after: 425), began: night, closed: true)
     let times = Usual.Times(asleep: time, awake: morning)
     state.typed = .init(week: times, weekend: times)
     state.lockTimes = usual

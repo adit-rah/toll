@@ -13,6 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import features
 
+from clocks import nested
+
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
 # The app before the parts. They keep their own rules until the piece that replaces each one lands.
 OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
@@ -76,6 +78,7 @@ WALLS = [
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
                                            "Next/NextDevice", "Trouble/OpeningOnPhone"}),
     # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
+    # The last writes the engine's picture out as it came.
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages",
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
@@ -188,6 +191,50 @@ def extension_faults(ios):
         if linked != parts:
             found.append(f"{target} links {', '.join(sorted(linked))}, and may link {', '.join(sorted(parts))}")
     return found
+
+
+# A clock drawn inside another can redraw both without end, and nothing else on the screen gets a turn: v0.3.3
+# and v0.3.8 did at their first screen. A pair is listed here once it has been seen to rest on a simulator.
+MAY_NEST = {("WindowView.swift", "Changes(", ".animation(")}
+
+
+def clock_faults(ios):
+    files = {str(file.relative_to(ios)): code(file.read_text()) for top in ("App", "Packages")
+             for file in sorted((ios / top).rglob("*.swift")) if "Tests" not in file.relative_to(ios).parts}
+    return [f"{inner.where}: a clock ({inner.schedule[:40]}) inside the one at {outer.where}, give the inner view the date"
+            for outer, inner in nested(files)
+            if not any(outer.where.split(":")[0].endswith(name) and inner.where.split(":")[0].endswith(name)
+                       and outer.schedule.startswith(a) and inner.schedule.startswith(b) for name, a, b in MAY_NEST)]
+
+
+# v0.3.3's first screen: Home kept its own minute, and then the window's palette got one around it.
+STUCK = """
+struct RootView: View {
+  var body: some View {
+    TimelineView(.everyMinute) { context in
+      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    }
+  }
+  @ViewBuilder private var content: some View { live }
+  private var live: some View { ZStack { if finished { LiveHome(model: model) } else { SetupFlow(app: model) } } }
+}
+struct LiveHome: View {
+  var body: some View { DuskTabs(tab: $tab) { TimelineView(.everyMinute) { _ in HomeView(home: snapshot(model.now)) } } }
+}
+"""
+# The same screen with one clock, and with two side by side.
+RESTS = [STUCK.replace("""TimelineView(.everyMinute) { context in
+      content.tollPalette(night: night(at: context.date), scheme: scheme)
+    }""", "content"),
+         "struct A: View { var body: some View { HStack { B(); C() } } }\n"
+         "struct B: View { var body: some View { TimelineView(.everyMinute) { Text($0.date, style: .time) } } }\n"
+         "struct C: View { var body: some View { TimelineView(.everyMinute) { Text($0.date, style: .time) } } }\n"]
+# Out of sight: in a view put on another, in another file, and written straight inside.
+HIDDEN = [("struct A: View { var body: some View { TimelineView(.everyMinute) { _ in Text(words).ticking() } } }",
+           "extension View { func ticking() -> some View { overlay { TimelineView(.animation) { _ in Dot() } } } }"),
+          ("struct A: View { var body: some View { TimelineView(.periodic(from: .now, by: 1)) { _ in B() } } }",
+           "struct B: View { var body: some View { Group { C(size: 3) } } }\nstruct C: View { let size: Int\n var body: some View { TimelineView(.everyMinute) { _ in Dot() } } }"),
+          ("struct A: View { var body: some View { TimelineView(.everyMinute) { _ in TimelineView(.animation) { _ in Dot() } } } }", "")]
 
 
 # Each way of drawing that once got through.
@@ -339,13 +386,22 @@ def test():
         ok = faults(Path(folder)) != []
         print("ok:" if ok else "FAILED:", "a file straight in Sources")
         failed += not ok
+    for source, stuck in [((STUCK, ""), True), *(((rests, ""), False) for rests in RESTS), *((pair, True) for pair in HIDDEN)]:
+        with tempfile.TemporaryDirectory() as folder:
+            for file, text in zip(("App/A.swift", "Packages/B/Sources/B/B.swift"), source):
+                (Path(folder) / file).parent.mkdir(parents=True)
+                (Path(folder) / file).write_text(text)
+            got = clock_faults(Path(folder))
+            ok = bool(got) == stuck
+            print("ok:" if ok else "FAILED:", "a clock inside a clock" if stuck else "clocks that aren't inside one another", "" if ok else got)
+            failed += not ok
     return failed
 
 
 if __name__ == "__main__":
     if "--test" in sys.argv:
         sys.exit(1 if test() else 0)
-    problems = faults(ROOT) + extension_faults(ROOT.parent)
+    problems = faults(ROOT) + extension_faults(ROOT.parent) + clock_faults(ROOT.parent)
     for problem in problems:
         print(f"::error::{problem}")
     print(f"{len(problems)} problems" if problems else "ok: every part keeps to its walls")

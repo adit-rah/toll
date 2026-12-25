@@ -22,6 +22,7 @@
   public final class PhoneStart: StartingPhone {
     /// What the parts handed out now write through.
     private let gate = Mutex(Gate())
+    private let allNights = Mutex<AllNights?>(nil)
     private let folders: Folders?
     private let places: EraseOnPhone.Places
 
@@ -71,6 +72,7 @@
     }
 
     public func letGo() async {
+      allNights.withLock { $0 = nil }
       // First, so that no job puts back something that's being deleted.
       await tidying.withLock { $0 }?.stop()
       gate.withLock {
@@ -98,12 +100,14 @@
           Keychain().earlierNights().flatMap {
             EarlierFolder(shared: folders.shared).nights(copies: $0, in: calendar)
           }
-        }, at: now, in: calendar)
+        }, at: now, in: calendar,
+        then: { all in allNights.withLock { $0 = all } })
     }
 
-    /// The nights pages look back over, from the file of all nights.
+    /// The nights pages look back over. Every page asks, on the main thread, so it's what `keepNights`
+    /// last had of the file and never a reading of it.
     public func pastNights(at now: Date, in calendar: Calendar) -> [PastNight] {
-      folders.flatMap { NightsFile(kept: $0.kept) }?.read()?.past(84, at: now, in: calendar) ?? []
+      allNights.withLock { $0 }?.past(84, at: now, in: calendar) ?? []
     }
 
     private var lost: SavedStore<Bool>? {

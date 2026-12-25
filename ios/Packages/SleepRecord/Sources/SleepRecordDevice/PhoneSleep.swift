@@ -30,6 +30,8 @@
 
     public func nights(at now: Date) async -> [SleepDay]? {
       guard HKHealthStore.isHealthDataAvailable() else { return nil }
+      // Noted on every look, so that a change of zone is seen close to when it happened.
+      guard let phone = ZoneFile.saw(TimeZone.current.identifier, at: now) else { return nil }
       let store = store
       // Two days more, so that the oldest night is whole.
       let from = now.addingTimeInterval(Double(-(Numbers.keptDays + 2)) * 86_400)
@@ -42,8 +44,7 @@
           ],
           sortDescriptors: [SortDescriptor(\.startDate)])
         guard let found = try? await query.result(for: store) else { return nil }
-        return Nights.read(
-          found.compactMap(Self.sample), zone: TimeZone.current.identifier, now: now)
+        return Nights.read(found.compactMap(Self.sample), phone: phone, now: now)
       }
     }
 

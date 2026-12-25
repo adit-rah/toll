@@ -14,6 +14,11 @@ public struct TypeStyle: Sendable, Hashable {
     case regular = 400
     case medium = 500
     case semibold = 600
+    /// No style is drawn in it until someone asks for bold words.
+    case bold = 700
+
+    /// The next one up, for iPhone's Bold Text. Our faces are our own, so iPhone can't do it for us.
+    public var bolder: Weight { Weight(rawValue: rawValue + 100) ?? .bold }
 
     /// The names of the font file's own weights.
     public var faceName: String {
@@ -21,9 +26,13 @@ public struct TypeStyle: Sendable, Hashable {
       case .regular: "Figtree-Regular"
       case .medium: "Figtree-Medium"
       case .semibold: "Figtree-SemiBold"
+      case .bold: "Figtree-Bold"
       }
     }
   }
+
+  /// What the words are drawn in, with or without Bold Text.
+  public func weight(boldText: Bool) -> Weight { boldText ? weight.bolder : weight }
 
   public enum ScalesWith: Sendable, Hashable {
     case largeTitle, title, title2, title3, body, subheadline
