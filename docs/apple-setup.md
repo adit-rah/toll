@@ -6,14 +6,14 @@ Everything here needs the Apple Developer account holder. Nothing in the repo ca
 
 | Identifier | Type | Capabilities |
 |---|---|---|
-| `com.advan.toll` | App ID | Family Controls, App Groups, In-App Purchase, HealthKit (D97; not Clinical Health Records, not Background Delivery) |
+| `com.advan.toll` | App ID | Family Controls, App Groups, In-App Purchase, HealthKit may stay ticked; the app no longer asks for it |
 | `com.advan.toll.ShieldConfig` | App ID | Family Controls, App Groups |
 | `com.advan.toll.ShieldAction` | App ID | Family Controls, App Groups |
 | `com.advan.toll.Monitor` | App ID | Family Controls, App Groups |
 | `com.advan.toll.Report` | App ID | Not built. Keep the id |
 | `group.com.advan.toll` | App Group | the five App IDs above |
 
-The pivot keeps these ids so their Family Controls (Distribution) approvals carry over. On `com.advan.toll`, Push Notifications, Sign in with Apple and Associated Domains can be switched off; the app no longer asks for them. Location needs no capability, only the purpose strings in `ios/Config/App-Info.plist`; nor do the breathing tone before sleep (the audio background mode is an Info.plist key), the trial date in iCloud Keychain, or the heads-up (a local notification, so Push Notifications stays off). HealthKit must be ticked on `com.advan.toll` before a build with `com.apple.developer.healthkit` reaches `main`, or Xcode Cloud can't sign it. With HealthKit, App Store Connect's upload check wants both `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `App-Info.plist`, even though Dusk only reads (ITMS-90683); the update string says so. Leave **Data Protection** off on every id. It would make the app's files Complete, closed whenever the phone is locked, and Dusk's night runs while it's locked: the monitor starts the lock and records the night from the App Group's files. The default (closed from a restart until the first unlock, encrypted at rest) is what the code expects (`FileContents.unreadable`). When Xcode Cloud says "Automatic signing cannot update your registered bundle identifier to enable X", tick X on that id, and for App Groups also assign `group.com.advan.toll` under Configure.
+The pivot keeps these ids so their Family Controls (Distribution) approvals carry over. On `com.advan.toll`, Push Notifications, Sign in with Apple and Associated Domains can be switched off; the app no longer asks for them. Location and the trial date in iCloud Keychain need no capability. Leave **Data Protection** off on every id. It would make the app's files Complete, closed whenever the phone is locked, and Dusk's night runs while it's locked: the monitor starts the lock and records the night from the App Group's files. The default (closed from a restart until the first unlock, encrypted at rest) is what the code expects (`FileContents.unreadable`). When Xcode Cloud says "Automatic signing cannot update your registered bundle identifier to enable X", tick X on that id, and for App Groups also assign `group.com.advan.toll` under Configure.
 
 If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-codes it. A new bundle id needs a new Family Controls (Distribution) request (developer.apple.com/contact/request/family-controls-distribution).
 
@@ -21,8 +21,8 @@ If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-code
 
 - In-app purchases (D163, set up in #299): Lifetime, the non-consumable `com.advan.toll.full`, and Monthly, the auto-renewable `com.advan.toll.monthly` (1 month) in the subscription group "Dusk", with no introductory offer, Family Sharing off for both and Billing Grace Period on. Prices are the founders' to set in App Store Connect; the app shows the App Store's localized prices. Display names and descriptions are in `docs/app-store.md`. The free nights need no product (decisions D7). The Paid Apps agreement, tax and banking must be active for the subscription.
 - Agreements: the Paid Apps agreement, with tax and banking, must be active before the in-app purchase can be bought, even in TestFlight's sandbox.
-- Privacy label: Data Not Collected (MVP spec §9). Reading Health on the device doesn't change it (`docs/app-store.md`).
-- A privacy policy URL is required, and with HealthKit the policy must say what Health data is read and that it stays on the device (`docs/privacy.md`).
+- Privacy label: Data Not Collected (MVP spec §9).
+- A privacy policy URL is required (`docs/privacy.md`).
 - `TOLL_PRIVACY_URL` (https://dusk.alders.dev/privacy/, where `docs/privacy.md` is published) and `TOLL_SUPPORT_EMAIL` (dusk@alders.dev) are set in `ios/Config/Base.xcconfig`; Settings hides those rows when they are empty. App Store Connect's Support URL is https://dusk.alders.dev/support/ and its Privacy Policy URL https://dusk.alders.dev/privacy/.
 - Listing, subtitle and review notes: `docs/app-store.md`, checked against the app after D97 and D98. Paste its quoted notes into App Review Information; no demo account is needed. Each entitlement and Info.plist key has a sentence there, so a new capability needs one before it ships.
 - Age rating: answer the questionnaire with no objectionable content, no user-generated content, no web access and no gambling; Dusk has no account and no chat (4+).

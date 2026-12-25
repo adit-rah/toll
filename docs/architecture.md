@@ -3,9 +3,9 @@
 Dusk has no server, but it is built like it has one: a domain that knows nothing about iOS, an application layer that decides and describes effects, adapters that talk to Apple's frameworks, and screens that only read and send intents. Each layer depends only on the ones below it.
 
 ```
- Presentation   TollFeatures      Views and view models. Read snapshots, send intents. No rules, no frameworks below SwiftUI.
+ Presentation   Next, Stage        The new app's screens. TollFeatures is the root that opens them.
       │
- Application    TollCore/App      Commands, Reconcile, snapshots. Pure: state + command + clock → new state + Effects.
+ Application    TollCore/App      The earlier lock's commands and Reconcile. Pure: state + command + clock → new state + Effects.
       │
  Domain         TollCore/Domain   Gap, Trial, timing and their rules. Pure values.
       │
@@ -15,20 +15,19 @@ Dusk has no server, but it is built like it has one: a domain that knows nothing
  Adapters       LockOnPhone       ManagedSettings, DeviceActivity and the clock; shared with extensions
                 TollScreenTime    FamilyControls, and the block screen's colours and picture (UIKit drawing, D166);
                                   shared with extensions
-                TollData          CoreLocation, StoreKit, Keychain (app only)
+                TollData          Reading the Keychain's copy of the nights; ending location conditions (app only)
                 TollCore/Persist  The App Group state file and transition log
       ▲
  Hosts          App, Monitor,     Composition roots: wire adapters into the application layer. One line of logic at most.
                 ShieldAction,
-                ShieldConfig,
-                Report            Report draws Apple's screen time after bed inside the app; the app never reads it (#65)
+                ShieldConfig
 ```
 
 Rules that keep it that way:
 - **Domain and Application are pure and Linux-tested.** No `Date()`, no singletons, no frameworks beyond Foundation value types. Time comes in as an argument.
 - **Every change is a `Command`.** Screens, extensions and region events all send commands. `Engine.apply(command:)` changes state, then `Engine.reconcile` decides what must be true now and returns `Effects`. Only adapters perform effects.
 - **Effects are data.** For example: "shield these selections", "monitor these windows", "watch these places", "append these log lines". The coordinator (`Coordinator`, shared by the app and every extension) loads state, runs the engine, saves and then sets the shield, both under the file's lock (D142), then hands the other effects to ports. Tests run the coordinator with fake ports.
-- **Screens read snapshots, not state.** `HomeSnapshot`, `DoorSnapshot`, `WeekStats` and the like are built in TollCore from state and the log, and tested. Views lay them out.
+- **Screens read snapshots, not state.** A rule builds what a screen shows, and it's tested. Views lay it out.
 - **Extensions use the same coordinator** with the adapters they are allowed: Monitor and ShieldAction write; ShieldConfig only reads snapshots.
 
 ## Parts and walls
@@ -59,9 +58,9 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
 - **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 
-`TollCore`, `TollData`, `TollUI`, `TollFeatures` and `SleepModel`, described in the rest of this page, are the earlier app. Its screens no longer open. Its lock runs on a phone that had one until the person ends it (`EndedLock`). Each package goes when the part that replaces it lands.
+`TollCore`, `TollData` and `SleepModel`, described in the rest of this page, are what's left of the earlier app; its screens are deleted. `TollFeatures` is only the root that opens `Next` and ends the old lock. `SleepModel` is loaded by `TollCore`'s tests alone. Its lock runs on a phone that had one until the person ends it (`EndedLock`). Each package goes when the part that replaces it lands.
 
-**The lock is out already.** `Lock` holds its rules, its part of the state file (`SavedLock`), the night records and the transition log; `LockOnPhone` holds its adapters and the clock. Until the old screens go:
+**The lock is out already.** `Lock` holds its rules, its part of the state file (`SavedLock`), the night records and the transition log; `LockOnPhone` holds its adapters and the clock. Until the new lock replaces it:
 - `DuskState` holds a `SavedLock` and is its `LockHost`: what only the old app decides (growing buffers, free nights, the reminder) happens in that protocol's hooks, in `DuskState+Lock.swift`. Without a host, `SavedLock` runs the same rules alone.
 - `TollCore` and `TollScreenTime` export `Lock` and `LockOnPhone`, so older code keeps its imports. New code imports `Lock` itself.
 - `state.json` stays one file, with the same keys. Its schema, migrations and fixtures stay in `TollCore`.
@@ -98,14 +97,14 @@ DuskState (schema 15, one coordinated JSON file in the App Group)
 
 ## The rules, generalised from the spec
 
-- **Entitled (D163):** Lifetime bought and not revoked, or Monthly active or in Apple's billing grace, or a free night left. Only the app asks StoreKit (TollData's `Purchase`), at every launch, foreground and transaction update, and keeps what it said in `trial` (`StoreReading`); every process decides from that copy. Past Monthly's last known end, nights keep locking for `subscription.checkGraceDays` while the app hasn't heard otherwise, so a paying subscriber is never switched off on an old copy; then Dusk is Off until StoreKit is read again. When paid access ends, the moment is kept (`TrialState.accessEnded`), so a block begun before it runs to its end (D141); a refund lifts it at once.
+- **Entitled (D163):** Lifetime bought and not revoked, or Monthly active or in Apple's billing grace, or a free night left. Nothing asks StoreKit now: the earlier version kept what it said in `trial` (`StoreReading`), and every process decides from that copy. Past Monthly's last known end, nights keep locking for `subscription.checkGraceDays` while the app hasn't heard otherwise, so a paying subscriber is never switched off on an old copy; then Dusk is Off until StoreKit is read again. When paid access ends, the moment is kept (`TrialState.accessEnded`), so a block begun before it runs to its end (D141); a refund lifts it at once.
 
 - **Turned off (D141):** only while nothing is locked, a pause included. While it holds no block is active and a night that starts then is Off (not missed, no star, no free night, no heads-up, no Dawn); the schedules keep running. Its end is reached by real time at the next reconcile (`TurnOffRules.advance`, D130's `endsBy`), and hours that began while it held wait for their next start (B-4); "Turn on" locks what's in its hours at once.
 - **Active block (B-1):** entitled (or begun before the free nights ended, which never lifts a block part way, D141), on, not turned off, inside one of its schedule's occurrences, at its place (or it has none, or location is `.scheduleOnly`), and that occurrence started after the block's last end (B-4). Occurrences are worked out on the phone's calendar as it is now; a block already on keeps the end it was given until real time reaches it, whatever the time zone says since (`Engine.held`, D148), and an occurrence of the new zone can only make that end later. That end counts as reached when it passes, so a zone further west doesn't lock the same night again, unless a night here holds it: that night continues the lock. Not held out of the free nights unless begun before they ended (a refund lifts it, D130), nor further from its end than its hours (plus an hour when the end is another zone's, or on a daylight-saving night here). A held lock's log lines, marked `heldElsewhere` by the engine, keep the night it started in (`NightKeys.Run`), so its record is one night; in one zone no line is marked and records are as before.
 - **Shield:** one ManagedSettings store a block, by its place in `blocks` (`block.0` to `block.7`): each active block's apps, sites and categories, nothing in the store of a block whose pause is open (D136). iOS shields what any store shields, so an app another block that's on holds stays blocked. The store every block shared before, `sleep`, is cleared after the blocks' are set, at every apply. A block's categories leave out the apps and sites it keeps open (`.specific(categories, except:)`, `ShieldPlan.keptOpen`, D140), in its own store only. Every apply happens inside the state file's lock, after the write, so a plan from an older state never lands after a newer one (D142). An app more than one block that's on locks gets no pause from the block screen: one pause lifts one block (D142).
 - **A night's key (D140):** the day its sleep starts, noon to noon. A lock that holds noon (sleep in the day) keeps its log lines through its end and the sweep's wakes with the night it started in (`NightKeys`), so the record, last night's card and the buffers' tally see one night.
 - **The gap before bed (D76):** the night's stored hours are bed to wake; it runs, and is scheduled, from bed minus the gap. Each Monday at noon (the pauses' week) the week before is judged from a tally kept as it happens, at the monitor's daily noon wake if nothing reconciled earlier, so the new lock and heads-up apply that night with Dusk closed (#127): nights the lock ran, pauses started before bed, Screen Time off. A change while the night is on waits until it ends, like an edit.
-- **Personal timing (D66, D99):** for a person who chose it, the app draws a start with the sleep model (−30, 0 or +30 minutes from the plan, inside the buffer before sleep) and the engine holds it Monday to Sunday by the night's date, putting it in force or taking it out only between nights. Every process locks with it; the monitor never links the model.
+- **Personal timing (D66, D99):** for a person who chose it, a start the earlier app drew with the sleep model (−30, 0 or +30 minutes from the plan, inside the buffer before sleep) is held by the engine Monday to Sunday by the night's date, putting it in force or taking it out only between nights. Every process locks with it; the monitor never links the model.
 - **Edits (B-3):** edits to an active block, or to a place an active block uses, wait until that block ends. Everything else applies at once.
 - **Door, shown as "Pause" (D67, D136):** one block's shield. Its block's wait, then its minutes on the clock (D31): the night's 60 s and 10 minutes, a day block's its own. It ends when its time is up, on "Lock again", or when its block ends. Each block's own weekly count (the night's 3 unless changed; 0 is none), back when Monday's night starts (noon), none carried over. One at a time across every block (D-7). Only the night's pauses count in the buffers' week (D76).
 - **Limits:** iOS shields at most 50 apps and sites by name, so at most `blocks.maxApps` (40) across all blocks, as designed. At most 20 places (CLMonitor's limit). At most `schedule.maxWindows` distinct time windows, so window, sweep, door, turn and hold schedules stay under DeviceActivity's 20 activities (8 × 2 + 3).
@@ -117,7 +116,7 @@ DeviceActivity only wakes the monitor; reconcile decides.
 - **Turn schedule (#127):** one repeating daily interval from 12:01, every day once set up, so Monday's judgement runs at noon even with Dusk closed; the monitor then hands iOS the heads-ups at the new lock. Other days' wakes change nothing, unless a missed morning left a shield up (D130).
 - **Door schedule:** one interval from the end of the wait, its minutes plus 5 and at least 15 (`door.backupMinutes`), with its warning set so it fires at the door's minutes. One for every block: one pause at a time (D136). That is the closest thing iOS offers to a timer that runs while the app is closed.
 - **Hold schedule (D148):** windows wake the monitor by the wall clock, so after a change of time zone mid-lock no window ends at the lock's end. Then one non-repeating interval, `hold`, starts at that end by the wall clock (the end plus how far the clock is ahead of real time, in whole minutes), two hours long with its warning 15 minutes in, like a sweep, and wakes the monitor as a window's end does. Decided at every reconcile (`Effects.hold`, `Engine.holdWake`), dated in the zone the phone is in, started only when it differs and is still to come, and stopped when every block's end is its own window's again. Its instant is kept in `windows.json` with the hours (D149).
-- **Checked by the app (D130):** the monitor's wakes hand the adapter the windows only when they change, since starting a schedule inside its interval wakes the monitor again. The app's launch and foreground hand them over every time, and the adapter starts what DeviceActivity lacks or has with other times, so schedules iOS dropped come back with the hours unchanged.
+- **Checked by the app (D130):** the monitor's wakes hand the adapter the windows only when they change, since starting a schedule inside its interval wakes the monitor again. The app no longer hands them over at launch, so schedules iOS drops stay dropped until a wake finds them changed.
 - **Off runs nothing (D130):** after the free nights, with nothing paid for (neither Lifetime nor Monthly, D163), no schedule is kept and no place is watched; paying brings them back. Turned off from Settings (D141) is the opposite: every schedule stays, so the first wake after its end brings Dusk back with the app closed, and no activity is added for it (8 × 2 + 3 stays under 20).
 - **A wake that can't read the state (D130):** before the first unlock after a restart the state file can't be opened, and nothing runs. A wake after a window's end (the window's end, the sweep, the noon wake) still lifts the shield when no window Dusk registered holds now, begun on one of its days: the windows DeviceActivity names, which carry their times, together with `windows.json`, written without data protection beside the state, which gives each window its days (D149); with no activity listed, the file alone. The file is written inside the state's lock after every saved write, from the state just saved, so it never trails the state, whatever a start did. Uncertain after the end is lifted (B-4); with the windows unknown it stays, since which store is which block's can't be told without the state, and another night may be on. It stays too while the `hold` wake is still to come, kept in the same file as an instant (D148): that lock began in another time zone, and the hours by this one can't say it's over.
 
@@ -127,7 +126,7 @@ Schema 1 is step 2's `SleepState`: one window, one home, one blocklist. On first
 
 ## Data and its evolution
 
-There's no server, so every change to what Dusk keeps happens on the phone, in four processes that ship together and read the same files (`docs/flows/data.md` lists them). A build can meet a file from any earlier build, and, on TestFlight, from a later one. The rules every change follows:
+There's no server, so every change to what Dusk keeps happens on the phone, in four processes that ship together and read the same files (`docs/flows/data.md` lists what the earlier version kept). A build can meet a file from any earlier build, and, on TestFlight, from a later one. The rules every change follows:
 
 - **Never lose a person.** Reading is lossy (`Lossy.swift` and `Decoding.swift`, in `Lock`): a missing key takes its default, an unknown enum value its safe fallback (a block kind is `.other`, a location mode `.scheduleOnly`, a gap mode `.fixed`), and an element that can't be read is dropped alone. Only what identifies a thing is required. A new stored type gets a decoder written with these helpers, never a synthesized one.
 - **Never write over what wasn't read.** A file that's there but can't be opened (before the first unlock) is left alone, and no effect runs. A file that can't be parsed is kept as `state.unreadable-<time>.json`; one read in part, as `state.partial-<time>.json`; one at another schema, once, as `state.v<n>.json`; then the new state is written atomically. The night comes back from the latest night record (`Recovery`); the free nights' start comes back from the Keychain at the next launch. Setup shows again only when there's no record.
@@ -150,10 +149,10 @@ There's no server, so every change to what Dusk keeps happens on the phone, in f
 | The lock: values, engine, ports, files, night records | `ios/Packages/Lock/Sources/Lock/` (`Domain`, `Engine`, `Files`, `Nights`; numbers in `LockConfig.swift`) |
 | The lock's adapters and the clock | `ios/Packages/Lock/Sources/LockOnPhone/` |
 | Domain | `ios/Packages/TollCore/Sources/TollCore/Domain/` |
-| Application | `…/TollCore/App/` (commands, the lock's host, snapshots) |
+| Application | `…/TollCore/App/` (commands, the lock's host) |
 | Persistence adapter | `…/TollCore/Persist/` |
 | The block screen, and the lock wired to the state file | `…/TollCore/Sources/TollScreenTime/` |
 | App-only adapters | `ios/Packages/TollData/` |
-| Presentation | `ios/Packages/TollFeatures/<Screen>/`, components and tokens in `TollUI` |
+| Presentation | `ios/Packages/Next/`; the root in `ios/Packages/TollFeatures/` |
 
 Package names keep the Toll prefix until the product name is final; a rename is mechanical.
