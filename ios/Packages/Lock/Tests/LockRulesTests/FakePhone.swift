@@ -152,6 +152,8 @@ class FakePhone: LockPhone {
     guard isAlive(), saved == .nothing else { return }
     (data, saved) = (self.aside, .unreadable)
   }
+  func asides() -> Swift.Set<Int> { [] }
+  func removeAside(_ number: Int) {}
   func isOldShut() -> Bool { oldShut }
 
   func runningTimers() -> [String] { Array(timers.keys) }

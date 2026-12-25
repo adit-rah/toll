@@ -73,7 +73,11 @@ public struct LockRun<Phone: LockPhone> {
       if let command, phone.isShut() { return beginAgain(command, id, at: now, nil) }
       return run(book, wake, command, id, at: now)
     case .book(var book, let lost):
-      if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
+      if !lost.isEmpty {
+        book.note(.fileLost, at: now, lost.joined(separator: ","))
+        // With no room left, the newest file takes the place of the last one.
+        book.asides[LockNumbers.asides] = nil
+      }
       if wasCutOff { book.note(.wakeCutOff, at: now) }
       return run(book, wake, command, id, at: now, wasCutOff: wasCutOff)
     case .earlier:
@@ -140,6 +144,9 @@ public struct LockRun<Phone: LockPhone> {
       before.note(.wakeMissed, at: now, name)
     }
 
+    // Only the app: an extension has little time.
+    let old = wake == .app && !isAgain ? before.ageAsides(phone.asides(), at: now) : []
+
     var limits = Limits()
     var refused: Set<String> = []
     // iPhone's own answers decide this: what it refuses, nothing may lean on. Five limits at most.
@@ -160,6 +167,7 @@ public struct LockRun<Phone: LockPhone> {
       }
       let keeps = isBlind && !wasCutOff && book.shut == original.shut
       if let result = finish(book, done, there, keeps: keeps, at: now, beside: beside) {
+        for number in old { phone.removeAside(number) }
         guard !isAgain, !book.shut.isEmpty, isOpenedMeanwhile(there) else { return result }
         var again = run(result.book, wake, nil, id, at: now, beside: beside, isAgain: true)
         again.answer = result.answer

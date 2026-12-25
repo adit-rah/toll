@@ -60,6 +60,8 @@ public struct PhoneLock: LockPhone {
   public func forget() -> Bool { files?.forget() ?? false }
   public func setAside() -> String? { files?.setAside() }
   public func putBack(_ aside: String) { files?.putBack(aside) }
+  public func asides() -> Set<Int> { files?.asides() ?? [] }
+  public func removeAside(_ number: Int) { files?.disk.remove(LockFiles.aside(number)) }
   public func removeAnswer() { files?.disk.remove(LockFiles.answer) }
   public func leave(_ answer: WidgetAnswer) { files?.leave(answer) }
 
