@@ -59,6 +59,7 @@ jobs:
           .github/scripts/test-what-changed.sh
           .github/scripts/test-count-lives.sh
           .github/scripts/test-rules-group.sh
+          .github/scripts/test-train.sh
           python3 .github/scripts/test_xcode_cloud.py
 
   model:
