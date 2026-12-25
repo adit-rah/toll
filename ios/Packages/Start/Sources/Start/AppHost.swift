@@ -11,6 +11,7 @@ public final class AppHost {
   private let sky: SkyPlace
   private let keepers: [any Keeper]
   private let sleep: (any SleepReading)?
+  private let trouble: (any TroublePart)?
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
   private let calendar: () -> Calendar
@@ -30,7 +31,8 @@ public final class AppHost {
     _ starter: Starter, phone: any AskingPhone, keepers: [any Keeper], sky: SkyPlace,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
-    sleep: (any SleepReading)? = nil
+    sleep: (any SleepReading)? = nil,
+    trouble: (any TroublePart)? = nil
   ) {
     self.starter = starter
     self.phone = phone
@@ -38,12 +40,15 @@ public final class AppHost {
     self.sleep = sleep
     self.sky = sky
     self.past = past
+    self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
   }
 
   /// What a page sends for "Try again".
   static let tryAgain = try? OwnCommand("app", "tryAgain")
+  /// What the card about the app itself sends once it's been read.
+  static let heard = try? OwnCommand("trouble", "heard")
 
   /// False until the lock and the plan have been read. Pages shown before that would take a plan
   /// that's slow to read for none.
@@ -56,6 +61,8 @@ public final class AppHost {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
     for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
     take(await starter.start(at: clock(), in: calendar()))
+    // Nobody waits for it: a disk that's in trouble may be slow to say so.
+    if let trouble { Task { await trouble.look() } }
   }
 
   /// Someone tries again, and is told only if it lasts again.
@@ -119,6 +126,8 @@ public final class AppHost {
       planState: started.planState(at: now),
       deletion: started.deletion,
       friendsNow: started.friends?.friends.now(at: now) ?? .init())
+    snapshot.snag = trouble?.snag()
+    snapshot.snagToTell = trouble?.toTell(at: now, in: calendar, isNight: status.isNight)
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,
@@ -196,6 +205,7 @@ public final class AppHost {
     case .own(let asked) where asked == Self.tryAgain:
       await readAgain()
       await refresh()
+    case .own(let asked) where asked == Self.heard: await trouble?.heard(at: now)
     case .own(let asked):
       for keeper in keepers where keeper.part == asked.part { keeper.carryOut(asked) }
     case .window, .evening: break

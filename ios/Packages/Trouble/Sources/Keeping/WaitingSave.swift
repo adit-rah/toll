@@ -18,5 +18,29 @@ public struct Unsaved: Sendable, Equatable {
   /// The file's name on the one list.
   public let file: String
   public var since: Date
+  public var last: Date
   public var tries: Int
+  /// iPhone's name and number for it, and none of its words. Nil when the file couldn't be opened just
+  /// then, which has no number.
+  public var error: String?
+
+  public init(file: String, since: Date, last: Date, tries: Int, error: String?) {
+    self.file = file
+    self.since = since
+    self.last = last
+    self.tries = tries
+    self.error = error
+  }
+}
+
+/// A file that was read here and had something in it nobody can read any more.
+public struct Lost: Sendable, Equatable {
+  /// The file's name on the one list.
+  public let file: String
+  public let at: Date
+
+  public init(file: String, at: Date) {
+    self.file = file
+    self.at = at
+  }
 }

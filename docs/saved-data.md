@@ -63,6 +63,18 @@ Format<Trip>(
 
 To move files to today's shape there's nothing to write: give the store to `TodaysShape`.
 
+## When it can't be saved
+A full or locked iPhone refuses a write. A `KeptStore` (`Trouble/Keeping`, made with `gate.waiting.keep` in `StartDevice`) keeps the change in memory and in a file beside its own (`waiting-….json`), and tries again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
+
+| Who writes the file | What's kept | `Join` |
+|---|---|---|
+| Only the app's own pages: `plan.json` | The whole file. It's put back only if the file is as it was, so nothing deleted or newer is written over | `.whole()` |
+| Something else too: `messages.json` | The change, field by field, on top of what's there by then | `.changes` |
+| Worked out again at every opening: `all-nights.json`, `settings.json`, `upkeep.json` | Nothing | |
+| The lock's files, `friends.json` and `erasing.json` | Never, not even once | |
+
+A new file that holds something a person did needs a row here, a `waiting-` row on `SavedList` and a sample. "Delete everything" shuts every `KeptStore` before it erases.
+
 ## Not from here
 - **The lock's files** (`kept/lock*`). The lock reads, mends and clears its own. No job touches them. Only "Delete everything" does.
 - **Notes between friends.** Phones with different versions read each other's, so a new field is always optional, and an old one never changes its meaning.

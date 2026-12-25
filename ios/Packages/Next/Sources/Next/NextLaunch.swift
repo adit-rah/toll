@@ -42,7 +42,8 @@ public enum NextLaunch {
     let host = AppHost(
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
-      past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health)
+      past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
+      trouble: phone?.trouble())
     parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     return (host, parts.developers)
   }

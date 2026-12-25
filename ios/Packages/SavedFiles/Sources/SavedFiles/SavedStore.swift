@@ -6,7 +6,7 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public let saved: Saved
   private let folder: URL
   private let format: Format<Value>
-  private let disk: any Disk
+  public private(set) var disk: any Disk
   private let name: String
   private let run: Attempt.Run
 
@@ -59,6 +59,13 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     self.disk = disk
     self.name = name
     self.run = run
+  }
+
+  /// The same file through another disk, for someone who wants to know how each write went.
+  public func on(_ disk: any Disk) -> Self {
+    var store = self
+    store.disk = disk
+    return store
   }
 
   public func read() -> Reading { look().reading }

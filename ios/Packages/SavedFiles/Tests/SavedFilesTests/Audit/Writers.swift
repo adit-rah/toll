@@ -80,6 +80,7 @@ struct Writer {
     Writer(
       "Packages/Start/Sources/StartDevice/GatedPlan.swift", 2,
       ["kept/plan.json", "kept/waiting-plan.json"]),
+    Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
@@ -164,6 +165,7 @@ struct Writer {
     // Ask iPhone which timers and shields there are.
     test + "PhoneTestDevice/RealTests.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
+    ours + "SavedFiles/Folders+Sizes.swift",
     ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
     // These write through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",

@@ -48,6 +48,7 @@ MAY_IMPORT = {
                            "SetupPages", "LockSettingsPages", "Voice", "PlanPages", "QuestionPages", "SundayPages"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice", "Keeping",
+                          "Trouble", "OpeningOnPhone", "MetricKit",
                           "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "SleepRecord/SleepRecord": {"Foundation", "Promises", "Synchronization"},
