@@ -20,9 +20,11 @@ struct NothingForgottenTests {
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
-      "plan.json": [Filled(
+      "plan.json": [
+        Filled(
           PlanContents(Made.state), new: PlanContents(), starts: [State()],
-          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")],
+          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+      ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.

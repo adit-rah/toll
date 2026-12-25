@@ -57,6 +57,9 @@ final class RealLock: LockPart, @unchecked Sendable {
   private let pretended = Mutex<LockState?>(nil)
   func pretend(_ state: LockState?) { pretended.withLock { $0 = state } }
 
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    .refused(.readOnly, status(at: now))
+  }
   func status(at now: Date) -> LockStatus {
     let real = phone.withLock { LockRun($0, in: calendar).status(at: now) }
     guard let state = pretended.withLock({ $0 }) else { return real }
