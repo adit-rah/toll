@@ -1,9 +1,42 @@
+import Foundation
 import PhoneTestDevice
+import SavedFilesDevice
+import StandIns
+import Start
+import StartDevice
 
 /// What the new app does as it starts, before anything is on screen.
 @MainActor
 public enum NextLaunch {
-  public static func resume() {
+  private static var starter: Starter?
+  private static var phone: PhoneStart?
+
+  /// The three are the places watched, from the one object that may watch them.
+  public static func resume(
+    stopPlaces: @escaping @Sendable () async -> Bool,
+    placeNames: @escaping @Sendable () async -> [String]?,
+    stopNamed: @escaping @Sendable ([String]) async -> Bool
+  ) {
     PhoneTestLaunch.resume()
+    let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
+    let phone = PhoneStart(places: places)
+    self.phone = phone
+    starter = Starter(phone)
+    Task { await parts() }
   }
+
+  /// What the real pages run on. Nil before `resume`.
+  static func host(clock: @escaping @Sendable () -> Date) -> AppHost? {
+    starter.map {
+      AppHost(
+        $0, phone: PhoneAsking(), sky: .toronto, clock: clock,
+        calendar: { .autoupdatingCurrent },
+        past: { phone?.pastNights(at: $0, in: $1) ?? [] })
+    }
+  }
+
+  /// The one set of parts for the screens. Also asked at every return to the front, so that
+  /// whatever could not be started the last time is tried again.
+  @discardableResult
+  public static func parts() async -> Started? { await starter?.start() }
 }

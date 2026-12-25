@@ -195,6 +195,10 @@ struct RealPhone: ErasingPhone {
     }
   }
 
+  /// Nothing of theirs is left with iPhone by name here.
+  func names(of what: Erased) async -> [String]? { [] }
+  func erase(_ what: Erased, named: [String]) async -> Bool { !life.isOver }
+
   func lookAgain() async -> Set<Erased> {
     var left: Set<Erased> = []
     for what in [Erased.files, .keychain] where await !erase(what) {
