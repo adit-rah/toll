@@ -139,6 +139,19 @@ import Words
     #expect(tab(phone).contains("Dusk can’t see when you sleep."))
   }
 
+  @Test func keepingThePlanAsItIsIsNotCountedAsAChange() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.at(8, 12)
+    _ = await phone.planner.send(.add(.lastCoffee), at: phone.now)
+    var snapshot = phone.snapshot
+    snapshot.planHistory.append(
+      PlanEvent(at: phone.now, what: .kept(.earlier(lock: .init(22)))))
+    let said = Sunday.page(.sleep, Sunday.State(), snapshot).everything
+    let changes = snapshot.planHistory.count - 2
+    #expect(said.contains { $0.hasPrefix("\(changes) change") })
+  }
+
   @Test func whereSleepTimesStayHiddenNothingIsSaidAboutThem() async {
     let phone = await Phone()
     phone.wrote(0..<7)
