@@ -22,6 +22,23 @@ extension Snapshot {
     calendar.isDate(date, inSameDayAs: now) ? clock(date) : "\(day(date)) at \(clock(date))"
   }
 
+  /// `when`, to follow a verb: "at 3:00 pm", "tomorrow at 3:00 pm".
+  func atWhen(_ date: Date) -> String {
+    calendar.isDate(date, inSameDayAs: now) ? "at \(clock(date))" : when(date)
+  }
+
+  /// A lock that's about to be over is too short for iPhone to time, so none starts now.
+  var isNearlyUnlock: Bool {
+    let nights = [-1, 0].compactMap { offset -> Date? in
+      let one = night.adding(offset, in: calendar)
+      return hours(of: one).flatMap {
+        one.span(lock: $0.lock, unlock: $0.unlock, in: calendar)?.unlock
+      }
+    }
+    let ends = nights + [lock.span?.unlock].compactMap { $0 }
+    return ends.contains { (0...Numbers.shortestLockSeconds).contains($0.timeIntervalSince(now)) }
+  }
+
   /// The daytime locks that are on, named, with when the last of them ends.
   var stillShut: (names: String, until: Date)? { Self.shut(lock) }
 

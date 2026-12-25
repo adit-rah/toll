@@ -30,8 +30,10 @@ extension TonightSheets {
         if case .paused = now.lock.state {
           return said(id, words.noLockTonight, words.paused, words)
         }
-        let next = now.lock.next.map { now.when($0.starts) }
-        return said(id, words.notYet, words.nearlyUnlock(next: next), words)
+        let next = now.lock.next.map { now.atWhen($0.starts) }
+        let lead =
+          now.isNearlyUnlock ? words.nearlyUnlock(next: next) : next.map(words.nextLockAt)
+        return said(id, words.notYet, lead, words)
       }
     }
   }

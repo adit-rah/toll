@@ -1,5 +1,7 @@
 /// Every adjustable number of these pages.
 enum Numbers {
+  /// The shortest lock iPhone can time.
+  static let shortestLockSeconds: Double = 15 * 60
   /// A lock this close is worth naming: today or tonight.
   static let soonSeconds: Double = 16 * 3600
   /// "Lock apps now" is offered from this long before the lock.

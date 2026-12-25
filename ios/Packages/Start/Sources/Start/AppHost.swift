@@ -127,7 +127,9 @@ public final class AppHost {
   }
 
   private func send(_ command: AppCommand) async {
+    // Before and after: a page drawn while the lock is at it mustn't keep an old answer.
     asked = nil
+    defer { asked = nil }
     let now = clock()
     switch command {
     // Only the start may delete: it lets go of every part first.

@@ -101,7 +101,12 @@ extension TonightSheets {
     ]
     if chosen > window.upperBound { parts.append(.note(words.refusal(.tooMuchLater))) }
     if chosen < window.lowerBound { parts.append(.note(words.refusal(.tooLate))) }
-    let enabled = window.contains(chosen) && !state.justSent(now)
+    // The lock has the last word on a time: it counts two hours from the usual one, not from tonight's.
+    var enabled = window.contains(chosen) && !state.justSent(now)
+    if enabled, case .refused(let why, _) = now.answer(.lockLater(chosen)) {
+      parts.append(.note(words.refusal(why)))
+      enabled = false
+    }
     return Page(
       .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToTwoHours,
       parts: parts, main: PageButton("save", words.shared.save, .main, enabled: enabled))

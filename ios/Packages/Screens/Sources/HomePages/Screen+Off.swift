@@ -14,12 +14,13 @@ extension Screen {
     switch now.answer(.lockNow(from: .app)) {
     case .refused(let why, _): parts.append(.note(words.refusal(why)))
     case let answer where answer.status.isLocked: main = button("lock-now", label)
-    default: parts.append(.note(nearlyUnlock))
+    default:
+      if now.isNearlyUnlock { parts.append(.note(nearlyUnlock)) }
     }
   }
 
   private var nearlyUnlock: Phrase {
-    words.nearlyUnlock(next: now.lock.next.map { now.when($0.starts) })
+    words.nearlyUnlock(next: now.lock.next.map { now.atWhen($0.starts) })
   }
 
   mutating func skipped() {
@@ -38,12 +39,13 @@ extension Screen {
     guard let after = now.after(.useUsualTonight) else { return }
     if after.isLocked {
       main = button("after-all", shared.lockAppsNow)
-    } else if let next = after.next, next.daytime == nil,
-      next.starts.timeIntervalSince(now.now) < Numbers.soonSeconds
-    {
-      main = button("after-all", words.lockAfterAll(now.clock(next.starts)))
-    } else {
+    } else if now.isNearlyUnlock {
       parts.append(.note(nearlyUnlock))
+    } else if let span = after.span, span.lock > now.now,
+      span.lock < (now.lock.span?.lock ?? .distantFuture)
+    {
+      // It has to bring a lock nearer, or there's nothing to take back.
+      main = button("after-all", words.lockAfterAll(now.clock(span.lock)))
     }
   }
 

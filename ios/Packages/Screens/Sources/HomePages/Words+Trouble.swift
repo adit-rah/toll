@@ -30,6 +30,9 @@ extension TonightWords {
   func locksAt(_ lock: String, _ at: String) -> Phrase {
     "\(lock.isEmpty ? "Apps lock" : "\(lock) locks") \(at).".phrase
   }
+  func untilLock(_ lock: String, _ at: String) -> Phrase {
+    "Until \(lock.isEmpty ? "the next lock" : "\(lock) locks") \(at)".phrase
+  }
   func staysShut(_ lock: String, until: String) -> Phrase {
     "\(lock) stays locked until \(until)".phrase
   }

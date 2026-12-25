@@ -68,7 +68,7 @@ extension Screen {
     guard let next = now.lock.next, next.daytime != nil,
       next.starts.timeIntervalSince(now.now) < Numbers.soonSeconds
     else { return }
-    parts.append(.note(words.locksAt(next.name, now.when(next.starts))))
+    parts.append(.note(words.locksAt(next.name, now.atWhen(next.starts))))
   }
 
   /// Says the next thing that matters, and returns the plan line it used up.

@@ -16,12 +16,24 @@ extension Screen {
       Choice("unlock", shared.unlockMyApps, detail: words.nowOrInAMinute),
     ]
     if locked.morning, !state.justSent("im-up", now) {
-      let shut = now.after(.imUp).flatMap(Snapshot.shut)
-      let detail = shut.map { words.staysShut($0.names, until: now.when($0.until)) }
-      choices.append(Choice("im-up", words.imUp, detail: detail ?? words.untilTonight))
+      choices.append(Choice("im-up", words.imUp, detail: afterImUp))
     }
     parts.append(.choices(id: "night", choices, chosen: [], many: false))
     if isLost { chooseAppsAgain() }
+  }
+
+  /// What "I’m up" would really do: a daytime lock may be on, or come before tonight's.
+  private var afterImUp: Phrase {
+    guard let after = now.after(.imUp) else { return words.untilTonight }
+    if let shut = Snapshot.shut(after) {
+      return words.staysShut(shut.names, until: now.when(shut.until))
+    }
+    if let next = after.next, next.daytime != nil,
+      next.starts.timeIntervalSince(now.now) < Numbers.soonSeconds
+    {
+      return words.untilLock(next.name, now.atWhen(next.starts))
+    }
+    return words.untilTonight
   }
 
   private mutating func chooseAppsAgain() {
@@ -49,7 +61,7 @@ extension Screen {
       }
       headline(
         words.yourApps, words.unlockedValue,
-        soon.map { words.nextLockAt(now.when($0.starts)) } ?? words.theyStayOpen)
+        soon.map { words.nextLockAt(now.atWhen($0.starts)) } ?? words.theyStayOpen)
     } else {
       headline(words.yourApps, words.unlockedValue)
       parts.append(.countdown(words.locksAgainIn, until: again))

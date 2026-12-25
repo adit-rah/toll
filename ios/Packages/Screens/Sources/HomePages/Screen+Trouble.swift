@@ -12,7 +12,7 @@ extension Screen {
       trouble(words.appsAreGone, words.chooseAgain, fix: ("apps", shared.chooseApps))
     case .timersRefused:
       // Only what really won't lock is said to.
-      let still = now.lock.next.map { words.stillLocks(now.when($0.starts)) }
+      let still = now.lock.next.map { words.stillLocks(now.atWhen($0.starts)) }
       trouble(words.timesRefused, still ?? apps, fix: ("retry", words.tryAgain))
     case .filesUnusable:
       if case .refused(let why, _) = now.answer(.choose(AppChoice(data: Data([0]), count: 1))) {
