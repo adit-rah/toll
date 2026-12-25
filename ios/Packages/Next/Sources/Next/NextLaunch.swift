@@ -42,6 +42,15 @@ public enum NextLaunch {
     }
   }
 
+  /// The phone test's way to the lock and to deleting: the same ones the screens use.
+  static let testParts = RealParts(
+    lock: { await parts()?.lock },
+    erase: { now in
+      guard let starter = await starter else { return false }
+      let started = await starter.deleteEverything(at: now, in: .autoupdatingCurrent)
+      return !started.couldNotDelete
+    })
+
   /// The one set of parts for the screens. Also asked at every return to the front, so that
   /// whatever could not be started the last time is tried again.
   @discardableResult

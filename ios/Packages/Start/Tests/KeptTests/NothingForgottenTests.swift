@@ -59,6 +59,7 @@ struct NothingForgottenTests {
     "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
+    "opening": "One short line, which it takes apart itself",
     "window-gift.": "Apple's receipt, as Apple wrote it",
   ]
 
