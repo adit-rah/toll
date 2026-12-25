@@ -41,7 +41,7 @@
       guard pairs > 0 else { return nil }
       // Asked for its own size, or its smallest, it answers as the words would at the person's size.
       guard let width = proposal.width, width > 0, width.isFinite else { return subviews[0] }
-      let widest = (0..<pairs).map { subviews[$0 * 2 + 1].sizeThatFits(.unspecified).width }
+      let widest = (0..<pairs).map { Double(subviews[$0 * 2 + 1].sizeThatFits(.unspecified).width) }
       return subviews[WholeWords.first(widest: widest, in: width) * 2]
     }
 
