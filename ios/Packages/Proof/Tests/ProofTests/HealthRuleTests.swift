@@ -37,6 +37,31 @@ struct HealthRuleTests {
     #expect(said("Lock earlier?", moment(careful: false, offer: earlier)) == [])
   }
 
+  private func faults(_ parts: [Part], _ now: Snapshot) -> [String] {
+    healthWords(Page(PageID("made-up.health"), .list, wayOut: .close, parts: parts), now)
+  }
+
+  @Test func aSteppersOwnButtonsOfferNothingAndAnEarlierNightBesideThemDoes() {
+    let hour = Stepper(
+      "lock", Phrase("Lock"), Phrase("11:10 pm"), less: Phrase("Earlier"), more: Phrase("Later"))
+    for careful in [true, false] {
+      let now = moment(careful: careful)
+      #expect(faults([.steppers([hour])], now) == [])
+      #expect(
+        faults([.steppers([hour]), .words(Phrase("Earlier night"))], now) == ["Earlier night"])
+    }
+  }
+
+  @Test func sayingTestsAreOffIsNoOfferAndTurningThemOnIs() {
+    let off: [Part] = [
+      .words(Phrase("Skip, and turn tests off")), .words(Phrase("Tests are off.")),
+    ]
+    let careful = moment(careful: true)
+    #expect(faults(off, careful) == [])
+    #expect(faults(off + [.words(Phrase("Turn tests on"))], careful) == ["Turn tests on"])
+    #expect(faults([.words(Phrase("Tests are off now."))], careful).count == 1)
+  }
+
   @Test func aPageWrongOnlyInItsLargeTextIsCaught() {
     func page(_ words: Phrase) -> Page {
       Page(

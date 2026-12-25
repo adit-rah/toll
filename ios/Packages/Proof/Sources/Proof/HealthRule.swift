@@ -24,11 +24,21 @@ private func offers(_ command: AppCommand, careful: Bool) -> Bool {
   }
 }
 
+/// Drawn, and they take tests away. Word for word: said any other way, they're judged again.
+private let takesTestsAway: Set = ["Skip, and turn tests off", "Tests are off."]
+
+/// A stepper's own buttons, "Earlier" and "Later", move an hour the person is choosing: no offer.
+private func canOffer(_ value: Any) -> [String] {
+  if let stepper = value as? Stepper { return phrases(stepper.name) + phrases(stepper.value) }
+  if value is Phrase || value is Message { return phrases(value) }
+  return Mirror(reflecting: value).children.flatMap { canOffer($0.value) }
+}
+
 /// The page's words that offer it.
 func healthWords(_ page: Page, _ now: Snapshot) -> [String] {
   let careful = isCareful(now.situation)
   guard careful || now.offer == nil else { return [] }
-  return phrases(page).filter { offered($0, careful: careful) }
+  return canOffer(page).filter { !takesTestsAway.contains($0) && offered($0, careful: careful) }
 }
 
 /// Whether tapping something that sends this takes someone there.
