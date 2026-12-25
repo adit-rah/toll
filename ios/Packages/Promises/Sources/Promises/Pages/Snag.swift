@@ -11,12 +11,31 @@ public struct Snag: Sendable, Equatable {
   public var phone: String
   /// Newest last.
   public var events: [Event]
+  /// The app's own files, by their names on the one list.
+  public var files: [File]
+  /// Where the newest crash was: the top lines of the program, and nothing it was working on.
+  public var frames: [String]
 
-  public init(app: String, iOS: String, phone: String, events: [Event]) {
+  public init(
+    app: String, iOS: String, phone: String, events: [Event], files: [File] = [],
+    frames: [String] = []
+  ) {
     self.app = app
     self.iOS = iOS
     self.phone = phone
     self.events = events
+    self.files = files
+    self.frames = frames
+  }
+
+  public struct File: Sendable, Equatable {
+    public var name: SavedFile.ID
+    public var bytes: Int
+
+    public init(name: SavedFile.ID, bytes: Int) {
+      self.name = name
+      self.bytes = bytes
+    }
   }
 
   public struct Event: Sendable, Equatable {
@@ -25,11 +44,20 @@ public struct Snag: Sendable, Equatable {
     public var times: Int
     /// Told as a day and never as a time, which could say when someone was up.
     public var last: Date?
+    /// Which file it was about, by its name on the one list.
+    public var file: SavedFile.ID?
+    /// iPhone's own number for it, such as "NSCocoaErrorDomain 640". Never the error's words, which can
+    /// have a path in them.
+    public var error: String?
 
-    public init(_ what: What, times: Int, last: Date?) {
+    public init(
+      _ what: What, times: Int, last: Date?, file: SavedFile.ID? = nil, error: String? = nil
+    ) {
       self.what = what
       self.times = times
       self.last = last
+      self.file = file
+      self.error = error
     }
   }
 
@@ -38,5 +66,11 @@ public struct Snag: Sendable, Equatable {
     case didntOpen
     /// It opened, and what it has to read first doesn't answer.
     case cantRead
+    /// Something they changed is only in memory, or beside its file.
+    case notSaved
+    /// A file, or part of one, couldn't be read any more.
+    case lost
+    /// iPhone says the app stopped.
+    case crashed
   }
 }
