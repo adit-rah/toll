@@ -80,6 +80,16 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     }
   }
 
+  @Test func anAlarmCanBeThereFromTheStart() throws {
+    for (name, isOn) in [
+      ("page-ask-saturday+alarm", true), ("page-ask-saturday+alarm+no-alarms", false),
+    ] {
+      let app = StandInApp(try #require(Scenario(name)), clock: stopped)
+      #expect(app.snapshot().alarmWeek == (isOn ? .everyDay(.init(7)) : nil))
+      #expect(app.snapshot().nextAlarm != .noAlarm)
+    }
+  }
+
   @Test func iPhoneSaysYes() async {
     let app = StandInApp(Scenario(page: .tonight), clock: stopped)
     let answer = await app.carryOut(.ask(.notifications))

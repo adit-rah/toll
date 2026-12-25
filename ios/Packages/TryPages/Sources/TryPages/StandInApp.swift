@@ -36,6 +36,10 @@ import StandIns
         person, at: scenario.time,
         night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
       ).now
+    if scenario.hasAlarm {
+      allowed[.alarms] = true
+      alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
+    }
     if scenario.hasNoAlarms { allowed[.alarms] = false }
     self.clock = clock
     opened = clock()
