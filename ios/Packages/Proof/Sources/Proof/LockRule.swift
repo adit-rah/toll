@@ -8,35 +8,33 @@ import Promises
 /// lock" and its "11:00 pm" make one claim.
 func lockClaims(_ page: Page, _ now: Snapshot) -> [String] {
   var truth = Truth(now.lock, at: now.now)
-  if isSettingUp(page, now.lock) { truth.agreed = lockTimes(now) }
+  truth.mayNameTimes = isSettingUp(page, now.lock)
   var found: [String] = []
   for thing in things(page) {
-    if truth.areOpen, thing.showsLocked, !thing.readings.contains(where: truth.namesAgreed) {
+    let givesATime = truth.mayNameTimes && thing.readings.contains(where: truth.hasTime)
+    if truth.areOpen, thing.showsLocked, !givesATime {
       found.append("a lock drawn: \(thing.readings)")
     }
-    if truth.nothingComes, thing.drawsLockTime { found.append("a lock time drawn") }
+    if truth.nothingComes, !truth.mayNameTimes, thing.drawsLockTime {
+      found.append("a lock time drawn")
+    }
     for reading in thing.readings where truth.isUntrue(reading) { found.append(reading) }
   }
   return found
 }
 
-/// Setup holds the lock paused until "Start", and shows the times being agreed to.
+/// Setup shows the times being agreed to before there is a lock. No walk here has the real plan, so
+/// that they are the ones the lock takes is for setup's own tests.
 private func isSettingUp(_ page: Page, _ status: LockStatus) -> Bool {
-  guard case .paused(.chosen, until: nil) = status.state else { return false }
-  return page.id.rawValue == "setup" || page.id.rawValue.hasPrefix("setup-")
-}
-
-/// The hours the lock takes when "Start" resumes it. A page of setup may name these and no others.
-private func lockTimes(_ now: Snapshot) -> [TimeOfDay] {
-  let span = [now.lock.span?.lock, now.lock.span?.unlock].compactMap { date in
-    date.map { now.calendar.dateComponents([.hour, .minute], from: $0) }
-      .map { TimeOfDay($0.hour ?? 0, $0.minute ?? 0) }
+  switch status.state {
+  case .notSetUp, .paused(.chosen, until: nil):
+    page.id.rawValue == "setup" || page.id.rawValue.hasPrefix("setup-")
+  default: false
   }
-  return span + (now.usual?.byWeekday.values.flatMap { [$0.lock, $0.unlock] } ?? [])
 }
 
 private struct Truth {
-  var agreed: [TimeOfDay] = []
+  var mayNameTimes = false
   let areShut: Bool
   let areOpen: Bool
   /// No lock is coming, or none tonight.
@@ -74,26 +72,7 @@ private struct Truth {
     {
       return true
     }
-    return nothingComes && promisesALock(text) && !namesAgreed(text)
-  }
-
-  /// Names a time, and none but the ones being agreed to.
-  func namesAgreed(_ said: String) -> Bool {
-    let text = said.lowercased()
-    let clocks = text.matches(of: /(\d{1,2})(?::(\d{2})|(?=\s*[ap]\.?m\b))(\s*[ap]\.?m)?/)
-    var named: [(hour: Int, minute: Int, half: Int?)] = clocks.map {
-      (Int($0.1) ?? -1, $0.2.flatMap { Int($0) } ?? 0, $0.3.map { $0.contains("p") ? 12 : 0 })
-    }
-    if text.contains(/\bmidnight\b/) { named.append((12, 0, 0)) }
-    if text.contains(/\bnoon\b/) { named.append((12, 0, 12)) }
-    return !named.isEmpty
-      && named.allSatisfy { said in
-        agreed.contains { time in
-          guard time.minute == said.minute else { return false }
-          if let half = said.half { return time.hour == said.hour % 12 + half }
-          return time.hour % 12 == said.hour % 12
-        }
-      }
+    return nothingComes && !mayNameTimes && promisesALock(text)
   }
 
   private func saysShut(_ text: String) -> Bool {
@@ -121,8 +100,8 @@ private struct Truth {
     return !(laterDayComes && text.contains(day))
   }
 
-  private func hasTime(_ text: String) -> Bool {
-    text.contains(
+  func hasTime(_ text: String) -> Bool {
+    text.lowercased().contains(
       /\d{1,2}:\d{2}|\d ?[ap]\.?m\b|\bnoon\b|\bmidnight\b|\btonight\b|\bin \d+ ?(min|minutes?|h|hours?)\b/
     )
   }
