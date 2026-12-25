@@ -5,11 +5,14 @@ import Foundation
 public struct Living: Sendable {
   /// False when it's standing still: there's nothing to redraw.
   public let moves: Bool
+  /// Everywhere it can ever be, so only that much has to be redrawn.
+  public let area: Box
   private let still: Double
   private let draw: @Sendable (Double) -> [Element]
 
-  init(moves: Bool, still: Double, draw: @escaping @Sendable (Double) -> [Element]) {
+  init(moves: Bool, still: Double, area: Box, draw: @escaping @Sendable (Double) -> [Element]) {
     self.moves = moves
+    self.area = area
     self.still = still
     self.draw = draw
   }
@@ -48,7 +51,12 @@ extension Builder {
       let lean = 24 + 7 * sin(Double(i) * 2 * .pi / Double(count) * 2) + dice.between(-1.5, 1.5)
       return (dx: lean * k, dy: -(70 + dice.between(-4, 4)) * k)
     }
-    return Living(moves: moves, still: anchor) { seconds in
+    let r = 9.5 * k
+    let left = chimney.x + min(0, puffs.map(\.dx).min() ?? 0) - r
+    let right = chimney.x + max(0, puffs.map(\.dx).max() ?? 0) + r
+    let top = chimney.y + (puffs.map(\.dy).min() ?? 0) - r
+    let area = Box(x: left, y: top, width: right - left, height: chimney.y + r - top)
+    return Living(moves: moves, still: anchor, area: area) { seconds in
       puffs.enumerated().map { i, puff in
         let period = Tuning.smokeSeconds
         let p =
@@ -56,13 +64,13 @@ extension Builder {
         let fade =
           p < 0.08
           ? p / 0.08 : p < 0.55 ? 1 - (p - 0.08) / 0.47 * 0.38 : 0.62 * (1 - (p - 0.55) / 0.45)
-        let r = 9.5 * k * (0.22 + 0.78 * p)
+        let size = r * (0.22 + 0.78 * p)
         return Element(
           .living,
           .ellipse(
             Box(
-              x: chimney.x + puff.dx * p - r, y: chimney.y + puff.dy * p - r, width: r * 2,
-              height: r * 2)),
+              x: chimney.x + puff.dx * p - size, y: chimney.y + puff.dy * p - size,
+              width: size * 2, height: size * 2)),
           .radial([Stop(0, color, 0.9), Stop(0.55, color, 0.42), Stop(1, color, 0)]),
           opacity: 0.4 * fade * thickness)
       }
@@ -79,7 +87,10 @@ extension Builder {
     let span = stage.width + 2 * margin
     let rest = (layer.rest ?? 0.5) * stage.width
     let speed = (layer.speed ?? 2) * across
-    return Living(moves: moves && !moment.locked, still: anchor) { seconds in
+    let top = shapes.map(\.outline.bounds.y).min() ?? 0
+    let bottom = shapes.map(\.outline.bounds.maxY).max() ?? 0
+    let area = Box(x: 0, y: top - 1, width: stage.width, height: bottom - top + 2)
+    return Living(moves: moves && !moment.locked, still: anchor, area: area) { seconds in
       let x = from + (speed * (seconds - anchor) + rest - from).wrapped(span)
       return shapes.map {
         var element = $0
@@ -105,7 +116,9 @@ extension Builder {
       (x: dice.between(-20, width + height * slant), y: dice.between(0, height), size: dice.roll())
     }
     let color = palette.named((layer.paint?.first ?? "white")[...])
-    return Living(moves: moves, still: anchor) { seconds in
+    // Rain and snow are everywhere.
+    let area = Box(x: 0, y: 0, width: width, height: height)
+    return Living(moves: moves, still: anchor, area: area) { seconds in
       drops.map { drop in
         let y = (drop.y + speed * (seconds - anchor)).wrapped(height)
         let x = drop.x - slant * y + sway * sin((seconds + drop.y) * 2 * .pi / 9)

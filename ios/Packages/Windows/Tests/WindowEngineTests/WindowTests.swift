@@ -17,13 +17,15 @@ import Testing
 
 @Test(arguments: Nights.windows)
 func everyWindowFileCanBeRead(window: WindowID) {
+  let file = WindowSpec.file(window.rawValue)
+  #expect(file.map(WindowSpec.faults) == [], "\(window.rawValue).json")
   let spec = WindowSpec.named(window)
   #expect(spec.id == window.rawValue)
   #expect(!spec.layers.isEmpty)
 }
 
-@Test func aMissingOrDamagedWindowIsRooftops() {
-  #expect(WindowSpec.named(WindowID(rawValue: "nowhere")).id == "roofs")
+@Test func aMissingOrDamagedWindowIsPlainSky() {
+  #expect(WindowSpec.named(WindowID(rawValue: "nowhere")).id == "plain")
   #expect(WindowSpec.read(Data("{ \"id\": \"x\"".utf8)) == nil)
 }
 
@@ -47,6 +49,7 @@ private let cabin = """
 
 /// A window is its file: one the engine has never heard of draws, and keeps the light's promise.
 @Test func aNewWindowNeedsOnlyItsFile() throws {
+  #expect(WindowSpec.faults(in: Data(cabin.utf8)) == [])
   let spec = try #require(WindowSpec.read(Data(cabin.utf8)))
   let place = Placement(width: 390, height: 844, horizon: 400)
   let engine = WindowEngine()

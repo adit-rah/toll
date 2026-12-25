@@ -159,6 +159,7 @@ struct Builder {
     var share =
       moment[.eve] * Tuning.lightsInEvening + moment[.late] * Tuning.lightsLate
     if moment.last > 0 { share = Tuning.lightsLate * pow(1 - moment.last, 1.4) }
+    if moment.locked { share = 0 }
     // Where no house stands in front, one of these is the light left on.
     let keep = oneColor || (!stage.tall && moment.daylight < 0.5) ? 1.0 : 0.0
     let lit = max(keep, Double(found.count) * share)

@@ -87,5 +87,10 @@ struct Stage {
       ceiling = beside.map { $0 + 22 } ?? (full ? 64 : h >= 250 ? 34 : 14)
     }
     self.ceiling = ceiling
+    // With large text the words reach down, and the land moves down to leave the light its way.
+    if full, placement.horizon == nil, !placement.words.isEmpty {
+      let wanted = ceiling + lightHeight * 1.25 + 24
+      self.horizon = max(self.horizon, min(wanted, h - 120))
+    }
   }
 }

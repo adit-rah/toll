@@ -38,42 +38,44 @@ public struct WindowEngine: Sendable {
   ) -> Picture {
     let palette = Palette(spec, moment)
     let oneColor = placement.style == .oneColor
-    var builder = Builder(spec: spec, stage: stage, palette: palette, moment: moment)
-    builder.oneColor = oneColor
-    builder.snowing = isSnowSeason(occasion.now, occasion.place)
-
-    var behind: [Element] = []
-    var living: Living?
-    var front: [Element] = []
-    var afterLiving = false
-    for layer in spec.layers {
-      if layer.isAlive {
-        if !oneColor {
-          living = builder.alive(
-            layer, anchor: occasion.span?.lock.timeIntervalSince1970 ?? 0, moves: occasion.moves)
-        }
-        afterLiving = true
-      } else if afterLiving {
-        front += builder.elements(layer)
-      } else {
-        behind += builder.elements(layer)
-      }
+    let snowing = isSnowSeason(occasion.span?.lock ?? occasion.now, occasion.place)
+    func landscape(_ size: Double) -> Landscape {
+      var smaller = stage
+      smaller.scale *= size
+      var builder = Builder(spec: spec, stage: smaller, palette: palette, moment: moment)
+      builder.oneColor = oneColor
+      builder.snowing = snowing
+      return Landscape(spec, builder, occasion: occasion, moving: placement.style == .screen)
     }
 
-    // The light goes behind the lowest point of the skyline behind it, whatever the size.
-    let skyline =
-      Skyline.lowest(
-        builder.hiding, from: stage.lightX - stage.lightWidth / 2,
-        to: stage.lightX + stage.lightWidth / 2) ?? stage.horizon
+    // The light goes behind the lowest point of the skyline behind it, whatever the size. If that
+    // leaves it no way down under the words, the land is drawn smaller.
     let height = stage.lightHeight
+    let path = height * Tuning.leastPath
+    var land = landscape(1)
+    for size in Tuning.landSizes.dropFirst() where land.skyline(stage) - stage.ceiling < path {
+      land = landscape(size)
+    }
+    Slots.fill(
+      &land.behind, &land.front, hiding: &land.hiding, width: stage.width, floor: stage.horizon)
+    let skyline = land.skyline(stage)
+    let room = skyline - stage.ceiling >= path
     let high = max(stage.horizon - height * 3.1, stage.ceiling)
-    let top = max(stage.ceiling, min(high, skyline - height * 1.25))
+    let top =
+      room
+      ? max(stage.ceiling, min(high, skyline - height * 1.25))
+      // No way down: it stands in what free sky there is, and dims.
+      : max(8, min(stage.ceiling, skyline - height))
 
     var lamp: [Element] = []
     if occasion.light, !moment.locked {
-      let y = top + (skyline - top) * moment.sunk
+      let y = room ? top + (skyline - top) * moment.sunk : top
       lamp = light(
         x: stage.lightX, y: y, stage: stage, palette: palette, moment: moment, oneColor: oneColor)
+      if !room {
+        let strength = 1 - (1 - Tuning.dimmest) * moment.sunk
+        for i in lamp.indices { lamp[i].opacity *= strength }
+      }
     }
 
     var sky: [Element] = []
@@ -117,7 +119,8 @@ public struct WindowEngine: Sendable {
     sky += lamp
 
     var picture = Picture(
-      below: sky + behind, living: living, above: front, ink: ink, ground: palette.near, grain: 0)
+      below: sky + land.behind, living: land.living, above: land.front, ink: ink,
+      ground: palette.near, grain: 0)
     if placement.style == .screen, stage.height >= 600 {
       // The land deepens into the ground the lists and buttons sit on.
       let y = stage.horizon + Tuning.groundBelowHorizon
@@ -156,12 +159,12 @@ public struct WindowEngine: Sendable {
   }
 
   /// Snow lies on roofs from December to February, or June to August in the south, where winters
-  /// are snowy.
+  /// are snowy. A night keeps the month its evening started in, so none arrives at midnight.
   func isSnowSeason(_ date: Date, _ place: SkyPlace) -> Bool {
     guard place.snowyWinters else { return false }
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: place.timeZone) ?? .gmt
-    let month = calendar.component(.month, from: date)
+    let month = Night(containing: date, in: calendar).month
     return (place.latitude < 0 ? [6, 7, 8] : [12, 1, 2]).contains(month)
   }
 }

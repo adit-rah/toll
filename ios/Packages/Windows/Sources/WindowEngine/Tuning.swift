@@ -11,6 +11,17 @@ enum Tuning {
   static let lightCorner = 0.17
   static let glowReach = 4.6
 
+  /// How much of its height the light needs for its way down. With less, the land is drawn smaller.
+  static let leastPath = 0.75
+  /// The sizes the land is tried at, largest first, until the light has its way down.
+  static let landSizes = [1, 0.8, 0.64, 0.5, 0.4, 0.3, 0.2]
+  /// With no way down at all, the light stands still and dims to this at the lock.
+  static let dimmest = 0.3
+
+  // Land: no slot of sky narrower than this, if it's deeper than that
+  static let leastSlot = 4.0
+  static let slotDepth = 3.0
+
   // Stand-in times, for a picture when nothing is set to lock
   static let usualLock = TimeOfDay(23, 0)
   static let usualUnlock = TimeOfDay(7, 0)
@@ -22,11 +33,13 @@ enum Tuning {
   /// The evening colors turn into the late ones between these many minutes before the lock.
   static let lateFrom = 150.0
   static let lateTo = 90.0
-  /// With no lock coming, by the clock.
+  /// By the clock, whether or not a lock is coming.
   static let lateByClockFrom = 21.0 * 60
   static let lateByClockTo = 22.5 * 60
-  /// A lock this close makes the hours after midnight still its evening.
-  static let approachingMinutes = 8.0 * 60
+  /// The sky settles into the locked colors over this long after the lock, and comes out of them
+  /// over this long after the unlock.
+  static let settleMinutes = 4.0
+  static let wakeMinutes = 30.0
   static let dawnFrom = 3.5 * 60
   static let dawnFull = 4.5 * 60
   static let dayFrom = 9.5 * 60

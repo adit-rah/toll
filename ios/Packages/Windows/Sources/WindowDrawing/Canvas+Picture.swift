@@ -90,9 +90,12 @@
   struct Shapes: View {
     let elements: [Element]
     let mask: Outline?
+    /// Where this canvas sits in the picture.
+    var origin = CGPoint.zero
 
     var body: some View {
       Canvas { context, _ in
+        context.translateBy(x: -origin.x, y: -origin.y)
         if let mask { context.clip(to: mask.shape) }
         for element in elements { context.draw(element) }
       }

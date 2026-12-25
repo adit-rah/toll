@@ -90,28 +90,38 @@
     var body: some View {
       ZStack {
         Shapes(elements: picture.below, mask: picture.mask)
-        if let living = picture.living {
-          if runs, living.moves {
-            TimelineView(
-              .animation(
-                minimumInterval: 1 / WindowEngine.framesPerSecond,
-                paused: phase != .active || !onScreen)
-            ) { timeline in
-              Shapes(
-                elements: living.elements(at: timeline.date.timeIntervalSince1970),
-                mask: picture.mask)
-            }
-          } else {
-            Shapes(
-              elements: living.elements(at: now.timeIntervalSince1970), mask: picture.mask)
-          }
-        }
+        if let living = picture.living { moving(living) }
         Shapes(elements: picture.above, mask: picture.mask)
         GrainOverlay(strength: picture.grain)
       }
       .compositingGroup()
       .onAppear { onScreen = true }
       .onDisappear { onScreen = false }
+    }
+
+    /// Its own canvas, no bigger than the ground it covers, so little is drawn again each time.
+    private func moving(_ living: Living) -> some View {
+      let area = living.area
+      func canvas(_ date: Date) -> some View {
+        Shapes(
+          elements: living.elements(at: date.timeIntervalSince1970), mask: picture.mask,
+          origin: CGPoint(x: area.x, y: area.y))
+      }
+      return Group {
+        if runs, living.moves {
+          TimelineView(
+            .animation(
+              minimumInterval: 1 / WindowEngine.framesPerSecond,
+              paused: phase != .active || !onScreen)
+          ) { timeline in
+            canvas(timeline.date)
+          }
+        } else {
+          canvas(now)
+        }
+      }
+      .frame(width: area.width, height: area.height)
+      .position(x: area.midX, y: area.midY)
     }
   }
 
