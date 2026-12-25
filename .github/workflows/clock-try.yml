@@ -14,10 +14,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: cp -R probe "$RUNNER_TEMP/" && sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u "$RUNNER_TEMP/probe/look.py" build now
+        with: { fetch-depth: 0, fetch-tags: true }
+      - run: cp -R probe "$RUNNER_TEMP/" && sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u "$RUNNER_TEMP/probe/look.py" build earlier
       - uses: actions/upload-artifact@v4
         with: { name: app, path: app.tar.gz, retention-days: 2 }
-  pages:
+  pairs:
     needs: build
     concurrency:
       group: mac-side-1
@@ -26,9 +27,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0, fetch-tags: true }
       - uses: actions/download-artifact@v4
         with: { name: app }
-      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u probe/look.py pages
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots-pages, path: shots, retention-days: 3 }
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u probe/look.py pairs
+  alone:
+    needs: pairs
+    if: always()
+    concurrency:
+      group: mac-side-1
+      queue: max
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0, fetch-tags: true }
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u probe/look.py alone

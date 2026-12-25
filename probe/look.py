@@ -123,6 +123,39 @@ def others(app):
     yield "reduced-tonight-roofs", (*tonight, "-window", "roofs", *evening), 20, True
 
 
+KINDS = ["minute", "now", "fixed", "steady", "frames"]
+
+
+def pairs(app):
+    """v0.3.8's own screen on saved files, with other clocks in place of its two."""
+    do("git", "worktree", "add", "-q", "--detach", W / "earlier", "v0.3.8", must=True)
+    do(sys.executable, HERE / "open-saved.py", W / "earlier", W / "saved", must=True)
+    files = pathlib.Path(app["data"]) / "tmp/group.com.advan.toll"
+    for outer, inner in [("minute", "minute"), ("none", "minute"), ("minute", "none"),
+                         *((o, i) for i in ("frames", "steady", "now", "minute") for o in KINDS if (o, i) != ("minute", "minute"))]:
+        files.mkdir(parents=True, exist_ok=True)
+        for file in (W / "saved/recent-bought").iterdir():
+            shutil.copy(file, files)
+        yield f"{outer} > {inner}", ("-outer", outer, "-inner", inner), 10, False
+
+
+def alone(app):
+    for wrap in ("plain", "tabs", "apart"):
+        for outer in KINDS:
+            for inner in KINDS:
+                yield f"{wrap}: {outer} > {inner}", ("-wrap", wrap, "-outer", outer, "-inner", inner), 3, False
+
+
+def probe():
+    app = W / "Toll.app"
+    app.mkdir()
+    (app / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleIdentifier": "com.example.probe", "CFBundleExecutable": "Probe", "CFBundleName": "Probe", "CFBundlePackageType": "APPL",
+        "CFBundleVersion": "1", "CFBundleShortVersionString": "1", "MinimumOSVersion": "26.0", "UILaunchScreen": {}}))
+    do("xcrun", "--sdk", "iphonesimulator", "swiftc", "-O", "-parse-as-library", "-target", "arm64-apple-ios26.0-simulator",
+       HERE / "Probe.swift", HERE / "ProbeApp.swift", "-o", app / "Probe", limit=200, must=True)
+
+
 def reduce(on):
     sim("spawn", UDID, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true" if on else "false")
 
@@ -131,7 +164,10 @@ what = sys.argv[1]
 if what == "build":
     build(sys.argv[2])
     sys.exit()
-do("tar", "-xzf", "app.tar.gz", "-C", W, must=True)
+if what == "alone":
+    probe()
+else:
+    do("tar", "-xzf", "app.tar.gz", "-C", W, must=True)
 # Booted once, here: the script would start a second boot behind this one, and the two collide.
 UDID = (do("env", "BOOT=0", "ios/scripts/render-device.sh", limit=120, must=True)).strip().splitlines()[-1]
 sim("bootstatus", UDID, "-b", limit=300, must=True)
@@ -141,9 +177,9 @@ print(f"ready at {time.time() - START:.0f} s", flush=True)
 if not run("first", app, "-TollDemo", "new-page-tonight", seconds=10, opens=150):
     sys.exit("the first launch said nothing, so none would")
 was = False
-for name, arguments, seconds, reduced in {"pages": pages, "others": others}[what](app):
+for name, arguments, seconds, reduced in {"pages": pages, "others": others, "pairs": pairs, "alone": alone}[what](app):
     if reduced != was:
         reduce(reduced)
         was = reduced
-    run(name, app, *arguments, seconds=seconds, picture=True)
+    run(name, app, *arguments, seconds=seconds, every=seconds / 2 if seconds <= 10 else 5, picture=what in ("pages", "others"))
 print(f"done at {time.time() - START:.0f} s")
