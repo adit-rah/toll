@@ -198,16 +198,16 @@ struct NightTests {
 
   // MARK: Later, skipped, planned
 
-  @Test func laterIsAnHourInAll() throws {
+  @Test func laterIsTwoHoursInAll() throws {
     let lived = try Lived.setUp()
     try lived.go(7, 23)
     let own = try lived.date(7, 23, 10)
     #expect(lived.send(.lockLater(own + 1800))?.refusal == nil)
     lived.use(to: own + 600)
     #expect(!lived.isShut)
-    #expect(lived.send(.lockLater(own + 3600))?.refusal == nil)
-    #expect(lived.send(.lockLater(own + 3660))?.refusal == .tooMuchLater)
-    lived.use(to: own + 3600)
+    #expect(lived.send(.lockLater(own + 7200))?.refusal == nil)
+    #expect(lived.send(.lockLater(own + 7260))?.refusal == .tooMuchLater)
+    lived.use(to: own + 7200)
     #expect(lived.isShut && lived.status.tonight == .later)
     #expect(lived.send(.lockLater(lived.now + 60))?.refusal == .alreadyLocked)
     try lived.pickUp(8, 8)

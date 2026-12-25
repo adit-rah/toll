@@ -16,9 +16,8 @@ public enum LockNumbers {
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
 
-  /// How far before the usual lock time someone can lock, and how far after it they can move it.
+  /// How far before the usual lock time someone can lock. How far after it is `LockCommand.latest`.
   static let earliest: TimeInterval = 6 * 3600
-  static let latest: TimeInterval = 3600
   /// No lock is longer than this, whoever asks for it.
   static let longest: TimeInterval = 14 * 3600
   /// Nothing locks for less than this, and iPhone takes no timer shorter than it.
