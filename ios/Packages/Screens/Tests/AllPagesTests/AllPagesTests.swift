@@ -15,7 +15,6 @@ import Testing
     "daytime-lock-new",
     "tasks",
     "tell-us",
-    "why-lastCoffee",
     "facts-from",
     "help-with-sleep",
     "something-changed",
