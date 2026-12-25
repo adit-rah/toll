@@ -24,6 +24,7 @@ struct SettingsWords: WordBook {
   var canUse: Phrase { "What \(name) can use".phrase }
   var workedOut: Phrase { "What \(name) has worked out".phrase }
   var about: Phrase { "About \(name)".phrase }
+  let nothingDeleted = Phrase("Nothing was deleted")
   let notAllDeleted = Phrase("Not everything is deleted")
 
   // MARK: What it can use
@@ -71,7 +72,7 @@ struct SettingsWords: WordBook {
     ]
     let labels = [
       lockedApps, night, sleepTimes, changed, paused, window, friends, editHome, notifications,
-      canUse, workedOut, about, notAllDeleted, screenTime, health, found(nights: 1),
+      canUse, workedOut, about, nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
       found(nights: 28), nothingFound, notificationsName, alarms, calendar, location, reminders,
       microphone, speech,
     ]

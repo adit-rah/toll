@@ -41,8 +41,12 @@ public enum Settings: Feature {
     func row(_ id: String, _ name: Phrase, _ value: Phrase? = nil) -> Row {
       Row(id, name, end: .opens(value))
     }
-    let unfinished = now.own[.deleting].map { $0.ending != .done } ?? false
-    let first = unfinished ? [row("deleting", words.notAllDeleted)] : []
+    let first: [Row] =
+      switch now.deletion {
+      case .notBegun: [row("deleting", words.nothingDeleted)]
+      case .stillGoing, .heldElsewhere, .couldntCheck: [row("deleting", words.notAllDeleted)]
+      case .done, nil: []
+      }
     return Page(
       .settings, .list, title: shared.settings,
       parts: [

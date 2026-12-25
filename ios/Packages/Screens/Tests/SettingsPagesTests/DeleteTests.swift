@@ -6,15 +6,15 @@ import Testing
 @testable import SettingsPages
 
 @Suite struct DeleteTests {
-  static func page(_ id: PageID, _ deleting: Deleting? = nil) -> Page {
+  static func page(_ id: PageID, _ how: Deletion? = nil, _ deleting: Deleting? = nil) -> Page {
     var now = at(18, 20)
-    now.own[.deleting] = deleting
+    (now.deletion, now.own[.deleting]) = (how, deleting)
     return DeleteAll.page(id, .init(), now)
   }
 
-  static func tap(_ id: String, on page: PageID, _ deleting: Deleting? = nil) -> [PageStep] {
+  static func tap(_ id: String, on page: PageID, _ how: Deletion? = nil) -> [PageStep] {
     var now = at(18, 20)
-    now.own[.deleting] = deleting
+    now.deletion = how
     var state = DeleteAll.State()
     return DeleteAll.tap(.tap(id), on: page, &state, now)
   }
@@ -52,28 +52,50 @@ import Testing
   }
 
   @Test func whatIsLeftIsSaidAndCanBeTriedAgain() {
-    let offline = Deleting(.stillGoing, left: [.box], canStartAgain: true)
-    let page = Self.page(.deleting, offline)
+    let offline = Deleting(left: [.box], canStartAgain: true)
+    let page = Self.page(.deleting, .stillGoing, offline)
     #expect(page.title?.text == "Not everything is deleted yet.")
     #expect(page.bullets == ["Your box for friends’ notes, on our server"])
     #expect(page.buttons == ["Set up again", "Try again"])
-    #expect(Self.tap("again", on: .deleting, offline).asked == [.tryDeletingAgain])
+    #expect(Self.tap("again", on: .deleting, .stillGoing).asked == [.tryDeletingAgain])
 
-    let stuck = Deleting(.stillGoing, left: [.files, .keychain], canStartAgain: false)
-    #expect(Self.page(.deleting, stuck).buttons == ["Try again"])
+    let stuck = Deleting(left: [.files, .keychain], canStartAgain: false)
+    #expect(Self.page(.deleting, .stillGoing, stuck).buttons == ["Try again"])
     #expect(
-      Self.page(.deleting, stuck).texts.contains("You can set up again when these are gone."))
+      Self.page(.deleting, .stillGoing, stuck).texts.contains(
+        "You can set up again when these are gone."))
     // It's the first thing in Settings until it's done.
     var now = at(18, 20)
-    now.own[.deleting] = stuck
+    now.deletion = .stillGoing
     #expect(Settings.page(.settings, .init(), now).rowLines.first == "Not everything is deleted")
-    now.own[.deleting] = Deleting(.done)
+    now.deletion = .done
     #expect(
       Settings.page(.settings, .init(), now).rowLines.first?.hasPrefix("Locked apps") == true)
   }
 
+  /// Told only that something is left, it doesn't offer to start over or name what it can't.
+  @Test func whatIsLeftMayNotBeKnownYet() {
+    let page = Self.page(.deleting, .stillGoing)
+    #expect(page.buttons == ["Try again"] && page.wayOut == .close)
+    #expect(page.texts == [] && page.bullets == [])
+  }
+
+  @Test func aFullIPhoneSaysThatNothingIsGoneAndStartsAgain() {
+    let page = Self.page(.deleting, .notBegun)
+    #expect(page.title?.text == "Nothing was deleted.")
+    #expect(page.lead?.text == "This iPhone is full. Make some room, then try again.")
+    #expect(page.buttons == ["Try again"] && page.wayOut == .close)
+    #expect(Self.tap("again", on: .deleting, .notBegun).asked == [.deleteEverything])
+    var night = locked()
+    night.deletion = .notBegun
+    var state = DeleteAll.State()
+    #expect(DeleteAll.page(.deleting, state, night).buttons == [])
+    #expect(DeleteAll.tap(.tap("again"), on: .deleting, &state, night) == [])
+    #expect(Settings.page(.settings, .init(), night).rowLines.first == "Nothing was deleted")
+  }
+
   @Test func friendsOnAnotherIPhoneAreSaidToStayThere() {
-    let page = Self.page(.deleting, Deleting(.heldElsewhere))
+    let page = Self.page(.deleting, .heldElsewhere)
     #expect(page.lead?.text == "Friends is on another iPhone of yours, and stays there.")
     #expect(page.texts.first?.contains("delete everything on that iPhone") == true)
     #expect(page.texts.first?.contains("after 90 days without a visit") == true)
@@ -81,12 +103,12 @@ import Testing
   }
 
   @Test func whatHadToBeReadIsMarkedReadOnlyOnceTheyMoveOn() {
-    for ending in [Deleting.Ending.heldElsewhere, .couldntCheck] {
-      let steps = Self.tap("set-up", on: .deleting, Deleting(ending))
+    for ending in [Deletion.heldElsewhere, .couldntCheck] {
+      let steps = Self.tap("set-up", on: .deleting, ending)
       #expect(steps.asked == [.understood] && steps.last == .go(.setup))
     }
-    #expect(Self.tap("set-up", on: .deleting, Deleting(.done)) == [.go(.setup)])
-    let unknown = Self.page(.deleting, Deleting(.couldntCheck))
+    #expect(Self.tap("set-up", on: .deleting, .done) == [.go(.setup)])
+    let unknown = Self.page(.deleting, .couldntCheck)
     #expect(unknown.lead?.text.plain.contains("after 90 days without a visit") == true)
   }
 }

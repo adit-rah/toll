@@ -32,20 +32,21 @@ import Testing
       PlanEvent(at: day.now, what: .situation(.ill, true)),
       PlanEvent(at: day.now, what: .situation(.away, true)),
     ]
-    let deletings: [Deleting] = [
-      Deleting(.done), Deleting(.heldElsewhere), Deleting(.couldntCheck),
-      Deleting(.stillGoing, left: [.box]),
-      Deleting(.stillGoing, left: Deleting.Step.allCases, canStartAgain: false),
-    ]
-    let deleted = deletings.map { deleting in
+    let deletings: [(Deletion, Deleting?)] =
+      Deletion.allCases.map { ($0, nil) } + [
+        (.stillGoing, Deleting(left: [.box], canStartAgain: true)),
+        (.stillGoing, Deleting(left: Deleting.Step.allCases, canStartAgain: false)),
+      ]
+    let deleted = deletings.map { how, deleting in
       var now = day
-      now.own[.deleting] = deleting
+      (now.deletion, now.own[.deleting]) = (how, deleting)
       return now
     }
     // The same, with apps locked.
     let nights = ([full] + deleted).map { now in
       var night = locked()
       (night.facts, night.own, night.situation) = (now.facts, now.own, now.situation)
+      night.deletion = now.deletion
       return night
     }
     var waiting = locked()

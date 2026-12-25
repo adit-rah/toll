@@ -67,25 +67,16 @@ public struct HomeOrder: Codable, Sendable, Equatable {
   }
 }
 
-/// How "Delete everything" stands. Nil in a snapshot when nobody asked.
+/// What's left of "Delete everything". How it went is the snapshot's `deletion`.
 public struct Deleting: Codable, Sendable, Equatable {
-  public enum Ending: String, Codable, Sendable {
-    case done, stillGoing
-    /// This iPhone is clean, and another one has Friends.
-    case heldElsewhere
-    /// This iPhone is clean, and iCloud couldn't say whether a box is still there.
-    case couldntCheck
-  }
   /// The steps of deleting, by the names the saved files have for them.
   public enum Step: String, Codable, Sendable, CaseIterable {
     case locks, box, alarms, notifications, places, tasks, files, choices, keychain, widgets
   }
-  public var ending: Ending
   public var left: [Step]
   public var canStartAgain: Bool
 
-  public init(_ ending: Ending, left: [Step] = [], canStartAgain: Bool = true) {
-    self.ending = ending
+  public init(left: [Step], canStartAgain: Bool) {
     self.left = left
     self.canStartAgain = canStartAgain
   }

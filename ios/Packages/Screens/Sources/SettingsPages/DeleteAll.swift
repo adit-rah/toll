@@ -36,9 +36,11 @@ public enum DeleteAll: Feature {
     // A lock may have started while the page was up, and deleting would open it.
     case .tap("delete"): now.lock.isNight ? [] : own(.deleteEverything) + [.go(.deleting)]
     case .tap("cancel"): [.back]
+    case .tap("again") where now.deletion == .notBegun:
+      now.lock.isNight ? [] : own(.deleteEverything)
     case .tap("again"): own(.tryDeletingAgain)
     case .tap("set-up"):
-      (now.own[.deleting]?.ending.isRead == true ? own(.understood) : []) + [.go(.setup)]
+      (now.deletion?.isRead == true ? own(.understood) : []) + [.go(.setup)]
     case .leftAlone: now.lock.isNight ? [.fade] : []
     default: []
     }
@@ -48,21 +50,29 @@ public enum DeleteAll: Feature {
   private static func progress(_ now: Snapshot) -> Page {
     let setUp = PageButton("set-up", words.setUpAgain, .main)
     let again = PageButton("again", words.tryAgain, .main)
-    guard let deleting = now.own[.deleting] else {
+    guard let deletion = now.deletion else {
       return Page(.deleting, .list, wayOut: .close, title: words.working, lead: words.appsFirst)
     }
-    switch deleting.ending {
+    switch deletion {
+    case .notBegun:
+      return Page(
+        .deleting, .list, wayOut: .close, title: words.nothingDeleted,
+        lead: now.lock.isNight ? WorkedOut.words.deleteLater : words.makeRoom,
+        main: now.lock.isNight ? nil : again)
     case .done:
       return Page(
         .deleting, .list, title: words.done, lead: words.asNew,
         parts: [.heading(words.whatStays), .bullets(Stays.onThisPhone.map(words.stays))],
         main: setUp)
     case .stillGoing:
+      // Until it's known what's left, nobody is told that they can start over.
+      let deleting = now.own[.deleting] ?? Deleting(left: [], canStartAgain: false)
       return Page(
         .deleting, .list, wayOut: deleting.canStartAgain ? nil : .close, title: words.notAll,
         lead: deleting.left == [.box] ? words.boxWaits : words.triesAgain,
-        parts: [.heading(words.whatsLeft), .bullets(deleting.left.map(words.left))]
-          + (deleting.canStartAgain ? [] : [.note(words.beforeSetup)]),
+        parts: (deleting.left.isEmpty
+          ? [] : [.heading(words.whatsLeft), .bullets(deleting.left.map(words.left))])
+          + (deleting.canStartAgain || deleting.left.isEmpty ? [] : [.note(words.beforeSetup)]),
         main: deleting.canStartAgain ? setUp : again,
         others: deleting.canStartAgain
           ? [PageButton("again", words.tryAgain, .outline)] : [])
@@ -77,7 +87,7 @@ public enum DeleteAll: Feature {
   }
 }
 
-extension Deleting.Ending {
+extension Deletion {
   /// Said again at every start until they've read it.
   fileprivate var isRead: Bool { self == .heldElsewhere || self == .couldntCheck }
 }

@@ -18,7 +18,7 @@ import Testing
 
   /// By the file's name in the list. What an earlier version left goes together.
   static let shown: [String: Shown] = [
-    "plan.json": .goes(.plan),
+    "plan.json": .goes(.plan), "all-nights.json": .goes(.plan),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
     "erasing.json": .ownNote, "erasing-ready.json": .ownNote, "phone.mark": .ownNote,

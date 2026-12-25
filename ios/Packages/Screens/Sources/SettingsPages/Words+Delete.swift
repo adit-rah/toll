@@ -46,6 +46,8 @@ struct DeleteWords: WordBook {
   let setUpAgain = Phrase("Set up again")
   let tryAgain = Phrase("Try again")
   let notAll = Phrase("Not everything is deleted yet.")
+  let nothingDeleted = Phrase("Nothing was deleted.")
+  let makeRoom = Phrase("This iPhone is full. Make some room, then try again.")
   let whatsLeft = Phrase("Still to go")
   var triesAgain: Phrase { "\(name) tries again each time you open it.".phrase }
   var boxWaits: Phrase {
@@ -79,11 +81,11 @@ struct DeleteWords: WordBook {
   }
 
   var lines: [Line] {
-    [working, done, notAll].map { Line($0, .headline) }
+    [working, done, notAll, nothingDeleted].map { Line($0, .headline) }
       // As drawn. With a much longer name it would no longer fit a headline.
       + [question].map { Line($0, .text) }
       + ([
-        cantUndo, appsFirst, asNew, triesAgain, boxWaits, beforeSetup, friendsElsewhere,
+        cantUndo, makeRoom, appsFirst, asNew, triesAgain, boxWaits, beforeSetup, friendsElsewhere,
         noOtherPhone, couldntCheck,
       ] + Goes.allCases.map(goes) + Stays.allCases.map(stays)).map { Line($0, .text) }
       + [delete, setUpAgain, tryAgain].map { Line($0, .button) }
