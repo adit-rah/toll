@@ -51,23 +51,22 @@ final class RealPhone: LockPart, @unchecked Sendable {
     if isSetUp { return }
     isSetUp = true
     wake(.app, .choose(AppChoice(data: Data([1]), count: 6)))
-    wake(.app, .command(.setUsual(usualHours)))
+    wake(.app, .setUsual(usualHours))
   }
 
+  private var run: LockRun<FakePhone> { LockRun(phone, in: phone.calendar) }
   private var wall: Date { Date(timeIntervalSinceReferenceDate: real + ahead) }
 
   @discardableResult
-  private func wake(_ wake: LockWake, _ ask: LockAsk? = nil) -> LockResult? {
+  private func wake(_ wake: LockWake, _ ask: LockCommand? = nil) -> LockResult? {
     let shutBefore = phone.isShut()
     let id = UUID(
       uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
-    let result = LockRun(phone, in: phone.calendar).wake(wake, ask, id: id ?? UUID(), at: wall)
+    let result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
     let asked = ask.map { "\($0)".prefix(90) } ?? ""
-    var answered = "nothing"
-    if let result {
-      answered = "\(result.book.status(at: wall, in: phone.calendar).state)"
-      if case .refused(let why, _) = result.answer { answered = "refused \(why), " + answered }
-    }
+    let status = result?.answer?.status ?? run.status(at: wall)
+    var answered = "\(status.state)"
+    if case .refused(let why, _) = result?.answer { answered = "refused \(why), " + answered }
     watch.step("\(wall.ISO8601Format()) \(wake) \(asked) -> \(phone.shield) \(answered)")
     watch.judge(
       phone, result, ask, shutBefore: shutBefore, wake: wake, real: real, wall: wall)
@@ -75,7 +74,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
   }
 
   private func seen() -> LockBook {
-    switch phone.read() {
+    switch phone.peek() {
     case .book(let book, _): book
     case .newer(let book, let mine): mine ?? book
     default: LockBook()
@@ -186,7 +185,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
       arrive(at: now)
       // Looking is using the phone, so iPhone gets to call.
       if isSetUp { hear() }
-      return seen().status(at: now + ahead, in: phone.calendar)
+      return run.status(at: now + ahead)
     }
   }
 
@@ -194,8 +193,8 @@ final class RealPhone: LockPart, @unchecked Sendable {
     lock.withLock {
       arrive(at: now)
       hear()
-      if let answer = wake(chance(50) ? .app : .tap, .command(command))?.answer { return answer }
-      return .refused(.readOnly, seen().status(at: wall, in: phone.calendar))
+      if let answer = wake(chance(50) ? .app : .tap, command)?.answer { return answer }
+      return .refused(.readOnly, run.status(at: wall))
     }
   }
 

@@ -52,10 +52,7 @@ struct RealLockTests {
 
   @Test func theLivesBreakNoPromiseOnABadPhone() async {
     let found = await Self.run(0..<count(of: 1000, orOnABranch: 30), isBad: true)
-    // The faults are in `RealFaultsTests`, shortest first. Seeds: 6 full disk, 50 lost file.
-    withKnownIssue("The lock breaks a promise on a phone that loses its file or fills up") {
-      #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
-    }
+    #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
   }
 }
 

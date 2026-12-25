@@ -45,19 +45,29 @@ struct RealWatch {
   }
 
   mutating func judge(
-    _ phone: FakePhone, _ result: LockResult?, _ ask: LockAsk?, shutBefore: Bool, wake: LockWake,
+    _ phone: FakePhone, _ result: LockResult?, _ ask: LockCommand?, shutBefore: Bool,
+    wake: LockWake,
     real: Double, wall: Date
   ) {
     let isShut = phone.isShut()
     // "It's urgent" and "I'm up" always work. Too early to be up is the one "no" there is.
-    if isShut, ask == .command(.unlock(.urgent)) || ask == .command(.imUp) {
+    if isShut, ask == .unlock(.urgent) || ask == .imUp {
       var tooEarly = false
       if case .refused(.tooEarly, _) = result?.answer { tooEarly = true }
       if !tooEarly { fault("urgent or I'm up left apps shut", "\(phone.saved)") }
     }
-    guard let result else {
+    // What a page shows, and what a widget would read by itself.
+    let widget = LockRun(phone, in: phone.calendar).status(at: wall)
+    let status = result?.answer?.status ?? widget
+    for one in [status, widget] where one.isLocked != isShut {
+      fault("says one thing and does another", "says \(one.state), phone \(phone.shield)")
+    }
+    // Nothing was read: there's no book to judge by.
+    guard let result, result.book != LockBook() else {
       if !isShut {
-        if let promised, real < promised - 61 { fault("opened early, unreadable", "\(wake)") }
+        if let promised, real < promised - 61, ask != .unlock(.urgent), ask != .imUp {
+          fault("opened early, unreadable", "\(wake)")
+        }
         promised = nil
       }
       if isShut, let promised, real > promised + 120 {
@@ -66,20 +76,9 @@ struct RealWatch {
       return
     }
     let book = result.book
-    let status = book.status(at: wall, in: phone.calendar)
     let clockUnknown = setSince && restartedSince
     (setSince, restartedSince) = (false, false)
 
-    // What the person sees is what's locked.
-    if status.isLocked != isShut {
-      fault("says one thing and does another", "says \(status.state), phone \(phone.shield)")
-    }
-    if !phone.canWrite, case .book(let file, _) = phone.read() {
-      let widget = file.status(at: wall, in: phone.calendar)
-      if widget.isLocked != isShut {
-        fault("with a full disk the file disagrees", "file says \(widget.state), \(phone.shield)")
-      }
-    }
     switch status.state {
     case .due: fault("due and not locked", "after \(wake)")
     case .overdue: fault("overdue and not opened", "after \(wake)")
@@ -116,7 +115,8 @@ struct RealWatch {
     if case .refused = result.answer { refused = true }
     let persons: Bool =
       switch ask {
-      case .command(.imUp), .command(.undo), .command(.deleteEverything), .endEarlyLock: !refused
+      case .imUp, .unlock(.urgent): true
+      case .undo, .deleteEverything, .endEarlyLock: !refused
       default: false
       }
     if case .unlocked(let kind, let again) = status.state, !isShut, kind != .urgent,
@@ -127,7 +127,9 @@ struct RealWatch {
     }
     var isForAWhile = book.unlock?.isOpen == true
     if case .unlocked = status.state { isForAWhile = true }
-    if !isShut, !isForAWhile, !persons, !clockUnknown, phone.access == .allowed,
+    // After a lost file nothing knows what to lock until apps are chosen again.
+    let isVoid = done.contains("file") && status.state == .broken(.appsGone)
+    if !isShut, !isForAWhile, !persons, !isVoid, !clockUnknown, phone.access == .allowed,
       let promised, real < promised - 61,
       !book.timers.refused.contains(where: { $0.hasPrefix("end.") })
     {

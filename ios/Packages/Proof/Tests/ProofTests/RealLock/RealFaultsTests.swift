@@ -4,38 +4,28 @@ import Testing
 
 @testable import LockRules
 
-/// What the lives found on the real lock, each in its shortest steps. When one is mended its
-/// `withKnownIssue` fails, and comes off.
+/// What the lives once found on the real lock, each in its shortest steps.
 struct RealFaultsTests {
   @Test func aLockThatCouldNotBeSavedIsNotCalledOne() throws {
     let mine = try Short()
     mine.at(7, 22)
     mine.phone.canWrite = false
-    let result = try #require(mine.wake(.command(.lockNow(from: .app))))
+    let result = try #require(mine.wake(.lockNow(from: .app)))
     #expect(!mine.phone.isShut())
-    withKnownIssue("The refusal's status says locked while apps are open") {
-      #expect(mine.says(result)?.isLocked == false)
-    }
+    #expect(result.answer?.status.isLocked == false)
+    #expect(!mine.widget.isLocked)
   }
 
-  @Test func gettingUpWorksWithAFullDisk() throws {
+  @Test(arguments: [LockCommand.imUp, .unlock(.urgent)])
+  func theWaysOutWorkWithAFullDisk(command: LockCommand) throws {
     let mine = try Short()
     mine.use(to: 7, 23, 30)
     mine.use(to: 8, 6, 30)
     mine.phone.canWrite = false
-    let result = try #require(mine.wake(.command(.imUp)))
-    withKnownIssue("Refused: apps stay shut, and the refusal's status says open") {
-      #expect(!mine.phone.isShut())
-      #expect(mine.says(result)?.isLocked == mine.phone.isShut())
-    }
-  }
-
-  @Test func itsUrgentWorksWithAFullDisk() throws {
-    let mine = try Short()
-    mine.use(to: 7, 23, 30)
-    mine.phone.canWrite = false
-    mine.wake(.command(.unlock(.urgent)))
+    let result = try #require(mine.wake(command))
     #expect(!mine.phone.isShut())
+    #expect(result.answer?.status.isLocked == false)
+    #expect(!mine.widget.isLocked)
   }
 
   @Test func gettingUpWorksWhenTheFileIsGone() throws {
@@ -44,25 +34,27 @@ struct RealFaultsTests {
     mine.use(to: 8, 6, 30)
     mine.phone.saved = .nothing
     mine.phone.hadOne = true
-    mine.wake(.command(.imUp))
+    mine.wake(.imUp)
     #expect(!mine.phone.isShut())
   }
 
-  @Test func fiveMinutesAfterTheFileIsLostLocksAgain() throws {
+  @Test func afterALostFileAppsStayShutAndAreCalledShut() throws {
     let mine = try Short()
     mine.use(to: 7, 23, 30)
     mine.phone.saved = .nothing
     mine.phone.hadOne = true
     let result = try #require(mine.wake())
     #expect(mine.phone.isShut())
-    withKnownIssue("Apps are shut and the status says they aren't set up") {
-      #expect(mine.says(result)?.isLocked == true)
+    #expect(mine.widget.isLocked)
+    #expect(result.book.status(at: mine.now, in: mine.phone.calendar).isLocked)
+    // Nothing knows which apps to lock again, so none are opened for a while.
+    let asked = try #require(mine.wake(.unlock(.fiveMinutes)))
+    guard case .refused(.notSetUp, _) = asked.answer else {
+      Issue.record("\(String(describing: asked.answer))")
+      return
     }
-    mine.wake(.command(.unlock(.fiveMinutes)))
     mine.use(to: 7, 23, 45)
-    withKnownIssue("Apps stay open after the 5 minutes") {
-      #expect(mine.phone.isShut())
-    }
+    #expect(mine.phone.isShut())
   }
 
   @Test(arguments: [LockCommand.unlock(.urgent), .imUp])
@@ -71,17 +63,17 @@ struct RealFaultsTests {
     mine.use(to: 7, 23, 30)
     mine.use(to: 8, 6, 30)
     mine.phone.data = Data("{".utf8)
-    let result = mine.wake(.command(command))
-    withKnownIssue("Nothing is answered, so the person is told nothing and stays locked") {
-      #expect(result != nil && !mine.phone.isShut())
-    }
+    let result = mine.wake(command)
+    #expect(result != nil)
+    #expect(!mine.phone.isShut())
+    #expect(!mine.widget.isLocked)
   }
 }
 
 /// One phone, set up at 2 pm to lock 11 pm to 7 am.
 private final class Short {
   let phone: FakePhone
-  private var now = Date.distantPast
+  private(set) var now = Date.distantPast
 
   init() throws {
     var calendar = Calendar(identifier: .gregorian)
@@ -89,7 +81,7 @@ private final class Short {
     phone = FakePhone(calendar)
     at(7, 14)
     wake(.choose(AppChoice(data: Data([1]), count: 6)))
-    wake(.command(.setUsual(.init(every: .init(lock: .init(23), unlock: .init(7))))))
+    wake(.setUsual(.init(every: .init(lock: .init(23), unlock: .init(7)))))
   }
 
   private func date(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
@@ -99,7 +91,7 @@ private final class Short {
   func at(_ day: Int, _ hour: Int, _ minute: Int = 0) { now = date(day, hour, minute) }
 
   @discardableResult
-  func wake(_ ask: LockAsk? = nil, _ wake: LockWake = .app) -> LockResult? {
+  func wake(_ ask: LockCommand? = nil, _ wake: LockWake = .app) -> LockResult? {
     LockRun(phone, in: phone.calendar).wake(wake, ask, id: UUID(), at: now)
   }
 
@@ -116,7 +108,6 @@ private final class Short {
     }
   }
 
-  func says(_ result: LockResult) -> LockStatus? {
-    result.book.status(at: now, in: phone.calendar)
-  }
+  /// What a widget would show.
+  var widget: LockStatus { LockRun(phone, in: phone.calendar).status(at: now) }
 }
