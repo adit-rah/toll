@@ -120,7 +120,7 @@ jobs:
             *) ios/scripts/check-unfinished.sh; exit ;;
           esac
           if said=$(ios/scripts/check-unfinished.sh); then echo "::error::the check missed Next"; exit 1; fi
-          echo "$said"
+          sed 's/^::error::/refused: /' <<<"$said"
           grep -q "Next isn't finished" <<<"$said"
           grep -q "StandIns isn't finished" <<<"$said"
 
