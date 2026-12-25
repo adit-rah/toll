@@ -10,7 +10,7 @@ expect() {
   [ $got = "$1" ] || { echo "::error::count-lives: $2 gave $got"; cat "$logs/said"; exit 1; }
 }
 expect 1 "no logs"
-printf 'LIVES %s 10\n' real-good real-bad people phones >"$logs/a.log"
+printf 'LIVES %s 10\n' real-good real-bad real-moving people phones >"$logs/a.log"
 expect 0 "every life"
 sed -i 's/LIVES phones 10/LIVES phones 9/' "$logs/a.log"
 expect 1 "one life short"

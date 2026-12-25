@@ -10,18 +10,18 @@ struct RealLockTests {
   static func run(_ seeds: Range<Int>, isBad: Bool, days: Int = 60, broken: Broken? = nil)
     async -> [String]
   {
-    told(await lived(seeds, isBad: isBad, days: days, broken: broken).faults)
+    told(await lived(seeds) { await one($0, isBad: isBad, days: days, broken: broken) }.faults)
   }
 
-  private static func lived(_ seeds: Range<Int>, isBad: Bool, days: Int, broken: Broken?)
-    async -> (ran: Int, faults: [(Int, RealFault)])
-  {
+  private static func lived(
+    _ seeds: Range<Int>, _ one: @escaping @Sendable (Int) async -> [(Int, RealFault)]
+  ) async -> (ran: Int, faults: [(Int, RealFault)]) {
     let atOnce = ProcessInfo.processInfo.activeProcessorCount
     return await withTaskGroup(of: [(Int, RealFault)].self) { group in
       var all: (ran: Int, faults: [(Int, RealFault)]) = (0, [])
       for (place, seed) in seeds.enumerated() {
         if place >= atOnce, let done = await group.next() { all = (all.ran + 1, all.faults + done) }
-        group.addTask { await one(seed, isBad: isBad, days: days, broken: broken) }
+        group.addTask { await one(seed) }
       }
       for await done in group { all = (all.ran + 1, all.faults + done) }
       return all
@@ -59,25 +59,40 @@ struct RealLockTests {
   }
 
   @Test func theLivesBreakNoPromiseOnAGoodPhone() async {
-    await Self.check("real-good", isBad: false)
+    await Self.check("real-good", of: 1000, orOnABranch: 30) {
+      await Self.one($0, isBad: false, days: 60, broken: nil)
+    }
   }
 
   @Test func theLivesBreakNoPromiseOnABadPhone() async {
-    await Self.check("real-bad", isBad: true)
+    await Self.check("real-bad", of: 1000, orOnABranch: 30) {
+      await Self.one($0, isBad: true, days: 60, broken: nil)
+    }
+  }
+
+  @Test func theLivesBreakNoPromiseWhileTimeItselfMoves() async {
+    await Self.check("real-moving", of: 1000, orOnABranch: 20) { seed in
+      var life = MovingLife(seed: seed)
+      await life.live()
+      return life.phone.faults.map { (seed, $0) }
+    }
   }
 
   /// The long run lives a slice of the seeds on each of its machines, and counts what is printed here.
-  private static func check(_ name: String, isBad: Bool) async {
+  private static func check(
+    _ name: String, of all: Int, orOnABranch few: Int,
+    _ one: @escaping @Sendable (Int) async -> [(Int, RealFault)]
+  ) async {
     let environment = ProcessInfo.processInfo.environment
-    let to = environment["LIVES_TO"].flatMap { Int($0) } ?? count(of: 1000, orOnABranch: 30)
+    let to = environment["LIVES_TO"].flatMap { Int($0) } ?? count(of: all, orOnABranch: few)
     let from = environment["LIVES_FROM"].flatMap { Int($0) } ?? 0
-    let all = await lived(from..<to, isBad: isBad, days: 60, broken: nil)
-    for (seed, fault) in all.faults {
+    let lives = await lived(from..<to, one)
+    for (seed, fault) in lives.faults {
       let steps = fault.steps.map { "    \($0)" }.joined(separator: "\n")
       print("FAILED \(name) \(seed): \(fault.kind): \(fault.what)\n\(steps)\nEND")
     }
-    print("LIVES \(name) \(all.ran)")
-    let found = told(all.faults)
+    print("LIVES \(name) \(lives.ran)")
+    let found = told(lives.faults)
     #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
   }
 }
