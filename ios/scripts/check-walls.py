@@ -43,6 +43,7 @@ MAY_IMPORT = {
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Synchronization"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice", "Keeping",
+                          "Trouble", "OpeningOnPhone", "MetricKit",
                           "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},

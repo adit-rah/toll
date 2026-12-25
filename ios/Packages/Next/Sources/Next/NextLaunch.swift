@@ -38,7 +38,7 @@ public enum NextLaunch {
       AppHost(
         $0, phone: PhoneAsking(), sky: .toronto, clock: clock,
         calendar: { .autoupdatingCurrent },
-        past: { phone?.pastNights(at: $0, in: $1) ?? [] })
+        past: { phone?.pastNights(at: $0, in: $1) ?? [] }, trouble: phone?.trouble())
     }
   }
 

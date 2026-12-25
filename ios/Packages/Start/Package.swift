@@ -35,7 +35,9 @@ let package = Package(
         "Start", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
+        .product(name: "OpeningOnPhone", package: "Trouble"),
         .product(name: "Keeping", package: "Trouble"),
+        .product(name: "Trouble", package: "Trouble"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Messages", package: "Messages"),
@@ -54,6 +56,7 @@ let package = Package(
       dependencies: [
         "StartDevice", promises, saved,
         .product(name: "Keeping", package: "Trouble"),
+        .product(name: "Trouble", package: "Trouble"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "Messages", package: "Messages"),

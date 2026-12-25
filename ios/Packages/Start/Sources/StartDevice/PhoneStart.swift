@@ -3,6 +3,7 @@
   import Foundation
   import Messages
   import MessagesDevice
+  import OpeningOnPhone
   import PlanEngine
   import PlanEngineDevice
   import Promises
@@ -32,6 +33,7 @@
       appLock = lock
       folders = Folders.onPhone(isApp: true)
       self.places = places
+      CrashNotes.listen()
       tidying = Mutex(folders.flatMap { .onPhone($0, lock: lock) })
     }
 
@@ -176,6 +178,15 @@
       return MessageParts(
         messages: messenger,
         outbox: Postbox(messenger, centre: GatedCentre(centre: PhoneNotifications(), gate: gate)))
+    }
+
+    /// What's wrong with the app itself, for the pages. It asks whichever parts are in just then.
+    public func trouble() -> any TroublePart {
+      let about = AboutPhone.here
+      return TroubleDesk(
+        folders: folders, unsaved: { [self] in gate.withLock { $0 }.waiting.unsaved() },
+        lost: { [self] in gate.withLock { $0 }.waiting.lost() },
+        crashes: { CrashNotes.newest() }, about: (about.app, about.iOS, about.kind))
     }
 
     public func saveWhatWaits() async { gate.withLock { $0 }.waiting.tryAgain() }

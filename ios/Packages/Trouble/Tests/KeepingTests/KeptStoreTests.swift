@@ -201,6 +201,20 @@ private let byEntry = Join<[String: Int]>.changes { was, now, there in
     #expect(!disk.has("waiting-plan.json"))
   }
 
+  /// Said once by whoever read it, however often it's read, and gone with the parts.
+  @Test func aFileNobodyCanReadIsNoticed() throws {
+    let (disk, clock) = (TestDisk(), TestClock())
+    disk.set { $0.files["/kept/plan.json"] = Data("half of".utf8) }
+    let (app, noticed) = (try Opened(disk, clock), clock.now)
+    #expect(app.waiting.lost().isEmpty)
+    _ = app.store.read()
+    clock.pass(60)
+    _ = app.store.read()
+    #expect(app.waiting.lost() == [Lost(file: "plan.json", at: noticed)])
+    app.waiting.shut()
+    #expect(app.waiting.lost().isEmpty)
+  }
+
   /// Someone wants something forgotten, and an older note may have it.
   @Test func forgettingCopiesLeavesOnlyTheNewest() throws {
     let disk = TestDisk()
@@ -216,5 +230,16 @@ private let byEntry = Join<[String: Int]>.changes { was, now, there in
     disk.set { $0.takesNothing = false }
     app.waiting.tryAgain()
     #expect(file(disk) == ["a": 2])
+  }
+}
+
+@Suite struct ErrorNumberTests {
+  @Test func theDeepestNumberIsSaidAndNoneOfTheWords() {
+    let full = NSError(domain: "NSPOSIXErrorDomain", code: 28)
+    let outer = NSError(
+      domain: "NSCocoaErrorDomain", code: 640,
+      userInfo: [NSUnderlyingErrorKey: full, NSFilePathErrorKey: "/private/plan.json"])
+    #expect(NotingDisk.number(of: outer) == "NSPOSIXErrorDomain 28")
+    #expect(NotingDisk.number(of: CocoaError(.fileWriteUnknown)) == "NSCocoaErrorDomain 512")
   }
 }

@@ -1,6 +1,7 @@
 import Foundation
 import Keeping
 import Promises
+import Trouble
 
 @testable import Messages
 @testable import PlanEngine
@@ -125,6 +126,11 @@ enum Made {
     usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
+  static let told: Told = {
+    var told = Told()
+    told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
+    return told
+  }()
   static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])

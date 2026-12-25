@@ -8,6 +8,7 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
+  private let trouble: (any TroublePart)?
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
   private let calendar: () -> Calendar
@@ -24,18 +25,22 @@ public final class AppHost {
   public init(
     _ starter: Starter, phone: any AskingPhone, sky: SkyPlace,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
-    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] }
+    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
+    trouble: (any TroublePart)? = nil
   ) {
     self.starter = starter
     self.phone = phone
     self.sky = sky
     self.past = past
+    self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
   }
 
   /// What a page sends for "Try again".
   static let tryAgain = try? OwnCommand("app", "tryAgain")
+  /// What the card about the app itself sends once it's been read.
+  static let heard = try? OwnCommand("trouble", "heard")
 
   /// False until the lock and the plan have been read. Pages shown before that would take a plan
   /// that's slow to read for none.
@@ -46,6 +51,8 @@ public final class AppHost {
   /// At launch and at every return to the front.
   public func refresh() async {
     take(await starter.start(at: clock(), in: calendar()))
+    // Nobody waits for it: a disk that's in trouble may be slow to say so.
+    if let trouble { Task { await trouble.look() } }
   }
 
   /// Someone tries again, and is told only if it lasts again.
@@ -94,6 +101,8 @@ public final class AppHost {
       planState: started.planState(at: now),
       deletion: started.deletion,
       friendsNow: started.friends?.friends.now(at: now) ?? .init())
+    snapshot.snag = trouble?.snag()
+    snapshot.snagToTell = trouble?.toTell(at: now, in: calendar, isNight: status.isNight)
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,
@@ -160,6 +169,7 @@ public final class AppHost {
     // Listed as standing in: no part takes these yet.
     // "Try again" on a page: everything is read again.
     case .own(let asked) where asked == Self.tryAgain: await refresh()
+    case .own(let asked) where asked == Self.heard: await trouble?.heard(at: now)
     case .window, .evening, .own: break
     }
   }

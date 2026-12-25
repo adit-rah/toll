@@ -171,6 +171,19 @@ public struct Started: Sendable {
   }
 }
 
+/// What's wrong with the app itself, for the pages. Every answer is from memory, so a snapshot never
+/// waits for it.
+public protocol TroublePart: Sendable {
+  /// What a report would say. Nil when nothing is wrong.
+  func snag() -> Snag?
+  /// What's worth a card now.
+  func toTell(at now: Date, in calendar: Calendar, isNight: Bool) -> Snag.What?
+  /// They've read the card.
+  func heard(at now: Date) async
+  /// Looks again at what can only be read slowly. At every return to the front.
+  func look() async
+}
+
 /// The phone, as starting needs it. A nil answer is a part that couldn't be started. Nothing here
 /// waits on the network.
 public protocol StartingPhone: Sendable {

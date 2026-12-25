@@ -7,6 +7,7 @@ protocol Retried: AnyObject, Sendable {
   var id: Saved.ID { get }
   func tryAgain()
   func unsaved() -> Unsaved?
+  func lost() -> Lost?
   func shut()
 }
 
@@ -46,6 +47,13 @@ public final class Waiting: Sendable {
   public func unsaved() -> [Unsaved] {
     stores.withLock { $0.all }.compactMap { $0.unsaved() }
       .sorted { ($0.since, $0.file) < ($1.since, $1.file) }
+  }
+
+  /// What couldn't be read any more, since these parts were started.
+  public func lost() -> [Lost] {
+    stores.withLock { $0.all }.compactMap { $0.lost() }.sorted {
+      ($0.at, $0.file) < ($1.at, $1.file)
+    }
   }
 
   /// Before everything is deleted. Nothing in it is written from here on, and it waits for nothing.

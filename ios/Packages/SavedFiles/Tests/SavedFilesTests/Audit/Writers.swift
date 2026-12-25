@@ -80,6 +80,7 @@ struct Writer {
     Writer(
       "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1,
       ["kept/plan.json", "kept/waiting-plan.json"]),
+    Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // This one writes for every `KeptStore`.
     Writer("Packages/Trouble/Sources/Keeping/KeptStore.swift", 4, []),
     // Only the same files again, in today's shape.

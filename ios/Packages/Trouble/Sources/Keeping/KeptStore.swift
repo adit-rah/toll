@@ -26,6 +26,8 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   }
 
   private let store: Store
+  /// The one `store` writes to.
+  private let disk: NotingDisk
   private let beside: SavedStore<WaitingSave>
   private let format: Format<Value>
   private let join: Join<Value>
@@ -34,6 +36,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   private let isOpen = Mutex(true)
   /// Apart from the rest, so that asking never waits for the disk.
   private let missing = Mutex<Unsaved?>(nil)
+  private let broken = Mutex<Lost?>(nil)
 
   /// Saving the same thing again is left for this long after it failed: the plan asks at every look.
   private static var pause: TimeInterval { 5 }
@@ -42,10 +45,12 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     _ saved: Saved, beside: Saved, in folder: URL, format: Format<Value>, join: Join<Value>,
     disk: any Disk, clock: @escaping @Sendable () -> Date
   ) {
-    guard let store = Store(saved, in: folder, format: format, disk: disk),
+    let noting = NotingDisk(disk)
+    guard let store = Store(saved, in: folder, format: format, disk: noting),
       let beside = SavedStore<WaitingSave>(beside, in: folder, disk: disk)
     else { return nil }
     self.store = store
+    self.disk = noting
     self.beside = beside
     self.format = format
     self.join = join
@@ -108,6 +113,13 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   // MARK: Saving
 
   private func note(_ found: Store.Reading, in state: inout State) {
+    switch found {
+    case .part, .unreadable:
+      let lost = Lost(file: store.saved.file.id, at: clock())
+      // The first time is when it was noticed. Reading it again isn't losing it again.
+      broken.withLock { $0 = $0 ?? lost }
+    case .value, .nothing, .shut, .newer: break
+    }
     state.known =
       switch found {
       case .value(let value): .some(value)
@@ -182,10 +194,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     // Only that version may change the file, so nothing waits for it.
     case .newer: done(in: &state)
     case .notNow, .failed:
-      let (file, now) = (store.saved.file.id, state.last.at)
-      missing.withLock {
-        $0 = Unsaved(file: file, since: $0?.since ?? now, tries: ($0?.tries ?? 0) + 1)
-      }
+      note(wrote, at: state.last.at)
       keepBeside(held, in: &state)
     }
     return wrote
@@ -201,6 +210,16 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     case .shut, .newer, .unreadable: return true
     }
     return there != held.now && join.put(held.was ?? there, held.now, there) != nil
+  }
+
+  private func note(_ wrote: Store.Wrote, at now: Date) {
+    let error = disk.takeError()
+    let file = store.saved.file.id
+    missing.withLock {
+      $0 = Unsaved(
+        file: file, since: $0?.since ?? now, last: now, tries: ($0?.tries ?? 0) + 1,
+        error: wrote == .failed ? error : nil)
+    }
   }
 
   private func done(in state: inout State) {
@@ -237,6 +256,7 @@ extension KeptStore: Retried {
     }
   }
 
+  func lost() -> Lost? { broken.withLock { $0 } }
   func unsaved() -> Unsaved? { missing.withLock { $0 } }
 
   /// Doesn't wait for a save that's stuck. What it held can't be reached any more.

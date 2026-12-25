@@ -2,6 +2,7 @@ import Foundation
 import Keeping
 import Promises
 import Testing
+import Trouble
 
 @testable import Friends
 @testable import LockRules
@@ -24,6 +25,7 @@ struct NothingForgottenTests {
           format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
       ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "told.json": [Filled(Made.told, new: Told(), format: Format(new: Told()))],
       "waiting-plan.json": [Filled(Made.waiting, format: Format())],
       "waiting-messages.json": [Filled(Made.waiting, format: Format())],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],

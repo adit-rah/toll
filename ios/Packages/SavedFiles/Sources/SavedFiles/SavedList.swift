@@ -65,6 +65,10 @@ extension Saved {
     SavedFile(
       "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
       writer: .app, kept: .untilDeleted), .kept)
+  public static let told = Saved(
+    SavedFile(
+      "told.json", holds: "Which faults of the app itself you've been told about, and when",
+      writer: .app, kept: .days(7)), .kept)
   /// What someone changed while its own file couldn't be saved. Beside that file, since it says as much,
   /// and with a name of its own: a new file can be made while the phone is locked, and an old one can't
   /// be opened then.
@@ -91,7 +95,7 @@ extension Saved {
 
   static let app = [
     plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    waitingPlan, waitingMessages, opening, upkeep, whichPhone,
+    told, waitingPlan, waitingMessages, opening, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
