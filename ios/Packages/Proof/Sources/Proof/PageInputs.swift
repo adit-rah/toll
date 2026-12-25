@@ -15,10 +15,12 @@ extension Page {
     for input in taps(at: now) {
       switch input {
       // A row that's dragged also has its tap, and a stepper has two buttons under one name.
-      case .move, .step(_, 1), .leftAlone, .answered: break
+      case .move, .leftAlone, .answered: break
+      case .step(let id, _):
+        if found.last != id { found.append(id) }
       case .type(_, let text) where text.isEmpty: break
       case .choose(let id, let choice): found.append("\(id)/\(choice)")
-      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _), .time(let id, _),
+      case .tap(let id), .toggle(let id, _), .type(let id, _), .time(let id, _),
         .day(let id, _):
         found.append(id)
       }
@@ -53,7 +55,9 @@ extension Part {
       windows.filter { $0.id != chosen }.map { .choose(id, $0.id.rawValue) }
     case .card(let card): card.opens.map { [.tap($0)] } ?? []
     case .steppers(let steppers):
-      steppers.filter(\.steps).flatMap { [.step($0.id, -1), .step($0.id, 1)] }
+      steppers.filter(\.steps).flatMap {
+        ($0.canLess ? [PageInput.step($0.id, -1)] : []) + ($0.canMore ? [.step($0.id, 1)] : [])
+      }
     case .field(let id, let value, _, _): [.type(id, value + "Milk"), .type(id, "")]
     // Once it has run out it does nothing, and should.
     case .undo(let id, _, let until): until > now ? [.tap(id)] : []

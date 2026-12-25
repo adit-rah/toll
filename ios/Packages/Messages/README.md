@@ -45,16 +45,16 @@ A message is removed when one of its topics is in its reader's row.
 <!-- made from the code -->
 | Situation | Topics removed |
 | --- | --- |
-| justTheLock | all but lockTime, lockFault and driving |
-| troubleSleeping | comparison, earlierLock, nap, sleepLength, sleepTimes; goingBack loses its second line |
+| justTheLock | all but lockTime, lockFault, driving and what they asked for, friends' notes among it |
+| troubleSleeping | comparison, earlierLock, nap, sleepLength, sleepTimes, test; goingBack loses its second line |
 | healthCaution | earlierLock, nap, planChange, test; getUp loses its second line |
-| newBaby | earlierLock, planChange, question, reminder, sleepLength, sleepTimes, suggestion, test. With tonightOnly: question, reminder, sleepLength, sleepTimes, suggestion, test |
-| hardTime | earlierLock, planChange, question, reminder, suggestion, test. With tonightOnly: question, reminder, suggestion |
-| ill | earlierLock, planChange, suggestion, test. With tonightOnly: earlierLock |
-| away | earlierLock, planChange, suggestion, test. With tonightOnly: none |
-| shifts | earlierLock, planChange, suggestion, test. With tonightOnly: none |
-| somethingBig | earlierLock, planChange, suggestion, test. With tonightOnly: none |
-| ramadan | earlierLock, planChange, suggestion, test. With tonightOnly: none |
+| newBaby | comparison, earlierLock, nap, planChange, question, reminder, sleepLength, sleepTimes, suggestion, test. With tonightOnly: comparison, nap, question, reminder, sleepLength, sleepTimes, suggestion, test |
+| hardTime | earlierLock, nap, planChange, question, reminder, suggestion, test. With tonightOnly: question, reminder, suggestion |
+| ill | earlierLock, nap, planChange, suggestion, test. With tonightOnly: earlierLock |
+| away | earlierLock, nap, planChange, suggestion, test. With tonightOnly: none |
+| shifts | comparison, earlierLock, nap, planChange, question, sleepLength, sleepTimes, suggestion, test |
+| somethingBig | earlierLock, nap, planChange, suggestion, test. With tonightOnly: none |
+| ramadan | earlierLock, nap, planChange, suggestion, test. With tonightOnly: none |
 | veryShortNight | none: sleepLength gets the driving warning first |
 <!-- end -->
 
@@ -83,6 +83,8 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
 - Held notifications carry "Send fewer" (`Planned.fewer`): that kind comes half as often, and said
   twice it stops. Lock faults and the driving warning carry none.
 - A Settings switch is `History.turn(_:on:)`. Turning one on again undoes "Send fewer".
+- A question or reminder they set up themselves ("Ask me each day") is also about `theyAsked`, so
+  "just the lock", shifts and the rest don't take it from them.
 - Hand every command a tap sends to `heard`. A message answered or put off isn't shown again that
   day, anywhere. A page with an offer on it says `.answer(message: "offer", .notNow)` for "Not now".
 - `History` is saved by the caller through `save:`, in `History.file`.

@@ -1,5 +1,5 @@
 // Every hour: ended notes, old counts, and the boxes nobody needs.
-import { daysWithoutPass, sweptAtOnce, weeksRemembered, weeksUnopened } from "./limits.ts";
+import { daysCounted, daysWithoutPass, sweptAtOnce, weeksRemembered, weeksUnopened } from "./limits.ts";
 import type { Env } from "./platform.ts";
 
 /**
@@ -29,6 +29,7 @@ export async function sweep(env: Env, now: number): Promise<void> {
       .bind(week - weeksRemembered),
     env.DB.prepare("DELETE FROM cancelled WHERE ends <= ?").bind(day),
     env.DB.prepare("DELETE FROM counts WHERE hour < ?").bind(Math.floor(now / 3600) - 24),
+    env.DB.prepare("DELETE FROM meter WHERE day < ?").bind(day - daysCounted),
   ]);
   // Many at a time, whatever their number: one run may only ask the database so often.
   const old = "SELECT number FROM boxes WHERE week <= ? OR bare <= ? ORDER BY number LIMIT ?";

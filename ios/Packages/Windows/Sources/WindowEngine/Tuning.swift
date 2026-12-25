@@ -18,6 +18,9 @@ enum Tuning {
   /// With no way down at all, the light stands still and dims to this at the lock.
   static let dimmest = 0.3
 
+  /// Land pressed down to stay under words keeps at least this share of its height.
+  static let leastFit = 0.1
+
   // Land: no slot of sky narrower than this, if it's deeper than that
   static let leastSlot = 4.0
   static let slotDepth = 3.0
@@ -38,7 +41,7 @@ enum Tuning {
   static let lateByClockTo = 22.5 * 60
   /// The sky settles into the locked colors over this long after the lock, and comes out of them
   /// over this long after the unlock.
-  static let settleMinutes = 4.0
+  static let settleMinutes = 6.0
   static let wakeMinutes = 30.0
   static let dawnFrom = 3.5 * 60
   static let dawnFull = 4.5 * 60

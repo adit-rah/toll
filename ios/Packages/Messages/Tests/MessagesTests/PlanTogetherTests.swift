@@ -74,6 +74,23 @@ struct PlanTogetherTests {
       #expect(topics.isDisjoint(with: Messenger.needsHealth), "\(recipe.id)")
     }
   }
+
+  /// The answers that make someone "just the lock", or hide their sleep times, or stop changes.
+  /// "Skip", or anything but "None of these", counts as a yes to the health question.
+  @Test(arguments: [
+    ("under18", ["yes"], Situation.justTheLock),
+    ("troubleHowOften", ["often"], .justTheLock),
+    ("keepsUp", ["troubleSleeping"], .troubleSleeping),
+    ("health", ["yes"], .healthCaution),
+    ("health", ["skip"], .healthCaution),
+    ("health", ["notSure"], .healthCaution),
+  ])
+  func theAnswerPutsThemThere(_ question: String, _ answers: [String], _ expected: Situation) async
+  {
+    let (planner, _) = await Self.planner(told: nil)
+    _ = await planner.send(.told(question: question, answers: answers), at: Self.at(7, .init(9)))
+    #expect(planner.situation(at: Self.at(7, .init(10))).contains(expected))
+  }
 }
 
 /// The plan's file, held in memory.

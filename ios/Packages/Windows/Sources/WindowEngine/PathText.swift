@@ -5,11 +5,23 @@ import Foundation
 /// edge). `.33 50 -4` is a third across, 50 points further, 4 above the horizon. Points scale with
 /// the picture's size; shares don't need to. M, L, H (across, two words), V (down, one word), C, Q
 /// and Z mean what they do in SVG.
+/// Instead of the third word, "b" is the bottom edge, "b-96" that far above it and "t34" that far
+/// below the top.
 struct PathText {
   let width: Double
   let horizon: Double
   let bottom: Double
   let scale: Double
+
+  /// Points written three words each, one after another.
+  func points(_ text: String) -> [Point] {
+    let words = text.split(separator: " ")
+    return stride(from: 0, to: words.count - 2, by: 3).flatMap { i in
+      steps("M \(words[i]) \(words[i + 1]) \(words[i + 2])").compactMap {
+        if case .move(let p) = $0 { p } else { nil }
+      }
+    }
+  }
 
   /// Empty when the text can't be read to its end.
   func steps(_ text: String) -> [Step] { read(text) ?? [] }
@@ -29,9 +41,16 @@ struct PathText {
     }
     func across() -> Double { number() * width + number() * scale }
     func down() -> Double {
-      if words.first == "b" {
+      // "b" is just past the bottom edge, "b-96" so far up from it, "t34" so far down from the top.
+      if let word = words.first, word.hasPrefix("b") || word.hasPrefix("t") {
         words.removeFirst()
-        return bottom + 4
+        let rest = word.dropFirst()
+        if rest.isEmpty, word == "b" { return bottom + 4 }
+        guard let value = Double(rest), value.isFinite else {
+          broken = true
+          return 0
+        }
+        return (word.hasPrefix("b") ? bottom : 0) + value * scale
       }
       return horizon + number() * scale
     }

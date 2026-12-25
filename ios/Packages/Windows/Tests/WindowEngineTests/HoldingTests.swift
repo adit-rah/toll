@@ -126,9 +126,16 @@ func noSlotOfSkyAtAnySize(window: WindowID) {
   (#"{"kind": "ridge", "amplitude": 30, "hide": true}"#, "no hide"),
   (#"{"kind": "ridge", "paint": ["mud"]}"#, "isn't a color"),
   (#"{"kind": "ridge", "when": ["winter"]}"#, "when"),
-  (#"{"kind": "smoke", "at": ".3 1 2"}, {"kind": "fall"}"#, "one layer may move"),
   (#"{"kind": "drift", "layers": []}"#, "needs layers"),
   (#"{"kind": "lake"}"#, "can't be read"),
+  (#"{"kind": "fall"}, {"kind": "ridge"}, {"kind": "fall"}"#, "go together"),
+  (#"{"kind": "globe", "paint": ["near"]}"#, "radius"),
+  (#"{"kind": "dots", "d": "0 1 2"}"#, "4 at a time"),
+  (#"{"kind": "drift", "arrive": [1], "layers": [{"kind": "ridge"}]}"#, "arrive"),
+  (#"{"kind": "drift", "layers": [{"kind": "ridge", "hides": true}]}"#, "goes by"),
+  (
+    #"{"kind": "drift", "swing": {"about": "0 0 0", "every": 4, "keys": []}, "layers": []}"#, "keys"
+  ),
 ])
 func aBadFileSaysWhatIsWrong(layer: String, fault: String) {
   let times = ["eve", "late", "lock", "day", "dawn"]

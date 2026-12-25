@@ -90,8 +90,9 @@ struct Palette {
     return .vertical(
       list.map { entry in
         let words = entry.split(separator: " ")
-        return Stop(
-          Double(words.first ?? "0") ?? 0, named(words.last ?? "black"))
+        let color = words.count > 1 ? words[1] : words.first ?? "black"
+        let strength = words.count > 2 ? Double(words[2]) ?? 1 : 1
+        return Stop(Double(words.first ?? "0") ?? 0, named(color), strength)
       })
   }
 }

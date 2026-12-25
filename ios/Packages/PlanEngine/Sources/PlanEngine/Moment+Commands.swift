@@ -91,6 +91,10 @@ extension Moment {
         state.clocks = .init(night: saturday, minutes: Offers.jump(during: saturday, in: calendar))
       } else {
         state.tonight = .init(night: night, change: change)
+        if case .earlyStart(let span) = change {
+          let wake = TimeOfDay(of: span.unlock, in: calendar)
+          state.earlyWake = .init(night: night, time: wake, agreed: now)
+        }
       }
       return
     }
@@ -143,6 +147,8 @@ extension Moment {
       state.removed.insert(kind)
       state.added.remove(kind)
       state.own[kind.rawValue] = nil
+      // Taking the alarm out is the one thing that undoes a yes to waking early.
+      if kind == .alarm { state.earlyWake = nil }
     } else {
       state.removed.remove(kind)
       state.added.insert(kind)

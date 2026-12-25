@@ -25,12 +25,19 @@ struct LineInput {
   var steps = false
   /// The lock and unlock are times they chose themselves.
   var chosen = false
+  /// The wake-up of an early start they said yes to. Nobody is woken after it.
+  var latest: TimeOfDay?
 
   /// When they get up: by their sleep times, where the lock's own times were chosen apart from them.
   var wake: TimeOfDay {
-    let told = chosen && situation.isDisjoint(with: Lines.noSleepTimes)
-    return told ? awake ?? unlock : unlock
+    // A time they typed is theirs in any situation. A measured one stays hidden where they all do.
+    let told = chosen && (typed || situation.isDisjoint(with: Lines.noSleepTimes))
+    let wake = told ? awake ?? unlock : unlock
+    return wake
   }
+
+  /// When the alarm rings: the wake-up, or the earlier one they said yes to.
+  var alarm: TimeOfDay { latest.map { $0.minutes(to: wake) > 0 ? $0 : wake } ?? wake }
 }
 
 enum Lines {
@@ -55,9 +62,10 @@ enum Lines {
     for kind in PlanLineKind.allCases where kind != .lock && kind != .unlock {
       if input.removed.contains(kind) {
         out.append(LeftOut(kind, .theyRemovedIt))
-      } else if input.situation.intersection(lockOnly).isEmpty == false {
+      } else if kind != .alarm, !input.situation.intersection(lockOnly).isEmpty {
+        // No situation takes out an alarm: they set it to wake up on time.
         out.append(LeftOut(kind, .justTheLock))
-      } else if input.situation.intersection(quiet).isEmpty == false {
+      } else if kind != .alarm, !input.situation.intersection(quiet).isEmpty {
         out.append(LeftOut(kind, .situation))
       } else if let why = leftOut(kind, input), !input.added.contains(kind) {
         out.append(LeftOut(kind, why))
@@ -109,7 +117,7 @@ enum Lines {
       PlanLine(kind, at: lock.adding(-minutes), reason: .beforeLock(minutes: minutes))
     }
     switch kind {
-    case .alarm: return PlanLine(kind, at: input.wake, reason: .theyChose)
+    case .alarm: return PlanLine(kind, at: input.alarm, reason: .theyChose)
     case .goOutside:
       let after = Numbers.outsideAfterWaking
       // It may still be dark, so there's no time to give.

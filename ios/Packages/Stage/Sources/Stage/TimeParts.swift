@@ -37,14 +37,15 @@
             words
           }
           .buttonStyle(Pressed())
+          .accessibilityLabel(said.label)
+          .accessibilityAddTraits(.isHeader)
         } else {
           words
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(said.label)
+            .accessibilityAddTraits(.isHeader)
         }
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(said.label)
-      .accessibilityAddTraits(opens == nil ? .isHeader : [.isHeader, .isButton])
-      .accessibilityAction { if let opens { context.send(.tap(opens)) } }
     }
   }
 
@@ -72,18 +73,21 @@
         .accessibilityElement(children: .combine)
         if stepper.steps {
           HStack(spacing: Metrics.Gap.choices) {
-            step(stepper.id, "minus", -1, stepper.less)
-            step(stepper.id, "plus", 1, stepper.more)
+            step(stepper.id, "minus", -1, stepper.less, stepper.canLess)
+            step(stepper.id, "plus", 1, stepper.more, stepper.canMore)
           }
           .padding(.top, 8)
         }
+        if let why = stepper.why { Say(why, .small) }
       }
       .padding(Metrics.Card.inside)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(Outline(color: context.palette.cardLine.color))
     }
 
-    private func step(_ id: String, _ symbol: String, _ by: Int, _ label: Phrase) -> some View {
+    private func step(
+      _ id: String, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
+    ) -> some View {
       Button {
         context.send(.step(id, by))
       } label: {
@@ -94,6 +98,8 @@
       }
       .buttonStyle(Pressed())
       .buttonRepeatBehavior(.enabled)
+      .disabled(!can)
+      .opacity(can ? 1 : StageNumbers.unavailable)
       .accessibilityLabel(label.voice)
     }
   }

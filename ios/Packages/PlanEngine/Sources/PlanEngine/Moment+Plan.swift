@@ -2,7 +2,7 @@ import Foundation
 import Promises
 
 extension Moment {
-  private var shownHours: UsualHours? { hours ?? proposed }
+  var shownHours: UsualHours? { hours ?? proposed }
 
   func lineInput(_ hours: UsualHours.Hours, weekend: Bool) -> LineInput {
     let times = weekend ? weekendTimes ?? self.times : self.times
@@ -59,31 +59,37 @@ extension Moment {
       Offers.clockStep(night, saturday: $0.night, minutes: $0.minutes)
     }
     if let step, step > 0 { lock = lock.addingTimeInterval(Double(-step * 60)) }
+    let change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
+    // They said yes to it, so its morning holds even if the lock is then skipped.
+    if case .earlyStart(let agreed) = change { (lock, unlock) = (agreed.lock, agreed.unlock) }
     if let span, Night(containing: span.lock, in: calendar) == night {
       lock = span.lock
       unlock = span.unlock
     }
-    let change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
     let movedEvening = lock != plain.lock
-    let movedMorning = unlock != plain.unlock
     let weekend = night.isWeekend(in: calendar)
     var input = lineInput(usual, weekend: weekend)
     input.lock = TimeOfDay(of: lock, in: calendar)
     input.unlock = TimeOfDay(of: unlock, in: calendar)
-    // A morning moved for tonight takes the wake-up with it.
-    if movedMorning { input.chosen = false }
+    input.latest = state.earlyWake.flatMap { $0.night == night ? $0.time : nil }
     let usualInput = lineInput(usual, weekend: weekend)
     let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
       let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
       var line = line
-      // The reason a line has tonight: only what actually moved says so.
-      if !line.byHand, morning ? movedMorning : movedEvening {
-        line = PlanLine(
-          line.kind, at: line.time, ends: line.ends, reason: .tonightOnly, byHand: false)
-      } else if !line.byHand,
-        let same = Lines.day(usualInput).lines.first(where: { $0.kind == line.kind })
+      // An alarm set by hand moves only when an early start would have it ring too late.
+      if let latest = input.latest, line.kind == .alarm, line.byHand,
+        let own = line.time, latest.minutes(to: own) > 0
       {
-        line = same
+        line = PlanLine(.alarm, at: latest, reason: .tonightOnly)
+      }
+      // The reason a line has tonight: only what actually moved says so.
+      if !line.byHand {
+        let same = Lines.day(usualInput).lines.first { $0.kind == line.kind }
+        if morning ? same?.time != line.time : movedEvening {
+          line = PlanLine(line.kind, at: line.time, ends: line.ends, reason: .tonightOnly)
+        } else if let same {
+          line = same
+        }
       }
       let at: Date?
       let time = line.time ?? input.wake.adding(Numbers.outsideAfterWaking)
@@ -138,11 +144,26 @@ extension Moment {
     put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
     facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
     lastNight(&facts, hidden: hidden)
+    facts[.healthAnswer] = Fact(
+      careful ? .careful : state.answers.healthAnswer, source: .told, asOf: now)
+    facts[.recentWakeUps] = wakeUps(hidden: hidden)
+    facts[.plannedWakes] = plannedWakes()
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)
     }
     return facts
+  }
+
+  /// When they got up lately, from a sleep tracker only. A night that isn't known is left out.
+  private func wakeUps(hidden: Bool) -> Fact<[WakeUp]>? {
+    let found = Days.once(read, before: now).filter { sleep in
+      sleep.from == .sleep && state.forgotLast != sleep.night
+        && state.since.map { sleep.night >= $0 } != false
+        && Clock.nights(from: sleep.night, to: night) <= Numbers.wakeUpsShown
+    }.suffix(Numbers.wakeUpsShown).map { WakeUp($0.night, $0.wake) }
+    guard !hidden, !found.isEmpty else { return nil }
+    return Fact(found, source: .measured(nights: found.count), asOf: now)
   }
 
   /// A card may speak of a usual time once it has 14 nights and has moved under 30 minutes in a week.
