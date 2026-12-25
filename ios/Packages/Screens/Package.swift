@@ -30,6 +30,8 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
+    // For tests only: the pages on the real lock.
+    .package(path: "../Lock"),
     .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../Promises"),
@@ -59,5 +61,11 @@ let package = Package(
         .product(name: "Proof", package: "Proof"),
       ]),
     .testTarget(name: "AllPagesTests", dependencies: ["AllPages"] + pages + testing),
+    .testTarget(
+      name: "RealLockTests",
+      dependencies: [
+        "HomePages", "LockSettingsPages", .product(name: "LockRules", package: "Lock"),
+        .product(name: "LockDevice", package: "Lock"),
+      ] + pages + testing),
   ]
 )
