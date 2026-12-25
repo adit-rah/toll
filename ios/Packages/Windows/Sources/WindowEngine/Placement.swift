@@ -16,15 +16,19 @@ public struct Placement: Sendable, Equatable {
   public var horizon: Double?
   /// The boxes the words are in. The light and the stars stay out of them, and roofs come down.
   public var words: [Box]
+  /// How far a finger has drawn the light down from where it hangs, from 0 to 1, out of sight.
+  public var pull: Double
 
   public init(
-    width: Double, height: Double, style: Style = .screen, horizon: Double? = nil, words: [Box] = []
+    width: Double, height: Double, style: Style = .screen, horizon: Double? = nil,
+    words: [Box] = [], pull: Double = 0
   ) {
     self.width = width
     self.height = height
     self.style = style
     self.horizon = horizon
     self.words = words
+    self.pull = pull
   }
 }
 

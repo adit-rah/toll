@@ -32,11 +32,13 @@ extension WindowEngine {
     let drawn = (picture.below + picture.above).filter {
       ![.words, .star, .moon].contains($0.role) && $0.stroke == nil
     }
+    // A path is walked to find its bounds, so once for each, not once for each point.
+    let boxed = drawn.map { (element: $0, box: $0.outline.bounds) }
     let rows = (0...8).map { box.y + box.height * Double($0) / 8 }
     let behind = rows.map { y in
       (0...6).map { x in
         let p = Point(box.x + box.width * Double(x) / 6, y)
-        return drawn.reduce(Tint.black) { under, element in element.over(under, at: p) }
+        return boxed.reduce(Tint.black) { $1.element.over($0, at: p, in: $1.box) }
       }
     }
     let all = behind.flatMap { $0 }
@@ -65,7 +67,10 @@ extension WindowEngine {
 extension Element {
   /// The color at a point once this is painted over `under`.
   func over(_ under: Tint, at p: Point) -> Tint {
-    let box = outline.bounds
+    over(under, at: p, in: outline.bounds)
+  }
+
+  func over(_ under: Tint, at p: Point, in box: Box) -> Tint {
     guard p.x >= box.x, p.x <= box.maxX, p.y >= box.y, p.y <= box.maxY, box.width > 0,
       box.height > 0
     else { return under }
