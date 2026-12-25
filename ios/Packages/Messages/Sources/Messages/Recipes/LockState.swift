@@ -44,7 +44,7 @@ extension Recipe {
     picture: .dimmed,
     shows: { context in
       guard context.lock.isLocked, let span = context.lock.span else { return nil }
-      let early = context.moment(.alarm)?.at ?? span.unlock
+      let early = context.alarm(after: context.snapshot.night) ?? span.unlock
       return context.during(
         span.lock.addingTimeInterval(Double(Numbers.cantSleepAfterLockMinutes) * 60),
         min(early, span.unlock).addingTimeInterval(
