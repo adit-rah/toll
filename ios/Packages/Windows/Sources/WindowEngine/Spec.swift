@@ -44,6 +44,17 @@ public struct WindowSpec: Decodable, Sendable {
     var mono: Double?
     /// Also drawn upside down below the horizon, this strong.
     var mirror: Double?
+    /// How many points it stands above the horizon. Where words come lower than that, everything
+    /// above the horizon is pressed down to stay under them.
+    var fits: Double?
+    /// A light that's on while more than this share of the lights are.
+    var goesOut: Double?
+    /// Fades away with the daylight.
+    var afterDark: Bool?
+    /// Farther off than the light, which hangs in front of it.
+    var beyond: Bool?
+    /// Narrow gaps here are meant, so they aren't filled in.
+    var open: Bool?
 
     var seed: Int?
     /// Above (negative) or below the horizon.
@@ -59,6 +70,14 @@ public struct WindowSpec: Decodable, Sendable {
     // A ridge
     var amplitude: Double?
     var roughness: Double?
+    /// The points a ridge goes through, for a mountain someone drew.
+    var through: String?
+    /// The ridge's base as a share of the way from the horizon to the bottom edge.
+    var deep: Double?
+    /// How thick a band it is. Without it, it goes to the bottom.
+    var depth: Double?
+    /// It joins itself, so it can go by without end.
+    var loops: Bool?
     // Lit windows on a roofline
     var on: String?
     var size: Double?
@@ -76,16 +95,29 @@ public struct WindowSpec: Decodable, Sendable {
     var margin: Double?
     var slant: Double?
     var sway: Double?
+    /// How tall each dot is for its width.
+    var squash: Double?
+    // What a moving thing does besides
+    /// It repeats this share of the width apart, and goes by without end.
+    var every: Double?
+    /// Where it rests, if not where it travels: points lower, and how large.
+    var arrive: [Double]?
+    /// The point it grows and shrinks about.
+    var about: String?
+    var swing: Swing?
+    /// Light on water that shimmers.
+    var glint: Bool?
 
     public enum Kind: String, Decodable, Sendable {
-      case shape, roofline, ridge, windows, ripples, shimmer, glow, smoke, drift, fall
+      case shape, roofline, ridge, windows, ripples, shimmer, glow, dots, stars, globe
+      case smoke, drift, fall
     }
 
-    var isAlive: Bool { [.smoke, .drift, .fall].contains(kind) }
+    var isAlive: Bool { [.smoke, .drift, .fall].contains(kind) || glint == true }
   }
 
   /// The newest kind of window this engine draws.
-  public static let engineVersion = 1
+  public static let engineVersion = 2
 
   /// Nil for a file with anything wrong in it; `faults` says what.
   public static func read(_ data: Data) -> WindowSpec? {

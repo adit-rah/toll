@@ -24,31 +24,38 @@ private let windowKeys: Set = [
 ]
 private let commonKeys: Set = ["kind", "name", "when"]
 private let paintKeys: Set = [
-  "paint", "day", "opacity", "lockedOpacity", "hides", "mono", "mirror",
+  "paint", "day", "opacity", "lockedOpacity", "hides", "mono", "mirror", "fits", "goesOut",
+  "afterDark", "open", "beyond",
 ]
 
 /// The keys each kind of layer reads. Any other is a mistake, such as a misspelled one.
 private func keys(of kind: WindowSpec.Layer.Kind) -> Set<String> {
   let own: Set<String> =
     switch kind {
-    case .shape: ["d", "stroke"]
+    case .shape: ["d", "stroke", "swing"]
     case .roofline: ["seed", "base", "low", "high", "widths", "scale", "pitched", "behindLight"]
-    case .ridge: ["seed", "base", "amplitude", "roughness"]
+    case .ridge:
+      ["seed", "base", "amplitude", "roughness", "through", "deep", "depth", "loops", "swing"]
     case .windows: ["on", "seed", "size", "gaps", "below"]
     case .ripples: ["seed", "count"]
-    case .shimmer: ["seed", "at", "base", "below", "size"]
-    case .glow: ["base", "below", "radius"]
+    case .shimmer: ["seed", "at", "base", "below", "size", "glint"]
+    case .glow: ["at", "base", "below", "radius"]
+    case .dots: ["d", "squash", "swing"]
+    case .stars: ["seed", "count", "deep"]
+    case .globe: ["radius"]
     case .smoke: ["at"]
-    case .drift: ["layers", "speed", "rest", "margin"]
+    case .drift: ["layers", "speed", "rest", "margin", "every", "arrive", "about", "swing"]
     case .fall: ["seed", "count", "size", "speed", "slant", "sway"]
     }
   return own.union(commonKeys).union(paintKeys)
 }
 
-private struct SpecCheck {
+struct SpecCheck {
   var faults: [String] = []
-  private var rooflines: Set<String> = []
-  private var alive = 0
+  var rooflines: Set<String> = []
+  /// The moving layers go together: nothing still comes between them.
+  private var alive = false
+  private var past = false
 
   mutating func need(_ holds: Bool, _ fault: String) {
     if !holds { faults.append(fault) }
@@ -90,15 +97,22 @@ private struct SpecCheck {
         for color in colors { need(isHex(color), "\(name).\(time): \(color) isn't #rrggbb") }
       }
     }
-    for layer in spec.layers { self.layer(layer, inside: false) }
-    need(alive <= 1, "only one layer may move")
+    for layer in spec.layers {
+      if layer.isAlive {
+        need(!past, "the moving layers go together")
+        alive = true
+      } else if alive {
+        past = true
+      }
+      self.layer(layer, inside: nil)
+    }
   }
 
-  private func isHex(_ text: String) -> Bool {
+  func isHex(_ text: String) -> Bool {
     text.count == 7 && text.first == "#" && text.dropFirst().allSatisfy(\.isHexDigit)
   }
 
-  private func isColor(_ text: Substring) -> Bool {
+  func isColor(_ text: Substring) -> Bool {
     if text.hasPrefix("mix("), text.hasSuffix(")") {
       let parts = Palette.parts(of: text)
       return parts.count == 3 && isColor(parts[0]) && isColor(parts[1])
@@ -107,14 +121,17 @@ private struct SpecCheck {
     return Palette.names.contains(String(text)) || isHex(String(text))
   }
 
-  private mutating func paint(_ list: [String]?, _ name: String) {
+  mutating func paint(_ list: [String]?, _ name: String) {
     guard let list else { return }
     need(!list.isEmpty, "\(name) is empty")
     for entry in list {
       let words = entry.split(separator: " ")
+      if words.count == 3 {
+        need(Double(words[2]).map { (0...1).contains($0) } == true, "\(name): \(entry)'s strength")
+      }
       switch words.count {
       case 1: need(list.count == 1 && isColor(words[0]), "\(name): \(entry) isn't a color")
-      case 2:
+      case 2, 3:
         need(
           Double(words[0]).map { (0...1).contains($0) } == true && isColor(words[1]),
           "\(name): \(entry) isn't \"offset color\"")
@@ -123,80 +140,12 @@ private struct SpecCheck {
     }
   }
 
-  private mutating func path(_ text: String, _ name: String) -> [Step] {
+  mutating func path(_ text: String, _ name: String) -> [Step] {
     let reader = PathText(width: 390, horizon: 400, bottom: 844, scale: 1)
     guard let steps = reader.read(text), case .move? = steps.first, steps.count > 1 else {
       faults.append("\(name) can't be read to its end: \(text)")
       return []
     }
     return steps
-  }
-
-  private mutating func layer(_ layer: WindowSpec.Layer, inside: Bool) {
-    let kind = layer.kind.rawValue
-    for condition in layer.when ?? [] {
-      need(["tall", "snow", "unlocked", "night"].contains(condition), "when: \(condition)?")
-    }
-    paint(layer.paint, "paint")
-    paint(layer.day, "day")
-    within(layer.opacity, 0...1, "opacity")
-    within(layer.lockedOpacity, 0...1, "lockedOpacity")
-    within(layer.mono, 0...1, "mono")
-    within(layer.mirror, 0...1, "mirror")
-    within(layer.base, -600...600, "\(kind) base")
-    need(
-      !inside || [.shape, .shimmer].contains(layer.kind), "a drift holds shapes and shimmer only")
-    if layer.isAlive { alive += 1 }
-    switch layer.kind {
-    case .shape:
-      within(layer.stroke, 0.1...50, "stroke")
-      let steps = path(layer.d ?? "", "d")
-      // A filled shape says where it closes, so one cut off part way shows.
-      need(layer.stroke != nil || steps.last == .close, "a filled shape ends with Z")
-    case .roofline:
-      let widths = layer.widths ?? [20, 60]
-      need(
-        widths.count == 2 && widths[0] >= 8 && widths[0] <= widths[1] && widths[1] <= 400,
-        "widths are [narrowest, widest], from 8 to 400: \(widths)")
-      need((layer.low ?? 10) <= (layer.high ?? 80), "low is above high")
-      within(layer.low, 0...300, "low")
-      within(layer.high, 0...300, "high")
-      within(layer.scale, 0.1...4, "scale")
-      within(layer.pitched, 0...1, "pitched")
-      if let name = layer.name { rooflines.insert(name) }
-    case .ridge:
-      within(layer.amplitude, 0...300, "amplitude")
-      within(layer.roughness, 0...1, "roughness")
-    case .windows:
-      need(rooflines.contains(layer.on ?? ""), "windows go on an earlier roofline's name")
-      within(layer.size, 1...40, "size")
-      within(layer.below, 0...600, "below")
-      let gaps = layer.gaps ?? [8, 9]
-      need(gaps.count == 2 && gaps.allSatisfy { (1...100).contains($0) }, "gaps: \(gaps)")
-    case .ripples:
-      within(layer.count.map(Double.init), 0...1000, "count")
-    case .shimmer:
-      within(layer.size, 1...200, "size")
-      within(layer.below, 0...600, "below")
-      if let at = layer.at { _ = path("M \(at) Z", "at") }
-    case .glow:
-      let radius = layer.radius ?? [100, 10]
-      need(radius.count == 2 && radius.allSatisfy { (1...600).contains($0) }, "radius: \(radius)")
-      within(layer.below, -600...600, "below")
-    case .smoke:
-      _ = path("M \(layer.at ?? "") Z", "smoke's at")
-    case .drift:
-      need(!(layer.layers ?? []).isEmpty, "a drift needs layers")
-      within(layer.speed, 0...100, "speed")
-      within(layer.rest, 0...1, "rest")
-      within(layer.margin, 0...200, "margin")
-      for child in layer.layers ?? [] { self.layer(child, inside: true) }
-    case .fall:
-      within(layer.count.map(Double.init), 0...2000, "count")
-      within(layer.size, 1...200, "size")
-      within(layer.speed, 1...2000, "speed")
-      within(layer.slant, -1...1, "slant")
-      within(layer.sway, 0...100, "sway")
-    }
   }
 }

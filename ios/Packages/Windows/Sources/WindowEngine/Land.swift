@@ -62,7 +62,8 @@ enum Land {
 
   /// A mountain line by halving and nudging: no two alike, none of them round.
   static func ridge(
-    width: Double, base: Double, amplitude: Double, seed: Int, roughness: Double, bottom: Double
+    width: Double, base: Double, amplitude: Double, seed: Int, roughness: Double, bottom: Double,
+    loops: Bool = false
   ) -> [Step] {
     var dice = Dice(seed)
     var heights = [dice.between(-1, 1) * amplitude, dice.between(-1, 1) * amplitude]
@@ -77,10 +78,48 @@ enum Land {
       heights = next
       reach *= roughness
     }
-    let points = heights.enumerated().map { i, v in
+    var points = heights.enumerated().map { i, v in
       Point(width * Double(i) / Double(heights.count - 1), base + v)
     }
-    return [.move(Point(0, bottom))] + points.map { .line($0) }
-      + [.line(Point(width, bottom)), .close]
+    // There and back again, which ends where it began.
+    if loops { points += points.dropLast().reversed().map { Point(2 * width - $0.x, $0.y) } }
+    return filled(points, to: bottom)
+  }
+
+  /// A drawn line made craggy: each stretch halved and nudged, four times over.
+  static func rough(_ drawn: [Point], amplitude: Double, seed: Int, bottom: Double) -> [Step] {
+    var dice = Dice(seed)
+    var points = drawn
+    var reach = amplitude
+    for _ in 0..<4 {
+      var next: [Point] = []
+      for (a, b) in zip(points, points.dropFirst()) {
+        let x = (a.x + b.x) / 2 + dice.between(-0.12, 0.12) * (b.x - a.x)
+        next += [a, Point(x, (a.y + b.y) / 2 + dice.between(-1, 1) * reach)]
+      }
+      points = next + points.suffix(1)
+      reach *= 0.55
+    }
+    return filled(points, to: bottom)
+  }
+
+  /// A line with everything under it, down to `bottom`.
+  private static func filled(_ points: [Point], to bottom: Double) -> [Step] {
+    guard let first = points.first, let last = points.last else { return [] }
+    return [.move(Point(first.x, bottom))] + points.map { .line($0) }
+      + [.line(Point(last.x, bottom)), .close]
+  }
+
+  /// A circle or an oval, as four curves.
+  static func circle(_ c: Point, rx: Double, ry: Double) -> [Step] {
+    let (hx, hy) = (rx * 0.5523, ry * 0.5523)
+    let (left, right) = (Point(c.x - rx, c.y), Point(c.x + rx, c.y))
+    let (top, bottom) = (Point(c.x, c.y - ry), Point(c.x, c.y + ry))
+    return [
+      .move(left), .curve(Point(left.x, c.y - hy), Point(c.x - hx, top.y), top),
+      .curve(Point(c.x + hx, top.y), Point(right.x, c.y - hy), right),
+      .curve(Point(right.x, c.y + hy), Point(c.x + hx, bottom.y), bottom),
+      .curve(Point(c.x - hx, bottom.y), Point(left.x, c.y + hy), left), .close,
+    ]
   }
 }

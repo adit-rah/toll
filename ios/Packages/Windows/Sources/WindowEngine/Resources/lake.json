@@ -1,0 +1,26 @@
+{
+  "id": "lake",
+  "version": 1,
+  "engine": 2,
+  "edge": 0,
+  "lightX": 0.8,
+  "scrim": 0.55,
+  "sky": {"eve": ["#22315c", "#56587f", "#a9707c", "#e2a07e"], "late": ["#0d1637", "#1a2650", "#34386a", "#5f527f"], "lock": ["#060b1f", "#0a132e", "#121d40", "#1f2a52"], "day": ["#88b2d4", "#7fadcf", "#b6d0e0", "#dde8ec"], "dawn": ["#7396b8", "#b0c2cf", "#ecccb8", "#f8dcb6"]},
+  "land": {"eve": ["#6f6284", "#403f64", "#1a1d38"], "late": ["#232a56", "#161d3d", "#090e20"], "lock": ["#0e1430", "#0e1631", "#060a18"], "day": ["#a2b6c8", "#64809f", "#334a68"], "dawn": ["#a8b0c1", "#71809b", "#3d4c66"]},
+  "layers": [
+    {"kind": "shape", "d": "M 0 0 0 H 1 0 V b H 0 0 Z", "paint": ["0 mix(sky3,near,0.12)", "0.32 mix(sky2,near,0.16)", "0.62 mix(sky1,near,0.22)", "1 mix(sky0,near,0.35)"], "hides": true, "mono": 0.2},
+    {"kind": "ridge", "through": "0 0 -64 0.13 0 -92 0.2 0 -86 0.27 0 -104 0.33 0 -140 0.42 0 -188 0.56 0 -121.9 0.5975 0 -116.6 0.635 0 -113 0.6725 0 -111.1 0.71 0 -102.8 0.7475 0 -106.3 0.785 0 -110 0.8225 0 -112.5 0.86 0 -117.6 1 0 -84", "amplitude": 4.2, "seed": 6, "paint": ["0 mix(far,sky3,0.08)", "1 mix(far,sky3,0.5)"], "fits": 200, "hides": true, "mirror": 0.72, "mono": 0.36},
+    {"kind": "ridge", "through": "0 0 -96 0.16 0 -58 0.34 0 -16 0.5 0 -5 0.66 0 -14 0.86 0 -52 1 0 -70", "amplitude": 6, "seed": 20, "paint": ["0 mid", "1 mix(mid,far,0.55)"], "fits": 200, "hides": true, "mirror": 0.72, "mono": 0.5},
+    {"kind": "ripples", "seed": 5, "count": 34, "paint": ["mix(sky3,far,0.4)"], "opacity": 0.16},
+    {"kind": "shimmer", "seed": 3, "base": 48, "below": 290, "size": 24, "opacity": 0.5, "when": ["unlocked"]},
+    {"kind": "shape", "d": "M 0 0 -1 L 1 0 -1 L 1 0 1.2 L 0 0 1.2 Z", "paint": ["near"], "opacity": 0.55},
+    {"kind": "shape", "d": "M 0.86 -6 -1 L 0.86 -6 -8 L 0.86 0 -12.5 L 0.86 6 -8 L 0.86 6 -1 Z", "paint": ["near"], "mono": 0.8},
+    {"kind": "shape", "d": "M 0.86 -1.6 -7.6 L 0.86 1.6 -7.6 L 0.86 1.6 -3.8 L 0.86 -1.6 -3.8 Z", "paint": ["lit"], "day": ["mix(near,far,0.5)"], "lockedOpacity": 0.85, "mono": 1},
+    {"kind": "shimmer", "seed": 7, "at": "0.86 0 0", "base": 3, "below": 36, "size": 3, "paint": ["lit"], "opacity": 0.36, "afterDark": true},
+    {"kind": "shape", "d": "M 0.815 0 4.2 L 0.86 0 4.2 L 0.86 0 5.5 L 0.815 0 5.5 Z", "paint": ["mix(near,black,0.15)"], "when": ["big"], "mono": 0.5},
+    {"kind": "shape", "d": "M 0.815 0 4.2 L 0.815 1 4.2 L 0.815 1 7.6 L 0.815 0 7.6 Z", "paint": ["mix(near,black,0.15)"], "when": ["big"], "open": true},
+    {"kind": "shape", "d": "M 0.84 0 4.2 L 0.84 1 4.2 L 0.84 1 7.6 L 0.84 0 7.6 Z", "paint": ["mix(near,black,0.15)"], "when": ["big"], "open": true},
+    {"kind": "drift", "when": ["big"], "speed": 3, "rest": 0.795, "margin": 30, "about": "0 0 46", "arrive": [-37.5, 0.21], "swing": {"about": "0 0 46", "every": 4.8, "keys": [[0, 0, 0, 0], [0.38, 2.3, 0, 0], [1, 0, 0, 0]]}, "layers": [{"kind": "shape", "d": "M 0 -24.2 50.3 Q 0 0 49.1 0 24.7 51.2 Q 0 20.1 46 0 13.8 45.8 L 0 -17.2 45.8 Q 0 -23 46.2 0 -24.2 50.3 Z", "paint": ["mix(near,black,0.15)"], "opacity": 0.3}, {"kind": "shape", "d": "M 0 -1.15 56.7 L 0 2.8 56.7 L 0 2.8 49.5 L 0 -1.15 49.5 Z", "paint": ["mix(near,black,0.15)"], "opacity": 0.3, "when": ["unlocked"]}, {"kind": "shape", "d": "M 0 -23 47.4 L 0 -35.6 47.4", "paint": ["mix(sky3,near,0.35)"], "stroke": 0.69, "opacity": 0.45, "when": ["unlocked"]}, {"kind": "shape", "d": "M 0 -40.2 48.5 L 0 -58.6 48.5", "paint": ["mix(sky3,near,0.35)"], "stroke": 0.69, "opacity": 0.32, "when": ["unlocked"]}, {"kind": "shape", "d": "M 0 -57.5 49.7 L 0 -81.6 49.7", "paint": ["mix(sky3,near,0.35)"], "stroke": 0.69, "opacity": 0.19, "when": ["unlocked"]}, {"kind": "shape", "d": "M 0 -24.2 41.2 Q 0 0 43 0 24.7 40 Q 0 20.1 47.4 0 13.8 47.6 L 0 -17.2 47.6 Q 0 -23 47.1 0 -24.2 41.2 Z", "paint": ["mix(near,black,0.15)"], "mono": 0.8}, {"kind": "shape", "d": "M 0 -24.2 41.2 Q 0 0 43 0 24.7 40", "paint": ["mix(sky3,near,0.35)"], "stroke": 0.81}, {"kind": "shape", "d": "M 0 -1.035 42.5 L 0 -0.575 35.4 Q 0 0.92 34 0 2.6 35.4 L 0 3 42.5 Z", "paint": ["mix(near,black,0.15)"], "when": ["unlocked"], "swing": {"about": "0 0.92 42.5", "every": 4.8, "keys": [[0, 0, 0, -20], [0.38, 0, 0, 17], [1, 0, 0, -20]]}, "mono": 0.8}, {"kind": "dots", "d": "0 0.805 32.4 1.8975", "paint": ["mix(near,black,0.15)"], "when": ["unlocked"], "swing": {"about": "0 0.92 42.5", "every": 4.8, "keys": [[0, 0, 0, -20], [0.38, 0, 0, 17], [1, 0, 0, -20]]}, "mono": 0.8}, {"kind": "shape", "d": "M 0 0.69 36.6 L 0 -5.1 39.1", "paint": ["mix(near,black,0.15)"], "stroke": 1.38, "when": ["unlocked"], "swing": {"about": "0 0.92 42.5", "every": 4.8, "keys": [[0, 0, 0, -20], [0.38, 0, 0, 17], [1, 0, 0, -20]]}}, {"kind": "shape", "d": "M 0 -4.8 38 L 0 -4.8 50.4", "paint": ["mix(sky3,near,0.35)"], "stroke": 0.81, "when": ["unlocked"], "swing": {"about": "0 -4.8 41.4", "every": 4.8, "keys": [[0, 0, 0, -40], [0.38, 0, 0, 34], [0.48, 0, -5.75, 28], [0.88, 0, -5.75, -36], [1, 0, 0, -40]]}}, {"kind": "shape", "d": "M 0 -4.8 48.5 L 0 -4.8 52", "paint": ["mix(sky3,near,0.35)"], "stroke": 1.72, "when": ["unlocked"], "swing": {"about": "0 -4.8 41.4", "every": 4.8, "keys": [[0, 0, 0, -40], [0.38, 0, 0, 34], [0.48, 0, -5.75, 28], [0.88, 0, -5.75, -36], [1, 0, 0, -40]]}}]},
+    {"kind": "ridge", "base": 190, "amplitude": 26, "seed": 34, "paint": ["near"]}
+  ]
+}

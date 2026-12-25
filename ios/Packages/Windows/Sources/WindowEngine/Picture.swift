@@ -35,6 +35,8 @@ public struct Element: Hashable, Sendable {
   public var hole: Box?
   /// Takes the place of what's under it and doesn't add to it, for one-color pictures.
   public var replaces = false
+  /// Narrow gaps between it and its neighbours are meant.
+  public var open = false
   /// From this share of the way across, it fades to nothing at the right.
   public var fadeRight: Double?
 

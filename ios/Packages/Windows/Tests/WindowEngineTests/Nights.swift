@@ -27,7 +27,11 @@ enum Nights {
     WindowFacts(window: window, now: now, span: span, sky: sky, moves: moves)
   }
 
-  static let windows: [WindowID] = [.rooftops, .openSea, .plainSky]
+  static let windows: [WindowID] = [
+    .rooftops, .openSea, .plainSky, WindowID(rawValue: "lake"), WindowID(rawValue: "rain"),
+    WindowID(rawValue: "train"), WindowID(rawValue: "snow"), WindowID(rawValue: "wing"),
+    WindowID(rawValue: "orbit"),
+  ]
 
   /// The words on the home screen, as the canvas sets them.
   static let eveningWords = [
