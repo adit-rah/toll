@@ -39,14 +39,14 @@ def moves(name):
     return f"; between two pictures {sum(a != b for a, b in zip(*flat))} of {len(flat[0])} bytes differ"
 
 
-def run(name, app, *arguments, seconds, every=5, picture=False):
+def run(name, app, *arguments, seconds, every=5, picture=False, opens=40):
     """One launch: the main thread's free moments and the CPU time, for each `every` seconds."""
     if time.time() - START + seconds + 25 > DEADLINE:
         return print(f"  {name}: no time left", flush=True)
     looks = round(seconds / every)
     said = pathlib.Path(app["data"]) / "tmp/probe.txt"
     said.unlink(missing_ok=True)
-    pid = re.search(r": (\d+)", sim("launch", UDID, app["id"], *arguments, "-every", every, "-looks", looks, limit=40) or "")
+    pid = re.search(r": (\d+)", sim("launch", UDID, app["id"], *arguments, "-every", every, "-looks", looks, limit=opens) or "")
     began, more, used, text = time.time(), "", [], ""
     while time.time() - began < seconds + 8 and "end" not in text:
         time.sleep(0.2)
@@ -102,11 +102,11 @@ def pages(app):
     tonight, evening = ("-TollDemo", "new-page-tonight"), ("-lock", "10800")
     yield "tonight-rain", (*tonight, "-window", "rain", *evening), 90, False
     yield "reduced-tonight-rain", (*tonight, "-window", "rain", *evening), 90, True
-    yield "tonight-sea-as-the-lock-comes", (*tonight, "-window", "sea", "-lock", "45"), 90, False
 
 
 def others(app):
     tonight, evening = ("-TollDemo", "new-page-tonight"), ("-lock", "10800")
+    yield "tonight-sea-as-the-lock-comes", (*tonight, "-window", "sea", "-lock", "45"), 90, False
     yield "the-app-itself", ("-window", "rain", *evening), 30, False
     yield "tonight-roofs-last-minutes", (*tonight, "-window", "roofs", "-lock", "240"), 30, False
     yield "lock-page", ("-lockpage",), 20, False
@@ -126,12 +126,13 @@ if what == "build":
     build(sys.argv[2])
     sys.exit()
 do("tar", "-xzf", "app.tar.gz", "-C", W, must=True)
-UDID = (do("ios/scripts/render-device.sh", limit=120, must=True)).strip().splitlines()[-1]
+# Booted once, here: the script would start a second boot behind this one, and the two collide.
+UDID = (do("env", "BOOT=0", "ios/scripts/render-device.sh", limit=120, must=True)).strip().splitlines()[-1]
 sim("bootstatus", UDID, "-b", limit=300, must=True)
 sim("status_bar", UDID, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100")
 app = install(W / "Toll.app")
 print(f"ready at {time.time() - START:.0f} s", flush=True)
-if not run("first", app, "-TollDemo", "new-page-tonight", seconds=10):
+if not run("first", app, "-TollDemo", "new-page-tonight", seconds=10, opens=150):
     sys.exit("the first launch said nothing, so none would")
 was = False
 for name, arguments, seconds, reduced in {"pages": pages, "others": others}[what](app):
