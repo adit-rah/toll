@@ -1,16 +1,24 @@
 #!/bin/bash
 # Builds a train in one command: from the newest main, merges each branch in the order named, checks the
-# walls and pushes. A conflict or a broken wall is named and nothing is pushed. Your checkout isn't
+# walls and pushes. Where two branches only added to the same list, join.py keeps both. A branch that
+# still conflicts, or breaks a wall, is left out and named for its owner; the rest go on. Your checkout isn't
 # touched. Then it shows which runs hold or wait for a Mac, so you can choose what to stop: it cancels
 # nothing itself.
 #
 #   .github/scripts/train.sh claude/train-<n> claude/<what> [claude/<what> …]
 #   .github/scripts/train.sh line        only the Mac line
+#   .github/scripts/train.sh join <ref>  merges <ref> into your own branch, joining the same lists
 #   .github/scripts/train.sh hold        cancels the waiting picture runs of branches from before the
 #                                        mac-side lines, which would take every Mac, and notes them
 #   .github/scripts/train.sh release     runs the noted ones again, once the train's build has a Mac
 set -euo pipefail
 repo=${REPO:-adit-rah/toll}
+here=$(cd "$(dirname "$0")" && pwd)
+
+# git merge, with join.py for the files listed in .github/joins.
+joining() {
+  git -c merge.join.driver="python3 '$here/join.py' %O %A %B %P" -c core.attributesFile="$here/../joins" merge "$@"
+}
 
 line() {
   echo "Runs on a Mac or waiting for one:"
@@ -53,7 +61,10 @@ release() {
   printf '%s' "$left" >"$held"
 }
 
-case ${1:-} in line | hold | release) "$1"; exit ;; esac
+case ${1:-} in
+  line | hold | release) "$1"; exit ;;
+  join) joining --no-edit "${2:?train.sh join <ref>}"; exit ;;
+esac
 [ $# -ge 2 ] || { echo "train.sh claude/train-<n> claude/<what> [claude/<what> …]" >&2; exit 2; }
 train=$1; shift
 case $train in claude/train-*) ;; *) echo "no: a train is named claude/train-…" >&2; exit 2 ;; esac
@@ -69,16 +80,34 @@ dir=$(mktemp -d)
 trap 'cd "$top"; git worktree remove --force "$dir/train" 2>/dev/null || true; rm -rf "$dir"' EXIT
 git worktree add -q --detach "$dir/train" origin/main
 cd "$dir/train"
+export JOINED="$dir/joined"
+left=""
+took=0
 for branch in "$@"; do
-  if ! said=$(git merge -q --no-ff -m "Merge $branch" "origin/$branch" 2>&1); then
+  : >"$JOINED"
+  before=$(git rev-parse HEAD)
+  if ! said=$(joining -q --no-ff -m "Merge $branch" "origin/$branch" 2>&1); then
     files=$(git diff --name-only --diff-filter=U)
-    echo "no: $branch conflicts, nothing pushed" >&2
-    echo "${files:-$said}" | sed 's/^/  /' >&2
-    exit 1
+    git merge --abort 2>/dev/null || git reset -q --hard "$before"
+    left+="  $branch: conflicts in $(echo ${files:-$said})"$'\n'
+    continue
   fi
-  echo "merged $branch"
+  # A joined list may need its lines broken again.
+  joined=$(grep '\.swift$' "$JOINED" | sort -u || true)
+  if [ -n "$joined" ] && command -v swift >/dev/null; then
+    swift format --in-place $joined
+    git diff --quiet || git commit -qam "Merge $branch: joined lists laid out again"
+  fi
+  if ! said=$(python3 ios/scripts/check-walls.py 2>&1); then
+    git reset -q --hard "$before"
+    left+="  $branch: breaks a wall: $(grep -m1 error <<<"$said" | sed 's/^::error:://' || true)"$'\n'
+    continue
+  fi
+  took=$((took + 1))
+  echo "merged $branch$([ ! -s "$JOINED" ] || echo ", joining $(sort -u "$JOINED" | sed 's|.*/||' | tr '\n' ' ')")"
 done
-python3 ios/scripts/check-walls.py || { echo "no: the walls, nothing pushed" >&2; exit 1; }
+[ -z "$left" ] || printf 'left out, for their owners (merge the train or main into the branch):\n%s' "$left" >&2
+[ $took -gt 0 ] || { echo "no: nothing to push" >&2; exit 1; }
 git push -q origin "HEAD:refs/heads/$train"
 echo "$train is $(git rev-parse --short=8 HEAD): merge.sh $train when its gate is green"
 line || echo "  (GitHub didn't say)"
