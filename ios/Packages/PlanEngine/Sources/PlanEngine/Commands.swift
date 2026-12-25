@@ -29,8 +29,10 @@ extension Planner {
         var typed = $0.state.typed ?? .init(week: $0.times ?? times)
         if weekend { typed.weekend = times } else { typed.week = times }
         $0.state.typed = typed
+        $0.state.lockTimes = nil
       }
       return await agree(at: now)
+    case .lockTimes(let hours): return await use(hours, at: now)
     case .forget(let fact): read(at: now) { $0.forget(fact) }
     case .forgetEverything:
       read(at: now) { $0.forgetEverything() }
@@ -49,6 +51,25 @@ extension Planner {
       return await agree(at: now)
     }
     return .done
+  }
+
+  /// Lock times of their own. What they said about their sleep stays.
+  private func use(_ hours: UsualHours, at now: Date) async -> PlanAnswer {
+    // An empty set takes them back, and the lock follows their sleep again. With no sleep times it
+    // keeps the hours it has.
+    if hours.byWeekday.isEmpty {
+      read(at: now) { $0.state.lockTimes = nil }
+      return await agree(at: now)
+    }
+    let before: State = read(at: now) {
+      let before = $0.state
+      $0.state.lockTimes = hours
+      return before
+    }
+    let answer = await agree(at: now)
+    // A lock the phone won't take isn't kept. One in the day waits for "I sleep in the day".
+    if case .notApplied = answer { read(at: now) { $0.state = before } }
+    return answer
   }
 
   /// The times they agreed to go to the lock. A lock that would start in the day is asked about first.

@@ -177,7 +177,8 @@ extension Moment {
       answered = true
     }
     if situation.contains(.healthCaution) {
-      state.answers.health = on
+      // Taking it off never answers a health check nobody was asked.
+      if on || state.answers.health == true { state.answers.health = on }
       answered = true
     }
     if situation.contains(.troubleSleeping) {
@@ -217,6 +218,7 @@ extension Moment {
     case .troubleHowOften: state.answers.troubleOften = value == "often"
     case .justTheLock: state.answers.justTheLock = yes
     case .health: state.answers.health = HealthAnswer(told: values) == .careful
+    case .healthSigns: hearSigns(values)
     case .under18: state.answers.under18 = yes
     case .coffee: state.answers.coffee = value.flatMap(Coffee.init(rawValue:))
     case .wakes: state.answers.alarm = value.map { $0 == "alarm" }
@@ -238,6 +240,15 @@ extension Moment {
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test: state.testRunning = value == "on"
     case .start, .times, .unlockedOften: break
+    }
+  }
+
+  /// Signs lead to a doctor and the driving warning. They never answer the health check.
+  private mutating func hearSigns(_ values: [String]) {
+    if values.contains(HealthSign.sleepyByDay.rawValue) {
+      state.answers.sleepyByDay = true
+    } else if state.answers.sleepyByDay != nil {
+      state.answers.sleepyByDay = false
     }
   }
 }
@@ -276,6 +287,8 @@ extension Moment {
       state.moves.holdUntil = nil
       state.moves.sooner = nil
       state.moves.verdict = nil
+    } else if fact == FactKey<Bool>.fallsAsleepInDay.id {
+      state.answers.sleepyByDay = nil
     }
   }
 
