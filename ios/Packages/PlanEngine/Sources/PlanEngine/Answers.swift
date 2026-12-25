@@ -6,8 +6,7 @@ struct Answers: Codable, Sendable, Equatable {
   var troubleOften: Bool?
   /// The health check's answer: true for yes or skip.
   var health: Bool?
-  /// Whether any sign is ticked. Which ones isn't kept, apart from the one the driving warning needs.
-  var signs: Bool?
+  /// The one sign that's kept, because the driving warning needs it.
   var sleepyByDay: Bool?
   var justTheLock: Bool?
   var under18: Bool?
@@ -22,15 +21,14 @@ struct Answers: Codable, Sendable, Equatable {
   var enough: Bool?
 
   var healthAnswer: HealthAnswer {
-    if health == true || signs == true { return .careful }
-    return health == false ? .clear : .notAsked
+    health.map { $0 ? .careful : .clear } ?? .notAsked
   }
 
   /// The situations that follow from answers, apart from those that start and end.
   var situation: Situation {
     var out: Situation = []
     if keepsUp.contains(.troubleSleeping) || troubleOften == true { out.insert(.troubleSleeping) }
-    if healthAnswer == .careful { out.insert(.healthCaution) }
+    if health == true { out.insert(.healthCaution) }
     // A health "yes" stops changes to the plan and keeps its lines, so it isn't "just the lock".
     if justTheLock == true || troubleOften == true || under18 == true {
       out.insert(.justTheLock)
@@ -45,7 +43,6 @@ extension Answers {
     keepsUp = try c.decodeIfPresent(Set<KeepsUp>.self, forKey: .keepsUp) ?? []
     troubleOften = try c.decodeIfPresent(Bool.self, forKey: .troubleOften)
     health = try c.decodeIfPresent(Bool.self, forKey: .health)
-    signs = try c.decodeIfPresent(Bool.self, forKey: .signs)
     sleepyByDay = try c.decodeIfPresent(Bool.self, forKey: .sleepyByDay)
     justTheLock = try c.decodeIfPresent(Bool.self, forKey: .justTheLock)
     under18 = try c.decodeIfPresent(Bool.self, forKey: .under18)

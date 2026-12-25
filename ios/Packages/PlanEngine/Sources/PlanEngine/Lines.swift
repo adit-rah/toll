@@ -25,6 +25,12 @@ struct LineInput {
   var steps = false
   /// The lock and unlock are times they chose themselves.
   var chosen = false
+
+  /// When they get up: by their sleep times, where the lock's own times were chosen apart from them.
+  var wake: TimeOfDay {
+    let told = chosen && situation.isDisjoint(with: Lines.noSleepTimes)
+    return told ? awake ?? unlock : unlock
+  }
 }
 
 enum Lines {
@@ -67,7 +73,7 @@ enum Lines {
     let order = PlanLineKind.allCases
     func place(_ line: PlanLine) -> (Int, Int) {
       let time =
-        line.time ?? input.unlock.adding(Numbers.outsideAfterWaking)
+        line.time ?? input.wake.adding(Numbers.outsideAfterWaking)
       // An alarm set a little before the unlock still belongs to the morning, ahead of it.
       let morning = line.kind == .alarm || line.kind == .goOutside
       let after = morning ? input.unlock.minutes(to: time) : input.unlock.forward(to: time)
@@ -83,7 +89,7 @@ enum Lines {
     case .alarm: return answers.alarm == true ? nil : .notAsked
     case .goOutside:
       if sleepsInDay(input) { return .answerRuledItOut }
-      let wake = input.unlock.minutes
+      let wake = input.wake.minutes
       let late = wake > Numbers.dayWakeFrom && wake < Numbers.dayWakeUntil
       return late && !answers.keepsUp.contains(.notSleepyYet) ? .answerRuledItOut : nil
     case .lastCoffee: return answers.coffee == .moreAfterLunch ? nil : .notAsked
@@ -103,13 +109,13 @@ enum Lines {
       PlanLine(kind, at: lock.adding(-minutes), reason: .beforeLock(minutes: minutes))
     }
     switch kind {
-    case .alarm: return PlanLine(kind, at: input.unlock, reason: .theyChose)
+    case .alarm: return PlanLine(kind, at: input.wake, reason: .theyChose)
     case .goOutside:
       let after = Numbers.outsideAfterWaking
       // It may still be dark, so there's no time to give.
-      let dark = input.answers.outside != false && input.unlock.minutes < Numbers.darkBefore
+      let dark = input.answers.outside != false && input.wake.minutes < Numbers.darkBefore
       return PlanLine(
-        kind, at: dark ? nil : input.unlock.adding(after), reason: .afterWaking(minutes: after))
+        kind, at: dark ? nil : input.wake.adding(after), reason: .afterWaking(minutes: after))
     case .lastCoffee: return back(Numbers.coffee)
     case .freeTime:
       return PlanLine(

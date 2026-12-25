@@ -53,13 +53,17 @@ extension Planner {
     return .done
   }
 
-  /// Lock times of their own. Sleep times typed before are dropped with what they set.
+  /// Lock times of their own. What they said about their sleep stays.
   private func use(_ hours: UsualHours, at now: Date) async -> PlanAnswer {
-    guard !hours.byWeekday.isEmpty else { return .notApplied(.notSetUp) }
+    // An empty set takes them back, and the lock follows their sleep again. With no sleep times it
+    // keeps the hours it has.
+    if hours.byWeekday.isEmpty {
+      read(at: now) { $0.state.lockTimes = nil }
+      return await agree(at: now)
+    }
     let before: State = read(at: now) {
       let before = $0.state
       $0.state.lockTimes = hours
-      $0.state.typed = nil
       return before
     }
     let answer = await agree(at: now)
