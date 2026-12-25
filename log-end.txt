@@ -1,0 +1,149 @@
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/StandIns.o normal (in target 'StandIns' from project 'Promises')
+    cd ios/Packages/Promises
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/SafetyCheck.o normal (in target 'SafetyCheck' from project 'Messages')
+    cd ios/Packages/Messages
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/LockRules.o normal (in target 'LockRules' from project 'Lock')
+    cd ios/Packages/Lock
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/SleepRecord.o normal (in target 'SleepRecord' from project 'SleepRecord')
+    cd ios/Packages/SleepRecord
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/Sealing.o normal (in target 'Sealing' from project 'PostOffice')
+    cd ios/Packages/PostOffice
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/PlanEngine.o normal (in target 'PlanEngine' from project 'PlanEngine')
+    cd ios/Packages/PlanEngine
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/Friends.o normal (in target 'Friends' from project 'Friends')
+    cd ios/Packages/Friends
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+ExtractAppIntentsMetadata (in target 'WindowEngine' from project 'Windows')
+    cd ios/Packages/Windows
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name WindowEngine --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platfor
+2026-12-25 15:57:19.987 appintentsmetadataprocessor[96841:34109861] Starting App Intents metadata extraction
+2026-12-25 15:57:20.081 appintentsmetadataprocessor[96841:34109861] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftDriverJobDiscovery normal arm64 Compiling NextLaunch.swift, NextRoot.swift (in target 'Next' from project 'Next')
+
+ExtractAppIntentsMetadata (in target 'Trouble' from project 'Trouble')
+    cd ios/Packages/Trouble
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Trouble --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-fam
+2026-12-25 15:57:19.997 appintentsmetadataprocessor[96848:34109886] Starting App Intents metadata extraction
+2026-12-25 15:57:20.082 appintentsmetadataprocessor[96848:34109886] Extracted no relevant App Intents symbols, skipping writing output
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/QuestionPages.o normal (in target 'QuestionPages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ TollFeatures (in target 'TollFeatures' from project 'TollFeatures')
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:69:16: error: type 'AllPages' has no member 'bare'
+67 |     let evening = Date(timeIntervalSince1970: 1_798_068_000)
+68 |     return BareApp(
+69 |       AllPages.bare, at: AllPages.barePage,
+   |                `- error: type 'AllPages' has no member 'bare'
+70 |       door: DrawnLock(isLocked: asked[flag + 1] == "new-bare"), phone: PlainPhone(),
+71 |       snag: .didntOpen(
+
+
+SwiftCompile normal arm64 (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/LockedPages.o normal (in target 'LockedPages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/InvitePages.o normal (in target 'InvitePages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/HealthPages.o normal (in target 'HealthPages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/CantSleepPages.o normal (in target 'CantSleepPages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/Alarm.o normal (in target 'Alarm' from project 'Alarm')
+    cd ios/Packages/Alarm
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+SwiftCompile normal arm64 Compiling\ RootView.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/RootView.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/RootView.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile RootView.swift
+
+SwiftCompile normal arm64 Compiling\ BareLock.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:69:16: error: type 'AllPages' has no member 'bare'
+67 |     let evening = Date(timeIntervalSince1970: 1_798_068_000)
+68 |     return BareApp(
+69 |       AllPages.bare, at: AllPages.barePage,
+   |                `- error: type 'AllPages' has no member 'bare'
+70 |       door: DrawnLock(isLocked: asked[flag + 1] == "new-bare"), phone: PlainPhone(),
+71 |       snag: .didntOpen(
+
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:69:35: error: type 'AllPages' has no member 'barePage'
+67 |     let evening = Date(timeIntervalSince1970: 1_798_068_000)
+68 |     return BareApp(
+69 |       AllPages.bare, at: AllPages.barePage,
+   |                                   `- error: type 'AllPages' has no member 'barePage'
+70 |       door: DrawnLock(isLocked: asked[flag + 1] == "new-bare"), phone: PlainPhone(),
+71 |       snag: .didntOpen(
+
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:57:16: error: type 'AllPages' has no member 'bare'
+55 |   private static func over(_ snag: Snag, _ again: @escaping () -> Void) -> BareApp {
+56 |     BareApp(
+57 |       AllPages.bare, at: AllPages.barePage, door: BareLock(), phone: PlainPhone(), snag: snag,
+   |                `- error: type 'AllPages' has no member 'bare'
+58 |       clock: { Date() }, calendar: .autoupdatingCurrent, again: again)
+59 |   }
+
+ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift:57:35: error: type 'AllPages' has no member 'barePage'
+55 |   private static func over(_ snag: Snag, _ again: @escaping () -> Void) -> BareApp {
+56 |     BareApp(
+57 |       AllPages.bare, at: AllPages.barePage, door: BareLock(), phone: PlainPhone(), snag: snag,
+   |                                   `- error: type 'AllPages' has no member 'barePage'
+58 |       clock: { Date() }, calendar: .autoupdatingCurrent, again: again)
+59 |   }
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c ios/Packages/TollFeatures/Sources/TollFeatures/App/AppDelegate.swift -primary-file ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift ~/me/remot
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile BareLock.swift
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Promises.build/Debug-iphonesimulator/Promises-t.build/Objects-normal/arm64/FriendWindow+Seen.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Promises.build/Debug-iphonesimulator/Promises-t.build/Objects-normal/arm64/FriendWindow+Seen.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/FriendsPages-t.build/Objects-normal/arm64/Outside.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/FriendsPages-t.build/Objects-normal/arm64/Outside.swiftconstvalues'
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ BareLock.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+	SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+	Building project Toll with scheme Toll and configuration Debug
+(3 failures)
