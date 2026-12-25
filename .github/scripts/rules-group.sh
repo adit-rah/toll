@@ -7,10 +7,10 @@
 #   PACKAGES="…" rules-group.sh needed     the groups that need a job, as JSON
 set -eu
 
-# Grouped by how they're built and what they load, so a job compiles each thing once.
+# Shared out by how long their tests take with a saved build, so the jobs end about together.
 lock="Lock"
 drawn="Windows Proof Look PhoneTest"
-pages="Screens Stage"
+pages="Screens Stage Promises Messages PostOffice"
 named="$lock $drawn $pages"
 
 # `rest` always has a job: the walls and the checks on pictures run there.
