@@ -44,9 +44,18 @@ public final class StandInFriendsPart: FriendsPart {
   public func goodnight() -> Goodnight { kept.withLock { $0.goodnight } }
   public func showFirst() -> ShowFirst { kept.withLock { $0.first } }
   public func note(at now: Date) -> (from: Friend, Note)? { nil }
-  public func goodnightMayGo(at now: Date) async {}
-  public func invitation(at now: Date) async -> URL? {
-    URL(string: "https://example.com/w/roofs#made-up")
+  public func lookAgain(at now: Date) async {}
+  public func invite(_ name: String, at now: Date) async -> InviteAnswer {
+    guard friends(at: now).count < 20 else { return .full }
+    return URL(string: "https://example.com/w/roofs#made-up").map { .link($0) } ?? .offline
+  }
+  public func now(at now: Date) -> FriendsNow {
+    let friends = friends(at: now)
+    return FriendsNow(
+      place: myLook() == nil ? .off : .here, friends: friends,
+      windows: Dictionary(uniqueKeysWithValues: friends.map { ($0.id, window(of: $0, at: now)) }),
+      isFull: friends.count >= 20,
+      settings: FriendSettings(look: myLook(), goodnight: goodnight(), showFirst: showFirst()))
   }
 
   public func window(of friend: Friend, at now: Date) -> FriendWindow {
@@ -73,8 +82,12 @@ public final class StandInFriendsPart: FriendsPart {
       case .showFirst(let order): kept.first = order
       case .pin(let id, let on):
         for n in kept.friends.indices where kept.friends[n].id == id { kept.friends[n].pinned = on }
-      case .rename(let id, let name):
+      case .nameThem(let id, let name):
         for n in kept.friends.indices where kept.friends[n].id == id { kept.friends[n].name = name }
+      case .goQuiet(let id), .hearAgain(let id):
+        for n in kept.friends.indices where kept.friends[n].id == id {
+          kept.friends[n].isQuiet = command == .goQuiet(id)
+        }
       case .takeDown(let id): kept.friends.removeAll { $0.id == id }
       case .turnOff:
         kept.friends = []
