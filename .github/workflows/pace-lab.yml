@@ -1,49 +1,17 @@
 name: pace-lab
 
-# Throwaway: times the rules' builds and tests. Never merged.
+# Throwaway: do runs wait their turn in one concurrency group, oldest first? Never merged.
 on:
   push:
     branches: [claude/pace-lab]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  time:
+  turn:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    container: swift:6.3-noble
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [apart, one-scratch]
+    concurrency:
+      group: pace-trial
+      queue: max
     steps:
-      - uses: actions/checkout@v5
-      - run: apt-get update -qq && apt-get install -yqq python3 python3-pil >/dev/null
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Time
-        shell: bash
-        env:
-          MODE: ${{ matrix.mode }}
-          PROOF_QUICK: "1"
-        run: |
-          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
-          export POST_OFFICE_URL=http://127.0.0.1:8787
-          cd ios/Packages
-          all=$(for t in */Tests; do echo "${t%/Tests}"; done)
-          run() {
-            local flags="" extra="" s=$(date +%s) b
-            case $1 in Proof|Lock|Windows) flags="-c release -Xswiftc -enable-testing";; esac
-            [ "$MODE" = one-scratch ] && extra="--scratch-path /tmp/scratch"
-            swift build --build-tests --package-path $1 $flags $extra >/tmp/$1.log 2>&1 || { echo "FAILED build $1"; grep -m20 error: /tmp/$1.log; }
-            b=$(date +%s)
-            swift test --skip-build --package-path $1 $flags $extra >/tmp/$1.log 2>&1 || { echo "FAILED test $1"; grep -m20 -E "error:|✘" /tmp/$1.log; }
-            echo "TIME $1 build $((b-s))s test $(($(date +%s)-b))s"; grep "Test run with" /tmp/$1.log || echo "NO TESTS $1"
-          }
-          export -f run
-          s=$(date +%s)
-          if [ "$MODE" = apart ]; then printf '%s\n' $all | xargs -P 4 -I{} bash -c 'run {}'
-          else for p in $all; do run $p; done; fi
-          echo "TIME total $(($(date +%s)-s))s"
+      - run: sleep 60
