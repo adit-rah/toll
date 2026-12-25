@@ -13,7 +13,8 @@ enum KnownRow: Hashable, Sendable {
   /// What they said comes before what was measured.
   static let all: [KnownRow] =
     [.leaves, .coffee, .naps, .weekends, .bigDay, .health]
-    + PlanQuestion.allCases.filter { ![.coffee, .health, .test].contains($0) }.map(answer)
+    + PlanQuestion.allCases.filter { ![.coffee, .health, .test, .reviewed].contains($0) }
+    .map(answer)
     + [
       .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .mornings, .nights, .tomorrow,
       .outside, .test, .sky,
@@ -96,7 +97,7 @@ extension PlanQuestion {
   var isAskedOnce: Bool {
     switch self {
     case .sooner, .helping, .keptEightWeeks, .asFarAsItGoes, .notWorking, .unlockedOften, .start,
-      .times:
+      .times, .awakeLonger:
       true
     default: false
     }

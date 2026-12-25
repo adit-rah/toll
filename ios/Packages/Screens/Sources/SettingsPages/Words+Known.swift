@@ -121,6 +121,8 @@ struct KnownWords: WordBook {
     case .wantsMore: Phrase("You want more sleep")
     case .enough: Phrase("You sleep enough")
     case .test: test
+    case .awakeLonger: Phrase("Awake longer or worrying more")
+    case .reviewed: answered
     }
   }
 

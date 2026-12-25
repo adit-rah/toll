@@ -133,7 +133,8 @@ import Testing
   }
 
   @Test func everyAnswerTheyGaveThePlanCanBeSeenAndDeleted() {
-    for question in PlanQuestion.allCases {
+    // The review that was looked through takes no answer, so there's none to see.
+    for question in PlanQuestion.allCases where question != .reviewed {
       var now = at(18, 20)
       now.facts = Facts()
       now.tell([question: ["yes"]])
