@@ -31,7 +31,9 @@ public enum OtherWays: Feature {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
-    switch input {
+    // Once apps are locked, a phone left face up goes dark.
+    if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
+    return switch input {
     case .tap("sleeping"): [.go(.lockWhenSleeping)]
     case .tap("charging"): [.go(.lockWhenCharging)]
     default: []
