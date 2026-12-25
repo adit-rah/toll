@@ -49,7 +49,14 @@ LINE="$KIND $BRANCH ${PACKAGE:+$PACKAGE }"
 
 # Whether the Mac said it's there in the last 11 minutes.
 there() {
-  g fetch -q --no-write-fetch-head origin "+refs/heads/renders/mac-here:$MINE/here" 2>/dev/null || return 1
+  local try why
+  for try in 1 2 3; do
+    why=$(g fetch -q --no-write-fetch-head origin "+refs/heads/renders/mac-here:$MINE/here" 2>&1) && break
+    # Others may be fetching into this clone at the same moment.
+    [ $try -lt 3 ] || { echo "$why" >&2; return 1; }
+    [ -z "${ASK_MAC_DEBUG:-}" ] || echo "try $try: $why" >&2
+    sleep $try
+  done
   g show "$MINE/here:here.txt" | python3 -c '
 import datetime, sys
 said = dict(line.strip().split(": ", 1) for line in sys.stdin if ": " in line)

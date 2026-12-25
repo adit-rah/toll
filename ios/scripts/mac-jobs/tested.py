@@ -45,7 +45,7 @@ def write(folder, job, passed, why, log, seconds, xcode, tree):
     lines = [f"# Tests of {asked}", "", f"{'Passed' if passed else 'Failed'}. {why}", "",
              f"Commit `{job['commit'][:7]}` · {xcode} · on macOS · {seconds} s · job {job['id']}", ""]
     if not passed:
-        shown = failures(log) or [line[:400] for line in log.strip().split("\n")]
+        shown = failures(log) or [line[:400] for line in log.strip().split("\n") if not re.match(r"\[.*\d+ / \d+\]", line)]
         lines += ["```", *shown[-MOST:], "```"]
     answers._write(folder, "README.md", "\n".join(lines) + "\n")
     answers._write(folder, "result.txt", ("passed" if passed else "failed") + "\n")
