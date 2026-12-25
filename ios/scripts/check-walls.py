@@ -18,7 +18,7 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"SwiftUI", "Promises", "StandIns"},
+    "Next": {"SwiftUI", "Promises", "StandIns", "Look", "Words"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
@@ -35,13 +35,22 @@ FILES = re.compile(r"\bcontentsOf\w*:|\bFileManager\b|\bFileHandle\b|\bUserDefau
 CLOCK = re.compile(r"\bDate\(\)|\bDate\.(?:now|init)\b|\btimeIntervalSinceNow\b|\bCalendar\.(current|autoupdatingCurrent)\b"
                    r"|\bTimeZone\.(current|autoupdatingCurrent)\b|\bLocale\.current\b|\.random\(|\.randomElement\(|\.shuffled\(|\bUUID\(\)"
                    r"|\bSystemRandomNumberGenerator\b")
-# A color, a font or a movement, however it's written.
-NAMED_COLOR = r"(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray|primary|secondary|accentColor)\b"
-LOOK = re.compile(r"\bColor\b|\bUIColor\b|#colorLiteral\b|\.tint\(|\.font\(|\bFont\.|\bwithAnimation\b|\.animation\(|\.transition\("
-                  r"|\bAnimation\b|\.(?:easeIn|easeOut|easeInOut|interpolatingSpring|interactiveSpring|snappy|bouncy)\b|\.(?:spring|linear)\("
-                  r"|\b(?:phaseAnimator|keyframeAnimator|symbolEffect|contentTransition|matchedGeometryEffect)\b"
-                  r"|\.foregroundStyle\(\.|\.(?:foregroundColor|background|fill|stroke|strokeBorder|shadow|border)\(\s*(?:color:\s*)?\." + NAMED_COLOR +
-                  r"|\bRoundedRectangle\(")
+# A color, a font or a movement, however it's written. A color by its bare name counts only where it's
+# drawn, because a part may name a case of its own `.blue`.
+HUES = r"\.(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray|primary|secondary|accentColor)\b"
+DRAWS = (r"\.(?:overlay|foregroundStyle|foregroundColor|tint|background|listRowBackground|listRowSeparatorTint|listItemTint|colorMultiply"
+         r"|fill|stroke|strokeBorder|shadow|border|containerBackground|accentColor|presentationBackground|toolbarBackground)\b")
+LOOK = re.compile("|".join([
+    r"\b(?:Color|UIColor|CGColor|CIColor|NSColor|UIFont|Animation|AnyTransition|UIViewPropertyAnimator|CADisplayLink|CATransaction)\b",
+    r"\bCT?Font\w*\b|\bCA\w*Animation\b|\bFont\.|#colorLiteral\b|\bRoundedRectangle\(",
+    r"\b\w*Gradient\b|\.(?:ultraThin|thin|regular|thick|ultraThick)Material\b|\bMaterial\.|\.glassEffect\b",
+    DRAWS + r"\s*\([^()\n]*?(?:" + HUES + ")",
+    r"\.foregroundStyle\(\.|\.tint\(",
+    r"\.(?:font|fontWeight|fontDesign|fontWidth|bold|italic|kerning|tracking|lineSpacing|lineHeight)\(",
+    r"\bwithAnimation\b|\.animation\b\s*[(,)]|\.animate(?:WithDuration)?\b\s*[({]|\.(?:transition|scrollTransition|navigationTransition|contentTransition)\b",
+    r"\.(?:easeIn|easeOut|easeInOut|interpolatingSpring|interactiveSpring|snappy|bouncy)\b|\.(?:spring|linear)\(",
+    r"\b(?:phaseAnimator|keyframeAnimator|symbolEffect|matchedGeometryEffect|PhaseAnimator|KeyframeAnimator)\b",
+]))
 APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 
 # (what it catches, the pattern, who may do it)
@@ -76,9 +85,23 @@ def loaded():
     return set(out.split())
 
 
-# The app's name is written in one place; a sentence takes it as a gap to fill.
-NAME = re.compile(r"\bDusk\b")
+# The app's name is written in one place; a sentence takes it as a gap to fill. It's read from the
+# build setting, so a rename moves this wall with it.
+SETTINGS = ROOT.parent / "Config/Base.xcconfig"
 NAME_PLACE = "Look/Sources/Words/AppName.swift"
+
+
+def app_name(settings=SETTINGS):
+    found = re.search(r"^APP_NAME[ \t]*=[ \t]*(.*?)[ \t]*(?://.*)?$", settings.read_text(), re.M)
+    if not found or not found[1]:
+        sys.exit(f"::error::no APP_NAME in {settings}")
+    return found[1]
+
+
+def spelled(name):
+    """The name as code may type it, with either apostrophe."""
+    parts = map(re.escape, re.split("['’]", name))
+    return re.compile(r"(?<!\w)" + r"\\?['’]".join(parts) + r"(?!\w)")
 
 
 def strings(text):
@@ -88,7 +111,8 @@ def strings(text):
             yield m.start(), m[0]
 
 
-def faults(root):
+def faults(root, name_of_app=None):
+    shown = spelled(name_of_app or app_name())
     found = []
     for package in sorted(p for p in root.iterdir() if (p / "Package.swift").exists() and p.name not in OLD):
         for file in (package / "Sources").glob("*.swift"):
@@ -112,15 +136,43 @@ def faults(root):
                     for m in pattern.finditer(bare):
                         line = bare.count("\n", 0, m.start()) + 1
                         found.append(f"{where}:{line}: {what} ({m[0].strip()})")
-                named = [start for start, string in strings(text) for _ in NAME.finditer(string)]
+                named = [start for start, string in strings(text) for _ in shown.finditer(string)]
                 for start in named[1 if where == NAME_PLACE else 0:]:
                     line = text.count("\n", 0, start) + 1
                     found.append(f"{where}:{line}: spells the app's name, take it from AppName")
     return found
 
 
+# Each way of drawing that once got through.
+STRAY = [
+    "let g = LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom)",
+    "let v = view.overlay(.red)",
+    "let v = view.foregroundStyle(on ? .red : .blue)",
+    "let v = view.listRowBackground(.red)",
+    "let v = view.colorMultiply(.red)",
+    "let v = view.background(.ultraThinMaterial)",
+    "let c = CGColor(red: 1, green: 0, blue: 0, alpha: 1)",
+    "let v = view.fontWeight(.bold)",
+    "let v = view.fontDesign(.serif)",
+    'let f = UIFont(name: "Courier", size: 12)',
+    "UIView.animate(withDuration: 1) { }",
+    "let a = CABasicAnimation()",
+    "let v = TimelineView(.animation) { _ in }",
+    "let v = view.scrollTransition { c, _ in c }",
+    "let v = view.navigationTransition(.zoom)",
+]
+# Not drawing: a part's own cases, and Look's values handed on.
+PLAIN = [
+    "let frame: Frame = .blue",
+    "let v = view.background(Colors.listPage.color).typeStyle(.title)",
+    "let shows = frame == .white ? 1 : 0",
+]
+
+
 def test():
+    name = app_name()
     planted = {
+        **{stray: "chooses a color" for stray in STRAY},
         "import SwiftUI": "may not import SwiftUI",
         "public import StandIns": "may not import StandIns",
         "@_spi(SafetyCheck) import Foundation": "approves a message",
@@ -133,8 +185,8 @@ def test():
         "let v = view.background(.black)": "chooses a color",
         "let a: Animation = .easeOut(duration: 1)": "chooses a color",
         "let v = view.symbolEffect(.pulse)": "chooses a color",
-        'let s = "Pause Dusk"': "spells the app's name",
-        'let s = """\n  Open Dusk.\n  """': "spells the app's name",
+        f'let s = "Pause {name}"': "spells the app's name",
+        f'let s = """\n  Open {name}.\n  """': "spells the app's name",
         "import Foundation; import SwiftUI": "may not import SwiftUI",
         'let s = "\\(Date())"': "asks the clock",
         "let d = Date(timeIntervalSinceNow: 0)": "asks the clock",
@@ -144,7 +196,7 @@ def test():
         "let v = x.tint(blue)": "chooses a color",
         "@_spi( SafetyCheck ) import Foundation": "approves a message",
     }
-    fine = 'import Foundation\n// a note about Date(), Color.red and "Dusk"\nlet k = "duskStore"\nlet s = "import SwiftUI Date()"\nlet d = Date(timeIntervalSince1970: 0)\n'
+    fine = "\n".join(PLAIN) + f'\nimport Foundation\n// a note about Date(), Color.red and "{name}"\nlet k = "{name.lower()}Store"\nlet s = "import SwiftUI Date()"\nlet d = Date(timeIntervalSince1970: 0)\n'
     failed = 0
     for source, expected in [(fine, None), *planted.items()]:
         with tempfile.TemporaryDirectory() as folder:
@@ -160,16 +212,33 @@ def test():
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "ordinary code passes", "" if ok else got)
             failed += not ok
-    with tempfile.TemporaryDirectory() as folder:
-        target = Path(folder) / "Look/Sources/Words"
-        target.mkdir(parents=True)
-        (Path(folder) / "Look/Package.swift").touch()
-        (target / "AppName.swift").write_text('let current = "Dusk"\n')
-        ok = faults(Path(folder)) == []
-        (target / "AppName.swift").write_text('let current = "Dusk"\nlet s = "Get Dusk"\n')
-        ok = ok and any("spells the app's name" in g for g in faults(Path(folder)))
-        print("ok:" if ok else "FAILED:", "the name in its one place, and only once")
-        failed += not ok
+    # After a rename the new name is the one that can't be typed, apostrophe and all.
+    for renamed, typed in [("Moonrise", "Moonrise"), ("Night's Watch", "Night’s Watch"), ("Night’s Watch", "Night\\'s Watch")]:
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Path(folder) / "Base.xcconfig"
+            settings.write_text(f"APP_NAME = {renamed}\n")
+            target = Path(folder) / "Look/Sources/Words"
+            target.mkdir(parents=True)
+            (Path(folder) / "Look/Package.swift").touch()
+            (target / "AppName.swift").write_text(f'let current = "{renamed}"\n')
+            ok = faults(Path(folder), app_name(settings)) == []
+            (target / "B.swift").write_text(f'let s = "Pause {typed}"\n')
+            ok = ok and any("spells the app's name" in g for g in faults(Path(folder), app_name(settings)))
+            (target / "B.swift").unlink()
+            (target / "AppName.swift").write_text(f'let current = "{renamed}"\nlet s = "Get {renamed}"\n')
+            ok = ok and any("spells the app's name" in g for g in faults(Path(folder), app_name(settings)))
+            print("ok:" if ok else "FAILED:", f"a rename to {renamed}, typed as {typed}")
+            failed += not ok
+    for drawer in ("Windows/WindowDrawing", "Stage/Stage"):
+        with tempfile.TemporaryDirectory() as folder:
+            package, target = drawer.split("/")
+            (Path(folder) / package / "Sources" / target).mkdir(parents=True)
+            (Path(folder) / package / "Package.swift").touch()
+            (Path(folder) / package / "Sources" / target / "A.swift").write_text("\n".join(STRAY) + "\n")
+            MAY_IMPORT.setdefault(drawer, {"SwiftUI"})
+            ok = not any("chooses a color" in g for g in faults(Path(folder)))
+            print("ok:" if ok else "FAILED:", f"{drawer} may draw")
+            failed += not ok
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "New/Sources/New").mkdir(parents=True)
         (Path(folder) / "New/Package.swift").touch()

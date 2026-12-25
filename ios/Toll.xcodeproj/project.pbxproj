@@ -589,7 +589,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollShieldConfig;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_SHIELD_CONFIG_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -612,7 +612,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollShieldConfig;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_SHIELD_CONFIG_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -635,7 +635,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollShieldAction;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_SHIELD_ACTION_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -658,7 +658,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollShieldAction;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_SHIELD_ACTION_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -681,7 +681,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollMonitor;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_MONITOR_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -704,7 +704,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollMonitor;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_MONITOR_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -727,7 +727,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollReport;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_REPORT_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -750,7 +750,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TollReport;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_REPORT_NAME)";
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
