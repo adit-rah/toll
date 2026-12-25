@@ -7,8 +7,9 @@ public enum LockCommand: Codable, Sendable, Equatable {
   case undo
   /// Tonight only: lock at this moment.
   case lockLater(Date)
-  /// Tonight only, agreed with a friend. Never later than the person's own lock.
-  case turnIn(Date)
+  /// Tonight only, agreed with a friend. Never later than the person's own lock,
+  /// and never more than 6 hours before it.
+  case turnIn(Date, with: UUID)
   /// Tonight only: an early start, a late event, or a step before the clocks change.
   case tonight(Span)
   case skipTonight
@@ -26,13 +27,15 @@ public enum LockCommand: Codable, Sendable, Equatable {
   case saveDaytime(DaytimeLock)
   case skipDaytimeToday(UUID)
   case deleteDaytime(UUID)
+  case savePlace(SavedPlace)
+  case deletePlace(UUID)
   /// Lifts every lock first, then forgets everything.
   case deleteEverything
 }
 
 /// Where a command came from. The lock treats them all alike; the night's record keeps it.
 public enum Doorway: String, Codable, Sendable, CaseIterable {
-  case app, widget, siri, controlCenter, actionButton, focus, charging, friend
+  case app, widget, siri, controlCenter, actionButton, focus, charging, friend, watch
 }
 
 /// Lock and unlock times, as many as 3 different patterns.
@@ -75,6 +78,28 @@ public struct NightRules: Codable, Sendable, Equatable {
   public init(unlocksAWeek: Int? = 3, onlyAtHome: Bool = false) {
     self.unlocksAWeek = unlocksAWeek
     self.onlyAtHome = onlyAtHome
+  }
+}
+
+/// Where a lock works. Home is one of these. It never leaves the phone.
+public struct SavedPlace: Codable, Sendable, Equatable, Identifiable {
+  public let id: UUID
+  public var name: String
+  public var latitude: Double
+  public var longitude: Double
+  public var meters: Double
+  public var isHome: Bool
+
+  public init(
+    id: UUID, name: String, latitude: Double, longitude: Double, meters: Double,
+    isHome: Bool = false
+  ) {
+    self.id = id
+    self.name = name
+    self.latitude = latitude
+    self.longitude = longitude
+    self.meters = meters
+    self.isHome = isHome
   }
 }
 

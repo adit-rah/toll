@@ -33,6 +33,20 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
         year: day.year, month: day.month, day: day.day, hour: time.hour, minute: time.minute))
   }
 
+  /// This night's lock, from a lock time to the first unlock time after it. Someone who sleeps 9 am to
+  /// 4 pm has a lock that runs past noon, so the unlock isn't simply this night's 4 pm. By the clock,
+  /// not by adding hours: a night with a clock change is an hour longer or shorter.
+  public func span(lock: TimeOfDay, unlock: TimeOfDay, in calendar: Calendar) -> Span? {
+    guard let start = date(at: lock, in: calendar) else { return nil }
+    let first = [0, 1, 2].lazy.compactMap { day -> Date? in
+      let at = Night(containing: start, in: calendar).adding(day, in: calendar)
+      return calendar.date(
+        from: DateComponents(
+          year: at.year, month: at.month, day: at.day, hour: unlock.hour, minute: unlock.minute))
+    }.first { $0 > start }
+    return first.map { Span(lock: start, unlock: $0) }
+  }
+
   public func adding(_ nights: Int, in calendar: Calendar) -> Self {
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)),

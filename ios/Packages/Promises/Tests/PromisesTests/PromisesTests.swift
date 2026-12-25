@@ -133,18 +133,20 @@ struct StandInTests {
   }
 
   @Test func aNoteNeedsAPassAndTheRightLength() async throws {
-    let post = StandInPost()
-    let box = BoxAddress(number: "1", publicKey: Data())
+    let office = StandInPostOffice()
+    let (mine, theirs) = (StandInPost(office), StandInPost(office))
+    let box = try await theirs.openBox(deliverTo: nil)
     let pass = WritePass(secret: "s")
     let note = SealedNote(bytes: Data(count: SealedNote.length), shows: false)
-    await post.open(box)
-    await #expect(throws: PostError.refused) { try await post.leave(note, in: box, pass: pass) }
-    await post.allow(pass, in: box)
-    try await post.leave(note, in: box, pass: pass)
-    #expect(try await post.collect(box) == [note])
-    #expect(try await post.collect(box).isEmpty)
+    await #expect(throws: PostError.refused) { try await mine.leave(note, in: box, pass: pass) }
+    try await theirs.allow(pass)
+    try await mine.leave(note, in: box, pass: pass)
+    #expect(try await theirs.collect() == [note])
+    #expect(try await theirs.collect().isEmpty)
     await #expect(throws: PostError.notANote) {
-      try await post.leave(.init(bytes: Data(count: 3), shows: false), in: box, pass: pass)
+      try await mine.leave(.init(bytes: Data(count: 3), shows: false), in: box, pass: pass)
     }
+    try await theirs.closeBox()
+    await #expect(throws: PostError.boxGone) { try await mine.leave(note, in: box, pass: pass) }
   }
 }
