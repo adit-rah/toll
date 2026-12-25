@@ -26,6 +26,8 @@ struct RealPages: View {
         ) {
           windows.view($0)
         }
+        // A tap on a widget.
+        .onOpenURL { if $0.scheme == "widget" { host.opened = PageID($0.path) } }
       } else if host == nil {
         Text("The app’s parts weren’t started.").padding()
       } else if let host {
