@@ -25,12 +25,25 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   }
 
   /// When a clock time falls in this night: 11:10 pm is that evening, 7:00 am the next morning.
-  /// A time the clocks skip becomes a real one close to it, in the same night.
+  /// A time the clocks skip is the first moment after the gap, and one they repeat is the first.
   public func date(at time: TimeOfDay, in calendar: Calendar) -> Date? {
-    let day = time.minutes < 720 ? adding(1, in: calendar) : self
-    return calendar.date(
+    (time.minutes < 720 ? adding(1, in: calendar) : self).moment(time, in: calendar)
+  }
+
+  /// A clock time on this night's own calendar day.
+  private func moment(_ time: TimeOfDay, in calendar: Calendar) -> Date? {
+    let asked = calendar.date(
       from: DateComponents(
-        year: day.year, month: day.month, day: day.day, hour: time.hour, minute: time.minute))
+        year: year, month: month, day: day, hour: time.hour, minute: time.minute))
+    guard let asked else { return nil }
+    let got = calendar.dateComponents([.hour, .minute], from: asked)
+    if got.hour == time.hour, got.minute == time.minute { return asked }
+    guard
+      let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+    else { return nil }
+    // Asked of the time zone: `nextDate` goes a day too far where the clocks move by half an hour.
+    return calendar.timeZone.nextDaylightSavingTimeTransition(
+      after: calendar.startOfDay(for: noon).addingTimeInterval(-1))
   }
 
   /// This night's lock, from a lock time to the first unlock time after it. Someone who sleeps 9 am to
@@ -39,10 +52,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   public func span(lock: TimeOfDay, unlock: TimeOfDay, in calendar: Calendar) -> Span? {
     guard let start = date(at: lock, in: calendar) else { return nil }
     let first = [0, 1, 2].lazy.compactMap { day -> Date? in
-      let at = Night(containing: start, in: calendar).adding(day, in: calendar)
-      return calendar.date(
-        from: DateComponents(
-          year: at.year, month: at.month, day: at.day, hour: unlock.hour, minute: unlock.minute))
+      Night(containing: start, in: calendar).adding(day, in: calendar).moment(unlock, in: calendar)
     }.first { $0 > start }
     return first.map { Span(lock: start, unlock: $0) }
   }
