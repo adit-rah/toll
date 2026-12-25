@@ -210,6 +210,22 @@ extension State {
       .filter { night in held.contains { $0.from <= night && ($0.to.map { night < $0 } ?? true) } }
   }
 
+  /// The nights either side stay as they were.
+  mutating func wasNotIll(on night: Night, in calendar: Calendar) {
+    situations = situations.flatMap { held -> [Held] in
+      guard Situation(rawValue: held.raw).contains(.ill), held.from <= night,
+        held.to.map({ night < $0 }) ?? true
+      else { return [held] }
+      let next = night.adding(1, in: calendar)
+      var left: [Held] = []
+      if held.from < night { left.append(.init(raw: held.raw, from: held.from, to: night)) }
+      if held.to.map({ next < $0 }) ?? true {
+        left.append(.init(raw: held.raw, from: next, to: held.to))
+      }
+      return left
+    }
+  }
+
   /// Weeks that aren't counted in any result.
   func isOdd(_ night: Night) -> Bool {
     situations.contains { $0.from <= night && ($0.to.map { night < $0 } ?? true) }

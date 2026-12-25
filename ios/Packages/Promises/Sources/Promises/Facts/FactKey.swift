@@ -148,6 +148,9 @@ public struct TwelveWeeks: Codable, Sendable, Equatable {
     self.before = before
     self.after = after
   }
+
+  /// What a page may show of it: less sleep is not said.
+  public var sayable: TwelveWeeks? { change == .shorter ? nil : self }
 }
 
 extension FactKey where Value == TwelveWeeks {

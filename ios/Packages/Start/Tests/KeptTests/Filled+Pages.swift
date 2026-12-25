@@ -3,6 +3,7 @@ import CantSleepPages
 import Foundation
 import Promises
 import QuestionPages
+import SettingsPages
 import StartKeepers
 import SundayPages
 
@@ -40,6 +41,22 @@ extension Made {
 
   static let nightChoices = NightChoices.Kept(
     callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
+
+  static var choices: SettingsKept {
+    var kept = SettingsKept()
+    kept.home = homeOrder
+    kept.back = next
+    kept.told = ["lieAwake": ["yes"]]
+    kept.said = [
+      "leaves.weekday": .init(value: .time(morning), at: date),
+      "naps": .init(value: .yes(true), at: later), "big.day": .init(value: .day(night), at: date),
+    ]
+    kept.forgotten = ["outside.today": later]
+    kept.sky = SkyPlace(
+      city: "Example", latitude: 60, longitude: 5, timeZone: "Europe/Oslo", snowyWinters: true,
+      corrected: true)
+    return kept
+  }
 
   static var setup: SetupKept {
     var kept = SetupKept()

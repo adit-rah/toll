@@ -45,7 +45,7 @@ struct ListTests {
     let names = Saved.all.filter(\.file.aboutHealth).map(\.file.id)
     #expect(
       names.sorted() == [
-        "bad-night.json", "health.json", "model.json", "nights.jsonl", "plan.json",
+        "bad-night.json", "choices.json", "health.json", "model.json", "nights.jsonl", "plan.json",
         "setup-draft.json", "setup.json", "waiting-plan.json",
       ])
   }

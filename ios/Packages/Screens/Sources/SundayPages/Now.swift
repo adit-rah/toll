@@ -31,7 +31,7 @@ struct Looking {
 
   /// Week 12's answer, when there is one to say. Less sleep is not said here.
   var twelveWeeks: TwelveWeeks? {
-    now.facts.value(.twelveWeeks, at: now.now).flatMap { $0.change == .shorter ? nil : $0 }
+    now.facts.value(.twelveWeeks, at: now.now)?.sayable
   }
 
   var fourWeeks: Month {

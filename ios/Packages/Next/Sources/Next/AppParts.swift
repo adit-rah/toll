@@ -71,14 +71,14 @@ public struct LockAsks: Sendable {
   var lock: @MainActor @Sendable (LockCommand) async -> Void = { _ in }
 }
 
-/// "For developers", on the page that stands where Settings will be.
+/// "For developers", the last row in Settings.
 @MainActor final class DeveloperKeeper: Keeper {
   let part = NotBuilt.developerPart
   var changed: () -> Void = {}
   var open: () -> Void = {}
 
   func carryOut(_ command: OwnCommand) { open() }
-  func write(into own: inout OwnState) {}
+  func write(into own: inout OwnState) { own.addDeveloperRow() }
   func forget() {}
 }
 
