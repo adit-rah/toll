@@ -30,6 +30,9 @@ public final class StandInFriendsPart: FriendsPart {
     var goodnight = Goodnight.whenITap
     var first = ShowFirst.mostInTouch
     var sent: [FriendCommand] = []
+    var newLink: InviteAnswer?
+    var joining: FriendsNow.Joining?
+    var invited: [FriendsNow.Invited] = []
   }
   private let kept: Mutex<Kept>
   public init(_ friends: [Friend] = StandInFriends.some(4)) {
@@ -44,9 +47,17 @@ public final class StandInFriendsPart: FriendsPart {
   public func goodnight() -> Goodnight { kept.withLock { $0.goodnight } }
   public func showFirst() -> ShowFirst { kept.withLock { $0.first } }
   public func note(at now: Date) -> (from: Friend, Note)? { nil }
-  public func goodnightMayGo(at now: Date) async {}
-  public func invitation(at now: Date) async -> URL? {
-    URL(string: "https://example.com/w/roofs#made-up")
+  public func lookAgain(at now: Date) async {}
+  public func now(at now: Date) -> FriendsNow {
+    let kept = kept.withLock { $0 }
+    let windows = kept.friends.map { ($0.id, window(of: $0, at: now)) }
+    return FriendsNow(
+      place: kept.look == nil ? .off : .here, friends: kept.friends,
+      windows: Dictionary(uniqueKeysWithValues: windows), invited: kept.invited,
+      newLink: kept.newLink, joining: kept.joining,
+      isFull: kept.friends.count + kept.invited.count >= 20,
+      settings: FriendSettings(
+        look: kept.look, goodnight: kept.goodnight, showFirst: kept.first))
   }
 
   public func window(of friend: Friend, at now: Date) -> FriendWindow {
@@ -69,12 +80,35 @@ public final class StandInFriendsPart: FriendsPart {
       kept.sent.append(command)
       switch command {
       case .setLook(let look): kept.look = look
+      case .invite(let name): invite(name, &kept)
+      case .endInvitation(let id): kept.invited.removeAll { $0.id == id }
+      case .openLink(let link):
+        kept.joining = .window(
+          link,
+          FriendWindow(
+            look: .init(window: .openSea, shape: .arch, frame: .wood), hour: .evening,
+            lightIsOn: true))
+      case .doneWithLink:
+        kept.newLink = nil
+        kept.joining = nil
+      case .acceptInvitation(_, let name, let look):
+        kept.look = look
+        kept.joining = nil
+        kept.friends += StandInFriends.some(kept.friends.count + 1).suffix(1).map {
+          var friend = $0
+          friend.name = name
+          return friend
+        }
       case .sayGoodnight(let how): kept.goodnight = how
       case .showFirst(let order): kept.first = order
       case .pin(let id, let on):
         for n in kept.friends.indices where kept.friends[n].id == id { kept.friends[n].pinned = on }
-      case .rename(let id, let name):
+      case .nameThem(let id, let name):
         for n in kept.friends.indices where kept.friends[n].id == id { kept.friends[n].name = name }
+      case .goQuiet(let id), .hearAgain(let id):
+        for n in kept.friends.indices where kept.friends[n].id == id {
+          kept.friends[n].isQuiet = command == .goQuiet(id)
+        }
       case .takeDown(let id): kept.friends.removeAll { $0.id == id }
       case .turnOff:
         kept.friends = []
@@ -83,5 +117,16 @@ public final class StandInFriendsPart: FriendsPart {
       }
     }
     return true
+  }
+
+  private func invite(_ name: String, _ kept: inout Kept) {
+    guard kept.friends.count + kept.invited.count < 20 else {
+      kept.newLink = .full
+      return
+    }
+    let number = kept.sent.count
+    guard let link = URL(string: "https://example.com/w/roofs#made-up-\(number)") else { return }
+    kept.newLink = .link(link)
+    kept.invited.append(.init(id: "\(number)", name: name, link: link, hasEnded: false))
   }
 }

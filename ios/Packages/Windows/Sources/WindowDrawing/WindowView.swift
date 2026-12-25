@@ -15,20 +15,22 @@
     private let style: Placement.Style
     private let horizon: Double?
     private let words: [CGRect]
+    private let buttons: [CGRect]
     private let runs: Bool
     private let pull: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `horizon` and `words` are in this view's points. `pull` draws the light down under a
+    /// `horizon`, `words` and `buttons` are in this view's points. `pull` draws the light down under a
     /// finger: 0 where it hangs, 1 out of sight, `WindowEngine.pullDistance` points lower.
     public init(
       _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
-      words: [CGRect] = [], runs: Bool = true, pull: Double = 0
+      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true, pull: Double = 0
     ) {
       self.facts = facts
       self.style = style
       self.horizon = horizon
       self.words = words
+      self.buttons = buttons
       self.runs = runs
       self.pull = pull
     }
@@ -52,9 +54,7 @@
       facts.moves = facts.moves && !reduceMotion
       let placement = Placement(
         width: size.width, height: size.height, style: style, horizon: horizon,
-        words: words.map {
-          Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
-        }, pull: pull)
+        words: words.map(Box.init), buttons: buttons.map(Box.init), pull: pull)
       return PictureView(
         picture: WindowEngine().draw(facts, placement), now: now, runs: runs)
     }
@@ -107,7 +107,8 @@
       let area = living.area
       func canvas(_ date: Date) -> some View {
         Shapes(
-          elements: living.elements(at: date.timeIntervalSince1970), mask: picture.mask,
+          elements: Batches.joined(living.elements(at: date.timeIntervalSince1970)),
+          mask: picture.mask,
           origin: CGPoint(x: area.x, y: area.y))
       }
       return Group {
