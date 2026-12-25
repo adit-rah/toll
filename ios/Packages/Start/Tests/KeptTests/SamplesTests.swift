@@ -36,7 +36,9 @@ struct SamplesTests {
       if was == today { continue }
       if let released = Self.released {
         let number = newest?.number ?? 1
-        let isReleased = released.contains { $0.hasSuffix("/Samples/\(name)/\(number).txt") }
+        // A Keychain item's name goes on after the point, and its folder's doesn't.
+        let folder = name.hasSuffix(".") ? String(name.dropLast()) : name
+        let isReleased = released.contains { $0.hasSuffix("/Samples/\(folder)/\(number).txt") }
         try Sample(name: name, number: isReleased ? number + 1 : number)
           .write(today, isFile ? filled.first?.written() : nil)
         continue
