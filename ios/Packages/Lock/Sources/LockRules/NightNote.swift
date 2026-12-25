@@ -75,20 +75,32 @@ extension LockBook {
       }
       recorded = night
       if note?.night == night { note = nil }
-      if tonight?.night == night { forgetTonight(at: now) }
+      if tonight?.night == night { forgetTonight(at: now, in: calendar) }
       night = night.adding(1, in: calendar)
     }
     nights = nights.suffix(kept)
   }
 
-  /// A skip is for the whole night, also when it was of a lock cut short, or the usual times have been
-  /// changed to end later since.
-  private mutating func forgetTonight(at now: Date) {
-    if let tonight { past.choices = Past.adding(tonight, to: past.choices) }
-    if let tonight, tonight.isSkipped, ended.map({ $0.at < tonight.span.unlock }) ?? true {
-      ended = Ended(night: tonight.night, at: min(now, tonight.span.unlock))
-    }
+  /// What someone chose is instead of the night's usual lock, so that one doesn't come after it. That
+  /// also goes for a choice that never locked anything, in a pause or with the phone off, and for a skip
+  /// of a lock cut short, or when the usual times have been changed to end later since.
+  private mutating func forgetTonight(at now: Date, in calendar: Calendar) {
+    guard let chosen = tonight else { return }
+    past.choices = Past.adding(chosen, to: past.choices)
     tonight = nil
+    let usual = usualSpan(chosen.night, in: calendar)
+    // Their hours were over before the usual ones began. After a flight the same evening can come again,
+    // and what was chosen for the first isn't about the second.
+    if let usual, usual.lock > now,
+      Night(containing: chosen.span.lock, in: calendar) == chosen.night
+    {
+      tonight = Tonight(night: chosen.night, span: usual, why: .skipped, at: now)
+      return
+    }
+    let over = max(chosen.span.unlock, usual?.lock ?? .distantPast)
+    if ended.map({ $0.at < over }) ?? true {
+      ended = Ended(night: chosen.night, at: min(now, over))
+    }
   }
 
   /// "Lock now", in a night that was let go, and may be written down as such: it has a lock after all.
