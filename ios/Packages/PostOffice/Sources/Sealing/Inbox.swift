@@ -8,9 +8,13 @@ import Promises
 public struct Inbox: Codable, Sendable, Equatable {
   private var seen: [String: Int] = [:]
   private var pieces: [String: Pieces] = [:]
-  private var held: [Held] = []
+  var held: [Held] = []
   /// Which sender answered each invitation: a link is answered once.
   private var answered: [String: Data] = [:]
+  /// Notes this version doesn't understand, until one that does.
+  var kept: [Kept] = []
+  /// Notes sealed in a way this version can't open.
+  var shut: [Shut] = []
   /// Hashes of the notes dealt with that the server may still have.
   public var toErase: [String] = []
 
@@ -22,7 +26,7 @@ public struct Inbox: Codable, Sendable, Equatable {
     var hashes: Set<String> = []
   }
 
-  private struct Held: Codable, Sendable, Equatable {
+  struct Held: Codable, Sendable, Equatable {
     var note: Received
     var until: Int
     /// How the server names it, to be told once it's done with. None for one saved before this was
@@ -31,6 +35,22 @@ public struct Inbox: Codable, Sendable, Equatable {
   }
 
   public init() {}
+
+  private enum CodingKeys: String, CodingKey {
+    case seen, pieces, held, answered, kept, shut, toErase
+  }
+
+  /// One entry that can't be read costs that entry and no other.
+  public init(from decoder: any Decoder) throws {
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+    seen = box.entries(.seen)
+    pieces = box.entries(.pieces)
+    held = box.entries(.held)
+    answered = box.entries(.answered)
+    kept = box.entries(.kept)
+    shut = box.entries(.shut)
+    toErase = box.entries(.toErase)
+  }
 
   /// Read and not yet `done`, oldest first.
   public var unread: [Received] { held.map(\.note) }
@@ -42,8 +62,7 @@ public struct Inbox: Codable, Sendable, Equatable {
   }
 
   private func unknownAnswer(in data: Data, links: Set<String>) -> Bool {
-    guard let content = try? JSONDecoder().decode(NoteContent.self, from: data),
-      case .hello(let hello) = content, let secret = hello.answering
+    guard case .hello(let hello) = Envelope(data)?.note, let secret = hello.answering
     else { return false }
     return !links.contains(secret)
   }
@@ -62,6 +81,7 @@ public struct Inbox: Codable, Sendable, Equatable {
       !friends.contains($0.note.sender) && !welcome.contains($0.note.sender)
     }
     toErase += unwanted.flatMap { $0.hashes ?? [] }
+    kept.removeAll { $0.known && !friends.contains($0.sender) && !welcome.contains($0.sender) }
     held.removeAll { !friends.contains($0.note.sender) && !welcome.contains($0.note.sender) }
   }
 
@@ -118,27 +138,45 @@ public struct Inbox: Codable, Sendable, Equatable {
     if seen.count > Numbers.mostSeen, let oldest = seen.min(by: { $0.value < $1.value }) {
       seen[oldest.key] = nil
     }
-    guard let content = try? JSONDecoder().decode(NoteContent.self, from: whole), content.isPlain
-    else { return nil }
-    if case .hello(let hello) = content {
+    guard let envelope = Envelope(whole), envelope.note.isPlain else {
+      keep(
+        Kept(
+          name: name, sender: note.sender, order: note.order, data: whole,
+          sent: note.runsOut - Numbers.daysToLive, until: today + Numbers.daysKeptUnread,
+          known: known))
+      return nil
+    }
+    let received = Received(
+      id: name, sender: note.sender, content: envelope.note, order: note.order,
+      reads: envelope.reads)
+    guard admit(received, known: known, invited: invited, today: today, hashes: Set(erase)) else {
+      return nil
+    }
+    erase = []
+    return received
+  }
+
+  /// Holds a note that's understood, if it's from someone to be believed.
+  mutating func admit(
+    _ note: Received, known: Bool, invited: Set<String>, today: Int, hashes: Set<String>
+  ) -> Bool {
+    if case .hello(let hello) = note.content {
       // The key a hello asks to be written back to has to be the one that sealed it.
-      guard hello.box.publicKey == note.sender else { return nil }
+      guard hello.box.publicKey == note.sender else { return false }
       if !known {
         guard let secret = hello.answering, invited.contains(secret),
           answered[secret] ?? note.sender == note.sender
-        else { return nil }
+        else { return false }
         answered[secret] = note.sender
       }
     } else {
-      guard known else { return nil }
+      guard known else { return false }
     }
-    let received = Received(id: name, sender: note.sender, content: content, order: note.order)
     let later = held.firstIndex {
       $0.note.sender == note.sender && $0.note.order > note.order
     }
-    let waiting = Held(note: received, until: today + Numbers.daysKeptUnread, hashes: Set(erase))
+    let waiting = Held(note: note, until: today + Numbers.daysKeptUnread, hashes: hashes)
     held.insert(waiting, at: later ?? held.endIndex)
-    erase = []
-    return received
+    return true
   }
 }
