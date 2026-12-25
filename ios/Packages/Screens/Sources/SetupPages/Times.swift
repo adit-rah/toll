@@ -141,8 +141,11 @@ extension Setup {
       ?? draft(state, now).week.asleep.adding(-Numbers.lyingAwake)
   }
 
+  static func inBed(_ state: State, _ now: Snapshot) -> SleepTimes {
+    SleepTimes(asleep: bed(state, now), awake: draft(state, now).week.awake)
+  }
+
   static func moveBed(by minutes: Int, _ state: inout State, _ now: Snapshot) {
-    let shown = SleepTimes(asleep: bed(state, now), awake: draft(state, now).week.awake)
-    if let next = shown.moving(\.asleep, by: minutes) { state.bed = next.asleep }
+    if let next = inBed(state, now).moving(\.asleep, by: minutes) { state.bed = next.asleep }
   }
 }

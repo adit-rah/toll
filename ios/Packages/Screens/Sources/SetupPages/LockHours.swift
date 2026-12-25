@@ -52,9 +52,10 @@ extension Setup {
   }
 
   private static func steppers(_ id: String, _ hours: UsualHours.Hours) -> Part {
-    .steppers([
-      stepper(id + "lock", words.lock, Phrase(Format.time(hours.lock))),
-      stepper(id + "unlock", words.unlock, Phrase(Format.time(hours.unlock))),
+    let around = around(hours)
+    return .steppers([
+      stepper(id + "lock", words.lock, Phrase(Format.time(hours.lock)), \.asleep, of: around),
+      stepper(id + "unlock", words.unlock, Phrase(Format.time(hours.unlock)), \.awake, of: around),
     ])
   }
 
@@ -112,12 +113,16 @@ extension Setup {
   }
 
   /// The lock can be as long as it would be around the longest sleep, and no longer.
+  private static func around(_ hours: UsualHours.Hours) -> SleepTimes {
+    SleepTimes(asleep: hours.lock.adding(Numbers.lockBefore), awake: hours.unlock)
+  }
+
   private static func moved(_ hours: UsualHours.Hours, _ isUnlock: Bool, by minutes: Int)
     -> UsualHours.Hours
   {
-    let around = SleepTimes(
-      asleep: hours.lock.adding(Numbers.lockBefore), awake: hours.unlock)
-    guard let next = around.moving(isUnlock ? \.awake : \.asleep, by: minutes) else { return hours }
+    guard let next = around(hours).moving(isUnlock ? \.awake : \.asleep, by: minutes) else {
+      return hours
+    }
     return .init(lock: next.asleep.adding(-Numbers.lockBefore), unlock: next.awake)
   }
 

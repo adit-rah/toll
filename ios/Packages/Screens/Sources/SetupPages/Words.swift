@@ -80,6 +80,8 @@ struct SetupWords: WordBook {
   var intoBed: Phrase { "Into bed".phrase }
   var earlier: Phrase { "Earlier".phrase }
   var later: Phrase { "Later".phrase }
+  var asEarlyAsItGoes: Phrase { "That’s as early as it goes.".phrase }
+  var asLateAsItGoes: Phrase { "That’s as late as it goes.".phrase }
   var whenToLock: Phrase { "When should apps lock?".phrase }
   var lock: Phrase { "Lock".phrase }
   var unlock: Phrase { "Unlock".phrase }
@@ -133,7 +135,8 @@ struct SetupWords: WordBook {
       whatItDoes, oldEnough, healthFillsIn, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
       urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps, roughIsFine,
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
-      whatTheWidgetDoes, wheneverYouLook, touchAndHold, tapEdit, searchForIt,
+      asEarlyAsItGoes, asLateAsItGoes, whatTheWidgetDoes, wheneverYouLook, touchAndHold, tapEdit,
+      searchForIt,
     ]
     let buttons = [
       useHealth, enterTimes, nothingElse, useJustTheLock, keepWholePlan, sameEveryDay,

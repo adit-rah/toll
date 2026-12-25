@@ -61,7 +61,11 @@ extension Setup {
   static func intoBed(_ state: State, _ now: Snapshot) -> Page {
     let bed = bed(state, now)
     let lock = locks(for: draft(state, now), bed: bed, now)
-    var parts: [Part] = [.steppers([stepper("bed", words.intoBed, Phrase(Format.time(bed)))])]
+    var parts: [Part] = [
+      .steppers([
+        stepper("bed", words.intoBed, Phrase(Format.time(bed)), \.asleep, of: inBed(state, now))
+      ])
+    ]
     let says = maySayLocks(state, now)
     if says, let weekend = lock.weekend, weekend.lock != lock.week.lock {
       parts += [
@@ -126,15 +130,25 @@ extension Setup {
     [
       .steppers([
         stepper(
-          id + "asleep", shared.fallAsleep, Phrase(Format.time(times.asleep)), steps: steps),
-        stepper(id + "awake", shared.wakeUp, Phrase(Format.time(times.awake)), steps: steps),
+          id + "asleep", shared.fallAsleep, Phrase(Format.time(times.asleep)), \.asleep, of: times,
+          steps: steps),
+        stepper(
+          id + "awake", shared.wakeUp, Phrase(Format.time(times.awake)), \.awake, of: times,
+          steps: steps),
       ])
     ]
   }
 
-  static func stepper(_ id: String, _ name: Phrase, _ value: Phrase, steps: Bool = true)
-    -> Stepper
-  {
-    Stepper(id, name, value, less: words.earlier, more: words.later, steps: steps)
+  /// `times` is what the lock's limits are held to, and `side` the end of it that this one moves.
+  static func stepper(
+    _ id: String, _ name: Phrase, _ value: Phrase, _ side: WritableKeyPath<SleepTimes, TimeOfDay>,
+    of times: SleepTimes, steps: Bool = true
+  ) -> Stepper {
+    let canLess = times.moving(side, by: -Numbers.step) != nil
+    let canMore = times.moving(side, by: Numbers.step) != nil
+    let why = canLess ? (canMore ? nil : words.asLateAsItGoes) : words.asEarlyAsItGoes
+    return Stepper(
+      id, name, value, less: words.earlier, more: words.later, steps: steps, canLess: canLess,
+      canMore: canMore, why: steps ? why : nil)
   }
 }
