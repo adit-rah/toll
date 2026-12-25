@@ -24,29 +24,47 @@ public final class MemorySafe: Safe {
 }
 
 /// Something one person's iPhones share, which may run different versions of the app. Writing it back
-/// keeps the fields this version has never heard of.
+/// keeps the fields this version has never heard of, at any depth.
 protocol SharedByPhones: Codable {
-  associatedtype CodingKeys: CodingKey, CaseIterable
   /// The field that says which thing this is, so one's fields never move to another's.
-  static var whose: CodingKeys? { get }
+  static var whose: String? { get }
 }
 
 extension SharedByPhones {
   static func keeping(unknownIn old: Data, over new: Data) -> Data {
-    guard var next = (try? JSONSerialization.jsonObject(with: new)) as? [String: Any],
-      let last = (try? JSONSerialization.jsonObject(with: old)) as? [String: Any]
+    // What's unknown is whatever is gone once this version has read the old one and written it out.
+    guard let read = try? JSONDecoder().decode(Self.self, from: old),
+      let readData = try? JSONEncoder().encode(read),
+      let last = object(old), let known = object(readData), let next = object(new)
     else { return new }
-    if let key = whose?.stringValue,
-      !NSDictionary(object: last[key] as Any, forKey: key as NSString).isEqual(
-        to: [key: next[key] as Any])
-    {
-      return new
+    if let whose, !(known[whose] as? NSObject ?? NSNull()).isEqual(next[whose]) { return new }
+    let (merged, added) = adding(last, known, to: next)
+    guard added,
+      let data = try? JSONSerialization.data(withJSONObject: merged, options: .sortedKeys)
+    else { return new }
+    return data
+  }
+
+  private static func object(_ data: Data) -> [String: Any]? {
+    (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+  }
+
+  private static func adding(
+    _ last: [String: Any], _ known: [String: Any], to next: [String: Any]
+  ) -> ([String: Any], added: Bool) {
+    var next = next
+    var added = false
+    for (key, value) in last {
+      if let inner = value as? [String: Any] {
+        if let read = known[key] as? [String: Any], let mine = next[key] as? [String: Any] {
+          let below = adding(inner, read, to: mine)
+          if below.added { (next[key], added) = (below.0, true) }
+          continue
+        }
+      }
+      if known[key] == nil, next[key] == nil { (next[key], added) = (value, true) }
     }
-    let known = Set(CodingKeys.allCases.map(\.stringValue))
-    let unknown = last.filter { !known.contains($0.key) }
-    guard !unknown.isEmpty else { return new }
-    next.merge(unknown) { mine, _ in mine }
-    return (try? JSONSerialization.data(withJSONObject: next, options: .sortedKeys)) ?? new
+    return (next, added)
   }
 }
 

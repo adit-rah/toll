@@ -93,6 +93,19 @@ private let wave = #"{"note":{"wave":{"hand":"left"}},"reads":2}"#
   #expect(noise.inbox.unread.isEmpty)
 }
 
+@Test func aStrangersNotesGoBeforeAFriends() {
+  var inbox = Inbox()
+  func note(_ n: Int, known: Bool) -> Inbox.Kept {
+    Inbox.Kept(
+      name: "\(n)", sender: Data([UInt8(n)]), order: 1, data: Data(wave.utf8), sent: 0, until: 0,
+      known: known)
+  }
+  inbox.keep(note(0, known: true))
+  for n in 1...(Numbers.mostKept + 3) { inbox.keep(note(n, known: false)) }
+  #expect(inbox.kept.count == Numbers.mostKept)
+  #expect(inbox.kept.first?.known == true)
+}
+
 @Test func anOlderAndANewerPhoneReadEachOther() throws {
   var friends = Friends()
   // From one that says nothing of what it understands.
@@ -136,6 +149,27 @@ private let wave = #"{"note":{"wave":{"hand":"left"}},"reads":2}"#
   try friends.restart()
   try friends.update(at: noon + 10 * day)
   #expect(friends.inbox.unread.map(\.content) == [.takeDown])
+}
+
+@Test func anAnsweredLinkIsStillAnsweredAfterARestart() throws {
+  var inbox = Inbox()
+  let reader = PhoneKeys()
+  let link = randomBytes(16).urlSafe
+  func answer(from writer: PhoneKeys) throws -> Opened {
+    let hello = NoteContent.hello(
+      .init(
+        box: BoxAddress(number: randomBytes(16).urlSafe, publicKey: try writer.publicKey()),
+        pass: WritePass(secret: randomBytes(32).urlSafe), look: pane, timeZone: nil,
+        answering: link))
+    let note = try Sealer(writer).seal(hello, to: reader.publicKey(), at: noon)[0]
+    return try Sealer(reader).open(note)
+  }
+  let first = try answer(from: PhoneKeys())
+  #expect(inbox.take(first, friends: [], invited: [link], at: noon) != nil)
+  inbox = try JSONDecoder().decode(Inbox.self, from: JSONEncoder().encode(inbox))
+  #expect(inbox.unread.count == 1)
+  let second = try answer(from: PhoneKeys())
+  #expect(inbox.take(second, friends: [], invited: [link], at: noon) == nil)
 }
 
 @Test func oneEntryThatCannotBeReadCostsOneEntry() throws {

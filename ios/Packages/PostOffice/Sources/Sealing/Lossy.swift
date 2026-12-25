@@ -3,7 +3,10 @@ import Foundation
 /// A value that may be one this version can't read.
 private struct Lossy<Value: Decodable>: Decodable {
   let value: Value?
-  init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
+  // Asked of the decoder, not the type: bytes and dates are written the decoder's way, not their own.
+  init(from decoder: any Decoder) throws {
+    value = try? decoder.singleValueContainer().decode(Value.self)
+  }
 }
 
 extension KeyedDecodingContainer {

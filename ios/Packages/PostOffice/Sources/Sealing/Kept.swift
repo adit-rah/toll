@@ -25,7 +25,8 @@ struct Envelope: Codable {
   }
 
   /// A shape or frame from a later version is read as plain panes or a white one: better than two
-  /// people who can't become friends until one of them updates.
+  /// people who can't become friends until one of them updates. It stays so, after an update too,
+  /// until that friend next changes their window.
   private static func plainly(_ data: Data) -> Data? {
     guard var top = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
       var note = top["note"] as? [String: Any]
@@ -96,7 +97,8 @@ extension Inbox {
     while kept.count > Numbers.mostKept
       || kept.reduce(0, { $0 + $1.data.count }) > Numbers.mostKeptBytes
     {
-      kept.removeFirst()
+      // Whoever isn't a friend yet goes first, so a stranger's notes can't push a friend's out.
+      kept.remove(at: kept.firstIndex { !$0.known } ?? 0)
     }
   }
 
