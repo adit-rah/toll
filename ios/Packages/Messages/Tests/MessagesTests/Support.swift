@@ -32,15 +32,13 @@ func span(_ hours: UsualHours, _ night: Night, _ calendar: Calendar) -> Span? {
   return night.span(lock: h.lock, unlock: h.unlock, in: calendar)
 }
 
-/// A rich evening: someone who locks at 11:10 pm and wakes at 7:00, with everything known.
-func rich(
-  _ time: TimeOfDay, _ night: Night = Night(year: 2026, month: 12, day: 23),
-  person: Person = People.losesTrack, state: LockState? = nil, lock: TimeOfDay = .init(23, 10),
+/// Someone's phone at one moment, with everything known about them.
+func phone(
+  _ person: Person, at now: Date, state: LockState? = nil, lock: TimeOfDay = .init(23, 10),
   wake: TimeOfDay = .init(7), slept: Int? = 433, offer: PlanChange? = nil,
   situation: Situation = []
 ) -> Snapshot {
   let calendar = person.calendar
-  let now = night.date(at: time, in: calendar) ?? .distantPast
   let hours = UsualHours(every: .init(lock: lock, unlock: wake))
   let lines = everyLine(lock: lock, wake: wake)
   let current = Night(containing: now, in: calendar)
@@ -83,6 +81,19 @@ func rich(
     friends: StandInFriends.some(2), allowed: [.alarms: true, .notifications: true])
 }
 
+/// The same, at a clock time on the night of December 23, for someone who locks at 11:10 pm.
+func rich(
+  _ time: TimeOfDay, _ night: Night = Night(year: 2026, month: 12, day: 23),
+  person: Person = People.losesTrack, state: LockState? = nil, lock: TimeOfDay = .init(23, 10),
+  wake: TimeOfDay = .init(7), slept: Int? = 433, offer: PlanChange? = nil,
+  situation: Situation = []
+) -> Snapshot {
+  let now = night.date(at: time, in: person.calendar) ?? .distantPast
+  return phone(
+    person, at: now, state: state, lock: lock, wake: wake, slept: slept, offer: offer,
+    situation: situation)
+}
+
 func messenger(_ history: History = .init(), calendar: Calendar = People.losesTrack.calendar)
   -> Messenger
 {
@@ -113,4 +124,8 @@ actor FakeCentre: NotificationCentre {
     for each in due { waiting[each.identifier] = nil }
     return due
   }
+}
+
+extension FakeCentre {
+  func waitingNow() -> [Planned] { Array(waiting.values) }
 }

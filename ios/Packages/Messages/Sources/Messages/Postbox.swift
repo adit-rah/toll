@@ -48,11 +48,14 @@ public actor Postbox: Outbox {
       at += Numbers.friendApartSeconds
     }
     let id = planned.message.message.id
-    guard history.hasRoom(for: slot, id: id, at: at, calendar: messenger.calendar()) else {
+    guard history.hasRoom(for: slot, id: id, at: at, calendar: last?.calendar ?? messenger.calendar())
+    else {
       return .overTheLimit
     }
     let moved = Planned(
-      message: planned.message, at: at, sound: planned.sound, passive: planned.passive,
+      // Moving it on may have carried it past the lock time.
+      message: planned.message, at: at, sound: planned.sound && !isNight(at),
+      passive: planned.passive || isNight(at),
       slot: slot, asks: planned.asks)
     guard await centre.add(moved) else { return .notAllowed }
     messenger.change {
@@ -60,6 +63,14 @@ public actor Postbox: Outbox {
         .init(id: id, at: at, slot: slot, asks: planned.asks, answered: false, settled: false))
     }
     return .planned
+  }
+
+  private func movedIntoNight(_ identifier: String, _ snapshot: Snapshot) -> Bool {
+    guard !identifier.hasPrefix("\(Planned.prefix)go-to-bed."),
+      let seconds = identifier.split(separator: ".").last.flatMap({ Double($0) })
+    else { return false }
+    let at = Date(timeIntervalSince1970: seconds)
+    return at > snapshot.now && messenger.context(snapshot).isNight(at)
   }
 
   private func isNight(_ date: Date) -> Bool {
@@ -90,6 +101,8 @@ public actor Postbox: Outbox {
       if wanted.contains(id) { return false }
       let fromFriend = friends.contains { id.hasPrefix($0) }
       return !fromFriend || !snapshot.situation.isDisjoint(with: .justTheLock)
+        // Travel can move a waiting gift or invitation into the night.
+        || movedIntoNight(id, snapshot)
     }
     await centre.remove(gone)
     for each in planned where !waiting.contains(each.identifier) { _ = await centre.add(each) }

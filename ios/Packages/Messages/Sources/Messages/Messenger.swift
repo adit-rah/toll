@@ -54,9 +54,10 @@ public final class Messenger: MessagePart {
       let message = recipe.message(in: context)
     else { return nil }
     // Nothing that asks, offers or sells after the lock time, whatever a recipe says.
-    let at = max(context.now, message.shows.start)
-    let night = at == context.now ? context.isNight : context.isNight(at)
-    if night, !message.topics.isDisjoint(with: Self.neverAtNight) { return nil }
+    if !message.topics.isDisjoint(with: Self.neverAtNight) {
+      let at = max(context.now, message.shows.start)
+      if at == context.now ? context.isNight : context.isNight(at) { return nil }
+    }
     return safety.check(message, for: context.situation, at: context.now)
   }
 

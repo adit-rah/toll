@@ -74,14 +74,17 @@ extension History {
     case .friend:
       let evening = Night(containing: at, in: calendar)
       let these = sent.filter {
-        $0.slot == .friend && Night(containing: $0.at, in: calendar) == evening
+        // Most are days away, which is cheaper to see than their evening.
+        $0.slot == .friend && abs($0.at.timeIntervalSince(at)) < 2 * 86_400
+          && Night(containing: $0.at, in: calendar) == evening
       }
       return these.count < Numbers.friendsAnEvening
         && !(id.hasPrefix("go-to-bed.") && these.contains { $0.id == id })
     case .day, .night:
       return !sent.contains {
-        guard $0.slot == slot else { return false }
-        if abs($0.at.timeIntervalSince(at)) < Numbers.slotGapHours * 3600 { return true }
+        let apart = abs($0.at.timeIntervalSince(at))
+        guard $0.slot == slot, apart < 2 * 86_400 else { return false }
+        if apart < Numbers.slotGapHours * 3600 { return true }
         return slot == .day
           ? Context.date(of: $0.at, calendar) == Context.date(of: at, calendar)
           : Night(containing: $0.at, in: calendar) == Night(containing: at, in: calendar)
