@@ -45,6 +45,8 @@ public struct Scenario: Equatable, Sendable {
     case new
     case access, apps, times, broken, open, skipped, paused, away, due, locked, early, morning
     case overdue, waiting, unlocked, urgent
+    /// The lock works, and the plan can't be read.
+    case unreadable
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
     func lock(at now: Date) -> LockState {
@@ -55,7 +57,7 @@ public struct Scenario: Equatable, Sendable {
       case .apps: .notSetUp(.apps)
       case .times: .notSetUp(.times)
       case .broken: .broken(.accessOff)
-      case .open: .open
+      case .open, .unreadable: .open
       case .skipped: .skipped
       case .paused: .paused(.chosen, until: nil)
       case .away: .away

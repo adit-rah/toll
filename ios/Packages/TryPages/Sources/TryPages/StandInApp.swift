@@ -13,6 +13,7 @@ import StandIns
   private let opened: Date
   private let clock: @Sendable () -> Date
   private let isNew: Bool
+  private let cannotRead: Bool
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -26,6 +27,7 @@ import StandIns
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
+    cannotRead = scenario.state == .unreadable
     lock = StandInLock(person)
     plan = StandInPlan(person)
     friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
@@ -49,6 +51,7 @@ import StandIns
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed)
+    if cannotRead { snapshot.planState = .unreadable }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
