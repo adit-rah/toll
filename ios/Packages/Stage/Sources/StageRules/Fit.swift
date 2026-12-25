@@ -1,5 +1,6 @@
 import Foundation
 import Look
+import Promises
 
 /// Layout decisions that are only arithmetic.
 public enum Fit {
@@ -80,9 +81,16 @@ public enum Fit {
   }
 
   /// Windows to choose from: a list of them, or so many across when each has a price or a note.
-  public static func windowColumns(count: Int, anyDetail: Bool, _ text: TextSize) -> Int {
-    if !anyDetail || text.isAccessibility { return 1 }
-    return count == 3 ? 3 : 2
+  public static func windowColumns(
+    count: Int, anyDetail: Bool, showing: WindowShowing = .auto, _ text: TextSize
+  ) -> Int {
+    switch showing {
+    case .pictures: return 3
+    case .grid: return text.isAccessibility ? 1 : 3
+    case .auto, .strip:
+      if !anyDetail || text.isAccessibility { return 1 }
+      return count == 3 ? 3 : 2
+    }
   }
 
   /// Friends' windows are two across, and a list once words are large.

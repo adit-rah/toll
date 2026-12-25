@@ -15,16 +15,24 @@ extension Page {
 extension Part {
   var taps: [PageInput] {
     switch self {
-    case .heading, .words, .note, .warning, .timeBar, .chart, .countdown, .appNames, .framed,
-      .preview, .dayBar, .widget:
+    case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .framed, .preview,
+      .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
       []
+    case .warning(_, _, let action): action.map { $0.enabled ? [.tap($0.id)] : [] } ?? []
+    case .timePicker(let id, _, let value): [.time(id, value.adding(5))]
+    case .dayPicker(let id, _, let value, _): [.day(id, value.addingTimeInterval(24 * 60 * 60))]
+    case .shapes(let id, let choices, let chosen):
+      choices.filter { $0.id != chosen.rawValue }.map { .choose(id, $0.id) }
+    case .frameColors(let id, let colors, let chosen):
+      colors.filter { $0.frame != chosen }.map { .choose(id, $0.frame.rawValue) }
+    case .group(_, let rows): rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
     case .bigTime(_, _, _, _, let opens): opens.map { [.tap($0)] } ?? []
     case .rows(let rows): rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
     case .choices(let id, let choices, _, _): choices.map { .choose(id, $0.id) }
     // Choosing what's already chosen changes nothing, and shouldn't.
     case .segments(let id, let choices, let chosen):
       choices.filter { $0.id != chosen }.map { .choose(id, $0.id) }
-    case .windows(let id, let windows, let chosen):
+    case .windows(let id, let windows, let chosen, _):
       windows.filter { $0.id != chosen }.map { .choose(id, $0.id.rawValue) }
     case .card(let card): card.opens.map { [.tap($0)] } ?? []
     case .steppers(let steppers):

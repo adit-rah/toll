@@ -10,7 +10,7 @@ public enum Part: Sendable, Equatable {
   /// 15 points, for a line about the thing above it.
   case note(Phrase)
   /// The only filled card in the app: the line about driving.
-  case warning(Phrase)
+  case warning(Phrase, detail: Phrase? = nil, action: PageButton? = nil)
   /// Rows of one group, with a line between them.
   case rows([Row])
   /// `many` allows several answers and shows a checkbox.
@@ -27,7 +27,7 @@ public enum Part: Sendable, Equatable {
   /// iPhone draws the icons and names. The app never learns which they are.
   case appNames(shown: Int, more: Phrase?)
   /// Pictures to choose from, each with its name.
-  case windows(id: String, [WindowChoice], chosen: WindowID?)
+  case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .auto)
   case friendWindows([FriendTile])
   /// Windows as friends see them: one, large, or two side by side.
   case framed([FriendWindow])
@@ -43,6 +43,47 @@ public enum Part: Sendable, Equatable {
   case widget(Message, wide: Bool)
   /// Drag down to lock. The button on the same page does the same.
   case dragToLock(id: String, before: Phrase, past: Phrase)
+  /// iPhone's own wheel. The name is what VoiceOver calls it.
+  case timePicker(id: String, name: Phrase, value: TimeOfDay)
+  /// The same wheel for a day, none before `from`.
+  case dayPicker(id: String, name: Phrase, value: Date, from: Date)
+  /// The bars that move while the microphone is on, with the word under them.
+  case listening(Phrase)
+  /// So many dashes, the first `done` of them lit.
+  case progress(done: Int, of: Int, spoken: Phrase)
+  /// Numbered from 1, each in its own outline.
+  case steps([Phrase])
+  case bullets([Phrase])
+  /// The four shapes of a window's frame, two across. A choice's id is a `WindowLook.Shape`.
+  case shapes(id: String, [Choice], chosen: WindowLook.Shape)
+  /// The frame's colors, as dots. A tap sends the color's name.
+  case frameColors(id: String, [FrameColor], chosen: WindowLook.Frame)
+  /// A link as it will look in a message.
+  case linkPreview(FriendWindow, title: Phrase, detail: Phrase)
+  /// A heading and rows inside one outline.
+  case group(Phrase, [Row])
+}
+
+public enum WindowShowing: Sendable, Equatable {
+  /// A list, or two or three across when each has a price or a note.
+  case auto
+  /// Three across, with names.
+  case grid
+  /// Three across, no names on screen. VoiceOver still says them.
+  case pictures
+  /// Small, in one line that scrolls.
+  case strip
+}
+
+public struct FrameColor: Sendable, Equatable {
+  public let frame: WindowLook.Frame
+  /// What VoiceOver calls it.
+  public let name: Phrase
+
+  public init(_ frame: WindowLook.Frame, _ name: Phrase) {
+    self.frame = frame
+    self.name = name
+  }
 }
 
 public struct Row: Sendable, Equatable, Identifiable {
@@ -110,11 +151,14 @@ public struct Card: Sendable, Equatable {
   public let locked: Bool
   /// What a tap sends. Nil for a card that's only read.
   public let opens: String?
+  /// How many app icons iPhone draws under the words.
+  public let apps: Int
 
   public init(
     label: Phrase? = nil, title: Phrase, detail: Phrase? = nil, locked: Bool = false,
-    opens: String? = nil
+    opens: String? = nil, apps: Int = 0
   ) {
+    self.apps = apps
     self.label = label
     self.title = title
     self.detail = detail
@@ -168,7 +212,24 @@ public struct TimeBar: Sendable, Equatable {
 
 /// Times down the side, later is lower. The two series differ in shape as well as color.
 public struct Chart: Sendable, Equatable {
-  public enum Kind: Sendable, Equatable { case dots, nights }
+  public enum Kind: Sendable, Equatable {
+    case dots, nights
+    /// Upright, from nothing. `from` is how tall, and a mark with a `value` stands out.
+    case bars
+  }
+  /// What the circles or the squares stand for.
+  public struct Series: Sendable, Equatable {
+    public let name: Phrase
+    /// With an average, the two are drawn apart, each with its line and its value under it.
+    public let average: Int?
+    public let value: Phrase?
+
+    public init(_ name: Phrase, average: Int? = nil, value: Phrase? = nil) {
+      self.name = name
+      self.average = average
+      self.value = value
+    }
+  }
   public struct Mark: Sendable, Equatable {
     public let label: Phrase?
     /// Minutes after noon. Nil leaves the place empty.
@@ -176,8 +237,13 @@ public struct Chart: Sendable, Equatable {
     /// Set for a bar, from asleep to awake.
     public let to: Int?
     public let second: Bool
+    /// Written over a bar.
+    public let value: Phrase?
 
-    public init(_ label: Phrase?, from: Int?, to: Int? = nil, second: Bool = false) {
+    public init(
+      _ label: Phrase?, from: Int?, to: Int? = nil, second: Bool = false, value: Phrase? = nil
+    ) {
+      self.value = value
       self.label = label
       self.from = from
       self.to = to
@@ -191,6 +257,8 @@ public struct Chart: Sendable, Equatable {
   public let band: ClosedRange<Int>?
   /// The whole chart in one sentence.
   public let spoken: Phrase
+  /// The circles, then the squares.
+  public let series: [Series]
 
   public struct Line: Sendable, Equatable {
     public let at: Int
@@ -202,8 +270,10 @@ public struct Chart: Sendable, Equatable {
   }
 
   public init(
-    _ kind: Kind, marks: [Mark], lines: [Line], band: ClosedRange<Int>? = nil, spoken: Phrase
+    _ kind: Kind, marks: [Mark], lines: [Line], band: ClosedRange<Int>? = nil, spoken: Phrase,
+    series: [Series] = []
   ) {
+    self.series = series
     self.kind = kind
     self.marks = marks
     self.lines = lines
