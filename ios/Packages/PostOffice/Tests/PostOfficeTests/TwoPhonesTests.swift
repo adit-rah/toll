@@ -125,7 +125,7 @@ private func becomeFriendsAndWrite(
   try await sam.post.leave(again, in: story.aditBox, pass: story.passes[1])
   let after = try await everything(url)
   let kept = try #require(after["now"] as? [String: [[String: Any]]])
-  // Gone from every table. What Adit had sent is still Sam's mail, and names nobody.
+  // Gone from every table. What one phone had sent is still Sam's mail, and names nobody.
   #expect(!String(describing: kept).contains(story.aditBox.number))
 }
 
