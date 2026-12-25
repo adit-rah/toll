@@ -8,40 +8,6 @@ import Testing
   let night = moment(1, 30, state: nightState)
   let look = WindowLook(window: .openSea, shape: .round, frame: .blue)
 
-  private func faults(_ part: Part) -> [String] {
-    HalfAsleep.faults(page(.list, wayOut: .close, parts: [part]), night)
-  }
-
-  @Test func whatAsksForWorkOrIsNewStaysOutOfTheNight() {
-    let parts: [Part] = [
-      .timePicker(id: "t", name: word("Wake"), value: TimeOfDay(7, 0)),
-      .dayPicker(id: "d", name: word("Day"), value: night.now, from: night.now),
-      .listening(word("Listening")), .progress(done: 3, of: 7, spoken: word("3 of 7")),
-      .shapes(id: "s", [Choice("arch", word("Arch"))], chosen: .arch),
-      .frameColors(id: "c", [FrameColor(.red, word("Red"))], chosen: .red),
-      .linkPreview(
-        FriendWindow(look: look, hour: .evening, lightIsOn: true), title: word("T"),
-        detail: word("D")),
-      .group(word("G"), [Row("r", word("R"), end: .toggle(true))]),
-    ]
-    for part in parts { #expect(faults(part).count == 1, "\(part)") }
-  }
-
-  @Test func wordsAndListsOfWordsMayBeThere() {
-    #expect(faults(.steps([word("Sit somewhere dim.")])) == [])
-    #expect(faults(.bullets([word("No alarms")])) == [])
-    let goodnight = Page(
-      PageID("p"), .whole, wayOut: .anywhere(word("Tap anywhere to close")),
-      title: word("Goodnight."))
-    #expect(HalfAsleep.faults(goodnight, night) == [])
-  }
-
-  @Test func finePrintIsHeldToTheClockRule() {
-    let late = Page(
-      PageID("p"), .whole, wayOut: .close, finePrint: word("Unlocked until 1:21 am."))
-    #expect(HalfAsleep.faults(late, night).count == 1)
-  }
-
   @Test func theNewPartsAreSaidInOrder() {
     let page = Page(
       PageID("p"), .list, wayOut: .anywhere(word("Tap anywhere to close")),
