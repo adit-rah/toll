@@ -22,7 +22,7 @@ extension LockSettingsWords {
       alwaysOpen, unlocksAllowed, aWeek(3), noLimit, onlyAtHome, on, off, otherWays,
       beforeSleep, atATime, staysTheSame, lockTime, unlockTime, vibrate, self.note,
     ]
-    return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
+    return dayLockLines + headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + texts.map { Line($0, .text) } + labels.map { Line($0, .label) }
   }
 }

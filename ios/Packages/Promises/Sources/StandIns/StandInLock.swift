@@ -62,7 +62,13 @@ public final class StandInLock: LockPart {
     let weekend = UsualHours.Hours(
       lock: lock.adding(person.weekendLater), unlock: person.awake.adding(person.weekendLater))
     let hours = UsualHours(weeknights: week, weekend: weekend)
-    kept = Mutex(Kept(hours: hours, records: nights, apps: apps))
+    var first = Kept(hours: hours, records: nights, apps: apps)
+    if let example = StandInDaytime.of(person) {
+      first.daytime = [example.lock]
+      first.places = [example.place]
+      first.daytimeApps = [example.lock.id: 3]
+    }
+    kept = Mutex(first)
     calendar = person.calendar
   }
 

@@ -17,7 +17,7 @@ extension LockSettings {
     return words.later(Format.length(minutes: later).text)
   }
 
-  static func lockedApps(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
+  static func lockedApps(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
     let night = now.lock.isNight
     var detail: String?
     if case .wontLock(let why) = now.lock.outlook {
@@ -33,11 +33,17 @@ extension LockSettings {
           apps: min(now.lock.apps, Numbers.cardSquares)))
     ]
     parts += now.daytime.map { lock in
-      let when =
-        night
-        ? nil
-        : Phrase("\(Format.range(lock.from, lock.to)), \(days(lock.weekdays, now, words))")
-      return .card(Card(title: Phrase(lock.name), detail: when, opens: daytimeID(lock)))
+      .card(
+        Card(
+          title: Phrase(lock.name), detail: night ? nil : dayCard(lock, now, words),
+          opens: daytimeID(lock),
+          apps: min(now.lock.daytimeApps[lock.id] ?? now.lock.apps, Numbers.cardSquares)))
+    }
+    if !night, let gone = state.deleted, !now.daytime.contains(where: { $0.id == gone.lock.id }),
+      let until = gone.until(in: now.calendar), now.now < until
+    {
+      parts.append(.note(words.wasDeleted(gone.lock.name)))
+      parts.append(.undo(id: "undo-delete", words.undo, until: until))
     }
     parts.append(.note(words.callsAlwaysWork))
     // Not among the parts: a button that follows a card is drawn inside it.
@@ -48,11 +54,19 @@ extension LockSettings {
 
   static func daytimeID(_ lock: DaytimeLock) -> String { "daytime-\(lock.id.uuidString)" }
 
-  private static func days(_ set: Set<Int>, _ now: Snapshot, _ words: LockSettingsWords) -> String {
-    if set == [2, 3, 4, 5, 6] { return words.weekdays.text }
-    let names = now.calendar.shortStandaloneWeekdaySymbols
-    return set.sorted().filter { (1...7).contains($0) }.map { names[$0 - 1] }
-      .joined(separator: ", ")
+  private static func dayCard(
+    _ lock: DaytimeLock, _ now: Snapshot, _ words: LockSettingsWords
+  ) -> Phrase {
+    var said = [Format.range(lock.from, lock.to), dayNames(lock.weekdays, now, words).text]
+    if lock.weekdays == [2, 3, 4, 5, 6] { said[1] = words.weekdays.text }
+    if let place = now.places.first(where: { $0.id == lock.place }) {
+      // "The library" reads as "at the library" in the middle of a sentence.
+      let name = place.name.hasPrefix("The ") ? "t" + place.name.dropFirst() : place.name
+      said.append(words.at(name))
+    }
+    if !lock.on { said.append(words.off.text) }
+    if now.lock.skippedToday.contains(lock.id) { said.append(words.skippedToday.text) }
+    return Phrase(said.joined(separator: ", "))
   }
 
   static func nightLock(_ now: Snapshot, _ words: LockSettingsWords) -> Page {

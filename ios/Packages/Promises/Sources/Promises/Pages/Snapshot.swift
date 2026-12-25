@@ -11,6 +11,8 @@ public struct Snapshot: Sendable {
   public var usual: UsualHours?
   public var rules: NightRules
   public var daytime: [DaytimeLock]
+  /// The places someone set, as they are now. Where they are is never here.
+  public var places: [PlaceNow]
   /// The lock's newest. For more than a few weeks back, `past`.
   public var nights: [NightRecord]
   /// Every night in turn, oldest first, from the first one known to the last one that's over.
@@ -64,7 +66,7 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    friendsNow: FriendsNow = .init(),
+    friendsNow: FriendsNow = .init(), places: [PlaceNow] = [],
     would: (@Sendable (LockCommand) -> LockAnswer)? = nil, snag: Snag? = nil,
     freeTime: DateInterval? = nil, lastFreeTime: DateInterval? = nil, snagToTell: Snag.What? = nil
   ) {
@@ -79,6 +81,7 @@ public struct Snapshot: Sendable {
     self.usual = usual
     self.rules = rules
     self.daytime = daytime
+    self.places = places
     self.nights = nights
     self.past = past
     self.planState = planState ?? plan.map(PlanState.here) ?? .notMade

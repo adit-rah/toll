@@ -6,7 +6,7 @@ extension Snapshot {
   public func answer(_ command: LockCommand) -> LockAnswer { would?(command) ?? .done(lock) }
 
   /// How things would stand if the lock took it now. Nil when it would refuse.
-  func after(_ command: LockCommand) -> LockStatus? {
+  public func after(_ command: LockCommand) -> LockStatus? {
     if case .refused = answer(command) { return nil }
     return answer(command).status
   }

@@ -90,6 +90,10 @@ import TellUsPages
     let now = now
     let calendar = person.calendar
     let night = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
+    let day = StandInDaytime.of(person)
+    let places = lock.places().map {
+      PlaceNow(id: $0.id, name: $0.name, allowed: day?.allowed ?? true)
+    }
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       rules: lock.rules(), daytime: lock.daytime(), nights: lock.nights(), plan: plan.plan(at: now),
@@ -97,10 +101,10 @@ import TellUsPages
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
-      friendsNow: friends.now(at: now), would: { [lock] in lock.would($0, at: now) })
+      friendsNow: friends.now(at: now), places: places,
+      would: { [lock] in lock.would($0, at: now) })
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
-    snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
     if let snag {

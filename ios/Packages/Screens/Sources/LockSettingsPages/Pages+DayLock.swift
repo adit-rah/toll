@@ -1,0 +1,138 @@
+import Foundation
+import HomePages
+import Promises
+import Words
+
+/// One daytime lock: what it is, and what's worth knowing before it's saved.
+extension LockSettings {
+  static func dayDraft(_ state: State, _ now: Snapshot) -> DayDraft {
+    state.day ?? DayDraft(at: now.now)
+  }
+
+  static func saved(_ id: UUID, _ now: Snapshot) -> DaytimeLock? {
+    now.daytime.first { $0.id == id }
+  }
+
+  static func dayLock(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
+    let draft = dayDraft(state, now)
+    let old = saved(draft.id, now)
+    let title = old.map { words.lockNamed($0.name) } ?? words.newLock
+    // Also a lock that starts while this one is being changed.
+    if now.lock.isNight {
+      return Page(
+        .daytimeLock, .list, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
+    }
+    let apps = now.lock.daytimeApps[draft.id] ?? now.lock.apps
+    var rows = [
+      Row("name", words.lockName, end: .opens(draft.name.isEmpty ? nil : Phrase(draft.name))),
+      Row("days", words.days, end: .opens(dayNames(draft.weekdays, now, words))),
+      Row("hours", words.hours, end: .opens(Phrase(Format.range(draft.from, draft.to)))),
+      Row("day-apps", words.apps, end: .opens(Phrase(String(apps)))),
+      Row("place", words.place, end: .opens(placeName(draft, state, now, words))),
+    ]
+    rows.append(Row("on", words.on, end: .toggle(draft.on)))
+    var parts: [Part] = [.rows(rows)]
+    parts += notes(draft, now, words).map { .note($0) }
+
+    // What can be done is what the lock would take, so no button is offered for it to refuse.
+    var canSave = draft.problem == nil
+    if canSave, case .refused(let why, _) = now.answer(.saveDaytime(draft.lock)) {
+      canSave = false
+      parts.append(.note(TonightWords().refusal(why)))
+    }
+    var others: [PageButton] = []
+    if let old {
+      if now.lock.skippedToday.contains(old.id) {
+        if let after = now.after(.unskipDaytime(old.id)) {
+          let locks = after.daytime.contains { $0.id == old.id }
+          let label = locks ? words.lockAfterAll : words.dontSkipToday
+          others.append(PageButton("unskip", label, .outline))
+        }
+      } else if runsLaterToday(old, now), now.after(.skipDaytimeToday(old.id)) != nil {
+        others.append(PageButton("skip-day", words.skipToday, .outline))
+      }
+      // Apart from "Save lock", so neither is hit for the other. No question first: "Undo" is after.
+      if now.after(.deleteDaytime(old.id)) != nil {
+        parts.append(.button(PageButton("delete", words.deleteLock)))
+      }
+    }
+    return Page(
+      .daytimeLock, .list, wayOut: .back, title: title, parts: parts,
+      main: PageButton("save-day", words.saveLock, .main, enabled: canSave), others: others)
+  }
+
+  private static func notes(
+    _ draft: DayDraft, _ now: Snapshot, _ words: LockSettingsWords
+  ) -> [Phrase] {
+    var notes: [Phrase] = []
+    switch draft.problem {
+    case .noName: notes.append(words.needsName)
+    case .noDays: notes.append(words.needsDay)
+    case .tooShort: notes.append(words.needsLonger)
+    case .tooLong: notes.append(words.longest)
+    case nil: break
+    }
+    let waits =
+      if case .fromMorning = now.answer(.saveDaytime(draft.lock)) { draft.problem == nil } else {
+        false
+      }
+    if waits || now.lock.daytimeWaiting.contains(draft.id) { notes.append(words.changesWait) }
+    if let place = now.places.first(where: { $0.id == draft.place }) {
+      if !place.allowed {
+        notes.append(words.placeNotAllowed)
+      } else if place.isThere == false, isInHours(draft.lock, now) {
+        notes.append(words.notThere)
+      }
+    }
+    let mine = WeekHours.of(draft.weekdays, from: draft.from, to: draft.to)
+    if let usual = now.usual, WeekHours.meet(mine, WeekHours.night(usual)) {
+      notes.append(words.meetsNight)
+    }
+    let other = now.daytime.first {
+      $0.id != draft.id && $0.on
+        && WeekHours.meet(mine, WeekHours.of($0.weekdays, from: $0.from, to: $0.to))
+    }
+    if draft.on, let other { notes.append(words.meets(other.name)) }
+    return notes
+  }
+
+  /// Today's hours haven't ended. One that runs past midnight counts from the day it starts.
+  private static func runsLaterToday(_ lock: DaytimeLock, _ now: Snapshot) -> Bool {
+    let time = now.calendar.dateComponents([.weekday, .hour, .minute], from: now.now)
+    let minute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+    guard lock.on, lock.weekdays.contains(time.weekday ?? 0) else { return false }
+    return lock.to.minutes < lock.from.minutes || minute < lock.to.minutes
+  }
+
+  static func isInHours(_ lock: DaytimeLock, _ now: Snapshot) -> Bool {
+    let time = now.calendar.dateComponents([.weekday, .hour, .minute], from: now.now)
+    let at = ((time.weekday ?? 1) - 1) * 1440 + (time.hour ?? 0) * 60 + (time.minute ?? 0)
+    return WeekHours.of(lock.weekdays, from: lock.from, to: lock.to).contains { $0.contains(at) }
+  }
+
+  static func dayNames(
+    _ set: Set<Int>, _ now: Snapshot, _ words: LockSettingsWords
+  ) -> Phrase {
+    switch set {
+    case []: return words.noDays
+    case Set(1...7): return words.everyDay
+    case [2, 3, 4, 5, 6]: return Phrase(words.weekdays.text.capitalized)
+    case [1, 7]: return words.weekends
+    default:
+      let names = now.calendar.shortStandaloneWeekdaySymbols
+      return Phrase(
+        week.filter { set.contains($0) }.map { names[$0 - 1] }.joined(separator: ", "))
+    }
+  }
+
+  /// Monday first, as the nights of the week are counted.
+  static let week = [2, 3, 4, 5, 6, 7, 1]
+
+  private static func placeName(
+    _ draft: DayDraft, _ state: State, _ now: Snapshot, _ words: LockSettingsWords
+  ) -> Phrase {
+    guard let id = draft.place else { return words.anywhere }
+    if let place = now.places.first(where: { $0.id == id }) { return Phrase(place.name) }
+    return state.placeName.isEmpty ? words.anywhere : Phrase(state.placeName)
+  }
+}

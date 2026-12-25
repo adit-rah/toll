@@ -3,10 +3,11 @@ import HomePages
 import Promises
 import Words
 
-/// The night lock's settings, and the apps that never lock.
+/// The night lock's settings, the daytime locks, and the apps that never lock.
 public enum LockSettings: Feature {
   public static let pages: [PageID] = [
     .lockedApps, .nightLock, .lockTimes, .weekendTimes, .sleepDayTimes, .unlocks, .alwaysOpen,
+    .daytimeLock, .daytimeName, .daytimeDays, .daytimeHours, .daytimePlace, .daytimeMax,
   ]
 
   public struct State: Equatable, Sendable {
@@ -15,6 +16,12 @@ public enum LockSettings: Feature {
     /// Which times the question about the day is about.
     var asking = Group.weeknights
     var unlocks: Int??
+    /// The daytime lock being made or changed.
+    var day: DayDraft?
+    /// What's typed for a place that isn't saved yet.
+    var placeName = ""
+    /// The last one deleted here, for "Undo".
+    var deleted: Deleted?
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
@@ -28,18 +35,23 @@ public enum LockSettings: Feature {
     case .sleepDayTimes: sleepInDay(state, now, words)
     case .unlocks: unlocks(state, now, words)
     case .alwaysOpen: alwaysOpen(now, words)
-    default: lockedApps(now, words)
+    case .daytimeLock: dayLock(state, now, words)
+    case .daytimeName: dayName(state, now, words)
+    case .daytimeDays: dayDays(state, now, words)
+    case .daytimeHours: dayHours(state, now, words)
+    case .daytimePlace: dayPlace(state, now, words)
+    case .daytimeMax: tooMany(words)
+    default: lockedApps(state, now, words)
     }
   }
 
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    if let steps = dayTap(input, on: page, &state, now) { return steps }
     let group: Group = page == .weekendTimes ? .weekend : .weeknights
     switch input {
     case .tap("night"): return [.go(.nightLock)]
-    case .tap(let id) where id.hasPrefix("daytime-"): return [.go(.daytimeLock)]
-    case .tap("add"): return [.go(.newDaytimeLock)]
     case .tap("lock"), .tap("unlock"): return [.go(.lockTimes)]
     case .tap("weekend"): return [.go(.weekendTimes)]
     case .tap("apps"), .tap("choose-apps"): return [.ask(.chooseApps)]
@@ -96,9 +108,13 @@ extension PageID {
   public static let sleepDayTimes = PageID("sleep-day-times")
   public static let unlocks = PageID("unlocks")
   public static let alwaysOpen = PageID("always-open")
+  public static let daytimeLock = PageID("daytime-lock")
+  public static let daytimeName = PageID("daytime-name")
+  public static let daytimeDays = PageID("daytime-days")
+  public static let daytimeHours = PageID("daytime-hours")
+  public static let daytimePlace = PageID("daytime-place")
+  public static let daytimeMax = PageID("daytime-lock-max")
   // Other owners' pages.
-  static let newDaytimeLock = PageID("daytime-lock-new")
-  static let daytimeLock = PageID("daytime-lock")
   static let notifications = PageID("notifications")
   static let onlyAtHome = PageID("only-at-home")
   static let otherWays = PageID("other-ways")
@@ -107,6 +123,10 @@ extension PageID {
 enum Numbers {
   static let longestLockMinutes = 14 * 60
   static let shortestLockMinutes = 15
+  /// The lock's own limits on daytime hours, and on how many are on at once.
+  static let daytimePatterns = 3
+  static let mostDaytimeLocks = 19
+  static let longestName = 24
   static let dayLockHours = 6..<18
   static let appSquares = 4
   /// A lock's card has a line to itself for them.
