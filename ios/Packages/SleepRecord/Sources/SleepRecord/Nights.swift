@@ -77,6 +77,7 @@ public enum Nights {
   private static func belongs(_ next: Sleep, to night: Sleep, calendar: Calendar) -> Bool {
     calendar.component(.hour, from: next.start) < 12
       || Numbers.byDay.contains(calendar.component(.hour, from: night.start))
+        && next.length < night.length
   }
 
   private static func isNight(_ sleep: Sleep, in calendar: Calendar) -> Bool {

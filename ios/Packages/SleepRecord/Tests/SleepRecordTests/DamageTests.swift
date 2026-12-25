@@ -77,6 +77,8 @@ struct DamageTests {
   @Test func damageNeverShortensTheUsualNight() {
     var dice = Dice(seed: 42)
     var said = 0
+    var irregular = 0
+    var moved = 0
     for trial in 0..<1000 {
       let person = People.all[trial % People.all.count]
       let now = at(29, 18, zone: person.timeZone)
@@ -87,10 +89,18 @@ struct DamageTests {
       var whole: [SleepSample] = []
       var broken: [SleepSample] = []
       var missing: [SleepSample] = []
+      // Most of one kind of night cut the same way, with nothing else saying so, looks like how
+      // those nights go. Such a trial can't be asked anything.
+      var hit = [false: 0, true: 0]
+      var all = [false: 0, true: 0]
       for night in nights {
         whole += samples(night, person, damage: 0, &dice)
         let damaged = Double.random(in: 0...1, using: &dice) < share
         let kind = only == 0 ? Int.random(in: 1...5, using: &dice) : only
+        let weekend = Night(containing: night.asleep, in: person.calendar)
+          .isWeekend(in: person.calendar)
+        all[weekend, default: 0] += 1
+        if damaged && kind != 4 { hit[weekend, default: 0] += 1 }
         broken += samples(night, person, damage: damaged ? kind : 0, &dice)
         // A zone nobody named takes no sleep away, so such a night isn't one to go without.
         if !damaged || kind == 4 { missing += samples(night, person, damage: 0, &dice) }
@@ -98,7 +108,23 @@ struct DamageTests {
       let phone = stayed(person.timeZone, until: now)
       let before = usual(Nights.read(whole, phone: phone, now: now), person, now: now)
       let after = usual(Nights.read(broken, phone: phone, now: now), person, now: now)
+      if [false, true].contains(where: { hit[$0, default: 0] * 5 > all[$0, default: 0] * 2 }) {
+        continue
+      }
       let gone = usual(Nights.read(missing, phone: phone, now: now), person, now: now)
+      // Someone whose nights vary by an hour or more: a cut night can be like any other of theirs,
+      // so it can only be asked that it rarely matters.
+      if person.spread > 35 {
+        for key in [FactKey<TimeOfDay>.awake, .asleep] {
+          if let was = before.value(key, at: now), let new = after.value(key, at: now) {
+            irregular += 1
+            let shorter =
+              key.id == FactKey<TimeOfDay>.awake.id ? new.minutes(to: was) : was.minutes(to: new)
+            if shorter > 20 { moved += 1 }
+          }
+        }
+        continue
+      }
       // A middle value of fewer nights moves a little by itself, by one of the plan's 10-minute
       // steps more for someone whose nights vary 20 minutes or more.
       let room = person.spread < 20 ? 15 : 20
@@ -118,8 +144,9 @@ struct DamageTests {
         }
       }
     }
-    // It isn't kept by saying nothing. Irregular sleepers are asked, steady ones mostly aren't.
+    // It isn't kept by saying nothing.
     #expect(said > 1000)
+    #expect(irregular > 100 && moved * 10 < irregular)
   }
 
   @Test func nightsNobodyKnowsLeaveThePlanToAsk() {

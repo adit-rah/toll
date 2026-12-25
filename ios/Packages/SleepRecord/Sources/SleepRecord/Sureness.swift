@@ -19,10 +19,8 @@ enum Sureness {
       var early = false
       var late = false
       if places.count >= Numbers.enoughToJudge {
-        let usualEnd = quantile(group.map(\.end), Numbers.usualEnd)
-        let usualStart = quantile(group.map(\.start), 1 - Numbers.usualEnd)
-        early = place.end < usualEnd - Numbers.shortOfUsual
-        late = place.start > usualStart + Numbers.shortOfUsual
+        early = place.end < least(group.map(\.end))
+        late = -place.start < least(group.map { -$0.start })
       }
       early =
         early
@@ -71,8 +69,12 @@ enum Sureness {
     }
   }
 
-  private static func quantile(_ values: [Int], _ q: Double) -> Int {
+  /// The least an edge may be without looking cut. `values` are turned so that cutting lowers them.
+  private static func least(_ values: [Int]) -> Int {
     let sorted = values.sorted()
-    return sorted[Int((Double(sorted.count - 1) * q).rounded())]
+    func at(_ q: Double) -> Int { sorted[Int((Double(sorted.count - 1) * q).rounded())] }
+    let middle = at(0.5)
+    let room = Int(Double(at(Numbers.farthest) - middle) * Numbers.reach)
+    return middle - max(Numbers.shortOfUsual, room)
   }
 }

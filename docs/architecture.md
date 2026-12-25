@@ -43,7 +43,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Windows` | Drawing a window at a moment | Work out a time |
 | `Stage` | Drawing a page: layouts, parts, movement | Know which feature it is drawing |
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
-| `SleepRecord` | Reading sleep from Apple Health as nights, leaving out any whose ends aren't sure. `SleepRecordDevice` alone loads HealthKit; the rules load `Foundation`, `Promises` and `Synchronization` | Write to Health, keep or send what it reads, work out usual times. Nights the plan already has stay until "Delete everything", also after Health is turned off |
+| `SleepRecord` | Reading sleep from Apple Health as nights, leaving out any whose ends aren't sure. `SleepRecordDevice` alone loads HealthKit, and `SavedFiles` to keep which time zones the phone has been in; the rules load `Foundation`, `Promises` and `Synchronization` | Write to Health, keep or send what it reads, work out usual times. Nights the plan already has stay until "Delete everything", also after Health is turned off |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |

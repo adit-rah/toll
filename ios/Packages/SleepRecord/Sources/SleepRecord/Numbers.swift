@@ -7,12 +7,13 @@ public enum Numbers {
 
   /// Stretches this close are one sleep.
   static let joinAlways: TimeInterval = 60 * 60
-  /// Further apart, a later stretch still belongs to a night that's `half` long or more when it
+  /// Further apart, a later stretch still belongs to a sleep that's `half` long or more when it
   /// begins before noon, however short it is. A doze in the evening doesn't.
   static let joinBroken: TimeInterval = 3 * 60 * 60
   static let half: TimeInterval = 90 * 60
-  /// A sleep begun in these hours is one by day, and its later half may begin at any hour.
-  static let byDay = 6..<12
+  /// A sleep begun in these hours is one by day: a shorter stretch after it is still part of it,
+  /// at any hour. A longer one is the night, and what came before was a nap.
+  static let byDay = 6..<18
 
   static let shortestNight: TimeInterval = 3 * 60 * 60
   static let longestNight: TimeInterval = 14 * 60 * 60
@@ -32,11 +33,12 @@ public enum Numbers {
   /// `enoughAlike`.
   static let enoughToJudge = 7
   static let enoughAlike = 4
-  /// Usual ends are taken from the later ones, and beginnings from the earlier, so that nights cut
-  /// short don't become the usual.
-  static let usualEnd = 0.75
-  /// An end this far inside the usual, seen by one writer, may only be where its record stops.
+  /// An end is cut short when it's earlier than the middle one by at least `shortOfUsual` minutes,
+  /// and by more than `reach` times as far as their latest ends go the other way: someone whose
+  /// nights vary a lot isn't cut short by an early one. Beginnings the same, the other way round.
   static let shortOfUsual = 60
+  static let reach = 1.5
+  static let farthest = 0.95
   /// In bed this long after the last sleep, nobody knows when they woke.
   static let stillInBed: TimeInterval = 90 * 60
   /// Under this share of sure nights, the sure ones may not be like the rest, so nothing is said.
