@@ -27,8 +27,9 @@ enum PlanList {
       others = [PageButton("not-working", words.somethingIsntWorking, .outline)]
     }
     let next = night ? nil : next(now, words)
+    // Under the picture, not over it: a long list can't be read on the sky.
     return Page(
-      .yourPlan, .whole, wayOut: .back, title: words.shared.yourPlan, lead: next?.said,
+      .yourPlan, .above, wayOut: .back, title: words.shared.yourPlan, lead: next?.said,
       parts: parts, others: others,
       picture: next.map { .window(now.window, at: $0.time) })
   }
