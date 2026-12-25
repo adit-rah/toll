@@ -59,9 +59,13 @@ jobs:
           python3 ios/scripts/check-walls.py
       # A branch runs fewer of the made-up lives and friend groups; main runs them all.
       - name: Tests
+        run: ios/scripts/test-rules.sh $(cd ios/Packages && ls -d */Tests | cut -d/ -f1 | grep -vx Proof)
+      # On its own, so it has all 4 processors and its time shows.
+      - name: Made-up lives, friend groups and pages
+        if: always()
         env:
           PROOF_QUICK: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
-        run: ios/scripts/test-rules.sh
+        run: ios/scripts/test-rules.sh Proof
 
   # Compile check and package tests. Xcode Cloud owns signing and TestFlight.
   build:
