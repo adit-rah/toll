@@ -22,6 +22,17 @@ struct IPhoneTests {
 
   // MARK: Timers
 
+  /// Coming back to the app looks at the lock, and a phone test may be waiting for its own timer.
+  @Test func thePhoneTestsTimerIsLeft() throws {
+    let (lived, phone) = try setUp()
+    let probe = LockTimer(name: "phonetest.probe", hours: .daily(from: .init(14), to: .init(15)))
+    let stray = LockTimer(name: "nobodys", hours: .daily(from: .init(14), to: .init(15)))
+    phone.timers[probe.name] = .init(timer: probe, since: lived.now)
+    phone.timers[stray.name] = .init(timer: stray, since: lived.now)
+    lived.ask(nil, .app)
+    #expect(phone.timers[probe.name] != nil && phone.timers[stray.name] == nil)
+  }
+
   @Test func aTimerIsTheTimeOnTheWall() throws {
     let lived = Lived()
     let night = LockTimer(

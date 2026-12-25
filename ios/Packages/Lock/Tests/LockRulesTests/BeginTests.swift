@@ -2,6 +2,7 @@ import Foundation
 import Promises
 import Testing
 
+@testable import LockDevice
 @testable import LockRules
 
 /// Someone had the lock before this one.
@@ -36,6 +37,55 @@ struct BeginTests {
     lived.ask(nil, wake)
     #expect(!lived.isShut && lived.phone.timers.keys.sorted() == [mine.name])
     #expect(lived.phone.saved == .earlier)
+  }
+
+  /// Its own file may be gone too, or not readable yet. Only its timers are left to wake anyone.
+  @Test(
+    arguments: [FakePhone.Saved.nothing, .unreadable, .nowhere],
+    [LockWake.timer("w.2230-0700", isStart: false), .tap, .app])
+  func wokenWithNoFileItLetsGo(saved: FakePhone.Saved, wake: LockWake) throws {
+    let lived = try updated(8, 1, isShut: true)
+    lived.phone.saved = saved
+    if wake != .timer("w.2230-0700", isStart: false) { lived.phone.timers = [:] }
+    lived.ask(nil, wake)
+    #expect(!lived.isShut && !lived.phone.oldShut)
+    #expect(!lived.phone.timers.keys.contains { Self.old.contains($0) })
+  }
+
+  /// Otherwise the app would think the new lock was set up, and never bring anything over.
+  @Test func wokenBeforeTheAppIsOpenedItWritesNoBook() throws {
+    let lived = Lived(onIPhone: true)
+    try lived.go(8, 1)
+    let phone = try #require(lived.phone as? MadeUpIPhone)
+    (phone.saved, phone.oldShut) = (.earlier, true)
+    lived.ask(nil, .timer("w.2230-0700", isStart: false))
+    #expect(!phone.oldShut)
+    #expect(
+      [LockFiles.book, LockFiles.spare, LockFiles.beside].allSatisfy { phone.files[$0] == nil })
+    guard case .earlier = phone.read() else {
+      Issue.record("it has to be the app's first time still")
+      return
+    }
+  }
+
+  /// The app has to read what's there before it's taken down.
+  @Test func anAppThatHasntReadTheOldLockLeavesIt() throws {
+    let lived = try updated(8, 1, isShut: true)
+    lived.ask(nil, .app)
+    #expect(lived.phone.oldShut && lived.phone.timers.keys.sorted() == Self.old.sorted())
+    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    #expect(!lived.phone.oldShut && !lived.isShut)
+  }
+
+  /// The first look was stopped before the old lock was gone, and now the disk is full.
+  @Test func aFullDiskDoesntKeepTheOldLock() throws {
+    let lived = try updated(8, 1, isShut: false)
+    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    let left = LockTimer(name: "door", hours: .daily(from: .init(3), to: .init(4)))
+    (lived.phone.oldShut, lived.phone.canWrite) = (true, false)
+    lived.phone.timers["door"] = .init(timer: left, since: lived.now)
+    lived.ask(nil, .tap)
+    #expect(!lived.phone.oldShut)
   }
 
   /// A night that's going on is never joined, whatever the old lock was doing.

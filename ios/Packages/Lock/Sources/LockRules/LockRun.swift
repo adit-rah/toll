@@ -42,6 +42,14 @@ public enum LockRead {
   case unreadable(LockSpare?)
   /// The place both programs keep their files is missing.
   case nowhere
+
+  fileprivate func mayHaveOld(_ wake: LockWake) -> Bool {
+    switch self {
+    case .book, .newer: false
+    case .earlier: wake != .app
+    case .none, .unreadable, .nowhere: true
+    }
+  }
 }
 
 public struct LockResult {
@@ -69,7 +77,11 @@ public struct LockRun<Phone: LockPhone> {
   {
     let wasCutOff = phone.began(wake, at: now)
     defer { phone.ended() }
-    switch phone.read() {
+    let read = phone.read()
+    // Nothing else will ever open what the earlier lock shut. Only the app waits, to read what that one
+    // left, and ends it in `begin`.
+    if read.mayHaveOld(wake) { endOld() }
+    switch read {
     case .nowhere: return withoutFile(nil, wake, command, at: now)
     case .unreadable(let spare):
       lookAgainSoon(at: now)
@@ -92,9 +104,7 @@ public struct LockRun<Phone: LockPhone> {
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
       if wasCutOff { book.note(.wakeCutOff, at: now) }
       return run(book, wake, command, id, at: now)
-    case .earlier:
-      endOld()
-      return nil
+    case .earlier: return nil
     case .newer(let theirs, let mine):
       let book = theirs.with(mine)
       guard let command, command.lasts else {
@@ -260,13 +270,13 @@ public struct LockRun<Phone: LockPhone> {
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
 
     if book.shut.isEmpty { phone.set([]) }
+    // The first look was stopped before the old lock was gone.
+    if there.contains(where: OldNames.isTimer) { phone.liftOld() }
     // Without it the next look starts from what was there, so every timer that knew stays too.
     guard phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside) else {
       return nil
     }
     phone.set(book.shut)
-    // The first look was stopped before the old lock was gone.
-    if there.contains(where: OldNames.isTimer) { phone.liftOld() }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
 
     let status = book.status(at: now, in: calendar)

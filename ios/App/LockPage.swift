@@ -19,7 +19,7 @@ struct LockPage: View {
       let status = lock.status(at: moment.date)
       List {
         Section("Now") {
-          Text("\(status.state)").font(.footnote.monospaced())
+          Text(verbatim: "\(status.state)").font(.footnote.monospaced())
           if let span = status.span {
             Text("Locks \(span.lock.formatted()), unlocks \(span.unlock.formatted())")
           }
