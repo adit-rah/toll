@@ -138,7 +138,9 @@ extension Saved {
     synced("post.keys.", "The keys to your box", many: true),
     synced("post.off.", "That a box was closed", many: true),
     synced("post.closing.", "That a box is being closed", many: true),
-    synced("post.friend.", "That a friend may write to you, and their window. Not what you call them", many: true),
+    synced(
+      "post.friend.", "That a friend may write to you, and their window. Not what you call them",
+      many: true),
     synced("post.link.", "An invitation you sent", many: true),
     synced(
       "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),

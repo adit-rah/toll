@@ -45,8 +45,7 @@ struct Writer {
       Writer(
         core + "TollScreenTime/HeadsUpNotifications.swift", 1,
         ["notifications/headsUp-", "notifications/dawn-", "notifications/skips-"]),
-      Writer("Packages/Friends/Sources/FriendsDevice/FriendsFile.swift", 1, ["kept/friends.json"]),
-    // These only clear.
+      // These only clear.
       Writer(core + "TollScreenTime/OldShields.swift", 1, []),
       Writer(core + "TollScreenTime/TollLeftovers.swift", 2, []),
       Writer(data + "Keychain/Keychain.swift", 2, []),
@@ -93,6 +92,7 @@ struct Writer {
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
+    Writer("Packages/Friends/Sources/FriendsDevice/FriendsFile.swift", 1, ["kept/friends.json"]),
     // These only clear.
     Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 1, []),
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
