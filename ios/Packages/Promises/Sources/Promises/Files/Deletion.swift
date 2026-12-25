@@ -1,5 +1,7 @@
 /// How "Delete everything" ended, for a page to tell.
 public enum Deletion: Sendable, Hashable, CaseIterable {
+  /// Nothing is gone: the iPhone is too full to note what's to go.
+  case notBegun
   case done
   /// Something is left, and it's tried again each time the app opens.
   case stillGoing
