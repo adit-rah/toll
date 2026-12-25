@@ -14,6 +14,8 @@ import Testing
 struct LifeTests {
   static let environment = ProcessInfo.processInfo.environment
   static let people = environment["PEOPLE"].flatMap { Int($0) } ?? 60
+  /// The long run lives a slice of them on each of its machines, from here to `PEOPLE` or `PHONES`.
+  static let from = environment["LIVES_FROM"].flatMap { Int($0) } ?? 0
   static let nights = 60
   static let groups = 20
   /// Lives that once found a fault. They're lived every time, however many others are.
@@ -22,15 +24,24 @@ struct LifeTests {
   @Test(arguments: 0..<groups)
   func neverLockedPastItsEndOrOpenForGood(group: Int) throws {
     var tally = MadeUpLife.Tally()
-    let more = Self.kept.filter { $0 >= Self.people && $0 % Self.groups == group }
-    for number in Array(stride(from: group, to: Self.people, by: Self.groups)) + more {
+    let more = Self.kept.filter {
+      Self.from == 0 && $0 >= Self.people && $0 % Self.groups == group
+    }
+    let some = Array(stride(from: Self.from + group, to: Self.people, by: Self.groups))
+    for number in some + more {
       var life = try MadeUpLife(number)
       try life.live(nights: Self.nights)
-      if let wrong = life.wrong { Issue.record("person \(number): \(wrong)\n\(life.told)") }
+      if let wrong = life.wrong {
+        Issue.record("person \(number): \(wrong)\n\(life.told)")
+        print("FAILED people \(number): \(wrong)\n\(life.told)\nEND")
+      }
       tally.add(life.tally)
     }
+    print("LIVES people \(some.count)")
     // A life in which nothing ever locks would pass everything above.
-    #expect(tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 3, "\(tally)")
+    #expect(
+      tally.lives == 0 || (tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 3),
+      "\(tally)")
     #expect(tally.most <= 20)
     print("made-up lives:", tally)
   }
@@ -41,13 +52,18 @@ struct LifeTests {
   func theSameOnAnIPhone(group: Int) throws {
     let phones = Self.environment["PHONES"].flatMap { Int($0) } ?? 6
     var tally = MadeUpLife.Tally()
-    for number in stride(from: group, to: phones, by: 6).map({ $0 + 7 }) {
+    let some = stride(from: Self.from + group, to: phones, by: 6).map { $0 + 7 }
+    for number in some {
       var life = try MadeUpLife(number, onIPhone: true)
       try life.live(nights: Self.nights)
-      if let wrong = life.wrong { Issue.record("person \(number): \(wrong)\n\(life.told)") }
+      if let wrong = life.wrong {
+        Issue.record("person \(number): \(wrong)\n\(life.told)")
+        print("FAILED phones \(number): \(wrong)\n\(life.told)\nEND")
+      }
       tally.add(life.tally)
     }
-    #expect(tally.locked > tally.lives * 10 && tally.most <= 20, "\(tally)")
+    print("LIVES phones \(some.count)")
+    #expect(tally.lives == 0 || (tally.locked > tally.lives * 10 && tally.most <= 20), "\(tally)")
     print("made-up lives:", tally)
   }
 

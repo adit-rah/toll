@@ -115,6 +115,8 @@ struct RealWatch {
     if case .broken = status.state { isSaidBroken = isTrue }
     // The clock set and then a restart: nobody can tell how long is left.
     let clockUnknown = setSince && restartedSince
+    // Nor what end was promised: the next one is worked out from the clock as it now reads.
+    if clockUnknown { promised = nil }
     if result != nil { (setSince, restartedSince) = (false, false) }
     if !isShut, !isForAWhile, !persons, !isSaidBroken, !clockUnknown, phone.access == .allowed,
       let promised, real < promised - 61

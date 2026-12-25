@@ -1,0 +1,79 @@
+name: lives
+
+# The long run of made-up lives on the lock, too heavy for a shared machine. Push any branch to
+# claude/lives-<what> to run it, or run it by hand. It checks nothing else and gates nothing.
+on:
+  push:
+    branches: ["claude/lives-**"]
+  workflow_dispatch:
+    inputs:
+      lives:
+        description: "How many lives each of the four kinds lives"
+        required: false
+        default: "1000"
+
+concurrency:
+  group: lives-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ASKED: ${{ inputs.lives || '1000' }}
+
+jobs:
+  # A tenth of the seeds each, side by side. Built for speed: it takes a third of the time.
+  lives:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: swift:6.3-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v5
+      # Each kind runs even after another failed, and what was printed is kept either way.
+      - name: Lives
+        timeout-minutes: 55
+        shell: bash
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          export LIVES_FROM=$((ASKED * PART / 10)) LIVES_TO=$((ASKED * (PART + 1) / 10))
+          status=0
+          fast="-c release -Xswiftc -enable-testing"
+          swift test --package-path ios/Packages/Proof $fast --filter RealLockTests \
+            2>&1 | tee real.log || status=1
+          PEOPLE=$LIVES_TO PHONES=$LIVES_TO swift test --package-path ios/Packages/Lock $fast \
+            --filter LifeTests 2>&1 | tee lock.log || status=1
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lives-${{ matrix.part }}
+          path: "*.log"
+
+  # Red when a life failed, or fewer lived than were asked.
+  count:
+    needs: lives
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: logs
+          pattern: lives-*
+      - name: How many lived, and which failed
+        shell: bash
+        env:
+          PARTS: ${{ needs.lives.result }}
+        run: |
+          status=0
+          .github/scripts/count-lives.sh "$ASKED" logs | tee said.txt || status=1
+          head -c 900000 said.txt >> "$GITHUB_STEP_SUMMARY"
+          [ "$PARTS" = success ] || { echo "::error::a part ended $PARTS"; status=1; }
+          exit $status
