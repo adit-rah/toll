@@ -50,10 +50,8 @@
             line
           }
           .buttonStyle(Pressed())
-          .accessibilityElement(children: .ignore)
           .accessibilityLabel(said)
-          .accessibilityAddTraits(ticked ? [.isButton, .isSelected] : .isButton)
-          .accessibilityAction { tap() }
+          .accessibilityAddTraits(ticked ? .isSelected : [])
         }
       }
       .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : 4)
@@ -111,7 +109,12 @@
 
     private var names: some View {
       VStack(alignment: .leading, spacing: 0) {
-        Say(row.name, .name)
+        HStack(spacing: 6) {
+          if row.locked {
+            Image(systemName: "lock.fill").imageScale(.small).accessibilityHidden(true)
+          }
+          Say(row.name, .name)
+        }
         if let detail = row.detail { Say(detail, .small) }
       }
     }
