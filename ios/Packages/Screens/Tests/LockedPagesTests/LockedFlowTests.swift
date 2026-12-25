@@ -72,7 +72,7 @@ import Testing
       LockedFlow.page(id, LockedFlow.State(), now).others.map(\.id)
     }
     let soon = night(after: 240).now
-    #expect(others(.unlockWait, night(.waiting(opens: soon))) == ["urgent", "help"])
+    #expect(others(.unlockWait, night(.waiting(opens: soon))) == ["help"])
     #expect(others(.noUnlocksLeft, night(left: 0)) == ["help"])
     #expect(others(.unlockedForNow, night(.unlocked(.urgent, locksAgain: soon))).last == "help")
     let noTimer = night(.unlocked(.urgent, locksAgain: soon), noTimer: true)
@@ -138,6 +138,9 @@ import Testing
     #expect(page.title?.text == "Your apps unlock in 38\u{a0}seconds.")
     #expect(page.lead?.text == "Then you have 5 minutes.")
     #expect(page.everySecond)
+    // The same row as on the page before, over the button that calls it off.
+    #expect(choices(page) == ["urgent"])
+    #expect(page.main?.id == "keep" && page.others.map(\.id) == ["help"])
     #expect(
       LockedFlow.tap(.tap("keep"), on: .unlockWait, &state, waiting)
         == [.send(.lock(.keepLocked)), .close])
