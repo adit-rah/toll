@@ -2,7 +2,7 @@ import Foundation
 import Promises
 
 /// What has been said and how it was answered. Counts only, and it stays on the iPhone. Read
-/// tolerantly: a part that can't be read starts empty rather than losing the rest.
+/// tolerantly: a part that can't be read loses only itself, and History+Lost says what that means.
 public struct History: Codable, Sendable, Equatable {
   public static let file = SavedFile(
     "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
@@ -50,6 +50,8 @@ public struct History: Codable, Sendable, Equatable {
   public var faultTold = false
   /// Gifts that haven't been shown yet.
   public var gifts: [Gift] = []
+  /// What was lost from the file and isn't yet turned into dates.
+  public var unsettled: [String]?
 
   public struct Gift: Codable, Sendable, Equatable {
     public var friend: Friend
@@ -67,30 +69,59 @@ public struct History: Codable, Sendable, Equatable {
 
   public init() {}
 
-  private enum Keys: String, CodingKey {
+  private enum CodingKeys: String, CodingKey, CaseIterable {
     case started, kinds, sent, today, answeredQuestions, skipsInARow, questionsQuietUntil
-    case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts, held
+    case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts, held, unsettled
   }
 
   public init(from decoder: any Decoder) throws {
-    let box = try decoder.container(keyedBy: Keys.self)
-    func read<T: Decodable>(_ key: Keys) -> T? { try? box.decodeIfPresent(T.self, forKey: key) }
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+    var damaged: Set<String> = []
+    // A field that isn't there is from an earlier version, and lost nothing.
+    func read<T: Decodable>(_ key: CodingKeys) -> T? {
+      do { return try box.decodeIfPresent(T.self, forKey: key) } catch {
+        damaged.insert(key.rawValue)
+        return nil
+      }
+    }
     started = read(.started)
     // One entry that can't be read loses only itself.
-    kinds = (read(.kinds) as [String: Readable<Kind>]? ?? [:]).compactMapValues(\.value)
-    sent = (read(.sent) as [Readable<Sent>]? ?? []).compactMap(\.value)
-    gifts = (read(.gifts) as [Readable<Gift>]? ?? []).compactMap(\.value)
+    let counts: [String: Readable<Kind>] = read(.kinds) ?? [:]
+    kinds = counts.compactMapValues(\.value)
+    let lines: [Readable<Sent>] = read(.sent) ?? []
+    sent = lines.compactMap(\.value)
+    let presents: [Readable<Gift>] = read(.gifts) ?? []
+    gifts = presents.compactMap(\.value)
     today = read(.today)
     answeredQuestions = read(.answeredQuestions) ?? []
     held = read(.held) ?? [:]
     skipsInARow = read(.skipsInARow) ?? 0
     questionsQuietUntil = read(.questionsQuietUntil)
     quietUntil = read(.quietUntil)
-    off = Set((read(.off) as [String]? ?? []).compactMap(Recipe.OffSwitch.init))
+    let switches: [String] = read(.off) ?? []
+    off = Set(switches.compactMap(Recipe.OffSwitch.init))
     askYes = read(.askYes)
     usualOpen = read(.usualOpen)
     friendSound = read(.friendSound) ?? true
     faultTold = read(.faultTold) ?? false
+    unsettled = read(.unsettled)
+
+    if off.count < Set(switches).count { damaged.insert(CodingKeys.off.rawValue) }
+    if sent.count < lines.count { damaged.insert(CodingKeys.sent.rawValue) }
+    if gifts.count < presents.count { damaged.insert(CodingKeys.gifts.rawValue) }
+    for (id, kind) in counts where kind.value == nil {
+      damaged.insert(CodingKeys.kinds.rawValue)
+      stop(id)
+    }
+    func broke(_ key: CodingKeys) -> Bool { damaged.contains(key.rawValue) }
+    // Which messages they stopped can't be told, so all of them.
+    if broke(.off) || broke(.kinds) && counts.isEmpty { stopEverything() }
+    if broke(.answeredQuestions) { forgetAnswers() }
+    if broke(.friendSound) { friendSound = false }
+    if broke(.held) || broke(.sent) || broke(.today) || broke(.unsettled) { note(.day) }
+    if broke(.quietUntil) || broke(.unsettled) { note(.day, .quiet) }
+    if broke(.questionsQuietUntil) || broke(.skipsInARow) { note(.questions) }
+    if broke(.started) { note(.started) }
   }
 }
 

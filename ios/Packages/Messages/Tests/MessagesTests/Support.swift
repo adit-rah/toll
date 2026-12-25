@@ -51,7 +51,8 @@ func phone(
   let real: LockState = state ?? (on != nil ? .locked(.init(since: on?.lock ?? now)) : .open)
   var facts = Facts()
   func fact<V>(_ key: FactKey<V>, _ value: V) {
-    facts[key] = Fact(value, source: .measured(nights: 28), asOf: now)
+    // Someone steady: a quarter of an hour either way.
+    facts[key] = Fact(value, within: 15, source: .measured(nights: 28), asOf: now)
   }
   fact(.asleep, lock.adding(60))
   fact(.awake, wake)
@@ -64,6 +65,11 @@ func phone(
   fact(.weeknightSleepMinutes, 440)
   fact(.nightsKnown, 28)
   if let slept { fact(.lastNightMinutes, slept) }
+  // And their alarm is set, so iPhone holds it for each morning ahead.
+  let rings = (-1...7).compactMap {
+    current.adding($0, in: calendar).date(at: wake, in: calendar)
+  }
+  facts[.alarmsHeld] = Fact(AlarmsHeld(rings: rings), source: .told, asOf: now)
   let nights = (1...14).reversed().map {
     NightRecord(
       night: current.adding(-$0, in: calendar), planned: nil, start: .onTime, end: .onTime,
