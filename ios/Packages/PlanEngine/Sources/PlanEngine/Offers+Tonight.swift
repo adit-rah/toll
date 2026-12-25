@@ -88,6 +88,13 @@ extension Offers {
     return left >= 0 && left < count ? (count - left) * Numbers.clockStep : 0
   }
 
+  /// Agreed steps, checked against the clocks where they are now: after a flight the jump they were
+  /// agreed for may not happen at all.
+  static func agreedStep(_ night: Night, _ agreed: State.ClockSteps, in calendar: Calendar) -> Int {
+    let minutes = min(agreed.minutes, jump(during: agreed.night, in: calendar))
+    return clockStep(night, saturday: agreed.night, minutes: minutes)
+  }
+
   private static func clocks(_ moment: Moment) -> PlanOffer? {
     guard let hours = moment.hours else { return nil }
     let calendar = moment.calendar

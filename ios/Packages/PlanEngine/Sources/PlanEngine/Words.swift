@@ -69,6 +69,11 @@ struct OfferContext {
 }
 
 extension PlanWords {
+  private static func day(of lock: Date, _ context: OfferContext) -> String {
+    let night = Night(containing: lock, in: context.calendar)
+    return days[night.weekday(in: context.calendar) - 1]
+  }
+
   private static let days = [
     "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
   ]
@@ -146,10 +151,10 @@ extension PlanWords {
       ].compactMap { $0 }
       let detail = said.isEmpty ? nil : said.joined(separator: " ")
       return words("Lock at \(at(lock)) tonight?", detail, "Lock at \(at(lock))")
-    case .clocksChange:
+    case .clocksChange(let lock):
       return words(
         "Clocks go forward on Sunday.",
-        "\(context.name) can move your lock 15 minutes earlier each night from Wednesday. Your wake-up time stays.",
+        "\(context.name) can move your lock 15 minutes earlier each night from \(day(of: lock, context)). Your wake-up time stays.",
         "Move it in small steps", Phrase("Keep my times"))
     }
   }
