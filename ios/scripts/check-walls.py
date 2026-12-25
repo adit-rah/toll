@@ -35,6 +35,7 @@ MAY_IMPORT = {
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
+    "Widgets/WidgetRules": {"Foundation", "Promises", "Messages"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
