@@ -180,6 +180,7 @@
       return Image(systemName: "line.3.horizontal")
         .frame(width: Metrics.tap, height: Metrics.tap, alignment: .leading)
         .contentShape(Rectangle())
+        .keepsDrags()
         .gesture(
           DragGesture()
             .onChanged { dragged = $0.translation.height }

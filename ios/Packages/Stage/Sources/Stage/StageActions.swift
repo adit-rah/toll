@@ -9,6 +9,8 @@
   extension StageView {
     func send(_ input: PageInput) {
       if input != .leftAlone { touches += 1 }
+      // The finger that drags the page away came down on a button, and didn't mean it.
+      if draggingBack, input.isTouch { return }
       if let id = Controls.id(of: input), justChanged.contains(id) { return }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
@@ -68,6 +70,40 @@
       }
     }
 
+    private var settings: MoveSettings {
+      MoveSettings(
+        reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+        afterLock: now.lock.isNight)
+    }
+
+    func beginDragBack() {
+      touches += 1
+      drags += 1
+      draggedFrom = visit
+      draggingBack = true
+    }
+
+    func dragBack(_ drag: BackDrag) {
+      if draggedFrom == visit { draggedBack = drag.moved(settings) }
+    }
+
+    /// Lets go. The page leaves as the arrow would have it leave, or goes back to its place.
+    func endDragBack(_ drag: BackDrag?, width: Double) {
+      touches += 1
+      // The lock or the morning may have changed the page under the finger.
+      if draggedFrom == visit, let drag, drag.leaves(width: width) {
+        leave()
+      } else {
+        withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
+      }
+      // A button under the finger may hear that it was let go a moment later.
+      let mine = drags
+      Task {
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if mine == drags { draggingBack = false }
+      }
+    }
+
     func show(_ tab: Page.Tab) {
       move(MoveCause()) { $0.show(tab, now) }
     }
@@ -109,6 +145,7 @@
         withAnimation(motion.animation) {
           journey = next
           now = moment
+          draggedBack = 0
           if changed { visit += 1 }
         }
         if deaf {
