@@ -128,17 +128,19 @@ extension LockBook {
     return nil
   }
 
-  /// Also with nothing locked, when a lock would begin before the hour is over.
+  /// Also with nothing locked, when something can lock before the hour is over.
   private mutating func unlockForHelp(_ id: UUID, at now: Date, in calendar: Calendar) {
     let end = now + LockNumbers.help
     if let open = unlock, open.isOpen, open.locksAgain >= end { return }
     unlock = Unlock(id: id, kind: .urgent, opens: .distantPast, locksAgain: end, isOpen: true)
-    if !isHolding, endAfterUnlock(in: calendar) == nil { unlock = nil }
+    if !isHolding, !mayShut(before: end, from: now, in: calendar) { unlock = nil }
   }
 
   private mutating func lockAgain(at now: Date, in calendar: Calendar) -> LockAnswer.Refusal? {
     // Between two locks, it's the next one that no longer waits.
-    guard isAnythingOn || endAfterUnlock(in: calendar) != nil else { return .notLocked }
+    guard isAnythingOn || unlock?.isForHelp == true || endAfterUnlock(in: calendar) != nil else {
+      return .notLocked
+    }
     guard let open = unlock, open.isOpen else { return .alreadyLocked }
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }

@@ -31,7 +31,8 @@ struct DayLocksBreakerTests {
   @Test(arguments: [false, true]) func theWidgetAfterTheLastWayOut(refuses: Bool) throws {
     let (lived, phone) = try locked()
     phone.refuses = { _ in refuses }
-    _ = BareWayOut(phone, wait: { _ in }).open(at: lived.now, in: lived.calendar)
+    _ = BareWayOut(phone, wait: { _ in }, forget: phone.removeAnswer).open(
+      at: lived.now, in: lived.calendar)
     lived.now += 60
     #expect(!lived.isShut && lived.wrongAnswer(phone.answer) == nil)
   }
@@ -133,6 +134,20 @@ struct DayLocksBreakerTests {
     let notes = phones.map(\.book.note)
     if after != 600 { #expect(notes[0] == notes[1]) }
     #expect(phones[0].book.unlock == nil && phones[0].book.wayOuts == phones[1].book.wayOuts)
+  }
+
+  /// A lock of 20 minutes begins and ends inside the hour.
+  @Test func aShortLockInsideTheHour() throws {
+    let (lived, _) = try locked(14)
+    let short = DaytimeLock(
+      id: study, name: "", weekdays: Set(1...7), from: .init(15, 10), to: .init(15, 30))
+    lived.send(.saveDaytime(short))
+    lived.use(to: try lived.date(7, 15))
+    lived.send(.unlockForHelp)
+    for minute in 1...35 {
+      lived.use(to: try lived.date(7, 15, minute))
+      #expect(!lived.isShut, "\(minute)")
+    }
   }
 
   /// Two phones live the same life around it, and one asked for help. Two hours later they hold the
