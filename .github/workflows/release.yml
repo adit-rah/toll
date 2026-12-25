@@ -83,8 +83,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: python3 .github/scripts/xcode-cloud.py audience
-      # While anything unfinished is in the app, only a build nobody can submit goes out.
-      - name: An unfinished build can't reach the App Store
+      # Nothing here submits a build. This warns when one that holds unfinished parts could be, by hand.
+      - name: Warn if an unfinished build could be submitted
         if: steps.version.outputs.skip != 'true'
         env:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

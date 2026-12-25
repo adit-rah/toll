@@ -5,7 +5,7 @@ outside ios/ so changing it never makes a release.
   xcode-cloud.py watch [TAG]    wait for TAG's Xcode Cloud run, report its errors, then TestFlight's
   xcode-cloud.py rebuild TAG    start a new Xcode Cloud run for TAG, then watch it
   xcode-cloud.py audience       exit 1 unless founders are the only people TestFlight gives builds to
-  xcode-cloud.py internal       exit 1 if, with unfinished parts in the app, a build could reach the App Store
+  xcode-cloud.py internal       warn if, with unfinished parts in the app, a build could be submitted by hand
   xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
 
 The key comes from ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY (the .p8's text). Standard library and
@@ -172,8 +172,7 @@ def testflight(app: str, number: int) -> bool:
                 say(f"\n### TestFlight build {number}: {state}, internal testing {beta.get('internalBuildState')}")
                 kind = builds["data"][0]["attributes"].get("buildAudienceType")
                 if kind != "INTERNAL_ONLY" and unfinished():
-                    say(f"It holds unfinished parts and says {kind}, not INTERNAL_ONLY. Expire it in TestFlight.")
-                    return False
+                    warn(f"This build holds unfinished parts and could be submitted by hand ({kind}). Don't.")
                 return state == "VALID"
         time.sleep(60)
     say(f"\n### TestFlight build {number}: not processed after 40 minutes")
@@ -278,7 +277,13 @@ def unfinished() -> bool:
     return True
 
 
+def warn(problem: str) -> None:
+    say(f"- {problem}")
+    print(f"::warning::{problem}", flush=True)
+
+
 def internal(ci: str) -> int:
+    """Only says so: nothing is submitted by itself, and founders' builds don't wait for a setting."""
     if not unfinished():
         return 0
     workflows = [w["attributes"] for w in every(f"/v1/ciProducts/{ci}/workflows?limit=200")[0]]
@@ -286,12 +291,11 @@ def internal(ci: str) -> int:
     if not problems:
         say("Builds of this app are for internal testing only.")
         return 0
-    say("### No build was released\n")
-    say("The app holds unfinished parts, and a build of it could be submitted to the App Store:\n")
+    say("### Don't submit this build\n")
+    say("The app holds unfinished parts, and App Store Connect would accept a build of it:\n")
     for problem in problems:
-        say(f"- {problem}")
-        print(f"::error::{problem}", flush=True)
-    return 1
+        warn(problem)
+    return 0
 
 
 def audience(app: str) -> int:
@@ -329,8 +333,9 @@ def main() -> int:
     if verb == "internal":
         return internal(ci)
     if verb == "rebuild":
-        if audience(app) or internal(ci):  # a new build reaches testers like a release does
+        if audience(app):  # a new build reaches testers like a release does
             return 1
+        internal(ci)
         rebuild(ci, tag)
     deadline = time.time() + 75 * 60
     run = None

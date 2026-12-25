@@ -26,10 +26,11 @@ There are two kinds of build.
 | | Founders' build | Store build |
 |---|---|---|
 | Tag | `vX.Y.Z`, made by `release` | `store-vX.Y.Z`, made by a person |
-| Xcode Cloud archive | TestFlight (Internal Testing Only) | TestFlight and App Store |
+| Xcode Cloud archive | TestFlight (Internal Testing Only), once that's set | TestFlight and App Store |
 | Unfinished parts (`Next`, `StandIns`) | allowed | the build fails |
 
-- **In doubt, it can't be submitted.** While the app holds anything unfinished, `release` makes no tag unless every enabled Xcode Cloud workflow that archives is *Internal Testing Only* (`xcode-cloud.py internal`); an audience it can't read counts as eligible. Only a workflow that starts on `store-` tags and nothing else may be eligible. Apple never accepts an internal-only build for external testers or the App Store. The run that watches the build fails if it says otherwise.
+- **Nothing submits a build by itself.** Submitting is a founder's act, and only a store build is submitted.
+- **A second lock on that door:** set every Xcode Cloud workflow that archives to *Internal Testing Only*, and Apple never accepts its builds for external testers or the App Store. While the app holds anything unfinished and one isn't set, `release` warns (`xcode-cloud.py internal`); an audience it can't read counts as not set. Only a workflow that starts on `store-` tags and nothing else may be eligible.
 - **A store build checks itself:** `ci_post_clone.sh` runs `ios/scripts/check-unfinished.sh --source` for a `store-` tag, and fails the build. There is no store workflow yet.
 - **By hand from Xcode** neither check runs: upload only as *TestFlight Internal Only*.
 
