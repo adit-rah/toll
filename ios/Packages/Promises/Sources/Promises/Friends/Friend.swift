@@ -99,6 +99,13 @@ public enum FriendCommand: Codable, Sendable, Equatable {
 
   // MARK: Windows
 
+  /// Makes a link for someone. The name is what this person calls them, and stays on this phone. What
+  /// came of it is `FriendsNow.newLink`.
+  case invite(String)
+  /// A link was tapped. What it is comes in `FriendsNow.joining`, and nothing is answered yet.
+  case openLink(URL)
+  /// The new link was shared, or the opened one put away.
+  case doneWithLink
   /// Answers a link. The name is what this person calls them, and stays on this phone.
   case acceptInvitation(URL, named: String, WindowLook)
   /// Ends a link nobody has answered, or puts away one that has ended.
@@ -174,8 +181,6 @@ public protocol FriendsPart: Sendable {
   func goodnight() -> Goodnight
   func showFirst() -> ShowFirst
   func now(at now: Date) -> FriendsNow
-  /// Makes a link for someone. The name is what this person calls them, and stays on this phone.
-  func invite(_ name: String, at now: Date) async -> InviteAnswer
   func window(of friend: Friend, at now: Date) -> FriendWindow
   /// The newest note from today that still shows.
   func note(at now: Date) -> (from: Friend, Note)?
