@@ -72,6 +72,10 @@ struct Writer {
     ]
 
   private static let parts = [
+    Writer(
+      "Packages/Shop/Sources/ShopStore/CloudKeychain.swift", 2,
+      ["iCloudKeychain/window-gift.", "iCloudKeychain/window-nights"]),
+    Writer("Packages/Start/Sources/StartKeepers/Parts/ShopKeeper.swift", 1, ["kept/view.json"]),
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
@@ -147,7 +151,6 @@ struct Writer {
   }
 
   static let waiting = [
-    Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(
       until: .folder("Packages/PhoneTest"),

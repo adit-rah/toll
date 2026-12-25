@@ -23,6 +23,7 @@ let package = Package(
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
+    .package(path: "../Shop"),
     // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../Friends"),
     .package(path: "../PostOffice"),
@@ -51,6 +52,9 @@ let package = Package(
         .product(name: "SundayPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "Voice", package: "Voice"),
+        .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "ShopRules", package: "Shop"),
+        .product(name: "ShopStore", package: "Shop"),
       ]),
     // The real parts, and the list of what still stands in for one.
     .target(
@@ -82,6 +86,8 @@ let package = Package(
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
+        .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "ShopRules", package: "Shop"),
       ]),
     // Nothing that's kept is lost by reading it back.
     .testTarget(
@@ -101,6 +107,7 @@ let package = Package(
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "Sealing", package: "PostOffice"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "ShopRules", package: "Shop"),
         .product(name: "SundayPages", package: "Screens"),
       ]),
   ]
