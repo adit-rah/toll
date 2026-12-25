@@ -1,0 +1,104 @@
+import Foundation
+import Promises
+
+/// What comes along to someone's next iPhone about one friend, in their iCloud Keychain. Never a name,
+/// and no note: those stay on this phone.
+struct Remembered: Codable, Sendable, Equatable {
+  var box: BoxAddress
+  var theirPass: WritePass
+  var myPass: WritePass
+  var isSure: Bool
+  var seen: Seen
+  var told: Seen?
+  var since: Night
+  var isPinned: Bool
+  var mayTellMe: Bool
+
+  init(_ person: Person) {
+    box = person.box
+    theirPass = person.theirPass
+    myPass = person.myPass
+    isSure = person.isSure
+    seen = person.next ?? person.seen
+    told = person.told
+    since = person.since
+    isPinned = person.isPinned
+    mayTellMe = person.mayTellMe
+  }
+
+  var person: Person {
+    var person = Person(
+      name: "", box: box, theirPass: theirPass, myPass: myPass, isSure: isSure, seen: seen,
+      since: since)
+    renew(&person)
+    return person
+  }
+
+  func renew(_ person: inout Person) {
+    person.theirPass = theirPass
+    person.myPass = myPass
+    person.isSure = isSure
+    person.seen = seen
+    person.next = nil
+    person.changesOn = nil
+    person.told = told
+    person.isPinned = isPinned
+    person.mayTellMe = mayTellMe
+  }
+
+  /// The same for the same friend, so it's written only when something changed.
+  var data: Data? {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    return try? encoder.encode(self)
+  }
+}
+
+extension FriendsDesk {
+  func remember() async {
+    // Only someone who has been told of a pass has one that's allowed.
+    for person in circle.people where person.told != nil && !person.isQuiet && !person.isGone {
+      guard let about = Remembered(person).data, about != person.remembered,
+        (try? await letters.remember(about, for: person.myPass)) != nil
+      else { continue }
+      change {
+        guard let n = $0.index(person.id) else { return false }
+        $0.people[n].remembered = about
+        return true
+      }
+    }
+  }
+
+  /// On a new iPhone they come one by one. Whoever was removed isn't among them.
+  func bringBack(at now: Date) async {
+    guard let abouts = try? await letters.remembered(), !abouts.isEmpty else { return }
+    let calendar = calendar()
+    change { circle in
+      circle.pass(now, calendar)
+      for about in abouts { circle.bringBack(about) }
+      return true
+    }
+  }
+}
+
+extension Circle {
+  mutating func bringBack(_ about: Data) {
+    guard let friend = try? JSONDecoder().decode(Remembered.self, from: about),
+      !left.contains(friend.box.publicKey), !(toRefuse + toEnd).contains(friend.myPass)
+    else { return }
+    if let n = index(key: friend.box.publicKey) {
+      // Another of this person's iPhones has written since this one did, so it knows better how
+      // they write to each other.
+      guard about != people[n].remembered, !people[n].isQuiet, !people[n].isGone else { return }
+      friend.renew(&people[n])
+      people[n].remembered = about
+      return
+    }
+    guard people.count < Numbers.mostFriends else { return }
+    var person = friend.person
+    person.remembered = about
+    people.append(person)
+    // Their first friend brought its window long ago.
+    if extra == .none { extra = .chosen }
+  }
+}

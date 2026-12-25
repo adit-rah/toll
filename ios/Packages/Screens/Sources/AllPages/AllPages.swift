@@ -1,4 +1,6 @@
 import HealthPages
+import HomePages
+import LockSettingsPages
 import Promises
 import SetupPages
 import StageRules
@@ -8,6 +10,9 @@ public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
     Health.self,
+    Home.self,
+    TonightSheets.self,
+    LockSettings.self,
     Setup.self,
   ]
 
