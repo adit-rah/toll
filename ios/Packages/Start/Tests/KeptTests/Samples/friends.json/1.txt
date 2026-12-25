@@ -18,9 +18,8 @@ Promises.Note can be goodMorning
 Promises.Note can be goodnight
 Promises.Note can be sleepIn
 Promises.Note can be talkTomorrow
-Promises.NoteContent can be gift(WindowID, receipt: Data, again: Bool?)
+Promises.NoteContent can be gift(WindowID, receipt: Data)
 Promises.NoteContent can be goesOutAt(TimeOfDay?)
-Promises.NoteContent can be gotGift(Data)
 Promises.NoteContent can be hello(Hello)
 Promises.NoteContent can be lend(WindowID, night: Night)
 Promises.NoteContent can be said(Note, night: Night)

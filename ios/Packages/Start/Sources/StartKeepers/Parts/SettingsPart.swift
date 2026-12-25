@@ -7,38 +7,17 @@ import Start
 /// What the settings pages ask for that no other part does: the home screen's order, the day someone is
 /// back, their city, and what they said, each to be seen, corrected and deleted.
 @MainActor public final class SettingsPart: Keeper, MadePart {
-  /// What only the app can do for these pages. Without `switches` nothing is promised: the command
-  /// fails, and they aren't shown.
-  public struct Hands {
-    public var notYet: Set<NotYet>
-    /// The switches that are off, by name, and the way to turn one.
-    public var switches: (off: () -> Set<String>, turn: (MessageSwitch, _ on: Bool) -> Void)?
-
-    /// Home doesn't read the order yet, and nothing sets an alarm.
-    public static let notYetToday: Set<NotYet> = [
-      .homeScreen, .homePart(.thisWeek), .homePart(.test), .alarms, .asking(.calendar),
-      .asking(.location),
-    ]
-
-    /// What the settings pages leave out, so that nothing on them does nothing.
-    public var hides: Set<NotYet> {
-      notYet.union(switches == nil ? MessageSwitch.allCases.map(NotYet.message) : [])
-    }
-
-    public init(
-      notYet: Set<NotYet> = notYetToday,
-      switches: (off: () -> Set<String>, turn: (MessageSwitch, _ on: Bool) -> Void)? = nil
-    ) {
-      self.notYet = notYet
-      self.switches = switches
-    }
-  }
+  /// Left out of the pages, so that nothing on them does nothing: home doesn't read its order yet,
+  /// nothing asks iPhone for these two, and no message heeds its switch.
+  public static let notYet = Set<NotYet>([
+    .homeScreen, .homePart(.thisWeek), .homePart(.test), .asking(.calendar),
+    .asking(.location),
+  ]).union(MessageSwitch.allCases.map(NotYet.message))
 
   private typealias Edit = (inout SettingsKept) -> Void
 
   public let part = SettingsCommand.part
   public var changed: () -> Void = {}
-  private let hands: Hands
   private let file: AnswersFile<SettingsKept>?
   private var kept = SettingsKept()
   private var isRead = false
@@ -47,11 +26,8 @@ import Start
   /// Something was deleted and the file may still have it.
   private var isOwed = false
 
-  public convenience init(_ context: PartContext) { self.init(context, hands: Hands()) }
-
-  public init(_ context: PartContext, hands: Hands) {
+  public init(_ context: PartContext) {
     file = context.kept.flatMap { AnswersFile(.choices, kept: $0, disk: context.disk) }
-    self.hands = hands
   }
 
   /// What the day someone said they'd be back asks for, each time the app comes to the front.
@@ -67,8 +43,7 @@ import Start
   }
 
   public func write(into own: inout OwnState) {
-    own.hideInSettings(hands.hides)
-    own[.switchedOff] = hands.switches?.off()
+    own.hideInSettings(Self.notYet)
     own[.homeOrder] = kept.home
     own[.back] = kept.back
     own[.told] = kept.told
@@ -105,9 +80,6 @@ import Start
         $0.forgotten[fact] = nil
       }
     case .forget(let fact): forget(fact, at: now)
-    case .turn(let which, let on):
-      guard let switches = hands.switches else { return nil }
-      switches.turn(which, on)
     // They've read how deleting ended. The start remembers it.
     case .understood: return .deletionRead
     // Nothing writes their nights there yet.

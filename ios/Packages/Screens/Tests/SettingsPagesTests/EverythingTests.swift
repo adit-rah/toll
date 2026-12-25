@@ -21,7 +21,8 @@ import Testing
   static let shown: [String: Shown] = [
     "plan.json": .goes(.plan), "all-nights.json": .goes(.plan),
     "sunday.json": .goes(.plan), "leaving.json": .goes(.plan), "kept-times.json": .goes(.plan),
-    "bad-night.json": .goes(.plan), "zones.json": .goes(.plan), "opening": .ownNote,
+    "bad-night.json": .goes(.plan), "alarm.json": .goes(.messages), "zones.json": .goes(.plan),
+    "opening": .ownNote,
     "setup.json": .goes(.plan), "health.json": .goes(.plan), "start.json": .goes(.windows),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),

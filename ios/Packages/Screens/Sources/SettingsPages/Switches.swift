@@ -25,7 +25,7 @@ public enum Switches: Feature {
   ) -> [PageStep] {
     switch input {
     case .toggle(let id, let on) where page == .notifications:
-      return MessageSwitch(rawValue: id).map { own(.turn($0, on: on)) } ?? []
+      return MessageSwitch(rawValue: id).map { [.send(.turn(message: $0.rawValue, on: on))] } ?? []
     case .toggle(let id, let on):
       guard let part = HomeOrder.Part(rawValue: id) else { return [] }
       var home = home(state, now)

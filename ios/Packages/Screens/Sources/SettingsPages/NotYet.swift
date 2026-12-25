@@ -8,7 +8,6 @@ public enum NotYet: Hashable, Sendable {
   case homeScreen
   /// One of the home screen's parts, while nothing on it is hidden by its switch.
   case homePart(HomeOrder.Part)
-  case alarms
   /// Nothing puts this to iPhone yet, so "What it can use" doesn't offer it.
   case asking(SystemQuestion)
 
@@ -17,7 +16,6 @@ public enum NotYet: Hashable, Sendable {
     case .message(let which): "message." + which.rawValue
     case .homeScreen: "home"
     case .homePart(let part): "home." + part.rawValue
-    case .alarms: "alarms"
     case .asking(let question): "asking." + question.rawValue
     }
   }
@@ -39,7 +37,6 @@ extension OwnKey where Value == [AddedRow] {
   public static var addedRows: Self { .init("settings.added") }
 }
 extension OwnKey where Value == Set<String> {
-  /// The pages about how sleep works read the same name.
   static var notYet: Self { .init("settings.not-yet") }
 }
 

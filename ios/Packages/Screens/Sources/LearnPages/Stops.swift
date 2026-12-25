@@ -35,9 +35,6 @@ struct Stop: Sendable, Equatable {
       .map { Numbers.dayHours.contains($0.hour) } == true
   }
 
-  /// What the settings pages say this build doesn't do yet.
-  static let notYet = OwnKey<Set<String>>("settings.not-yet")
-
   /// The switches that are off, on the settings pages.
   static let switchedOff = OwnKey<Set<String>>("settings.off")
 
@@ -71,10 +68,7 @@ struct Stop: Sendable, Equatable {
 
     switch kind {
     case .wake:
-      let rings = now.own[notYet]?.contains("alarms") != true
-      return awake.map {
-        make($0, words.wakeAt, rings ? words.canWakeYou(at: Format.time($0)) : nil)
-      }
+      return awake.map { make($0, words.wakeAt, words.canWakeYou(at: Format.time($0))) }
     case .goOutside:
       guard let outside = line(.goOutside) else { return nil }
       let reminds = now.own[switchedOff]?.contains("planLines") == true ? nil : words.widgetReminds

@@ -163,6 +163,25 @@ struct MorningsTests {
     #expect(steps.last == .go(.alarmSet))
   }
 
+  /// Set for a moment, a day or more ahead, it stays behind when they fly.
+  @Test func aSaturdayMoreThanADayAheadSaysToOpenTheAppAfterAFlight() {
+    func note(_ now: Snapshot) -> Bool {
+      var (now, state) = (now, Mornings.State())
+      _ = Mornings.tap(.choose("saturday", "hour"), on: .saturday, &state, now)
+      now.own[.alarm] = AlarmChoices(once: .init(friday, .init(8), chosen: now.now))
+      let times = WakeTimes(now)
+      let ring = times?.ring(after: friday)
+      now.facts[.alarmsHeld] = Fact(
+        .init(rings: [ring].compactMap { $0 }), source: .told, asOf: now.now)
+      return read(.alarmSet, now, state).contains { $0.hasPrefix("If you change time zones") }
+    }
+    let thursday = friday.adding(-1, in: People.losesTrack.calendar)
+    var early = at(23, on: thursday, alarm: .init(7), holds: false)
+    early.now = thursday.date(at: .init(7, 30), in: early.calendar) ?? early.now
+    #expect(note(early))
+    #expect(!note(at(18, on: friday, alarm: .init(7), holds: false)))
+  }
+
   @Test func oneSaturdayIsChangedAndNoOther() {
     let now = at(18, on: friday, alarm: .init(7), weekend: .init(8))
     for (choice, time) in [("usual", TimeOfDay(8)), ("today", .init(7)), ("none", nil)] {

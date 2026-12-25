@@ -71,6 +71,12 @@ extension Snapshot {
     now.plan = Plan(
       lines: plan.lines + [PlanLine(.alarm, at: unlock, reason: .theyChose)], from: plan.from)
     now.allowed[.alarms] = true
+    let ring = [0, 1].compactMap {
+      now.night.adding($0, in: calendar).date(at: unlock, in: calendar)
+    }
+    .first { $0 > now.now }
+    now.facts[.alarmsHeld] = Fact(
+      AlarmsHeld(rings: ring.map { [$0] } ?? []), source: .told, asOf: now.now)
     return now
   }
 

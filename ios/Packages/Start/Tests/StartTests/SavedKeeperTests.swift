@@ -1,9 +1,12 @@
 import Foundation
 import Promises
+import QuestionPages
 import SavedFiles
-import StartKeepers
 import Synchronization
 import Testing
+
+@testable import Start
+@testable import StartKeepers
 
 @MainActor struct SavedKeeperTests {
   @Test func aListThatCantBeReadYetKeepsWhatItHad() throws {
@@ -34,7 +37,7 @@ import Testing
 }
 
 /// The phone's disk, which can stop opening what's on it.
-private final class ShutDisk: Disk {
+final class ShutDisk: Disk {
   let shut = Mutex(false)
   private let phone = PhoneDisk()
 
@@ -50,4 +53,68 @@ private final class ShutDisk: Disk {
   func keepOutOfBackup(_ url: URL) throws { try phone.keepOutOfBackup(url) }
   func make(folder: URL) throws { try phone.make(folder: folder) }
   func hold(_ url: URL, _ body: () -> Void) -> Bool { phone.hold(url, body) }
+}
+
+@MainActor struct EmptiedAndTrimmedTests {
+  private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+
+  @Test func aCommandThatEmptiesTheValueIsKept() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let context = PartContext(kept: folder)
+    let keeper = Word(context)
+    keeper.carryOut(try OwnCommand("word", "rough"))
+    keeper.carryOut(try OwnCommand("word", ""))
+
+    #expect(shown(keeper) == nil)
+    #expect(shown(Word(context)) == nil)
+  }
+
+  @Test func onlyTheNewestKeptTimeOfEachLineStays() throws {
+    let keeper = KeptTimesKeeper(PartContext(kept: nil))
+    for name in ["coffee 840 1380", "lights 1320 1380", "coffee 900 1380"] {
+      keeper.carryOut(try OwnCommand("keptTimes", name))
+    }
+    var own = OwnState()
+    keeper.write(into: &own)
+    #expect(own[OwnKey<[String]>("keptTimes")] == ["lights 1320 1380", "coffee 900 1380"])
+  }
+
+  @Test func whenSomeoneLeavesHomeReachesTheMessages() async throws {
+    let keeper = LeavingKeeper(PartContext(kept: nil))
+    var leaving = LeavingKept()
+    leaving.weekday = TimeOfDay(8, 15)
+    keeper.carryOut(try OwnCommand("leaving", leaving))
+    let host = AppHost(
+      Starter(PretendStart(Phone())), phone: Silent(), keepers: [keeper], sky: .toronto,
+      clock: { .distantPast }, calendar: { .current })
+    let snapshot = host.snapshot()
+    #expect(
+      snapshot.facts.value(FactKey<TimeOfDay>("leaves.weekday"), at: snapshot.now)
+        == TimeOfDay(8, 15))
+  }
+
+  private func shown(_ keeper: Word) -> String? {
+    var own = OwnState()
+    keeper.write(into: &own)
+    return own[OwnKey<String>("word")]
+  }
+}
+
+/// A part whose value an empty word takes away.
+private final class Word: SavedKeeper<String> {
+  init(_ context: PartContext) {
+    super.init("word", in: .sunday, context) { own, command in
+      guard let word = command.read(as: String.self, for: "word") else { return false }
+      own[OwnKey<String>("word")] = word.isEmpty ? nil : word
+      return true
+    }
+  }
+}
+
+private struct Silent: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
+  func share(_ shared: Shared) async {}
 }

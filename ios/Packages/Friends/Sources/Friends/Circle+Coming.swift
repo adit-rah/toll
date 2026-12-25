@@ -17,7 +17,7 @@ extension Circle {
     // Until someone has said that they stay, only what keeps their window right is taken.
     if people[n].mustCheck, !received.content.isAboutAWindow { return }
     switch received.content {
-    case .hello, .gotGift: break
+    case .hello: break
     case .said(let note, let night):
       take(note, night, received.order, from: n, at: now, tonight, calendar)
     case .turnInAsk(let at, _):

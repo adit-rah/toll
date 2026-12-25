@@ -7,7 +7,6 @@ public enum SettingsCommand: Codable, Sendable, Equatable {
 
   /// They've read what stays, so it isn't said again.
   case understood
-  case turn(MessageSwitch, on: Bool)
   case home(HomeOrder)
   /// The night whose evening they're back for. Nil when they don't know yet, or came back.
   case back(Night?)

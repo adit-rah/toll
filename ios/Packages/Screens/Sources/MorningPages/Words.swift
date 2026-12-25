@@ -56,6 +56,9 @@ struct MorningWords: WordBook {
     case .notSet: Phrase("iPhone didn’t set this one.")
     }
   }
+  var openThere: Phrase {
+    Phrase("If you change time zones before then, open \(name) when you arrive.")
+  }
   let openSettings = Phrase("Open Settings")
 
   var lines: [Line] {
@@ -64,7 +67,7 @@ struct MorningWords: WordBook {
       [whenToWake, whatTimeTomorrow, alarmOn, noAlarm, setYourOwn] + times.map(setYourOwn)
       + [61, 120, 150].map(later)
     let texts =
-      [thatsCommon, itsSaturday] + AlarmsHeld.Trouble.allCases.map(reason)
+      [thatsCommon, itsSaturday, openThere] + AlarmsHeld.Trouble.allCases.map(reason)
       + times.flatMap { [everyDay($0), laterOnWeekends($0, $0), spokenChart($0, $0)] }
     let labels = [
       weekdays, weekends, sameEveryDay, anExtraHour, anotherTime, usualWeekend, sameAsToday,

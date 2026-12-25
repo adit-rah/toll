@@ -104,21 +104,21 @@ import Testing
     #expect(!ids.contains("calendar") && ids.contains("location"))
   }
 
-  @Test func noAlarmIsPromisedWhileNothingSetsOne() {
+  @Test func anAlarmThatsOnlyWantedIsNeverSaidToRing() {
     func words(_ now: Snapshot) -> String {
       let pages = [
         Changes.page(.pause, .init(), now), Changes.page(.ill, .init(), now),
         Settings.page(.canUse, .init(), now),
-        Learn.page(.howSleepWorks, Learn.start(.howSleepWorks, now), now),
       ]
       return pages.map { "\($0)" }.joined().plain
     }
     var now = at(20, 30).withAlarm
-    #expect(words(now).contains("alarm still rings") && words(now).contains("can wake you"))
-    now.own.hideInSettings([.alarms])
-    for promise in ["alarm still rings", "can wake you", "Wakes you"] {
-      #expect(!words(now).contains(promise), "\(promise)")
-    }
+    #expect(words(now).contains("alarm still rings") && words(now).contains("Wakes you at"))
+    // The plan still has its line, and iPhone lists none.
+    now.facts[.alarmsHeld] = Fact(
+      AlarmsHeld(rings: [], trouble: .notSet), source: .told, asOf: now.now)
+    #expect(now.plan?.line(.alarm) != nil)
+    #expect(!words(now).contains("alarm still rings") && !words(now).contains("Wakes you at"))
   }
 
   // MARK: The row a build adds

@@ -73,11 +73,12 @@ extension Snapshot {
     return plan?.line(.reminder)?.time.flatMap { sayable($0) ? $0 : nil }
   }
 
-  /// The next alarm, if iPhone will really ring it.
+  /// The next alarm iPhone itself listed, and never one that's only wanted.
   var alarm: TimeOfDay? {
-    guard allowed[.alarms] == true, own.does(.alarms) else { return nil }
-    let moment = tonight?.lines.first { $0.line.kind == .alarm && $0.at > now }
-    return moment?.line.time ?? plan?.line(.alarm)?.time
+    guard allowed[.alarms] == true, let next = known(.alarmsHeld)?.rings.first(where: { $0 > now })
+    else { return nil }
+    return TimeOfDay(
+      calendar.component(.hour, from: next), calendar.component(.minute, from: next))
   }
 
   /// "7:00 am", or nothing at night for a time that isn't the lock's own.

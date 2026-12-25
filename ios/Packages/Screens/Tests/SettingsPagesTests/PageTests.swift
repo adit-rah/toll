@@ -103,8 +103,8 @@ import Testing
     var state = Switches.State()
     var now = at(20, 30)
     #expect(
-      Switches.tap(.toggle("cards", false), on: .notifications, &state, now).asked
-        == [.turn(.cards, on: false)])
+      Switches.tap(.toggle("cards", false), on: .notifications, &state, now)
+        == [.send(.turn(message: "cards", on: false))])
     now.own[.switchedOff] = ["cards"]
     #expect(
       Switches.page(.notifications, .init(), now).rowLines

@@ -1,3 +1,4 @@
+import Alarm
 import CantSleepPages
 import Foundation
 import Promises
@@ -16,12 +17,6 @@ extension Made {
     SundayKept(justTheLockAsked: true, keptPlan: Night(year: 2026, month: 12, day: 20))
   }
 
-  static var roughDay: RoughDay {
-    RoughDay(
-      night: Night(year: 2026, month: 12, day: 20), onHomeScreen: true,
-      said: Date(timeIntervalSince1970: 1_797_800_000))
-  }
-
   static var zones: ZoneLog {
     var zones = ZoneLog()
     zones.saw("America/Toronto", at: Date(timeIntervalSince1970: 1_797_800_000))
@@ -35,6 +30,12 @@ extension Made {
     kept.differsEveryDay = true
     return kept
   }
+
+  static let alarm = AlarmChoices(
+    weekend: TimeOfDay(8, 30), once: .init(night, morning, chosen: date), nap: later)
+
+  static let roughDay = RoughDayKeeper.Kept(
+    day: RoughDay(night: night, onHomeScreen: true, said: date))
 
   static let keptTimes = ["lastCoffee 840 1350"]
 

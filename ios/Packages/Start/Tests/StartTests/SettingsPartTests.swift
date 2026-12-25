@@ -184,7 +184,6 @@ private final class ShutDisk: Disk {
   @Test func whatNothingDoesYetIsNeitherShownNorTaken() async throws {
     let now = try now()
     let nobody = SettingsPart(PartContext(kept: nil))
-    #expect(try await send(.turn(.cards, on: false), to: nobody, now) == nil)
     #expect(try await send(.understood, to: nobody, now) == .deletionRead)
     #expect(try await send(.copyNights(true), to: nobody, now) == nil)
     let seen = shown(nobody, now)
@@ -193,16 +192,6 @@ private final class ShutDisk: Disk {
       page.parts.allSatisfy {
         if case .rows = $0 { false } else { true }
       })
-
-    var off: Set<String> = []
-    let app = SettingsPart(
-      PartContext(kept: nil),
-      hands: .init(
-        switches: (
-          { off }, { off = $1 ? off.subtracting([$0.rawValue]) : off.union([$0.rawValue]) }
-        )))
-    #expect(try await send(.turn(.cards, on: false), to: app, now) == .done)
-    #expect(shown(app, now).own[.switchedOff] == ["cards"])
   }
 
   @Test func deletingEverythingLeavesNothingInMemory() async throws {

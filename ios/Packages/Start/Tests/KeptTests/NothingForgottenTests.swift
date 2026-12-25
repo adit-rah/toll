@@ -1,10 +1,10 @@
+import Alarm
 import Foundation
 import Promises
 import StartKeepers
 import Testing
 
 @testable import BadNightPages
-
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -25,9 +25,11 @@ struct NothingForgottenTests {
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
-      "plan.json": [Filled(
+      "plan.json": [
+        Filled(
           PlanContents(Made.state), new: PlanContents(), starts: [State()],
-          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")],
+          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+      ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
@@ -40,7 +42,8 @@ struct NothingForgottenTests {
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
-      "bad-night.json": [Filled(Made.roughDay, format: Format())],
+      "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
+      "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
       "zones.json": [Filled(Made.zones, new: ZoneLog())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],

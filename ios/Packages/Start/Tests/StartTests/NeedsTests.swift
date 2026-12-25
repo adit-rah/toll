@@ -88,7 +88,7 @@ private final class Developers: Keeper {
   func forget() {}
 }
 
-private struct Silently: AskingPhone {
+struct Silently: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
   func call(_ number: String) async -> Bool { true }
   func text(_ number: String) async -> Bool { true }
@@ -106,7 +106,7 @@ private struct Walked {
     for moment in Pages.moments {
       var now = moment.now
       // As the app shows them: what it can't do yet isn't there to tap.
-      now.own.hideInSettings(SettingsPart.Hands().hides)
+      now.own.hideInSettings(SettingsPart.notYet)
       for page in feature.pages {
         var states = [feature.start(page, now)]
         // Two taps deep, which reaches what a choice on the page turns on.
