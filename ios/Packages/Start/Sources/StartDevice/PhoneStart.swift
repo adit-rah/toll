@@ -55,6 +55,8 @@
       await deletion(at: now)?.start(at: now)
     }
 
+    public func deletionRead(at now: Date) async { await deletion(at: now)?.understood() }
+
     private func deletion(at now: Date) -> DeleteEverything? {
       guard let folders else { return nil }
       // No box can exist while the post office stands in. A real one must be given to this with a

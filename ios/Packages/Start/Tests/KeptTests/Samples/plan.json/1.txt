@@ -55,7 +55,6 @@ Promises.PlanLineKind can be lock
 Promises.PlanLineKind can be reminder
 Promises.PlanLineKind can be tomorrowsTasks
 Promises.PlanLineKind can be unlock
-Promises.PlanQuestion can be afternoons
 Promises.PlanQuestion can be asFarAsItGoes
 Promises.PlanQuestion can be awakeLonger
 Promises.PlanQuestion can be bedTime
@@ -84,182 +83,163 @@ Promises.PlanQuestion can be wakes
 Promises.PlanQuestion can be wantsMore
 Promises.SleepDay.From can be sleep
 Promises.SleepDay.From can be steps
-Promises.TwelveWeeks.Change can be longer
-Promises.TwelveWeeks.Change can be same
-Promises.TwelveWeeks.Change can be shorter
+added[]: text
+answers.alarm: yes or no
+answers.awakeStops: yes or no
+answers.bedTime.minutes: whole number
+answers.coffee: text
+answers.easyStart: yes or no
+answers.enough: yes or no
+answers.health: yes or no
+answers.justTheLock: yes or no
+answers.keepsUp[]: text
+answers.lieAwake: yes or no
+answers.monthlyReviews: yes or no
+answers.outside: yes or no
+answers.sleepsInDay: yes or no
+answers.sleepyByDay: yes or no
+answers.troubleOften: yes or no
+answers.under18: yes or no
+answers.wantsMore: yes or no
+clocks.minutes: whole number
+clocks.night.day: whole number
+clocks.night.month: whole number
+clocks.night.year: whole number
+days[].asleep: number
+days[].from: text
+days[].wake: number
+days[].zone: text
+earlyWake.agreed: number
+earlyWake.night.day: whole number
+earlyWake.night.month: whole number
+earlyWake.night.year: whole number
+earlyWake.time.minutes: whole number
+event.firstStart: number
+event.lastEnd: number
+event.night.day: whole number
+event.night.month: whole number
+event.night.year: whole number
+forgotAt: number
+forgotLast.day: whole number
+forgotLast.month: whole number
+forgotLast.year: whole number
+history[].after.minutes: whole number
+history[].at: number
+history[].before.minutes: whole number
+history[].what.changed._0.earlier.lock.minutes: whole number
+history[].why.answered._0: text
+lockTimes.byWeekday.1.byHand: yes or no
+lockTimes.byWeekday.1.lock.minutes: whole number
+lockTimes.byWeekday.1.unlock.minutes: whole number
+lockTimes.byWeekday.2.byHand: yes or no
+lockTimes.byWeekday.2.lock.minutes: whole number
+lockTimes.byWeekday.2.unlock.minutes: whole number
+lockTimes.byWeekday.3.byHand: yes or no
+lockTimes.byWeekday.3.lock.minutes: whole number
+lockTimes.byWeekday.3.unlock.minutes: whole number
+lockTimes.byWeekday.4.byHand: yes or no
+lockTimes.byWeekday.4.lock.minutes: whole number
+lockTimes.byWeekday.4.unlock.minutes: whole number
+lockTimes.byWeekday.5.byHand: yes or no
+lockTimes.byWeekday.5.lock.minutes: whole number
+lockTimes.byWeekday.5.unlock.minutes: whole number
+lockTimes.byWeekday.6.byHand: yes or no
+lockTimes.byWeekday.6.lock.minutes: whole number
+lockTimes.byWeekday.6.unlock.minutes: whole number
+lockTimes.byWeekday.7.byHand: yes or no
+lockTimes.byWeekday.7.lock.minutes: whole number
+lockTimes.byWeekday.7.unlock.minutes: whole number
+moves.backTo.minutes: whole number
+moves.baseAsleep.minutes: whole number
+moves.baseLock.minutes: whole number
+moves.earlier: whole number
+moves.holdUntil.day: whole number
+moves.holdUntil.month: whole number
+moves.holdUntil.year: whole number
+moves.reference.minutes: whole number
+moves.saidAsFar: yes or no
+moves.sooner.answer: text
+moves.sooner.steps: whole number
+moves.steps: whole number
+moves.verdict.failed: yes or no
+moves.verdict.holding: yes or no
+moves.verdict.review.day: whole number
+moves.verdict.review.month: whole number
+moves.verdict.review.year: whole number
+moves.wentBack: yes or no
+own.dimLights.ends.minutes: whole number
+own.dimLights.time.minutes: whole number
+removed[]: text
 schema: whole number
-value.added[]: text
-value.answers.alarm: yes or no
-value.answers.awakeStops: yes or no
-value.answers.bedTime.minutes: whole number
-value.answers.coffee: text
-value.answers.easyStart: yes or no
-value.answers.enough: yes or no
-value.answers.health: yes or no
-value.answers.justTheLock: yes or no
-value.answers.keepsUp[]: text
-value.answers.lieAwake: yes or no
-value.answers.monthlyReviews: yes or no
-value.answers.outside: yes or no
-value.answers.saidAfternoons: yes or no
-value.answers.sleepsInDay: yes or no
-value.answers.sleepyByDay: yes or no
-value.answers.troubleOften: yes or no
-value.answers.under18: yes or no
-value.answers.wantsMore: yes or no
-value.clocks.minutes: whole number
-value.clocks.night.day: whole number
-value.clocks.night.month: whole number
-value.clocks.night.year: whole number
-value.days[].asleep: number
-value.days[].from: text
-value.days[].wake: number
-value.days[].zone: text
-value.earlyWake.agreed: number
-value.earlyWake.night.day: whole number
-value.earlyWake.night.month: whole number
-value.earlyWake.night.year: whole number
-value.earlyWake.time.minutes: whole number
-value.event.firstStart: number
-value.event.lastEnd: number
-value.event.night.day: whole number
-value.event.night.month: whole number
-value.event.night.year: whole number
-value.forgotAt: number
-value.forgotLast.day: whole number
-value.forgotLast.month: whole number
-value.forgotLast.year: whole number
-value.history[].after.minutes: whole number
-value.history[].at: number
-value.history[].before.minutes: whole number
-value.history[].what.changed._0.earlier.lock.minutes: whole number
-value.history[].why.answered._0: text
-value.lockTimes.byWeekday.1.byHand: yes or no
-value.lockTimes.byWeekday.1.lock.minutes: whole number
-value.lockTimes.byWeekday.1.unlock.minutes: whole number
-value.lockTimes.byWeekday.2.byHand: yes or no
-value.lockTimes.byWeekday.2.lock.minutes: whole number
-value.lockTimes.byWeekday.2.unlock.minutes: whole number
-value.lockTimes.byWeekday.3.byHand: yes or no
-value.lockTimes.byWeekday.3.lock.minutes: whole number
-value.lockTimes.byWeekday.3.unlock.minutes: whole number
-value.lockTimes.byWeekday.4.byHand: yes or no
-value.lockTimes.byWeekday.4.lock.minutes: whole number
-value.lockTimes.byWeekday.4.unlock.minutes: whole number
-value.lockTimes.byWeekday.5.byHand: yes or no
-value.lockTimes.byWeekday.5.lock.minutes: whole number
-value.lockTimes.byWeekday.5.unlock.minutes: whole number
-value.lockTimes.byWeekday.6.byHand: yes or no
-value.lockTimes.byWeekday.6.lock.minutes: whole number
-value.lockTimes.byWeekday.6.unlock.minutes: whole number
-value.lockTimes.byWeekday.7.byHand: yes or no
-value.lockTimes.byWeekday.7.lock.minutes: whole number
-value.lockTimes.byWeekday.7.unlock.minutes: whole number
-value.long.began.day: whole number
-value.long.began.month: whole number
-value.long.began.year: whole number
-value.long.closed: yes or no
-value.long.found.after: whole number
-value.long.found.before: whole number
-value.long.found.change: text
-value.long.nights[].minutes: whole number
-value.long.nights[].night.day: whole number
-value.long.nights[].night.month: whole number
-value.long.nights[].night.year: whole number
-value.moves.backTo.minutes: whole number
-value.moves.baseAsleep.minutes: whole number
-value.moves.baseLock.minutes: whole number
-value.moves.earlier: whole number
-value.moves.holdUntil.day: whole number
-value.moves.holdUntil.month: whole number
-value.moves.holdUntil.year: whole number
-value.moves.reference.minutes: whole number
-value.moves.saidAsFar: yes or no
-value.moves.sooner.answer: text
-value.moves.sooner.steps: whole number
-value.moves.steps: whole number
-value.moves.verdict.failed: yes or no
-value.moves.verdict.holding: yes or no
-value.moves.verdict.review.day: whole number
-value.moves.verdict.review.month: whole number
-value.moves.verdict.review.year: whole number
-value.moves.wentBack: yes or no
-value.own.dimLights.ends.minutes: whole number
-value.own.dimLights.time.minutes: whole number
-value.removed[]: text
-value.schema: whole number
-value.sentEarlier.day: whole number
-value.sentEarlier.month: whole number
-value.sentEarlier.year: whole number
-value.since.day: whole number
-value.since.month: whole number
-value.since.year: whole number
-value.situations[].from.day: whole number
-value.situations[].from.month: whole number
-value.situations[].from.year: whole number
-value.situations[].raw: whole number
-value.situations[].to.day: whole number
-value.situations[].to.month: whole number
-value.situations[].to.year: whole number
-value.started.day: whole number
-value.started.month: whole number
-value.started.year: whole number
-value.testHides.dimLights[].day: whole number
-value.testHides.dimLights[].month: whole number
-value.testHides.dimLights[].year: whole number
-value.testRunning: yes or no
-value.tonight.change.lateEvent.lock: number
-value.tonight.night.day: whole number
-value.tonight.night.month: whole number
-value.tonight.night.year: whole number
-value.typed.week.asleep.minutes: whole number
-value.typed.week.awake.minutes: whole number
-value.typed.weekend.asleep.minutes: whole number
-value.typed.weekend.awake.minutes: whole number
-value.unsure[]: text
-value.waits.answered.day: whole number
-value.waits.answered.month: whole number
-value.waits.answered.year: whole number
-value.waits.askedWeekend: yes or no
-value.waits.awake[].review.day: whole number
-value.waits.awake[].review.month: whole number
-value.waits.awake[].review.year: whole number
-value.waits.awake[].yes: yes or no
-value.waits.declined.earlyStart.day: whole number
-value.waits.declined.earlyStart.month: whole number
-value.waits.declined.earlyStart.year: whole number
-value.waits.handLock.minutes: whole number
-value.waits.helping.day: whole number
-value.waits.helping.month: whole number
-value.waits.helping.year: whole number
-value.waits.kept.weekends.day: whole number
-value.waits.kept.weekends.month: whole number
-value.waits.kept.weekends.year: whole number
-value.waits.lastChange.day: whole number
-value.waits.lastChange.month: whole number
-value.waits.lastChange.year: whole number
-value.waits.lateNo.lock: number
-value.waits.lateNo.night.day: whole number
-value.waits.lateNo.night.month: whole number
-value.waits.lateNo.night.year: whole number
-value.waits.lateNo.times: whole number
-value.waits.lockByHand.day: whole number
-value.waits.lockByHand.month: whole number
-value.waits.lockByHand.year: whole number
-value.waits.quietUntil.day: whole number
-value.waits.quietUntil.month: whole number
-value.waits.quietUntil.year: whole number
-value.waits.reviewed.day: whole number
-value.waits.reviewed.month: whole number
-value.waits.reviewed.year: whole number
-value.waits.steadyMornings: yes or no
-value.waits.unlockedAsked.day: whole number
-value.waits.unlockedAsked.month: whole number
-value.waits.unlockedAsked.year: whole number
-value.waits.wakeByHand.day: whole number
-value.waits.wakeByHand.month: whole number
-value.waits.wakeByHand.year: whole number
-value.zone: text
-value.zoneChanged.day: whole number
-value.zoneChanged.month: whole number
-value.zoneChanged.year: whole number
+sentEarlier.day: whole number
+sentEarlier.month: whole number
+sentEarlier.year: whole number
+since.day: whole number
+since.month: whole number
+since.year: whole number
+situations[].from.day: whole number
+situations[].from.month: whole number
+situations[].from.year: whole number
+situations[].raw: whole number
+situations[].to.day: whole number
+situations[].to.month: whole number
+situations[].to.year: whole number
+started.day: whole number
+started.month: whole number
+started.year: whole number
+testRunning: yes or no
+tonight.change.lateEvent.lock: number
+tonight.night.day: whole number
+tonight.night.month: whole number
+tonight.night.year: whole number
+typed.week.asleep.minutes: whole number
+typed.week.awake.minutes: whole number
+typed.weekend.asleep.minutes: whole number
+typed.weekend.awake.minutes: whole number
+unsure[]: text
+waits.answered.day: whole number
+waits.answered.month: whole number
+waits.answered.year: whole number
+waits.askedWeekend: yes or no
+waits.awake[].review.day: whole number
+waits.awake[].review.month: whole number
+waits.awake[].review.year: whole number
+waits.awake[].yes: yes or no
+waits.declined.earlyStart.day: whole number
+waits.declined.earlyStart.month: whole number
+waits.declined.earlyStart.year: whole number
+waits.handLock.minutes: whole number
+waits.helping.day: whole number
+waits.helping.month: whole number
+waits.helping.year: whole number
+waits.kept.weekends.day: whole number
+waits.kept.weekends.month: whole number
+waits.kept.weekends.year: whole number
+waits.lastChange.day: whole number
+waits.lastChange.month: whole number
+waits.lastChange.year: whole number
+waits.lateNo.lock: number
+waits.lateNo.night.day: whole number
+waits.lateNo.night.month: whole number
+waits.lateNo.night.year: whole number
+waits.lateNo.times: whole number
+waits.lockByHand.day: whole number
+waits.lockByHand.month: whole number
+waits.lockByHand.year: whole number
+waits.quietUntil.day: whole number
+waits.quietUntil.month: whole number
+waits.quietUntil.year: whole number
+waits.reviewed.day: whole number
+waits.reviewed.month: whole number
+waits.reviewed.year: whole number
+waits.steadyMornings: yes or no
+waits.unlockedAsked.day: whole number
+waits.unlockedAsked.month: whole number
+waits.unlockedAsked.year: whole number
+waits.wakeByHand.day: whole number
+waits.wakeByHand.month: whole number
+waits.wakeByHand.year: whole number
+zone: text
+zoneChanged.day: whole number
+zoneChanged.month: whole number
+zoneChanged.year: whole number

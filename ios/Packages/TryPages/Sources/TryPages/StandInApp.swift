@@ -128,7 +128,7 @@ import StandIns
     case .send(let command):
       await send(command)
       return nil
-    case .go, .back, .close, .call, .text, .openLink, .share, .fade:
+    case .go, .back, .close, .call, .text, .openLink, .share, .fade, .listen, .stopListening:
       return nil
     }
   }

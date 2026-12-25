@@ -9,10 +9,13 @@ public struct PartContext {
   /// closes.
   public let kept: URL?
   public let disk: any Disk
+  /// iPhone's alarms. Nil where nothing should ring, such as in a test.
+  public let alarms: (any AlarmPart)?
 
-  public init(kept: URL?, disk: any Disk = PhoneDisk()) {
+  public init(kept: URL?, disk: any Disk = PhoneDisk(), alarms: (any AlarmPart)? = nil) {
     self.kept = kept
     self.disk = disk
+    self.alarms = alarms
   }
 }
 

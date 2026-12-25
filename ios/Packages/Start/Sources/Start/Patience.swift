@@ -8,6 +8,9 @@ let partPatience = Duration.milliseconds(500)
 /// back its settings. The page with "It's urgent" is there meanwhile.
 let lockPatience = Duration.seconds(3)
 
+/// How long "Delete everything" waits for one part to let go. Something that hangs must not stop it.
+let forgetPatience = Duration.seconds(2)
+
 /// What `task` gave, or nil when it's still at work after `limit`. It goes on, and the next return
 /// to the front asks it again, so a part is never made twice.
 func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration = partPatience) async -> T? {

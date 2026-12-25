@@ -56,6 +56,8 @@ public final class AppHost {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
     for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
     take(await starter.start(at: clock(), in: calendar()))
+    // Put on the Home Screen or taken off it while the app was away.
+    allowed[.widgetGallery] = await phone.ask(.widgetGallery)
     await tellPlan()
   }
 
@@ -175,6 +177,8 @@ public final class AppHost {
     case .text(let number): return await phone.text(number) ? nil : .failed(step)
     case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
     case .share(let shared): await phone.share(shared)
+    // Nothing listens yet.
+    case .listen, .stopListening: break
     // The stage turns its own pages.
     case .go, .back, .close, .fade: break
     }
@@ -213,6 +217,16 @@ public final class AppHost {
     return nil
   }
 
+  /// The app was woken and may show no page. Every part sees how things stand, as it would for one. It
+  /// never refreshes, so whoever shows pages goes on hearing them.
+  public func wake() async {
+    take(await starter.start(at: clock(), in: calendar()))
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    guard !started.reading.contains(.plan) else { return }
+    _ = snapshot()
+    for part in keepers { await part.settled() }
+  }
+
   private func answer(_ question: SystemQuestion) async -> Bool? {
     for part in keepers {
       if let answer = await part.ask(question) { return answer }
@@ -228,6 +242,10 @@ public final class AppHost {
       if case .refused(let why) = answer, let state = started.lock?.status(at: now).state {
         refusal = (why, now, state)
       }
+      if answer == .deletionRead {
+        await starter.deletionRead(at: now)
+        started.deletion = nil
+      }
       await started.messages?.messages.heard(command, at: now)
       return true
     }
@@ -236,7 +254,9 @@ public final class AppHost {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
       // Before the files go, so that nothing writes one again.
-      for keeper in keepers { keeper.forget() }
+      for keeper in keepers {
+        _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
+      }
       started = await starter.deleteEverything(at: now, in: calendar())
       return true
     // With no lock to ask, the way out is still there.

@@ -35,7 +35,7 @@ public struct Controls: Sendable, Equatable {
     switch input {
     case .tap(let id), .toggle(let id, _), .step(let id, _), .move(let id, _): id
     case .choose(let id, let choice): "\(id)/\(choice)"
-    case .type, .time, .day, .answered, .failed, .leftAlone: nil
+    case .type, .time, .day, .answered, .failed, .heard, .leftAlone: nil
     }
   }
 
