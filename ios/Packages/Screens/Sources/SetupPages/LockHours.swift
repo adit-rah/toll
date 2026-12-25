@@ -35,9 +35,10 @@ extension Setup {
       }
     }
     let fits = canKeep(hours)
+    // Above the days, or the smallest iPhone hides why the button is off.
     return Page(
       id, .list, wayOut: .back, step: step(4), title: words.whenToLock,
-      parts: [.rows(rows)] + (fits ? [] : [.note(words.tooManyTimes(Numbers.lockPatterns))]),
+      parts: (fits ? [] : [.note(words.tooManyTimes(Numbers.lockPatterns))]) + [.rows(rows)],
       main: PageButton("use", shared.useTheseTimes, .main, enabled: fits))
   }
 

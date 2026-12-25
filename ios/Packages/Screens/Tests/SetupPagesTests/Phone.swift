@@ -170,6 +170,7 @@ final class Phone {
         lock.record(.init(night: night, planned: span, start: .onTime, end: .onTime, version: 1))
       }
       now = calendar.date(byAdding: .day, value: 1, to: now)!
+      lock.iPhone.live(to: now)
       await planner.settle(at: now)
       if let offer = planner.offer(at: now) { offers.append(offer.change) }
     }
