@@ -131,6 +131,7 @@ import Testing
     var seen = try #require(about["seen"] as? Fields)
     var look = try #require(seen["look"] as? Fields)
     look["frame"] = "gold"
+    look["shape"] = "star"
     look["curtain"] = "red"
     seen["look"] = look
     about["seen"] = seen
@@ -143,7 +144,7 @@ import Testing
     #expect(
       two.ada.now.windows[person.id]?.look
         == WindowLook(
-          window: sea.window, shape: sea.shape, frame: .white))
+          window: sea.window, shape: .panes, frame: .white))
     await two.ada.tap(.setLook(rooftops))
     await two.ada.tap(.pin(person.id, true))
     await two.ada.look()

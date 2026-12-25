@@ -161,7 +161,7 @@ extension Seen {
     let look = try kept.nestedContainer(keyedBy: LookKeys.self, forKey: .look)
     self.look = WindowLook(
       window: try look.decode(WindowID.self, forKey: .window),
-      shape: (try? look.decode(WindowLook.Shape.self, forKey: .shape)) ?? .plain,
+      shape: (try? look.decode(WindowLook.Shape.self, forKey: .shape)) ?? .panes,
       frame: (try? look.decode(WindowLook.Frame.self, forKey: .frame)) ?? .white)
   }
 
