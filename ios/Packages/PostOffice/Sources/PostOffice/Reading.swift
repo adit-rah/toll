@@ -17,7 +17,7 @@ extension Post {
     return inbox.take(opened, friends: friends, invited: invited, at: now())
   }
 
-  /// Each batch is saved here before the server is told to erase it, so a note survives a lost answer
+  /// Each batch is saved here before anything is told to the server, so a note survives a lost answer
   /// or the app being stopped between any two steps.
   public func read(friends: Set<Data>) async throws(PostError) -> [Received] {
     await enter(.owner)
@@ -36,7 +36,9 @@ extension Post {
       do { told = try await tell() } catch {}
       for turn in 0..<Numbers.mostBatches {
         var inbox = try loadInbox()
-        guard let batch = try await fetch(have: inbox.toErase) else { break }
+        // More than one request holds: the rest are handed over again, and told then.
+        let have = Array(inbox.toErase.prefix(Numbers.notesAtOnce))
+        guard let batch = try await fetch(have: have) else { break }
         if turn == 0 {
           do {
             if let there = batch.there {
@@ -93,6 +95,16 @@ extension Post {
     var inbox = try loadInbox()
     inbox.done(ids)
     try save(inbox)
+    // Told at once, so that a move doesn't hand a finished note to the next iPhone. If it can't be,
+    // the next read tells it.
+    do {
+      guard !inbox.toErase.isEmpty, let state = try load(), try !isOff(state), try holds(state)
+      else { return }
+      let have = Array(inbox.toErase.prefix(Numbers.notesAtOnce))
+      guard try await fetch(have: have) != nil else { return }
+      inbox.toErase.removeFirst(have.count)
+      try save(inbox)
+    } catch {}
   }
 
   /// Since when the server couldn't be reached with a note waiting.
