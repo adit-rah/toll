@@ -50,7 +50,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |
 
-- **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. A new package fails until it says there what it may import.
+- **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. What each may import is in its package’s `Walls` file, and a package without one fails.
 - **Everything the app writes is on one list,** `SavedList` in `SavedFiles`: files, the Keychain, alarms, timers, notifications. Code that writes something new fails that package's tests until the list says what it is, how long it's kept, and whether it's in a backup or about health.
 - **Changing the shape of something saved** has its own page, `docs/saved-data.md`: the test that notices, the step, the sample, and work that can wait.
 - **A screen is data.** A `Feature` turns a `Snapshot` into a `Page` and a tap into `PageStep`s, with no SwiftUI. The Stage draws every page and does all the moving. So a whole flow is tested on Linux, at any hour of any night.

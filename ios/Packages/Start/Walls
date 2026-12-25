@@ -1,0 +1,3 @@
+# What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
+Start: Foundation EarlierFiles Promises SavedFiles Synchronization
+StartDevice: Foundation AlarmKit EarlierFiles Messages MessagesDevice PlanEngine PlanEngineDevice Promises SavedFiles SavedFilesDevice StandIns Start Synchronization UIKit UserNotifications

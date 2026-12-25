@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Moves what an older branch wrote in the shared lists of Screens to the features' own files, as
+"""Moves what an older branch wrote in shared lists to the parts' own files, as
 train.sh merges it, so its owner doesn't have to. Run in the train's checkout.
 
   move-lists.py strip <branch> <notes>   prints the commit to merge in the branch's place: the branch
                                          with its list edits taken out, noted in <notes>
-  move-lists.py apply <notes>            after that merge, writes them into Screens/Features
+  move-lists.py apply <notes>            after that merge, writes them into those files
 """
+import ast
 import json
+import os
 import re
 import subprocess
 import sys
@@ -18,6 +20,8 @@ MANIFEST = f"{SCREENS}/Package.swift"
 LIST = f"{SCREENS}/Sources/AllPages/AllPages.swift"
 TEST = f"{SCREENS}/Tests/AllPagesTests/AllPagesTests.swift"
 WALLS = "ios/scripts/check-walls.py"
+# check-walls.py before each package said what it may import in a file of its own.
+MAY = re.compile(r"^MAY_IMPORT = \{\n.*?^\}\n", re.M | re.S)
 NOT_YET = re.compile(r"(?:  ///[^\n]*\n)*  static let notYet: Set<String> = (\[[^\]]*\]|\{.*?\n  \}\(\))\n", re.S)
 
 
@@ -79,25 +83,49 @@ def state(ref):
     return files, set(re.findall(r'"([^"]+)"', found[1])) if found and found[1].startswith("[") else set()
 
 
-def strip(branch, notes):
-    base = git("merge-base", "HEAD", branch).strip()
-    changed = [p for p in (MANIFEST, LIST, TEST, WALLS) if at(base, p) != at(branch, p)]
-    old = "let features" in at(branch, MANIFEST)
-    if not old or not {MANIFEST, LIST, TEST} & set(changed) or not Path(f"{SCREENS}/Features").is_dir():
-        Path(notes).write_text("{}")
-        print(git("rev-parse", branch).strip())
-        return
+def screens(base, branch, put):
+    """The features' entries in Screens/Package.swift, AllPages and its test."""
+    if not Path(f"{SCREENS}/Features").is_dir() or "let features" not in at(branch, MANIFEST):
+        return {}
+    changed = [p for p in (MANIFEST, LIST, TEST) if at(base, p) != at(branch, p)]
+    if not changed:
+        return {}
     was, later_was = state(base)
     now, later_now = state(branch)
     added = {n: [line for line in now[n] if line not in was.get(n, [])] for n in now}
     removed = {n: [line for line in was.get(n, []) if line not in now[n]] for n in now}
-    Path(notes).write_text(json.dumps({
-        "added": {n: v for n, v in added.items() if v}, "removed": {n: v for n, v in removed.items() if v},
-        "later": sorted(later_now - later_was), "built": sorted(later_was - later_now)}))
+    for path in (MANIFEST, LIST):
+        if path in changed:
+            put(path, at(base, path))
+    before = NOT_YET.search(at(base, TEST))
+    if TEST in changed and before:
+        put(TEST, NOT_YET.sub(lambda _: before[0], at(branch, TEST), count=1))
+    return {"added": {n: v for n, v in added.items() if v}, "removed": {n: v for n, v in removed.items() if v},
+            "later": sorted(later_now - later_was), "built": sorted(later_was - later_now)}
 
-    # The branch's tree with those edits taken back, without touching any checkout.
+
+def may(text):
+    found = MAY.search(text)
+    return ast.literal_eval(found[0].partition("=")[2].strip()) if found else {}
+
+
+def walls(base, branch, put):
+    """What it added to or took from check-walls.py's table of imports."""
+    then, text = MAY.search(at(base, WALLS)), at(branch, WALLS)
+    if MAY.search(at("HEAD", WALLS)) or not then or not MAY.search(text) or MAY.search(text)[0] == then[0]:
+        return {}
+    was, now = may(at(base, WALLS)), may(text)
+    change = {key: [sorted(now.get(key, set()) - was.get(key, set())), sorted(was.get(key, set()) - now.get(key, set()))]
+              for key in {*was, *now}}
+    put(WALLS, MAY.sub(lambda _: then[0], text, count=1))
+    return {"walls": {key: v for key, v in change.items() if v != [[], []]}}
+
+
+def strip(branch, notes):
+    base = git("merge-base", "HEAD", branch).strip()
+    # The branch's tree with its list edits taken back, without touching any checkout.
     with tempfile.TemporaryDirectory() as folder:
-        env = {**__import__("os").environ, "GIT_INDEX_FILE": f"{folder}/index"}
+        env = {**os.environ, "GIT_INDEX_FILE": f"{folder}/index"}
 
         def index(*args, text=None):
             return subprocess.run(["git", *args], env=env, input=text, capture_output=True, text=True,
@@ -109,26 +137,38 @@ def strip(branch, notes):
             index("update-index", "--cacheinfo", f"{mode},{blob},{path}")
 
         index("read-tree", branch)
-        for path in (MANIFEST, LIST):
-            if path in changed:
-                put(path, at(base, path))
-        if TEST in changed:
-            before = NOT_YET.search(at(base, TEST))
-            if before:
-                put(TEST, NOT_YET.sub(lambda _: before[0], at(branch, TEST), count=1))
-        if WALLS in changed:
-            text = at(branch, WALLS)
-            entry = re.compile(r'^    "Screens/(?!AllPages|ScreenCheck)\w+Pages": \{[^}]*\},\n', re.M)
-            then = {m[0].split('"')[1]: m[0] for m in entry.finditer(at(base, WALLS))}
-            put(WALLS, entry.sub(lambda m: then.get(m[0].split('"')[1], ""), text))
-        tree = index("write-tree").strip()
-    print(git("commit-tree", tree, "-p", git("rev-parse", branch).strip(), "-m",
-              f"{branch.removeprefix('origin/')}: its features in their own files").strip())
+        moved = {**screens(base, branch, put), **walls(base, branch, put)}
+        Path(notes).write_text(json.dumps(moved))
+        tip = git("rev-parse", branch).strip()
+        if moved:
+            tree = index("write-tree").strip()
+            tip = git("commit-tree", tree, "-p", tip, "-m",
+                      f"{branch.removeprefix('origin/')}: its lists in the parts' own files").strip()
+    print(tip)
+
+
+def declare(changes):
+    """Writes each change into its package's Walls."""
+    for key, (added, removed) in changes.items():
+        package, _, target = key.partition("/")
+        file = Path(f"ios/Packages/{package}/Walls")
+        lines = file.read_text().splitlines() if file.exists() else [
+            "# What each target may import; * is any not named (docs/architecture.md, \"Parts and walls\")."]
+        start = f"{target or '*'}: "
+        row = next((i for i, line in enumerate(lines) if line.startswith(start)), None)
+        names = set(lines[row][len(start):].split()) if row is not None else set()
+        names = sorted((names | set(added)) - set(removed), key=lambda n: (n != "Foundation", n))
+        new = [start + " ".join(names)] if names else []
+        lines[row if row is not None else len(lines) : (row + 1) if row is not None else len(lines)] = new
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("".join(f"{line}\n" for line in lines))
+        subprocess.run(["git", "add", str(file)], check=True)
 
 
 def apply(notes):
     moved = json.loads(Path(notes).read_text())
-    if not moved:
+    declare(moved.get("walls", {}))
+    if "added" not in moved:
         return
     folder = Path(f"{SCREENS}/Features")
     files = {f.name: f.read_text().splitlines() for f in folder.iterdir()}
