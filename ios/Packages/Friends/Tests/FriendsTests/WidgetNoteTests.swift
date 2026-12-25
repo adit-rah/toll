@@ -114,14 +114,22 @@ struct WidgetNoteTests {
   private static func watch(_ two: Pair, _ step: (Int) async throws -> Void) async throws
     -> [FriendsWidgetNote?]
   {
+    /// Not the light in the windows, which the widget works out by itself.
+    func page() -> FriendsNow {
+      var page = two.ada.now
+      page.windows = [:]
+      return page
+    }
     let start = two.clock.now
+    var last = page()
     for half in 0..<144 {
       two.clock.now = start.addingTimeInterval(Double(half) * 1800)
       try await step(half)
-      let (was, drawn) = (two.ada.now, two.ada.shelf.drawn.count)
+      let drawn = two.ada.shelf.drawn.count
       await two.both()
-      // Nothing on the page is another, so the widget isn't drawn again either.
-      if two.ada.now == was { #expect(two.ada.shelf.drawn.count == drawn, "\(half)") }
+      // Nothing on the page is another since the last look, so the widget isn't drawn again either.
+      if page() == last { #expect(two.ada.shelf.drawn.count == drawn, "\(half)") }
+      last = page()
     }
     return two.ada.shelf.drawn
   }
