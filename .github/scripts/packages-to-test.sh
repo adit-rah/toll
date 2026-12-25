@@ -21,8 +21,10 @@ for file in $files; do
     ios/Config/* | ios/Toll.xcodeproj/*) changed="$changed Look" ;;
     # The phone's half is tested against the server.
     post-office/*) changed="$changed PostOffice" ;;
+    # The check that every written file is on the one list reads these too.
+    ios/App/* | ios/Monitor/* | ios/ShieldConfig/* | ios/ShieldAction/* | ios/Report/*) changed="$changed SavedFiles" ;;
     # No package's tests read these.
-    ios/App/* | ios/Monitor/* | ios/ShieldConfig/* | ios/ShieldAction/* | ios/Report/* | ios/ci_scripts/*) ;;
+    ios/ci_scripts/*) ;;
     # The checks on pictures and the phone sheet have their own step.
     ios/scripts/*.py | ios/scripts/*.md | docs/* | *.md) ;;
     *) every ;;
