@@ -318,6 +318,32 @@ struct ClockChangeTests {
         == night.span(lock: .init(23), unlock: .init(7), in: usual))
   }
 
+  /// Whatever a phone counts its years by, and whichever day its week starts on, a night is the same day
+  /// and weekday. Every day of 3 years, checked against the days themselves.
+  @Test(
+    arguments: [
+      Calendar.Identifier.gregorian, .buddhist, .japanese, .islamicUmmAlQura, .hebrew, .iso8601,
+    ], [1, 2, 7])
+  func aNightIsTheSameDayWhereverTheWeekStarts(id: Calendar.Identifier, weekStarts: Int) throws {
+    var days = Calendar(identifier: .gregorian)
+    var phone = Calendar(identifier: id)
+    days.timeZone = try #require(TimeZone(identifier: "America/Toronto"))
+    phone.timeZone = days.timeZone
+    phone.firstWeekday = weekStarts
+    var noon = try #require(
+      days.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 12)))
+    var night = Night(year: 2026, month: 12, day: 20)
+    for _ in 0..<1100 {
+      let parts = days.dateComponents([.year, .month, .day, .weekday], from: noon)
+      #expect(night == Night(year: parts.year!, month: parts.month!, day: parts.day!))
+      #expect(night == Night(containing: noon, in: phone))
+      #expect(night.weekday(in: phone) == parts.weekday)
+      #expect(night.isWeekend(in: phone) == [6, 7].contains(parts.weekday))
+      noon = try #require(days.date(byAdding: .day, value: 1, to: noon))
+      night = night.adding(1, in: phone)
+    }
+  }
+
   /// A lock set for 2:30 am on the night the clocks go forward starts when 2:30 would have been, and
   /// still opens at the time it says.
   @Test func aLockInTheMissingHour() throws {

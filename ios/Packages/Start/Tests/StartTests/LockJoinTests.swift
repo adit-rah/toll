@@ -65,15 +65,25 @@ private let calendar: Calendar = {
 
   @Test func aDeletionWaitsForABeginThatIsUnderWay() async throws {
     let lock = MadeLock(calendar)
-    lock.beginsSlowly(.milliseconds(300))
+    let gate = Gate()
+    lock.holdsBegins(at: gate)
     let phone = pretend(lock, newPhone)
     let starter = Starter(phone, patience: .milliseconds(20))
     let first = Task { await starter.start(at: now, in: calendar) }
     while lock.begins.isEmpty { await Task.yield() }
 
-    _ = await starter.deleteEverything(at: now, in: calendar)
+    let deletion = Task { await starter.deleteEverything(at: now, in: calendar) }
+    // Apps are opened before the deletion settles down to wait.
+    while !phone.asked.contains("open everything") { await Task.yield() }
+    // Time for one that wouldn't wait to get to the files. A slow machine can only miss that, never
+    // fail for it.
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(lock.begins == ["begin"])
+    #expect(phone.begunWhenDeleted.isEmpty)
+    gate.open()
+
+    _ = await deletion.value
     _ = await first.value
-    #expect(phone.asked.contains("open everything"))
     // The old one was over before anything was erased; the next is the one after it.
     #expect(lock.begins == ["begin", "begun", "begin", "begun"])
     #expect(phone.begunWhenDeleted == ["begin", "begun"])

@@ -150,7 +150,7 @@
       else { return nil }
       let history: History
       switch store.read() {
-      case .value(let kept): history = kept
+      case .value(let kept), .part(let kept, _): history = kept
       case .nothing, .unreadable: history = History()
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil

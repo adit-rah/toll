@@ -1,4 +1,5 @@
 import Look
+import Promises
 import Testing
 
 @testable import StageRules
@@ -27,5 +28,34 @@ import Testing
       let end = Metrics.widgetMargin + Fit.wordsOnCard(width: width, lightAt: share)
       #expect(end <= width * share - Metrics.Light.width / 2)
     }
+  }
+}
+
+@Suite("Pages with a long list or several answers")
+struct LongPageTests {
+  @Test("A list too long for Tonight's kind of page starts under the land, below the words")
+  func longList() {
+    let usual = Metrics.Gap.wordsToWhatTheyIntroduce
+    #expect(Fit.gapAboveList(content: 900, room: 700, .home, .large) > StageNumbers.groundFade)
+    #expect(Fit.gapAboveList(content: 600, room: 700, .home, .large) == usual)
+    #expect(Fit.gapAboveList(content: 900, room: 700, .list, .large) == usual)
+    #expect(Fit.gapAboveList(content: 900, room: 700, .home, .accessibility3) == usual)
+  }
+
+  @Test("The count stands off the cross as far as off the arrow, which is narrower")
+  func stepAfterAMark() {
+    #expect(Fit.stepPull(.close) < Fit.stepPull(.back))
+  }
+
+  @Test("At the largest sizes no answer to a question is held over the others")
+  func questionButtons() {
+    let page = Page(
+      PageID("ask"), .above, title: Phrase("A question"),
+      main: PageButton("yes", Phrase("Yes"), .main),
+      others: [PageButton("no", Phrase("No"), .outline), PageButton("not-now", Phrase("Not now"))])
+    let large = Arrangement.of(page, .lists, .accessibility3)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored.last == .buttons([page.main].compactMap { $0 } + page.others))
+    #expect(Arrangement.of(page, .lists, .large).pinned.count == 3)
   }
 }

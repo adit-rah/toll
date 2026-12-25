@@ -1,13 +1,18 @@
 extension Judge {
   static func widget(_ entries: [Entry]) -> Verdict {
-    let taps = kind(entries, "widget.tap")
+    // The widget's other buttons write here too, and only Lock now should leave apps locked.
+    let taps = kind(entries, "widget.tap").filter { ($0.fields["asked"] ?? "lockNow") == "lockNow" }
     let nothing = kind(entries, "widget.nothing").count
     let failed =
       nothing + kind(entries, "widget.slow").count
-      + taps.filter { $0.flag("locked") == false }.count
+      + taps.filter {
+        $0.flag("locked") == false || ($0.number("ms") ?? 0) > Limits.widgetSlowMilliseconds
+      }.count
     let count = taps.count + nothing
     let closed = taps.filter { $0.flag("closed") == true }.count
-    let restarted = taps.filter { $0.flag("restarted") == true }.count
+    // Uptime counts from the last start, so a tap with less of it than the one before came after one.
+    let uptimes = taps.compactMap { $0.number("uptime") }
+    let restarted = zip(uptimes, uptimes.dropFirst()).filter { $1 < $0 }.count
     let seen =
       "\(count) of \(Limits.widgetTaps) taps, \(failed) failed, \(closed) with the app closed, "
       + "\(restarted) first after a restart"
