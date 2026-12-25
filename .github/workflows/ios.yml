@@ -64,6 +64,10 @@ jobs:
           .github/scripts/test-mac-lanes.sh
           python3 .github/scripts/test_join.py
           python3 .github/scripts/test_xcode_cloud.py
+      - name: Released samples of saved files are as they were
+        run: |
+          ios/scripts/check-samples.sh --test
+          ios/scripts/check-samples.sh
 
   model:
     needs: changes
