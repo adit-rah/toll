@@ -19,6 +19,34 @@
 
     public init() {}
 
+    /// Nil until they've been asked.
+    public static var microphoneAllowed: Bool? {
+      switch AVAudioApplication.shared.recordPermission {
+      case .granted: true
+      case .denied: false
+      default: nil
+      }
+    }
+
+    public static var speechAllowed: Bool? {
+      switch SFSpeechRecognizer.authorizationStatus() {
+      case .authorized: true
+      case .denied, .restricted: false
+      default: nil
+      }
+    }
+
+    public static func askForMicrophone() async -> Bool {
+      await AVAudioApplication.requestRecordPermission()
+    }
+
+    /// iPhone answers on a thread of its own, so this must not be tied to the main one.
+    public nonisolated static func askForSpeech() async -> Bool {
+      await withCheckedContinuation { done in
+        SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0 == .authorized) }
+      }
+    }
+
     /// False if this iPhone can't do it on its own, or the microphone won't start.
     public func start() -> Bool {
       stopHearing()

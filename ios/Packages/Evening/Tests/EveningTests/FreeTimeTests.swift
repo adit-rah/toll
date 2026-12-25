@@ -138,8 +138,10 @@ struct FreeTimeTests {
     let did5 = kept.apply(.freeTimeWas(wellSpent: false), morning)
     #expect(did5)
     #expect(FreeTime.toAskAbout(morning, kept) == nil)
+    // "Change my answer" replaces it, and nothing is counted twice.
     let did6 = kept.apply(.freeTimeWas(wellSpent: true), morning)
-    #expect(!did6)
+    #expect(did6)
+    #expect(kept.spent.map(\.well) == [true])
     var never = EveningKept()
     let did7 = never.apply(.stopAskingAboutFreeTime, morning)
     #expect(did7)

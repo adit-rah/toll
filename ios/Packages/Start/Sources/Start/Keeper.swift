@@ -53,6 +53,7 @@ extension Keeper {
 extension SystemQuestion {
   /// What the app can put to iPhone today.
   public static let answered: Set<SystemQuestion> = [
-    .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery,
+    .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery, .reminders,
+    .microphone, .speech,
   ]
 }

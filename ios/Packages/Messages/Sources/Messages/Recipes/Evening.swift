@@ -17,12 +17,14 @@ extension Recipe {
   /// When free time ends, for someone with the tasks line who hasn't written any.
   static let writeTasks = Recipe(
     "write-tasks", [.line], rank: .freeTime, about: [.reminder], off: .planLines,
-    needs: [.appsUnlocked, .lockWillRun, .planLine(.tomorrowsTasks)],
+    needs: [.appsUnlocked, .lockWillRun, .planLine(.tomorrowsTasks)], opens: PageID("tasks-ask"),
     shows: { context in
       guard !context.snapshot.tasks.contains(where: { $0.night == context.snapshot.night })
       else { return nil }
+      // From the end of free time until the lock, or from its own time without any.
       return context.during(
-        context.snapshot.freeTime?.end, context.moment(.tomorrowsTasks)?.at)
+        context.snapshot.freeTime?.end ?? context.moment(.tomorrowsTasks)?.at,
+        context.lockSpan(of: context.snapshot.night)?.lock)
     },
     words: { context in
       context.wakeAfterTonight.map {

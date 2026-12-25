@@ -17,6 +17,8 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../Alarm"),
+    .package(path: "../Dictation"),
+    .package(path: "../Evening"),
     .package(path: "../Lock"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
@@ -42,6 +44,9 @@ let package = Package(
       name: "StartKeepers",
       dependencies: [
         "Start", promises, saved, .product(name: "Alarm", package: "Alarm"),
+        .product(name: "Dictation", package: "Dictation"),
+        .product(name: "Evening", package: "Evening"),
+        .product(name: "EveningDevice", package: "Evening"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
@@ -91,6 +96,7 @@ let package = Package(
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "Evening", package: "Evening"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockRules", package: "Lock"),

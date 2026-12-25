@@ -7,6 +7,19 @@
   public struct PhoneReminders: Reminders {
     public init() {}
 
+    /// Nil until they've been asked.
+    public static var allowed: Bool? {
+      switch EKEventStore.authorizationStatus(for: .reminder) {
+      case .fullAccess: true
+      case .denied, .restricted, .writeOnly: false
+      default: nil
+      }
+    }
+
+    public static func ask() async -> Bool {
+      (try? await EKEventStore().requestFullAccessToReminders()) == true
+    }
+
     public func add(_ text: String, at date: Date) async -> String? {
       let store = EKEventStore()
       guard (try? await store.requestFullAccessToReminders()) == true,

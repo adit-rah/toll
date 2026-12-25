@@ -26,6 +26,11 @@ public struct Evening: Sendable {
     now.tasks = Tasks.current(kept.tasks, now)
   }
 
+  /// "Delete everything": the reminders made for tasks hold their words, so they go too.
+  public func removeReminders() async {
+    for id in kept.reminders.values { await reminders.remove(id) }
+  }
+
   /// The minutes that may be added to free time now.
   public func offered(_ now: Snapshot) -> [Int] { FreeTime.offered(now, kept) }
 
@@ -81,9 +86,11 @@ extension EveningKept {
     case .endFreeTime:
       guard let free = FreeTime.tonight(now, self), now.now < free.end else { return false }
       change(now.night) { $0.ended = now.now }
+    // A second answer for the same morning is a change of mind, and replaces the first.
     case .freeTimeWas(let well):
-      guard answered != now.night else { return false }
       answered = now.night
+      neverAsk = false
+      spent.removeAll { $0.night == now.night }
       spent = spent.suffix(Self.weeksKept - 1) + [.init(night: now.night, well: well)]
     case .stopAskingAboutFreeTime: neverAsk = true
     case .saveTask(let id, let text):
