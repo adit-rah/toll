@@ -63,6 +63,9 @@ struct RealPages: View {
       host?.developers.open = { showsDevelopers = true }
       await host?.read()
     }
+    .task {
+      for await _ in NextLaunch.health.changes() { await host?.app.readSleep() }
+    }
     .onChange(of: phase) { _, phase in
       if phase == .active { Task { await host?.read() } }
     }

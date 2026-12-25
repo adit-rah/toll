@@ -16,7 +16,7 @@ struct DeveloperPage: View {
     "Stop locking, below": "Apps open, and nothing locks until you turn it on again.",
   ]
 
-  private let notBuilt = ["Sleep", "Friends", "Settings", "Mornings", "Apple Health"]
+  private let notBuilt = ["Sleep", "Friends", "Settings", "Mornings"]
 
   private var build: String {
     let info = Bundle.main.infoDictionary

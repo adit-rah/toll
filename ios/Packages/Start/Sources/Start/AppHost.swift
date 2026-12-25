@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SleepRecord
 
 /// What the pages run on: the started parts, read into one snapshot, and each step a page asks for
 /// taken to the part it belongs to. It decides nothing a part decides.
@@ -9,6 +10,7 @@ public final class AppHost {
   private let phone: any AskingPhone
   private let sky: SkyPlace
   private let keepers: [any Keeper]
+  private let sleep: (any SleepReading)?
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
   private let calendar: () -> Calendar
@@ -27,11 +29,13 @@ public final class AppHost {
   public init(
     _ starter: Starter, phone: any AskingPhone, keepers: [any Keeper], sky: SkyPlace,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
-    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] }
+    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
+    sleep: (any SleepReading)? = nil
   ) {
     self.starter = starter
     self.phone = phone
     self.keepers = keepers
+    self.sleep = sleep
     self.sky = sky
     self.past = past
     self.clock = clock
@@ -55,6 +59,16 @@ public final class AppHost {
   /// Fills in whatever was still being read. Comes back when it's all in.
   public func fillIn() async {
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    await readSleep()
+  }
+
+  /// Hands the plan every night Health has now. Nothing when they can't be read.
+  public func readSleep() async {
+    guard let sleep, let plan = started.plan, let nights = await sleep.nights(at: clock()) else {
+      return
+    }
+    plan.read(nights: nights, at: clock())
+    changed()
   }
 
   private func take(_ new: Started) {
@@ -112,6 +126,12 @@ public final class AppHost {
   public func carryOut(_ step: PageStep) async -> PageInput? {
     switch step {
     case .send(let command): await send(command)
+    // iPhone never says whether they said yes: the answer only means asked, and the nights read.
+    case .ask(.health) where sleep != nil:
+      await sleep?.ask()
+      await readSleep()
+      allowed[.health] = true
+      return .answered(.health, true)
     case .ask(let question):
       if let answer = await phone.ask(question) {
         allowed[question] = answer

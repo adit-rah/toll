@@ -79,8 +79,6 @@ private struct AskingFromApp: AskingPhone {
       guard let apps = await asks.chooseApps() else { return false }
       await sends.lock(.choose(apps))
       return true
-    // Nothing reads Apple Health yet, so setup asks for their times instead.
-    case .health: return false
     default: return await phone.ask(question)
     }
   }

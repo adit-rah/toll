@@ -23,11 +23,16 @@ let package = Package(
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
     .package(path: "../Screens"),
+    .package(path: "../SleepRecord"),
     .package(path: "../Voice"),
   ],
   targets: [
     // The order, and what each failure turns off. It touches nothing itself.
-    .target(name: "Start", dependencies: [promises, earlier, saved]),
+    .target(
+      name: "Start",
+      dependencies: [
+        promises, earlier, saved, .product(name: "SleepRecord", package: "SleepRecord"),
+      ]),
     // What does and keeps things for the features' own pages.
     .target(
       name: "StartKeepers",

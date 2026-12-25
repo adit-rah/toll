@@ -1,6 +1,7 @@
 import Foundation
 import PhoneTestDevice
 import SavedFilesDevice
+import SleepRecordDevice
 import StandIns
 import Start
 import StartDevice
@@ -29,6 +30,7 @@ public enum NextLaunch {
 
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
+  static let health = PhoneSleep()
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
@@ -37,7 +39,7 @@ public enum NextLaunch {
     let host = AppHost(
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
-      past: { phone?.pastNights(at: $0, in: $1) ?? [] })
+      past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health)
     parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     return (host, parts.developers)
   }
