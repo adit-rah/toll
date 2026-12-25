@@ -9,7 +9,10 @@ public struct Snapshot: Sendable {
   public var usual: UsualHours?
   public var rules: NightRules
   public var daytime: [DaytimeLock]
+  /// The lock's newest. For more than a few weeks back, `past`.
   public var nights: [NightRecord]
+  /// Every night in turn, oldest first, from the first one known to the last one that's over.
+  public var past: [PastNight]
   public var plan: Plan?
   /// The plan's lines for the night that's going on, until apps unlock. From then on, for the evening
   /// ahead. `Snapshot.tonightsNight` says which. The morning just had is read with `morning(_:)`.
@@ -32,7 +35,7 @@ public struct Snapshot: Sendable {
   public init(
     now: Date, calendar: Calendar, lock: LockStatus, usual: UsualHours? = nil,
     rules: NightRules = .init(), daytime: [DaytimeLock] = [], nights: [NightRecord] = [],
-    plan: Plan? = nil, tonight: Tonight? = nil, offer: PlanOffer? = nil,
+    past: [PastNight] = [], plan: Plan? = nil, tonight: Tonight? = nil, offer: PlanOffer? = nil,
     holdingStill: HoldingStill? = nil, planHistory: [PlanEvent] = [], situation: Situation = [],
     facts: Facts = .init(), tasks: [TomorrowsTask] = [], window: WindowID = .rooftops,
     sky: SkyPlace,
@@ -46,6 +49,7 @@ public struct Snapshot: Sendable {
     self.rules = rules
     self.daytime = daytime
     self.nights = nights
+    self.past = past
     self.plan = plan
     self.tonight = tonight
     self.offer = offer
