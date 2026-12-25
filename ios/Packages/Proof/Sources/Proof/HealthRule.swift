@@ -46,7 +46,7 @@ private let offerNothing: Set = [
   "Skip, and turn tests off", "Tests are off.", "You nap",
   "Without an answer, tests and earlier nights stay off.",
   "Suggestions and tests stop until then.", "Suggestions and tests stop until you’re better.",
-  "Suggestions and tests stop while you’re away.",
+  "Suggestions and tests stop while you’re away.", "No tests, suggestions or questions.",
 ]
 /// The same with the day they come back.
 private var comesBack: Regex<(Substring, Substring, Substring, Substring)> {
