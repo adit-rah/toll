@@ -68,24 +68,77 @@ extension Post {
     try await finishClosing()
   }
 
-  /// Closes every box that's off. A server that says one isn't there, or isn't this phone's, has
-  /// nothing left to close.
+  /// Closes every box that's off, and only those. One that can't be closed doesn't stop the others.
+  /// A server that says one isn't there, or isn't this phone's, has nothing left to close.
   func finishClosing() async throws(PostError) {
     var closing: [String: PhoneKeys] = [:]
     for (number, box) in try madeKeys() where try isOff(number) { closing[number] = box.keys }
-    let stored: BoxState?
-    do { stored = try keys.load(BoxState.self, Self.boxName) } catch { throw .offline }
-    if let stored, try isOff(stored) { closing[try number(of: stored)] = stored.keys }
+    if let stored = try stored(), try isOff(stored) {
+      closing[try number(of: stored)] = stored.keys
+    }
     // Boxes older than the newest were left behind by starting fresh, and may be held elsewhere.
     let made = try madeKeys()
     let newest = closing.keys.compactMap { made[$0]?.made }.max() ?? 0
+    var failed: PostError?
     for (number, keys) in closing {
       let older = made[number].map { $0.made < newest } ?? false
-      try await close(BoxState(keys: keys, holder: ""), take: older)
+      do throws(PostError) {
+        try await close(BoxState(keys: keys, holder: ""), take: older)
+        try eraseStored(number)
+      } catch {
+        if failed == nil || failed == .movedAway { failed = error }
+      }
     }
-    if let stored, try isOff(stored) {
-      do { try keys.write(nil, to: Self.boxName) } catch { throw .notSaved }
+    if let failed { throw failed }
+  }
+
+  private func stored() throws(PostError) -> BoxState? {
+    do { return try keys.load(BoxState.self, Self.boxName) } catch { throw .offline }
+  }
+
+  /// Looked at again each time: iCloud may have put a new box there meanwhile.
+  private func eraseStored(_ number: String) throws(PostError) {
+    guard let state = try stored(), try self.number(of: state) == number else { return }
+    do { try keys.write(nil, to: Self.boxName) } catch { throw .notSaved }
+  }
+
+  /// Goes on closing what this iPhone began to close, from what was kept for it. It asks the server
+  /// only to close those, never to open, move or hand over anything, so a box set up since is left as
+  /// it is. True when nothing is left to close: their keys are gone, unless another iPhone has taken
+  /// the box over and is using them.
+  public func finishClosingBox() async -> Bool {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    do throws(PostError) {
+      // Nothing kept, nothing written.
+      if try madeKeys().isEmpty, try stored() == nil { return true }
+      try await finishClosing()
+    } catch {
+      return error == .movedAway
     }
+    return true
+  }
+
+  /// For a box the server has erased by itself by now: throws away what was kept for closing it,
+  /// without asking. False only if the Keychain wouldn't.
+  public func forgetClosingBox() async -> Bool {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    do throws(PostError) {
+      if try madeKeys().isEmpty, try stored() == nil { return true }
+      var old = try closing()
+      for number in try madeKeys().keys where try isOff(number) { old.insert(number) }
+      if let stored = try stored(), try isOff(stored) { old.insert(try number(of: stored)) }
+      // That it's closing goes last, so a stop on the way leaves it to be found again.
+      for number in old {
+        try eraseStored(number)
+        try forgetBox(number)
+        try stopClosing(number)
+      }
+    } catch {
+      return false
+    }
+    return true
   }
 
   /// Only once the server has closed it are the other iPhones told it's off: one that's been moved

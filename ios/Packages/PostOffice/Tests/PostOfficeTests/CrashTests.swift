@@ -7,7 +7,7 @@ import Testing
 @testable import PostOffice
 
 /// The app being stopped: from the chosen step on, nothing is sent, heard or written.
-private final class Power: Sendable {
+final class Power: Sendable {
   private let state = Mutex((left: Int.max, steps: 0))
   struct Cut: Error {}
 
@@ -59,7 +59,7 @@ private final class FakeOffice: Wire {
   }
 }
 
-private struct FragileSafe: Safe {
+struct FragileSafe: Safe {
   let inside = MemorySafe()
   let power: Power
   func read(_ name: String) throws -> Data? { inside.read(name) }

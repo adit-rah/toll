@@ -89,6 +89,11 @@ extension Post {
     Self.closingName + (try device().id) + "." + number
   }
 
+  /// The boxes this iPhone is closing.
+  func closing() throws(PostError) -> Set<String> {
+    Set(try names(try closingName("")))
+  }
+
   func startClosing(_ number: String) throws(PostError) {
     try put(true, closingName(number))
   }
