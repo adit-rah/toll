@@ -75,7 +75,7 @@ func aForeignPageChangesNothingOnAnyCall(index: Int) async throws {
   #expect(synced() == now)
   #expect(try await phone.post.friendsHere() == .here)
   await #expect(throws: PostError.offline) { try await phone.post.closeBox() }
-  #expect(await phone.post.goOnClosingBox() == .waiting)
+  #expect(await phone.post.goOnClosing([box.number]) == [box.number: .waiting])
   #expect(synced().filter { !$0.key.hasPrefix("post.closing.") } == now)
   #expect(Set(page.asked) == ["/open", "/leave", "/collect", "/close"])
 }

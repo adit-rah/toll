@@ -93,15 +93,6 @@ extension Post {
     do { return try kept.load(Device.self, Self.deviceName) } catch { throw .offline }
   }
 
-  /// This iPhone's mark goes unless the box in use is its own.
-  func forgetDevice() throws(PostError) {
-    guard let mine = try knownDevice() else { return }
-    if let state = try load(), try !isOff(state), try holds(state), state.holder == mine.id {
-      return
-    }
-    do { try kept.write(nil, to: Self.deviceName) } catch { throw .notSaved }
-  }
-
   func holds(_ state: BoxState) throws(PostError) -> Bool {
     let mine = try device()
     guard try mine.moved != number(of: state) else { return false }

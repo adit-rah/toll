@@ -51,16 +51,17 @@ public actor Post: PostPart, LettersPart {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     var state = try load()
-    if let old = state, try isOff(old) {
-      do throws(PostError) {
-        try await finishClosing()
-      } catch .movedAway {
-        // Another iPhone has it: taking it from there is for the person to say again, knowing that.
-        if let old = state, try !isOff(old) { throw .movedAway }
-      }
-      state = try load()
-      if let left = state, try isOff(left) { state = nil }
+    var wasOff = false
+    if let old = state { wasOff = try isOff(old) }
+    // What's still to be closed is closed first: setting up again would end it, and it would stay.
+    do throws(PostError) {
+      try await finishClosing()
+    } catch .movedAway {
+      // Another iPhone has it: taking it from there is for the person to say again, knowing that.
+      if wasOff, let old = state, try !isOff(old) { throw .movedAway }
     }
+    state = try load()
+    if let left = state, try isOff(left) { state = nil }
     var mine = try device()
     if let token, token != mine.alert {
       mine.alert = token
