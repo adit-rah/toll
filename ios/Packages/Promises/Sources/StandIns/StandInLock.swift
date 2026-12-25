@@ -10,6 +10,8 @@ public final class StandInLock: LockPart {
     var why: Changed
     var before: (span: Span, why: Changed)?
     var undoUntil: Date?
+    /// Locked by hand in hours that had been let go. Undo lets them go again.
+    var wasLetGo = false
   }
   struct Unlock {
     let kind: UnlockKind
@@ -31,8 +33,10 @@ public final class StandInLock: LockPart {
     /// When a night that a pause had hidden came back.
     var lifted: [Night: Date] = [:]
     var nights: [Night: Tonight] = [:]
+    /// Over, or let go: its hours had begun when they were set up or changed.
     var ended: Set<Night> = []
-    var pause: (why: PauseReason, from: Date, until: Date?)?
+    /// Chosen before there were any times, a pause is part of setting up.
+    var pause: (why: PauseReason, from: Date, until: Date?, isSettingUp: Bool)?
     var unlocks: [Unlock] = []
     var pretend: LockState?
     var isSetUp = true
@@ -187,9 +191,9 @@ public final class StandInLock: LockPart {
     if let pause = kept.pause, pause.from <= now, pause.until.map({ now < $0 }) ?? true {
       return .paused(pause.why, until: pause.until)
     }
-    let skipped = kept.nights.contains { night, tonight in
+    let skipped = kept.nights.values.contains { tonight in
       tonight.why == .skipped && now < tonight.span.unlock
-        && night <= Night(containing: now, in: calendar)
+        && tonight.span.lock.timeIntervalSince(now) <= 86_400
     }
     return skipped ? .skipped : .open
   }
@@ -212,7 +216,7 @@ public final class StandInLock: LockPart {
     -> LockAnswer.Refusal?
   {
     let next = lock(kept, at: now)
-    let isOn = next?.span.contains(now) == true
+    let isOn = kept.isSetUp && next?.span.contains(now) == true
     switch command {
     case .lockNow, .lockLater, .turnIn, .tonight, .skipTonight, .undo, .useUsualTonight:
       return change(command, &kept, next, at: now)
@@ -257,9 +261,16 @@ public final class StandInLock: LockPart {
       }
       kept.ended.insert(next.night)
     case .pause(let why, let until):
+      let isSettingUp = !kept.isSetUp || kept.pause?.isSettingUp == true
       lift(&kept, at: now)
-      kept.pause = (why, isOn ? next?.span.unlock ?? now : now, until)
-    case .resume: lift(&kept, at: now)
+      kept.pause = (why, isOn ? next?.span.unlock ?? now : now, until, isSettingUp)
+    case .resume:
+      if kept.pause?.isSettingUp == true {
+        kept.pause = nil
+        letGo(&kept, at: now)
+      } else {
+        lift(&kept, at: now)
+      }
     case .setUsual(let hours):
       guard hours.byWeekday.values.allSatisfy({ isLongEnough($0.lock, $0.unlock) }) else {
         return .tooShort
@@ -271,6 +282,7 @@ public final class StandInLock: LockPart {
         kept.hours = hours
       }
       kept.isSetUp = true
+      if !isOn { letGo(&kept, at: now) }
     case .setRules(let rules): kept.rules = rules
     case .saveDaytime(let lock):
       guard isLongEnough(lock.from, lock.to) else { return .tooShort }
