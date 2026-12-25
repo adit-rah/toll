@@ -1,0 +1,86 @@
+#if canImport(SwiftUI)
+  import Promises
+  import SwiftUI
+  import Words
+
+  /// Draws a page with iPhone's own type and buttons. No font of ours, no picture and no movement: any
+  /// of those may be what broke. It's dark, because someone may be in bed.
+  public struct PlainPage: View {
+    private let app: BareApp
+    @Environment(\.scenePhase) private var phase
+
+    public init(_ app: BareApp) { self.app = app }
+
+    public var body: some View {
+      ScrollView {
+        if let page = app.page {
+          VStack(alignment: .leading, spacing: 20) {
+            if page.wayOut != nil {
+              Button(SharedWords().back.text) { app.goBack() }.controlSize(.large)
+            }
+            if let title = page.title {
+              Text(title.text).font(.title.bold()).accessibilityAddTraits(.isHeader)
+            }
+            if app.hasLooked { rest(of: page) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(24)
+        }
+      }
+      .preferredColorScheme(.dark)
+      .task(id: phase) {
+        guard phase == .active else { return }
+        while !Task.isCancelled {
+          await app.look()
+          try? await Task.sleep(for: .seconds(30))
+        }
+      }
+    }
+
+    @ViewBuilder private func rest(of page: Page) -> some View {
+      if let lead = page.lead { words(lead) }
+      ForEach(Array(page.parts.enumerated()), id: \.offset) { part($0.element) }
+      ForEach([page.main].compactMap { $0 } + page.others) { button($0) }
+      if let print = page.finePrint { words(print) }
+    }
+
+    /// Only what a page in trouble is made of. Anything else is left out.
+    @ViewBuilder private func part(_ part: Part) -> some View {
+      switch part {
+      case .words(let phrase), .note(let phrase), .heading(let phrase): words(phrase)
+      case .button(let one): button(one)
+      case .rows(let rows):
+        ForEach(rows) { row in
+          VStack(alignment: .leading, spacing: 4) {
+            Text(row.name.text).font(.headline)
+            if let detail = row.detail { Text(detail.text) }
+          }
+          .accessibilityElement(children: .combine)
+        }
+      default: EmptyView()
+      }
+    }
+
+    private func words(_ phrase: Phrase) -> some View {
+      Text(phrase.text).accessibilityLabel(phrase.voice).fixedSize(
+        horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func button(_ one: PageButton) -> some View {
+      let press = Button {
+        Task { await app.tap(one.id) }
+      } label: {
+        // The words keep their place while the button is at work.
+        Text(one.label.text).frame(maxWidth: one.kind == .link ? nil : .infinity)
+          .opacity(app.busy == one.id ? 0 : 1)
+          .overlay { if app.busy == one.id { ProgressView() } }
+      }
+      .accessibilityLabel(one.label.voice).controlSize(.large).disabled(!one.enabled)
+      switch one.kind {
+      case .main: press.buttonStyle(.borderedProminent).tint(.gray)
+      case .link, .words: press.buttonStyle(.plain).underline()
+      case .outline, .delete: press.buttonStyle(.bordered).tint(.gray)
+      }
+    }
+  }
+#endif
