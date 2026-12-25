@@ -34,17 +34,24 @@ public enum DeleteAll: Feature {
   ) -> [PageStep] {
     switch input {
     // A lock may have started while the page was up, and deleting would open it.
-    case .tap("delete"): now.lock.isNight ? [] : own(.deleteEverything) + [.go(.deleting)]
+    case .tap("delete"): now.lock.isNight ? [] : delete + [.go(.deleting)]
     case .tap("cancel"): [.back]
     case .tap("again") where now.deletion == .notBegun:
-      now.lock.isNight ? [] : own(.deleteEverything)
-    case .tap("again"): own(.tryDeletingAgain)
+      now.lock.isNight ? [] : delete
+    case .tap("again"): tryAgain
     case .tap("set-up"):
       (now.deletion?.isRead == true ? own(.understood) : []) + [.go(.setup)]
     case .leftAlone: now.lock.isNight ? [.fade] : []
     default: []
     }
   }
+
+  /// The start takes this one before the lock does, and deletes everything there is.
+  private static let delete: [PageStep] = [.send(.lock(.deleteEverything))]
+
+  /// The start reads everything again, and what's left to delete is tried first.
+  private static let tryAgain: [PageStep] =
+    (try? OwnCommand("app", "tryAgain")).map { [.send(.own($0))] } ?? []
 
   /// Where it stands. With nothing left it's also the first page of an empty app.
   private static func progress(_ now: Snapshot) -> Page {

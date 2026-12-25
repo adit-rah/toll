@@ -30,9 +30,13 @@ import Testing
     #expect(page.bullets.contains { $0.hasPrefix("Windows you were given.") })
     #expect(page.bullets.contains { $0.hasPrefix("Friends, if another iPhone of yours has it.") })
     let steps = Self.tap("delete", on: .deleteEverything)
-    #expect(steps.asked == [.deleteEverything] && steps.last == .go(.deleting))
+    #expect(steps == [.send(.lock(.deleteEverything)), .go(.deleting)])
     #expect(Self.tap("cancel", on: .deleteEverything) == [.back])
   }
+
+  /// What the app's start takes for "Try again" on any page.
+  static let readAgain: [PageStep] =
+    (try? OwnCommand("app", "tryAgain")).map { [.send(.own($0))] } ?? []
 
   /// Deleting opens a lock, so it waits for the morning. What goes and stays can still be read.
   @Test func duringALockNothingIsDeleted() {
@@ -57,7 +61,7 @@ import Testing
     #expect(page.title?.text == "Not everything is deleted yet.")
     #expect(page.bullets == ["Your box for friends’ notes, on our server"])
     #expect(page.buttons == ["Set up again", "Try again"])
-    #expect(Self.tap("again", on: .deleting, .stillGoing).asked == [.tryDeletingAgain])
+    #expect(Self.tap("again", on: .deleting, .stillGoing) == Self.readAgain)
 
     let stuck = Deleting(left: [.files, .keychain], canStartAgain: false)
     #expect(Self.page(.deleting, .stillGoing, stuck).buttons == ["Try again"])
@@ -85,7 +89,7 @@ import Testing
     #expect(page.title?.text == "Nothing was deleted.")
     #expect(page.lead?.text == "This iPhone is full. Make some room, then try again.")
     #expect(page.buttons == ["Try again"] && page.wayOut == .close)
-    #expect(Self.tap("again", on: .deleting, .notBegun).asked == [.deleteEverything])
+    #expect(Self.tap("again", on: .deleting, .notBegun) == [.send(.lock(.deleteEverything))])
     var night = locked()
     night.deletion = .notBegun
     var state = DeleteAll.State()

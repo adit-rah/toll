@@ -1,12 +1,10 @@
 import Foundation
 import Promises
 
-/// What these pages ask for that no other part takes. The app's start carries out the deleting.
+/// What these pages ask for that no other part takes.
 public enum SettingsCommand: Codable, Sendable, Equatable {
   public static let part = "settings"
 
-  case deleteEverything
-  case tryDeletingAgain
   /// They've read what stays, so it isn't said again.
   case understood
   case turn(MessageSwitch, on: Bool)
