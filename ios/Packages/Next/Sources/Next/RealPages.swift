@@ -18,8 +18,11 @@ struct RealPages: View {
   @State private var showsDevelopers = false
   @Environment(\.scenePhase) private var phase
 
-  init(now: @escaping @Sendable () -> Date, tries: TryList) {
+  private let stuck: NextRoot.StuckPage?
+
+  init(now: @escaping @Sendable () -> Date, tries: TryList, stuck: NextRoot.StuckPage?) {
     self.tries = tries
+    self.stuck = stuck
     _host = State(initialValue: NextLaunch.host(clock: now).map { RealHost($0.0, $0.1) })
   }
 
@@ -37,6 +40,8 @@ struct RealPages: View {
         }
       } else if host == nil {
         tries
+      } else if let host, host.isStuck, let stuck {
+        stuck { Task { await host.tryAgain() } }
       } else if let host {
         // Not shown as pages, which would take what isn't read yet for none. The way out is here.
         VStack(spacing: 24) {
@@ -94,12 +99,27 @@ struct RealPages: View {
   /// Where someone who hasn't finished setup is put back, and otherwise Tonight.
   var first: PageID { Setup.unfinished(app.snapshot()).last ?? .tonight }
 
+  var isStuck: Bool {
+    _ = steps
+    return app.isStuck
+  }
+
+  func tryAgain() async {
+    await app.readAgain()
+    app.waitAgain()
+    steps += 1
+    await read()
+  }
+
   /// What's ready first, and then whatever was still being read.
   func read() async {
     await app.refresh()
     steps += 1
-    await app.fillIn()
+    await app.fillIn { [weak self] in self?.steps += 1 }
     for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
+    // Nothing is opened over a setup that isn't finished.
+    if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
+    open()
     steps += 1
   }
 
@@ -110,12 +130,15 @@ struct RealPages: View {
 
   func carryOut(_ step: PageStep) async -> PageInput? {
     let answer = await app.carryOut(step)
-    if let page = app.toOpen {
-      app.toOpen = nil
-      opened = page
-    }
+    open()
     steps += 1
     return answer
+  }
+
+  private func open() {
+    guard let page = app.toOpen else { return }
+    app.toOpen = nil
+    opened = page
   }
 
   func dimScreen() {

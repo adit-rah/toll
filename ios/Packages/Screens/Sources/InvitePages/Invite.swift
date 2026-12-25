@@ -5,7 +5,7 @@ import Words
 /// Making a window, sending it, and hanging the one that comes back.
 public enum Invite: Feature {
   public static let pages: [PageID] = [
-    .friends, .invite, .joining, .hung, .yourWindow, .shareWindow, .friendsFull,
+    .invite, .joining, .hung, .yourWindow, .shareWindow, .friendsFull,
   ]
 
   public struct State: Equatable, Sendable {
@@ -20,46 +20,16 @@ public enum Invite: Feature {
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     // The night is for none of this: a window that went up can be seen in the morning.
-    if now.lock.isNight && id != .friends { return FriendsDoor.later(id, tab: nil) }
+    if now.lock.isNight, id != .friends { return FriendsDoor.later(id, tab: nil) }
     return switch id {
     case .invite: invite(state, now)
     case .joining: joining(state, now)
-    case .hung: FriendsDoor.hung(.hung, now, tab: nil) ?? done(.hung, InviteWords().alreadyUp)
+    case .hung: FriendsDoor.hung(.hung, now) ?? done(.hung, InviteWords().alreadyUp)
     case .yourWindow: editor(state, now)
     case .shareWindow: share(state, now)
     case .friendsFull: full()
-    default: FriendsDoor.page(now) ?? tiles(now)
+    default: FriendsDoor.page(now) ?? FriendsDoor.later(id, tab: .friends)
     }
-  }
-
-  /// The friends as they stand. The rest of Friends draws this tab in full.
-  private static func tiles(_ now: Snapshot) -> Page {
-    let words = InviteWords()
-    let friends = now.friendsNow
-    let tiles = friends.friends.compactMap { friend -> FriendTile? in
-      guard let window = friends.windows[friend.id] else { return nil }
-      let there: Phrase? =
-        switch window.hour {
-        case .morning: words.morningThere
-        case .day: words.dayThere
-        case .evening: words.eveningThere
-        case .night: words.nightThere
-        }
-      return FriendTile(
-        id: friend.id, window: window,
-        name: friend.name.isEmpty ? words.aFriend : Phrase(friend.name),
-        detail: friend.timeZone == nil ? nil : there)
-    }
-    let isWaiting = friends.place == .looking && !now.lock.isNight
-    let lead: Phrase? =
-      friends.isOffline ? words.offline : isWaiting ? words.goesWhenReady : nil
-    return Page(
-      .friends, .list, title: words.shared.friends, lead: lead,
-      corner: now.lock.isNight ? nil : PageButton("invite", words.inviteShort),
-      parts: [.friendWindows(tiles)] + (isWaiting ? [.note(words.newHere)] : [])
-        + FriendsDoor.notSaved(now),
-      main: isWaiting ? PageButton("fresh", words.startFresh, .main) : nil,
-      others: isWaiting ? [PageButton("retry", words.tryAgain)] : [], tab: .friends)
   }
 
   private static func invite(_ state: State, _ now: Snapshot) -> Page {
@@ -116,7 +86,7 @@ public enum Invite: Feature {
       return page
     }
     // "Hang mine" leads here without another page.
-    if let page = FriendsDoor.hung(.joining, now, tab: nil) { return page }
+    if let page = FriendsDoor.hung(.joining, now) { return page }
     switch friends.joining {
     case .window(_, let theirs):
       let notes: [Part] =
@@ -232,7 +202,7 @@ public enum Invite: Feature {
     case .tap("choose"):
       return seen(friends) + [.go(.freeWindow)]
     case .tap("later"), .tap("seen"):
-      return seen(friends) + (page == .friends ? [] : [.close])
+      return seen(friends) + [.close]
     case .tap("keep"):
       let look = state.look ?? Mine.look(now)
       state.look = nil

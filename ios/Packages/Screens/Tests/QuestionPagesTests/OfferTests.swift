@@ -94,7 +94,9 @@ private func said(_ page: Page) -> [String] {
     let (page, now) = try offered(phone)
     #expect(
       said(page) == [
-        "Lock at midnight tonight?", "You have an event until 11:30 pm.", "Lock at midnight",
+        "Lock at midnight tonight?",
+        "You have an event until 11:30 pm. If you do nothing, apps lock at 11:10 pm.",
+        "Lock at midnight",
         "Keep 11:10 pm", "Skip tonight",
       ])
     var state = Questions.start(.offer, now)

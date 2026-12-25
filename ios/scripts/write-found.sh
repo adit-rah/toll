@@ -4,6 +4,20 @@
 # pages runs this first: test-rules.sh, the workflows, render.sh and Xcode Cloud.
 set -eu
 export LC_ALL=C
+
+# The app's own parts: one file each in StartKeepers/Parts, named for the type.
+parts=$(cd "$(dirname "$0")/../Packages/Start/Sources/StartKeepers" && pwd)
+made=$(
+  echo "// Written by ios/scripts/write-found.sh from Parts/. Don't edit it, or commit it."
+  printf 'import Start\n\nextension PartContext {\n  @MainActor public var found: [any HostedPart] {\n    [\n'
+  for file in "$parts"/Parts/*.swift; do
+    name=${file##*/}
+    echo "      ${name%.swift}(self),"
+  done
+  printf '    ]\n  }\n}\n'
+)
+[ "$(cat "$parts/Found.swift" 2>/dev/null)" = "$made" ] || printf '%s\n' "$made" >"$parts/Found.swift"
+
 cd "$(dirname "$0")/../Packages/Screens"
 out=Sources/AllPages/Found.swift
 new=$(

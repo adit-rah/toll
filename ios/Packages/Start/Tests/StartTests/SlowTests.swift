@@ -72,6 +72,9 @@ private let calendar = Calendar(identifier: .gregorian)
     let starts = pretend.asked.filter { $0 == "folders" }.count
     _ = await host.carryOut(.send(.own(try OwnCommand("app", "tryAgain"))))
     #expect(pretend.asked.filter { $0 == "folders" }.count == starts + 1)
+    // A file that had stopped the app is let go before it's asked for.
+    let later = pretend.asked.drop { $0 != "read again" }
+    #expect(later.contains("folders"))
   }
 
   @Test func onlyWithNoPlanMayOneBeSetUp() async {

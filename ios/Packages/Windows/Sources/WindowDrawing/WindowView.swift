@@ -60,26 +60,36 @@
     }
   }
 
-  /// A friend's small window in its frame.
+  /// A friend's window: small in its frame, or behind a whole page.
   public struct FriendWindowView: View {
     private let window: FriendWindow
     private let now: Date
     private let sky: SkyPlace
+    private let words: [CGRect]?
 
-    public init(_ window: FriendWindow, now: Date, sky: SkyPlace) {
+    /// `words` are the page's, in this view's points. Without them it's the small one.
+    public init(_ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil) {
       self.window = window
       self.now = now
       self.sky = sky
+      self.words = words
     }
 
     public var body: some View {
       GeometryReader { space in
-        PictureView(
-          picture: WindowEngine().friend(
-            window, now: now, sky: sky, width: space.size.width, height: space.size.height),
-          now: now, runs: false)
+        PictureView(picture: picture(space.size), now: now, runs: false)
       }
       .accessibilityHidden(true)
+    }
+
+    private func picture(_ size: CGSize) -> Picture {
+      guard let words else {
+        return WindowEngine().friend(
+          window, now: now, sky: sky, width: size.width, height: size.height)
+      }
+      return WindowEngine().friend(
+        window, now: now, sky: sky,
+        behind: Placement(width: size.width, height: size.height, words: words.map(Box.init)))
     }
   }
 

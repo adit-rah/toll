@@ -78,7 +78,8 @@ struct FragileSafe: Safe {
 @Test func noNoteIsLostWhereverTheAppIsStopped() async throws {
   let sam = PhoneKeys()
   let night = Night(year: 2027, month: 1, day: 15)
-  let gift = NoteContent.gift(WindowID(rawValue: "w"), receipt: Data(repeating: 3, count: 3000))
+  let gift = NoteContent.gift(
+    WindowID(rawValue: "w"), receipt: Data(repeating: 3, count: 3000), again: false)
   let contents: [NoteContent] = [
     .said(.goodnight, night: night), gift, .takeDown, .timeZone("Europe/Paris"),
   ]

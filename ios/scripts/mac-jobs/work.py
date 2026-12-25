@@ -1,4 +1,4 @@
-"""Runs one contained process: the commit's own render.sh, in a clean environment, for so long at most."""
+"""Runs one contained process, such as the commit's own render.sh, in a clean environment, for so long at most."""
 import os
 import signal
 import subprocess
@@ -9,7 +9,9 @@ PROFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "job.sb")
 
 
 class Work:
-    def __init__(self, folder, tree, out, log, simulator, settings, first="", clock=time.time):
+    def __init__(self, folder, tree, out, log, simulator, settings, first="", script="ios/scripts/render.sh",
+                 limit=LIMIT, clock=time.time):
+        self.limit = limit
         self.clock, self.began, self.timed_out, self.log = clock, clock(), False, log
         home = folder.at("home")
         env = {
@@ -21,7 +23,7 @@ class Work:
             "/usr/bin/sandbox-exec", "-f", PROFILE, "-D", f"SIMULATOR={'yes' if simulator else 'no'}",
             "-D", f"DEVICE={settings.get('UDID', 'none')}", "-D", f"TREE={tree}", "-D", f"OUT={folder.at('out')}", "-D", f"TMP={folder.at('tmp')}",
             "-D", f"JOBHOME={home}", "-D", f"HOME={os.path.expanduser('~')}",
-            "/usr/bin/nice", "-n", "10", "/bin/bash", "ios/scripts/render.sh", out]
+            "/usr/bin/nice", "-n", "10", "/bin/bash", script, out]
         with open(log, "w") as said:
             self.process = subprocess.Popen(command, cwd=tree, env=env, stdin=subprocess.DEVNULL,
                                             stdout=said, stderr=said, start_new_session=True)
@@ -32,7 +34,7 @@ class Work:
     def status(self):
         """None while it runs, else its exit status."""
         status = self.process.poll()
-        if status is None and self.clock() - self.began > LIMIT:
+        if status is None and self.clock() - self.began > self.limit:
             self.timed_out = True
             self.end()
             status = self.process.returncode

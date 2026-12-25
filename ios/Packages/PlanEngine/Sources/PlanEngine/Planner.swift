@@ -94,7 +94,12 @@ public final class Planner: PlanPart {
     let night = Night(containing: now, in: calendar)
     state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
-    if let held = state.zone, held != zone { state.zoneChanged = night }
+    // Another name for the same clock is not a new one.
+    if let held = state.zone.flatMap(TimeZone.init(identifier:)),
+      held.secondsFromGMT(for: now) != calendar.timeZone.secondsFromGMT(for: now)
+    {
+      state.zoneChanged = night
+    }
     state.zone = zone
     guard let week = hours?.weeknight else { return }
     // Worked out only when something needs it, since most calls don't.
@@ -112,6 +117,13 @@ public final class Planner: PlanPart {
       state.waits.handLock = week.lock
       state.waits.lockByHand = night
       state.moves.forgetBaseline()
+    }
+    if let started = state.started {
+      var long = state.long ?? LongLook()
+      long.keep(
+        read, started: started, since: state.since, tonight: night, odd: state.isOdd,
+        calendar: calendar)
+      if long != LongLook() { state.long = long }
     }
     // Each week's check is made once, the first time the week is looked at.
     guard let sunday = Review.sunday(at: now, in: calendar), state.moves.verdict?.review != sunday,

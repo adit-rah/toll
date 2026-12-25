@@ -13,6 +13,9 @@ extension Circle {
     }
     guard let n = index(key: received.sender), !people[n].isGone, !people[n].isQuiet else { return }
     let id = people[n].id
+    hear(received, from: n)
+    // Until someone has said that they stay, only what keeps their window right is taken.
+    if people[n].mustCheck, !received.content.isAboutAWindow { return }
     switch received.content {
     case .hello: break
     case .said(let note, let night):
@@ -30,11 +33,25 @@ extension Circle {
       else { return }
       // Named for what it is, so the same one sent twice is one.
       let name = "\(id) \(window.rawValue) \(night.year)-\(night.month)-\(night.day)"
-      present(Gift(id: name, friend: id, window: window, receipt: nil, night: tonight))
-    case .gift(let window, let receipt):
+      // In the morning, one lent for the night that's over has ended.
+      let coming = Hours.toCome(now, calendar)
+      guard coming == tonight || night >= coming else { return }
+      present(Gift(id: name, friend: id, window: window, receipt: nil, night: coming))
+    case .gift(let window, let receipt, _):
       // The same receipt is the same gift, however often it comes. It ends in its signature.
-      let name = "gift \(receipt.suffix(32).base64EncodedString())"
-      present(Gift(id: name, friend: id, window: window, receipt: receipt, night: tonight))
+      let mark = Self.mark(receipt)
+      present(
+        Gift(
+          id: "gift \(mark.base64EncodedString())", friend: id, window: window, receipt: receipt,
+          night: tonight))
+      guard opened.contains("gift \(mark.base64EncodedString())") else { return }
+      // Only their phone reads it, and it says nothing to them.
+      letters.append(
+        Letter(
+          content: .gotGift(mark), box: people[n].box, pass: people[n].theirPass,
+          notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
+    case .gotGift(let mark):
+      given.removeAll { $0.friend == id && Self.mark($0.receipt) == mark }
     case .window(let look):
       setLook(look, of: n, received.order, tonight, calendar)
     case .timeZone(let zone):
@@ -51,6 +68,11 @@ extension Circle {
     }
   }
 
+  /// What their version understands, as they last said it.
+  private mutating func hear(_ received: Received, from n: Int) {
+    if people[n].isNewest(received.order, about: .reads) { people[n].reads = received.reads }
+  }
+
   private mutating func setLook(
     _ look: WindowLook, of n: Int, _ order: UInt64, _ tonight: Night, _ calendar: Calendar
   ) {
@@ -65,12 +87,16 @@ extension Circle {
     people[n].change(on: tonight, calendar) { $0.timeZone = zone }
   }
 
+  /// What a gift is known by.
+  static func mark(_ receipt: Data) -> Data { Data(receipt.suffix(32)) }
+
   private mutating func present(_ gift: Gift) {
     guard !opened.contains(gift.id) else { return }
-    opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
     // One window is lent at a time: the newest.
     if gift.receipt == nil { presents.removeAll { $0.receipt == nil } }
-    guard presents.count < Numbers.mostPresents else { return }
+    // One that was put away stays for its receipt and takes nobody's place.
+    guard presents.count(where: { !$0.isPutAway }) < Numbers.mostPresents else { return }
+    opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
     presents.append(gift)
   }
 
@@ -82,7 +108,9 @@ extension Circle {
       !people[n].notes.contains(where: { $0.note == note && $0.night == night })
     else { return }
     if note == .goToBed {
-      takeGoToBed(from: n, at: now, tonight, calendar)
+      if Hours.isThisEvening(night, from: zone, at: now, calendar) {
+        takeGoToBed(from: n, at: now, tonight, calendar)
+      }
       return
     }
     people[n].swapped(on: tonight, calendar)
@@ -116,6 +144,7 @@ extension Circle {
       guard !people[n].isQuiet, people[n].isNewest(received.order, about: .box) else { return }
       people[n].box = hello.box
       people[n].theirPass = hello.pass
+      hear(received, from: n)
       setLook(hello.look, of: n, received.order, tonight, calendar)
       setZone(hello.timeZone, of: n, received.order, tonight, calendar)
       if !people[n].isSure {
@@ -132,7 +161,9 @@ extension Circle {
       return
     }
     guard hello.answering != nil else { return }
-    if left.contains(received.sender) {
+    // The link is used up, and nobody is told.
+    guard !hasNoPlace else { return close(link) }
+    if hasLostLeft || left.contains(received.sender) {
       guard !returning.contains(where: { $0.hello.box == hello.box }) else { return }
       returning.append(
         Returning(id: received.id, name: link?.name ?? "", hello: hello, linkPass: link?.pass))
@@ -143,6 +174,7 @@ extension Circle {
     for subject in [Person.Subject.box, .look, .timeZone] {
       people[people.count - 1].isNewest(received.order, about: subject)
     }
+    hear(received, from: people.count - 1)
     close(link)
   }
 
@@ -177,5 +209,14 @@ extension Circle {
     left.removeAll { $0 == back.hello.box.publicKey }
     add(back.hello, named: back.name, tonight, newPass())
     return true
+  }
+}
+
+extension NoteContent {
+  fileprivate var isAboutAWindow: Bool {
+    switch self {
+    case .hello, .window, .timeZone, .goesOutAt, .takeDown: true
+    default: false
+    }
   }
 }

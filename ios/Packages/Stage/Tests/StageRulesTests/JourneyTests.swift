@@ -28,6 +28,19 @@ private enum Home: Feature {
   }
 }
 
+private enum Visits: Feature {
+  static let pages = [PageID.friends]
+  static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
+  static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
+    Page(id, .list, tab: .friends, over: PageID("one"))
+  }
+  static func tap(_ input: PageInput, on page: PageID, _ state: inout Int, _ now: Snapshot)
+    -> [PageStep]
+  {
+    []
+  }
+}
+
 @Suite struct JourneyTests {
   let now = moment(21)
   let features = FeatureList().adding(Home.self).adding(Setup.self)
@@ -52,6 +65,18 @@ private enum Home: Feature {
     journey.close()
     journey.back()
     #expect(journey.pageID == .tonight)
+  }
+
+  @Test func aPageOverATabClosesToTheTab() throws {
+    let features = features.adding(Visits.self)
+    var journey = try #require(Journey(features, at: .tonight, now))
+    journey.show(.friends, now)
+    #expect(journey.pageID == PageID("one") && journey.tab == .friends)
+    journey.close()
+    #expect(journey.pageID == .friends)
+    journey.show(.friends, now)
+    #expect(journey.pageID == PageID("one"))
+    #expect(try #require(Journey(features, at: .friends, now)).pageID == PageID("one"))
   }
 
   @Test func aTabStartsItsOwnStackAndAMissingPageChangesNothing() throws {

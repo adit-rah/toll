@@ -31,6 +31,8 @@ public enum Setup: Feature {
     /// Lines switched off here, so each keeps its place and its time.
     var off: [PlanLine] = []
     var window: WindowID?
+    /// How to add the widget, opened by another page long after setup.
+    var isOnItsOwn = false
 
     /// No page may say when they sleep.
     var leavesSleepAlone: Bool { hasTrouble || kept.justTheLock }
@@ -70,7 +72,9 @@ public enum Setup: Feature {
     let hasTrouble = now.situation.contains(.troubleSleeping)
     // Chosen in Settings, or by another part.
     if now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
-    return State(kept: kept, hasTrouble: hasTrouble, isUnheard: !hears(now))
+    return State(
+      kept: kept, hasTrouble: hasTrouble, isUnheard: !hears(now),
+      isOnItsOwn: page == .widgetSteps && kept.finished)
   }
 
   /// What the plan knows of them, for pages that were opened before it could be read.
@@ -102,7 +106,7 @@ public enum Setup: Feature {
     case .pastLock: pastLock(now)
     case .firstWindow: firstWindow(state, now)
     case .widget: widget
-    case .widgetSteps: widgetSteps(now)
+    case .widgetSteps: widgetSteps(state, now)
     case .justTheLock: justTheLock(now)
     default: hello
     }

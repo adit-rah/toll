@@ -7,7 +7,8 @@ extension NoteContent {
   public var shows: Bool {
     switch self {
     // An answer goes the same way whether it's yes or no, or this bit would be the answer.
-    case .said(.goToBed, _), .turnInAsk, .turnInAnswer, .gift: true
+    case .said(.goToBed, _), .turnInAsk, .turnInAnswer: true
+    case .gift(_, _, let again): again != true
     default: false
     }
   }
@@ -21,8 +22,9 @@ extension NoteContent {
         && Plain.box(hello.box) && Plain.pass(hello.pass)
         && hello.answering.map(Plain.answer) != false
     case .window(let look): Plain.window(look.window.rawValue)
-    case .lend(let window, _), .gift(let window, _): Plain.window(window.rawValue)
+    case .lend(let window, _), .gift(let window, _, _): Plain.window(window.rawValue)
     case .timeZone(let zone): Plain.zone(zone)
+    case .gotGift(let end): end.count <= 32
     case .said, .turnInAsk, .turnInAnswer, .goesOutAt, .takeDown: true
     }
   }

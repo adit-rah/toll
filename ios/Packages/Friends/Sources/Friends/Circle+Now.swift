@@ -11,14 +11,22 @@ extension Circle {
 
   private func settled(at now: Date, _ calendar: Calendar) -> FriendsNow {
     let tonight = Night(containing: now, in: calendar)
-    let shown = place == .elsewhere ? [] : ordered(at: now, calendar)
+    let all = place == .elsewhere ? [] : ordered(at: now, calendar)
+    let shown = isChecking ? [] : all
     var windows: [UUID: FriendWindow] = [:]
     var notes: [UUID: Note] = [:]
-    for person in shown {
+    var said: [UUID: [Note]] = [:]
+    for person in all {
       // Someone quiet is only a window and a clock here too.
       windows[person.id] = Hours.window(
         of: person.seen, goodnight: person.isQuiet ? nil : person.goodnight, at: now, calendar)
+      guard !isChecking else { continue }
       notes[person.id] = person.notes.last?.note
+      said[person.id] = Note.allCases.filter { note in
+        person.sent.contains {
+          $0.note == note && $0.night == Hours.night(of: note, at: now, calendar)
+        }
+      }
     }
     let saying = shown.filter {
       !$0.goToBedIsDone
@@ -33,17 +41,20 @@ extension Circle {
         hasEnded: asked.isOver)
     }
     return FriendsNow(
-      place: placeNow, friends: shown.map { friend($0, tonight) }, windows: windows, notes: notes,
+      place: placeNow, friends: shown.map { friend($0, tonight) },
+      toCheck: isChecking ? all.filter(\.mustCheck).map { friend($0, tonight) } : [],
+      windows: windows, notes: notes,
       goToBed: saying.map(\.id), turnIns: turnIns.all,
       lent: presents.last { $0.receipt == nil }.map(present),
-      gifts: presents.filter { $0.receipt != nil }.map(present),
+      gifts: presents.filter { $0.receipt != nil && !$0.isPutAway }.map(present),
+      allGifts: presents.filter { $0.receipt != nil }.map(present),
       invited: asked.map(invited),
       unanswered: unanswered.sorted { $0.key < $1.key }.map {
         .init(id: $0.key, name: $0.value, hasEnded: true)
       },
       justHung: shown.filter(\.isNew).map(\.id), mayChooseWindow: extra == .owed,
       wantsBack: returning.map { .init(id: $0.id, name: $0.name, hasEnded: true) },
-      isFull: isFull(on: tonight),
+      listWasLost: hasLostLeft, said: said, isFull: isFull(on: tonight),
       mayWrite: Hours.mayWrite(now, calendar), settings: settings)
   }
 
