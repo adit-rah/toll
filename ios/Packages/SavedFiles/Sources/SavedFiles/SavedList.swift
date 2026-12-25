@@ -14,6 +14,11 @@ extension Saved {
     SavedFile(
       "plan.json", holds: "Your plan, your answers and the sleep times it was made from",
       writer: .plan, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
+  /// So that a flight doesn't move the nights slept before it.
+  public static let zones = Saved(
+    SavedFile(
+      "zones.json", holds: "Which time zones this iPhone has been in lately, and when",
+      writer: .app, kept: .days(95)), .kept, opens: .unlocked)
   public static let messages = Saved(
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
@@ -76,7 +81,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
+    plan, zones, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
     eraseReady, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),

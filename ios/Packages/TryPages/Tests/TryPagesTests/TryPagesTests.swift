@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import StandIns
@@ -92,6 +93,32 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     _ = await app.carryOut(.send(.evening(.saveTask(id: task, text: "Post the letter"))))
     _ = await app.carryOut(.send(.evening(.tick(task, true))))
     #expect(app.snapshot().tasks.map(\.done) == [true])
+  }
+
+  @Test func fridayIsTheEveningBeforeASaturday() throws {
+    let app = StandInApp(try #require(Scenario("page-ask-saturday+friday")), clock: stopped)
+    let now = app.snapshot()
+    #expect(now.calendar.component(.weekday, from: now.now) == 6)
+  }
+
+  @Test func anAlarmChosenIsHeldUnlessAlarmsAreOff() async throws {
+    for (name, isOn) in [("page-alarm-time", true), ("page-alarm-time+no-alarms", false)] {
+      let app = StandInApp(try #require(Scenario(name)), clock: stopped)
+      #expect(app.snapshot().nextAlarm == .noAlarm)
+      #expect(await app.carryOut(.ask(.alarms)) == .answered(.alarms, isOn))
+      _ = await app.carryOut(.send(.plan(.setLine(.alarm, .init(7), ends: nil))))
+      #expect(app.snapshot().alarmWeek == (isOn ? .everyDay(.init(7)) : nil))
+    }
+  }
+
+  @Test func anAlarmCanBeThereFromTheStart() throws {
+    for (name, isOn) in [
+      ("page-ask-saturday+alarm", true), ("page-ask-saturday+alarm+no-alarms", false),
+    ] {
+      let app = StandInApp(try #require(Scenario(name)), clock: stopped)
+      #expect(app.snapshot().alarmWeek == (isOn ? .everyDay(.init(7)) : nil))
+      #expect(app.snapshot().nextAlarm != .noAlarm)
+    }
   }
 
   @Test func iPhoneSaysYes() async {

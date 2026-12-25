@@ -43,19 +43,21 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Windows` | Drawing a window at a moment | Work out a time |
 | `Stage` | Drawing a page: layouts, parts, movement | Know which feature it is drawing |
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
+| `SleepRecord` | Reading sleep from Apple Health as nights, leaving out any whose ends aren't sure. `SleepRecordDevice` alone loads HealthKit, and `SavedFiles` to keep which time zones the phone has been in; the rules load `Foundation`, `Promises` and `Synchronization` | Write to Health, keep or send what it reads, work out usual times. Nights the plan already has stay until "Delete everything", also after Health is turned off |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
+| `Alarm` | Which alarms iPhone should hold, and whether it does | Read the lock. Say one is on before iPhone lists it |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |
 
-- **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. A new package fails until it says there what it may import.
+- **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. What each may import is in its package’s `Walls` file, and a package without one fails.
 - **Everything the app writes is on one list,** `SavedList` in `SavedFiles`: files, the Keychain, alarms, timers, notifications. Code that writes something new fails that package's tests until the list says what it is, how long it's kept, and whether it's in a backup or about health.
 - **Changing the shape of something saved** has its own page, `docs/saved-data.md`: the test that notices, the step, the sample, and work that can wait.
 - **A screen is data.** A `Feature` turns a `Snapshot` into a `Page` and a tap into `PageStep`s, with no SwiftUI. The Stage draws every page and does all the moving. So a whole flow is tested on Linux, at any hour of any night.
-- **A new feature is one line in `Screens/Package.swift`, one in `AllPages`, and two folders.** `Proof`’s `Robot` then taps everything on its pages, for twelve made-up people through a day and in every state of the lock, and fails on a page with no way out, a tap that does nothing, or anything the night rules forbid. A page it opens that nobody has built goes on the list in `AllPagesTests`, which a store build needs empty.
+- **A new feature is its two folders and one file of its own** in `Screens/Features` (the format is in `Screens/Package.swift`); it edits nobody’s. The list the app reads is written from those files by `ios/scripts/write-found.sh` before anything builds, and isn’t committed; run it once before opening Xcode. `Proof`’s `Robot` then taps everything on its pages, for twelve made-up people through a day and in every state of the lock, and fails on a page with no way out, a tap that does nothing, or anything the night rules forbid. A page it opens that nobody has built goes on the list in `AllPagesTests`, which a store build needs empty.
 - **What only one feature keeps or understands stays in that feature:** `OwnState` holds it and `OwnCommand` carries it, so a new feature doesn't change `Promises`. What more than one part reads is a `Fact`.
 - **Nothing goes to a friend between midnight and 5:00 am** by the sender's clock, a note, an answer or a new window. Its arrival would say that someone is awake.
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
