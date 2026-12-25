@@ -60,44 +60,31 @@ import Words
     #expect(await phone.isOfferedEarlier())
   }
 
+  /// A sign leads to a doctor. What may be offered stays with the check, before and after it.
   @Test(arguments: HealthSign.allCases)
-  func anySignStopsItAndTheCheckCantTakeItBack(_ sign: HealthSign) async {
-    let phone = await Phone()
-    await phone.tap("none")
-    phone.opens(.healthSigns)
-    #expect(phone.drawn.main?.enabled == false)
-    await phone.put(.choose("signs", sign.rawValue))
-    await phone.tap("signs-set")
-    #expect(phone.page == .seeADoctor && phone.snapshot.situation.contains(.healthCaution))
-    for answer in ["none", "skip"] {
-      phone.opens(.healthCheck)
-      await phone.tap(answer)
-      #expect(phone.snapshot.situation.contains(.healthCaution))
+  func aSignLeadsToADoctorAndLeavesTheCheckAsItWas(_ sign: HealthSign) async {
+    for answer in [nil, "skip", "none"] {
+      let phone = await Phone()
+      if let answer { await phone.tap(answer) }
+      let before = (phone.planner.healthAnswer(), phone.cards(), await phone.isOfferedEarlier())
+      phone.opens(.healthSigns)
+      #expect(phone.drawn.main?.enabled == false)
+      await phone.put(.choose("signs", sign.rawValue))
+      await phone.tap("signs-set")
+      #expect(phone.page == .seeADoctor && phone.own[.health]?.askedSigns == true)
+      #expect(phone.planner.healthAnswer() == before.0 && phone.cards() == before.1)
+      #expect(await phone.isOfferedEarlier() == before.2)
+      #expect(before.2 == (answer == "none"))
     }
-    phone.opens(.healthCheck)
-    await phone.put(.choose("conditions", "pregnant"))
-    await phone.tap("some")
-    phone.opens(.healthCheck)
-    await phone.tap("none")
-    #expect(phone.snapshot.situation.contains(.healthCaution))
-    #expect(await !phone.isOfferedEarlier())
   }
 
   /// A nap and a 10-day test are offers of their own, so each is asked about by itself.
-  @Test(arguments: ["none", "some", "skip", "close"] + HealthSign.allCases.map(\.rawValue))
+  @Test(arguments: ["none", "some", "skip", "close"])
   func napsAndTestsWaitForAClearAnswerToo(_ answer: String) async {
     let phone = await Phone()
     #expect(phone.cards() == [])
-    if let sign = HealthSign(rawValue: answer) {
-      await phone.tap("none")
-      #expect(phone.cards() == ["nap-before", "try-no-coffee"])
-      phone.opens(.healthSigns)
-      await phone.put(.choose("signs", sign.rawValue))
-      await phone.tap("signs-set")
-    } else {
-      if answer == "some" { await phone.put(.choose("conditions", "bipolar")) }
-      if answer != "close" { await phone.tap(answer) }
-    }
+    if answer == "some" { await phone.put(.choose("conditions", "bipolar")) }
+    if answer != "close" { await phone.tap(answer) }
     #expect(phone.cards() == (answer == "none" ? ["nap-before", "try-no-coffee"] : []))
   }
 
@@ -111,19 +98,6 @@ import Words
     phone.opens(.healthCheck)
     await phone.tap("skip")
     #expect(phone.cards() == [])
-  }
-
-  /// The other way round: a sign on top of a condition stays after the condition is taken back.
-  @Test func aSignAfterAConditionStays() async {
-    let phone = await Phone()
-    await phone.put(.choose("conditions", "pregnant"))
-    await phone.tap("some")
-    phone.opens(.healthSigns)
-    await phone.put(.choose("signs", "snores"))
-    await phone.tap("signs-set")
-    phone.opens(.healthCheck)
-    await phone.tap("none")
-    #expect(await !phone.isOfferedEarlier())
   }
 
   /// Asked again, "None of these" takes the signs back, and the check still holds.
