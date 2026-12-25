@@ -65,6 +65,8 @@ let package = Package(
         .product(name: "StandIns", package: "Promises"),
         .product(name: "AllPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "HealthPages", package: "Screens"),
+        .product(name: "SetupPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),
         .product(name: "Voice", package: "Voice"),
         .product(name: "LockRules", package: "Lock"),
@@ -75,7 +77,8 @@ let package = Package(
     .testTarget(
       name: "KeptTests",
       dependencies: [
-        promises, saved,
+        "StartKeepers", promises, saved,
+        .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockRules", package: "Lock"),

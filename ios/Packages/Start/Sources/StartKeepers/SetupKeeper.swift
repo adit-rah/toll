@@ -22,6 +22,8 @@ import Start
     guard own.keepSetup(command), let new = own[.setup] else { return }
     read()
     kept = new
+    // A file that opens later must not replace what was just answered.
+    isRead = true
     file?.keep(new)
   }
 
@@ -55,6 +57,7 @@ import Start
   private let file: AnswersFile<HealthKept>?
   private var kept: HealthKept?
   private var isRead = false
+  private var isUnread = false
 
   public init(kept folder: URL?, disk: any Disk = PhoneDisk()) {
     file = folder.flatMap { AnswersFile(.health, kept: $0, disk: disk) }
@@ -65,17 +68,20 @@ import Start
     guard own.keepHealth(command), let new = own[.health] else { return }
     read()
     kept = new
+    isRead = true
+    isUnread = false
     file?.keep(new)
   }
 
   public func write(into own: inout OwnState) {
     read()
-    if let kept { own[.health] = kept }
+    if let kept { own[.health] = kept } else if isUnread { own[.health] = .unread }
   }
 
   public func forget() {
     kept = nil
     isRead = false
+    isUnread = false
   }
 
   private func read() {
@@ -85,7 +91,8 @@ import Start
     case .kept(let held):
       kept = held
       isRead = true
-    case .unread: break
+      isUnread = false
+    case .unread: isUnread = true
     }
   }
 }

@@ -13,12 +13,9 @@ import Testing
     "only-at-home",
     "notifications",
     "daytime-lock-new",
-    "cant-sleep",
     "free-time",
     "tasks",
     "tell-us",
-    "unlock",
-    "unlocked",
     "why-lastCoffee",
     "your-plan",
   ]

@@ -1,9 +1,14 @@
+import CantSleepPages
 import Promises
+import StartKeepers
 
 @testable import HealthPages
 @testable import SetupPages
 
 extension Made {
+  static let night = NightChoices.Kept(
+    callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
+
   static var setup: SetupKept {
     var kept = SetupKept()
     kept.page = .whichApps

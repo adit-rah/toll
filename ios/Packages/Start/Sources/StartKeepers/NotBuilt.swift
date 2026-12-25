@@ -3,7 +3,13 @@ import Promises
 /// Stands where a page of the app isn't there yet, so that no tap leads nowhere. The app that isn't
 /// finished adds it; a store build loads no such app.
 public enum NotBuilt: Feature {
-  public static let pages: [PageID] = [.sleep, .friends, .settings]
+  /// The tabs not built yet, and every page another one leads to that nobody has drawn.
+  public static let pages: [PageID] =
+    [.sleep, .friends, .settings]
+    + [
+      "daytime-lock-new", "free-time", "how-sleep-works", "notifications", "only-at-home",
+      "other-ways", "tasks", "tell-us", "why-lastCoffee", "your-plan",
+    ].map { PageID($0) }
   public static let developerPart = "developers"
 
   public struct State: Equatable, Sendable {}

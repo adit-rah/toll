@@ -54,7 +54,7 @@ public struct LockAsks: Sendable {
 
 /// How an answer from iPhone reaches the lock. Set once the app's host is made.
 @MainActor final class Sends {
-  var lock: (LockCommand) async -> Void = { _ in }
+  var lock: @MainActor @Sendable (LockCommand) async -> Void = { _ in }
 }
 
 /// "For developers", on the page that stands where Settings will be.

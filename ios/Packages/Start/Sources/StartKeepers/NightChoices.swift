@@ -7,6 +7,11 @@ import SavedFiles
   public struct Kept: Codable, Sendable, Equatable {
     public var callFirst: SomeoneToCall?
     public var topic: VoiceTopic?
+
+    public init(callFirst: SomeoneToCall? = nil, topic: VoiceTopic? = nil) {
+      self.callFirst = callFirst
+      self.topic = topic
+    }
   }
 
   private let file: AnswersFile<Kept>?

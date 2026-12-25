@@ -8,6 +8,13 @@ public struct HealthKept: Codable, Sendable, Equatable {
 
   public init() {}
 
+  /// For a file that's there and can't be read: nothing may treat the question as never asked.
+  public static var unread: Self {
+    var kept = Self()
+    kept.askedSigns = true
+    return kept
+  }
+
   /// What another version didn't write was never asked, so the worst is that it's asked again.
   public init(from decoder: any Decoder) throws {
     let held = try decoder.container(keyedBy: CodingKeys.self)

@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import StartKeepers
 import Testing
 
 @testable import Friends
@@ -26,6 +27,7 @@ struct NothingForgottenTests {
       "start.json": [on],
       "setup.json": [Filled(Made.setup, new: SetupKept())],
       "health.json": [Filled(Made.health, new: HealthKept())],
+      "night.json": [Filled(Made.night, new: NightChoices.Kept())],
       "erasing.json": [Filled(Made.eraseNote)],
       "erasing-ready.json": [Filled(Made.eraseNote)],
       "lock.json": [lockBook],
