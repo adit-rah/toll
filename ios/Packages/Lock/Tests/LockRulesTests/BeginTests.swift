@@ -68,6 +68,24 @@ struct BeginTests {
     }
   }
 
+  /// A new phone, or one that lost the earlier lock's file. The app finds out which, and says so.
+  @Test func withNothingThereTheAppBeginsIt() throws {
+    let lived = Lived(onIPhone: true)
+    try lived.go(8, 14)
+    lived.ask(nil, .app)
+    #expect(lived.phone.read().isFirst)
+    // The times from a backup. The apps on it meant something on another phone only.
+    lived.run.begin(
+      with: LockStart(usual: start.usual, apps: AppChoice()), id: UUID(), at: lived.now)
+    #expect(!lived.phone.read().isFirst && lived.status.state == .notSetUp(.apps))
+    lived.use(to: try lived.date(12, 15))
+    lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
+    lived.use(to: try lived.date(12, 22, 30))
+    #expect(lived.isShut && lived.broken() == nil)
+    lived.use(to: try lived.date(13, 7))
+    #expect(lived.book.nights.map(\.night) == [.dec(12)])
+  }
+
   /// The app has to read what's there before it's taken down.
   @Test func anAppThatHasntReadTheOldLockLeavesIt() throws {
     let lived = try updated(8, 1, isShut: true)
@@ -126,6 +144,27 @@ struct BeginTests {
     #expect(!lived.isShut)
     lived.send(.resume)
     #expect(lived.isShut && lived.broken() == nil)
+  }
+
+  /// The nights before this lock stay theirs, and none is there twice.
+  @Test(arguments: [true, false]) func theNightsBeforeComeAlong(hasApps: Bool) throws {
+    let lived = try updated(8, 10, isShut: false)
+    let old = (0..<60).map { day in
+      NightRecord(
+        night: Night.dec(7).adding(-day, in: lived.calendar), planned: nil, start: .onTime,
+        end: .onTime, version: 1)
+    }
+    var start = start
+    start.nights = old
+    if !hasApps { start.apps = AppChoice() }
+    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    #expect(lived.book.nights.count == LockNumbers.nightsKept)
+    #expect(lived.book.nights.last?.night == .dec(7))
+    if !hasApps { lived.ask(.choose(AppChoice(data: Data([1]), count: 6))) }
+    lived.use(to: try lived.date(8, 23))
+    lived.use(to: try lived.date(9, 8))
+    let nights = lived.book.nights.map(\.night)
+    #expect(nights.suffix(2) == [.dec(7), .dec(8)] && Set(nights).count == nights.count)
   }
 
   /// They had turned the earlier lock off for some days.

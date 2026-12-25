@@ -252,7 +252,8 @@ struct FailureTests {
   @Test func beforeSetupItSaysWhatIsMissing() throws {
     let lived = Lived()
     lived.phone.access = .notAsked
-    lived.ask(nil)
+    lived.run.begin(
+      with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: lived.now)
     #expect(lived.status.state == .notSetUp(.access))
     lived.phone.access = .allowed
     lived.ask(nil)

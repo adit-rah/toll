@@ -30,7 +30,7 @@ extension LockBook {
       guard date > now, unlock.timeIntervalSince(date) >= LockNumbers.shortest else {
         return .tooLate
       }
-      guard date.timeIntervalSince(own.lock) <= LockNumbers.latest else { return .tooMuchLater }
+      guard date.timeIntervalSince(own.lock) <= LockCommand.latest else { return .tooMuchLater }
       return choose(Span(lock: date, unlock: unlock), .later, target.night, own, at: now)
     case .turnIn(let date, let friend):
       guard date > now else { return .tooLate }

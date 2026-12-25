@@ -1,0 +1,115 @@
+import Foundation
+import Promises
+import StandIns
+
+/// The app with every part standing in. What's done to it stays done until it's let go.
+@MainActor public final class StandInApp {
+  private let person: Person
+  private let lock: StandInLock
+  private let plan: StandInPlan
+  private let friends: StandInFriendsPart
+  /// The moment it began at, moved on by however long it's been open.
+  private let begins: Date
+  private let opened: Date
+  private let clock: @Sendable () -> Date
+  private let isNew: Bool
+  private var window = WindowID.rooftops
+  private var sky = SkyPlace.toronto
+  private var tasks: [TomorrowsTask] = []
+  private var allowed: [SystemQuestion: Bool] = [:]
+  /// Every step it was asked for, in order, so a test can look.
+  public private(set) var asked: [PageStep] = []
+  /// The page a command asked to open, and how many have been asked for.
+  public private(set) var toOpen: (page: PageID, count: Int)?
+
+  /// `clock` is only read for how long it's been, so a stopped one gives the same picture twice.
+  public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
+    person = scenario.made
+    isNew = scenario.state == .new
+    lock = StandInLock(person)
+    plan = StandInPlan(person)
+    friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
+    begins =
+      Snapshot.standIn(person, at: scenario.time).now
+    self.clock = clock
+    opened = clock()
+    lock.pretend(scenario.state.map { $0.lock(at: begins) })
+  }
+
+  private var now: Date { begins.addingTimeInterval(clock().timeIntervalSince(opened)) }
+
+  public func snapshot() -> Snapshot {
+    let now = now
+    let calendar = person.calendar
+    let night = Night(containing: now, in: calendar)
+    var snapshot = Snapshot(
+      now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
+      rules: lock.rules(), daytime: lock.daytime(), nights: lock.nights(), plan: plan.plan(at: now),
+      tonight: plan.tonight(night), offer: plan.offer(at: now),
+      holdingStill: plan.holdingStill(at: now), situation: person.situation,
+      facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
+      friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed)
+    if isNew {
+      snapshot.usual = nil
+      snapshot.plan = nil
+      snapshot.tonight = nil
+      snapshot.facts = Facts()
+      snapshot.myLook = nil
+    }
+    return snapshot
+  }
+
+  /// iPhone says yes to everything. Nothing is called, texted, opened or shared.
+  public func carryOut(_ step: PageStep) async -> PageInput? {
+    asked.append(step)
+    switch step {
+    case .ask(let question):
+      allowed[question] = true
+      return .answered(question, true)
+    case .send(let command):
+      await send(command)
+      return nil
+    case .go, .back, .close, .call, .text, .openLink, .share, .fade:
+      return nil
+    }
+  }
+
+  private func send(_ command: AppCommand) async {
+    let now = now
+    switch command {
+    case .lock(let command): _ = await lock.send(command, at: now)
+    case .plan(let command): _ = await plan.send(command, at: now)
+    case .friends(let command): _ = await friends.send(command, at: now)
+    case .window(let command): change(command, at: now)
+    case .evening(let command): change(command, at: now)
+    case .open(let page): toOpen = (page, (toOpen?.count ?? 0) + 1)
+    // Nothing here says anything, and what a feature keeps for itself has no part to go to.
+    case .answer, .own: break
+    }
+  }
+
+  private func change(_ command: WindowCommand, at now: Date) {
+    switch command {
+    case .use(let id), .tryTonight(let id), .choseFree(let id):
+      if !lock.status(at: now).isLocked { window = id }
+    case .setSky(let place): sky = place
+    case .buy, .restore, .movingDetails: break
+    }
+  }
+
+  private func change(_ command: EveningCommand, at now: Date) {
+    let night = Night(containing: now, in: person.calendar)
+    switch command {
+    case .saveTask(let id, let text):
+      if let index = tasks.firstIndex(where: { $0.id == id }) {
+        tasks[index].text = text
+      } else {
+        tasks.append(TomorrowsTask(id: id, text: text, night: night))
+      }
+    case .tick(let id, let done):
+      for index in tasks.indices where tasks[index].id == id { tasks[index].done = done }
+    case .deleteTask(let id): tasks.removeAll { $0.id == id }
+    default: break
+    }
+  }
+}

@@ -46,8 +46,9 @@ public struct PhoneLock: LockPhone {
   }
   public func ended() { files?.disk.remove(LockFiles.looking) }
 
-  public func read() -> LockRead { files?.read(isShut: isShut) ?? .nowhere }
-  public func peek() -> LockRead { files?.read(keeps: false, isShut: isShut) ?? .nowhere }
+  public func read() -> LockRead { files?.read(wasHere: wasHere) ?? .nowhere }
+  public func peek() -> LockRead { files?.read(keeps: false, wasHere: wasHere) ?? .nowhere }
+  private func wasHere() -> Bool { isShut() || runningTimers().contains(where: LockBook.isTimer) }
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     files?.write(book, spare: spare, beside: beside) ?? false
   }

@@ -69,7 +69,10 @@ extension LockBook {
         span.map { $0.unlock <= now || (ended.map { $0.night >= night } ?? false) }
         ?? (night < today)
       guard isOver else { return }
-      nights.append(record(of: night, planned: span, chosen))
+      // The lock before this one may have told it already.
+      if nights.last.map({ $0.night < night }) ?? true {
+        nights.append(record(of: night, planned: span, chosen))
+      }
       recorded = night
       if note?.night == night { note = nil }
       if tonight?.night == night { tonight = nil }

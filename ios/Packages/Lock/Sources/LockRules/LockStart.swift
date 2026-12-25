@@ -14,6 +14,8 @@ public struct LockStart: Equatable, Sendable {
   public var places: [SavedPlace]
   /// One date for each unlock used this week.
   public var counted: [Date]
+  /// The nights before this lock, in any order. Only the newest are kept (`LockNumbers.nightsKept`).
+  public var nights: [NightRecord]
   /// It wasn't locking before, so nothing locks until they turn it on.
   public var isPaused: Bool
   /// Nil is until it's turned on.
@@ -22,7 +24,7 @@ public struct LockStart: Equatable, Sendable {
   public init(
     usual: UsualHours?, rules: NightRules = NightRules(), apps: AppChoice,
     daytime: [DaytimeLock] = [], daytimeApps: [UUID: AppChoice] = [:], places: [SavedPlace] = [],
-    counted: [Date] = [], isPaused: Bool = false,
+    counted: [Date] = [], nights: [NightRecord] = [], isPaused: Bool = false,
     pausedUntil: Date? = nil
   ) {
     self.usual = usual
@@ -32,6 +34,7 @@ public struct LockStart: Equatable, Sendable {
     self.daytimeApps = daytimeApps
     self.places = places
     self.counted = counted
+    self.nights = nights
     self.isPaused = isPaused
     self.pausedUntil = pausedUntil
   }
@@ -54,14 +57,17 @@ extension LockBook {
       .map { AppsOf(id: $0.key, apps: $0.value) }
     places = start.places
     counted = start.counted
-    setUpAt = now
-
+    if start.isPaused { pause = Pause(why: .chosen, from: now, until: start.pausedUntil, at: now) }
     let today = Night(containing: now, in: calendar)
+    nights = start.nights.filter { $0.night <= today }.sorted { $0.night < $1.night }
+      .suffix(LockNumbers.nightsKept)
+    // The nights are counted from when there's something to lock.
+    guard isSetUp else { return }
+    setUpAt = now
     let goingOn = due(at: now, in: calendar).flatMap { $0.span.lock < now ? $0.night : nil }
     ended = goingOn.map { Ended(night: $0, at: now) }
     // Nights that began before this one are the old lock's to tell.
     let hasBegun = usualSpan(today, in: calendar).map { $0.lock < now } ?? false
     recorded = goingOn ?? (hasBegun ? today : today.adding(-1, in: calendar))
-    if start.isPaused { pause = Pause(why: .chosen, from: now, until: start.pausedUntil, at: now) }
   }
 }

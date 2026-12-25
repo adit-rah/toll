@@ -22,6 +22,9 @@ public enum Block: Sendable, Equatable {
       case .card, .warning: .card
       case .chart, .dayBar: .chart
       case .button: .buttons
+      case .steps: .list
+      case .bullets: .text
+      case .group: .card
       default: .other
       }
     }
@@ -30,10 +33,14 @@ public enum Block: Sendable, Equatable {
   var isTappable: Bool {
     guard case .part(let part) = self else { return false }
     switch part {
-    case .choices, .button, .undo: return true
-    case .rows(let rows): return rows.contains { $0.isTappable }
+    case .choices, .button, .undo, .shapes, .frameColors: return true
+    case .rows(let rows), .group(_, let rows): return rows.contains { $0.isTappable }
     default: return false
     }
+  }
+
+  var isProgress: Bool {
+    if case .part(.progress) = self { true } else { false }
   }
 
   var isWords: Bool {
@@ -84,15 +91,17 @@ public struct Arrangement: Sendable, Equatable {
       if light.isNight || bareQuestion {
         let tail = blocks.reversed().prefix { $0.isTappable }.count
         (top, anchored) = (Array(blocks.dropLast(tail)), Array(blocks.suffix(tail)))
+      } else if blocks.last?.isProgress == true {
+        (top, anchored) = (Array(blocks.dropLast()), Array(blocks.suffix(1)))
       }
     }
 
     var pinned = [page.main].compactMap { $0 } + page.others
     // "Well" and "Badly": the one time two buttons are filled.
     let equal = page.main != nil && page.others.first?.kind == .main
-    let pair = equal ? Array(pinned.prefix(2)) : []
+    let asked = equal || page.beside && page.main != nil && !page.others.isEmpty
     let sideBySide =
-      equal && !Fit.stackPair(pair.map(\.label.text), width: width, text)
+      asked && !Fit.stackPair(pinned.prefix(2).map(\.label.text), width: width, text)
 
     if text.isAccessibility {
       if page.layout == .home, let main = page.main {

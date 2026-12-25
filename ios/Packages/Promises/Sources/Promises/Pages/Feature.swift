@@ -20,6 +20,10 @@ public enum PageInput: Sendable, Equatable {
   /// -1 or +1.
   case step(String, Int)
   case type(String, String)
+  /// A time picker's wheel came to rest.
+  case time(String, TimeOfDay)
+  /// A day picker's. Read it with `Snapshot.calendar`.
+  case day(String, Date)
   /// A row was dragged to this place, counted from 0.
   case move(String, to: Int)
   /// The page has been on screen and untouched for 30 seconds.

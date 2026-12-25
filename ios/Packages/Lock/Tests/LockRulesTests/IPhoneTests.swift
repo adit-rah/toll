@@ -20,6 +20,16 @@ struct IPhoneTests {
     return (lived, try phone(of: lived))
   }
 
+  /// Both files are gone in the daytime. iPhone still has the timers, so it isn't a new phone.
+  @Test func aLockThatIsGoneIsntANewPhone() throws {
+    let (lived, phone) = try setUp()
+    #expect(phone.timers.keys.allSatisfy(LockBook.isTimer))
+    phone.files = [:]
+    #expect(!phone.read().isFirst && lived.status.state != .notSetUp(.times))
+    lived.ask(nil, .app)
+    #expect(lived.book.needsApps && lived.book.faults.contains { $0.kind == .fileLost })
+  }
+
   // MARK: Timers
 
   /// Coming back to the app looks at the lock, and a phone test may be waiting for its own timer.

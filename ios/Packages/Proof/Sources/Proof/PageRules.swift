@@ -39,7 +39,7 @@ func inputs(of page: Page, _ now: Snapshot) -> [PageInput] {
     switch part {
     case .bigTime(_, _, _, _, let opens): found += opens.map { [.tap($0)] } ?? []
     case .card(let card): found += card.opens.map { [.tap($0)] } ?? []
-    case .rows(let rows):
+    case .rows(let rows), .group(_, let rows):
       for row in rows {
         switch row.end {
         case .toggle(let on): found.append(.toggle(row.id, !on))
@@ -51,7 +51,7 @@ func inputs(of page: Page, _ now: Snapshot) -> [PageInput] {
         }
       }
     case .choices(let id, let choices, _, _): found += choices.map { .choose(id, $0.id) }
-    case .windows(let id, let windows, _): found += windows.map { .choose(id, $0.id.rawValue) }
+    case .windows(let id, let windows, _, _): found += windows.map { .choose(id, $0.id.rawValue) }
     case .friendWindows(let tiles): found += tiles.map { .tap($0.id.uuidString) }
     case .steppers(let steppers):
       for stepper in steppers where stepper.steps {
@@ -62,8 +62,16 @@ func inputs(of page: Page, _ now: Snapshot) -> [PageInput] {
     case .dragToLock(let id, _, _): found.append(.tap(id))
     case .button(let button): if button.enabled { found.append(.tap(button.id)) }
     case .segments(let id, let choices, _): found += choices.map { .choose(id, $0.id) }
-    case .heading, .words, .note, .warning, .timeBar, .chart, .countdown, .appNames, .framed,
-      .widget, .preview, .dayBar:
+    case .warning(_, _, let action):
+      if let action, action.enabled { found.append(.tap(action.id)) }
+    case .timePicker(let id, _, let value): found.append(.time(id, value.adding(5)))
+    case .dayPicker(let id, _, let value, _):
+      found.append(.day(id, value.addingTimeInterval(24 * 60 * 60)))
+    case .shapes(let id, let choices, _): found += choices.map { .choose(id, $0.id) }
+    case .frameColors(let id, let colors, _):
+      found += colors.map { .choose(id, $0.frame.rawValue) }
+    case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .framed, .widget,
+      .preview, .dayBar, .listening, .progress, .steps, .bullets, .linkPreview:
       break
     }
   }
@@ -76,7 +84,8 @@ func controls(of page: Page, _ now: Snapshot) -> [String] {
   for input in inputs(of: page, now) {
     let id =
       switch input {
-      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _), .move(let id, _):
+      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _), .move(let id, _),
+        .time(let id, _), .day(let id, _):
         id
       case .choose(let id, let choice): "\(id)/\(choice)"
       case .leftAlone, .answered: ""
