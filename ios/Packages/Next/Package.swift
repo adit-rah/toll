@@ -17,6 +17,7 @@ let package = Package(
     .package(path: "../Stage"),
     .package(path: "../SavedFiles"),
     .package(path: "../Start"),
+    .package(path: "../Voice"),
     .package(path: "../Windows"),
     .package(path: "../Messages"),
     .package(path: "../PostOffice"),
@@ -46,6 +47,7 @@ let package = Package(
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
         .product(name: "WindowDrawing", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
+        .product(name: "VoiceDevice", package: "Voice"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
       ])
