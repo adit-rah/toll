@@ -13,6 +13,8 @@ import StandIns
   private let opened: Date
   private let clock: @Sendable () -> Date
   private let isNew: Bool
+  private let hasNoneLeft: Bool
+  private let cannotRead: Bool
   private let slept: Int?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
@@ -27,6 +29,8 @@ import StandIns
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
+    hasNoneLeft = scenario.state == .noneLeft
+    cannotRead = scenario.state == .unreadable
     slept = scenario.slept
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
@@ -79,7 +83,9 @@ import StandIns
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
+    if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     if let slept { report(slept, in: &snapshot) }
+    if cannotRead { snapshot.planState = .unreadable }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
@@ -143,5 +149,14 @@ import StandIns
     case .deleteTask(let id): tasks.removeAll { $0.id == id }
     default: break
     }
+  }
+}
+
+extension LockStatus {
+  /// The same, with this week's 5-minute unlocks used up.
+  fileprivate var withNoneLeft: LockStatus {
+    LockStatus(
+      state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
+      daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
   }
 }

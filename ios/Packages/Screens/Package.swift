@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Home", "LockSettings"]
+let features: [String] = ["CantSleep", "Health", "Home", "Locked", "LockSettings", "Setup"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -17,8 +17,18 @@ let more: [String: [Target.Dependency]] = [
   "Home": [.product(name: "SafetyCheck", package: "Messages")],
   "LockSettings": [.byName(name: "HomePages")],
 ]
+let messages = Target.Dependency.product(name: "Messages", package: "Messages")
+// The real plan and lock, so a test sees what an answer does and not only that it was sent.
+let real: [Target.Dependency] = [
+  messages,
+  .product(name: "PlanEngine", package: "PlanEngine"),
+  .product(name: "LockRules", package: "Lock"),
+  .product(name: "LockDevice", package: "Lock"),
+]
 let moreForTests: [String: [Target.Dependency]] = [
-  "Home": [.product(name: "Messages", package: "Messages")]
+  "Health": real,
+  "Home": [messages],
+  "Setup": real,
 ]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
@@ -28,10 +38,20 @@ let testing: [Target.Dependency] = [
 let package = Package(
   name: "Screens",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "AllPages", targets: ["AllPages"])],
+  // `CantSleepPages` also for what speaks its words.
+  products: [
+    .library(name: "AllPages", targets: ["AllPages"]),
+    .library(name: "CantSleepPages", targets: ["CantSleepPages"]),
+    // What's kept for these two is named by whoever keeps it.
+    .library(name: "HealthPages", targets: ["HealthPages"]),
+    .library(name: "LockSettingsPages", targets: ["LockSettingsPages"]),
+    .library(name: "SetupPages", targets: ["SetupPages"]),
+  ],
   dependencies: [
+    .package(path: "../Lock"),
     .package(path: "../Look"),
     .package(path: "../Messages"),
+    .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../Stage"),

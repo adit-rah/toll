@@ -24,7 +24,7 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
 
   @Test(arguments: [
     "page-", "window-roofs", "page-tonight+nobody", "page-tonight+2460", "page-tonight++locked",
-    "page-tonight+114",
+    "page-tonight+114", "page-tonight+health-no",
   ])
   func anythingElseIsNot(_ name: String) {
     #expect(Scenario(name) == nil)
@@ -43,6 +43,29 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     scenario.state = state
     let snapshot = StandInApp(scenario, clock: stopped).snapshot()
     #expect(snapshot.lock.state == state.lock(at: snapshot.now))
+  }
+
+  @Test func theWaitIsUnderAMinute() throws {
+    let app = StandInApp(try #require(Scenario("page-unlock-wait+waiting")), clock: stopped)
+    let now = app.snapshot()
+    #expect(now.lock.state == .waiting(opens: now.now.addingTimeInterval(38)))
+  }
+
+  @Test func onlyNoneLeftHasNoUnlocksLeft() throws {
+    for state in Scenario.State.allCases {
+      let scenario = try #require(Scenario("page-tonight+\(state.rawValue)"))
+      let left = StandInApp(scenario, clock: stopped).snapshot().lock.unlocksLeft
+      #expect((left == 0) == (state == .noneLeft), "\(state)")
+    }
+  }
+
+  @Test(arguments: Scenario.Health.allCases)
+  func aHealthAnswerThatCountsAsYesReachesThePage(_ health: Scenario.Health) throws {
+    let scenario = try #require(Scenario("page-cant-sleep+night-owl+\(health.rawValue)"))
+    let answered = StandInApp(scenario, clock: stopped).snapshot()
+    #expect(answered.situation.contains(.healthCaution))
+    let not = StandInApp(try #require(Scenario("page-cant-sleep+night-owl")), clock: stopped)
+    #expect(!not.snapshot().situation.contains(.healthCaution))
   }
 
   @Test func aNewPhoneKnowsNothing() throws {

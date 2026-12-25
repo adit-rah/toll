@@ -22,7 +22,7 @@ public final class TollAppDelegate: NSObject, UIApplicationDelegate {
         await PlaceMonitor.shared.stopWatching($0)
         return true
       },
-      lock: .here)
+      lock: .here, asks: .here)
     return true
   }
 
