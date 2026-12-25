@@ -138,11 +138,25 @@ extension Moment {
     put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
     facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
     lastNight(&facts, hidden: hidden)
+    facts[.healthAnswer] = Fact(
+      careful ? .careful : state.answers.healthAnswer, source: .told, asOf: now)
+    facts[.recentWakeUps] = wakeUps(hidden: hidden)
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)
     }
     return facts
+  }
+
+  /// When they got up lately, from a sleep tracker only. A night that isn't known is left out.
+  private func wakeUps(hidden: Bool) -> Fact<[WakeUp]>? {
+    let found = Days.once(read, before: now).filter { sleep in
+      sleep.from == .sleep && state.forgotLast != sleep.night
+        && state.since.map { sleep.night >= $0 } != false
+        && Clock.nights(from: sleep.night, to: night) <= Numbers.wakeUpsShown
+    }.suffix(Numbers.wakeUpsShown).map { WakeUp($0.night, $0.wake) }
+    guard !hidden, !found.isEmpty else { return nil }
+    return Fact(found, source: .measured(nights: found.count), asOf: now)
   }
 
   /// A card may speak of a usual time once it has 14 nights and has moved under 30 minutes in a week.

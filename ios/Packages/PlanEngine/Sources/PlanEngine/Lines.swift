@@ -28,7 +28,8 @@ struct LineInput {
 
   /// When they get up: by their sleep times, where the lock's own times were chosen apart from them.
   var wake: TimeOfDay {
-    let told = chosen && situation.isDisjoint(with: Lines.noSleepTimes)
+    // A time they typed is theirs in any situation. A measured one stays hidden where they all do.
+    let told = chosen && (typed || situation.isDisjoint(with: Lines.noSleepTimes))
     return told ? awake ?? unlock : unlock
   }
 }
@@ -55,9 +56,10 @@ enum Lines {
     for kind in PlanLineKind.allCases where kind != .lock && kind != .unlock {
       if input.removed.contains(kind) {
         out.append(LeftOut(kind, .theyRemovedIt))
-      } else if input.situation.intersection(lockOnly).isEmpty == false {
+      } else if kind != .alarm, !input.situation.intersection(lockOnly).isEmpty {
+        // No situation takes out an alarm: they set it to wake up on time.
         out.append(LeftOut(kind, .justTheLock))
-      } else if input.situation.intersection(quiet).isEmpty == false {
+      } else if kind != .alarm, !input.situation.intersection(quiet).isEmpty {
         out.append(LeftOut(kind, .situation))
       } else if let why = leftOut(kind, input), !input.added.contains(kind) {
         out.append(LeftOut(kind, why))
