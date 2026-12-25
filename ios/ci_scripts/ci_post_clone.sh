@@ -7,12 +7,14 @@
 # keeps Base.xcconfig's values.
 set -eu
 
+root=${CI_PRIMARY_REPOSITORY_PATH:-$(cd "$(dirname "$0")/../.." && pwd)}
+"$root/ios/scripts/write-found.sh"
+
 if [ -z "${CI_TAG:-}" ]; then
   echo "Not a tag build; keeping Base.xcconfig's version."
   exit 0
 fi
 
-root=${CI_PRIMARY_REPOSITORY_PATH:-$(cd "$(dirname "$0")/../.." && pwd)}
 version=$(printf '%s' "$CI_TAG" | sed -nE 's/^(store-)?v([0-9]+\.[0-9]+\.[0-9]+)$/\2/p')
 if [ -z "$version" ]; then
   echo "error: tag '$CI_TAG' is not vX.Y.Z or store-vX.Y.Z; refusing to upload a build with the wrong version." >&2
