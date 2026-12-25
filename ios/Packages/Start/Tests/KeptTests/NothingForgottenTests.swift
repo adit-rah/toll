@@ -89,8 +89,7 @@ struct NothingForgottenTests {
   ]
 
   /// Written again at every wake or opening, changed or not. The widget says less when it can't read
-  /// one, so one from an earlier version costs nothing. Nothing writes the day yet: whoever does has to
-  /// write it at every opening, or give it a sample.
+  /// one, so one from an earlier version costs nothing.
   private static let writtenAgain: Set = [
     "widget-answer.json", "widget-day.json", "friends-widget.json",
   ]

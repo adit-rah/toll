@@ -132,6 +132,7 @@ public final class AppHost {
       snapshot.facts[FactKey<Message>("home.question")] = Fact(
         question.message, source: .told, asOf: now)
     }
+    for case let part as any WatchingPart in keepers { part.look(started, snapshot) }
     return snapshot
   }
 
@@ -175,6 +176,17 @@ public final class AppHost {
   @discardableResult
   public func carryOut(fromOutside command: AppCommand) async -> LockAnswer? {
     take(await starter.start(at: clock(), in: calendar()))
+    // Offered to the parts that watch, so that nothing they keep outlasts the change.
+    for case let part as any WatchingPart in keepers {
+      _ = await part.carryOut(command, at: clock())
+    }
+    let answer = await carry(command)
+    // No page is read after this, so those who watch are shown how things stand now.
+    if started.lock != nil, !started.reading.contains(.plan) { _ = snapshot() }
+    return answer
+  }
+
+  private func carry(_ command: AppCommand) async -> LockAnswer? {
     if case .lock(let asked) = command {
       // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
       while started.lock == nil, asked != .unlock(.urgent),

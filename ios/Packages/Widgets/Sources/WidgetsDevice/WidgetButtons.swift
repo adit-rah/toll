@@ -59,6 +59,11 @@
         WidgetWords(name: .current))
     }
 
+    /// After the app has changed something a widget shows.
+    public static func redraw() {
+      WidgetCenter.shared.reloadAllTimelines()
+    }
+
     static func goToBed(asked friend: UUID) async {
       guard let send else { return }
       _ = await send(.lock(.lockNow(from: .friend)), Date())
