@@ -14,21 +14,24 @@ import Testing
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
 struct NothingForgottenTests {
   /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
-  private static func filled() throws -> [String: [Filled]] {
+  static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
       "plan.json": [Filled(Made.state, new: State())],
-      "messages.json": [Filled(Made.history, new: History())],
-      "all-nights.json": [Filled(Made.allNights, new: AllNights())],
-      "settings.json": [Filled(Made.settings)],
-      "start.json": [on],
-      "upkeep.json": [Filled(Made.upkeep)],
-      "erasing.json": [Filled(Made.eraseNote)],
-      "erasing-ready.json": [Filled(Made.eraseNote)],
+      "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
+      "settings.json": [Filled(Made.settings, format: Format())],
+      "start.json": [Filled(true, format: Format())],
+      "upkeep.json": [Filled(Made.upkeep, format: Format())],
+      "erasing.json": [Filled(Made.eraseNote, format: Format())],
+      "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
       "lock.json": [lockBook],
       "lock-beside.json": [lockBook],
       "lock-spare.json": [Filled(LockSpare(until: Made.date))],
-      "friends.json": [Filled(Made.friendsList, new: Circle(), starts: [Made.newPerson])],
+      "friends.json": [
+        Filled(
+          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: Format())
+      ],
       "post.box": [Filled(Made.boxState)],
       "post.keys.": [Filled(Made.madeKeys)],
       "post.off.": [on],
