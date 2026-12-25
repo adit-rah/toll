@@ -1,0 +1,27 @@
+import { handle, Refusal } from "./calls.ts";
+import type { Context, Env, World } from "./platform.ts";
+import { sweep } from "./sweep.ts";
+
+export function postOffice(world: World) {
+  return {
+    async fetch(request: Request, env: Env, context: Context): Promise<Response> {
+      try {
+        return await handle(request, env, context, world);
+      } catch (error) {
+        if (error instanceof Refusal) {
+          return Response.json({ error: error.code, ...error.extra }, { status: error.status });
+        }
+        // Whatever it was stays unsaid: an error's text can hold a box number or an address.
+        return new Response(null, { status: 500 });
+      }
+    },
+    async scheduled(_event: unknown, env: Env, context: Context): Promise<void> {
+      context.waitUntil(sweep(env, world.now()).catch(() => {}));
+    },
+  };
+}
+
+export default postOffice({
+  fetch: (url, init) => fetch(url, init),
+  now: () => Math.floor(Date.now() / 1000),
+});

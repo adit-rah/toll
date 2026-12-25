@@ -25,4 +25,7 @@ ios/Config/Version.xcconfig
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Written on Linux only, where the post office's tests load swift-crypto (its manifest pins the version)
+ios/Packages/PostOffice/Package.resolved
 ios/TestFlight/

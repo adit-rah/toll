@@ -33,6 +33,10 @@ MAY_IMPORT = {
     "PhoneTest/PhoneTestDevice": {
         "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
         "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
+    # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
+    "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
+    "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
+    "PostOffice/PostOfficeDevice": {"Foundation", "Security", "PostOffice"},
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},

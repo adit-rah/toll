@@ -43,8 +43,10 @@ public final class PostRoom: Sendable {
     let member: Int
     let post: StandInPost
 
-    func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress {
-      try await post.openBox(deliverTo: token)
+    func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+      -> BoxAddress
+    {
+      try await post.openBox(deliverTo: token, after: waited)
     }
     func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError) {
       room.note(member, box, note)
