@@ -24,7 +24,7 @@ jobs:
       # Each one runs to the end, whatever another found.
       fail-fast: false
       matrix:
-        package: [Proof, PlanEngine, Messages, SavedFiles]
+        package: [Proof, PlanEngine, Messages, SavedFiles, Screens]
     steps:
       - uses: actions/checkout@v5
       - name: A thousand people
