@@ -241,6 +241,22 @@ struct ClockChangeTests {
     #expect(try #require(night.date(at: time, in: calendar)).ISO8601Format() == said)
   }
 
+  @Test(arguments: [Calendar.Identifier.buddhist, .japanese, .islamicUmmAlQura, .hebrew, .iso8601])
+  func aNightIsTheSameOnEveryCalendar(id: Calendar.Identifier) throws {
+    var usual = Calendar(identifier: .gregorian)
+    var other = Calendar(identifier: id)
+    usual.timeZone = try #require(TimeZone(identifier: "Asia/Bangkok"))
+    other.timeZone = usual.timeZone
+    let now = Date(timeIntervalSince1970: 1_798_200_000)
+    let night = Night(containing: now, in: other)
+    #expect(night == Night(containing: now, in: usual))
+    #expect(night.adding(40, in: other) == night.adding(40, in: usual))
+    #expect(night.weekday(in: other) == night.weekday(in: usual))
+    #expect(
+      night.span(lock: .init(23), unlock: .init(7), in: other)
+        == night.span(lock: .init(23), unlock: .init(7), in: usual))
+  }
+
   /// A lock set for 2:30 am on the night the clocks go forward starts when 2:30 would have been, and
   /// still opens at the time it says.
   @Test func aLockInTheMissingHour() throws {
