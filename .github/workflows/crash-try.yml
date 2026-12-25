@@ -1,0 +1,22 @@
+name: crash-try
+# One run, on this branch only: opens v0.3.8 as it was released, on saved files of every earlier shape.
+on:
+  push:
+    branches: ["claude/crash-038-try"]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: swift:6.3-noble
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test --package-path ios/Packages/TollCore --filter LaunchHangTests
+  open:
+    if: contains(github.event.head_commit.message, '[mac]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: ios/scripts/open-saved.sh
