@@ -31,6 +31,10 @@ public struct WidgetDay: Codable, Sendable, Equatable {
   public let lateEvent: LateEvent?
   /// The night on which they've said they went outside.
   public let wentOutside: Night?
+  /// The lock's usual times, and the person's window and city, as the app has them.
+  public let usual: UsualHours?
+  public let window: WindowID
+  public let sky: SkyPlace
 
   public struct Day: Codable, Sendable, Equatable {
     public let night: Night
@@ -38,7 +42,8 @@ public struct WidgetDay: Codable, Sendable, Equatable {
   }
 
   public init(
-    _ plan: some PlanPart, at now: Date, calendar: Calendar, wentOutside: Night? = nil
+    _ plan: some PlanPart, at now: Date, calendar: Calendar, usual: UsualHours?, window: WindowID,
+    sky: SkyPlace, wentOutside: Night? = nil
   ) {
     let first = Night(containing: now, in: calendar)
     form = Self.form
@@ -59,6 +64,9 @@ public struct WidgetDay: Codable, Sendable, Equatable {
       lateEvent = nil
     }
     self.wentOutside = wentOutside
+    self.usual = usual
+    self.window = window
+    self.sky = sky
   }
 
   /// Whether it can still be believed at this moment.

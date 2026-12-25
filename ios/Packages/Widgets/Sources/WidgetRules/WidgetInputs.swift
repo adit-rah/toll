@@ -1,24 +1,14 @@
 import Foundation
 import Promises
 
-/// What the widget can get at without the app: what the lock and the app left for it, the lock's
-/// usual times as backed up and the person's window.
+/// What the widget can get at without the app: what the lock and the app left for it.
 public struct WidgetInputs: Sendable {
   public var answer: WidgetAnswer?
   public var day: WidgetDay?
-  public var usual: UsualHours?
-  public var window: WindowID
-  public var sky: SkyPlace
 
-  public init(
-    answer: WidgetAnswer?, day: WidgetDay? = nil, usual: UsualHours? = nil,
-    window: WindowID = .rooftops, sky: SkyPlace
-  ) {
+  public init(answer: WidgetAnswer?, day: WidgetDay?) {
     self.answer = answer
     self.day = day
-    self.usual = usual
-    self.window = window
-    self.sky = sky
   }
 
   public func day(at now: Date, in calendar: Calendar) -> WidgetDay? {
@@ -40,9 +30,17 @@ public struct WidgetInputs: Sendable {
       status(at: now, in: calendar)
       ?? LockStatus(.open, span: nil, apps: 0, unlocksLeft: nil, version: 0)
     let night = Night(containing: now, in: calendar)
-    let plan = DayPlan(day(at: now, in: calendar), calendar: calendar)
+    let held = day(at: now, in: calendar)
+    let plan = DayPlan(held, calendar: calendar)
     return Snapshot(
-      now: now, calendar: calendar, lock: lock, usual: usual, tonight: plan.tonight(night),
-      offer: plan.offer(at: now), facts: plan.facts(at: now), window: window, sky: sky)
+      now: now, calendar: calendar, lock: lock, usual: held?.usual, tonight: plan.tonight(night),
+      offer: plan.offer(at: now), facts: plan.facts(at: now), window: held?.window ?? .rooftops,
+      sky: held?.sky ?? .nowhere)
   }
+}
+
+extension SkyPlace {
+  /// With no day nothing but the window is drawn, so any place will do.
+  static let nowhere = SkyPlace(
+    city: "", latitude: 45, longitude: 0, timeZone: "", snowyWinters: false)
 }

@@ -22,9 +22,9 @@ private final class Sent: Sendable {
     return .init(answer: .done(lockedNow))
   }
   async let first = tapper.tap(
-    .lockNow, closed: true, restarted: false, clock: { .now }, send: send)
+    .lockNow, closed: true, uptime: 500, clock: { .now }, send: send)
   async let second = tapper.tap(
-    .lockNow, closed: false, restarted: false, clock: { .now }, send: send)
+    .lockNow, closed: false, uptime: 500, clock: { .now }, send: send)
   let counted = await [first, second].compactMap { $0 }
   #expect(sent.count == 1)
   #expect(counted.count == 1)
@@ -41,7 +41,7 @@ private final class Sent: Sendable {
   let start = Date(timeIntervalSince1970: 1_800_000_000)
   for later in [0.0, 1, 30] {
     await tapper.tap(
-      .lockNow, closed: false, restarted: false, clock: { start.addingTimeInterval(later) },
+      .lockNow, closed: false, uptime: 500, clock: { start.addingTimeInterval(later) },
       send: send)
   }
   #expect(sent.count == 2)
@@ -50,12 +50,12 @@ private final class Sent: Sendable {
 /// A refusal is counted as a refusal, and no values hold what would break the line it's written on.
 @Test func whatCameOfATapIsCounted() async {
   let counted = await Tapper().tap(
-    .lockNow, closed: true, restarted: true, clock: { .now },
+    .lockNow, closed: true, uptime: 40, clock: { .now },
     send: { _ in .init(answer: .refused(.notSetUp, openNow)) })
   #expect(counted?["asked"] == "lockNow")
   #expect(counted?["answer"] == "refused.notSetUp")
   #expect(counted?["locked"] == "0")
-  #expect(counted?["closed"] == "1" && counted?["restarted"] == "1")
+  #expect(counted?["closed"] == "1" && counted?["uptime"] == "40")
   #expect(counted?.values.allSatisfy { !$0.contains(" ") && !$0.contains("=") } == true)
 }
 

@@ -12,7 +12,9 @@ func at(_ hour: Int, _ minute: Int = 0, _ person: Person = People.losesTrack) ->
 }
 
 func day(_ person: Person, at now: Date, wentOutside: Night? = nil) -> WidgetDay {
-  WidgetDay(StandInPlan(person), at: now, calendar: person.calendar, wentOutside: wentOutside)
+  WidgetDay(
+    StandInPlan(person), at: now, calendar: person.calendar, usual: StandInLock(person).usual(),
+    window: .rooftops, sky: .toronto, wentOutside: wentOutside)
 }
 
 func messages(_ person: Person, _ written: WidgetDay? = nil) -> Messenger {
@@ -35,9 +37,7 @@ func answer(
 
 /// The app last ran that noon.
 func inputs(_ person: Person, _ answer: WidgetAnswer?) -> WidgetInputs {
-  WidgetInputs(
-    answer: answer, day: day(person, at: at(12, 0, person)), usual: StandInLock(person).usual(),
-    sky: .toronto)
+  WidgetInputs(answer: answer, day: day(person, at: at(12, 0, person)))
 }
 
 func card(

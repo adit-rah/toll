@@ -8,8 +8,11 @@ private let calendar = person.calendar
 private let noon =
   Night(year: 2026, month: 12, day: 23).date(at: TimeOfDay(13, 0), in: calendar) ?? .distantPast
 
+private let day = WidgetDay(
+  StandInPlan(person), at: noon, calendar: calendar, usual: StandInLock(person).usual(),
+  window: .rooftops, sky: .toronto)
+
 @Test func theWidgetsDayHoldsAWeekOfTimesAndNothingOfWhy() throws {
-  let day = WidgetDay(StandInPlan(person), at: noon, calendar: calendar)
   let text = String(decoding: try JSONEncoder().encode(day), as: UTF8.self)
   #expect(day.days.count == 7)
   #expect(day.days.first?.night == Night(year: 2026, month: 12, day: 23))
@@ -19,7 +22,6 @@ private let noon =
 }
 
 @Test func theWidgetsDayRunsOut() {
-  let day = WidgetDay(StandInPlan(person), at: noon, calendar: calendar)
   var elsewhere = calendar
   elsewhere.timeZone = TimeZone(identifier: "Pacific/Chatham") ?? .gmt
   #expect(day.holds(at: noon, in: calendar))

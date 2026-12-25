@@ -13,7 +13,8 @@ public struct WidgetCard: Sendable, Equatable {
   /// What VoiceOver reads.
   public var voice: String
   public var padlock: Bool
-  public var button: Button?
+  /// Two at most, the main one first.
+  public var buttons: [Button]
   /// Where a tap anywhere else goes.
   public var opens: PageID
   /// For someone awake at night: darker still.
@@ -33,7 +34,7 @@ public struct WidgetCard: Sendable, Equatable {
 
   public init(
     lead: String? = nil, big: String? = nil, note: String? = nil, voice: String = "",
-    padlock: Bool = false, button: Button? = nil, opens: PageID = .tonight, dimmed: Bool = false,
+    padlock: Bool = false, buttons: [Button] = [], opens: PageID = .tonight, dimmed: Bool = false,
     span: Span? = nil
   ) {
     self.lead = lead
@@ -41,7 +42,7 @@ public struct WidgetCard: Sendable, Equatable {
     self.note = note
     self.voice = voice
     self.padlock = padlock
-    self.button = button
+    self.buttons = buttons
     self.opens = opens
     self.dimmed = dimmed
     self.span = span

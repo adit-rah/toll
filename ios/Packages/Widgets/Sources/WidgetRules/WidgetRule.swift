@@ -36,17 +36,17 @@ public enum WidgetRule {
     if case .locked = known?.outlook, said.rank == .locked, said.id != "cant-sleep" {
       card.padlock = true
     }
-    if let known { card.button = button(said, night: known.isNight) }
+    if let known { card.buttons = buttons(said, night: known.isNight) }
     return card
   }
 
-  /// The first of the message's buttons a widget may have. Once the night has begun there's only
-  /// taking back a tap made a moment ago: nothing is asked in the dark.
-  private static func button(_ message: Message, night: Bool) -> WidgetCard.Button? {
-    for button in message.buttons {
-      guard let tap = WidgetTap(button.command), !night || tap == .undo else { continue }
+  /// The message's buttons that a widget may have. Once the night has begun there's only taking
+  /// back a tap made a moment ago: nothing is asked in the dark.
+  private static func buttons(_ message: Message, night: Bool) -> [WidgetCard.Button] {
+    let allowed = message.buttons.compactMap { button -> WidgetCard.Button? in
+      guard let tap = WidgetTap(button.command), !night || tap == .undo else { return nil }
       return .init(button.label.text, tap)
     }
-    return nil
+    return Array(allowed.prefix(2))
   }
 }

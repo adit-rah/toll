@@ -9,7 +9,7 @@ import WidgetRules
   #expect(shown.lead == "Apps locked until")
   #expect(shown.big == "7:00 am")
   #expect(shown.padlock)
-  #expect(shown.button == nil)
+  #expect(shown.buttons.isEmpty)
 }
 
 @Test func aLockJustMadeByHandCanBeTakenBack() {
@@ -17,13 +17,13 @@ import WidgetRules
   let shown = card(
     at: now,
     state: .locked(.init(since: now, undoUntil: now.addingTimeInterval(8))))
-  #expect(shown.button?.tap == .undo)
+  #expect(shown.buttons.first?.tap == .undo)
 }
 
 @Test func theLastHourOffersToLockNow() {
   let shown = card(at: at(22, 30))
-  #expect(shown.button?.tap == .lockNow)
-  #expect(shown.button?.label == "Lock now")
+  #expect(shown.buttons.first?.tap == .lockNow)
+  #expect(shown.buttons.first?.label == "Lock now")
 }
 
 @Test func theEveningSaysWhenAppsLock() {
@@ -36,7 +36,7 @@ import WidgetRules
 @Test func whatIsBrokenOpensTheAppAndSaysSo() {
   let shown = card(at: at(18, 20), state: .broken(.accessOff))
   #expect(shown.said.hasPrefix("Name can’t lock"))
-  #expect(shown.button?.tap == .open("fix"))
+  #expect(shown.buttons.first?.tap == .open("fix"))
 }
 
 /// Nothing on a widget unlocks, and nothing is asked once the night has begun, whoever it is and
@@ -47,13 +47,14 @@ import WidgetRules
       let now = at(12, 0, person).addingTimeInterval(Double(half) * 1800)
       for state in states(now) {
         let shown = card(person, at: now, state: state)
-        guard let tap = shown.button?.tap else { continue }
-        if case .locked = state { #expect(tap == .undo, "\(person.id) \(half) \(shown.said)") }
-        switch tap.command {
-        case .lock(.lockNow), .lock(.undo), .lock(.resume), .evening(.iWentOutside), .open, .answer,
-          .plan:
-          break
-        default: Issue.record("\(tap.text) is on a widget")
+        for tap in shown.buttons.map(\.tap) {
+          if case .locked = state { #expect(tap == .undo, "\(person.id) \(half) \(shown.said)") }
+          switch tap.command {
+          case .lock(.lockNow), .lock(.undo), .lock(.resume), .evening(.iWentOutside), .open,
+            .answer, .plan:
+            break
+          default: Issue.record("\(tap.text) is on a widget")
+          }
         }
       }
     }
@@ -76,7 +77,7 @@ func withoutTheLocksAnswerTheCardSaysNothingOfTheLock(index: Int) {
       let shown = WidgetRule.card(
         at: now, in: person.calendar, inputs(person, unbelieved), messages(person))
       let said = shown.said.lowercased()
-      #expect(!shown.padlock && shown.button == nil && shown.span == nil, "\(said)")
+      #expect(!shown.padlock && shown.buttons.isEmpty && shown.span == nil, "\(said)")
       #expect(!aboutTheLock.contains { said.contains($0) }, "\(person.id): \(said)")
       #expect(shown.opens == .tonight || !said.isEmpty)
     }
@@ -113,10 +114,11 @@ func withoutTheLocksAnswerTheCardSaysNothingOfTheLock(index: Int) {
   var given = inputs(person, answer(person, at: now))
   let words = messages(person, given.day)
   let before = WidgetRule.card(at: now, in: person.calendar, given, words)
-  #expect(before.button?.tap == .imOutside, "\(before.said)")
+  #expect(before.buttons.first?.tap == .imOutside, "\(before.said)")
   given.day = day(
     person, at: at(12, 0), wentOutside: Night(containing: now, in: person.calendar))
-  #expect(WidgetRule.card(at: now, in: person.calendar, given, words).button?.tap != .imOutside)
+  #expect(
+    WidgetRule.card(at: now, in: person.calendar, given, words).buttons.first?.tap != .imOutside)
 }
 
 /// Each of the twelve has a card through the whole day, and the evening always says something.

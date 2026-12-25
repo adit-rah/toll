@@ -20,15 +20,14 @@ public actor Tapper {
 
   private var running: [String: Task<[String: String], Never>] = [:]
   private var ended: [String: Date] = [:]
-  private var tapsSinceStart = 0
 
   public init() {}
 
   /// What to count, or nil when this was the same tap again. `clock` says when it is now.
-  /// `closed`: the app wasn't running. `restarted`: the first tap since the iPhone restarted.
+  /// `closed`: the app wasn't running. `uptime`: seconds since the iPhone started.
   @discardableResult
   public func tap(
-    _ tap: WidgetTap, closed: Bool, restarted: Bool, clock: @Sendable () -> Date,
+    _ tap: WidgetTap, closed: Bool, uptime: TimeInterval, clock: @Sendable () -> Date,
     send: @escaping Send
   ) async -> [String: String]? {
     let key = tap.text
@@ -52,7 +51,7 @@ public actor Tapper {
     running[key] = nil
     ended[key] = end
     counted["closed"] = closed ? "1" : "0"
-    counted["restarted"] = restarted ? "1" : "0"
+    counted["uptime"] = String(Int(uptime))
     counted["ms"] = String(Int((end.timeIntervalSince(start) * 1000).rounded()))
     return counted
   }

@@ -27,7 +27,8 @@ func everyEntryStaysTrueUntilTheNext(index: Int) {
     while index + 1 < made.entries.count, made.entries[index + 1].at <= now { index += 1 }
     let drawn = made.entries[index].card
     let true_ = WidgetRule.card(at: now, in: person.calendar, written, words)
-    if drawn.said != true_.said || drawn.button != true_.button || drawn.padlock != true_.padlock {
+    if drawn.said != true_.said || drawn.buttons != true_.buttons || drawn.padlock != true_.padlock
+    {
       wrong.append("\(now): drew \(drawn.said), was \(true_.said)")
     }
     now.addTimeInterval(60)
@@ -42,7 +43,7 @@ func everyEntryStaysTrueUntilTheNext(index: Int) {
   #expect(made.again == until)
   #expect(made.entries.last?.at == until)
   for entry in made.entries where entry.at >= until {
-    #expect(entry.card.button == nil && !entry.card.padlock && entry.card.span == nil)
+    #expect(entry.card.buttons.isEmpty && !entry.card.padlock && entry.card.span == nil)
   }
 }
 
