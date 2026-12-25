@@ -74,6 +74,12 @@ public struct FriendParts: Sendable {
   }
 }
 
+/// What "Delete everything" says to the lock: its own command, which opens every app and deletes its
+/// files and timers. It never goes through the door.
+public func forgetting(_ lock: any LockPart, at now: Date) async {
+  _ = await lock.send(.deleteEverything, at: now)
+}
+
 /// What the screens are given. A part that's nil is off.
 public struct Started: Sendable {
   public internal(set) var lock: (any LockPart)?
