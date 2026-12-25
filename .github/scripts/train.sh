@@ -70,7 +70,7 @@ esac
 train=$1; shift
 case $train in claude/train-*) ;; *) echo "no: a train is named claude/train-…" >&2; exit 2 ;; esac
 
-git fetch -q origin
+git fetch -q origin || git fetch -q origin # another session may be fetching
 ! git rev-parse -q --verify "origin/$train" >/dev/null || { echo "no: $train is already there" >&2; exit 1; }
 for branch in "$@"; do
   git rev-parse -q --verify "origin/$branch" >/dev/null || { echo "no: origin has no $branch" >&2; exit 1; }
