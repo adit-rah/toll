@@ -142,7 +142,7 @@ jobs:
           node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
       - uses: actions/cache/save@v4
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/pace-1'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/pace-saved-build'
         with:
           path: .shared-build
           key: rules-${{ matrix.group }}-${{ steps.compiler.outputs.name }}-${{ github.sha }}
