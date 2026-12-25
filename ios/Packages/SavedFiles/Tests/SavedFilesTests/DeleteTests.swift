@@ -154,6 +154,33 @@ struct DeleteTests {
     #expect(await delete.goOn(at: Self.now) == nil)
   }
 
+  @Test func aReminderMadeAfterSetupSurvivesEveryRetry() async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change { $0.stuck = [.notifications] }
+    #expect(await delete.start(at: Self.now).canStartAgain)
+    phone.change { $0.reminders.append("new") }
+    #expect(await delete.goOn(at: Self.now)?.left == [.notifications])
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(phone.now.reminders == ["new"])
+  }
+
+  @Test func whileRemindersCantBeToldApartNobodySetsUp() async throws {
+    let (delete, phone) = try Self.make(Self.full())
+    phone.change {
+      $0.stuck = [.notifications]
+      $0.isNameless = true
+    }
+    #expect(await delete.start(at: Self.now).canStartAgain == false)
+    #expect(await delete.goOn(at: Self.now)?.canStartAgain == false)
+    // Everything there before setup begins is old.
+    phone.change { $0.isNameless = false }
+    #expect(await delete.goOn(at: Self.now)?.canStartAgain == true)
+    phone.change { $0.stuck = [] }
+    #expect(await delete.goOn(at: Self.now)?.isDone == true)
+    #expect(phone.now.reminders.isEmpty)
+  }
+
   @Test(arguments: [Erased.alarms, .choices])
   func whatSetupWritesKeepsItShut(_ what: Erased) async throws {
     let (delete, phone) = try Self.make(Self.full())

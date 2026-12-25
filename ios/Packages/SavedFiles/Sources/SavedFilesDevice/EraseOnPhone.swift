@@ -1,6 +1,6 @@
 #if os(iOS)
   import AlarmKit
-  import BackgroundTasks
+  @preconcurrency import BackgroundTasks
   @preconcurrency import DeviceActivity
   import Foundation
   @preconcurrency import ManagedSettings
@@ -25,16 +25,31 @@
       }
     }
 
+    /// The places watched, from the one object that may watch them.
+    public struct Places: Sendable {
+      let stopAll: @Sendable () async -> Bool
+      let names: @Sendable () async -> [String]?
+      let stop: @Sendable ([String]) async -> Bool
+
+      public init(
+        stopAll: @escaping @Sendable () async -> Bool,
+        names: @escaping @Sendable () async -> [String]?,
+        stop: @escaping @Sendable ([String]) async -> Bool
+      ) {
+        self.stopAll = stopAll
+        self.names = names
+        self.stop = stop
+      }
+    }
+
     private let folders: Folders
     private let lock: @Sendable () async -> Void
-    private let places: @Sendable () async -> Bool
+    private let places: Places
     private let box: Box?
 
-    /// `lock` sends the lock its own "delete everything". `places` stops watching every place, from
-    /// the one object that may. No `box` is an app without friends.
+    /// `lock` sends the lock its own "delete everything". No `box` is an app without friends.
     public init(
-      folders: Folders, lock: @escaping @Sendable () async -> Void,
-      places: @escaping @Sendable () async -> Bool, box: Box?
+      folders: Folders, lock: @escaping @Sendable () async -> Void, places: Places, box: Box?
     ) {
       self.folders = folders
       self.lock = lock
@@ -50,7 +65,7 @@
       case .box: return await closeBox()
       case .alarms: return Self.cancelAlarms()
       case .notifications: return await Self.removeNotifications()
-      case .places: return await places()
+      case .places: return await places.stopAll()
       case .tasks:
         BGTaskScheduler.shared.cancelAllTaskRequests()
         return true
@@ -60,6 +75,36 @@
       case .widgets:
         WidgetCenter.shared.reloadAllTimelines()
         return true
+      }
+    }
+
+    public func names(of what: Erased) async -> [String]? {
+      switch what {
+      case .notifications:
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.pendingNotificationRequests().map(\.identifier)
+        return waiting + (await center.deliveredNotifications().map(\.request.identifier))
+      case .places: return await places.names()
+      case .tasks: return await BGTaskScheduler.shared.pendingTaskRequests().map(\.identifier)
+      case .locks, .box, .alarms, .files, .choices, .keychain, .widgets: return nil
+      }
+    }
+
+    public func erase(_ what: Erased, named: [String]) async -> Bool {
+      switch what {
+      case .notifications:
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: named)
+        center.removeDeliveredNotifications(withIdentifiers: named)
+        return await center.pendingNotificationRequests().allSatisfy {
+          !named.contains($0.identifier)
+        }
+      case .places: return await places.stop(named)
+      case .tasks:
+        for name in named { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: name) }
+        return true
+      case .locks, .box, .alarms, .files, .choices, .keychain, .widgets:
+        return false
       }
     }
 
