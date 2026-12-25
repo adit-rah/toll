@@ -28,3 +28,8 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | place | With the app closed, walk in and out 10 times; note the location permission it needs | 4 | ios/ | | | | | |
 | daylight | How long after a walk daylight reaches the iPhone | 31 | ios/ | | | | | |
 | health | Health data is read at the next unlock, never at night | 33 | ios/ | | | | | |
+| voice-locked | In bed: Play, lock the screen, lay the phone face down. A word about every 10 seconds, quiet after 10 minutes and nothing later | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-mute | With the mute switch on and the volume low: Play is heard, starts softly, and the volume stays where it was. The voice is one you can lie and listen to, also in airplane mode | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-headphones | Pull out or take off headphones mid-word: quiet at once, nothing from the speaker, and it stays quiet | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-call | Take a call, then decline one: quiet at once, and it does not come back when the call ends | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
+| voice-alarm | Play 5 minutes before an alarm, and again while one rings: never over the alarm, and the alarm sounds as loud as ever | 39 | ios/Packages/Voice/ ios/Packages/Screens/Sources/CantSleepPages/ | | | | | |
