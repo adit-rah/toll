@@ -50,10 +50,8 @@
             line
           }
           .buttonStyle(Pressed())
-          .accessibilityElement(children: .ignore)
           .accessibilityLabel(said)
-          .accessibilityAddTraits(ticked ? [.isButton, .isSelected] : .isButton)
-          .accessibilityAction { tap() }
+          .accessibilityAddTraits(ticked ? .isSelected : [])
         }
       }
       .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : 4)
@@ -111,7 +109,12 @@
 
     private var names: some View {
       VStack(alignment: .leading, spacing: 0) {
-        Say(row.name, .name)
+        HStack(spacing: 6) {
+          if row.locked {
+            Image(systemName: "lock.fill").imageScale(.small).accessibilityHidden(true)
+          }
+          Say(row.name, .name)
+        }
         if let detail = row.detail { Say(detail, .small) }
       }
     }
@@ -158,7 +161,7 @@
     @ViewBuilder private var mark: some View {
       switch row.mark {
       case .window(let window):
-        context.window(.friend(window), false)
+        context.window(.friend(window), false, [])
           .frame(width: 56, height: 64 * 1.1)
           .accessibilityHidden(true)
       case .slice(let kind):
@@ -212,7 +215,8 @@
                 .fill(on ? context.behind : context.ink)
                 .overlay {
                   if on {
-                    Image(systemName: "checkmark").imageScale(.small).fontWeight(.bold)
+                    Image(systemName: "checkmark")
+                      .font(.system(size: StageNumbers.knobTick, weight: .bold))
                       .foregroundStyle(context.ink)
                   }
                 }

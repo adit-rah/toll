@@ -41,7 +41,9 @@
         move(MoveCause(tab: journey?.tab)) { $0.go(page, now) }
       case .back: leave()
       case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
-      case .fade: withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
+      // Black over a page would leave VoiceOver reading what nobody can see.
+      case .fade:
+        if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
       case .send, .ask, .call, .text, .openLink, .share: break
       }
     }

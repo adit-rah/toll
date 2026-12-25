@@ -15,6 +15,7 @@ let package = Package(
     .library(name: "StartDevice", targets: ["StartDevice"]),
   ],
   dependencies: [
+    .package(path: "../Lock"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
@@ -39,6 +40,8 @@ let package = Package(
       name: "StartTests",
       dependencies: [
         "Start", promises, earlier, saved, .product(name: "StandIns", package: "Promises"),
+        .product(name: "LockRules", package: "Lock"),
+        .product(name: "LockDevice", package: "Lock"),
       ]),
   ]
 )

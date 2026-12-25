@@ -14,15 +14,16 @@ public enum NextLaunch {
   private static var starter: Starter?
   private static var phone: PhoneStart?
 
-  /// The three are the places watched, from the one object that may watch them.
+  /// The first three are the places watched, from the one object that may watch them. Only the app
+  /// loads the lock, so it brings it.
   public static func resume(
     stopPlaces: @escaping @Sendable () async -> Bool,
     placeNames: @escaping @Sendable () async -> [String]?,
-    stopNamed: @escaping @Sendable ([String]) async -> Bool
+    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock
   ) {
     PhoneTestLaunch.resume()
     let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
-    let phone = PhoneStart(places: places)
+    let phone = PhoneStart(places: places, lock: lock)
     self.phone = phone
     starter = Starter(phone)
     // A widget's button starts the app behind and waits for this.

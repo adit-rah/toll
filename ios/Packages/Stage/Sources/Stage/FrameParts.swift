@@ -92,7 +92,7 @@
 
     var body: some View {
       VStack(spacing: 0) {
-        context.window(.friend(window), false)
+        context.window(.friend(window), false, [])
           .frame(width: 88, height: 100)
           .padding(.bottom, 16)
           .accessibilityHidden(true)

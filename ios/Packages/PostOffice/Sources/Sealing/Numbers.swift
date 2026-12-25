@@ -17,6 +17,8 @@ public enum Numbers {
   /// an answer, so there's always room for real friends.
   public static let mostPasses = 40
   public static let mostInvitations = 20
+  /// Bytes remembered about one friend.
+  public static let mostRemembered = 4096
   /// Days an invitation link is good for.
   public static let linkDays = 7
   /// Days past a link's end that an answer sent may still be heard.

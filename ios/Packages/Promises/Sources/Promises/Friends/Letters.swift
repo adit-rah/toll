@@ -38,12 +38,26 @@ public protocol LettersPart: Sendable {
   /// waiting ends with it. Cancelling a link's own pass ends only that link. Take their key out of
   /// `friends` too: what's held from them is then thrown away.
   func refuse(_ pass: WritePass) async throws(PostError)
+  /// Cancels their pass for good, as `refuse` does, and leaves waiting links alone. Only for someone
+  /// nobody chose to remove: they took their own window down, or never answered back. Removing,
+  /// blocking and going quiet are `refuse`, since whoever that is may hold a link.
+  func end(_ pass: WritePass) async throws(PostError)
+  /// Keeps what a move to another iPhone must not lose about a friend, under the pass you gave them,
+  /// after `allow`. At most 4 KB, never a name. Replaces what was there. Does nothing for a cancelled
+  /// pass, and cancelling one erases it. Throws `refused` for a pass that was never allowed.
+  func remember(_ about: Data, for pass: WritePass) async throws(PostError)
+  /// What's remembered for the box in use, in no order. Empty with no box. iCloud brings these one by
+  /// one, so on a new iPhone there may be more later.
+  func remembered() async throws(PostError) -> [Data]
 
   /// Sends something to one friend, or keeps it to send later. After `notAfter` it's dropped instead.
   func send(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
     async throws(PostError) -> LetterSent
   /// Sends what's waiting. Called when the app is opened or woken.
   func flush() async throws(PostError)
+  /// Forgets what's still waiting to go to this box. At any hour, and asks the server nothing. Call it
+  /// before sending them anything that should still go, such as `takeDown`.
+  func dropWaiting(to box: BoxAddress) async throws(PostError)
   /// Everything that has arrived and isn't `done`, oldest first. `friends` are their public keys,
   /// with those of anyone whose link this phone has answered. Anyone else is heard only when they
   /// answer a link this phone made: their hello's `answering` is that invitation's `answer`. The same

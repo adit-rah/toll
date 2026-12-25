@@ -16,18 +16,21 @@
     private let horizon: Double?
     private let words: [CGRect]
     private let runs: Bool
+    private let pull: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `horizon` and `words` are in this view's points.
+    /// `horizon` and `words` are in this view's points. `pull` draws the light down under a
+    /// finger: 0 where it hangs, 1 out of sight, `WindowEngine.pullDistance` points lower.
     public init(
       _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
-      words: [CGRect] = [], runs: Bool = true
+      words: [CGRect] = [], runs: Bool = true, pull: Double = 0
     ) {
       self.facts = facts
       self.style = style
       self.horizon = horizon
       self.words = words
       self.runs = runs
+      self.pull = pull
     }
 
     public var body: some View {
@@ -51,7 +54,7 @@
         width: size.width, height: size.height, style: style, horizon: horizon,
         words: words.map {
           Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
-        })
+        }, pull: pull)
       return PictureView(
         picture: WindowEngine().draw(facts, placement), now: now, runs: runs)
     }

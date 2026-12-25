@@ -8,20 +8,18 @@ public struct NextRoot: View {
   let scene: String?
   let timeZone: String
   let now: @Sendable () -> Date
-  let endOldLock: @Sendable () async -> Bool
+  let lock: AnyView?
 
-  public init(
-    timeZone: String, now: @escaping @Sendable () -> Date,
-    endOldLock: @escaping @Sendable () async -> Bool
-  ) {
+  /// `lock` is the page to try the lock on. Only the app loads the lock, so it brings the page.
+  public init(timeZone: String, now: @escaping @Sendable () -> Date, lock: AnyView?) {
     scene = nil
     self.timeZone = timeZone
     self.now = now
-    self.endOldLock = endOldLock
+    self.lock = lock
   }
 
   /// What a render opens on: `new-<what>`, such as `new-list` (docs/renders.md). It stands still on
-  /// an evening in December, so two renders match, and ends nothing. Nil when the launch didn't ask.
+  /// an evening in December, so two renders match, without the real lock. Nil when the launch didn't ask.
   public init?(arguments: [String]) {
     guard let flag = arguments.firstIndex(of: "-TollDemo"), arguments.indices.contains(flag + 1),
       arguments[flag + 1].hasPrefix("new-")
@@ -29,7 +27,7 @@ public struct NextRoot: View {
     scene = String(arguments[flag + 1].dropFirst(4))
     timeZone = "America/Toronto"
     now = { Date(timeIntervalSince1970: 1_798_068_000) }
-    endOldLock = { true }
+    lock = nil
   }
 
   @Environment(\.scenePhase) private var phase
@@ -43,7 +41,7 @@ public struct NextRoot: View {
   @ViewBuilder private var content: some View {
     switch scene {
     case nil, "list":
-      TryList(timeZone: timeZone, now: now, endOldLock: endOldLock).phoneTestListening()
+      TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening()
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)
