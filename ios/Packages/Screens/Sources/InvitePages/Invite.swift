@@ -50,10 +50,16 @@ public enum Invite: Feature {
         name: friend.name.isEmpty ? words.aFriend : Phrase(friend.name),
         detail: friend.timeZone == nil ? nil : there)
     }
+    let isWaiting = friends.place == .looking && !now.lock.isNight
+    let lead: Phrase? =
+      friends.isOffline ? words.offline : isWaiting ? words.goesWhenReady : nil
     return Page(
-      .friends, .list, title: words.shared.friends, lead: friends.isOffline ? words.offline : nil,
+      .friends, .list, title: words.shared.friends, lead: lead,
       corner: now.lock.isNight ? nil : PageButton("invite", words.inviteShort),
-      parts: [.friendWindows(tiles)] + FriendsDoor.notSaved(now), tab: .friends)
+      parts: [.friendWindows(tiles)] + (isWaiting ? [.note(words.newHere)] : [])
+        + FriendsDoor.notSaved(now),
+      main: isWaiting ? PageButton("fresh", words.startFresh, .main) : nil,
+      others: isWaiting ? [PageButton("retry", words.tryAgain)] : [], tab: .friends)
   }
 
   private static func invite(_ state: State, _ now: Snapshot) -> Page {
@@ -73,6 +79,7 @@ public enum Invite: Feature {
     }
     if friends.isFull || friends.newLink == .full { return full(.invite) }
     let isReady = friends.place == .here && friends.mayWrite
+    let looking: [Part] = friends.place == .looking ? [.note(words.newHere)] : []
     let trouble: Phrase? =
       if !friends.mayWrite || friends.newLink == .byDay {
         words.byDay
@@ -91,10 +98,13 @@ public enum Invite: Feature {
         card,
         .field(id: "name", value: state.name, prompt: words.theirName, spoken: false),
         .words(words.whatTheySee),
-      ] + (trouble.map { [.note($0)] } ?? []),
+      ] + (trouble.map { [.note($0)] } ?? []) + looking,
       main: PageButton("make", words.makeLink, .main, enabled: isReady),
-      // Looking again, for someone whose first box never came.
-      others: friends.place == .here ? [] : [PageButton("retry", words.tryAgain)])
+      // Looking again, or starting without what iCloud might still bring.
+      others: friends.place == .here
+        ? []
+        : [PageButton("retry", words.tryAgain)]
+          + (friends.place == .looking ? [PageButton("fresh", words.startFresh, .outline)] : []))
   }
 
   private static func joining(_ state: State, _ now: Snapshot) -> Page {
@@ -206,7 +216,10 @@ public enum Invite: Feature {
     case .choose("how", let how): state.film = how == "film"
     case .tap("make"):
       state.name = ""
-      return [.send(.friends(.invite(called)))]
+      // A link shows a window, so theirs is made the first time, as it looks on the card.
+      let made: [PageStep] =
+        friends.settings.look == nil ? [.send(.friends(.setLook(Mine.look(now))))] : []
+      return made + [.send(.friends(.invite(called)))]
     case .tap("share"):
       // The link stays until "Done", so putting the share sheet away loses nothing.
       if case .link(let link) = friends.newLink { return [.share(.invitation(link))] }

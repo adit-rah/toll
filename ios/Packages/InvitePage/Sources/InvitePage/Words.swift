@@ -8,11 +8,13 @@ public struct InvitePageWords: WordBook {
   public init(name: AppName) { self.name = name }
   public init() { self.init(name: .current) }
 
-  var title: Phrase { "A friend hung a window for you.".phrase }
+  var title: Phrase { "A friend hung a window for\u{a0}you.".phrase }
   var lead: Phrase {
-    "Hang yours next to it. You’ll see each other’s light go out at night.".phrase
+    "Hang yours next to it. You’ll see each other’s light go out at\u{a0}night.".phrase
   }
-  var about: Phrase { "\(name) helps you put your phone down and sleep well. It’s free.".phrase }
+  var about: Phrase {
+    "\(name) helps you put your phone down and sleep well. It’s\u{a0}free.".phrase
+  }
   var get: Phrase { "Get \(name)".phrase }
   var haveIt: Phrase { "I already have it".phrase }
   /// A page with no script can't hand the link on, so the person taps it again.

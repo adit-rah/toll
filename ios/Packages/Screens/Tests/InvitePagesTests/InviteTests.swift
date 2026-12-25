@@ -80,7 +80,7 @@ private func tap(
   #expect(
     night.parts.last == .note("It’s between midnight and 5 am. You can invite them later.".said))
   let offline = page(.invite, FriendsNow(place: .here, newLink: .offline))
-  #expect(offline.parts.last == .note("No internet. Try again when you’re back.".said))
+  #expect(offline.parts.last == .note("No internet. Try again when you’re\u{a0}back.".said))
 }
 
 @Test func atTwentyThereIsNoRoom() {
@@ -88,15 +88,15 @@ private func tap(
   var state = Invite.State()
   #expect(tap("invite", on: .friends, full, &state) == [.go(.friendsFull)])
   for id in [PageID.invite, .friendsFull] {
-    #expect(page(id, full).title?.text == "You have 20 windows up.")
+    #expect(page(id, full).title?.text == "You have 20 windows\u{a0}up.")
   }
-  #expect(page(.joining, FriendsNow(joining: .full)).title?.text == "You have 20 windows up.")
+  #expect(page(.joining, FriendsNow(joining: .full)).title?.text == "You have 20 windows\u{a0}up.")
 }
 
 @Test func whatEveryOpenedLinkComesTo() throws {
   let link = try #require(link)
   let cases: [(FriendsNow.Joining?, String)] = [
-    (.window(link, theirs), "Hang your window next to theirs?"),
+    (.window(link, theirs), "Hang your window next to\u{a0}theirs?"),
     (.ownLink, "You made this link."),
     (.alreadyFriends(sam.id), "Your windows are already up."),
     (.notALink, "This link doesn’t open a window."),

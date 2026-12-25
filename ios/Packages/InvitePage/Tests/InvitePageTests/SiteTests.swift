@@ -61,7 +61,7 @@ private func pages() throws -> [String: String] {
 
 @Test func thePageSaysNoNameAndAsksForNothing() throws {
   let page = try #require(try pages()["sea/arch/wood.html"])
-  #expect(page.contains("A friend hung a window for you."))
+  #expect(page.contains("A friend hung a window for\u{a0}you."))
   #expect(!page.contains("<input"))
 }
 

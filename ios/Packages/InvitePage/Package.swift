@@ -7,9 +7,13 @@ let package = Package(
   name: "InvitePage",
   platforms: [.macOS(.v15)],
   dependencies: [
+    // The last three are for the test that walks from a message to a hung window.
     .package(path: "../Look"),
     .package(path: "../Promises"),
     .package(path: "../Windows"),
+    .package(path: "../Friends"),
+    .package(path: "../PostOffice"),
+    .package(path: "../Screens"),
   ],
   targets: [
     .target(
@@ -28,6 +32,10 @@ let package = Package(
       dependencies: [
         "InvitePage", .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "Friends", package: "Friends"),
+        .product(name: "InvitePages", package: "Screens"),
+        .product(name: "PostOffice", package: "PostOffice"),
       ]),
   ]
 )

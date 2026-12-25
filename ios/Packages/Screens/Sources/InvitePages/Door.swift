@@ -59,7 +59,7 @@ public enum FriendsDoor {
       guard now.friendsNow.friends.isEmpty else { return nil }
       return Page(
         id, .list, wayOut: close, title: words.shared.friends, lead: words.stillLooking,
-        parts: [.note(words.addedAgain)] + notSaved(now),
+        parts: [.note(words.newHere)] + notSaved(now),
         main: PageButton("retry", words.tryAgain, .main),
         others: [PageButton("fresh", words.startFresh, .outline)], tab: tab)
     case .elsewhere:
@@ -79,14 +79,26 @@ public enum FriendsDoor {
     let typed = friends.friends.first { $0.id == new }?.name ?? ""
     let person = typed.isEmpty ? words.aFriend.text : typed
     let isFree = friends.mayChooseWindow
+    let leave =
+      isFree ? PageButton("later", words.later) : PageButton("seen", words.shared.done)
+    // Their window is up here, but theirs can't have this one until this iPhone has a box.
+    let isWaiting = friends.place == .looking
+    let main =
+      if isWaiting {
+        PageButton("fresh", words.startFresh, .main)
+      } else if isFree {
+        PageButton("choose", words.chooseAWindow, .main)
+      } else {
+        PageButton("seen", words.shared.done, .main)
+      }
+    let waiting: [Part] = isWaiting ? [.words(words.goesWhenReady), .note(words.newHere)] : []
     return Page(
       id, .list, wayOut: tab == nil ? .close : nil, title: words.hungAWindow(person),
-      parts: [.framed([Mine.window(now), theirs])] + (isFree ? [.words(words.oneMore)] : [])
-        + notSaved(now),
-      main: isFree
-        ? PageButton("choose", words.chooseAWindow, .main)
-        : PageButton("seen", words.shared.done, .main),
-      others: isFree ? [PageButton("later", words.later)] : [], tab: tab)
+      parts: [.framed([Mine.window(now), theirs])] + waiting
+        + (isFree && !isWaiting ? [.words(words.oneMore)] : []) + notSaved(now),
+      main: main,
+      others: isWaiting
+        ? [PageButton("retry", words.tryAgain), leave] : isFree ? [leave] : [], tab: tab)
   }
 
   static func notSaved(_ now: Snapshot) -> [Part] {

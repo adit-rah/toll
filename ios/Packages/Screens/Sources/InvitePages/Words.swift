@@ -15,7 +15,7 @@ public struct InviteWords: WordBook {
 
   // Before the first friend.
   var hangNext: Phrase {
-    "Hang your window next to a friend’s. You’ll see theirs, and you can say goodnight.".phrase
+    "Hang your window next to a friend’s. You’ll see theirs, and you can say\u{a0}goodnight.".phrase
   }
   var invite: Phrase { "Invite a friend".phrase }
   var changeWindow: Phrase { "Change your window".phrase }
@@ -25,7 +25,8 @@ public struct InviteWords: WordBook {
 
   /// For the Friends tab when something of theirs is waiting for the internet.
   public var offline: Phrase {
-    "No internet. Windows still follow the clock, and your notes will go when you’re back.".phrase
+    "No internet. Windows still follow the clock, and your notes will go when you’re\u{a0}back."
+      .phrase
   }
   var eveningThere: Phrase { "Evening there".phrase }
   var nightThere: Phrase { "Night there".phrase }
@@ -39,7 +40,13 @@ public struct InviteWords: WordBook {
   }
   var tryAgain: Phrase { "Try again".phrase }
   var startFresh: Phrase { "Start fresh".phrase }
-  var addedAgain: Phrase { "Your friends will have to be added again.".phrase }
+  /// Someone new has no friends for iCloud to bring, so nothing comes until they say so.
+  var newHere: Phrase {
+    "New to Friends? Start fresh. Anyone you had before will need to be added again.".phrase
+  }
+  var goesWhenReady: Phrase {
+    "Your window goes up on theirs once Friends is ready on this iPhone.".phrase
+  }
   var onOtherPhone: Phrase { "Friends is on your other iPhone.".phrase }
   var useHere: Phrase { "Use Friends on this iPhone?".phrase }
   var otherStops: Phrase {
@@ -51,12 +58,12 @@ public struct InviteWords: WordBook {
   }
 
   // Inviting.
-  var getALink: Phrase { "They get a link with a picture of your window.".phrase }
+  var getALink: Phrase { "They get a link with a picture of your\u{a0}window.".phrase }
   var cardTitle: Phrase { "A friend hung a window for you".phrase }
   var cardDetail: Phrase { "Hang yours next to it".phrase }
   var theirName: Phrase { "Their name".phrase }
   var whatTheySee: Phrase {
-    "A friend sees your window, whether it’s day or night for you, and the notes you send. Nothing about your sleep, your apps or where you are."
+    "A friend sees your window, whether it’s day or night for you, and the notes you send. Nothing about your sleep, your apps or where you\u{a0}are."
       .phrase
   }
   var makeLink: Phrase { "Make the link".phrase }
@@ -65,16 +72,17 @@ public struct InviteWords: WordBook {
   var byDay: Phrase {
     "It’s between midnight and 5 am. You can invite them later.".phrase
   }
-  var tryOnline: Phrase { "No internet. Try again when you’re back.".phrase }
+  var tryOnline: Phrase { "No internet. Try again when you’re\u{a0}back.".phrase }
   var phoneFull: Phrase { "This iPhone is full, so nothing was saved.".phrase }
 
   // Answering a link.
-  var hangNextToTheirs: Phrase { "Hang your window next to theirs?".phrase }
+  var hangNextToTheirs: Phrase { "Hang your window next to\u{a0}theirs?".phrase }
   var eachOther: Phrase {
-    "You’ll see each other’s window, and you can send each other short notes.".phrase
+    "You’ll see each other’s window, and you can send each other short\u{a0}notes.".phrase
   }
   var theyWontSee: Phrase {
-    "They won’t see your sleep, your apps or where you are. Nobody is told if you say no.".phrase
+    "They won’t see your sleep, your apps or where you\u{a0}are. Nobody is told if you say\u{a0}no."
+      .phrase
   }
   var hangMine: Phrase { "Hang mine".phrase }
   var goesAfterNoon: Phrase {
@@ -89,13 +97,13 @@ public struct InviteWords: WordBook {
 
   // Once it's hung.
   func hungAWindow(_ person: String) -> Phrase { "\(person) hung a window.".phrase }
-  var oneMore: Phrase { "For your first friend, you each get to keep one more window.".phrase }
+  var oneMore: Phrase { "For your first friend, you each get to keep one more\u{a0}window.".phrase }
   var chooseAWindow: Phrase { "Choose a window".phrase }
   var later: Phrase { "Later".phrase }
 
   // Their own window.
   var yourWindow: Phrase { shared.yourWindow }
-  var howTheySee: Phrase { "This is how friends see it.".phrase }
+  var howTheySee: Phrase { "This is how friends see\u{a0}it.".phrase }
   var plain: Phrase { "Plain".phrase }
   var panes: Phrase { "Four panes".phrase }
   var arch: Phrase { "Arch".phrase }
@@ -111,15 +119,15 @@ public struct InviteWords: WordBook {
   var shareTitle: Phrase { "Share your window".phrase }
   var picture: Phrase { "Picture".phrase }
   var film: Phrase { "6-second film".phrase }
-  var nothingAbout: Phrase { "No times, no names, nothing about your sleep.".phrase }
+  var nothingAbout: Phrase { "No times, no names, nothing about your\u{a0}sleep.".phrase }
   var shareIt: Phrase { "Share it".phrase }
 
   /// Every page here, once apps are locked.
   var forTheMorning: Phrase { "This can wait for the morning.".phrase }
 
-  var twenty: Phrase { "You have 20 windows up.".phrase }
+  var twenty: Phrase { "You have 20 windows\u{a0}up.".phrase }
   var takeOneDown: Phrase {
-    "That’s as many as \(name) holds. Take one down to hang another.".phrase
+    "That’s as many as \(name) holds. Take one down to hang\u{a0}another.".phrase
   }
 
   public var lines: [Line] {
@@ -137,9 +145,10 @@ public struct InviteWords: WordBook {
       cardTitle, cardDetail, eveningThere, nightThere, dayThere, morningThere, onOtherPhone,
     ]
     let text = [
-      hangNext, offline, cantRead, stillLooking, addedAgain, otherStops, notReady, getALink,
+      hangNext, offline, cantRead, stillLooking, otherStops, notReady, getALink,
       whatTheySee, linkFor(person), byDay, tryOnline, phoneFull, eachOther, theyWontSee,
-      goesAfterNoon, sendIt, tapTheLink, forTheMorning, oneMore, howTheySee, nothingAbout,
+      goesAfterNoon, sendIt, tapTheLink, forTheMorning, newHere, goesWhenReady, oneMore, howTheySee,
+      nothingAbout,
       takeOneDown,
     ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }

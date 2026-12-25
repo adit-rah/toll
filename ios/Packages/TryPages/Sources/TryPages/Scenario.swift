@@ -10,6 +10,12 @@ public struct Scenario: Equatable, Sendable {
   public var time = TimeOfDay(18, 20)
   /// Nil is whatever the lock would be at that hour.
   public var state: State?
+  /// How things stand with friends, where no tap can bring it about.
+  public var friends: FriendsState?
+
+  public enum FriendsState: String, CaseIterable, Sendable {
+    case offline, joining, hung, elsewhere, looking
+  }
 
   public init(page: PageID) { self.page = page }
 
@@ -26,6 +32,8 @@ public struct Scenario: Equatable, Sendable {
         self.time = time
       } else if let state = State(rawValue: word) {
         self.state = state
+      } else if let friends = FriendsState(rawValue: word) {
+        self.friends = friends
       } else {
         return nil
       }
