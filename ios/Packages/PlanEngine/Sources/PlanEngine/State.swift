@@ -38,6 +38,10 @@ struct State: Codable, Sendable, Equatable {
   var since: Night?
   /// The night whose sleep, and any before it, is no longer spoken of.
   var forgotLast: Night?
+  /// When they last deleted their nights. Sleep that had begun by then is never taken in again,
+  /// however often Apple Health offers it. A night alone can't say that: in the morning it is still
+  /// the night just slept.
+  var forgotAt: Date?
 
   struct Typed: Codable, Sendable, Equatable {
     var week: Usual.Times
@@ -175,6 +179,7 @@ extension State {
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
+    forgotAt = try c.decodeIfPresent(Date.self, forKey: .forgotAt)
   }
 
   /// The situations holding on a night.
@@ -232,6 +237,8 @@ extension State.Waits {
     lateNo = try c.decodeIfPresent(State.LateNo.self, forKey: .lateNo)
     declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+    awake = try c.decodeIfPresent([State.Awake].self, forKey: .awake)
+    reviewed = try c.decodeIfPresent(Night.self, forKey: .reviewed)
     unlockedAsked = try c.decodeIfPresent(Night.self, forKey: .unlockedAsked)
   }
 }

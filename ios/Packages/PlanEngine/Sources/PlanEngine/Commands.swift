@@ -56,6 +56,7 @@ extension Planner {
         fresh.history = $0.state.history
         fresh.situations = $0.state.situations
         fresh.since = $0.state.since
+        fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
         fresh.started = $0.night
@@ -116,7 +117,11 @@ extension Planner {
   /// Nil when the lock took every command.
   private func apply(_ commands: [LockCommand], at now: Date) async -> LockAnswer.Refusal? {
     for command in commands {
-      if case .refused(let why, _) = await lock.send(command, at: now) { return why }
+      if case .setUsual(let hours) = command {
+        if let why = await move(to: hours, at: now) { return why }
+      } else if case .refused(let why, _) = await lock.send(command, at: now) {
+        return why
+      }
     }
     return nil
   }
