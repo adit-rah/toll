@@ -149,10 +149,8 @@
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }
       let gate = gate.withLock { $0 }
-      return folders.map {
-        Planner(
-          store: GatedPlan(file: PlanFile(folder: $0.kept), gate: gate), lock: lock,
-          calendar: { Calendar.autoupdatingCurrent })
+      return folders.flatMap { GatedPlan(kept: $0.kept, gate: gate) }.map {
+        Planner(store: $0, lock: lock, calendar: { Calendar.autoupdatingCurrent })
       }
     }
 

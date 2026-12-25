@@ -1,6 +1,7 @@
 #if os(iOS)
   import Foundation
   import Messages
+  import PlanEngine
   import Promises
   import SavedFiles
   import Start
@@ -13,6 +14,7 @@
       let files: [(any Reshaping)?] = [
         NightsFile(kept: folders.kept), SettingsFile(shared: folders.shared),
         SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
+        SavedStore(.plan, in: folders.kept, format: .plan),
       ]
       return Upkeep(
         [
