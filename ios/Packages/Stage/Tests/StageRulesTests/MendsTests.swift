@@ -50,7 +50,8 @@ struct LongPageTests {
   @Test("At the largest sizes no answer to a question is held over the others")
   func questionButtons() {
     let page = Page(
-      "ask", .above, title: Phrase("A question"), main: PageButton("yes", Phrase("Yes"), .main),
+      PageID("ask"), .above, title: Phrase("A question"),
+      main: PageButton("yes", Phrase("Yes"), .main),
       others: [PageButton("no", Phrase("No"), .outline), PageButton("not-now", Phrase("Not now"))])
     let large = Arrangement.of(page, .lists, .accessibility3)
     #expect(large.pinned.isEmpty)
