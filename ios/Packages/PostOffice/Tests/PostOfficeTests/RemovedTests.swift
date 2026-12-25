@@ -8,7 +8,7 @@ import Testing
 
 /// The server's rules for passes, as post-office/src/calls.ts has them: versions, cancelled hashes
 /// kept when a box is erased, and notes dropped without a word.
-private final class Office: Wire {
+private final class Office: FakeServer {
   private struct State {
     var box: (version: Int, passes: [String])?
     var cancelled: Set<String> = []
@@ -32,7 +32,7 @@ private final class Office: Wire {
     var cancelled: [String]?
   }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     if down.withLock({ $0 }) { throw Offline() }
     let asked = try JSONDecoder().decode(Asked.self, from: body)
     let gone = Answer(status: 404, body: Data(#"{"error":"boxGone"}"#.utf8))

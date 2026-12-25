@@ -48,8 +48,9 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   #expect(try await phone.post.read(friends: []).isEmpty)
   await #expect(throws: PostError.notNow) { _ = try await phone.post.collect() }
   try await phone.post.flush()
-  #expect(try await phone.post.openBox(deliverTo: Data([9])) == address)
-  #expect(try await phone.post.openBox(deliverTo: nil) == address)
+  // A tap on "use it here" needs the server's word, so at night it says it can't, and asks nothing.
+  await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: Data([9])) }
+  await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: nil) }
   await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: Data([8])) }
   await #expect(throws: PostError.notNow) { try await phone.post.allow(pass) }
   await #expect(throws: PostError.notNow) { try await phone.post.deliverWidgets(to: Data([7])) }
