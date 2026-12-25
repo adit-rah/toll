@@ -90,6 +90,8 @@ struct Writer {
     // Hands iPhone the widget to draw ahead. It writes no file.
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
+    Writer(
+      "Packages/Widgets/Sources/WidgetsDevice/FriendsWidget.swift", 1, ["widget/friends"]),
     // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
@@ -151,6 +153,7 @@ struct Writer {
 
   static let waiting = [
     Waiting(until: .words(".widgetDay"), writes: ["kept/widget-day.json"]),
+    Waiting(until: .words(".friendsWidget"), writes: ["kept/friends-widget.json"]),
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(

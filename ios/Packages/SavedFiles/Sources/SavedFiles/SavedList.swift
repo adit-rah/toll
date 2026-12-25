@@ -116,6 +116,14 @@ extension Saved {
     SavedFile(
       "widget-answer.json", holds: "Whether apps are locked, and until when, for the widget",
       writer: .lock, kept: .whileTrue), .kept, opens: .always)
+  public static let friendsWidget = Saved(
+    SavedFile(
+      "friends-widget.json", holds: "Your friends\u{2019} names and windows, for the widget",
+      writer: .friends, kept: .whileTrue), .kept)
+  static let friendsDrawing = Saved(
+    SavedFile(
+      "friends", holds: "The Friends widget's pictures of the hours to come, which iPhone holds",
+      writer: .app, kept: .whileTrue), .widget)
   static let widgetDrawing = Saved(
     SavedFile(
       "evening", holds: "The widget's pictures of the hours to come, which iPhone holds",
@@ -126,6 +134,7 @@ extension Saved {
     roughDay, friendsList, settings, startNote, erasing,
     eraseReady,
     upkeep, opening, whichPhone, widgetDay, widgetDrawing,
+    friendsWidget, friendsDrawing,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
