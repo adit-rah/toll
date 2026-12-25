@@ -13,7 +13,7 @@ struct RealPages: View {
   @Environment(\.scenePhase) private var phase
 
   init(now: @escaping @Sendable () -> Date) {
-    _host = State(initialValue: NextLaunch.host(clock: now).map(RealHost.init))
+    _host = State(initialValue: NextLaunch.host(clock: now).map { RealHost($0) })
   }
 
   var body: some View {

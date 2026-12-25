@@ -3,7 +3,7 @@
   import Foundation
   import Promises
   import Start
-  @preconcurrency import UIKit
+  import UIKit
   @preconcurrency import UserNotifications
 
   /// iPhone, asked the few things this version can ask it.
@@ -35,8 +35,9 @@
       if let link = URL(string: "\(scheme):\(digits)") { await open(link) }
     }
 
-    public func open(_ link: URL) async {
-      await UIApplication.shared.open(link)
+    /// On the main actor and without waiting: the waiting one hands its options across actors.
+    @MainActor public func open(_ link: URL) {
+      UIApplication.shared.open(link)
     }
 
     public func share(_ shared: Shared) async {}
