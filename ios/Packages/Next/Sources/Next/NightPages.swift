@@ -60,6 +60,8 @@ private struct AskingWithContacts: AskingPhone {
     picker.delegate = choice
     picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
     picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+    // With several numbers, the one to call is theirs to tap: the first may be an old one.
+    picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
     return await withCheckedContinuation { waiting in
       choice.done = { waiting.resume(returning: $0) }
       top.present(picker, animated: true)
@@ -67,9 +69,17 @@ private struct AskingWithContacts: AskingPhone {
   }
 
   func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
-    let number = contact.phoneNumbers.first?.value.stringValue
-    let name =
-      CNContactFormatter.string(from: contact, style: .fullName) ?? number ?? ""
+    choose(contact, contact.phoneNumbers.first?.value.stringValue)
+  }
+
+  func contactPicker(
+    _ picker: CNContactPickerViewController, didSelect property: CNContactProperty
+  ) {
+    choose(property.contact, (property.value as? CNPhoneNumber)?.stringValue)
+  }
+
+  private func choose(_ contact: CNContact, _ number: String?) {
+    let name = CNContactFormatter.string(from: contact, style: .fullName) ?? number ?? ""
     finish(number.map { SomeoneToCall(name: name, number: $0) })
   }
 

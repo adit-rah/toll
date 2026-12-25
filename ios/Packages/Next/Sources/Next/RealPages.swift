@@ -5,11 +5,13 @@ import Stage
 import Start
 import SwiftUI
 import UIKit
+import Words
 
 /// The pages of every feature over the app's own parts. Whatever is still made up is on the start's
 /// stand-in list.
 struct RealPages: View {
   @State private var host: RealHost?
+  @State private var showsHelp = false
   @Environment(\.scenePhase) private var phase
 
   init(now: @escaping @Sendable () -> Date) {
@@ -35,6 +37,15 @@ struct RealPages: View {
           Button("It’s urgent") {
             Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
           }
+          Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
+        }
+      }
+    }
+    // Outside the group, so that help stays up when the plan is read under it.
+    .sheet(isPresented: $showsHelp) {
+      if let host {
+        StageView(features: AllPages.list, start: PageID("help"), host: host) {
+          PageWindows(runs: true).view($0)
         }
       }
     }
