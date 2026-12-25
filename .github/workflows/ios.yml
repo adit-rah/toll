@@ -179,6 +179,7 @@ jobs:
           sed 's/^::error::/refused: /' <<<"$said"
           grep -q "Next isn't finished" <<<"$said"
           grep -q "StandIns isn't finished" <<<"$said"
+          grep -q "PhoneTest isn't finished" <<<"$said"
 
   gate:
     needs: [changes, model, rules, build, post-office]

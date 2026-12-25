@@ -1,3 +1,4 @@
+import PhoneTestDevice
 import SwiftUI
 import Words
 
@@ -33,9 +34,11 @@ public struct NextRoot: View {
 
   public var body: some View {
     switch scene {
-    case nil, "list": TryList(timeZone: timeZone, now: now, endOldLock: endOldLock)
+    case nil, "list":
+      TryList(timeZone: timeZone, now: now, endOldLock: endOldLock).phoneTestListening()
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case "type": TypeSample()
+    case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)
     case let other?:
       if let window = WindowScene(other) { window } else { Text(other) }
     }

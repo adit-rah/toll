@@ -1,0 +1,28 @@
+# PhoneTest
+
+A build to throw away. One page for each thing only a real iPhone can answer. Each page says what to
+do, and the phone writes down what happened. "Share results" gives a text file that holds the phone's
+model, its iOS version, times, counts, the battery level and the answers tapped: no names, no places,
+no apps. It shows whether Health has data, and nothing that's in it.
+
+    swift run --package-path ios/Packages/PhoneTest phone-test-answers phone-test.txt
+
+The first row of the app's list opens its setup page, with the other tests behind it. A render opens
+one page as `new-phone-test-<question>`. It's in founders' builds and never in a store build:
+`ios/scripts/check-unfinished.sh` refuses one while anything of it is left.
+
+## No locks
+
+The questions that lock apps aren't in the app: no page, no button and nothing in an extension that
+could shield one. The setup page sets one timer to see whether the monitor wakes
+(`ios/Monitor/PhoneTestWake.swift`), and it shields nothing.
+
+## Also in the app for these pages
+
+`NSAlarmKitUsageDescription` and the URL scheme `phonetest` in `ios/Config/App-Info.plist`, and two
+push callbacks in `TollAppDelegate`. They go when the phone test goes.
+
+## Not here
+
+Recording an alarm's Stop may need the app to declare an `AppIntentsPackage`; until then, tap "rang
+on time". Also not here: universal links, a note pushed from a server, and how the real widgets draw.
