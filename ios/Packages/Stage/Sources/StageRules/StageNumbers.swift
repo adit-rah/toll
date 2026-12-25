@@ -56,6 +56,25 @@ public enum StageNumbers {
   /// Past this many points, letting go locks.
   public static let dragToLock = 80.0
 
+  /// The middle of a question's first answer is never higher than this above the safe bottom.
+  public static let highestAnswer = 585.0
+  /// After the lock the lowest button ends this far above the safe bottom.
+  public static let nightGap = 56.0
+
+  // The drag to the right that goes back.
+  /// It's told from a tap and a scroll after this many points. iPhone asks after about 10, in any
+  /// direction,
+  public static let dragBackBegins = 6.0
+  /// when it's this many times more across than down.
+  public static let dragBackSlant = 2.0
+  /// Letting go past this share of the width leaves the page,
+  public static let dragBackShare = 1.0 / 3
+  /// or sooner in a quick drag of at least this many points, at this many a second.
+  public static let dragBackShortest = 60.0
+  public static let dragBackFlick = 500.0
+  /// Going left faster than this, the finger has changed its mind.
+  public static let dragBackTurned = 50.0
+
   /// Words on a picture are dark from this hour to that one, by the clock of the place.
   public static let dayFromHour = 7
   public static let dayUntilHour = 17

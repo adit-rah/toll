@@ -44,6 +44,7 @@
         .frame(width: screen / 2)
         .frame(minHeight: Metrics.Gap.wordsToWhatTheyIntroduce, maxHeight: .infinity)
         .contentShape(Rectangle())
+        .keepsDrags()
         .gesture(
           DragGesture(minimumDistance: 16)
             .onChanged { pull($0.translation, false) }
