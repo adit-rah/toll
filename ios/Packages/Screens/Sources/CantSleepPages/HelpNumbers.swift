@@ -15,8 +15,6 @@ struct HelpNumber: Equatable {
     HelpNumber(service: .emergency, place: .unitedStates, number: "911"),
     HelpNumber(service: .crisisCall, place: .unitedStates, number: "988"),
     HelpNumber(service: .crisisText, place: .unitedStates, number: "988"),
-    HelpNumber(service: .crisisCall, place: .unitedStatesTerritory, number: "988"),
-    HelpNumber(service: .crisisText, place: .unitedStatesTerritory, number: "988"),
   ]
 
   /// Nil where nobody has checked a number, so it's never a guess.
@@ -31,16 +29,14 @@ struct HelpNumber: Equatable {
 /// Where the phone is now, by its clock: someone who travels needs the numbers that answer there, not
 /// the ones from home.
 enum HelpPlace: CaseIterable {
-  case canada, unitedStates, unitedStatesTerritory, elsewhere
+  case canada, unitedStates, elsewhere
 
   init(_ zone: TimeZone) {
     let id = zone.identifier
     self =
       if id.hasPrefix("Canada/") || Self.canadian.contains(id) {
         .canada
-      } else if Self.territories.contains(id) {
-        .unitedStatesTerritory
-      } else if id.hasPrefix("US/")
+      } else if id.hasPrefix("US/") || Self.territories.contains(id)
         || id.hasPrefix("America/Indiana/") || id.hasPrefix("America/Kentucky/")
         || id.hasPrefix("America/North_Dakota/") || Self.american.contains(id)
       { .unitedStates } else { .elsewhere }
@@ -59,9 +55,10 @@ enum HelpPlace: CaseIterable {
     Boise Phoenix Los_Angeles Anchorage Juneau Sitka Metlakatla Yakutat Nome Adak Atka
     """
   ).union(["Pacific/Honolulu"])
+  /// Puerto Rico, the Virgin Islands, Guam, the Northern Marianas and American Samoa.
   private static let territories: Set<String> = [
     "America/Puerto_Rico", "America/St_Thomas", "America/Virgin", "Pacific/Guam",
-    "Pacific/Saipan", "Pacific/Pago_Pago", "Pacific/Samoa", "US/Samoa",
+    "Pacific/Saipan", "Pacific/Pago_Pago", "Pacific/Samoa",
   ]
 
   private static func america(_ cities: String) -> Set<String> {

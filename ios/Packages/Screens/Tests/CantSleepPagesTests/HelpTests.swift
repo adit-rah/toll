@@ -12,6 +12,9 @@ import Testing
   static let states = [
     "America/New_York", "America/Los_Angeles", "Pacific/Honolulu", "America/Anchorage",
     "America/Indiana/Knox", "America/Kentucky/Monticello", "America/North_Dakota/Center",
+    // Puerto Rico, the Virgin Islands, Guam, the Northern Marianas, American Samoa.
+    "America/Puerto_Rico", "America/St_Thomas", "Pacific/Guam", "Pacific/Saipan",
+    "Pacific/Pago_Pago",
   ]
 
   func buttons(_ now: Snapshot) -> [String] { HelpPage.page(now).others.map(\.label.text) }
@@ -28,7 +31,6 @@ import Testing
       numbers == [
         "canada emergency 911", "canada crisisCall 988", "canada crisisText 988",
         "unitedStates emergency 911", "unitedStates crisisCall 988", "unitedStates crisisText 988",
-        "unitedStatesTerritory crisisCall 988", "unitedStatesTerritory crisisText 988",
       ])
     #expect(HelpNumber.helplines?.absoluteString == "https://findahelpline.com")
   }
@@ -39,8 +41,6 @@ import Testing
     }
     for id in Self.canada { #expect(try place(id) == .canada, "\(id)") }
     for id in Self.states { #expect(try place(id) == .unitedStates, "\(id)") }
-    #expect(try place("America/Puerto_Rico") == .unitedStatesTerritory)
-    #expect(try place("Pacific/Guam") == .unitedStatesTerritory)
     for id in ["Europe/London", "America/Mexico_City", "America/Tijuana", "Asia/Kolkata", "GMT"] {
       #expect(try place(id) == .elsewhere, "\(id)")
     }

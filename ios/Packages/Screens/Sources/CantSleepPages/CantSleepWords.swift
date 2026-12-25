@@ -56,7 +56,7 @@ struct HelpWords: WordBook {
   }
 
   let someoneToCall = Phrase("Someone to call at night")
-  let firstButton = Phrase("They’re the first button on “Call or text for help”.")
+  let firstButton = Phrase("Their name will be the first button on “Call or text for help”.")
   let chooseContact = Phrase("Choose a contact")
   let chooseAnother = Phrase("Choose someone else")
   let remove = Phrase("Remove")
