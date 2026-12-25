@@ -19,24 +19,36 @@ public struct RoughDay: Codable, Sendable, Equatable {
     (try? OwnCommand(part, Over(isOver: true))).map { [.send(.own($0))] } ?? []
   }
 
-  /// Until they've slept again. Nobody knows when that is, so the line about driving stays through the
-  /// small hours and into the next morning, unless they answer or their sleep was measured.
+  /// Until they've slept again. Nobody knows when that is, so the line about driving stays until the
+  /// next usual wake-up, where the phone is by then, that leaves room for a day and a night. Then
+  /// through that morning, unless they answer or their sleep was measured.
   func isOn(_ now: Snapshot) -> Bool {
-    if now.now < said.addingTimeInterval(Double(Numbers.awakeAtLeast) * 60) { return true }
-    let last = BadNight.lastNight(now)
-    if night >= last { return true }
-    guard night == last.adding(-1, in: now.calendar) else { return false }
-    guard let wake = BadNight.lastUp(now)?.wake else {
-      return now.calendar.component(.hour, from: now.now) < 12
+    let ends = ends(now)
+    if now.now < ends { return true }
+    return now.facts.value(.lastNightMinutes, at: now.now) == nil
+      && now.now < ends.addingTimeInterval(Double(Numbers.morningAfter) * 60)
+  }
+
+  private func ends(_ now: Snapshot) -> Date {
+    let earliest = said.addingTimeInterval(Double(Numbers.awakeAtLeast) * 60)
+    let night = Night(containing: said, in: now.calendar)
+    let wakes = (0...3).compactMap { offset -> Date? in
+      let night = night.adding(offset, in: now.calendar)
+      return now.usual?.nearest(to: night.weekday(in: now.calendar)).flatMap {
+        night.span(lock: $0.lock, unlock: $0.unlock, in: now.calendar)?.unlock
+      }
     }
-    if now.now < wake { return true }
-    let slept = now.facts.value(.lastNightMinutes, at: now.now)
-    return slept == nil
-      && now.now < wake.addingTimeInterval(Double(Numbers.morningAfter) * 60)
+    return wakes.first { $0 >= earliest } ?? said.addingTimeInterval(24 * 3600)
   }
 
   func sent() -> [PageStep] {
     (try? OwnCommand(Self.part, self)).map { [.send(.own($0))] } ?? []
+  }
+
+  /// "Well" about another night than this one. On the day they said it, it takes nothing back.
+  func isEnded(byWell now: Snapshot) -> Bool {
+    night < BadNight.lastNight(now)
+      || now.now >= said.addingTimeInterval(Double(Numbers.awakeAtLeast) * 60)
   }
 }
 

@@ -145,7 +145,7 @@ public enum BadNight: Feature {
     }
     switch input {
     case .tap("well"):
-      let isOver = now.own[.roughDay].map { $0.night < lastNight(now) } ?? false
+      let isOver = now.own[.roughDay]?.isEnded(byWell: now) ?? false
       return (isOver ? RoughDay.over() : []) + [
         .send(.answer(message: PageID.howSlept.rawValue, .yes)), .close,
       ]
@@ -157,7 +157,11 @@ public enum BadNight: Feature {
     case .tap("transit"):
       return URL(string: "https://maps.apple.com/?dirflg=r").map { [.openLink($0)] } ?? []
     case .tap("home-screen"):
-      return RoughDay(night: lastNight(now), onHomeScreen: true, said: now.now).sent()
+      // Still the same bad night, so it ends when it would have.
+      let same = now.own[.roughDay].flatMap { $0.isOn(now) ? $0 : nil }
+      return RoughDay(
+        night: same?.night ?? lastNight(now), onHomeScreen: true, said: same?.said ?? now.now
+      ).sent()
         + [.ask(.widgetGallery)]
     case .answered(.widgetGallery, _), .tap("no-thanks"), .tap("skip-nap"), .tap("done"):
       return [.close]

@@ -8,7 +8,7 @@ enum Numbers {
   static let lastCoffee = 360
   static let nap = 380
   static let napMinutes = 20
-  /// Someone who said "Badly" has most likely not slept again within these minutes, wherever they fly.
+  /// Nobody is taken to have slept within these minutes of saying "Badly", however far they've flown.
   static let awakeAtLeast = 16 * 60
   /// How long after the next usual wake-up they may still not have slept, or not have said.
   static let morningAfter = 5 * 60

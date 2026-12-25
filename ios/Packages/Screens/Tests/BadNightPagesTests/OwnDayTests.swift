@@ -81,6 +81,61 @@ struct OwnDayTests {
     #expect(warns(now) == stays)
   }
 
+  /// Awake since 8:00 am in Toronto and driving home from the airport. It stays for 16 hours by any
+  /// clock, then until a usual wake-up where they are, and it's gone in the end.
+  @Test(arguments: [
+    "Asia/Kolkata", "Europe/London", "America/Los_Angeles", "Australia/Sydney", "Pacific/Honolulu",
+    "Pacific/Kiritimati",
+  ])
+  func theDrivingLineStaysAcrossAFlight(_ place: String) throws {
+    let zone = try #require(TimeZone(identifier: place))
+    let start = badly(0, state: .skipped)
+    let said = start.now
+    for landed in stride(from: 1.0, through: 20, by: 1) {
+      var ended: Date?
+      for half in 0..<(3 * 48) {
+        let hours = Double(half) / 2
+        var now = start
+        now.now = said + hours * 3600
+        if hours >= landed { now.calendar.timeZone = zone }
+        if warns(now) {
+          #expect(ended == nil, "\(place), \(hours) h: it came back")
+        } else {
+          if ended == nil { ended = now.now }
+          #expect(hours > 16, "\(place), landed after \(landed) h, gone at \(hours) h")
+        }
+      }
+      let end = try #require(ended, "\(place) keeps it for good")
+      var there = start.calendar
+      there.timeZone = zone
+      let hour = there.component(.hour, from: end)
+      #expect((7...13).contains(hour), "\(place): ends at \(hour):00")
+    }
+  }
+
+  /// The nights the clocks go forward and back, by the clock on the wall and not by hours.
+  @Test(arguments: [(2027, 3, 13), (2026, 10, 31)])
+  func theDrivingLineStaysAcrossAClockChange(_ year: Int, _ month: Int, _ day: Int) throws {
+    let person = People.losesTrack
+    let night = Night(year: year, month: month, day: day)
+    var now = Snapshot.standIn(person, at: .init(8), night: night.adding(-1, in: person.calendar))
+    var state = BadNight.State()
+    for case .send(.own(let command)) in BadNight.tap(.tap("badly"), on: .howSlept, &state, now) {
+      _ = now.own.keepRoughDay(command)
+    }
+    let hours = try #require(now.usual?.nearest(to: night.weekday(in: now.calendar)))
+    let wake = try #require(
+      night.span(lock: hours.lock, unlock: hours.unlock, in: now.calendar)?.unlock)
+    #expect(wake.timeIntervalSince(now.now) != 23 * 3600)
+    let said = now.now
+    for minutes in stride(from: 0.0, to: wake.timeIntervalSince(said) / 60, by: 15) {
+      now.now = said + minutes * 60
+      #expect(warns(now), "\(now.now)")
+    }
+    now.now = wake + 6 * 3600
+    #expect(!warns(now))
+  }
+
   /// So nothing pushes it off the screen at the largest text.
   @Test func theDrivingLineIsRightUnderTheTitle() {
     for hour in [2, 8, 13] {
