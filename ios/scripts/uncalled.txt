@@ -1,0 +1,66 @@
+# What's built and nothing in the running app calls (ios/scripts/check-uncalled.py). One line each:
+# Package.name, then who connects it. This list only gets shorter.
+InvitePage.Site friends: the invitation page, once the post office has an address
+Lock.BareWayOut lock: its owner connects it or removes it
+Lock.LaunchWake lock: its owner connects it or removes it
+Lock.PauseAsk lock: its owner connects it or removes it
+Lock.TransitionLogReader lock: its owner connects it or removes it
+Lock.accepts lock: its owner connects it or removes it
+Lock.fixAccuracy lock: its owner connects it or removes it
+Lock.lockVersion lock: its owner connects it or removes it
+Lock.reconciled lock: its owner connects it or removes it
+Lock.renewalDue lock: its owner connects it or removes it
+Lock.waitsForAlways lock: its owner connects it or removes it
+Look.Contrast the look: a check of colors, for tests
+PlanEngine.Reminders plan: the messages plan their own reminders, so its owner removes it or says why not
+PlanEngine.notifies plan: the messages plan their own reminders, so its owner removes it or says why not
+PostOffice.KeychainSafe post office: whoever gives it an address and lets friends off the stand-in list
+PostOffice.MemorySafe post office: whoever gives it an address and lets friends off the stand-in list
+PostOffice.URLSessionWire post office: whoever gives it an address and lets friends off the stand-in list
+Promises.ShopHours windows: whoever builds the shop
+SavedFiles.isAnotherPhone saved files: whoever wires deleting and a new iPhone
+SavedFiles.stopWatchingPlaces saved files: whoever wires deleting and a new iPhone
+SavedFiles.strangers saved files: whoever wires deleting and a new iPhone
+SavedFiles.takeDownLock saved files: whoever wires deleting and a new iPhone
+Screens.shouldAskSigns the pages that ask about health signs
+SleepModel.bundled the earlier sleep model: its owner, with the plan
+SleepModel.chooseOffset the earlier sleep model: its owner, with the plan
+SleepModel.refreshed the earlier sleep model: its owner, with the plan
+SleepRecord.MadeUpSleep demos and tests only
+Stage.onlyAtTheTop the stage: its owner connects it or removes it
+Start.sawLost host: the page that says something was lost must tell the start it was seen
+Start.userNotificationCenter iPhone calls it
+TollCore.BlockDraft the earlier app: goes with it, nobody connects it
+TollCore.BlockLimits the earlier app: goes with it, nobody connects it
+TollCore.Breath the earlier app: goes with it, nobody connects it
+TollCore.Chord the earlier app: goes with it, nobody connects it
+TollCore.HomeAnswer the earlier app: goes with it, nobody connects it
+TollCore.LedgerReadBack the earlier app: goes with it, nobody connects it
+TollCore.LedgerSwitch the earlier app: goes with it, nobody connects it
+TollCore.ModelFile the earlier app: goes with it, nobody connects it
+TollCore.OldShields the earlier app: goes with it, nobody connects it
+TollCore.ScreenTimeAuthorization the earlier app: goes with it, nobody connects it
+TollCore.Selling the earlier app: goes with it, nobody connects it
+TollCore.SetupEntry the earlier app: goes with it, nobody connects it
+TollCore.ShieldIcon the earlier app: goes with it, nobody connects it
+TollCore.ShieldText the earlier app: goes with it, nobody connects it
+TollCore.StoreLog the earlier app: goes with it, nobody connects it
+TollCore.appsLost the earlier app: goes with it, nobody connects it
+TollCore.canStart the earlier app: goes with it, nobody connects it
+TollCore.correct the earlier app: goes with it, nobody connects it
+TollCore.dismissed the earlier app: goes with it, nobody connects it
+TollCore.gain the earlier app: goes with it, nobody connects it
+TollCore.handBack the earlier app: goes with it, nobody connects it
+TollCore.liftIfEnded the earlier app: goes with it, nobody connects it
+TollCore.mayShare the earlier app: goes with it, nobody connects it
+TollCore.missingSleep the earlier app: goes with it, nobody connects it
+TollCore.readBack the earlier app: goes with it, nobody connects it
+TollCore.recordNight the earlier app: goes with it, nobody connects it
+TollCore.restorable the earlier app: goes with it, nobody connects it
+TollCore.sheetLine the earlier app: goes with it, nobody connects it
+TollCore.shortWeekday the earlier app: goes with it, nobody connects it
+TollCore.stoppedLine the earlier app: goes with it, nobody connects it
+TollCore.swellCurve the earlier app: goes with it, nobody connects it
+TollCore.swells the earlier app: goes with it, nobody connects it
+TollCore.tonightLine the earlier app: goes with it, nobody connects it
+TollCore.unchecked the earlier app: goes with it, nobody connects it

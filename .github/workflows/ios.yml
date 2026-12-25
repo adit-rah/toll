@@ -121,6 +121,7 @@ jobs:
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+          python3 ios/scripts/check-uncalled.py
       - uses: actions/setup-node@v5
         with:
           node-version: 22
