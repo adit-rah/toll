@@ -1,0 +1,150 @@
+import Foundation
+import Promises
+
+/// What the pages run on: the started parts, read into one snapshot, and each step a page asks for
+/// taken to the part it belongs to. It decides nothing a part decides.
+@MainActor
+public final class AppHost {
+  private let starter: Starter
+  private let phone: any AskingPhone
+  private let sky: SkyPlace
+  private let past: (Date, Calendar) -> [PastNight]
+  private let clock: () -> Date
+  private let calendar: () -> Calendar
+
+  private(set) var started = Started()
+  private var allowed: [SystemQuestion: Bool] = [:]
+  private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
+  /// A page a button asked for, until whoever shows pages has opened it.
+  public var toOpen: PageID?
+
+  /// How long the lock's "no" stays on screen.
+  static let refusalLasts: TimeInterval = 60
+
+  public init(
+    _ starter: Starter, phone: any AskingPhone, sky: SkyPlace,
+    clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
+    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] }
+  ) {
+    self.starter = starter
+    self.phone = phone
+    self.sky = sky
+    self.past = past
+    self.clock = clock
+    self.calendar = calendar
+  }
+
+  /// What a page sends for "Try again".
+  static let tryAgain = try? OwnCommand("app", "tryAgain")
+
+  /// False until the lock and the plan have been read. Pages shown before that would take a plan
+  /// that's slow to read for none.
+  public private(set) var isKnown = false
+
+  /// At launch and at every return to the front.
+  public func refresh() async {
+    take(await starter.start(at: clock(), in: calendar()))
+  }
+
+  /// Fills in whatever was still being read. Comes back when it's all in.
+  public func fillIn() async {
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+  }
+
+  private func take(_ new: Started) {
+    started = new
+    isKnown = !new.reading.contains(.plan)
+  }
+
+  public func snapshot() -> Snapshot {
+    let now = clock()
+    let calendar = calendar()
+    // With no lock nothing can be promised, so it reads as broken.
+    let status =
+      started.lock?.status(at: now)
+      ?? LockStatus(
+        .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
+    let lock = started.lock
+    let plan = started.plan
+    var snapshot = Snapshot(
+      now: now, calendar: calendar, lock: status, usual: lock?.usual(),
+      rules: lock?.rules() ?? .init(), daytime: lock?.daytime() ?? [], nights: lock?.nights() ?? [],
+      past: past(now, calendar),
+      tonight: plan?.tonight(Night(containing: now, in: calendar)),
+      offer: plan?.offer(at: now), holdingStill: plan?.holdingStill(at: now),
+      planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
+      facts: plan?.facts(at: now) ?? Facts(), sky: sky,
+      friends: started.friends?.friends.friends(at: now) ?? [],
+      myLook: started.friends?.friends.myLook(), allowed: allowed,
+      planState: started.planState(at: now),
+      deletion: started.deletion)
+    if let refusal, shows(refusal, at: now, state: status.state) {
+      snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
+        refusal.why, source: .told, asOf: refusal.at,
+        ends: refusal.at.addingTimeInterval(Self.refusalLasts))
+    } else {
+      refusal = nil
+    }
+    // Asked last, so that it sees everything else.
+    if let question = started.messages?.messages.question(for: snapshot) {
+      snapshot.facts[FactKey<Message>("home.question")] = Fact(
+        question.message, source: .told, asOf: now)
+    }
+    return snapshot
+  }
+
+  private func shows(
+    _ refusal: (why: LockAnswer.Refusal, at: Date, state: LockState), at now: Date, state: LockState
+  ) -> Bool {
+    now.timeIntervalSince(refusal.at) < Self.refusalLasts && state == refusal.state
+  }
+
+  /// Carries out what a page asked for. What comes back goes to the page.
+  public func carryOut(_ step: PageStep) async -> PageInput? {
+    switch step {
+    case .send(let command): await send(command)
+    case .ask(let question):
+      if let answer = await phone.ask(question) {
+        allowed[question] = answer
+        return .answered(question, answer)
+      }
+    case .call(let number): await phone.call(number)
+    case .text(let number): await phone.text(number)
+    case .openLink(let link): await phone.open(link)
+    case .share(let shared): await phone.share(shared)
+    // The stage turns its own pages.
+    case .go, .back, .close, .fade: break
+    }
+    return nil
+  }
+
+  private func send(_ command: AppCommand) async {
+    let now = clock()
+    switch command {
+    // Only the start may delete: it lets go of every part first.
+    case .lock(.deleteEverything):
+      started = await starter.deleteEverything(at: now, in: calendar())
+    // With no lock to ask, the way out is still there.
+    case .lock(.unlock(.urgent)) where started.lock == nil:
+      await starter.openEverything()
+    case .lock(let command):
+      if case .refused(let why, let status) = await started.lock?.send(command, at: now) {
+        refusal = (why, now, status.state)
+      }
+    case .plan(let command):
+      if case .notApplied(let why) = await started.plan?.send(command, at: now),
+        let state = started.lock?.status(at: now).state
+      {
+        refusal = (why, now, state)
+      }
+    case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
+    case .answer(let message, let answer):
+      await started.messages?.messages.answered(message, answer, at: now)
+    case .open(let page): toOpen = page
+    // Listed as standing in: no part takes these yet.
+    // "Try again" on a page: everything is read again.
+    case .own(let asked) where asked == Self.tryAgain: await refresh()
+    case .window, .evening, .own: break
+    }
+  }
+}

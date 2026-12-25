@@ -30,6 +30,9 @@ final class PretendPhone: ErasingPhone {
     var isLocked = true
     /// iPhone won't clear what holds apps shut.
     var neverOpens = false
+    /// Reminders by name. iPhone can't tell them while `isNameless`.
+    var reminders = ["old"]
+    var isNameless = false
   }
   let kept = Mutex(Kept())
   let folders: Folders
@@ -65,6 +68,22 @@ final class PretendPhone: ErasingPhone {
         kept.isLocked = true
         kept.locksAgain = false
       }
+      kept.left.remove(what)
+      if what == .notifications { kept.reminders = [] }
+      return true
+    }
+  }
+
+  func names(of what: Erased) async -> [String]? {
+    let kept = now
+    if kept.isNameless { return nil }
+    return what == .notifications ? kept.reminders : ["one"]
+  }
+
+  func erase(_ what: Erased, named: [String]) async -> Bool {
+    step(what.rawValue) { kept in
+      if kept.stuck.contains(what) { return false }
+      if what == .notifications { kept.reminders.removeAll(where: named.contains) }
       kept.left.remove(what)
       return true
     }
@@ -126,6 +145,10 @@ struct BusyPhone: ErasingPhone {
     let isGone = await phone.erase(what)
     after(what)
     return isGone
+  }
+  func names(of what: Erased) async -> [String]? { await phone.names(of: what) }
+  func erase(_ what: Erased, named: [String]) async -> Bool {
+    await phone.erase(what, named: named)
   }
   func lookAgain() async -> Set<Erased> {
     await phone.lookAgain()

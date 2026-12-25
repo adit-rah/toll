@@ -142,6 +142,8 @@ private struct LockedPhone: ErasingPhone {
     Post(wire: phone.server, keys: Shut(), kept: Shut(), links: URL(filePath: "/w"))
   }
   func erase(_ what: Erased) async -> Bool { false }
+  func names(of what: Erased) async -> [String]? { nil }
+  func erase(_ what: Erased, named: [String]) async -> Bool { false }
   func lookAgain() async -> Set<Erased> { [] }
   func deleteBoxes() async -> [String: BoxAnswer]? {
     await post.deleteBoxes()?.mapValues(BoxAnswer.init)
