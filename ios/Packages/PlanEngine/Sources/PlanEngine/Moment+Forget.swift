@@ -18,6 +18,11 @@ extension Moment {
       state.moves.holdUntil = nil
       state.moves.sooner = nil
       state.moves.verdict = nil
+    } else if fact == FactKey<[WakeUp]>.recentWakeUps.id {
+      state.since = night
+    } else if fact == FactKey<HealthAnswer>.healthAnswer.id {
+      // Asked again before anything it would allow.
+      state.answers.health = nil
     } else if fact == FactKey<Bool>.fallsAsleepInDay.id {
       state.answers.sleepyByDay = nil
     }

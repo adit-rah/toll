@@ -9,8 +9,8 @@ public enum LockOutlook: Equatable, Sendable {
   case due(Span?)
   /// Chosen apps are shut until the span ends.
   case locked(Span?)
-  /// Open for a while. `locksAgain` is nil when nothing may promise when, and `Span` is the night
-  /// they'd be shut for.
+  /// Open for a while. `locksAgain` is nil when they don't lock again, or nothing may promise when.
+  /// `Span` is the night they'd be shut for.
   case unlocked(locksAgain: Date?, Span?)
   /// The unlock time has passed and nothing has unlocked yet.
   case overdue(since: Date)
@@ -41,7 +41,10 @@ extension LockStatus {
     switch state {
     case .locked, .waiting: .locked(span)
     case .due: .due(span)
-    case .unlocked(_, let again): .unlocked(locksAgain: hasNoTimerToLock ? nil : again, span)
+    case .unlocked(_, let again):
+      // In a lock's last minutes the apps open and it's over: the unlock time locks nothing again.
+      .unlocked(
+        locksAgain: hasNoTimerToLock || span.map { again >= $0.unlock } == true ? nil : again, span)
     case .overdue(let since): .overdue(since: since)
     case .paused(_, let until): .wontLock(.paused(until: until))
     case .away: .wontLock(.away)

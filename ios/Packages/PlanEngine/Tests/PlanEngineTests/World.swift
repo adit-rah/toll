@@ -12,6 +12,8 @@ final class FakeLock: LockPart {
     var records: [NightRecord] = []
     var sent: [LockCommand] = []
     var refusing = false
+    var calendar: Calendar?
+    var tonight: Span?
   }
   private let kept: Mutex<Kept>
 
@@ -23,8 +25,24 @@ final class FakeLock: LockPart {
   /// As the lock's own page would, without asking the plan.
   func change(_ usual: UsualHours) { kept.withLock { $0.usual = usual } }
 
+  /// So it can say what's next, as the lock does.
+  func keepTime(_ calendar: Calendar) { kept.withLock { $0.calendar = calendar } }
+
   func status(at now: Date) -> LockStatus {
-    LockStatus(.open, span: nil, apps: 6, unlocksLeft: 3, version: 1)
+    let kept = kept.withLock { $0 }
+    var next = kept.tonight.flatMap { $0.unlock > now ? $0 : nil }
+    let planned = next != nil
+    if let calendar = kept.calendar, next == nil {
+      let today = Night(containing: now, in: calendar)
+      next = (-1...7).lazy.compactMap { days -> Span? in
+        let night = today.adding(days, in: calendar)
+        return kept.usual?.byWeekday[night.weekday(in: calendar)].flatMap {
+          night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
+        }
+      }.first { $0.unlock > now }
+    }
+    return LockStatus(
+      .open, span: next, apps: 6, unlocksLeft: 3, version: 1, tonight: planned ? .planned : nil)
   }
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
@@ -33,6 +51,8 @@ final class FakeLock: LockPart {
       if $0.refusing { return .refused(.tooManyLockTimes, status) }
       $0.sent.append(command)
       if case .setUsual(let hours) = command { $0.usual = hours }
+      if case .tonight(let span) = command { $0.tonight = span }
+      if command == .useUsualTonight { $0.tonight = nil }
       return .done(status)
     }
   }
@@ -76,6 +96,7 @@ struct World {
     self.lock = lock
     self.store = store
     self.first = first
+    lock.keepTime(calendar)
     let held = calendar
     planner = Planner(store: store, lock: lock, calendar: { held })
   }
