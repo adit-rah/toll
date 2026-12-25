@@ -20,7 +20,7 @@ import Start
       return
     }
     picked = nil
-    choices.change { $0.callFirst = person }
+    choices.keep(callFirst: person)
   }
 
   public func write(into own: inout OwnState) {

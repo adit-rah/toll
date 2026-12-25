@@ -14,7 +14,7 @@ import Voice
     self.speaker = speaker(choices.value.topic ?? .house)
     self.speaker.changed = { [weak self, weak choices] in
       guard let self else { return }
-      choices?.change { $0.topic = self.speaker.topic }
+      choices?.keep(topic: self.speaker.topic)
       self.changed()
     }
   }

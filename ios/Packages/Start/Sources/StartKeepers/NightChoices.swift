@@ -12,6 +12,8 @@ import SavedFiles
   private let file: AnswersFile<Kept>?
   private var held = Kept()
   private var isRead = false
+  /// Someone was taken away and the file still has them.
+  private var isOwed = false
 
   /// `kept` is nil on a phone whose folders can't be had: choices then last until the app closes.
   public init(kept: URL?, disk: any Disk = PhoneDisk()) {
@@ -20,18 +22,32 @@ import SavedFiles
 
   public var value: Kept {
     read()
+    if isOwed { keepOnlyWhatIsHeld() }
     return held
   }
 
-  public func change(_ edit: (inout Kept) -> Void) {
+  public func keep(topic: VoiceTopic) {
     read()
-    edit(&held)
-    file?.keep(held)
+    held.topic = topic
+    if isOwed { keepOnlyWhatIsHeld() } else { file?.keep(held) }
+  }
+
+  /// Nil forgets them. Whoever was there before is gone from the phone, not only out of use.
+  public func keep(callFirst person: SomeoneToCall?) {
+    read()
+    held.callFirst = person
+    keepOnlyWhatIsHeld()
+  }
+
+  private func keepOnlyWhatIsHeld() {
+    guard let file else { return }
+    isOwed = !file.keepOnly(held)
   }
 
   func forget() {
     held = Kept()
     isRead = false
+    isOwed = false
   }
 
   /// Again until it can be read, so that a locked phone's file is never taken for none.
