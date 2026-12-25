@@ -42,6 +42,9 @@ let package = Package(
   products: [
     .library(name: "AllPages", targets: ["AllPages"]),
     .library(name: "CantSleepPages", targets: ["CantSleepPages"]),
+    // What's kept for these two is named by whoever keeps it.
+    .library(name: "HealthPages", targets: ["HealthPages"]),
+    .library(name: "SetupPages", targets: ["SetupPages"]),
   ],
   dependencies: [
     .package(path: "../Lock"),
