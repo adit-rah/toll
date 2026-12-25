@@ -8,9 +8,9 @@ public enum NotBuilt: Feature {
   public static let pages: [PageID] =
     [.sleep, .friends]
     + [
-      "daytime-lock-new", "free-time", "friend-settings", "hard-time", "health-check",
-      "just-the-lock", "new-baby", "only-at-home", "other-ways", "ramadan", "setup-times", "shifts",
-      "something-big", "tasks", "tell-us", "voice-names", "why-lastCoffee", "windows", "your-plan",
+      "daytime-lock-new", "free-time", "friend-settings", "hard-time", "new-baby", "only-at-home",
+      "other-ways", "ramadan", "shifts", "something-big", "tasks", "tell-us", "why-lastCoffee",
+      "windows", "your-plan",
     ].map { PageID($0) }
   public static let developerPart = "developers"
 
