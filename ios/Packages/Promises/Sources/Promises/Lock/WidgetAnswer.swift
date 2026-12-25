@@ -10,7 +10,8 @@ public struct WidgetAnswer: Codable, Sendable, Equatable {
   public static let form = 1
   /// Where it is in the folder the app and its extensions share. It can be read before the phone is
   /// first unlocked, and stays out of backups.
-  public static let file = "kept/widget-answer.json"
+  public static let name = "widget-answer.json"
+  public static let file = "kept/" + name
   /// Stands for every friend, so that the file names none.
   public static let someFriend = UUID(
     uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
