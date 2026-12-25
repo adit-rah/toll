@@ -1,6 +1,9 @@
 name: ios
 
-# Every push runs this, and `gate` is the check main requires, so nothing red merges (docs/releasing.md).
+# Every push runs the rules on Linux, where there's always room. The Macs are few, so they build only
+# main and what's about to be: main, `claude/train-…`, a run started by hand, and a push whose head
+# commit says [mac], which compiles the app and stops there. `gate` is the check main requires, and only
+# the first three have one, so nothing half checked merges (docs/releasing.md).
 # What a change can't affect is skipped; the gate knows a skip it expected from one it didn't.
 # No pull_request trigger: a skipped required check counts as passed, and a branch's push already
 # reports on the same commit. A fork's pull request gets no gate, so it can't merge by itself.
@@ -24,6 +27,7 @@ jobs:
       model: ${{ steps.what.outputs.model }}
       post: ${{ steps.what.outputs.post }}
       packages: ${{ steps.packages.outputs.names }}
+      full: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-') }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -107,10 +111,13 @@ jobs:
           node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
 
-  # Compile check and package tests. Xcode Cloud owns signing and TestFlight.
+  # The app compiles, then the tests that need a Mac. The app goes first: it's what fails most here, and
+  # nothing on Linux can say so. Xcode Cloud owns signing and TestFlight.
   build:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: >-
+      needs.changes.outputs.app == 'true' &&
+      (needs.changes.outputs.full == 'true' || contains(github.event.head_commit.message, '[mac]'))
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -130,20 +137,6 @@ jobs:
         run: |
           git fetch --tags --quiet origin
           ios/scripts/next-version.sh --check
-      - name: Lock tests
-        run: swift test --package-path ios/Packages/Lock
-      - name: SleepModel tests and artifact check
-        run: |
-          swift test --package-path ios/Packages/SleepModel
-          ios/scripts/check-model-artifact.sh
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      # The same tests as `rules` runs on Linux, here with iPhone's own cryptography.
-      - name: PostOffice tests
-        run: |
-          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
-          POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ios/Packages/PostOffice
       # arm64 only: every iPhone and every Mac runner is arm64, and a second architecture doubled the
       # compile for nothing. No index store: only the editor reads it. Package resolution off, as
       # Xcode Cloud has it, so a build that Xcode Cloud would refuse fails here first.
@@ -188,10 +181,29 @@ jobs:
           grep -q "Next isn't finished" <<<"$said"
           grep -q "StandIns isn't finished" <<<"$said"
           grep -q "PhoneTest isn't finished" <<<"$said"
+      - name: Lock tests
+        if: needs.changes.outputs.full == 'true'
+        run: swift test --package-path ios/Packages/Lock
+      - name: SleepModel tests and artifact check
+        if: needs.changes.outputs.full == 'true'
+        run: |
+          swift test --package-path ios/Packages/SleepModel
+          ios/scripts/check-model-artifact.sh
+      - uses: actions/setup-node@v5
+        if: needs.changes.outputs.full == 'true'
+        with:
+          node-version: 22
+      # The same tests as `rules` runs on Linux, here with iPhone's own cryptography.
+      - name: PostOffice tests
+        if: needs.changes.outputs.full == 'true'
+        run: |
+          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ios/Packages/PostOffice
 
   gate:
     needs: [changes, model, rules, build, post-office]
-    if: always()
+    if: >-
+      always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-'))
     runs-on: ubuntu-latest
     steps:
       - name: Everything this change can affect passed

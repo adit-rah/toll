@@ -70,8 +70,7 @@
       VStack(spacing: 0) {
         above
         VStack(spacing: 0) {
-          // With nothing but the buttons below the edge, no fade: a faded button looks switched off.
-          Scrolling(spare: pinned ? 0 : buttons, scrolled: context.scrolled) {
+          Scrolling(scrolled: context.scrolled) {
             content(arranged, bottomInside: !pinned)
           }
           if pinned { bottom(arranged, inside: false) }
