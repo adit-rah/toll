@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
-import { note, office, phone, random } from "./office.ts";
+import { note, numberOf, office, phone, random } from "./office.ts";
 
 const hash = (pass: string) => createHash("sha256").update(pass).digest("base64url");
 
@@ -66,10 +66,11 @@ test("a friend sending the same note again can't tell the moment it was collecte
 test("a slow copy of an earlier /open doesn't bring back a cancelled pass", async () => {
   const { server, sam, noor, pass } = await samAndNoor();
   const keys = generateKeyPairSync("ed25519");
-  const box = random(16);
   const key = keys.publicKey.export({ format: "jwk" }).x!;
+  const box = numberOf(key);
+  let version = 0;
   const say = (passes: string[]) => {
-    const body = JSON.stringify({ box, key, passes, stamp: server.clock.now });
+    const body = JSON.stringify({ box, key, passes, version: ++version, stamp: server.clock.now });
     const signature = sign(null, Buffer.from(`/open\n${body}`), keys.privateKey).toString("base64");
     return () => sam.post("/open", body, signature);
   };
@@ -88,13 +89,13 @@ test("a slow copy of an earlier /open doesn't open a closed box again", async ()
   const sam = phone(server);
   const keys = generateKeyPairSync("ed25519");
   const key = keys.publicKey.export({ format: "jwk" }).x!;
-  const box = random(16);
+  const box = numberOf(key);
   const signed = (path: string, fields: object) => {
     const body = JSON.stringify({ box, stamp: server.clock.now, ...fields });
     const signature = sign(null, Buffer.from(`${path}\n${body}`), keys.privateKey).toString("base64");
     return () => sam.post(path, body, signature);
   };
-  const open = signed("/open", { key, alert: sam.alert, passes: [] });
+  const open = signed("/open", { key, alert: sam.alert, passes: [], version: 1 });
   await open();
   server.clock.now += 5;
   await signed("/close", {})();
@@ -108,7 +109,7 @@ test("a friend can't take the number of a box erased after 90 days", async () =>
   server.clock.now += 98 * 86400;
   await server.sweepNow();
   // Every friend knows the number: it's in the address they write to.
-  await noor.signed("/open", { box: sam.box, key: noor.key, passes: [] });
+  await noor.signed("/open", { box: sam.box, key: noor.key, passes: [], version: 9 });
   assert.equal((await sam.open([hash(pass)])).status, 204, "Sam is back and can never open Sam's own box");
 });
 
@@ -118,18 +119,10 @@ test("two phones opening one number at once: the loser changes nothing", async (
   const noor = phone(server);
   const friend = random(32);
   const held = hold(server, "SELECT key, alert, widget FROM boxes");
-  const theft = noor.signed("/open", { box: sam.box, key: noor.key, passes: [hash(random(32))] });
+  const theft = noor.signed("/open", { box: sam.box, key: noor.key, passes: [hash(random(32))], version: 9 });
   await held.waiting;
-  // Noor's look at the box is done before Sam's box is there, and Noor's writing comes after.
-  const real = server.env.DB.batch;
-  let first = true;
-  server.env.DB.batch = async (statements) => {
-    if (first) {
-      first = false;
-      await sam.open([hash(friend)]);
-    }
-    return real(statements);
-  };
+  // Noor's look at the box is done before Sam's box is there, and the rest of Noor's call comes after.
+  await sam.open([hash(friend)]);
   held.go();
   const answer = (await theft).status;
   assert.equal((server.dump().boxes as { key: string }[])[0]!.key, sam.key);

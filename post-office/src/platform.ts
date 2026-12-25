@@ -8,8 +8,8 @@ export interface Statement {
 
 export interface Database {
   prepare(sql: string): Statement;
-  /** All of them, or none. */
-  batch(statements: Statement[]): Promise<unknown>;
+  /** All of them, or none, on one connection. Hands back each one's rows. */
+  batch(statements: Statement[]): Promise<{ results: unknown[] }[]>;
 }
 
 export interface Env {

@@ -47,6 +47,6 @@ test("nothing kept or logged ties a sender to a note", async (t) => {
     }
     assert.ok(!snapshot.includes(pass), "only the pass's hash is kept");
     // A waiting note is its box, its bytes and when it ends. Not the pass that brought it.
-    for (const row of rows.notes!) assert.deepEqual(Object.keys(row), ["box", "note", "hash", "expires"]);
+    for (const row of rows.notes!) assert.deepEqual(Object.keys(row), ["box", "hash", "note", "seq", "expires"]);
   }
 });

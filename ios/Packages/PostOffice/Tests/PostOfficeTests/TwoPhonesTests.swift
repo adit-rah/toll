@@ -42,11 +42,9 @@ private func becomeFriendsAndWrite(
   let look = WindowLook(window: WindowID(rawValue: "snowfield"), shape: .arch, frame: .blue)
 
   let aditBox = try await adit.openBox(deliverTo: randomBytes(32))
-  let linkPass = WritePass(secret: randomBytes(32).urlSafe)
-  try await adit.allow(linkPass)
-  let link = try #require(
-    adit.link(
-      for: Invitation(look: look, name: "Aditname", box: aditBox, pass: linkPass, timeZone: nil)))
+  let invitation = try await adit.invite(look: look, name: "Aditname", timeZone: nil)
+  let linkPass = invitation.pass
+  let link = try #require(adit.link(for: invitation))
 
   // Sam opens the link and hangs one back.
   let invited = try #require(sam.invitation(from: link))
@@ -55,7 +53,9 @@ private func becomeFriendsAndWrite(
   let samPass = WritePass(secret: randomBytes(32).urlSafe)
   try await sam.allow(samPass)
   let answer = NoteContent.hello(
-    .init(name: "Samname", box: samBox, pass: samPass, look: look, timeZone: nil))
+    .init(
+      name: "Samname", box: samBox, pass: samPass, look: look, timeZone: nil,
+      answering: invited.answer))
   #expect(
     try await sam.send(answer, to: invited.box, pass: invited.pass, notAfter: now + 86400) == .gone)
 
@@ -206,7 +206,7 @@ private func readEverything(_ url: URL, secrets: [WritePass], boxes: (BoxAddress
       }
     }
     for note in step["notes"] ?? [] {
-      #expect(Set(note.keys) == ["box", "note", "hash", "expires"])
+      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires"])
     }
   }
   // Apple hears where to deliver and a sealed note. No box, and nothing about the sender.

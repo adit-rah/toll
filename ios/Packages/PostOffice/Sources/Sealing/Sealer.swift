@@ -20,6 +20,8 @@ public struct Opened: Sendable, Equatable {
   public let id: Data
   /// The last day, counted from 1970 in UTC, on which it's taken.
   public let runsOut: Int
+  /// The sender's own count of what they've written.
+  public let order: UInt64
   let part: Int
   let parts: Int
   let data: Data
@@ -38,29 +40,52 @@ public struct Sealer: Sendable {
 
   private static let version: UInt8 = 1
   private static let inside = SealedNote.length - 1 - 32 - 16
-  private static let header = 32 + 32 + 16 + 4 + 1 + 1 + 2
+  private static let header = 32 + 32 + 16 + 4 + 8 + 1 + 1 + 2
   static let room = inside - header
 
   public static func day(_ date: Date) -> Int {
     Int((date.timeIntervalSince1970 / 86400).rounded(.down))
   }
 
+  /// What's inside, as bytes. The same every time, so pieces sealed on different days still fit.
+  public static func encode(_ content: NoteContent) throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    return try encoder.encode(content)
+  }
+
+  public static func pieces(of whole: Data) throws(SealingError) -> Int {
+    let count = max(1, (whole.count + room - 1) / room)
+    guard count <= Numbers.mostParts else { throw .tooLong }
+    return count
+  }
+
   public func seal(_ content: NoteContent, to receiver: Data, at now: Date) throws -> [SealedNote] {
-    let whole = try JSONEncoder().encode(content)
-    let parts = max(1, (whole.count + Self.room - 1) / Self.room)
-    guard parts <= Numbers.mostParts else { throw SealingError.tooLong }
+    let whole = try Self.encode(content)
     let id = randomBytes(16)
-    let runsOut = Self.day(now) + Numbers.daysToLive
-    return try (0..<parts).map { part in
-      let data = Data(whole.dropFirst(part * Self.room).prefix(Self.room))
-      var body = id
-      body += withUnsafeBytes(of: UInt32(clamping: runsOut).bigEndian) { Data($0) }
-      body += Data([UInt8(part), UInt8(parts), UInt8(data.count >> 8), UInt8(data.count & 0xff)])
-      body.append(data)
-      body.append(Data(count: Self.room - data.count))
+    return try (0..<Self.pieces(of: whole)).map { part in
       // Only the first of a gift's pieces asks for a notification.
-      return SealedNote(bytes: try box(body, to: receiver), shows: content.shows && part == 0)
+      SealedNote(
+        bytes: try piece(part, of: whole, id: id, order: 0, to: receiver, at: now),
+        shows: content.shows && part == 0)
     }
+  }
+
+  /// One piece, sealed now. The id stays the same however often it's sealed again.
+  public func piece(
+    _ part: Int, of whole: Data, id: Data, order: UInt64, to receiver: Data, at now: Date
+  ) throws -> Data {
+    let data = Data(whole.dropFirst(part * Self.room).prefix(Self.room))
+    let parts = try Self.pieces(of: whole)
+    var body = id
+    body += withUnsafeBytes(of: UInt32(clamping: Self.day(now) + Numbers.daysToLive).bigEndian) {
+      Data($0)
+    }
+    body += withUnsafeBytes(of: order.bigEndian) { Data($0) }
+    body += Data([UInt8(part), UInt8(parts), UInt8(data.count >> 8), UInt8(data.count & 0xff)])
+    body += data
+    body += Data(count: Self.room - data.count)
+    return try box(body, to: receiver)
   }
 
   private func box(_ body: Data, to receiver: Data) throws -> Data {
@@ -108,16 +133,17 @@ public struct Sealer: Sendable {
       else {
         throw SealingError.cannotOpen
       }
-      let part = Int(body[20])
-      let parts = Int(body[21])
-      let count = Int(body[22]) << 8 | Int(body[23])
+      let part = Int(body[28])
+      let parts = Int(body[29])
+      let count = Int(body[30]) << 8 | Int(body[31])
       guard parts >= 1, parts <= Numbers.mostParts, part < parts, count <= Self.room else {
         throw SealingError.cannotOpen
       }
       return Opened(
         sender: sender, id: Data(body[0..<16]),
         runsOut: body[16..<20].reduce(0) { $0 << 8 | Int($1) },
-        part: part, parts: parts, data: Data(body[24..<(24 + count)]))
+        order: body[20..<28].reduce(0) { $0 << 8 | UInt64($1) },
+        part: part, parts: parts, data: Data(body[32..<(32 + count)]))
     } catch {
       throw .cannotOpen
     }

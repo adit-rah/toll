@@ -6,6 +6,7 @@ struct StandInLetter: Sendable {
   let sender: Data
   let day: Int
   let content: NoteContent
+  let order: UInt64
 }
 
 /// `LettersPart` for one made-up phone, with nothing sealed: the notes go through `StandInPostOffice`.
@@ -22,6 +23,10 @@ public actor StandInLetters: LettersPart {
     []
   private var unread: [Received] = []
   private var seen: Set<String> = []
+  private var passes: Set<WritePass> = []
+  /// Links waiting for an answer: each one's secret, and its pass.
+  private var invitations: [String: WritePass] = [:]
+  private var answered: [String: Data] = [:]
   private var failing: Date?
   private var made = 0
 
@@ -51,19 +56,43 @@ public actor StandInLetters: LettersPart {
     untold = []
     box = nil
     failing = nil
+    passes = []
+    invitations = [:]
     try await post.closeBox()
   }
 
   public func deliverWidgets(to token: Data) async throws(PostError) {}
 
+  public func invite(look: WindowLook, name: String, timeZone: String?) async throws(PostError)
+    -> Invitation
+  {
+    guard let box else { throw .boxGone }
+    guard invitations.count < 20 else { throw .tooMany }
+    made += 1
+    let pass = WritePass(secret: "\(box.number).pass.\(made)")
+    let answer = "\(box.number).answer.\(made)"
+    do { try await allow(pass) } catch {
+      untold.removeAll { $0.pass == pass }
+      passes.remove(pass)
+      throw error
+    }
+    invitations[answer] = pass
+    return Invitation(
+      look: look, name: name, box: box, pass: pass, timeZone: timeZone, answer: answer)
+  }
+
   public func allow(_ pass: WritePass) async throws(PostError) {
     guard box != nil else { throw .boxGone }
+    guard passes.contains(pass) || passes.count < 40 else { throw .tooMany }
+    passes.insert(pass)
     untold.append((pass, true))
     try await tell()
   }
 
   public func refuse(_ pass: WritePass) async throws(PostError) {
     guard box != nil else { throw .boxGone }
+    passes.remove(pass)
+    invitations = invitations.filter { $0.value != pass }
     untold.append((pass, false))
     try await tell()
   }
@@ -85,7 +114,8 @@ public actor StandInLetters: LettersPart {
     guard let mine = self.box else { return .not }
     made += 1
     let id = "\(mine.number).\(made)"
-    let letter = StandInLetter(id: id, sender: mine.publicKey, day: today, content: content)
+    let letter = StandInLetter(
+      id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
     queued.append((id, note, box, pass, notAfter))
     let dropped = await sendWaiting()
@@ -133,15 +163,24 @@ public actor StandInLetters: LettersPart {
     guard let letter = await office.letter(note), today <= letter.day + 2,
       seen.insert(letter.id).inserted
     else { return }
-    if case .hello(let hello) = letter.content {
-      guard hello.box.publicKey == letter.sender else { return }
-    } else {
-      let saidHello = unread.contains {
+    let known =
+      friends.contains(letter.sender)
+      || unread.contains {
         if case .hello = $0.content { $0.sender == letter.sender } else { false }
       }
-      guard friends.contains(letter.sender) || saidHello else { return }
+    if case .hello(let hello) = letter.content {
+      guard hello.box.publicKey == letter.sender else { return }
+      if !known {
+        guard let secret = hello.answering, invitations[secret] != nil,
+          answered[secret] ?? letter.sender == letter.sender
+        else { return }
+        answered[secret] = letter.sender
+      }
+    } else {
+      guard known else { return }
     }
-    unread.append(Received(id: letter.id, sender: letter.sender, content: letter.content))
+    unread.append(
+      Received(id: letter.id, sender: letter.sender, content: letter.content, order: letter.order))
   }
 
   public func done(_ ids: Set<String>) async throws(PostError) {

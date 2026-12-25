@@ -14,6 +14,8 @@ export async function wake(
   address: Address,
   shows: boolean,
   note: string,
+  /** The same for the same note, so Apple shows it once. A hash of what Apple is already given. */
+  once: string,
   expires: number,
 ): Promise<"gone" | "sent" | "not sent"> {
   const token = shows ? address.alert : address.widget;
@@ -29,6 +31,7 @@ export async function wake(
       "apns-push-type": shows ? "alert" : "widgets",
       "apns-topic": shows ? env.APPLE_TOPIC : `${env.APPLE_TOPIC}.push-type.widgets`,
       "apns-expiration": String(expires),
+      "apns-collapse-id": once,
     },
     body: JSON.stringify(payload),
   });

@@ -28,12 +28,14 @@ import Testing
   #expect(server.paths == ["/open", "/open"])
   #expect(server.asked.allSatisfy { $0.signature != nil && !$0.fields.contains(pass.secret) })
   #expect(server.asked[1].fields.contains(Digest.of(pass.secret)))
-  #expect(server.asked[1].fields.contains("\"alert\":\"ab01\""))
+  #expect(server.asked[0].fields.contains("\"alert\":\"ab01\""))
+  // Only what changed is said, so a phone that's behind repeats nothing older.
+  #expect(!server.asked[1].fields.contains("alert"))
   // The key friends seal to is never sent.
   #expect(server.asked.allSatisfy { !$0.fields.contains(address.publicKey.urlSafe) })
-  // Opening again keeps the box, and the address iPhone hasn't repeated.
+  // Opening again with nothing new keeps the box and says nothing.
   #expect(try await phone.post.openBox(deliverTo: nil) == address)
-  #expect(server.asked[2].fields.contains("ab01"))
+  #expect(server.paths.count == 2)
 }
 
 @Test func openingTwiceAtOnceMakesOneBox() async throws {
@@ -94,6 +96,7 @@ func eachAnswerIsUnderstood(status: Int, body: String, error: PostError) async t
   let server = Stub()
   let phone = Phone(server)
   let address = try await phone.post.openBox(deliverTo: nil)
+  phone.clock.now = noon + 91 * 86400
   server.reply(.status(404, #"{"error":"boxGone"}"#))
   #expect(try await phone.post.collect().isEmpty)
   #expect(server.paths.suffix(2) == ["/collect", "/open"])
@@ -157,4 +160,17 @@ private struct Locked: Safe {
   #expect(asked.signature == nil)
   let fields = try JSONSerialization.jsonObject(with: Data(asked.fields.utf8)) as? [String: Any]
   #expect(Set(fields?.keys.map { $0 } ?? []) == ["box", "pass", "note", "shows"])
+}
+
+@Test func aPhoneThatIsBehindWritesNothingAndStillCollects() async throws {
+  let server = Stub()
+  let phone = Phone(server)
+  _ = try await phone.post.openBox(deliverTo: nil)
+  server.always(.status(409, #"{"error":"old"}"#))
+  await #expect(throws: PostError.offline) { try await phone.post.allow(pass) }
+  let kept = phone.keys.read(Post.boxName)
+  server.reply(.status(409, #"{"error":"old"}"#), .status(204))
+  #expect(try await phone.post.read(friends: []).isEmpty)
+  #expect(server.paths.suffix(2) == ["/open", "/collect"])
+  #expect(phone.keys.read(Post.boxName) == kept)
 }

@@ -9,12 +9,14 @@ extension Invitation {
     var k: String
     var p: String
     var z: String?
+    var s: String
   }
 
   /// `<base>/<window>/<shape>/<frame>#<private>`. The app's link handling matches the path only.
   public func link(from base: URL) throws -> URL {
     let hidden = try JSONEncoder().encode(
-      Private(n: name, b: box.number, k: box.publicKey.urlSafe, p: pass.secret, z: timeZone))
+      Private(
+        n: name, b: box.number, k: box.publicKey.urlSafe, p: pass.secret, z: timeZone, s: answer))
     let path = base.appending(path: look.window.rawValue).appending(path: look.shape.rawValue)
       .appending(path: look.frame.rawValue)
     guard var parts = URLComponents(url: path, resolvingAgainstBaseURL: false) else {
@@ -39,6 +41,6 @@ extension Invitation {
       look: WindowLook(
         window: WindowID(rawValue: path[path.startIndex]), shape: shape, frame: frame),
       name: hidden.n, box: BoxAddress(number: hidden.b, publicKey: key),
-      pass: WritePass(secret: hidden.p), timeZone: hidden.z)
+      pass: WritePass(secret: hidden.p), timeZone: hidden.z, answer: hidden.s)
   }
 }

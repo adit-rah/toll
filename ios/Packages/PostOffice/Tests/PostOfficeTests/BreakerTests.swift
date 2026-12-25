@@ -55,7 +55,8 @@ private func post(
   calendar: Calendar = toronto, pause: @escaping @Sendable (Int) async -> Void = { _ in }
 ) -> Post {
   Post(
-    wire: wire, keys: keys, kept: kept, now: { clock.now }, calendar: { calendar }, pause: pause)
+    wire: wire, keys: keys, kept: kept, links: links, now: { clock.now }, calendar: { calendar },
+    pause: pause)
 }
 
 private func collected(_ notes: [String]) throws -> Stub.Reply {
@@ -76,7 +77,7 @@ private let goodnight = NoteContent.said(.goodnight, night: Night(year: 2027, mo
   let good = try Sealer(honest).seal(goodnight, to: address.publicKey, at: noon)[0].bytes
   let odd = Data(count: SealedNote.length).base64EncodedString().replacing("=", with: "")
   server.reply(try collected([good.base64EncodedString(), odd]))
-  let read = try? await phone.post.read(friends: [try honest.publicKey()], at: noon)
+  let read = try? await phone.post.read(friends: [try honest.publicKey()])
   #expect(read?.map(\.content) == [goodnight])
 }
 
@@ -91,7 +92,7 @@ private let goodnight = NoteContent.said(.goodnight, night: Night(year: 2027, mo
   _ = try await phone.post.send(.takeDown, to: box, pass: pass, notAfter: noon + 7 * 86400)
   server.always(.status(204))
   clock.now = noon + 3 * 86400
-  #expect(try await phone.post.flush().isEmpty)
+  try await phone.post.flush()
   let bytes = try #require(try sentNotes(server).last)
   let opened = try Sealer(sam).open(SealedNote(bytes: bytes, shows: false))
   var inbox = Inbox()
@@ -120,16 +121,19 @@ private func sentNotes(_ server: Stub) throws -> [Data] {
   let phone = Phone(server)
   let address = try await phone.post.openBox(deliverTo: nil)
   let sam = PhoneKeys()
+  let invitation = try await phone.post.invite(
+    look: WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue), name: "Me",
+    timeZone: nil)
   let hello = NoteContent.hello(
     .init(
       name: String(repeating: "👨‍👩‍👧‍👦", count: 25),
       box: BoxAddress(number: somebody.number, publicKey: try sam.publicKey()), pass: pass,
       look: WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue),
-      timeZone: "America/Toronto"))
+      timeZone: "America/Toronto", answering: invitation.answer))
   let notes = try Sealer(sam).seal(hello, to: address.publicKey, at: noon)
   server.reply(try collected(notes.map { $0.bytes.base64EncodedString() }))
   // A hello in two pieces is taken only from a friend, and Sam isn't one yet.
-  #expect(try await phone.post.read(friends: [], at: noon).map(\.content) == [hello])
+  #expect(try await phone.post.read(friends: []).map(\.content) == [hello])
 }
 
 // MARK: awake
@@ -144,9 +148,11 @@ private func sentNotes(_ server: Stub) throws -> [Data] {
       ?? noon
   }
   let server = Stub()
-  let clock = Clock(at(0, 30))
+  // The box is opened by day, as it has to be.
+  let clock = Clock(at(12, 0) - 86400)
   let phone = Phone(server, clock: clock, calendar: paris)
   _ = try await phone.post.openBox(deliverTo: nil)
+  clock.now = at(0, 30)
   let sam = PhoneKeys()
   let box = BoxAddress(number: somebody.number, publicKey: try sam.publicKey())
   let late = at(23, 0)
@@ -355,7 +361,7 @@ private func twoPhones(_ server: Boxes) async throws -> (first: Post, second: Po
       timeZone: nil))
   let note = try Sealer(invented).seal(hello, to: address.publicKey, at: noon)[0]
   server.reply(try collected([note.bytes.base64EncodedString()]))
-  #expect(try await phone.post.read(friends: [try friend.publicKey()], at: noon).isEmpty)
+  #expect(try await phone.post.read(friends: [try friend.publicKey()]).isEmpty)
 }
 
 /// Whoever runs the server sees `shows`. An ask always shows, so the answer's bit is the answer.

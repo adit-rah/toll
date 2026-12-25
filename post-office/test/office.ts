@@ -19,8 +19,10 @@ export function database() {
     batch: async (statements) => {
       sqlite.exec("BEGIN");
       try {
-        for (const one of statements) await one.run();
+        const results = [];
+        for (const one of statements) results.push(await one.all());
         sqlite.exec("COMMIT");
+        return results;
       } catch (error) {
         sqlite.exec("ROLLBACK");
         throw error;
@@ -30,7 +32,7 @@ export function database() {
   /** Every row of every table. */
   const dump = () =>
     Object.fromEntries(
-      ["boxes", "passes", "counts", "notes"].map((table) => [table, sqlite.prepare(`SELECT * FROM ${table}`).all()]),
+      ["boxes", "counts", "notes", "sent", "closed"].map((table) => [table, sqlite.prepare(`SELECT * FROM ${table}`).all()]),
     );
   return { db, dump };
 }
@@ -82,6 +84,8 @@ export function office(start = 1_800_000_000) {
 
 export type Office = ReturnType<typeof office>;
 
+export const numberOf = (key: string) =>
+  createHash("sha256").update(Buffer.from(key, "base64url")).digest().subarray(0, 16).toString("base64url");
 export const random = (length: number) => randomBytes(length).toString("base64url");
 export const token = () => randomBytes(32).toString("hex");
 export const note = () => randomBytes(1024).toString("base64");
@@ -90,8 +94,9 @@ export const named = (sealed: string) => createHash("sha256").update(Buffer.from
 /** As much of a phone as the server can tell apart: a box, a signing key, addresses and passes. */
 export function phone(server: Office) {
   const keys = generateKeyPairSync("ed25519");
-  const box = random(16);
   const key = keys.publicKey.export({ format: "jwk" }).x!;
+  const box = numberOf(key);
+  let version = 0;
   const post = (path: string, body: string, signature?: string) =>
     server.send(
       new Request(`https://post.invalid${path}`, {
@@ -112,7 +117,7 @@ export function phone(server: Office) {
     post,
     signed,
     open(passes: string[] = [], extra: object = {}) {
-      return signed("/open", { key, alert: this.alert, widget: this.widget, passes, ...extra });
+      return signed("/open", { key, version: ++version, alert: this.alert, widget: this.widget, passes, ...extra });
     },
     leave(to: string, pass: string, sealed = note(), shows = false) {
       return post("/leave", JSON.stringify({ box: to, pass, note: sealed, shows }));

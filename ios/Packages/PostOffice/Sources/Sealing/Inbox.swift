@@ -8,6 +8,8 @@ public struct Inbox: Codable, Sendable, Equatable {
   private var seen: [String: Int] = [:]
   private var pieces: [String: Pieces] = [:]
   private var held: [Held] = []
+  /// Which sender answered each invitation: a link is answered once.
+  private var answered: [String: Data] = [:]
   /// Hashes of the notes dealt with that the server may still have.
   public var toErase: [String] = []
 
@@ -31,12 +33,14 @@ public struct Inbox: Codable, Sendable, Equatable {
     held.removeAll { ids.contains($0.note.id) }
   }
 
-  /// `friends` are the public keys of friends. Anyone else is heard only when they say hello, and
-  /// what they send after it is kept too: the friends part may not have taken the hello in yet.
+  /// `friends` are the public keys of friends, and `invited` the secrets of links waiting for an
+  /// answer. Anyone else is heard only when their hello carries one of those, and what they send after
+  /// it is kept too: the friends part may not have taken the hello in yet.
   @discardableResult
-  public mutating func take(_ note: Opened, friends: Set<Data>, at now: Date) -> Received? {
+  public mutating func take(
+    _ note: Opened, friends: Set<Data>, invited: Set<String> = [], at now: Date
+  ) -> Received? {
     let today = Sealer.day(now)
-    seen = seen.filter { $0.value >= today }
     pieces = pieces.filter { $0.value.runsOut >= today }
     held.removeAll { $0.until < today }
     // A day past the usual life allows for a sender whose clock is ahead.
@@ -59,15 +63,28 @@ public struct Inbox: Codable, Sendable, Equatable {
       pieces[name] = nil
     }
     seen[name] = note.runsOut
+    if seen.count > Numbers.mostSeen, let oldest = seen.min(by: { $0.value < $1.value }) {
+      seen[oldest.key] = nil
+    }
     guard let content = try? JSONDecoder().decode(NoteContent.self, from: whole) else { return nil }
     if case .hello(let hello) = content {
       // The key a hello asks to be written back to has to be the one that sealed it.
       guard hello.box.publicKey == note.sender else { return nil }
+      if !known {
+        guard let secret = hello.answering, invited.contains(secret),
+          answered[secret] ?? note.sender == note.sender
+        else { return nil }
+        answered[secret] = note.sender
+      }
     } else {
       guard known else { return nil }
     }
-    let received = Received(id: name, sender: note.sender, content: content)
-    held.append(Held(note: received, until: today + Numbers.daysKeptUnread))
+    let received = Received(id: name, sender: note.sender, content: content, order: note.order)
+    let later = held.firstIndex {
+      $0.note.sender == note.sender && $0.note.order > note.order
+    }
+    held.insert(
+      Held(note: received, until: today + Numbers.daysKeptUnread), at: later ?? held.endIndex)
     return received
   }
 }

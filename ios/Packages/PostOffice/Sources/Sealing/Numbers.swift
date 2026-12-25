@@ -9,6 +9,16 @@ public enum Numbers {
   public static let mostBatches = 40
   /// The most notes one thing can be split into. Only a gift's receipt needs more than one.
   public static let mostParts = 12
+  /// Ids of notes already taken. Kept by count, not age, so a clock turned back and forth forgets none.
+  public static let mostSeen = 4000
+  /// The most notes taken from one answer, and hashes sent back. The server's `notesAtOnce`.
+  public static let notesAtOnce = 90
+  /// Passes one box takes (`mostPasses` at the server), and how many of them may be links waiting for
+  /// an answer, so there's always room for real friends.
+  public static let mostPasses = 40
+  public static let mostInvitations = 20
+  /// Days without reaching the server after which a missing box is taken to be erased, not closed.
+  public static let longAwayDays = 90
   /// Nothing leaves this phone for a friend from the start of the first hour until the start of the
   /// second, by its own clock: a note arriving then would say its sender was awake.
   public static let quietFrom = 0

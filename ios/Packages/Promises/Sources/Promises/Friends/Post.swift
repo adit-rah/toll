@@ -47,4 +47,6 @@ public enum PostError: Error, Sendable, Equatable {
   /// It's between midnight and 5:00 am by this phone's clock, when nothing is asked of the server.
   /// Keep what was to be sent and try later.
   case notNow
+  /// This phone couldn't write down what was asked, so none of it will happen later by itself.
+  case notSaved
 }

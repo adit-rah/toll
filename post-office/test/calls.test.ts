@@ -66,13 +66,13 @@ test("only the owner opens, empties or closes a box", async () => {
   await noor.leave(sam.box, toSam);
   const before = server.dump();
   for (const path of ["/open", "/collect", "/close"]) {
-    const fields = { box: sam.box, key: sam.key, passes: [], have: [] };
+    const fields = { box: sam.box, key: sam.key, passes: [], have: [], version: 9 };
     assert.equal((await noor.signed(path, fields, other)).status, 403, path);
     assert.equal((await noor.signed(path, fields)).status, 403, path);
     assert.equal((await noor.post(path, JSON.stringify({ ...fields, stamp: server.clock.now }))).status, 403, path);
   }
   // Nor can a box be taken over with a new key.
-  assert.equal((await noor.signed("/open", { box: sam.box, key: noor.key, passes: [] })).status, 403);
+  assert.equal((await noor.signed("/open", { box: sam.box, key: noor.key, passes: [], version: 9 })).status, 403);
   assert.deepEqual(server.dump(), before);
 });
 
@@ -201,7 +201,8 @@ test("an address Apple says is gone is forgotten, and Apple failing loses no not
   const { server, sam, noor, toSam } = await friends();
   server.apple.status = 410;
   await noor.leave(sam.box, toSam, note(), true);
-  const [row] = server.dump().boxes as { alert: string | null; widget: string | null }[];
+  const rows = server.dump().boxes as { number: string; alert: string | null; widget: string | null }[];
+  const row = rows.find((one) => one.number === sam.box);
   assert.equal(row!.alert, null);
   assert.equal(row!.widget, sam.widget);
   server.apple.status = 503;
@@ -215,4 +216,15 @@ test("no other call, and nothing answers a browser", async () => {
     const response = await server.send(new Request(`https://post.invalid${path}`, { method: method! }));
     assert.equal(response.status, 404);
   }
+});
+
+test("an /open that is older, or says something else under the same number, changes nothing", async () => {
+  const { server, sam } = await friends();
+  await sam.signed("/open", { key: sam.key, version: 5, passes: [] });
+  const before = server.dump();
+  const again = async (fields: object) => (await sam.signed("/open", { key: sam.key, ...fields })).status;
+  assert.equal(await again({ version: 5, passes: [] }), 204);
+  assert.equal(await again({ version: 5, passes: [random(32)] }), 409);
+  assert.equal(await again({ version: 4, passes: [] }), 409);
+  assert.deepEqual(server.dump(), before);
 });

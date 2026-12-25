@@ -12,7 +12,8 @@ private func hello(from keys: PhoneKeys) throws -> NoteContent {
   .hello(
     .init(
       name: "Sam", box: BoxAddress(number: "box", publicKey: try keys.publicKey()),
-      pass: WritePass(secret: "pass"), look: look, timeZone: "America/Toronto"))
+      pass: WritePass(secret: "pass"), look: look, timeZone: "America/Toronto",
+      answering: "secret"))
 }
 
 let everyKind: [NoteContent] =
@@ -59,9 +60,16 @@ private struct Pair {
   let pair = Pair()
   var inbox = Inbox()
   let honest = try Sealer(pair.sam).open(pair.send(try hello(from: pair.adit))[0])
-  #expect(inbox.take(honest, friends: [], at: noon) != nil)
+  // Only as the answer to a link that's out, and only from the first to answer it.
+  #expect(inbox.take(honest, friends: [], at: noon) == nil)
+  inbox = Inbox()
+  #expect(inbox.take(honest, friends: [], invited: ["secret"], at: noon) != nil)
+  let other = PhoneKeys()
+  let second = try Sealer(pair.sam).open(
+    Sealer(other).seal(try hello(from: other), to: pair.sam.publicKey(), at: noon)[0])
+  #expect(inbox.take(second, friends: [], invited: ["secret"], at: noon) == nil)
   let borrowed = try Sealer(pair.sam).open(pair.send(try hello(from: PhoneKeys()))[0])
-  #expect(inbox.take(borrowed, friends: [], at: noon) == nil)
+  #expect(inbox.take(borrowed, friends: [], invited: ["secret"], at: noon) == nil)
 }
 
 @Test func someoneWhoIsNotAFriendIsNotHeard() throws {
@@ -142,7 +150,8 @@ func anyChangeOnTheWayIsRefused(at index: Int) throws {
 
 @Test func onlyGoToBedTurningInAndAGiftShowANotification() {
   let showing = everyKind.filter(\.shows).map { String(describing: $0).prefix { $0 != "(" } }
-  #expect(showing == ["said", "turnInAsk", "turnInAnswer", "gift"])
+  // Turning in is answered twice over: yes and no go the same way.
+  #expect(showing == ["said", "turnInAsk", "turnInAnswer", "turnInAnswer", "gift"])
 }
 
 @Test func nothingOutsideTheSealSaysWhoSentIt() throws {
@@ -170,7 +179,7 @@ func anyChangeOnTheWayIsRefused(at index: Int) throws {
   let invitation = Invitation(
     look: look, name: "Adit Åse 🌙",
     box: BoxAddress(number: randomBytes(16).urlSafe, publicKey: try PhoneKeys().publicKey()),
-    pass: WritePass(secret: randomBytes(32).urlSafe), timeZone: "America/Toronto")
+    pass: WritePass(secret: randomBytes(32).urlSafe), timeZone: "America/Toronto", answer: "secret")
   let link = try invitation.link(from: try #require(URL(string: "https://example.com/w")))
   #expect(Invitation(link: link) == invitation)
   let text = link.absoluteString
@@ -201,7 +210,7 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
   let pair = Pair()
   var inbox = Inbox()
   for note in try pair.send(try hello(from: pair.adit)) + pair.send(.timeZone("A/B")) {
-    inbox.take(try Sealer(pair.sam).open(note), friends: [], at: noon)
+    inbox.take(try Sealer(pair.sam).open(note), friends: [], invited: ["secret"], at: noon)
   }
   #expect(inbox.unread.count == 2)
 }

@@ -10,7 +10,8 @@ extension Post {
     guard let state = try load(), !state.closing else { return nil }
     var inbox = try loadInbox()
     let opened = try? Sealer(state.keys).open(SealedNote(bytes: note, shows: true))
-    return opened.flatMap { inbox.take($0, friends: friends, at: now()) }
+    let invited = Set(state.invitations.keys)
+    return opened.flatMap { inbox.take($0, friends: friends, invited: invited, at: now()) }
   }
 
   /// Each batch is saved here before the server is told to erase it, so a note survives a lost answer
@@ -25,14 +26,15 @@ extension Post {
     }
     var inbox = try loadInbox()
     do {
-      if state.behind { try await tell() }
+      try await tell(beforeCollecting: true)
+      let invited = Set(state.invitations.keys)
       let sealer = Sealer(state.keys)
       for _ in 0..<Numbers.mostBatches {
-        let notes = try await fetch(state, have: inbox.toErase)
+        let notes = try await fetch(have: inbox.toErase)
         inbox.toErase = []
         for note in notes {
           if let opened = try? sealer.open(SealedNote(bytes: note, shows: false)) {
-            inbox.take(opened, friends: friends, at: now())
+            inbox.take(opened, friends: friends, invited: invited, at: now())
           }
           inbox.toErase.append(Digest.of(note))
         }

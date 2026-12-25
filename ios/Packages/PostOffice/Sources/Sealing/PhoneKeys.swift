@@ -37,7 +37,8 @@ public enum Digest {
   /// What the server keeps in place of a write pass, as it works it out itself.
   public static func of(_ pass: String) -> String { of(Data(pass.utf8)) }
   /// How a saved note is named when the server is told to erase it.
-  public static func of(_ note: Data) -> String { Data(SHA256.hash(data: note)).urlSafe }
+  public static func of(_ note: Data) -> String { data(note).urlSafe }
+  public static func data(_ bytes: Data) -> Data { Data(SHA256.hash(data: bytes)) }
 }
 
 /// Random bytes, for box numbers, passes and note ids.

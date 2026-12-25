@@ -6,6 +6,8 @@ import type { Env } from "./platform.ts";
 export async function sweep(env: Env, now: number): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM notes WHERE expires <= ?").bind(now),
+    env.DB.prepare("DELETE FROM sent WHERE expires <= ?").bind(now),
+    env.DB.prepare("DELETE FROM closed WHERE week <= ?").bind(Math.floor(now / 86400 / 7) - weeksUnopened),
     env.DB.prepare("DELETE FROM counts WHERE day < ?").bind(Math.floor(now / 86400)),
   ]);
   const old = await env.DB.prepare("SELECT number FROM boxes WHERE week <= ?")

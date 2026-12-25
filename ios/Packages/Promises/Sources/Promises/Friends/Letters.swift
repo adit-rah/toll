@@ -10,7 +10,13 @@ public protocol LettersPart: Sendable {
   func closeBox() async throws(PostError)
   /// Apple's second address, for widget refreshes. It does nothing until there's a box.
   func deliverWidgets(to token: Data) async throws(PostError)
-  /// Lets whoever holds the pass write here. Kept, and told later if it can't be told now.
+  /// Makes a link to send to someone. Its pass and its own one-time secret are kept here, so that the
+  /// hello answering it is believed. Cancel `pass` with `refuse` after the first answer, or in 7 days.
+  /// Refused with `tooMany` while 20 links wait for an answer.
+  func invite(look: WindowLook, name: String, timeZone: String?) async throws(PostError)
+    -> Invitation
+  /// Lets whoever holds the pass write here. Kept, and told later if it can't be told now. A box
+  /// takes 40 passes, invitations included; one more is refused with `tooMany`.
   func allow(_ pass: WritePass) async throws(PostError)
   func refuse(_ pass: WritePass) async throws(PostError)
 
@@ -19,9 +25,10 @@ public protocol LettersPart: Sendable {
     async throws(PostError) -> LetterSent
   /// Sends what's waiting. Called when the app is opened or woken.
   func flush() async throws(PostError)
-  /// Everything that has arrived and isn't `done`, oldest first. `friends` are their public keys;
-  /// anyone else is heard only when they say hello. The same note comes back until it's `done`, so
-  /// acting on one twice has to do no harm.
+  /// Everything that has arrived and isn't `done`, oldest first. `friends` are their public keys,
+  /// with those of anyone whose link this phone has answered. Anyone else is heard only when they
+  /// answer a link this phone made: their hello's `answering` is that invitation's `answer`. The same
+  /// note comes back until it's `done`, so acting on one twice has to do no harm.
   func read(friends: Set<Data>) async throws(PostError) -> [Received]
   /// Called once what these said has been saved.
   func done(_ ids: Set<String>) async throws(PostError)
@@ -57,14 +64,34 @@ public enum NoteContent: Codable, Sendable, Equatable {
     public var pass: WritePass
     public var look: WindowLook
     public var timeZone: String?
+    /// The invitation's one-time secret, when this answers a link.
+    public var answering: String?
 
-    public init(name: String, box: BoxAddress, pass: WritePass, look: WindowLook, timeZone: String?)
-    {
-      self.name = name
+    public init(
+      name: String, box: BoxAddress, pass: WritePass, look: WindowLook, timeZone: String?,
+      answering: String? = nil
+    ) {
+      self.name = Self.short(name)
       self.box = box
       self.pass = pass
       self.look = look
       self.timeZone = timeZone
+      self.answering = answering
+    }
+
+    /// A hello has to fit in one note, so a very long name is cut, between whole characters.
+    private static func short(_ name: String) -> String {
+      var short = ""
+      var size = 0
+      for character in name {
+        // As it will be written: a quote or a control character takes more room than it looks.
+        size += character.unicodeScalars.reduce(0) {
+          $0 + ($1.value < 32 ? 6 : $1 == "\"" || $1 == "\\" || $1 == "/" ? 2 : $1.utf8.count)
+        }
+        if size > 400 { break }
+        short.append(character)
+      }
+      return short
     }
   }
 }
@@ -76,11 +103,15 @@ public struct Received: Codable, Sendable, Equatable, Identifiable {
   /// The sender's public key, proven.
   public let sender: Data
   public let content: NoteContent
+  /// Where this falls among what its sender has written: a larger one was written later. Something
+  /// older never replaces something newer, as with "goes out at".
+  public let order: UInt64
 
-  public init(id: String, sender: Data, content: NoteContent) {
+  public init(id: String, sender: Data, content: NoteContent, order: UInt64 = 0) {
     self.id = id
     self.sender = sender
     self.content = content
+    self.order = order
   }
 }
 
@@ -105,8 +136,14 @@ public struct Invitation: Codable, Sendable, Equatable {
   /// or after 7 days.
   public var pass: WritePass
   public var timeZone: String?
+  /// Sent back, sealed, in the hello that answers this link, and nowhere else. The server never has it.
+  public var answer: String
 
-  public init(look: WindowLook, name: String, box: BoxAddress, pass: WritePass, timeZone: String?) {
+  public init(
+    look: WindowLook, name: String, box: BoxAddress, pass: WritePass, timeZone: String?,
+    answer: String
+  ) {
+    self.answer = answer
     self.look = look
     self.name = name
     self.box = box
