@@ -7,8 +7,26 @@ struct SleepTimes: Codable, Sendable, Equatable {
   var awake: TimeOfDay
 
   /// What the lock can hold.
-  var isPossible: Bool {
-    Numbers.sleepMinutes.contains((awake.minutes - asleep.minutes + 1440) % 1440)
+  var isPossible: Bool { Numbers.sleepMinutes.contains(minutes) }
+  private var minutes: Int { (awake.minutes - asleep.minutes + 1440) % 1440 }
+
+  /// One of the two moved by a step, or nil at the end of what the lock can hold. Times read from
+  /// their nights can be past that end, and then a step back goes straight to it.
+  func moving(_ side: WritableKeyPath<SleepTimes, TimeOfDay>, by step: Int) -> SleepTimes? {
+    var next = self
+    next[keyPath: side] = self[keyPath: side].adding(step)
+    if next.isPossible { return next }
+    let isTooLong = minutes > Numbers.sleepMinutes.upperBound
+    let shortens = (side == \.asleep) == (step > 0)
+    guard !isPossible, isTooLong == shortens else { return nil }
+    let end = isTooLong ? Numbers.sleepMinutes.upperBound : Numbers.sleepMinutes.lowerBound
+    next = self
+    if side == \.asleep {
+      next.asleep = awake.adding(-end)
+    } else {
+      next.awake = asleep.adding(end)
+    }
+    return next
   }
 }
 

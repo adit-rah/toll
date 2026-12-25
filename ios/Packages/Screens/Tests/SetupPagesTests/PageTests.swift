@@ -17,7 +17,7 @@ import Words
     let few = [People.cantStopThinking, People.insomnia, People.shiftWorker]
     let robot = Robot(Setup.self, at: few.flatMap(Moments.of))
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.tonight, .howSleepWorks])
+    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight])
   }
 
   /// The ids are the plan's. One it doesn't know would be dropped in silence.
@@ -41,6 +41,10 @@ import Words
     #expect(plan.says.contains("11:10 pm to 7:00 am") && plan.says.contains("6 apps lock"))
     let steps = Setup.page(.widgetSteps, state, now)
     #expect(steps.says.suffix(2) == ["Apps lock at", "11:10 pm"])
+  }
+
+  @Test func theLineAboutAgeIsUnderTheFirstButton() {
+    #expect(Setup.hello.finePrint?.text == "By continuing, you confirm you’re 18 or older.")
   }
 
   @Test func howToFindTheCourseShowsOnceItHasAnAddress() {

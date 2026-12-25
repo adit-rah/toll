@@ -15,6 +15,8 @@ struct SetupWords: WordBook {
     "\(name) learns when you sleep, plans your day around it, and locks your apps on time at night."
       .phrase
   }
+  /// The only line about age in the app.
+  var oldEnough: Phrase { "By continuing, you confirm you’re 18 or older.".phrase }
   var whenDoYouSleep: Phrase { "When do you usually sleep?".phrase }
   var healthFillsIn: Phrase {
     "Apple Health can fill this in. Your sleep data stays on your iPhone.".phrase
@@ -63,6 +65,7 @@ struct SetupWords: WordBook {
   func locksBefore(_ lock: TimeOfDay, by minutes: Int) -> Phrase {
     "Apps will lock at \(Format.time(lock)), \(Format.minutes(minutes)) before.".phrase
   }
+  func locks(_ lock: TimeOfDay) -> Phrase { "Apps will lock at \(Format.time(lock)).".phrase }
   func locksBefore(by minutes: Int) -> Phrase {
     "Apps will lock \(Format.minutes(minutes)) before.".phrase
   }
@@ -121,7 +124,7 @@ struct SetupWords: WordBook {
       addToHomeScreen, addTheWidget,
     ]
     let text = [
-      whatItDoes, healthFillsIn, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
+      whatItDoes, oldEnough, healthFillsIn, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
       urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps, roughIsFine,
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
       whatTheWidgetDoes, wheneverYouLook, touchAndHold, tapEdit, searchForIt,
@@ -135,7 +138,9 @@ struct SetupWords: WordBook {
       lockWeekendsDiffer,
     ]
     return headlines.map { Line($0, .headline) }
-      + (text + Self.someTimes.map { locksBefore($0, by: 30) }).map { Line($0, .text) }
+      + (text + Self.someTimes.flatMap { [locksBefore($0, by: 30), locks($0)] }).map {
+        Line($0, .text)
+      }
       + (buttons + Setup.free.compactMap(shared.windowName).map(use)).map { Line($0, .button) }
       + (labels + KeptUpBy.allCases.map(keptUp)).map { Line($0, .label) }
       + healthLines + planLines

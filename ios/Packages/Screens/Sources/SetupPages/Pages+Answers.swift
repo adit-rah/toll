@@ -5,7 +5,7 @@ extension Setup {
   static var hello: Page {
     Page(
       .setup, .whole, title: words.planForNights, lead: words.whatItDoes,
-      main: PageButton("begin", shared.getStarted, .main))
+      main: PageButton("begin", shared.getStarted, .main), finePrint: words.oldEnough)
   }
 
   static func keepsUp(_ state: State) -> Page {

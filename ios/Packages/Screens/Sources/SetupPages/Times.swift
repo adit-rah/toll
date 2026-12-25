@@ -11,6 +11,11 @@ struct LockTimes: Sendable, Equatable {
   /// Friday and Saturday nights, when they differ.
   var weekend: Pair?
 
+  init(week: Pair, weekend: Pair? = nil) {
+    self.week = week
+    self.weekend = weekend == week ? nil : weekend
+  }
+
   init?(_ plan: Plan?) {
     guard let plan, let week = Self.pair(plan.lines) else { return nil }
     self.week = week
@@ -41,11 +46,33 @@ struct LockTimes: Sendable, Equatable {
 }
 
 extension Setup {
-  /// What the plan will make of times that were typed. Nil when it has to be asked.
-  static func lock(for times: SleepTimes, _ state: State) -> TimeOfDay {
-    let from = state.thinks ? state.kept.bed ?? times.asleep : times.asleep
-    return from.adding(-Numbers.lockBefore)
+  /// What the plan will make of times that were typed: a weekend follows the weeknights, and no more
+  /// than an hour later.
+  static func locks(for times: Draft, bed: TimeOfDay?, _ now: Snapshot) -> LockTimes {
+    let week = LockTimes.Pair(
+      lock: bed?.adding(-Numbers.lockBefore) ?? times.week.asleep.adding(-before(now)),
+      unlock: times.week.awake)
+    guard let weekend = times.weekend else { return LockTimes(week: week) }
+    func later(_ from: TimeOfDay, _ to: TimeOfDay, _ most: Int) -> Int {
+      min(max(0, from.minutes(to: to)), most)
+    }
+    let wake = later(times.week.awake, weekend.awake, Numbers.weekendLaterMost)
+    let lock = later(times.week.asleep, weekend.asleep, wake)
+    return LockTimes(
+      week: week,
+      weekend: .init(lock: week.lock.adding(lock), unlock: week.unlock.adding(wake)))
   }
+
+  /// Someone who chose an easier start has the lock closer to sleep, and keeps that with new times.
+  private static func before(_ now: Snapshot) -> Int {
+    guard let asleep = found(now)?.week.asleep, let lock = LockTimes(now.plan)?.week.lock,
+      lock == asleep.adding(-Numbers.easyLockBefore)
+    else { return Numbers.lockBefore }
+    return Numbers.easyLockBefore
+  }
+
+  /// The bed time the lock is counted back from, for whoever said they can't stop thinking.
+  static func countsFromBed(_ state: State) -> TimeOfDay? { state.thinks ? state.kept.bed : nil }
 
   static func draft(_ state: State, _ now: Snapshot) -> Draft {
     if let draft = state.draft { return draft }
@@ -80,16 +107,12 @@ extension Setup {
     return later.isPossible ? later : week
   }
 
-  /// A step that the lock couldn't hold leaves the times as they are.
+  /// A step past what the lock can hold leaves the times as they are.
   static func move(_ id: String, by minutes: Int, _ state: inout State, _ now: Snapshot) {
     var draft = draft(state, now)
-    var times = id.hasPrefix("weekend") ? draft.weekend ?? weekend(after: draft.week) : draft.week
-    if id.hasSuffix("awake") {
-      times.awake = times.awake.adding(minutes)
-    } else {
-      times.asleep = times.asleep.adding(minutes)
-    }
-    guard times.isPossible else { return }
+    let shown = id.hasPrefix("weekend") ? draft.weekend ?? weekend(after: draft.week) : draft.week
+    guard let times = shown.moving(id.hasSuffix("awake") ? \.awake : \.asleep, by: minutes)
+    else { return }
     if id.hasPrefix("weekend") { draft.weekend = times } else { draft.week = times }
     state.draft = draft
   }
@@ -100,8 +123,7 @@ extension Setup {
   }
 
   static func moveBed(by minutes: Int, _ state: inout State, _ now: Snapshot) {
-    let bed = bed(state, now).adding(minutes)
-    let awake = draft(state, now).week.awake
-    if SleepTimes(asleep: bed, awake: awake).isPossible { state.bed = bed }
+    let shown = SleepTimes(asleep: bed(state, now), awake: draft(state, now).week.awake)
+    if let next = shown.moving(\.asleep, by: minutes) { state.bed = next.asleep }
   }
 }

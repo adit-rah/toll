@@ -46,7 +46,9 @@ extension Setup {
   private static func locksInDay(_ state: State, _ now: Snapshot) -> Bool {
     let locks: [TimeOfDay]
     if let week = state.kept.week {
-      locks = [week, state.kept.weekend].compactMap { $0 }.map { lock(for: $0, state) }
+      let times = Self.locks(
+        for: Draft(week: week, weekend: state.kept.weekend), bed: countsFromBed(state), now)
+      locks = [times.week, times.weekend].compactMap { $0?.lock }
     } else {
       let known = LockTimes(now.plan)
       locks = [known?.week, known?.weekend].compactMap { $0?.lock }
@@ -114,9 +116,9 @@ extension Setup {
       return start(&state) + askOrGo(on: page, now)
     case .answered(.notifications, _): return [.go(afterStart(page))]
     case .tap("tomorrow"):
-      // Paused while the times arrive, so nothing locks before tonight is skipped.
-      return [pause] + start(&state, skippingTonight: true) + askOrGo(on: page, now)
-    case .tap("lock-now"): return start(&state) + [.go(.tonight)]
+      return start(&state) + askOrGo(on: page, now)
+    case .tap("lock-now"):
+      return start(&state) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
       return []
@@ -126,10 +128,10 @@ extension Setup {
     }
   }
 
-  private static func start(_ state: inout State, skippingTonight: Bool = false) -> [PageStep] {
+  /// A lock whose time has begun stays open. The lock starts at its next time, whichever button this is.
+  private static func start(_ state: inout State) -> [PageStep] {
     state.kept.finished = true
-    return [told(.start, "yes")] + (skippingTonight ? [.send(.lock(.skipTonight))] : [])
-      + [.send(.lock(.resume))]
+    return [told(.start, "yes"), .send(.lock(.resume))]
   }
 
   /// Notifications are asked for here because the reminder is the first thing that needs them.

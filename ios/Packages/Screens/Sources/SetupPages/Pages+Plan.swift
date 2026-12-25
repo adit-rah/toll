@@ -86,7 +86,7 @@ extension Setup {
         .pastLock, .above, wayOut: .back, title: words.yourPlan,
         main: PageButton("start", words.startTonight, .main))
     }
-    let tomorrow = words.start(Format.moment(next.lock, now: now.now, in: now.calendar))
+    let tomorrow = words.start(startMoment(next.lock, now))
     let past = words.pastLock(now.clock(on.lock))
     guard mayLockNow(on, now) else {
       return Page(
@@ -97,6 +97,15 @@ extension Setup {
       .pastLock, .above, wayOut: .back, title: words.nowOrTomorrow, lead: past,
       main: PageButton("lock-now", words.lockNow(until: now.clock(on.unlock)), .main),
       others: [PageButton("tomorrow", tomorrow, .outline)])
+  }
+
+  /// With the day unless it's today, also for a time tomorrow morning. Midnight ends today.
+  private static func startMoment(_ lock: Date, _ now: Snapshot) -> String {
+    let time = now.clock(lock)
+    let isMidnight = time == TimeOfDay(0)
+    let day = Format.day(
+      isMidnight ? lock.addingTimeInterval(-3600) : lock, now: now.now, in: now.calendar)
+    return day == "today" ? Format.time(time) : "\(day) at \(Format.time(time))"
   }
 
   static func mayLockNow(_ on: Span, _ now: Snapshot) -> Bool {

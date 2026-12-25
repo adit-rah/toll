@@ -41,8 +41,13 @@ struct HealthWords: WordBook {
     }
   }
   var talkToADoctor: Phrase { "Talk to a doctor about this.".phrase }
-  var saidGasping: Phrase {
-    "You said you wake up gasping. A doctor can find out why. \(name) can’t.".phrase
+  /// What the page says of each row that was ticked. A row without a sentence shows none.
+  func said(_ sign: HealthSign) -> Phrase? {
+    switch sign {
+    case .gasping:
+      "You said you wake up gasping. A doctor can find out why. \(name) can’t.".phrase
+    case .stopsBreathing, .restlessLegs, .sleepyByDay, .snores: nil
+    }
   }
   var dontDrive: Phrase { "If you feel sleepy, don’t drive.".phrase }
   var makeNotes: Phrase { "Make notes for the doctor".phrase }
@@ -68,9 +73,10 @@ struct HealthWords: WordBook {
 
   var lines: [Line] {
     let headlines = [doAnyApply, testsAreOff, doAnyHappen, talkToADoctor, notesTitle]
-    let text = [
-      canBeRisky, askADoctorFirst, asksOnce, saidGasping, dontDrive, madeWith, removeAnyLine,
-    ]
+    let text =
+      [
+        canBeRisky, askADoctorFirst, asksOnce, dontDrive, madeWith, removeAnyLine,
+      ] + HealthSign.allCases.compactMap(said)
     let buttons = [skipTests, changeAnswers, makeNotes, alreadySeen, printOrSend]
     let labels =
       Health.Condition.allCases.map(condition) + HealthSign.allCases.map(sign)

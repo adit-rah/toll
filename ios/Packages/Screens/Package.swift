@@ -20,6 +20,8 @@ let testing: [Target.Dependency] = [
   .product(name: "StandIns", package: "Promises"),
   // The real plan, so a test sees what an answer does and not only that it was sent.
   .product(name: "PlanEngine", package: "PlanEngine"),
+  // And the real messages, for the offers the plan leaves to them.
+  .product(name: "Messages", package: "Messages"),
 ]
 
 let package = Package(
@@ -28,6 +30,7 @@ let package = Package(
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Proof"),

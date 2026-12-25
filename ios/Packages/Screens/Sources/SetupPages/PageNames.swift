@@ -25,5 +25,6 @@ extension PageID {
   public static let justTheLock = PageID("just-the-lock")
 
   // Drawn by others.
+  static let goodnight = PageID("goodnight")
   static let howSleepWorks = PageID("how-sleep-works")
 }

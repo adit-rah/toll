@@ -6,6 +6,9 @@ enum Numbers {
   /// The plan counts the lock back from sleep, or from getting into bed, by this much. A page says so
   /// before the plan has the times, and a test holds the two together.
   static let lockBefore = 30
+  static let easyLockBefore = 15
+  /// The plan locks a weekend at most this much later. The same test holds this one too.
+  static let weekendLaterMost = 60
   /// Into bed longer than this before sleep, and they may lie awake.
   static let lyingAwake = 30
   /// A lock that starts in these is asked about first. The plan takes none without an answer.

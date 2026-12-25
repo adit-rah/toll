@@ -20,17 +20,10 @@ extension Setup {
     case .steps: (title, lead) = (words.probablySleep, words.fromSteps)
     case .typed: return nothingFound(.foundTimes, step: 4)
     }
-    var parts = pair("", found.week, steps: false)
-    var note = words.locksBefore(lock.week.lock, by: Numbers.lockBefore)
-    if let weekend = found.weekend {
-      parts =
-        [.heading(words.weeknights)] + parts + [.heading(words.weekend)]
-        + pair("weekend-", weekend, steps: false)
-      note = words.locksBefore(by: Numbers.lockBefore)
-    }
     return Page(
       .foundTimes, .list, wayOut: .back, step: step(4), title: title, lead: lead,
-      parts: parts + [.note(note)], main: PageButton("use-found", shared.useTheseTimes, .main),
+      parts: times(found, lock, steps: false),
+      main: PageButton("use-found", shared.useTheseTimes, .main),
       others: [PageButton("change", shared.changeTheTimes, .outline)])
   }
 
@@ -44,12 +37,9 @@ extension Setup {
   static func typeTimes(_ state: State, _ now: Snapshot) -> Page {
     if state.leavesSleepAlone { return lockTimes(.typeTimes, state, now) }
     let draft = draft(state, now)
-    var parts = pair("", draft.week)
-    parts.append(differ(words.weekendsDiffer))
-    // Counted back from getting into bed, which the page after this one says.
-    if !(state.thinks && state.kept.bed != nil) {
-      let lock = lock(for: draft.week, state)
-      parts.append(.note(words.locksBefore(lock, by: Numbers.lockBefore)))
+    var parts = pair("", draft.week) + [differ(words.weekendsDiffer)]
+    if let lock = typedLocks(Draft(week: draft.week), state, now) {
+      parts.append(.note(note(lock.week.lock, for: draft.week)))
     }
     return Page(
       .typeTimes, .list, wayOut: .back, step: step(state.kept.answered ? 4 : 2),
@@ -59,23 +49,28 @@ extension Setup {
 
   static func weekendTimes(_ state: State, _ now: Snapshot) -> Page {
     if state.leavesSleepAlone { return lockTimes(.weekendTimes, state, now) }
-    let draft = draft(state, now)
-    let weekend = draft.weekend ?? weekend(after: draft.week)
+    var draft = draft(state, now)
+    draft.weekend = draft.weekend ?? weekend(after: draft.week)
     return Page(
       .weekendTimes, .list, wayOut: .back, step: step(4), title: words.usualTimes,
-      parts: [.heading(words.weeknights)] + pair("", draft.week)
-        + [.heading(words.weekend)] + pair("weekend-", weekend)
-        + [.note(words.locksBefore(by: Numbers.lockBefore))],
+      parts: times(draft, typedLocks(draft, state, now)),
       main: PageButton("use-both", shared.useTheseTimes, .main),
       others: [PageButton("same", words.sameEveryDay, .outline)])
   }
 
   static func intoBed(_ state: State, _ now: Snapshot) -> Page {
-    let bed = Format.time(bed(state, now))
+    let bed = bed(state, now)
+    let lock = locks(for: draft(state, now), bed: bed, now)
+    var parts: [Part] = [.steppers([stepper("bed", words.intoBed, Phrase(Format.time(bed)))])]
+    if let weekend = lock.weekend, weekend.lock != lock.week.lock {
+      parts += [
+        .heading(words.weeknights), .note(words.locks(lock.week.lock)),
+        .heading(words.weekend), .note(words.locks(weekend.lock)),
+      ]
+    }
     return Page(
       .intoBed, .above, wayOut: .back, step: step(4), title: words.whenIntoBed,
-      lead: words.locksBeforeThat(by: Numbers.lockBefore),
-      parts: [.steppers([stepper("bed", words.intoBed, Phrase(bed))])],
+      lead: parts.count == 1 ? words.locksBeforeThat(by: Numbers.lockBefore) : nil, parts: parts,
       main: PageButton("bed-set", shared.continueOn, .main))
   }
 
@@ -109,6 +104,39 @@ extension Setup {
         .choices(
           id: "day", [Choice("yes", shared.yes), Choice("no", shared.no)], chosen: [], many: false)
       ])
+  }
+
+  /// Nil for someone whose lock is counted back from getting into bed, until they've said when.
+  private static func typedLocks(_ times: Draft, _ state: State, _ now: Snapshot) -> LockTimes? {
+    state.thinks && state.kept.bed == nil
+      ? nil : locks(for: times, bed: countsFromBed(state), now)
+  }
+
+  /// Their times, and when apps lock. How long before is said only of a day it's true for.
+  private static func times(_ times: Draft, _ lock: LockTimes?, steps: Bool = true) -> [Part] {
+    let week = pair("", times.week, steps: steps)
+    let first = (lock?.week.lock).map { [Part.note(note($0, for: times.week))] } ?? []
+    guard let weekend = times.weekend else { return week + first }
+    let ends = pair("weekend-", weekend, steps: steps)
+    let weekendLock = lock?.weekend?.lock ?? lock?.week.lock
+    let last = weekendLock.map { [Part.note(note($0, for: weekend))] } ?? []
+    var parts = [Part.heading(words.weeknights)] + week
+    if let lock, let weekendLock, isBefore(lock.week.lock, times.week),
+      isBefore(weekendLock, weekend)
+    {
+      parts += [.heading(words.weekend)] + ends
+      return parts + [.note(words.locksBefore(by: Numbers.lockBefore))]
+    }
+    parts += first + [.heading(words.weekend)]
+    return parts + ends + last
+  }
+
+  private static func isBefore(_ lock: TimeOfDay, _ times: SleepTimes) -> Bool {
+    lock == times.asleep.adding(-Numbers.lockBefore)
+  }
+
+  private static func note(_ lock: TimeOfDay, for times: SleepTimes) -> Phrase {
+    isBefore(lock, times) ? words.locksBefore(lock, by: Numbers.lockBefore) : words.locks(lock)
   }
 
   private static func differ(_ words: Phrase) -> Part {

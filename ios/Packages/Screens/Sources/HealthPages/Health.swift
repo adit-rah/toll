@@ -95,10 +95,11 @@ public enum Health: Feature {
   }
 
   private static func seeADoctor(_ state: State) -> Page {
-    Page(
-      .seeADoctor, .above, wayOut: .close, title: words.talkToADoctor,
-      lead: state.signs.contains(.gasping) ? words.saidGasping : nil,
-      parts: state.signs.contains(.sleepyByDay) ? [.warning(words.dontDrive)] : [],
+    let said = HealthSign.allCases.filter(state.signs.contains).compactMap(words.said)
+    let warning: [Part] = state.signs.contains(.sleepyByDay) ? [.warning(words.dontDrive)] : []
+    return Page(
+      .seeADoctor, .above, wayOut: .close, title: words.talkToADoctor, lead: said.first,
+      parts: warning + said.dropFirst().map(Part.words),
       main: PageButton("notes", words.makeNotes, .main),
       others: [PageButton("done", words.alreadySeen, .outline)])
   }

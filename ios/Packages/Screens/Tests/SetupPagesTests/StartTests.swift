@@ -54,9 +54,27 @@ import Testing
     let phone = await Self.atThePlan(typed: typed, 23, 30)
     await phone.tap("start")
     await phone.tap("lock-now")
-    #expect(phone.snapshot.lock.isLocked && phone.page == .tonight)
+    #expect(phone.snapshot.lock.isLocked && phone.page == .goodnight)
     #expect(phone.snapshot.clock(phone.snapshot.lock.span!.unlock) == TimeOfDay(7))
     #expect(!phone.asked.contains(.notifications) && phone.lock.refused.isEmpty)
+  }
+
+  /// The day is said unless it's today, also for tomorrow morning.
+  @Test func theButtonSaysTheTrueDay() async {
+    let cases: [(TimeOfDay, TimeOfDay, Int, String)] = [
+      (.init(11), .init(18), 13, "Start tomorrow at 10:30 am"),
+      (.init(6, 30), .init(14), 12, "Start tomorrow at 6:00 am"),
+      (.init(23, 40), .init(7), 1, "Start at 11:10 pm"),
+      (.init(23, 40), .init(7), 23, "Start tomorrow at 11:10 pm"),
+      (.init(0, 30), .init(8), 2, "Start at midnight"),
+    ]
+    for (asleep, awake, hour, label) in cases {
+      let phone = await BreakerTests.typed(asleep, awake, at: hour == 23 ? 19 : hour)
+      await BreakerTests.toPlan(phone)
+      if hour == 23 { phone.go(6, 23, 30) }
+      await phone.tap("start")
+      #expect(phone.drawn.says.contains(label), "\(phone.drawn.says)")
+    }
   }
 
   @Test(arguments: [true, false], [23, 1, 5])
