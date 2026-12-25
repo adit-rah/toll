@@ -27,14 +27,12 @@
 
     public var body: some View {
       VStack(alignment: .leading, spacing: 4) {
-        words.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
+        fitted.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
         Spacer(minLength: 0)
         if !card.buttons.isEmpty { buttons }
       }
       .padding(16)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      // A widget can't scroll or grow, so past this the words would be cut off. VoiceOver has them all.
-      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       .backgroundPreferenceValue(Places.self) { found in
         GeometryReader { space in
           WindowView(
@@ -46,6 +44,16 @@
     }
 
     private var ink: Color { card.dimmed ? Colors.awakeText.color : Colors.text.color }
+
+    /// A widget can't scroll or grow, so the words are as large as fits whole, up to the person's own
+    /// size. VoiceOver has them all.
+    private var fitted: some View {
+      ViewThatFits(in: .vertical) {
+        words.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        words.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        words.dynamicTypeSize(...DynamicTypeSize.large)
+      }
+    }
 
     private var words: some View {
       VStack(alignment: .leading, spacing: 0) {
