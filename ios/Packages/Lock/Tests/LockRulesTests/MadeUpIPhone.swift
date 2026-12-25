@@ -1,0 +1,206 @@
+import Foundation
+import Promises
+
+@testable import LockDevice
+@testable import LockRules
+
+/// The same misbehaving phone, one step further down: the lock's own code for iPhone runs on it. It has
+/// files, shields and timers as Apple gives them, and reads a timer's hours by the clock on the wall.
+final class MadeUpIPhone: FakePhone {
+  var files: [String: Data] = [:]
+  var shields: [String: AppChoice] = [:]
+  private var hours: [String: TimerHours] = [:]
+  /// iPhone sometimes answers a program it just woke with an empty list.
+  var hidesTimers = false
+  var isExtension = false
+
+  var lock: PhoneLock {
+    var known = PhoneLock.Known()
+    known.phone = id
+    known.places = places
+    known.ticks = ticks
+    known.access = isExtension ? nil : access
+    return PhoneLock(self, saved == .nowhere ? nil : self, in: calendar, known)
+  }
+
+  override func copy() -> FakePhone { MadeUpIPhone(copying: self) }
+
+  override init(_ calendar: Calendar) { super.init(calendar) }
+  required init(copying other: FakePhone) {
+    super.init(copying: other)
+    guard let other = other as? MadeUpIPhone else { return }
+    files = other.files
+    shields = other.shields
+    hours = other.hours
+  }
+
+  // MARK: What tests set and read
+
+  override var calendar: Calendar {
+    didSet {
+      for (name, hours) in hours { timers[name]?.timer = timer(name, hours) }
+    }
+  }
+  override var saved: Saved {
+    didSet {
+      switch saved {
+      case .earlier: files = [:]
+      case .nothing: files[LockFiles.book] = nil
+      case .book where oldValue == .newer: setVersion(1)
+      case .newer: setVersion(2)
+      default: break
+      }
+    }
+  }
+  override var data: Data? {
+    get {
+      (files[LockFiles.book].flatMap { try? JSONSerialization.jsonObject(with: $0) }
+        as? [String: Any])?["value"].flatMap {
+          try? JSONSerialization.data(withJSONObject: $0, options: .sortedKeys)
+        }
+    }
+    set {
+      let value = newValue.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+      // What isn't JSON is what's in the file.
+      files[LockFiles.book] =
+        value.flatMap {
+          try? JSONSerialization.data(withJSONObject: ["schema": 1, "value": $0])
+        } ?? newValue
+    }
+  }
+  private func setVersion(_ schema: Int) {
+    guard let value = data.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) else { return }
+    files[LockFiles.book] = try? JSONSerialization.data(
+      withJSONObject: ["schema": schema, "value": value])
+  }
+  override var spare: LockSpare? {
+    get { files[LockFiles.spare].flatMap { try? JSONDecoder().decode(LockSpare.self, from: $0) } }
+    set { files[LockFiles.spare] = newValue.flatMap { try? JSONEncoder().encode($0) } }
+  }
+  override var mine: LockBook? {
+    get {
+      files[LockFiles.beside].flatMap { try? JSONSerialization.jsonObject(with: $0) }
+        .flatMap { ($0 as? [String: Any])?["value"] }
+        .flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+        .flatMap { try? JSONDecoder().decode(LockBook.self, from: $0) }
+    }
+    set {}
+  }
+  override var hadOne: Bool {
+    get { files[LockFiles.spare] != nil }
+    set { if newValue, files[LockFiles.spare] == nil { files[LockFiles.spare] = Data() } }
+  }
+  override var mark: Bool {
+    get { files[LockFiles.looking] != nil }
+    set { files[LockFiles.looking] = newValue ? Data() : nil }
+  }
+  override var shield: LockBook.Shield {
+    get { shields.keys.contains { !OldNames.shields.contains($0) } ? .shut : .open }
+    set {
+      if newValue != .shut { shields = shields.filter { OldNames.shields.contains($0.key) } }
+    }
+  }
+  override var shut: [AppChoice] {
+    get {
+      (0..<LockNumbers.shields).compactMap { shields[PhoneLock.shield($0)] }
+    }
+    set {}
+  }
+  override var oldShut: Bool {
+    get { shields.keys.contains { OldNames.shields.contains($0) } }
+    set {
+      if newValue { shields["block.0"] = AppChoice() } else { shields["block.0"] = nil }
+    }
+  }
+
+  // MARK: The lock's own code
+
+  override func began(_ wake: LockWake, at now: Date) -> Bool {
+    self.now = now
+    return lock.began(wake, at: now)
+  }
+  override func ended() { lock.ended() }
+  override func read() -> LockRead { lock.read() }
+  override func peek() -> LockRead { lock.peek() }
+  override func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
+    lock.write(book, spare: spare, beside: beside)
+  }
+  override func runningTimers() -> [String] { lock.runningTimers() }
+  override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
+  override func set(_ shield: LockBook.Shield, _ apps: [AppChoice]) { lock.set(shield, apps) }
+  override func isShut() -> Bool { lock.isShut() }
+  override func liftOld() { lock.liftOld() }
+  override func reading(for book: LockBook) -> LockReading { lock.reading(for: book) }
+
+  /// What iPhone makes of these hours where the phone is now.
+  private func timer(_ name: String, _ hours: TimerHours) -> LockTimer {
+    if hours.repeats {
+      let from = TimeOfDay(hours.start.hour ?? 0, hours.start.minute ?? 0)
+      let to = TimeOfDay(hours.end.hour ?? 0, hours.end.minute ?? 0)
+      let length = (to.minutes - from.minutes + 1440) % 1440
+      return LockTimer(
+        name: name, hours: .daily(from: from, to: to), secondLook: hours.warning.map { length - $0 }
+      )
+    }
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = calendar.timeZone
+    let span = Span(
+      lock: gregorian.date(from: hours.start) ?? .distantPast,
+      unlock: gregorian.date(from: hours.end) ?? .distantPast)
+    return LockTimer(
+      name: name, hours: .once(span),
+      secondLook: hours.warning.map { Int(span.seconds / 60) - $0 })
+  }
+}
+
+extension MadeUpIPhone: ScreenTime {
+  func timers() -> [String] { hidesTimers ? [] : Array(timers.keys) }
+  func start(_ name: String, _ hours: TimerHours) -> Bool {
+    let timer = timer(name, hours)
+    let isWrong =
+      switch timer.hours {
+      case .daily(let from, let to): (to.minutes - from.minutes + 1440) % 1440 < 15
+      case .once(let span): span.seconds < 900 || span.seconds > 7 * 86_400 || span.unlock <= now
+      }
+    if isWrong {
+      refusedAsWrong.append("\(timer) at \(now)")
+      return false
+    }
+    guard super.start(timer) else { return false }
+    if timers[name] != nil { self.hours[name] = hours }
+    return true
+  }
+  func shut(_ shield: String, _ apps: AppChoice) {
+    if isAlive(), access == .allowed { shields[shield] = apps }
+  }
+  func open(_ shield: String) {
+    if shields[shield] != nil, isAlive() { shields[shield] = nil }
+  }
+  func isShut(_ shield: String) -> Bool { shields[shield] != nil }
+  func canRead(_ apps: AppChoice) -> Bool {
+    let book = daytimeAppsGone.isEmpty ? nil : Self.last(files[LockFiles.book])
+    let isGone =
+      book?.daytimeChoices.contains { $0.apps == apps && daytimeAppsGone.contains($0.id) } == true
+      && book?.nightChoice != apps
+    return apps.data != nil && appsReadable && !isGone
+  }
+  private static func last(_ data: Data?) -> LockBook? {
+    struct Written: Decodable { var value: LockBook }
+    return data.flatMap { try? JSONDecoder().decode(Written.self, from: $0).value }
+  }
+}
+
+extension MadeUpIPhone: LockDisk {
+  func look(at name: String) -> OnDisk {
+    if saved == .unreadable, name == LockFiles.book { return .shut }
+    return files[name].map(OnDisk.data) ?? .nothing
+  }
+  func put(_ data: Data, at name: String) -> Bool {
+    guard isAlive(), canWrite else { return false }
+    files[name] = data
+    if name == LockFiles.book, saved != .book { saved = .book }
+    return true
+  }
+  func remove(_ name: String) { if isAlive() { files[name] = nil } }
+  func hasEarlierLock() -> Bool { saved == .earlier }
+}

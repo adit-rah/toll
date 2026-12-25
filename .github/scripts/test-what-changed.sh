@@ -20,13 +20,13 @@ commit ios/Packages/Core/Package.swift '// nothing'
 commit ios/Packages/Next/Package.swift 'dependencies: [.package(path: "../Part")]'
 commit ios/Packages/Part/Package.swift '// nothing'
 commit ios/Packages/Loose/Package.swift '// nothing'
-commit ios/a one; want "no release yet: build everything" "app=true model=true"
+commit ios/a one; want "no release yet: build everything" "app=true model=true post=true"
 git tag v0.1.0
-want "released, nothing new" "app=false model=false"
-commit docs/a doc; want "a document alone" "app=false model=false"
+want "released, nothing new" "app=false model=false post=false"
+commit docs/a doc; want "a document alone" "app=false model=false post=false"
 if "$script" --released; then echo "FAIL a document alone would release" >&2; exit 1; fi
-commit ios/a two; want "the app" "app=true model=false"
-commit docs/a doc2; want "a document right after the app" "app=true model=false"
+commit ios/a two; want "the app" "app=true model=false post=false"
+commit docs/a doc2; want "a document right after the app" "app=true model=false post=false"
 "$script" --released || { echo "FAIL a document hid a release" >&2; exit 1; }
 git tag v0.1.1
 releases() { # name, yes or no
@@ -34,7 +34,7 @@ releases() { # name, yes or no
   [ "$got" = "$2" ] || { echo "FAIL $1: wanted $2, got $got" >&2; exit 1; }
   echo "ok: $1"
 }
-commit ios/Packages/Loose/a x; want "a package the app doesn't load is still built and tested" "app=true model=false"
+commit ios/Packages/Loose/a x; want "a package the app doesn't load is still built and tested" "app=true model=false post=false"
 releases "and sends nobody a build" no
 commit ios/Packages/Core/Tests/a x; commit ios/scripts/a x; releases "nor do tests and scripts" no
 commit ios/Packages/Next/a x; releases "the new app does" yes
@@ -43,9 +43,11 @@ commit ios/Packages/Part/a x; releases "and a part it loads" yes
 git tag v0.1.3
 git update-ref refs/remotes/origin/main HEAD
 git switch -qc piece
-commit docs/b doc; want "a branch with a document" "app=false model=false"
-commit ios/b app; commit docs/b doc; want "a branch with the app, then a document" "app=true model=false"
-commit datascience/a m; want "a branch with the model" "app=true model=true"
+commit docs/b doc; want "a branch with a document" "app=false model=false post=false"
+commit ios/b app; commit docs/b doc; want "a branch with the app, then a document" "app=true model=false post=false"
+commit datascience/a m; want "a branch with the model" "app=true model=true post=false"
+git switch -qc server main
+commit post-office/src/a x; want "a branch with the server" "app=true model=false post=true"
 
 # What to test: the commits' own words since the release before, at most 5 lines.
 notes=$(dirname "$script")/../../ios/ci_scripts/what-to-test.sh

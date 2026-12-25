@@ -13,6 +13,7 @@ let package = Package(
     .package(path: "../Promises"),
     .package(path: "../Windows"),
     .package(path: "../Messages"),
+    .package(path: "../PostOffice"),
   ],
   targets: [
     .target(
@@ -24,6 +25,9 @@ let package = Package(
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "PostOfficeDevice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
         .product(name: "WindowDrawing", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
         .product(name: "Messages", package: "Messages"),

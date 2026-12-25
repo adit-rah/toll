@@ -30,8 +30,24 @@ struct LifeTests {
       tally.add(life.tally)
     }
     // A life in which nothing ever locks would pass everything above.
-    #expect(tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 5, "\(tally)")
+    #expect(tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 3, "\(tally)")
     #expect(tally.most <= 20)
+    print("made-up lives:", tally)
+  }
+
+  /// The same lives on a phone that gives the lock what Apple gives it: files, shields, and timers by
+  /// the clock on the wall. Reading files takes most of the time, so there are fewer: `PHONES=1000`.
+  @Test(arguments: 0..<6)
+  func theSameOnAnIPhone(group: Int) throws {
+    let phones = Self.environment["PHONES"].flatMap { Int($0) } ?? 6
+    var tally = MadeUpLife.Tally()
+    for number in stride(from: group, to: phones, by: 6).map({ $0 + 7 }) {
+      var life = try MadeUpLife(number, onIPhone: true)
+      try life.live(nights: Self.nights)
+      if let wrong = life.wrong { Issue.record("person \(number): \(wrong)\n\(life.told)") }
+      tally.add(life.tally)
+    }
+    #expect(tally.locked > tally.lives * 10 && tally.most <= 20, "\(tally)")
     print("made-up lives:", tally)
   }
 

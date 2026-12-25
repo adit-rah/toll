@@ -63,7 +63,7 @@ extension LockBook {
   }
 
   private func isOver(_ night: Night, _ span: Span) -> Bool {
-    ended.map { night <= $0.night && span.lock < $0.at } ?? false
+    ended.map { night <= $0.night && span.lock <= $0.at } ?? false
   }
 
   /// The night a change is about: tonight, skipped or paused or not, or else the next with a lock.

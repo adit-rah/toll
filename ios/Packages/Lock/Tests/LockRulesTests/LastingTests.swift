@@ -103,7 +103,7 @@ struct LastingTests {
       lived.send(.saveDaytime(daytime(.init(15), .init(16), id: UUID())))?.refusal
         == .tooManyLockTimes)
     #expect(
-      lived.send(.saveDaytime(daytime(.init(15), .init(15, 10))))?.refusal == .timerRefused)
+      lived.send(.saveDaytime(daytime(.init(15), .init(15, 10))))?.refusal == .tooShort)
   }
 
   // MARK: Places

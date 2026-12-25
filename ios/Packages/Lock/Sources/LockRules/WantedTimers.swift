@@ -14,7 +14,9 @@ extension LockBook {
     let one = theOneChanged(at: now, in: calendar)
 
     var ends = ([night?.span.unlock, one?.unlock] + daytimeOn.map(\.span.unlock)).compactMap { $0 }
-    ends = Set(ends).filter { end in !patterns.contains { $0.frees(end, in: calendar) } }.sorted()
+    ends = Set(ends).filter { end in
+      timers.isUnsure || !patterns.contains { $0.frees(end, in: calendar) }
+    }.sorted()
 
     var all = ends.prefix(3).map {
       once("end", Span(lock: $0, unlock: $0 + LockNumbers.endCheck), in: calendar)
@@ -90,6 +92,7 @@ extension LockBook {
   func isFreed(_ span: Span, at now: Date, in calendar: Calendar) -> Bool {
     wantedTimers(at: now, in: calendar).contains {
       $0.frees(span.unlock, in: calendar) && timers.isRunning($0.name)
+        && (!timers.isUnsure || $0.isAhead(of: now))
     }
   }
 

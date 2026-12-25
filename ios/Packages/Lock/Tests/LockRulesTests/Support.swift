@@ -14,14 +14,20 @@ final class Lived {
   }
 
   init(copying other: Lived) {
-    phone = FakePhone(copying: other.phone)
+    phone = other.phone.copy()
     now = other.now
   }
 
-  init(_ zone: String = "America/Toronto", _ calendar: Calendar.Identifier = .gregorian) {
+  /// `IPHONE=1` runs every test over Apple's own kind of calls and real files instead.
+  static let onIPhone = ProcessInfo.processInfo.environment["IPHONE"] != nil
+
+  init(
+    _ zone: String = "America/Toronto", _ calendar: Calendar.Identifier = .gregorian,
+    onIPhone: Bool = Lived.onIPhone
+  ) {
     var calendar = Calendar(identifier: calendar)
     calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
-    phone = FakePhone(calendar)
+    phone = onIPhone ? MadeUpIPhone(calendar) : FakePhone(calendar)
     now = Date(timeIntervalSince1970: 1_765_000_000)
   }
 
@@ -40,12 +46,12 @@ final class Lived {
   var run: LockRun<FakePhone> { LockRun(phone, in: calendar) }
 
   @discardableResult
-  func ask(_ ask: LockAsk?, _ wake: LockWake = .app) -> LockAnswer? {
+  func ask(_ ask: LockCommand?, _ wake: LockWake = .app) -> LockAnswer? {
     run.wake(wake, ask, id: UUID(), at: now)?.answer
   }
   @discardableResult
   func send(_ command: LockCommand, _ wake: LockWake = .app) -> LockAnswer? {
-    ask(.command(command), wake)
+    ask(command, wake)
   }
 
   /// The phone lies unused until then, and nothing is heard.
@@ -104,7 +110,8 @@ final class Lived {
     change(&all)
     phone.data = try JSONSerialization.data(withJSONObject: all)
   }
-  var status: LockStatus { book.status(at: now, in: calendar) }
+  /// What any page would show, with the phone asked too.
+  var status: LockStatus { run.status(at: now) }
   var isShut: Bool { phone.isShut() || phone.oldShut }
 }
 

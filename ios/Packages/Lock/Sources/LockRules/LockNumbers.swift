@@ -36,6 +36,10 @@ public enum LockNumbers {
   /// What iPhone allows the app and its extensions together.
   public static let timers = 20
 
+  /// One for each list of apps that's locked at the same time. iPhone allows a program 50.
+  /// "Delete everything" opens this many by name, and can't find more.
+  public static let shields = 20
+
   /// A second look this long after a lock time, in case the first never came.
   static let secondLook = 10
   /// The check after an unlock time: how long it runs, and its own second look.

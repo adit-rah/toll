@@ -13,6 +13,11 @@ public struct LockTimer: Codable, Equatable, Sendable {
   /// A second look this many minutes after it starts, in case the first never came.
   public var secondLook: Int?
 
+  /// It hasn't begun, so starting it again wakes nobody now.
+  func isAhead(of now: Date) -> Bool {
+    if case .once(let span) = hours { span.lock > now } else { false }
+  }
+
   /// Its hours that hold `now`.
   func current(at now: Date, in calendar: Calendar) -> Span? {
     switch hours {
@@ -84,6 +89,11 @@ struct TimerBook: Codable, Equatable, Sendable {
   /// Timers that should have been heard by then. Certain only a little later, because iPhone can take
   /// a moment.
   var doubts: [String: Date] = [:]
+  /// iPhone called for a timer and says there are none. Either that's no answer, or it forgot them all
+  /// and the call is an old one. So nothing may lean on the ones known from before.
+  var isUnsure = false
+
+  private enum CodingKeys: String, CodingKey { case running, refused, doubts }
 
   func isRunning(_ name: String) -> Bool { running.contains { $0.timer.name == name } }
 

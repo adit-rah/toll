@@ -25,6 +25,8 @@ public struct LockReading: Equatable, Sendable {
   public var appsReadable: Bool
   /// The daytime locks whose own apps no longer do.
   public var daytimeAppsGone: Set<UUID>
+  /// The app itself was told that access is gone, so iPhone forgets what every choice stood for.
+  public var choicesAreVoid: Bool
   /// The places it can say something about now.
   public var places: [UUID: Bool]
   public var ticks: Ticks?
@@ -32,12 +34,14 @@ public struct LockReading: Equatable, Sendable {
 
   public init(
     access: Access, appsReadable: Bool = true, daytimeAppsGone: Set<UUID> = [],
+    choicesAreVoid: Bool = false,
     places: [UUID: Bool] = [:], ticks: Ticks? = nil,
     phone: String? = nil
   ) {
     self.access = access
     self.appsReadable = appsReadable
     self.daytimeAppsGone = daytimeAppsGone
+    self.choicesAreVoid = choicesAreVoid
     self.places = places
     self.ticks = ticks
     self.phone = phone
@@ -46,10 +50,11 @@ public struct LockReading: Equatable, Sendable {
 
 /// Seconds nobody can change by setting the clock. They start again when the phone does.
 public struct Ticks: Codable, Equatable, Sendable {
-  public var boot: String
+  /// Which start of the phone they count from. Nil when iPhone doesn't say.
+  public var boot: String?
   public var seconds: Double
 
-  public init(boot: String, seconds: Double) {
+  public init(boot: String?, seconds: Double) {
     self.boot = boot
     self.seconds = seconds
   }
@@ -66,9 +71,19 @@ struct ClockAnchor: Codable, Equatable, Sendable {
   }
 
   func moved(at now: Date, _ ticks: Ticks?) -> Moved? {
-    if let ticks, let was = self.ticks, ticks.boot == was.boot {
-      let by = now.timeIntervalSince(at) - (ticks.seconds - was.seconds)
-      return abs(by) > LockNumbers.clockMoved ? .by(by) : nil
+    let passed = now.timeIntervalSince(at)
+    if let ticks, let was = self.ticks {
+      let by = passed - (ticks.seconds - was.seconds)
+      if let boot = ticks.boot, boot == was.boot {
+        return abs(by) > LockNumbers.clockMoved ? .by(by) : nil
+      }
+      // Nobody says whether the phone was restarted. If it had been, more time would have passed than
+      // it has been on since. Less has, so it wasn't, and the clock was set forward.
+      if ticks.boot == nil || was.boot == nil, ticks.seconds >= was.seconds, passed >= 0,
+        passed < ticks.seconds, by > LockNumbers.clockMoved
+      {
+        return .by(by)
+      }
     }
     return now < at - LockNumbers.clockMoved ? .unknown : nil
   }
@@ -86,6 +101,10 @@ extension LockBook {
     access = reading.access
     appsReadable = reading.appsReadable
     daytimeAppsGone = reading.daytimeAppsGone
+    if reading.choicesAreVoid {
+      appsVoid = appsVoid || apps.data != nil
+      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id))
+    }
     for (id, isInside) in reading.places {
       seen.removeAll { $0.id == id }
       seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
@@ -162,6 +181,7 @@ extension LockBook {
     apps = AppChoice()
     daytimeApps = []
     daytimeAppsGone = []
+    (appsVoid, daytimeAppsVoid) = (false, [])
     laterApps = []
     timers = TimerBook()
     clock = nil

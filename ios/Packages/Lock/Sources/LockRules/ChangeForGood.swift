@@ -16,8 +16,9 @@ extension LockBook {
       var after = self
       for command in later { after.apply(command) }
       after.apply(command)
-      return Set(after.daytime.filter(\.on).map(\.hours)).count > LockNumbers.daytimePatterns
-        ? .tooManyLockTimes : nil
+      let on = after.daytime.filter(\.on)
+      return Set(on.map(\.hours)).count > LockNumbers.daytimePatterns
+        || on.count >= LockNumbers.shields ? .tooManyLockTimes : nil
     default: return nil
     }
   }
@@ -26,7 +27,7 @@ extension LockBook {
     for (from, to) in hours {
       let minutes = (to.minutes - from.minutes + 1440) % 1440
       if minutes == 0 || Double(minutes * 60) > LockNumbers.longest { return .tooLong }
-      if Double(minutes * 60) < LockNumbers.shortest { return .timerRefused }
+      if Double(minutes * 60) < LockNumbers.shortest { return .tooShort }
     }
     return nil
   }
@@ -67,11 +68,13 @@ extension LockBook {
     guard let id else {
       self.apps = apps
       appsReadable = true
+      appsVoid = false
       return
     }
     daytimeApps.removeAll { $0.id == id }
     daytimeApps.append(AppsOf(id: id, apps: apps))
     daytimeAppsGone.remove(id)
+    daytimeAppsVoid.remove(id)
   }
 
   mutating func apply(_ command: LockCommand, at now: Date, in calendar: Calendar) {

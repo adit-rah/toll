@@ -6,7 +6,7 @@ import Promises
 /// An iPhone that behaves as Apple describes it: a timer is only heard while the phone is in use, a
 /// start comes at the first use inside its hours, and it takes 20 at most. It can also misbehave on
 /// request: refuse a timer, lose a call, or stop the program between any two steps.
-final class FakePhone: LockPhone {
+class FakePhone: LockPhone {
   struct Set {
     var timer: LockTimer
     var since: Date
@@ -54,6 +54,8 @@ final class FakePhone: LockPhone {
   var refuses: (LockTimer) -> Bool = { _ in false }
   var most = 0
   var refusedForRoom = 0
+  /// Timers iPhone takes from nobody: too short, too long or already over.
+  var refusedAsWrong: [String] = []
   var canWrite = true
   /// The program is stopped after this many more steps.
   var steps: Int?
@@ -62,7 +64,9 @@ final class FakePhone: LockPhone {
   init(_ calendar: Calendar) { self.calendar = calendar }
 
   /// Another phone in the same state, to try two things from one moment.
-  init(copying other: FakePhone) {
+  func copy() -> FakePhone { FakePhone(copying: self) }
+
+  required init(copying other: FakePhone) {
     calendar = other.calendar
     now = other.now
     kept = other.kept
@@ -77,7 +81,7 @@ final class FakePhone: LockPhone {
     readsFromDisk = other.readsFromDisk
   }
 
-  private func isAlive() -> Bool {
+  func isAlive() -> Bool {
     guard let left = steps else { return true }
     steps = left - 1
     return left > 0
@@ -106,11 +110,13 @@ final class FakePhone: LockPhone {
       let decoder = JSONDecoder()
       if let key = LockBook.lost { decoder.userInfo[key] = lost }
       guard let data, let book = try? decoder.decode(LockBook.self, from: data) else {
-        return .unreadable(spare)
+        return .none(spare, hadOne: true)
       }
       return saved == .newer ? .newer(book, mine: mine) : .book(book, lost: lost.parts)
     }
   }
+
+  func peek() -> LockRead { read() }
 
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     guard isAlive(), canWrite else { return false }
@@ -152,13 +158,13 @@ final class FakePhone: LockPhone {
 
   func reading(for book: LockBook) -> LockReading {
     LockReading(
-      access: access, appsReadable: appsReadable, daytimeAppsGone: daytimeAppsGone, places: places,
-      ticks: ticks, phone: id)
+      access: access, appsReadable: appsReadable, daytimeAppsGone: daytimeAppsGone,
+      choicesAreVoid: access == .off, places: places, ticks: ticks, phone: id)
   }
 
   /// When each timer's hours that hold a moment began, and until when that's the answer. Asking the
   /// calendar every time is most of a long run.
-  private var answers: [String: (began: Date?, from: Date, until: Date)] = [:]
+  var answers: [String: (began: Date?, from: Date, until: Date)] = [:]
 
   private func began(_ timer: LockTimer, at now: Date) -> Date? {
     if let known = answers[timer.name], known.from <= now, now < known.until { return known.began }

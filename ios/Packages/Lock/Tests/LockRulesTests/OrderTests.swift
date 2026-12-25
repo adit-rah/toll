@@ -12,33 +12,33 @@ struct OrderTests {
     "imUp", "pause", "resume", "times", "rules", "endEarly", "daytime",
   ]
 
-  static func ask(_ name: String, _ lived: Lived) throws -> LockAsk {
+  static func ask(_ name: String, _ lived: Lived) throws -> LockCommand {
     let lock = try lived.date(7, 23, 10)
     switch name {
-    case "now": return .command(.lockNow(from: .widget))
-    case "undo": return .command(.undo)
-    case "later": return .command(.lockLater(lock + 1800))
-    case "turnIn": return .command(.turnIn(lock - 120, with: friend))
+    case "now": return .lockNow(from: .widget)
+    case "undo": return .undo(from: .app)
+    case "later": return .lockLater(lock + 1800)
+    case "turnIn": return .turnIn(lock - 120, with: friend)
     case "planned":
-      return .command(.tonight(Span(lock: lock + 300, unlock: try lived.date(8, 6, 30))))
-    case "skip": return .command(.skipTonight)
-    case "usual": return .command(.useUsualTonight)
-    case "urgent": return .command(.unlock(.urgent))
-    case "five": return .command(.unlock(.fiveMinutes))
-    case "keep": return .command(.keepLocked)
-    case "again": return .command(.lockAgain)
-    case "imUp": return .command(.imUp)
-    case "pause": return .command(.pause(.chosen, until: try lived.date(10, 12)))
-    case "resume": return .command(.resume)
+      return .tonight(Span(lock: lock + 300, unlock: try lived.date(8, 6, 30)))
+    case "skip": return .skipTonight
+    case "usual": return .useUsualTonight
+    case "urgent": return .unlock(.urgent)
+    case "five": return .unlock(.fiveMinutes)
+    case "keep": return .keepLocked
+    case "again": return .lockAgain
+    case "imUp": return .imUp
+    case "pause": return .pause(.chosen, until: try lived.date(10, 12))
+    case "resume": return .resume
     case "times":
-      return .command(.setUsual(UsualHours(every: .init(lock: .init(22, 50), unlock: .init(6)))))
-    case "rules": return .command(.setRules(NightRules(unlocksAWeek: 1)))
+      return .setUsual(UsualHours(every: .init(lock: .init(22, 50), unlock: .init(6))))
+    case "rules": return .setRules(NightRules(unlocksAWeek: 1))
     case "endEarly": return .endEarlyLock
     default:
-      return .command(
+      return
         .saveDaytime(
           DaytimeLock(
-            id: friend, name: "", weekdays: Set(1...7), from: .init(6, 30), to: .init(8, 30))))
+            id: friend, name: "", weekdays: Set(1...7), from: .init(6, 30), to: .init(8, 30)))
     }
   }
 

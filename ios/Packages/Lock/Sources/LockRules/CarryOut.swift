@@ -1,32 +1,18 @@
 import Foundation
 import Promises
 
-/// Everything that can be asked of the lock: what every part may ask, and what only the app's own
-/// pages do.
-public enum LockAsk: Equatable, Sendable {
-  case command(LockCommand)
-  /// The apps to lock, from iPhone's own picker. No id is the night's.
-  case choose(AppChoice, for: UUID? = nil)
-  /// The same apps, refreshed by iPhone.
-  case refresh(AppChoice, for: UUID? = nil)
-  /// After "Undo" is gone and before the usual lock time: apps unlock after the wait, and nothing is
-  /// counted.
-  case endEarlyLock
-
+extension LockCommand {
   /// It changes more than tonight.
   var lasts: Bool {
     switch self {
-    case .choose, .refresh: true
-    case .endEarlyLock: false
-    case .command(let command):
-      switch command {
-      case .setUsual, .setRules, .saveDaytime, .deleteDaytime, .savePlace, .deletePlace,
-        .deleteEverything:
-        true
-      default: false
-      }
+    case .choose, .refresh, .setUsual, .setRules, .saveDaytime, .deleteDaytime, .savePlace,
+      .deletePlace, .deleteEverything:
+      true
+    default: false
     }
   }
+  /// These open apps whatever happens, also when nothing can be read or written down.
+  var isWayOut: Bool { self == .unlock(.urgent) || self == .imUp }
 }
 
 extension LockBook {
@@ -39,10 +25,16 @@ extension LockBook {
 
   /// `self` has been settled at `now`, and is settled again after this.
   mutating func carryOut(
-    _ ask: LockAsk, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ command: LockCommand, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> Done {
+    if let wrong = isWrong(command) { return .refused(wrong) }
+    if waits(command) {
+      later.removeAll { $0.replaces(command) }
+      later.append(command)
+      return .fromMorning
+    }
     let refusal: LockAnswer.Refusal?
-    switch ask {
+    switch command {
     case .choose(let apps, let id):
       if id.map({ isOn($0) && canLock($0) }) ?? (isAnythingOn && canLock) {
         laterApps.removeAll { $0.id == id }
@@ -55,36 +47,27 @@ extension LockBook {
       use(apps, for: id)
       refusal = nil
     case .endEarlyLock: refusal = askToEndEarlyLock(id, at: now, in: calendar, limits)
-    case .command(let command):
-      if let wrong = isWrong(command) { return .refused(wrong) }
-      if waits(command) {
-        later.removeAll { $0.replaces(command) }
-        later.append(command)
-        return .fromMorning
-      }
-      switch command {
-      case .lockNow, .undo, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight:
-        refusal = change(command, at: now, in: calendar, limits)
-      case .unlock(let kind): refusal = unlock(kind, id, at: now, in: calendar, limits)
-      case .keepLocked:
-        if unlock?.isOpen == false { unlock = nil }
-        refusal = nil
-      case .lockAgain: refusal = lockAgain(at: now)
-      case .imUp: refusal = getUp(at: now)
-      case .pause(let why, let until):
-        let from = lastUnlock ?? now
-        if let until, until <= from { return .refused(.tooLate) }
-        pause = Pause(why: why, from: from, until: until, at: now)
-        return from > now ? .fromMorning : .now
-      case .resume:
-        if pause?.covers(now) == true { freeUntil = now }
-        pause = nil
-        pauseEnded = nil
-        refusal = nil
-      default:
-        apply(command, at: now, in: calendar)
-        refusal = nil
-      }
+    case .lockNow, .undo, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight:
+      refusal = change(command, at: now, in: calendar, limits)
+    case .unlock(let kind): refusal = unlock(kind, id, at: now, in: calendar, limits)
+    case .keepLocked:
+      if unlock?.isOpen == false { unlock = nil }
+      refusal = nil
+    case .lockAgain: refusal = lockAgain(at: now)
+    case .imUp: refusal = getUp(at: now)
+    case .pause(let why, let until):
+      let from = lastUnlock ?? now
+      if let until, until <= from { return .refused(.tooLate) }
+      pause = Pause(why: why, from: from, until: until, at: now)
+      return from > now ? .fromMorning : .now
+    case .resume:
+      if pause?.covers(now) == true { freeUntil = now }
+      pause = nil
+      pauseEnded = nil
+      refusal = nil
+    default:
+      apply(command, at: now, in: calendar)
+      refusal = nil
     }
     return refusal.map { .refused($0) } ?? .now
   }
@@ -99,6 +82,8 @@ extension LockBook {
     if let open = unlock, open.isOpen || (kind == .fiveMinutes && !open.endsEarlyLock) {
       return nil
     }
+    // Nothing could lock them again. "It's urgent" is still there.
+    if kind == .fiveMinutes, !knowsWhatToLock { return .notSetUp }
     if kind == .fiveMinutes, unlocksLeft(at: now, in: calendar) == 0 { return .noUnlocksLeft }
     guard limits.mayUnlock || kind == .urgent else { return .timerRefused }
     let opens = kind == .urgent ? now : now + LockNumbers.wait
@@ -120,7 +105,9 @@ extension LockBook {
 
   private mutating func getUp(at now: Date) -> LockAnswer.Refusal? {
     guard let on = night else { return .notLocked }
-    guard on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning else { return .tooEarly }
+    // When the lock's own file was lost, nobody can say how near the morning is.
+    let isMorning = on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning
+    guard isMorning || !knowsWhatToLock else { return .tooEarly }
     night = nil
     unlock = nil
     ended = Ended(night: on.night, at: now)
