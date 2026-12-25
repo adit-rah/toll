@@ -13,6 +13,7 @@ import TollScreenTime
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
+    if PhoneTestWake.took(activity) { return }
     if OldShields.liftIfEnded() { return }
     switch Activity(activity) {
     case .window: Coordinator.live().wake(.windowStart)

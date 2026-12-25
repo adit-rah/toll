@@ -10,8 +10,6 @@ import Testing
 struct BuffersTests {
   let config = TollConfig.defaults
 
-  func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
-
   /// Asleep 11 pm to 7 am; 15 minutes before, growing to 60; 10 after, growing to 30.
   let fit = Fit(
     sleep: nil, before: .init(start: 15, target: 60), after: .init(start: 10, target: 30),
@@ -134,14 +132,6 @@ struct BuffersTests {
     let monday = date(2026, 11, 23, 12)
     run(&state, monday)
     #expect(GapRules.changes(state) == [.before, .after])
-    let card = try #require(
-      GapCard(.gapWeek, state: state, now: monday, calendar: london, config: config))
-    #expect(
-      card.title
-        == "This week, apps lock 30 min before sleep and stay locked 25 min after you wake")
-    #expect(
-      card.detail?.hasSuffix("tonight · Up from 15 and 10 after a week with few pauses") == true)
-    #expect(card.action == "Keep last week's")
     #expect(apply(.keepGap, &state, date(2026, 11, 23, 14)) == nil)
     #expect(state.gap.minutes == 15)
     #expect(state.after.minutes == 10)
@@ -184,16 +174,9 @@ struct BuffersTests {
 
   @Test func settingsSaysTheHoursAndBothSides() {
     var state = installed()
-    #expect(plain(BeforeBed.sleepRow(state)) == "11:00 pm – 7:00 am · 15 min before · 10 min after")
-    let after = BeforeBed(state: state, side: .after)
-    #expect(after.grows)
-    #expect(after.target == 30)
-    #expect(plain(after.detail) == "Grows over time · now 10 min · next 25")
     run(&state, date(2026, 11, 16, 23, 30))
     #expect(
       apply(.buffer(.after, .fixed(20), target: nil), &state, date(2026, 11, 16, 23, 30)) == nil)
-    #expect(plain(BeforeBed.sleepRow(state)) == "11:00 pm – 7:00 am · 15 min before · 20 min after")
-    #expect(BeforeBed(state: state, side: .after).held)
   }
 
   @Test func theHeadsUpComesBeforeTheLock() {

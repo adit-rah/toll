@@ -1,12 +1,13 @@
 #!/bin/bash
-# The gate for a store build: it fails while the app holds `Next`, the parts still being built, or
-# `StandIns`, what stands in for them. Founders' TestFlight builds may hold both (docs/releasing.md).
+# The gate for a store build: it fails while the app holds `Next`, the parts still being built,
+# `StandIns`, what stands in for them, or `PhoneTest`, the pages that try a real iPhone and the few
+# lines they need in the app and its extensions. Founders' TestFlight builds may hold both (docs/releasing.md).
 #
 #   ios/scripts/check-unfinished.sh [path/to/Toll.app]   looks in a built debug app
 #   ios/scripts/check-unfinished.sh --source             looks at what the app loads, before a build
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-UNFINISHED="Next StandIns"
+UNFINISHED="Next StandIns PhoneTest"
 
 if [ "${1:-}" = "--source" ]; then
   cd "$ROOT"
@@ -20,6 +21,14 @@ if [ "${1:-}" = "--source" ]; then
       echo "::error::StandIns isn't finished, and $package loads it"; status=1
     fi
   done
+  # Doors to pages nobody has built.
+  if [ -d ios/Packages/Screens ] && ! grep -q 'notYet: Set<String> = \[\]' ios/Packages/Screens/Tests/AllPagesTests/AllPagesTests.swift; then
+    echo "::error::some pages open one that isn't built, listed in AllPagesTests"; status=1
+  fi
+  # The phone test's lines outside its package are compiled whatever the app loads.
+  left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Config \
+    ios/Packages/TollFeatures/Sources ios/Packages/TollCore/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
+  if [ -n "$left" ]; then echo "::error::PhoneTest isn't finished, and it is in" $left; status=1; fi
   [ "$status" = 0 ] && echo "ok: nothing unfinished"
   exit $status
 fi
@@ -47,5 +56,11 @@ for module in $UNFINISHED; do
     echo "::error::$module isn't finished, and it is in" $where; status=1
   fi
 done
+# Its types in the extensions carry the extension's module name, not the package's.
+while IFS= read -r binary; do
+  if nm "$binary" 2>/dev/null | grep "PhoneTest" >/dev/null; then
+    echo "::error::PhoneTest isn't finished, and it is in ${binary##*/}"; status=1
+  fi
+done <<<"$binaries"
 [ "$status" = 0 ] && echo "ok: nothing unfinished"
 exit $status

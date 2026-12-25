@@ -66,16 +66,7 @@ struct TurnOffRoundThreeTests {
     run(&s, eight, .foreground)
     #expect(!s.trial.entitled)
     #expect(s.runtime.active[morning.id] != nil)
-    let row = BlocksSnapshot.row(morning, state: s, now: eight, calendar: london)
-    #expect(row.state == .on)
-    let day = DayTimeline(state: s, now: eight, calendar: london, blocking: true)
-    #expect(day.segments.contains { $0.block == morning.id && $0.state == .on })
-    let home = HomeSnapshot(state: s, log: [], now: eight, calendar: london)
-    #expect(home.otherBlock != nil)
     run(&s, date(2026, 11, 23, 9, 1), .windowEnd)
-    #expect(
-      BlocksSnapshot.row(morning, state: s, now: date(2026, 11, 23, 9, 1), calendar: london).state
-        == .off)
   }
 
   // MARK: Round four

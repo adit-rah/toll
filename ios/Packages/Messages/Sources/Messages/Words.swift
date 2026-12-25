@@ -36,6 +36,8 @@ struct Words: Sendable {
   func late(_ at: String, _ minutes: Int) -> String { "\(at). That’s \(minutes) minutes late." }
   func nextLock(_ at: String) -> String { "Next lock, tomorrow \(at)" }
   func pausedUntil(_ day: String) -> String { "\(appName) is paused until \(day)" }
+  var unlocked: String { "Your apps are unlocked." }
+  func openToLock(_ at: String) -> String { "After \(at), open \(appName) to lock them again." }
   var turnOn: String { "Turn on" }
   var onlyHome: String { "Apps lock only at home" }
   func lockedUntil(_ at: String) -> String { "Apps locked until \(at)" }

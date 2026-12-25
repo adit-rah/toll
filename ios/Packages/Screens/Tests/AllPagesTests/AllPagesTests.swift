@@ -1,0 +1,33 @@
+import Promises
+import ScreenCheck
+import Testing
+
+@testable import AllPages
+
+@Suite struct AllPagesTests {
+  /// Pages other features open that nobody has built yet. It only gets shorter, and a store build
+  /// needs it empty.
+  static let notYet: Set<String> = []
+
+  @Test func noTwoFeaturesDrawTheSamePage() {
+    let pages = AllPages.features.flatMap { $0.pages }
+    #expect(Set(pages).count == pages.count)
+  }
+
+  /// Every feature in the app, whether or not its own tests thought of it.
+  @Test func nothingIsWrongOnAnyPageAndEveryDoorOpens() {
+    var opens: Set<PageID> = []
+    for feature in AllPages.features {
+      let (faults, doors) = walk(feature)
+      #expect(faults == [], "\(feature)")
+      opens.formUnion(doors)
+    }
+    let built = Set(AllPages.features.flatMap { $0.pages })
+    #expect(Set(opens.subtracting(built).map(\.rawValue)) == Self.notYet)
+  }
+
+  private func walk<F: Feature>(_ feature: F.Type) -> (faults: [String], opens: Set<PageID>) {
+    let robot = Robot(feature)
+    return (robot.faults.sorted(), robot.opens)
+  }
+}

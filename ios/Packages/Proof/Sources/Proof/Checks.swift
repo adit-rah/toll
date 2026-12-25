@@ -20,7 +20,9 @@ struct LockWatch {
     if case .refused = answer { return }
     switch command {
     case .imUp, .deleteEverything: held = nil
-    case .undo: if let until = held?.undoUntil, now <= until { held = nil }
+    case .undo(let from):
+      let late: TimeInterval = from == .widget ? 290 : 0
+      if let until = held?.undoUntil, now <= until + late { held = nil }
     default: break
     }
   }

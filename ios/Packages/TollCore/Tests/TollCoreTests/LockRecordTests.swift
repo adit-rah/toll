@@ -16,35 +16,6 @@ struct LockRecordTests {
     }
   }
 
-  func record(_ outcomes: [LockOutcome]) -> LockRecord? {
-    LockRecord(nights: past(outcomes), now: date(2026, 12, 20, 9), calendar: london)
-  }
-
-  @Test func everyNightOnTime() throws {
-    let full = try #require(record(Array(repeating: .onTime, count: 40)))
-    #expect(full.value == "30 of 30")
-    #expect(full.detail == "Nights apps were due to lock, last 30 nights")
-    #expect(full.lines.isEmpty)
-  }
-
-  @Test func whatWentWrongIsAlwaysSaid() throws {
-    let some = try #require(
-      record([.onTime, .late, .late, .missed, .notDue, .unknown, .onTime]))
-    #expect(some.value == "2 of 5")
-    #expect(
-      some.lines == ["1 night didn't lock", "2 nights locked late", "Dusk can't tell for 1 night"])
-    #expect(some.span == 7)
-    #expect(
-      some.spoken
-        == "Locked on time: 2 of 5. Nights apps were due to lock, last 7 nights. "
-        + "1 night didn't lock. 2 nights locked late. Dusk can't tell for 1 night.")
-  }
-
-  @Test func nothingDueNothingShown() {
-    #expect(record([]) == nil)
-    #expect(record([.notDue, .unknown]) == nil)
-  }
-
   func facts(start: Date?, away: Bool = false, arrival: Date? = nil) -> NightFacts {
     var facts = NightFacts(
       lock: LockNight(

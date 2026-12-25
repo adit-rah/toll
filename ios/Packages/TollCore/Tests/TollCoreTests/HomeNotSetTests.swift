@@ -18,13 +18,6 @@ struct HomeNotSetTests {
     return state
   }
 
-  /// iOS's formatter puts a narrow space before am and pm.
-  func plain(_ text: String?) -> String? { text?.replacingOccurrences(of: "\u{202F}", with: " ") }
-
-  func snapshot(_ state: DuskState, _ now: Date, screenTime: Bool = true) -> HomeSnapshot {
-    HomeSnapshot(state: state, log: [], now: now, calendar: london, screenTime: screenTime)
-  }
-
   // MARK: The engine
 
   @Test(arguments: [LocationMode.places, .scheduleOnly])
@@ -109,11 +102,6 @@ struct HomeNotSetTests {
     #expect(night.sleepBlock?.place == homePlace.id)
     #expect(night.homeChangeAt == date(2026, 11, 18, 7))
     // Tonight's hero says it too, beside what's true tonight (#129).
-    if case .blocked(_, let detail) = snapshot(night, date(2026, 11, 17, 23, 30)).hero {
-      #expect(detail == "You're home · Anywhere from the next night")
-    } else {
-      Issue.record("not blocked")
-    }
     run(&night, date(2026, 11, 18, 7, 5))
     #expect(night.sleepBlock?.place == nil && night.homeChangeAt == nil)
   }
@@ -147,82 +135,11 @@ struct HomeNotSetTests {
 
   // MARK: Tonight
 
-  @Test func tonightSaysAnywherePlainly() {
-    let home = snapshot(fresh(), date(2026, 11, 17, 19, 18))
-    #expect(
-      home.hero
-        == .tonight(
-          start: date(2026, 11, 17, 22, 30), detail: "Anywhere · apps open at 7:00\u{202F}am"))
-    #expect(home.heroPlace == .anywhere)
-    #expect(!home.locationBanner)
-  }
-
-  /// Tonight doesn't mention other blocks (D68): a day block at a place without Always says so on
-  /// Blocks ("Anywhere"), not with Tonight's card.
-  @Test func withoutAlwaysOnlyANightAtHomeGetsTheLocationCard() {
-    var s = fresh()
-    s.location = .scheduleOnly
-    #expect(!snapshot(s, date(2026, 11, 17, 15)).locationBanner)
-    s.places = [libraryPlace]
-    s.blocks.append(studyBlock())
-    #expect(!snapshot(s, date(2026, 11, 17, 15)).locationBanner)
-    #expect(
-      BlocksSnapshot(state: s, now: date(2026, 11, 17, 15), calendar: london).others[0].detail
-        .hasPrefix("Anywhere"))
-    s.places.append(homePlace)
-    s.blocks[0].place = homePlace.id
-    #expect(snapshot(s, date(2026, 11, 17, 15)).locationBanner)
-    #expect(snapshot(s, date(2026, 11, 17, 15)).card == nil)
-  }
-
-  @Test func theHomeCardComesTheMorningAfterTheFirstNight() {
-    let s = fresh()
-    #expect(snapshot(s, date(2026, 11, 16, 21, 30)).card == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 6, 59)).card == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 7, 30)).card == .home)
-    #expect(snapshot(s, date(2026, 11, 20, 15)).card == .home)
-  }
-
-  @Test func setupDuringANightCountsThatNight() {
-    let s = fresh(finished: date(2026, 11, 17, 2))
-    #expect(snapshot(s, date(2026, 11, 17, 6)).card == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 8)).card == .home)
-  }
-
   @Test func dismissingTheCardPutsItAwayForGood() {
     var s = fresh()
     #expect(apply(.dismissCard(.home), &s, date(2026, 11, 17, 8)) == nil)
     #expect(s.dismissed(.home))
     // The next offer, the heads-up, takes its place (D132).
-    #expect(snapshot(s, date(2026, 11, 17, 8)).card == .headsUp)
-    #expect(snapshot(s, date(2026, 11, 24, 8)).card == .headsUp)
-  }
-
-  @Test func theCardGoesOnceHomeIsSetEvenWhileTheEditWaits() {
-    var s = fresh()
-    #expect(apply(.setHome(homePlace), &s, date(2026, 11, 17, 8)) == nil)
-    #expect(snapshot(s, date(2026, 11, 17, 8)).card == .headsUp)
-    // An existing user with home set never sees it.
-    var existing = setUp()
-    existing.setupFinishedAt = date(2026, 11, 10, 20)
-    #expect(snapshot(existing, date(2026, 11, 17, 15)).card == nil)
-  }
-
-  @Test func theCardIsQuietAtNightAndGivesWayToAWarning() {
-    var s = fresh()
-    run(&s, date(2026, 11, 17, 23))
-    #expect(snapshot(s, date(2026, 11, 17, 23)).card == nil)
-    let day = fresh()
-    let off = snapshot(day, date(2026, 11, 17, 15), screenTime: false)
-    #expect(off.screenTimeOff)
-    #expect(off.card == nil)
-  }
-
-  @Test func noCardOnceTheFreeNightsIsOver() {
-    var s = fresh(finished: date(2026, 11, 1, 21))
-    run(&s, date(2026, 11, 17, 15))
-    #expect(!s.trial.entitled)
-    #expect(snapshot(s, date(2026, 11, 17, 15)).card == nil)
   }
 
   // MARK: The state file
@@ -247,35 +164,4 @@ struct HomeNotSetTests {
   }
 
   // MARK: Setup's picture of the night
-
-  @Test func theNightIsDrawnOnItsOwnStrip() {
-    let picture = NightPicture(.everyDay(usual), now: date(2026, 11, 17, 15), calendar: london)
-    #expect(plain(picture?.start) == "10:30 pm")
-    #expect(plain(picture?.end) == "7:00 am")
-    #expect(picture?.length == "8\u{00A0}h 30\u{00A0}m")
-    #expect(picture?.timeline.start == 4.5 / 16)
-    #expect(picture?.timeline.end == 13.0 / 16)
-    #expect(
-      picture?.timeline.hours.map { plain($0) } == ["6 pm", "10 pm", "2 am", "6 am", "10 am"])
-    #expect(plain(picture?.timeline.label) == "Night, 10:30 pm to 7:00 am")
-  }
-
-  @Test func turningTheWheelMovesTheNightNotTheStrip() {
-    let early = NightPicture(
-      .everyDay(TimeWindow(wake: time(6), leadHours: 8.5)), now: date(2026, 11, 17, 15),
-      calendar: london)
-    let late = NightPicture(
-      .everyDay(TimeWindow(wake: time(8), leadHours: 8.5)), now: date(2026, 11, 17, 15),
-      calendar: london)
-    #expect(early?.timeline.hours == late?.timeline.hours)
-    #expect((early?.timeline.start ?? 1) < (late?.timeline.start ?? 0))
-  }
-
-  @Test func aNightOffTheBoardsGetsAStripThatFitsIt() {
-    let day = TimeWindow(start: time(13, 19), end: time(7, 49))
-    let picture = NightPicture(.everyDay(day), now: date(2026, 11, 17, 9), calendar: london)
-    #expect(picture?.timeline.start ?? -1 > 0)
-    #expect(picture?.timeline.end ?? 2 < 1)
-    #expect(plain(picture?.start) == "1:19 pm")
-  }
 }

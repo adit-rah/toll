@@ -11,19 +11,33 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
 # The app before the parts. They keep their own rules until the piece that replaces each one lands.
-OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
+OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
 
 # What each package's own code may import: "package/target" wins over "package". Tests aren't checked.
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine"},
+    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
+             "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFilesDevice", "AllPages", "TryPages", "Observation"},
+    "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
+    "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
+    # Every feature's pages. No SwiftUI: the stage draws them.
+    "Screens": {"Foundation", "Promises", "Words"},
+    "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
+    "Screens/ScreenCheck": {"Foundation", "Promises", "StandIns", "StageRules"},
+    "TryPages": {"Foundation", "Promises", "StandIns"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    # A build to throw away: the pages that ask a real iPhone.
+    "PhoneTest": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestDevice": {
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
+        "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
     # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
     "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
     "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
@@ -36,6 +50,11 @@ MAY_IMPORT = {
     "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
+    "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
+    "SavedFiles/SavedFiles": {"Foundation", "Promises", "EarlierFiles"},
+    "SavedFiles/SavedFilesDevice": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "Security", "AlarmKit",
+                                    "BackgroundTasks", "CoreLocation", "DeviceActivity", "ManagedSettings",
+                                    "UserNotifications", "WidgetKit"},
 }
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
@@ -75,8 +94,9 @@ WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look",
-                                           "PlanEngine/PlanEngineDevice", *LOCK_FILES}),
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
+                                           "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
+                                           "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
@@ -149,7 +169,7 @@ def faults(root, name_of_app=None):
                 for m in re.finditer(r"(?:^|;)\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:public |internal |package |private )?import\s+(?:(?:struct|class|enum|func|protocol)\s+)?(\w+)", bare, re.M):
                     if m[1] in THE_LOCK and package.name != "Lock":
                         found.append(f"{where}: only the app and its extensions load {m[1]}, a part uses Promises")
-                    elif m[1] not in may:
+                    elif m[1] not in may and not ("SCREENS" in may and m[1].endswith("Pages")):
                         found.append(f"{where}: {target.name} may not import {m[1]}")
                 for what, pattern, who in WALLS:
                     if (name in who or where in who or any(w.endswith("/") and where.startswith(w) for w in who)

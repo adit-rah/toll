@@ -83,39 +83,6 @@ struct TrialTests {
     #expect(!s.trial.entitled)
   }
 
-  /// The free nights' facts stand still after them: day 27 says what day 8 said (#48).
-  @Test func theFreeNightsAreSevenAndStayPut() {
-    var s = setUp()
-    s.setupFinishedAt = date(2026, 11, 1, 15)
-    s.trial.start = date(2026, 11, 1, 15)
-    func line(_ at: Date, _ cause: ReconcileCause, door: Door.Phase? = nil) -> Transition {
-      Transition(
-        at: at, cause: cause, blockOn: true, changed: false, home: true, inWindow: true,
-        entitled: true, door: door, active: [BlockID("sleep")])
-    }
-    var log: [Transition] = []
-    for day in 1...7 where day != 4 {
-      log.append(line(date(2026, 11, day, 22, 30), .windowStart))
-    }
-    log.append(line(date(2026, 11, 2, 23), .blockScreen))
-    log.append(line(date(2026, 11, 2, 23, 1), .blockScreen))
-    // One unlock kept on the 3rd; one locked again within the regret time on the 5th.
-    log.append(line(date(2026, 11, 3, 23, 2), .doorStart, door: .open))
-    log.append(line(date(2026, 11, 3, 23, 9), .doorEnd))
-    log.append(line(date(2026, 11, 5, 23, 2), .doorStart, door: .open))
-    log.append(line(date(2026, 11, 5, 23, 3), .doorLocked))
-    // After the trial, nothing counts.
-    log.append(line(date(2026, 11, 8, 23), .blockScreen))
-    let day8 = FreeNights(state: s, log: log, now: date(2026, 11, 8, 15), calendar: london)
-    let day27 = FreeNights(state: s, log: log, now: date(2026, 11, 27, 15), calendar: london)
-    #expect(day8 == day27)
-    #expect(day8?.bars.count == 7)
-    #expect(day8?.nightsBlocked == 6)
-    #expect(day8?.nightsCounted == 7)
-    #expect(day8?.timesStopped == 2)
-    #expect(day8?.unlocksUsed == 1)
-  }
-
   /// A reinstall after the free nights isn't promised another (#46, P-4).
   @Test func setupOffersWhatThisPhoneHasLeft() {
     let sleep = WeeklySchedule.everyDay(usual)

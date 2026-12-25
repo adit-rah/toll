@@ -45,7 +45,7 @@ For each night the outcome is when the person fell asleep, in minutes from plann
 | The buffer suggestion's fixtures for TollCore (#145) | `uv run python -m economy.fixtures` |
 | The buffer suggestion in the simulator (`reports/buffers.md`) | `uv run python -m economy.buffers --people 2000 --out reports/buffers-final.json` |
 | The pause economy (`reports/pauses.md`, #61) | `uv run python -m economy.pauses grid --out reports/pauses-grid.json` |
-| Your sleep's trend rule's fixtures for TollCore (#165) | `uv run python -m trends.fixtures` |
+| The trend rule's fixtures (#165) | `uv run python -m trends.fixtures` |
 | The trend rule's false changes and power (about 15 min; `reports/trends.md`) | `uv run python -m trends.study final --people 3000 --out reports/trends-final.json` |
 | How often Health's late nights change a week's line (#173, about 2 min) | `uv run python -m trends.late --people 2000 --out reports/trends-late.json` |
 | The same on your own export's noise, kept off the repo | `uv run python -m trends.noise calibrate --aggregates mine.json --out profiles.json`, then `trends.study final --profiles profiles.json` |
@@ -103,7 +103,7 @@ CI (`.github/workflows/model.yml`) checks every step: the unit tests, that the c
 | Catches a real 30-minute shift from week 2 | (no mark) | 4–61% by week 12, by the noise; sim 32% | |
 | Lines changing in 12 weeks | D66's calm | 0.02–2.2 a person | 1.9–6.3 |
 | Health's late Sunday night | (no mark) | changes the week's way for 0.1–0.3% of judged weeks with no change, up to 5.9% at the test's edge | |
-| Same answer on the phone | Every fixture | 420 cases, identical (`TrendParityTests`) | |
+| Same answer on the phone | Every fixture | 420 cases, identical, when the earlier app had its own copy of the rule | |
 
 ## What the simulator can't tell us
 

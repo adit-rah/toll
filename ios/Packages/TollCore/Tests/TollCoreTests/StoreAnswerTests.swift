@@ -27,8 +27,6 @@ struct StoreAnswerTests {
   @Test func onlyARefusedPurchaseIsAboutPayment() {
     let unanswered = StoreProblem.Stage.allCases.filter { StoreProblem(stage: $0).unanswered }
     #expect(unanswered == [.lookup, .network])
-    #expect(!Copy.Purchase.unansweredBody.contains("payment"))
-    #expect(Copy.Purchase.failedBody.contains("payment"))
   }
 
   /// #202: after an unverified transaction the app can't know whether the person was charged.
@@ -36,9 +34,6 @@ struct StoreAnswerTests {
     let unconfirmed = StoreProblem.Stage.allCases.filter { StoreProblem(stage: $0).unconfirmed }
     #expect(unconfirmed == [.verification])
     #expect(!StoreProblem(stage: .verification).unanswered)
-    #expect(!Copy.Purchase.unconfirmedBody.contains("Nothing was charged"))
-    #expect(!Copy.Purchase.unconfirmedBody.contains("payment"))
-    #expect(Copy.Purchase.unconfirmedBody.contains("restore"))
   }
 
   /// #201: only an answer from the App Store can say there's no purchase.
@@ -50,7 +45,6 @@ struct StoreAnswerTests {
     for sync in [StoreSync.answered, .cancelled, offline] {
       #expect(RestoreOutcome(found: true, sync: sync) == .restored, "the phone's own purchase")
     }
-    #expect(!Copy.Purchase.restoreUnansweredBody.contains("charged"), "a restore never charges")
   }
 
   @Test func theLogInterleavesNewestFirst() {

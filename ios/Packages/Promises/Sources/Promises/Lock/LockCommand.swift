@@ -4,7 +4,16 @@ import Foundation
 /// these, and nothing else can move a lock.
 public enum LockCommand: Codable, Sendable, Equatable {
   case lockNow(from: Doorway)
-  case undo
+  /// Takes back a lock made by hand. A widget is redrawn late, so from one it works for 5 minutes.
+  case undo(from: Doorway)
+  /// After "Undo" is gone and before the usual lock time: apps unlock after the 1-minute wait, and
+  /// nothing is counted. `keepLocked` calls it off.
+  case endEarlyLock
+  /// The apps to lock, from iPhone's own picker. `for` is a daytime lock; nil is the night. While
+  /// apps are locked it's kept, and starts tomorrow.
+  case choose(AppChoice, for: UUID? = nil)
+  /// The same apps, as iPhone now names them. It applies at once.
+  case refresh(AppChoice, for: UUID? = nil)
   /// Tonight only: lock at this moment.
   case lockLater(Date)
   /// Tonight only, agreed with a friend. Never later than the person's own lock,
@@ -36,6 +45,20 @@ public enum LockCommand: Codable, Sendable, Equatable {
 /// Where a command came from. The lock treats them all alike; the night's record keeps it.
 public enum Doorway: String, Codable, Sendable, CaseIterable {
   case app, widget, siri, controlCenter, actionButton, focus, charging, friend, watch
+}
+
+/// The chosen apps, as iPhone gave them. Only the code that talks to iPhone can open the data.
+public struct AppChoice: Codable, Sendable, Equatable {
+  public var data: Data?
+  public var count: Int
+  /// Apps that stay open inside a chosen category.
+  public var keptOpen: Data?
+
+  public init(data: Data? = nil, count: Int = 0, keptOpen: Data? = nil) {
+    self.data = data
+    self.count = count
+    self.keptOpen = keptOpen
+  }
 }
 
 /// Lock and unlock times, as many as 3 different patterns.

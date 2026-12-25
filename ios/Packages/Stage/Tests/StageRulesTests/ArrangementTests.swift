@@ -1,0 +1,100 @@
+import Look
+import Promises
+import Testing
+
+@testable import StageRules
+
+@Suite struct ArrangementTests {
+  let answers = choices(["It’s urgent", "5 minutes", "I can’t sleep"])
+  let keep = PageButton("keep", word("Keep them locked"), .main)
+
+  @Test func afterTheLockWhatCanBeTappedSitsAtTheBottom() {
+    let night = page(.list, parts: [.heading(word("h")), answers], main: keep)
+    let arranged = Arrangement.of(night, .locked, .large)
+    #expect(arranged.anchored.map(\.kind) == [.choices])
+    #expect(arranged.top.map(\.kind) == [.heading])
+    #expect(arranged.pinned == [keep])
+  }
+
+  @Test func byDayAQuestionWithNoButtonHasItsAnswersAtTheBottom() {
+    let bare = Arrangement.of(page(.list, parts: [answers]), .lists, .large)
+    #expect(bare.anchored.count == 1)
+    let withButton = Arrangement.of(page(.list, parts: [answers], main: keep), .lists, .large)
+    #expect(withButton.anchored.isEmpty)
+    let under = Arrangement.of(page(.above, parts: [answers]), .evening, .large)
+    #expect(under.anchored.isEmpty)
+  }
+
+  @Test func homeHangsFromTheTabs() {
+    let time = Part.bigTime(
+      above: word("Apps lock at"), value: word("11:10 pm"), below: nil, locked: false, opens: nil)
+    let home = page(
+      .home, parts: [time, .heading(word("Coming up")), .rows([])], main: lockButton, tab: .tonight)
+    let usual = Arrangement.of(home, .evening, .large)
+    #expect(usual.top.count == 1)
+    #expect(usual.anchored.map(\.kind) == [.heading, .list])
+    #expect(usual.pinned == [lockButton])
+    let large = Arrangement.of(home, .evening, .accessibility5)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored.first == .buttons([lockButton]))
+  }
+
+  @Test func atTheLargestSizesOffersWithNoMainButtonKeepTheirOrder() {
+    let offers = [
+      PageButton("first", word("What to do"), .outline),
+      PageButton("second", word("Play"), .outline),
+    ]
+    let large = Arrangement.of(page(.whole, others: offers), .awake, .accessibility5)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored == [.buttons(offers)])
+  }
+
+  @Test func atTheLargestSizesOnlyOneButtonStaysPinned() {
+    let others = [PageButton("a", word("Change the times"), .outline)]
+    let two = page(.list, main: keep, others: others)
+    #expect(Arrangement.of(two, .lists, .large).pinned.count == 2)
+    let large = Arrangement.of(two, .lists, .accessibility5)
+    #expect(large.pinned == [keep])
+    #expect(large.anchored == [.buttons(others)])
+  }
+
+  @Test func equalAnswersStandBesideEachOtherWhileTheyFit() {
+    let ask = page(
+      .whole, main: PageButton("well", word("Well"), .main),
+      others: [PageButton("badly", word("Badly"), .main), PageButton("skip", word("Skip"))])
+    #expect(Arrangement.of(ask, .day, .large).sideBySide)
+    #expect(!Arrangement.of(ask, .day, .accessibility5).sideBySide)
+    #expect(!Arrangement.of(page(.list, main: keep), .lists, .large).sideBySide)
+  }
+
+  @Test func buttonsAfterACardBelongInsideIt() {
+    let card = Card(title: word("A full week"))
+    let ok = PageButton("ok", word("OK"), .outline)
+    let blocks = Arrangement.joined([.card(card), .button(ok), .words(word("x")), .button(ok)])
+    #expect(blocks == [.card(card, [ok]), .part(.words(word("x"))), .part(.button(ok))])
+  }
+
+  @Test func aCardOfOneLineThatOpensIsSmall() {
+    #expect(Card(title: word("Your weekly review is ready"), opens: "review").isOneLine)
+    #expect(!Card(title: word("Tomorrow"), detail: word("Email"), opens: "t").isOneLine)
+  }
+
+  @Test func choicesGetAnArrowOnlyWhenTheyActAtOnce() {
+    #expect(LightLevel.locked.choicesOpen(chosen: [], many: false))
+    #expect(!LightLevel.locked.choicesOpen(chosen: ["a"], many: false))
+    #expect(!LightLevel.locked.choicesOpen(chosen: [], many: true))
+    #expect(!LightLevel.evening.choicesOpen(chosen: [], many: false))
+  }
+
+  @Test func theSpaceBetweenBlocks() {
+    #expect(BlockKind.gap(.title, .text) == 12)
+    #expect(BlockKind.gap(.title, .list) == 16)
+    #expect(BlockKind.gap(.list, .list) == 32)
+    #expect(BlockKind.gap(.card, .heading) == 48)
+    #expect(BlockKind.gap(.chart, .heading) == 48)
+    #expect(BlockKind.gap(.choices, .choices) == 16)
+    for kind in BlockKind.allCases {
+      #expect(BlockKind.gap(kind, .heading) >= 8)
+    }
+  }
+}
