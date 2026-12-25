@@ -18,7 +18,9 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"SwiftUI", "Promises", "StandIns"},
+    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "WindowDrawing", "WindowEngine"},
+    "Windows/WindowEngine": {"Foundation", "Promises"},
+    "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
 }
 
