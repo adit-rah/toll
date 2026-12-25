@@ -9,7 +9,7 @@ LOGS=$(mktemp -d); export LOGS
 one() {
   local log="$LOGS/$1.log" said flags=""
   # The made-up lives are thousands of nights: built for speed, they take a third of the time.
-  [ "$1" = Proof ] && flags="-c release -Xswiftc -enable-testing"
+  case $1 in Proof | Lock) flags="-c release -Xswiftc -enable-testing" ;; esac
   if swift test --package-path "$1" $flags >"$log" 2>&1 && said=$(grep "Test run with" "$log"); then echo "$1: $said"; return 0; fi
   echo "::error::$1 failed, or ran no tests"
   # With the lines after each, which carry the seed and the steps.
