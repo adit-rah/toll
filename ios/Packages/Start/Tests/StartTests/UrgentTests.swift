@@ -61,7 +61,9 @@ private struct Stuck: StartingPhone {
 
 /// Whether the lock was reached at all. The stand-in answers "not locked" when it isn't on.
 private func reachedTheLock(_ lock: any LockPart) async -> Bool {
-  if case .refused(.notSetUp, _) = await lock.send(.unlock(.urgent), at: now) { return false }
+  for command in [LockCommand.unlock(.urgent), .unlockForHelp] {
+    if case .refused(.notSetUp, _) = await lock.send(command, at: now) { return false }
+  }
   return true
 }
 

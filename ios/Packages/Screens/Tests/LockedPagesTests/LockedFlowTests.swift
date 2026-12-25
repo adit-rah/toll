@@ -185,6 +185,25 @@ import Testing
     #expect(self.page(open(0.2)).title?.text == "Your apps are unlocked for 1\u{a0}minute.")
   }
 
+  @Test func anHourIsCalledAnHour() {
+    #expect(page(open(60)).title?.text == "Your apps are unlocked for 1\u{a0}hour.")
+    #expect(page(open(59)).title?.text == "Your apps are unlocked for 59\u{a0}minutes.")
+  }
+
+  /// The page is the same as after "It's urgent", but for the time that's left, and once apps are
+  /// locked again it's the page anyone gets.
+  @Test func nothingSaysThatSomeoneReachedForHelp() {
+    #expect(page(open(60)).lead == page(open(5)).lead)
+    #expect(page(open(60)).taps(at: .distantPast) == page(open(5)).taps(at: .distantPast))
+    let now = night()
+    for kind in [UnlockKind.urgent, .fiveMinutes] {
+      var state = LockedFlow.State(asked: .init(kind: kind, at: now.now))
+      _ = LockedFlow.tap(.tap("help"), on: .unlock, &state, now)
+      let later = night(after: 3700)
+      #expect(LockedFlow.page(.unlock, state, later) == page(later))
+    }
+  }
+
   @Test func withNoTimerItPromisesNoTime() {
     let page = page(.unlockedForNow, open(5, noTimer: true))
     #expect(page.title?.text == "Your apps are unlocked.")
