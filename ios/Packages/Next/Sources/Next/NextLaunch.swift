@@ -29,6 +29,9 @@ public enum NextLaunch {
   /// Work on the saved files that can wait until the first page has been there for a while.
   public static func tidy(at now: Date) async { await phone?.tidy(at: now) }
 
+  /// Before "Try again" asks for everything anew.
+  static func readAgain() { phone?.readAgain() }
+
   /// What the real pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> AppHost? {
     starter.map {
