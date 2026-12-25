@@ -45,7 +45,8 @@ struct Writer {
       Writer(
         core + "TollScreenTime/HeadsUpNotifications.swift", 1,
         ["notifications/headsUp-", "notifications/dawn-", "notifications/skips-"]),
-      // These only clear.
+      Writer("Packages/Friends/Sources/FriendsDevice/FriendsFile.swift", 1, ["kept/friends.json"]),
+    // These only clear.
       Writer(core + "TollScreenTime/OldShields.swift", 1, []),
       Writer(core + "TollScreenTime/TollLeftovers.swift", 2, []),
       Writer(data + "Keychain/Keychain.swift", 2, []),
