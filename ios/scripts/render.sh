@@ -12,6 +12,7 @@
 #   UDID       the simulator to use (default: render-device.sh picks and boots one)
 #   XCODEBUILD_ARGS  extra xcodebuild arguments (CI passes its package cache)
 #   BUILD_ONLY=1     build and stop
+#   APP              a debug simulator build of this commit's Toll.app, to skip building
 #   SETTLE     most seconds to wait for a screen to stop changing (default 12)
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -36,25 +37,33 @@ finish() {
 }
 trap finish EXIT
 
-UDID=${UDID:-$("$ROOT/ios/scripts/render-device.sh")}
+UDID=${UDID:-$(BOOT=0 "$ROOT/ios/scripts/render-device.sh")}
 
-# Debug, one simulator architecture, no index store (only the editor reads it). The build folder is kept,
-# so on a Mac the next run builds incrementally.
-echo "Building for ${UDID}..." >&2
+# Debug, one simulator architecture, no index store (only the editor reads it), the same flags as the
+# `ios` workflow. The build folder is kept, so on a Mac the next run builds incrementally. The simulator
+# boots afterwards: beside a boot, a runner took three times as long to compile.
 started=$SECONDS
-# shellcheck disable=SC2086
-if ! xcodebuild build -project "$ROOT/ios/Toll.xcodeproj" -scheme Toll -configuration Debug \
-  -destination "id=$UDID" -derivedDataPath "$DERIVED" -skipPackagePluginValidation -skipMacroValidation \
-  ${XCODEBUILD_ARGS:-} CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO >"$DERIVED.log" 2>&1; then
-  { echo "# Renders"; echo; echo "The build failed. Errors:"; echo; echo '```'
-    errors=$(grep -E "error: " "$DERIVED.log" | sort -u | head -100 || true)
-    if [ -n "$errors" ]; then echo "$errors"; else tail -60 "$DERIVED.log"; fi
-    echo '```'; } >"$OUT/README.md"
-  cat "$OUT/README.md" >&2
-  exit 1
+if [ -n "${APP:-}" ]; then
+  echo "Taking the built app at $APP" >&2
+else
+  echo "Building..." >&2
+  # shellcheck disable=SC2086
+  if ! xcodebuild build -project "$ROOT/ios/Toll.xcodeproj" -scheme Toll -configuration Debug \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
+    -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \
+    ${XCODEBUILD_ARGS:-} CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+    >"$DERIVED.log" 2>&1; then
+    { echo "# Renders"; echo; echo "The build failed. Errors:"; echo; echo '```'
+      errors=$(grep -E "error: " "$DERIVED.log" | sort -u | head -100 || true)
+      if [ -n "$errors" ]; then echo "$errors"; else tail -60 "$DERIVED.log"; fi
+      echo '```'; } >"$OUT/README.md"
+    cat "$OUT/README.md" >&2
+    exit 1
+  fi
+  APP=$DERIVED/Build/Products/Debug-iphonesimulator/Toll.app
 fi
-echo "build: $((SECONDS - started)) s" >"$TIMINGS"
-APP=$DERIVED/Build/Products/Debug-iphonesimulator/Toll.app
+compiled=$((SECONDS - started))
+echo "compile: $compiled s" >"$TIMINGS"
 [ -d "$APP" ] || { echo "no $APP" >&2; exit 1; }
 if [ "${BUILD_ONLY:-0}" = 1 ]; then cat "$TIMINGS" >&2; exit 0; fi
 
@@ -66,8 +75,10 @@ done
 codesign --force --sign - "$APP"
 
 started=$SECONDS
+xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
-echo "waiting for the simulator to boot: $((SECONDS - started)) s" >>"$TIMINGS"
+booted=$((SECONDS - started))
+echo "boot: $booted s" >>"$TIMINGS"
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularBars 4 --wifiBars 3
 
@@ -304,6 +315,80 @@ capture() {
   echo "$variant/$(slug "$line"): $((SECONDS - began)) s, first frame after ${drawn} s" | tee -a "$TIMINGS" >&2
 }
 
+# One launch shows every scene that needs no steps, one after another (`new-walk`, RenderWalk.swift).
+# A scene with steps or motion keeps a launch of its own, and so do the two that write files.
+walks() {
+  case $1 in
+    "motion "* | *:* | new-list | new-phone-test*) return 1 ;;
+  esac
+}
+WALKER="" WALK_DIR="" WALKED=0
+stop_walking() {
+  [ -z "$WALKER" ] || xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  WALKER=""
+}
+start_walking() {
+  local launch=$OUT/.walk.txt
+  xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  xcrun simctl install "$UDID" "$APP" >"$launch" 2>&1 || return 1
+  WALK_DIR=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/tmp
+  xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo new-walk >>"$launch" 2>&1 || return 1
+  WALKER=1
+}
+# The walker's picture of one scene. False if it never said it had drawn it, or drew nothing: the scene
+# then gets a launch of its own, and whatever is wrong with it costs no other.
+walk() {
+  local variant=$1 line=$2 dir marker first deadline began=$SECONDS wait=20
+  dir=$OUT/$variant/$(slug "$line")
+  if [ -z "$WALKER" ]; then
+    start_walking || return 1
+    wait=90 # The first launch after a boot is slow.
+  fi
+  mkdir -p "$dir"
+  marker=$dir/.started
+  touch "$marker"
+  first=$(($(lines) + 1))
+  WALKED=$((WALKED + 1))
+  mkdir -p "$WALK_DIR"
+  printf '%s %s' "$WALKED" "$(trim "$line")" >"$WALK_DIR/walk-next"
+  deadline=$((SECONDS + wait))
+  until [ "$(cat "$WALK_DIR/walk-drawn" 2>/dev/null)" = "$WALKED" ]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      echo "$variant/$(slug "$line"): never drawn in the walk" >&2
+      rm -rf "$dir"
+      stop_walking
+      return 1
+    fi
+    sleep 0.1
+  done
+  xcrun simctl io "$UDID" screenshot "$dir/screen.png" >/dev/null 2>&1 || true
+  if [ ! -f "$dir/screen.png" ] || blank "$dir/screen.png"; then
+    rm -rf "$dir"
+    stop_walking
+    return 1
+  fi
+  cp "$OUT/.walk.txt" "$dir/launch.txt"
+  # The first tree after a launch can take a while to fill.
+  deadline=$((SECONDS + SETTLE))
+  while :; do
+    axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>/dev/null || true
+    if labelled <"$dir/ui.json" || [ "$SECONDS" -ge "$deadline" ]; then break; fi
+    sleep 0.5
+  done
+  if ! labelled <"$dir/ui.json"; then
+    touch "$dir/unread"
+    probe "$dir"
+  fi
+  [ "${FULL_SIZE:-0}" = 1 ] || sips --resampleWidth 600 "$dir/screen.png" >/dev/null
+  sed -n "${first},\$p" "$APPLOG" >"$dir/log.txt"
+  find "$HOME/Library/Logs/DiagnosticReports" -name 'Toll*' -newer "$marker" -exec cp {} "$dir/" \; 2>/dev/null || true
+  rm "$marker"
+  echo "$variant/$(slug "$line"): $((SECONDS - began)) s" | tee -a "$TIMINGS" >&2
+}
+
+pages_began=$SECONDS
+pictures=0
 for variant in $VARIANTS; do
   case $variant in *dark*) appearance=dark ;; *) appearance=light ;; esac
   case $variant in
@@ -313,11 +398,28 @@ for variant in $VARIANTS; do
   esac
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl ui "$UDID" content_size "$size"
+  # The walk first: a launch of its own removes the app.
   while IFS= read -r line; do
-    if [ -n "$(trim "$line")" ]; then capture "$variant" "$line"; fi
+    line=$(trim "$line")
+    [ -n "$line" ] || continue
+    if walks "$line"; then walk "$variant" "$line" </dev/null || capture "$variant" "$line" </dev/null; fi
+  done <<<"$SCENARIOS"
+  stop_walking
+  while IFS= read -r line; do
+    line=$(trim "$line")
+    [ -n "$line" ] || continue
+    pictures=$((pictures + 1))
+    if ! walks "$line"; then capture "$variant" "$line" </dev/null; fi
   done <<<"$SCENARIOS"
 done
-rm -f "$APPLOG"
+rm -f "$APPLOG" "$OUT/.walk.txt"
+pages=$((SECONDS - pages_began))
+{
+  echo "total compile: $compiled s"
+  echo "total boot: $booted s"
+  echo "total pages: $pages s for $pictures pictures"
+  echo "seconds a page: $(python3 -c "print(round($pages / max($pictures, 1), 1))")"
+} >>"$TIMINGS"
 
 {
   echo "# Renders"

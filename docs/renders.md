@@ -7,7 +7,7 @@ How an agent sees the app. On a Mac, render locally: `docs/local-mac.md`. In a c
 2. Run `ios/scripts/fetch-renders.sh` with `run_in_background`. It waits for the renders of `HEAD`, unpacks them into `build/renders/` and prints the index. It needs only git.
 3. Read `build/renders/<variant>/<scenario>/screen.png`, and `ui.json` beside it.
 
-Expect 7–8 minutes for one or two screens, most of it the runner setting up. `timings.txt` says where each run's time went.
+`timings.txt` says where each run's time went.
 
 ## What comes back
 | File | What it is |
@@ -19,7 +19,7 @@ Expect 7–8 minutes for one or two screens, most of it the runner setting up. `
 | `<variant>/<scenario>/launch.txt` | What `simctl` said when installing and opening the app; read it when a screenshot shows the home screen |
 | `<variant>/<scenario>/steps.txt` | Output of the AXe steps, when the scenario had any |
 | `<variant>/<scenario>/*.ips` | A crash report, if the app crashed |
-| `timings.txt` | Build, boot wait, and per screen: total seconds and seconds to first frame |
+| `timings.txt` | Each screen's seconds, then the totals |
 
 ## Scenarios
 `NextRoot` (`ios/Packages/Next`) draws them: a debug or release build reads `-TollDemo new-<what>`. The default list is `ALL` in `ios/scripts/render.sh`.
@@ -49,9 +49,12 @@ Steps are AXe commands without `axe` and `--udid` (`tap --label`, `tap --id`, `g
 Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5` and `xxxl` (the largest size below the accessibility sizes). The device is the newest "iPhone N" unless a dispatch names another in `device` (`RENDER_DEVICE` locally), such as `iPhone SE (3rd generation)` for the smallest screen; each run replaces the branch's renders, so fetch one device's before dispatching the next. Pushes render `light`; ask for `ax5` (and `dark` for colour) whenever a change touches layout or type.
 
 ## How it works, and why it takes the time it does
-- **Runner.** GitHub's free macOS runner (3 cores). The simulator starts booting first and boots behind the setup and build; the device script also opens Settings once, so the simulator's slow first app launch happens during the build rather than the first screenshot. AXe is downloaded once, checked against its checksum and cached.
-- **Build.** Debug, arm64 simulator, no index store, about 2–3 minutes cold. A build cache restored from `main` was tried and measured: it saved what restoring it cost, so it is not used.
-- **Capture.** Each screen gets a fresh install, so no scenario sees another's data, and is captured once its accessibility tree has content and reads the same twice in a row and the picture has stopped changing (each at most `SETTLE`, 12 s). Blank means the picture is one colour, whatever the tree says. A blank screen, or an empty tree, is tried once more from a fresh install. Still blank, `README.md` says it failed, and the picture is kept as `blank.png`. A picture whose tree stays empty is published and marked **nothing to read**: VoiceOver may be silent there. Its `ax.txt` has the app's CPU use and a sample of its threads, to tell a busy app from a slow simulator. The app takes 5–15 s to its first frame on the runner.
+- **Runner.** GitHub's free macOS runner (3 cores). The app is compiled first and the simulator booted after: side by side, the compile took three times as long. When `ios` has already built the same commit, its app is taken and nothing is compiled. `main` keeps AXe's archive cached, checked against its checksum on every run.
+- **Build.** Debug, arm64 simulator, no index store, the flags of the `ios` workflow. A build cache restored from `main` was tried and measured: it saved what restoring it cost, so it is not used.
+- **One launch for each variant.** Every scene with no steps and no motion is shown by one running app (`-TollDemo new-walk`, `RenderWalk.swift`): the script writes the next scene's name into the app's temporary folder, and the app says `drawn` once two of its own pictures of the window match. The script then takes one screenshot and one tree. A scene that's never drawn, or drawn blank, gets a launch of its own, so what's wrong with it costs no other.
+- **A launch of its own** for a scene with steps or motion, for `new-list` and the phone test, which write files, and after a failed walk: a fresh install, captured once its accessibility tree has content and reads the same twice in a row and the picture has stopped changing (each at most `SETTLE`, 12 s). Blank means the picture is one colour, whatever the tree says. A blank screen, or an empty tree, is tried once more. Still blank, `README.md` says it failed, and the picture is kept as `blank.png`.
+- **Nothing to read.** A picture whose tree stays empty is published and marked: VoiceOver may be silent there. Its `ax.txt` has the app's CPU use and a sample of its threads, to tell a busy app from a slow simulator.
+- **Timings.** `timings.txt` ends with the totals: compile, boot, pages and seconds a page.
 
 ## What it cannot show
 - Real app names and icons: picker tokens do not exist in the simulator.
