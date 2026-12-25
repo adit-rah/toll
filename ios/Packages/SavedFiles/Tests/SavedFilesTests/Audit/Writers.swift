@@ -76,11 +76,10 @@ struct Writer {
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
-      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 3,
-      ["kept/messages.json", "kept/waiting-messages.json", "shared/start.json"]),
+      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
+      ["kept/messages.json", "shared/start.json"]),
     Writer(
-      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 2,
-      ["kept/plan.json", "kept/waiting-plan.json"]),
+      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
@@ -90,7 +89,12 @@ struct Writer {
     Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
     // Looks whether apps are locked, and sets nothing.
     Writer(features + "App/BareLock.swift", 1, []),
-    // These two write for every `SavedStore`.
+    // Opens files for everyone, and keeps beside each what couldn't be saved in it.
+    Writer(
+      "Packages/Trouble/Sources/Keeping/KeptFiles.swift", 8,
+      Set(Saved.all.compactMap(\.waiting?.id))),
+    // These three write for every `SavedStore`.
+    Writer(ours + "SavedFiles/Filing.swift", 1, []),
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
     Writer(

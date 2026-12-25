@@ -14,14 +14,17 @@ public enum Answers<Value: Sendable & Equatable>: Sendable, Equatable {
 
 /// What the pages of one part keep for themselves, in a file of its own. `Value` is that part's.
 public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
-  let store: SavedStore<Value>
+  let store: any Storing<Value>
 
-  /// `saved` is `.setup` or `.health`.
-  public init?(_ saved: Saved, kept: URL, disk: any Disk = PhoneDisk()) {
-    guard saved.place == .kept, let store = SavedStore<Value>(saved, in: kept, disk: disk) else {
-      return nil
-    }
+  /// `saved` is a row in the kept folder, such as `.setup`.
+  public init?(_ saved: Saved, kept: URL, files: any Filing) {
+    guard saved.place == .kept, let store = files.open(saved, in: kept, format: Format<Value>())
+    else { return nil }
     self.store = store
+  }
+
+  public init?(_ saved: Saved, kept: URL, disk: any Disk = PhoneDisk()) {
+    self.init(saved, kept: kept, files: PlainFiles(disk))
   }
 
   /// Again each time the app opens, for as long as it's `unread`.
@@ -35,7 +38,7 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
   }
 
   /// After every answer. What couldn't be read is kept beside it. False when it couldn't be saved: go on
-  /// with the answer, and keep it again later.
+  /// with the answer. The same one again while it waits is true.
   @discardableResult
   public func keep(_ value: Value) -> Bool {
     if case .value(let held) = store.read(), held == value { return true }
@@ -46,8 +49,9 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
   @discardableResult
   public func drop() -> Bool { store.delete() }
 
-  /// For taking something away: nothing kept before is left, not in a copy set aside either.
+  /// For taking something away: nothing kept before is left, not in a copy set aside either. False when
+  /// that has to be asked again.
   public func keepOnly(_ value: Value) -> Bool {
-    store.delete() && store.write(value) == .saved
+    store.delete() && (store.write(value) == .saved || store.triesAgain)
   }
 }

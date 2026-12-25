@@ -23,7 +23,7 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
     self.part = part
     self.change = change
     self.addsToWhatIsHeld = addsToWhatIsHeld
-    file = context.kept.flatMap { AnswersFile(saved, kept: $0, disk: context.disk) }
+    file = context.kept.flatMap { AnswersFile(saved, kept: $0, files: context.files) }
   }
 
   /// The pages' own key for it has the part's name.

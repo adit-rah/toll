@@ -9,19 +9,19 @@ import Synchronization
 public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   public typealias Store = SavedStore<Value>
 
-  private typealias State = KeptState<Value>
+  typealias State = KeptState<Value>
 
-  private let store: Store
+  let store: Store
   /// The one `store` writes to.
   private let disk: NotingDisk
   private let beside: SavedStore<WaitingSave>
   private let join: Join<Value>
   private let clock: @Sendable () -> Date
-  private let state = Mutex(State())
-  private let door: Door
+  let state = Mutex(State())
+  let door: Door
   /// Apart from the rest, so that asking never waits for the disk.
-  private let missing = Mutex<Unsaved?>(nil)
-  private let broken = Mutex<Lost?>(nil)
+  let missing = Mutex<Unsaved?>(nil)
+  let broken = Mutex<Lost?>(nil)
 
   /// Saving the same thing again is left for this long after it failed: the plan asks at every look.
   private static var pause: TimeInterval { 5 }
@@ -55,25 +55,60 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   public func write(_ value: Value) -> Store.Wrote {
     use(or: .notNow) { state in
       takeUp(&state)
-      if let held = state.held {
-        if held.now == value, isTooSoon(state) { return state.last.wrote }
-        state.held?.now = value
-      } else {
-        if state.known.value == nil { note(store.read(), in: &state) }
-        state.held = .init(was: state.known, now: value)
-      }
-      return save(&state, isNew: true)
+      if state.held == nil, state.known.value == nil { note(store.read(), in: &state) }
+      return put(value, in: &state)
     }
   }
 
-  /// Also what's waiting: someone wants it gone.
-  public func delete() {
-    use(or: ()) { state in
+  /// On top of what waits, if anything does.
+  @discardableResult
+  public func change(_ body: (inout Value?) -> Void) -> Store.Wrote {
+    use(or: .notNow) { state in
+      takeUp(&state)
+      var value = state.held?.now
+      if value == nil {
+        let found = store.read()
+        note(found, in: &state)
+        switch found {
+        case .shut: return .notNow
+        case .newer: return .newer
+        case .value, .part, .nothing, .unreadable: value = found.value
+        }
+      }
+      body(&value)
+      return value.map { put($0, in: &state) } ?? .saved
+    }
+  }
+
+  private func put(_ value: Value, in state: inout State) -> Store.Wrote {
+    if let held = state.held {
+      if held.now == value, isTooSoon(state) { return state.last.wrote }
+      state.held?.now = value
+    } else {
+      state.held = .init(was: state.known, now: value)
+    }
+    return save(&state, isNew: true)
+  }
+
+  /// A file in an older shape, written again in today's. What waits is newer than any of it.
+  public func reshape() -> Went {
+    use(or: .notNow) { state in
+      takeUp(&state)
+      return state.held == nil ? store.reshape() : .notNow
+    }
+  }
+
+  /// Also what's waiting: someone wants it gone. False when some of it is still there.
+  @discardableResult
+  public func delete() -> Bool {
+    use(or: false) { state in
       state.held = nil
       missing.withLock { $0 = nil }
       state.hasTakenUp = true
       state.beside = beside.delete() ? .nothing : .ours
       state.known = store.delete() ? .this(nil) : .unseen
+      if case (.nothing, .this) = (state.beside, state.known) { return true }
+      return false
     }
   }
 
@@ -89,7 +124,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   }
 
   /// Asked again once it's this one's turn: "Delete everything" may have come while it waited.
-  private func use<T: Sendable>(or shut: T, _ body: (inout State) -> T) -> T {
+  func use<T: Sendable>(or shut: T, _ body: (inout State) -> T) -> T {
     guard door.isOpen else { return shut }
     return state.withLock { state in door.isOpen ? body(&state) : shut }
   }
@@ -155,7 +190,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     }
   }
 
-  private func retry(_ state: inout State) {
+  func retry(_ state: inout State) {
     takeUp(&state)
     guard state.held != nil else {
       if case .ours = state.beside { dropBeside(&state) }
@@ -256,26 +291,5 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     guard beside.overwrite(WaitingSave(was: was, now: now)) == .saved else { return false }
     state.beside = .ours
     return true
-  }
-}
-
-extension KeptStore: Retried {
-  var id: Saved.ID { store.saved.id }
-
-  func tryAgain() {
-    use(or: ()) { state in
-      state.last.at = .distantPast
-      retry(&state)
-    }
-  }
-
-  func lost() -> Lost? { broken.withLock { $0 } }
-  func unsaved() -> Unsaved? { missing.withLock { $0 } }
-
-  /// Doesn't wait for a save that's stuck. What it held can't be reached any more.
-  func shut() {
-    door.shut()
-    missing.withLock { $0 = nil }
-    _ = state.withLockIfAvailable { $0 = State() }
   }
 }

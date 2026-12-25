@@ -247,10 +247,10 @@ public final class AppHost {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
       // Before the files go, so that nothing writes one again.
-      for keeper in keepers {
-        _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
-      }
+      await forgetAll()
       started = await starter.deleteEverything(at: now, in: calendar())
+      // A page that was drawn meanwhile may have had them read it all again.
+      await forgetAll()
       return true
     // With no lock to ask, the way out is still there.
     case .lock(.unlock(.urgent)) where started.lock == nil:
@@ -281,5 +281,11 @@ public final class AppHost {
     // After it's carried out, so that nothing someone asked for waits on this.
     await started.messages?.messages.heard(command, at: now)
     return taken
+  }
+
+  private func forgetAll() async {
+    for keeper in keepers {
+      _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
+    }
   }
 }

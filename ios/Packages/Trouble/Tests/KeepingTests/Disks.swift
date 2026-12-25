@@ -62,3 +62,8 @@ final class TestClock: Sendable {
   var now: Date { time.withLock { $0 } }
   func pass(_ seconds: TimeInterval) { time.withLock { $0 += seconds } }
 }
+
+extension Saved {
+  static var waitingPlan: Saved { plan.waiting! }
+  static var waitingMessages: Saved { messages.waiting! }
+}

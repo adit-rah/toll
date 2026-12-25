@@ -27,7 +27,8 @@ extension Saved {
     SavedFile(
       "all-nights.json",
       holds: "Every night: when apps locked and unlocked, and how often you unlocked them",
-      writer: .app, kept: .untilDeleted), .kept)
+      writer: .app, kept: .untilDeleted), .kept,
+    ifUnsaved: .isLeft("Every opening fills it in again from the lock"))
   /// Out of backups: on a new iPhone no apps are chosen, so setup isn't finished there.
   public static let setup = Saved(
     SavedFile(
@@ -70,12 +71,15 @@ extension Saved {
     SavedFile(
       "friends.json",
       holds: "Your friends, what you call them, their windows, and the notes and links between you",
-      writer: .friends, kept: .untilDeleted), .kept)
+      writer: .friends, kept: .untilDeleted), .kept,
+    ifUnsaved: .isLeft(
+      "Nothing is sent before it's saved, so the change is refused and they're told"))
   /// So a new iPhone starts with the same times. The only new file in a backup.
   public static let settings = Saved(
     SavedFile(
       "settings.json", holds: "Your usual lock times, the night's rules and daytime locks",
-      writer: .app, kept: .untilDeleted, inBackup: true), .shared)
+      writer: .app, kept: .untilDeleted, inBackup: true), .shared,
+    ifUnsaved: .isLeft("Every opening writes it again from the lock"))
   public static let startNote = Saved(
     SavedFile(
       "start.json",
@@ -85,49 +89,43 @@ extension Saved {
     SavedFile(
       "erasing.json", holds: "That you deleted everything, and what's left to do", writer: .app,
       kept: .whileTrue), .shared, opens: .always,
-    goes: .later("It says what's left to do, or to tell you"))
+    goes: .later("It says what's left to do, or to tell you"),
+    ifUnsaved: .isLeft("Deleting doesn't begin without it"))
   /// Made while there's room for it, so that on a full disk only its name has to change.
   static let eraseReady = Saved(
     SavedFile(
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
-    goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+    goes: .never("It's empty, and there so that deleting works on a full iPhone"),
+    ifUnsaved: .isLeft("Every opening makes it again"))
   public static let told = Saved(
     SavedFile(
       "told.json", holds: "Which faults of the app itself you've been told about, and when",
-      writer: .app, kept: .untilDeleted), .kept)
-  /// What someone changed while its own file couldn't be saved. Beside that file, since it says as much,
-  /// and with a name of its own: a new file can be made while the phone is locked, and an old one can't
-  /// be opened then.
-  public static let waitingPlan = waiting(for: plan)
-  public static let waitingMessages = waiting(for: messages)
-  private static func waiting(for saved: Saved) -> Saved {
-    Saved(
-      SavedFile(
-        "waiting-\(saved.file.id)",
-        holds: "Your last changes to \(saved.file.id), not saved in it yet",
-        writer: saved.file.writer, kept: .whileTrue, aboutHealth: saved.file.aboutHealth),
-      saved.place, opens: saved.opens)
-  }
+      writer: .app, kept: .untilDeleted), .kept,
+    ifUnsaved: .isLeft("It's kept in mind and tried again at every look"))
   /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
   static let opening = Saved(
     SavedFile(
       "opening", holds: "Whether this version of the app opened properly the last few times",
-      writer: .app, kept: .untilDeleted), .own, opens: .always)
+      writer: .app, kept: .untilDeleted), .own, opens: .always,
+    ifUnsaved: .isLeft("Every opening writes it"))
   static let upkeep = Saved(
     SavedFile(
       "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
-      writer: .app, kept: .untilDeleted), .kept)
+      writer: .app, kept: .untilDeleted), .kept,
+    ifUnsaved: .isLeft("The jobs work out again what's left"))
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
       "phone.mark", holds: "A random word that says this is still the same iPhone", writer: .app,
       kept: .untilDeleted), .keychain)
 
-  static let app = [
+  static let app = own + own.compactMap(\.waiting)
+
+  private static let own = [
     plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
-    waitingMessages, upkeep, opening, whichPhone,
+    roughDay, friendsList, settings, startNote, erasing, eraseReady, told, upkeep, opening,
+    whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

@@ -19,7 +19,7 @@ import Start
   private var isRead = false
 
   public init(_ context: PartContext) {
-    file = context.kept.flatMap { AnswersFile(.roughDay, kept: $0, disk: context.disk) }
+    file = context.kept.flatMap { AnswersFile(.roughDay, kept: $0, files: context.files) }
   }
 
   public func carryOut(_ command: OwnCommand) {

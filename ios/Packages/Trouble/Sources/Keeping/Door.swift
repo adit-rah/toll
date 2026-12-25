@@ -27,13 +27,18 @@ public final class Door: Sendable {
 /// A disk that takes nothing once its door is shut. Looking and removing go on.
 public struct DoorDisk: Disk {
   private let disk: any Disk
-  private let door: Door
+  private let now: @Sendable () -> Door
 
-  public init(_ disk: any Disk, door: Door) { (self.disk, self.door) = (disk, door) }
+  public init(_ disk: any Disk, door: Door) { self.init(disk) { door } }
+  /// Whichever door there is as each step sets out.
+  public init(_ disk: any Disk, now: @escaping @Sendable () -> Door) {
+    (self.disk, self.now) = (disk, now)
+  }
 
   /// Writing can be stuck for a long time, so the door doesn't wait for it. What it wrote has no name
   /// that counts yet, and goes if the door shut meanwhile.
   public func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
+    let door = now()
     try door.pass {}
     try disk.put(data, at: url, opens: opens, inBackup: inBackup)
     guard !door.isOpen else { return }
@@ -41,12 +46,12 @@ public struct DoorDisk: Disk {
     throw Door.Shut()
   }
   public func move(_ url: URL, over other: URL) throws {
-    try door.pass { try disk.move(url, over: other) }
+    try now().pass { try disk.move(url, over: other) }
   }
   public func copy(_ url: URL, to other: URL) throws {
-    try door.pass { try disk.copy(url, to: other) }
+    try now().pass { try disk.copy(url, to: other) }
   }
-  public func make(folder: URL) throws { try door.pass { try disk.make(folder: folder) } }
+  public func make(folder: URL) throws { try now().pass { try disk.make(folder: folder) } }
 
   public func look(at url: URL) -> OnDisk { disk.look(at: url) }
   public func changed(_ url: URL) -> Date? { disk.changed(url) }

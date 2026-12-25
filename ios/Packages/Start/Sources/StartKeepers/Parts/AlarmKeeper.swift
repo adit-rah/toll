@@ -29,7 +29,7 @@ import Start
 
   public init(_ context: PartContext) {
     alarms = context.alarms
-    file = context.kept.flatMap { AnswersFile(.alarm, kept: $0, disk: context.disk) }
+    file = context.kept.flatMap { AnswersFile(.alarm, kept: $0, files: context.files) }
   }
 
   // MARK: - What they chose

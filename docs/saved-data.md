@@ -66,16 +66,17 @@ Format<Trip>(
 To move files to today's shape there's nothing to write: give the store to `TodaysShape`.
 
 ## When it can't be saved
-A full or locked iPhone refuses a write. A `KeptStore` (`Trouble/Keeping`, made with `gate.waiting.keep` in `StartDevice`) keeps the change in memory and in a file beside its own (`waiting-….json`), and tries again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
+Every file is opened with the app's one `Filing` (`Trouble/Keeping/KeptFiles`), which a part is handed where it's made: `PartContext.files`, or `files:` on whatever opens the file. `OneDoorTests` fails for a file that goes around it. It does two things:
 
-| Who writes the file | What's kept | `Join` |
+- **"Delete everything" shuts it.** Nothing that was on its way to the disk gets there, and it's open again only once the files are gone.
+- **What a full or locked iPhone refuses waits.** The change is kept in memory and in a file beside its own (`waiting-….json`), and tried again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
+
+| The file | What's kept | Where it's said |
 |---|---|---|
-| Only the app's own pages: `plan.json` | The whole file. It's put back only if the file is as it was, so nothing deleted or newer is written over | `.whole()` |
-| Something else too: `messages.json` | The change, field by field, on top of what's there by then | `.changes` |
-| Worked out again at every opening: `all-nights.json`, `settings.json`, `upkeep.json` | Nothing | |
-| The lock's files, `friends.json` and `erasing.json` | Never, not even once | |
-
-A new file that holds something a person did needs a row here, a `waiting-` row on `SavedList` and a sample. "Delete everything" shuts every `KeptStore` before it erases.
+| Any, unless its row says otherwise. Only the app's own pages write it | The whole file. It's put back only if the file is as it was, so nothing deleted or newer is written over | Nowhere: its `waiting-` row comes by itself |
+| Something else writes it too: `messages.json` | The change, field by field, on top of what's there by then | `open(…, join: .changes(…))` |
+| It's made again at every opening, or someone is told "no" at once, as with `friends.json` | Nothing | `ifUnsaved: .isLeft("why")` on its row |
+| The lock's | Never: they're the lock's own, and nothing stands between it and its disk | |
 
 ## Not from here
 - **The lock's files** (`kept/lock*`). The lock reads, mends and clears its own. No job touches them. Only "Delete everything" does.

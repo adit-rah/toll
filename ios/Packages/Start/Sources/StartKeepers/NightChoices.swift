@@ -21,8 +21,12 @@ import SavedFiles
   private var isOwed = false
 
   /// `kept` is nil on a phone whose folders can't be had: choices then last until the app closes.
-  public init(kept: URL?, disk: any Disk = PhoneDisk()) {
-    file = kept.flatMap { AnswersFile(.night, kept: $0, disk: disk) }
+  public init(kept: URL?, files: any Filing) {
+    file = kept.flatMap { AnswersFile(.night, kept: $0, files: files) }
+  }
+
+  public convenience init(kept: URL?, disk: any Disk = PhoneDisk()) {
+    self.init(kept: kept, files: PlainFiles(disk))
   }
 
   public var value: Kept {

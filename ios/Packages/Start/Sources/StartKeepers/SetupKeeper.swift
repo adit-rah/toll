@@ -13,8 +13,12 @@ import Start
   private var kept: SetupKept?
   private var isRead = false
 
-  public init(kept folder: URL?, disk: any Disk = PhoneDisk()) {
-    file = folder.flatMap { AnswersFile(.setup, kept: $0, disk: disk) }
+  public init(kept folder: URL?, files: any Filing) {
+    file = folder.flatMap { AnswersFile(.setup, kept: $0, files: files) }
+  }
+
+  public convenience init(kept folder: URL?, disk: any Disk = PhoneDisk()) {
+    self.init(kept: folder, files: PlainFiles(disk))
   }
 
   public func carryOut(_ command: OwnCommand) {
@@ -59,8 +63,12 @@ import Start
   private var isRead = false
   private var isUnread = false
 
-  public init(kept folder: URL?, disk: any Disk = PhoneDisk()) {
-    file = folder.flatMap { AnswersFile(.health, kept: $0, disk: disk) }
+  public init(kept folder: URL?, files: any Filing) {
+    file = folder.flatMap { AnswersFile(.health, kept: $0, files: files) }
+  }
+
+  public convenience init(kept folder: URL?, disk: any Disk = PhoneDisk()) {
+    self.init(kept: folder, files: PlainFiles(disk))
   }
 
   public func carryOut(_ command: OwnCommand) {

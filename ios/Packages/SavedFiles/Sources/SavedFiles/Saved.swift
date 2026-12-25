@@ -10,6 +10,7 @@ public struct Saved: Sendable, Hashable, Identifiable {
   public let opens: Opens
   public let age: Age
   public let goes: Goes
+  public let ifUnsaved: IfUnsaved
 
   public var id: String { "\(place.rawValue)/\(file.id)" }
 
@@ -89,6 +90,27 @@ public struct Saved: Sendable, Hashable, Identifiable {
     case never(String)
   }
 
+  /// What happens to a change that couldn't be saved.
+  public enum IfUnsaved: Sendable, Hashable {
+    /// It's kept beside the file and tried again. So is any new file's, unless its row says otherwise.
+    case waits
+    case isLeft(String)
+  }
+
+  /// The row for what waits to be saved in this one. It's beside that file, since it says as much, and
+  /// has a name of its own: a new file can be made while the phone is locked, and an old one can't be
+  /// opened then.
+  public var waiting: Saved? {
+    guard ifUnsaved == .waits, place == .kept || place == .shared, age == .now,
+      file.writer != .lock, case .exact(let name) = name
+    else { return nil }
+    return Saved(
+      SavedFile(
+        "waiting-\(name)", holds: "Your last changes to \(name), not saved in it yet",
+        writer: file.writer, kept: .whileTrue, aboutHealth: file.aboutHealth),
+      place, opens: opens, ifUnsaved: .isLeft("It's what waits"))
+  }
+
   /// Why it can still be there after "Delete everything". Nil for all that goes at once.
   public var outlasts: String? {
     switch goes {
@@ -99,7 +121,7 @@ public struct Saved: Sendable, Hashable, Identifiable {
 
   init(
     _ file: SavedFile, _ place: Place, _ name: Name? = nil, opens: Opens = .afterFirstUnlock,
-    age: Age = .now, goes: Goes = .atOnce
+    age: Age = .now, goes: Goes = .atOnce, ifUnsaved: IfUnsaved = .waits
   ) {
     self.file = file
     self.place = place
@@ -107,6 +129,7 @@ public struct Saved: Sendable, Hashable, Identifiable {
     self.opens = opens
     self.age = age
     self.goes = goes
+    self.ifUnsaved = ifUnsaved
   }
 
   /// Files go in a backup unless they're kept out. The rest only when it says so.
