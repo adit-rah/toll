@@ -39,6 +39,7 @@ Promises.PlanLineKind can be reminder
 Promises.PlanLineKind can be tomorrowsTasks
 Promises.PlanLineKind can be unlock
 Promises.PlanQuestion can be asFarAsItGoes
+Promises.PlanQuestion can be awakeLonger
 Promises.PlanQuestion can be bedTime
 Promises.PlanQuestion can be coffee
 Promises.PlanQuestion can be easyStart
@@ -52,6 +53,7 @@ Promises.PlanQuestion can be keptEightWeeks
 Promises.PlanQuestion can be lieAwake
 Promises.PlanQuestion can be notWorking
 Promises.PlanQuestion can be outside
+Promises.PlanQuestion can be reviewed
 Promises.PlanQuestion can be sleepsInDay
 Promises.PlanQuestion can be sooner
 Promises.PlanQuestion can be start
@@ -66,6 +68,7 @@ Promises.SleepDay.From can be sleep
 Promises.SleepDay.From can be steps
 added[]: text
 answers.alarm: yes or no
+answers.awakeStops: yes or no
 answers.bedTime.minutes: whole number
 answers.coffee: text
 answers.easyStart: yes or no
@@ -74,6 +77,7 @@ answers.health: yes or no
 answers.justTheLock: yes or no
 answers.keepsUp[]: text
 answers.lieAwake: yes or no
+answers.monthlyReviews: yes or no
 answers.outside: yes or no
 answers.sleepsInDay: yes or no
 answers.sleepyByDay: yes or no
@@ -98,6 +102,7 @@ event.lastEnd: number
 event.night.day: whole number
 event.night.month: whole number
 event.night.year: whole number
+forgotAt: number
 forgotLast.day: whole number
 forgotLast.month: whole number
 forgotLast.year: whole number
@@ -178,6 +183,10 @@ waits.answered.day: whole number
 waits.answered.month: whole number
 waits.answered.year: whole number
 waits.askedWeekend: yes or no
+waits.awake[].review.day: whole number
+waits.awake[].review.month: whole number
+waits.awake[].review.year: whole number
+waits.awake[].yes: yes or no
 waits.declined.earlyStart.day: whole number
 waits.declined.earlyStart.month: whole number
 waits.declined.earlyStart.year: whole number
@@ -202,6 +211,9 @@ waits.lockByHand.year: whole number
 waits.quietUntil.day: whole number
 waits.quietUntil.month: whole number
 waits.quietUntil.year: whole number
+waits.reviewed.day: whole number
+waits.reviewed.month: whole number
+waits.reviewed.year: whole number
 waits.steadyMornings: yes or no
 waits.unlockedAsked.day: whole number
 waits.unlockedAsked.month: whole number
