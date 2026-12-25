@@ -9,6 +9,8 @@ public enum NotYet: Hashable, Sendable {
   /// One of the home screen's parts, while nothing on it is hidden by its switch.
   case homePart(HomeOrder.Part)
   case alarms
+  /// Nothing puts this to iPhone yet, so "What it can use" doesn't offer it.
+  case asking(SystemQuestion)
 
   var id: String {
     switch self {
@@ -16,6 +18,7 @@ public enum NotYet: Hashable, Sendable {
     case .homeScreen: "home"
     case .homePart(let part): "home." + part.rawValue
     case .alarms: "alarms"
+    case .asking(let question): "asking." + question.rawValue
     }
   }
 }

@@ -1,0 +1,145 @@
+import Foundation
+import Testing
+
+@testable import SavedFiles
+
+/// What's on people's phones was written by some version of the app, and every later one has to read it.
+/// So each file has a sample of every shape it's had. docs/saved-data.md says how a shape is changed.
+struct SamplesTests {
+  /// Set by ios/scripts/new-sample.sh: the samples a released version has, which stay as they are.
+  private static let released = ProcessInfo.processInfo.environment["RELEASED_SAMPLES"]
+    .map { Set($0.split(separator: "\n").map(String.init)) }
+
+  private static func isInKeychain(_ name: String) -> Bool {
+    Saved.all.contains { $0.file.id == name && !$0.place.isFile }
+  }
+
+  private static func shape(
+    _ filled: [Filled], isFile: Bool, choices: [String: [String]]
+  ) throws -> Set<String> {
+    try filled.reduce(into: []) { all, one in
+      all.formUnion(try one.written().shape())
+      for type in one.faults().met {
+        for choice in choices[type] ?? [] { all.insert("\(type) can be \(choice)") }
+      }
+    }
+  }
+
+  @Test func theNewestSampleIsTodaysShape() throws {
+    let choices = Code.choices(in: try Code.ofTheApp())
+    #expect(choices.count > 50)
+    for (name, filled) in try NothingForgottenTests.filled() {
+      let isFile = !Self.isInKeychain(name)
+      let today = try Self.shape(filled, isFile: isFile, choices: choices)
+      let newest = Sample.all(name).last
+      let was = try newest?.shape() ?? []
+      if was == today { continue }
+      if let released = Self.released {
+        let number = newest?.number ?? 1
+        let isReleased = released.contains { $0.hasSuffix("/Samples/\(name)/\(number).txt") }
+        try Sample(name: name, number: isReleased ? number + 1 : number)
+          .write(today, isFile ? filled.first?.written() : nil)
+        continue
+      }
+      let lines =
+        was.subtracting(today).sorted().map { "- \($0)" }
+        + today.subtracting(was).sorted().map { "+ \($0)" }
+      Issue.record(
+        """
+        \(name) isn't written the way its newest sample is:
+        \(lines.joined(separator: "\n"))
+        Files on people's phones still have the old shape. docs/saved-data.md says what to do, and \
+        ios/scripts/new-sample.sh adds the sample.
+        """)
+    }
+  }
+
+  @Test func everySampleStillOpensWithNothingLeftOut() throws {
+    for (name, filled) in try NothingForgottenTests.filled() where !Self.isInKeychain(name) {
+      let one = try #require(filled.first)
+      for sample in Sample.all(name) {
+        let file = try #require(try sample.file())
+        let read = try one.read(file)
+        #expect(read?.lost == [], "\(name) \(sample.number)")
+      }
+    }
+  }
+
+  /// A field that's gone or holds something else now can't be read from an older file without a step.
+  @Test func whatIsTakenAwayHasAStep() throws {
+    for name in try NothingForgottenTests.filled().keys where !Self.isInKeychain(name) {
+      let samples = Sample.all(name)
+      for (old, new) in zip(samples, samples.dropFirst()) {
+        let gone = try old.shape().subtracting(new.shape())
+        guard !gone.isEmpty, case .number(let was) = try old.file()?["schema"],
+          case .number(let now) = try new.file()?["schema"]
+        else { continue }
+        #expect(
+          now > was, "\(name) \(new.number) needs the next schema and a step, for \(gone.sorted())")
+      }
+    }
+  }
+
+  /// Its own type leaves out what it can't read before the store can hear of it, so no copy is put
+  /// aside either.
+  private static let leavesOutByItself: Set = ["messages.json"]
+
+  /// Each value in turn holds something nobody expects.
+  @Test func oneBrokenValueCostsItsEntry() throws {
+    for (name, filled) in try NothingForgottenTests.filled() {
+      guard let one = filled.first(where: \.isMended) else { continue }
+      var isHeard = false
+      for sample in Sample.all(name) {
+        let file = try #require(try sample.file())
+        let whole = try #require(try one.read(file)).fields
+        for (at, tree) in file.broken() where at.count > 1 {
+          let place = "\(name) \(sample.number), \(at.joined(separator: "."))"
+          let read = try #require(try one.read(tree), "\(place) cost the whole file")
+          if Self.leavesOutByItself.contains(name) {
+            isHeard = isHeard || !read.lost.isEmpty
+          } else {
+            #expect(!read.lost.isEmpty, "\(place) is gone, and nobody hears of it")
+          }
+          // Anything else is as it was.
+          let entry = ".\(at[1])"
+          func rest(_ fields: [String: String]) -> [String: String] {
+            fields.filter { $0.key != entry && !$0.key.hasPrefix(entry + ".") }
+          }
+          #expect(rest(read.fields) == rest(whole), "\(place) cost something else")
+        }
+      }
+      #expect(!isHeard, "\(name) says what it lost now, so it needn't be excused")
+    }
+  }
+
+  @Test func choicesAreFoundInTheCode() {
+    let code = Code(
+      path: "New/Sources/New/A.swift",
+      text: """
+        struct Outer {
+          public enum Kind: String, Codable {
+            /// Not a case, whatever is said here: case none
+            case one, two = "second"
+            case three(
+              Int, at: Date)  // and why
+            var name: String {
+              switch self {
+              case .one: "a"
+              default: "b"
+              }
+            }
+          }
+          enum Short { case yes, no }
+        }
+        extension Outer.Kind {
+          enum Deep { case only }
+        }
+        """)
+    #expect(
+      Code.choices(in: [code]) == [
+        "New.Outer.Kind": ["one", "second", "three( Int, at: Date)"],
+        "New.Outer.Short": ["yes", "no"],
+        "New.Outer.Kind.Deep": ["only"],
+      ])
+  }
+}

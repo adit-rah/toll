@@ -24,7 +24,7 @@ struct Code {
     }
   }
 
-  private static func indent(_ line: String) -> Int {
+  static func indent(_ line: String) -> Int {
     line.allSatisfy(\.isWhitespace) ? .max : line.prefix { $0 == " " }.count
   }
 

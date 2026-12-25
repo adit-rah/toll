@@ -29,7 +29,7 @@ private final class Silent: Mouth {
       HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
       LockFeelKeeper(),
       SettingsPart(kept: nil, hands: .init(switches: ({ [] }, { _, _ in }), understood: {})),
-    ]
+    ] + ForNow.all
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() {

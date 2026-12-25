@@ -7,7 +7,8 @@ import PackageDescription
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
 let features: [String] = [
-  "CantSleep", "Health", "Home", "Learn", "Locked", "LockSettings", "Settings", "Setup",
+  "CantSleep", "Health", "Home", "Invite", "Learn", "Locked", "LockSettings", "Plan", "Question",
+  "Settings", "Setup", "Sunday",
 ]
 
 let pages: [Target.Dependency] = [
@@ -18,6 +19,8 @@ let pages: [Target.Dependency] = [
 let more: [String: [Target.Dependency]] = [
   "Home": [.product(name: "SafetyCheck", package: "Messages")],
   "LockSettings": [.byName(name: "HomePages")],
+  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
 ]
 let messages = Target.Dependency.product(name: "Messages", package: "Messages")
 // The real plan and lock, so a test sees what an answer does and not only that it was sent.
@@ -30,11 +33,20 @@ let real: [Target.Dependency] = [
 let moreForTests: [String: [Target.Dependency]] = [
   "Health": real,
   "Home": [messages],
+  "Plan": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "LockRules", package: "Lock"),
+  ],
+  "Question": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "Messages", package: "Messages"),
+  ],
   "Settings": [
     .byName(name: "LearnPages"), messages,
     .product(name: "SavedFiles", package: "SavedFiles"),
   ],
   "Setup": real,
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
 ]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
@@ -51,8 +63,13 @@ let package = Package(
     // What's kept for these two is named by whoever keeps it.
     .library(name: "HealthPages", targets: ["HealthPages"]),
     .library(name: "LockSettingsPages", targets: ["LockSettingsPages"]),
+    .library(name: "PlanPages", targets: ["PlanPages"]),
+    .library(name: "QuestionPages", targets: ["QuestionPages"]),
+    .library(name: "SundayPages", targets: ["SundayPages"]),
     .library(name: "SettingsPages", targets: ["SettingsPages"]),
     .library(name: "SetupPages", targets: ["SetupPages"]),
+    // For the walk from a message to a hung window, which runs it over the real Friends.
+    .library(name: "InvitePages", targets: ["InvitePages"]),
   ],
   dependencies: [
     .package(path: "../Lock"),

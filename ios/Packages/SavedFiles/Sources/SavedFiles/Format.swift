@@ -10,7 +10,7 @@ public struct Format<Value: Codable & Sendable>: Sendable {
   public let schema: Int
   /// The step from each version to the next, by the version it starts from.
   private let steps: [Int: Step]
-  private let new: Value?
+  let new: Value?
   private let sense: Sense
 
   /// `new` is the value before anyone has filled it in. With it, a field that's missing or broken
