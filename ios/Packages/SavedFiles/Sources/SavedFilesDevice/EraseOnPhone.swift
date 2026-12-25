@@ -65,7 +65,7 @@
 
     public func openApps() async -> Bool {
       func open() {
-        PhoneLocks.clearShields(Saved.all.filter { $0.place == .shields })
+        PhoneLocks.clearShields(Saved.shieldNames)
         ManagedSettingsStore().clearAllSettings()
       }
       let center = DeviceActivityCenter()
@@ -104,8 +104,8 @@
   }
 
   enum PhoneLocks {
-    static func clearShields(_ shields: [Saved]) {
-      for name in shields.compactMap(\.name.text) {
+    static func clearShields(_ names: [String]) {
+      for name in names {
         ManagedSettingsStore(named: .init(name)).clearAllSettings()
       }
     }

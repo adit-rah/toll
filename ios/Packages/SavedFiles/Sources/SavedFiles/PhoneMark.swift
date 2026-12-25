@@ -45,7 +45,7 @@ public struct PhoneMark: Sendable {
 
 /// Whether the earlier app's files came here from another iPhone. It wrote no word, but finishing setup
 /// left an item in this phone's Keychain that never moves, and only a phone it ran on has its timers or
-/// holds apps shut.
+/// holds apps shut. Those may have been taken down since, so their absence alone says nothing.
 public enum EarlierPhone {
   public static func isAnother(setUpHere: KeychainLook, hasTimers: Bool, holdsAppsShut: Bool)
     -> Bool

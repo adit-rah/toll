@@ -45,8 +45,25 @@ struct ListTests {
     for old in EarlierNames.timers {
       for new in Saved.lockTimers { #expect(!old.hasPrefix(new) && !new.hasPrefix(old)) }
     }
-    #expect(!EarlierNames.shields.contains(Saved.lockShield))
+    #expect(Set(EarlierNames.shields).isDisjoint(with: Saved.lockShields))
     #expect(!EarlierNames.reminders.contains { $0.hasPrefix("message") })
+  }
+
+  /// iPhone can't list what holds apps shut, so whatever isn't named here would stay shut for good.
+  @Test func everyShieldIsClearedByName() {
+    for saved in Saved.all where saved.place == .shields {
+      #expect(Saved.shieldNames.contains(where: saved.name.covers), "\(saved.id)")
+    }
+    #expect(Set(Saved.shieldNames).count == Saved.shieldNames.count)
+    #expect(Saved.shieldNames.count <= 50)
+  }
+
+  @Test func theLocksOwnNamesAreOnIt() {
+    for name in [
+      "lock.json", "lock-spare.json", "lock-beside.json", "lock-looking", "lock.aside-1",
+      "lock.aside-1.json", "lock.aside-1800000000.json",
+    ] { #expect(Saved.owner(ofFileNamed: name, in: .kept) != nil, "\(name)") }
+    #expect(Saved.lockTimers.contains { "retry.25.9.0.0-25.11.0.0.0".hasPrefix($0) })
   }
 
   @Test func aCopyKeptAsideBelongsToItsFile() {

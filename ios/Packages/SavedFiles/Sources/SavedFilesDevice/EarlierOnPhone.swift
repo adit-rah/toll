@@ -21,10 +21,10 @@
         })
     }
 
-    /// Its shields, and every timer that isn't the new lock's. Only once the new lock has saved what it
-    /// took over and holds the same apps shut itself: until then these are the lock.
+    /// Its shields, and every timer that isn't the new lock's. The update ends the earlier lock, so this
+    /// can run at any time, before the new lock begins or after.
     public static func takeDownLock() {
-      PhoneLocks.clearShields(Saved.all.filter { $0.place == .shields && $0.age != .now })
+      PhoneLocks.clearShields(EarlierNames.shields)
       let center = DeviceActivityCenter()
       let old = center.activities.filter { timer in
         !Saved.lockTimers.contains { timer.rawValue.hasPrefix($0) }

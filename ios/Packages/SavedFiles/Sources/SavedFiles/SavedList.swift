@@ -55,19 +55,34 @@ extension Saved {
     SavedFile(
       "lock-spare.json", holds: "When the lock that's on ends", writer: .lock, kept: .whileTrue),
     .kept, opens: .always)
+  static let lockBeside = Saved(
+    SavedFile(
+      "lock-beside.json", holds: "Tonight's lock, while a newer version's file is there",
+      writer: .lock, kept: .whileTrue), .kept, opens: .always)
+  static let lockLooking = Saved(
+    SavedFile(
+      "lock-looking", holds: "That the lock is being looked at now", writer: .lock,
+      kept: .whileTrue), .kept, opens: .always)
+  static let lockAside = Saved(
+    SavedFile(
+      "lock.aside-", holds: "A lock file that couldn't be read", writer: .lock,
+      kept: .untilDeleted), .kept, .starting("lock.aside-"), opens: .always)
 
   /// How the lock's own timers begin.
   public static let lockTimers = [
     "night.", "day.", "check.", "daycheck.", "end.", "tonight.", "relock.", "wait.", "midday",
+    "retry.",
   ]
-  public static let lockShield = "lock"
+  /// What holds its apps shut: `lock.1`, `lock.2` and on. iPhone can't say which there are, so clearing
+  /// them goes through every number the lock may use. iPhone allows 50 names in all.
+  public static let lockShields = (1...20).map { "lock.\($0)" }
 
   static let lock =
     [
-      lockBook, lockSpare,
+      lockBook, lockSpare, lockBeside, lockLooking, lockAside,
       Saved(
-        SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
-        .shields, .exact(lockShield), opens: .always),
+        SavedFile("lock.", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
+        .shields, .starting("lock."), opens: .always),
     ]
     + lockTimers.map {
       Saved(

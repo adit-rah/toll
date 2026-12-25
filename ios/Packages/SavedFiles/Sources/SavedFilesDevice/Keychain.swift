@@ -29,11 +29,13 @@
         })
     }
 
-    /// What finishing the earlier app's setup left on the phone it was done on.
+    /// Whatever the earlier app left here and not in iCloud Keychain: that its setup was finished, or
+    /// copies of its nights. None of it moves to another phone.
     public var earlierSetUpHere: KeychainLook {
       Self.look([
         kSecClass: kSecClassGenericPassword, kSecAttrService: EarlierNames.keychain,
-        kSecAttrAccount: EarlierNames.setUpHere, kSecAttrSynchronizable: false,
+        kSecAttrSynchronizable: false,
+        kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         kSecUseDataProtectionKeychain: true,
       ])
     }

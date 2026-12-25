@@ -131,7 +131,10 @@ struct Writer {
     Waiting(
       until: .folder("Packages/Lock/Sources/LockDevice"),
       writes: Set(
-        ["kept/lock.json", "kept/lock-spare.json", "shields/lock"]
+        [
+          "kept/lock.json", "kept/lock-spare.json", "kept/lock-beside.json", "kept/lock-looking",
+          "kept/lock.aside-", "shields/lock.",
+        ]
           + Saved.lockTimers.map { "timers/\($0)" })),
     Waiting(
       until: .folder("Packages/PostOffice"),

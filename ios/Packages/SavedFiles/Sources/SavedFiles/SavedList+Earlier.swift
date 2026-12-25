@@ -63,6 +63,9 @@ extension Saved {
     }
     + EarlierNames.reminders.map { other($0, "Reminders to come", .notifications, many: true) }
 
+  /// Every name that may hold apps shut.
+  public static let shieldNames = lockShields + EarlierNames.shields + [testShield]
+
   // MARK: The test build
 
   public static let testShield = "phonetest"
