@@ -14,4 +14,4 @@ In a cloud session the Linux container cannot build or run iOS. The `render` wor
 3. Read `build/renders/<variant>/<scenario>/screen.png` to see each screen. Read `ui.json` beside it for labels and frames; check every control has a label per design §5, and that nothing is cut off at AX5.
 4. A blank or wrong screen: read `log.txt` and any `.ips` crash report. A build failure is in `README.md`.
 
-Picker tokens do not exist in the simulator, so apps show a generic stand-in; that is not a bug to fix. The block screen, the picker and region monitoring cannot be shown; those are in `docs/device-protocol.md`. Renders are for looking. Do not add assertions or snapshot comparisons (MVP spec §11).
+Picker tokens do not exist in the simulator, so apps show a generic stand-in; that is not a bug to fix. The block screen, the picker and region monitoring cannot be shown; those are in `docs/device-protocol.md`. Renders are for looking. Put each one beside its drawn picture and list every difference.

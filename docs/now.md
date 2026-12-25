@@ -1,0 +1,31 @@
+# What's true now
+
+One page, at most two. It wins over every other document here. If the app and this page disagree, fix whichever is wrong in the same change. Last checked 25 December 2026.
+
+## What this is
+An iPhone app that helps someone sleep. A plan decides and tools follow; the lock is the first tool. The app is being rebuilt from the inside, part by part, and it works at every commit. The design lives in a private repo.
+
+## What's in the app today
+- **The lock.** Chosen apps lock at night and open in the morning, by themselves, with the app closed. Daytime locks work the same way. A pause unlocks for a few minutes and locks again. Built, and tested in code. No ordinary night on a real iPhone has been recorded yet.
+- **Usual sleep times** from Apple Health, on the phone.
+- **Screens from the version before this one:** Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying. Each stays until the change that replaces it. Don't add to them, polish them or copy their look.
+
+## Rules that changed in December 2026
+| Before | Now |
+| --- | --- |
+| Free nights, then a purchase | Locking is free for good. Windows are the only thing for sale |
+| The old spec was the source of truth | This page is |
+| "Unlock" was a banned word | Lock and unlock are the words |
+| Nothing ever leaves the phone | Still true, except a sealed note someone sends to a friend. Only that part may use the network |
+| No tests of screens | Pictures of screens are compared |
+| Stacked branches | One short branch each, from `main` |
+| Motion from the old design document | 8 movements, picked by one rule |
+
+## Which documents still hold
+- **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
+- **History, not instructions:** `decisions.md`, `design.md`, `design-brief.md`, `ux-audit-2026-11.md`, `icon/`, `flows/`.
+- **Out of date until the store pages are rewritten:** `app-store.md`, `release-notes.md`, `privacy.md`. Submit nothing from them.
+- `device-protocol.md` has 606 checks and will be replaced by about 15 that can stop a release. `apple-setup.md` is right about IDs and wrong about products and the age rating.
+
+## Words in the code
+Older code says `Block`, `Door`, `Gap`, `Trial`, `Dawn`. New code says what the thing is: `Lock`, `Unlock`, `Plan`, `Window`, `Message`, `Friend`. Rename as a part is replaced. Names in saved files, the App Group, the Keychain, links and product ids never change.

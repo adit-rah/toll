@@ -22,7 +22,7 @@ Expect 7–8 minutes for one or two screens, most of it the runner setting up. `
 | `timings.txt` | Build, boot wait, and per screen: total seconds and seconds to first frame |
 
 ## Scenarios
-Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen arrives (MVP spec §12 steps 4–8); Debug builds read `-TollDemo <name>`, Release builds contain none of it. The default list is `ALL` in `ios/scripts/render.sh`.
+Defined in `ios/Packages/TollFeatures/Sources/TollFeatures/Demo/` as each screen arrives ; Debug builds read `-TollDemo <name>`, Release builds contain none of it. The default list is `ALL` in `ios/scripts/render.sh`.
 
 | Scenario | Opens on |
 |---|---|

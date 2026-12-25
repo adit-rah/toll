@@ -1,6 +1,6 @@
 # Decisions and findings
 
-MVP spec §13: "Otherwise decide, record it in `docs/decisions.md`, and continue." Newest last. **Open** marks one waiting on the founders.
+**From December 2026, the current rules are in `docs/now.md`.** What follows is history: why the app before this one worked as it did. "Spec" below means its spec, `docs/sleep-pivot-mvp.md`, which has been replaced and removed, as has `docs/copy-pass.md`; both are in git's history. Add nothing here.
 
 ## Decisions
 

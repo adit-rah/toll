@@ -1,44 +1,48 @@
-# Toll (sleep pivot)
+# Dusk
 
-iPhone app: buy back your sleep. When the user is home inside their sleep window, the apps on their blocklist are blocked; one scarce door lets one app through. Seven nights free, then one purchase. No backend. `docs/sleep-pivot-mvp.md` is the source of truth as amended by `docs/decisions.md` (multiple blocks, D29 onward); `docs/architecture.md` is the layering every change follows; `docs/design.md` carries the visual and motion rules. Decisions, findings and spec conflicts go in `docs/decisions.md`; add yours there. This repo is public, which is deliberate, so anyone can check that nothing leaves the phone. Strategy is not public: the thesis, the evidence and insights ledgers, product and competitor research, and their tickets go in the private repo `adit-rah/docs`, under `dusk/`. Don't put any of them here, in code comments, commits, PRs or issues.
+An iPhone app that helps someone sleep: a plan for the evening and the morning, and tools that carry it out. The first tool is the lock: chosen apps lock at night and open in the morning. "Dusk" is a placeholder name, so it's written in one place and nowhere else.
+
+Read `docs/now.md` first: one page on what's true today. It wins over every other document here. `docs/architecture.md` is the layering every change follows. `docs/decisions.md` is history. The design, the pictures and the reasons live in a private repo.
+
+**This repo is public.** Code, the words on a screen, colors and the icon belong here. Reasons, evidence, research, plans, people's names, keys and anything about the business don't: not in code, comments, commits, branches, issues or pull requests. If a private document explains your work, don't quote it or link it.
 
 ## Layout
-- `ios/` — Xcode project (`Toll.xcodeproj`) with five targets: `App/`, `ShieldConfig/`, `ShieldAction/`, `Monitor/`, `Report/` (Apple's screen time after bed, drawn inside the app; #65). All logic lives in local packages under `ios/Packages/`:
-  - `TollCore` — config, copy, pure logic. Linux-testable. Product `TollScreenTime` = Screen Time glue shared with the extensions.
-  - `TollData` — app-only services: Keychain, location, StoreKit. Never imported by extensions.
-  - `TollUI` — tokens and components. `TollFeatures` — one folder per screen.
-  - `SleepModel` — the sleep model's phone half: pure Swift, reads the exported artifact (decisions D52).
-- The website lives in its own private repo; `docs/privacy.md` here is its privacy page's source (`docs/site.md`).
-- `datascience/` — the sleep model in Python: reference, simulator, replay, export. Never imported by the app (`datascience/README.md`).
+- `ios/`: the Xcode project (`Toll.xcodeproj`): the app and its extensions, each a thin host. Everything else is in local packages under `ios/Packages/`, one per part, each with one owner. `docs/architecture.md` says what each may load.
+- `datascience/`: the sleep model in Python. The app never imports it.
+- `docs/privacy.md` is the source of the website's privacy page. The website has its own private repo.
 
 ## Commands
-- Swift core on Linux or macOS: `swift test --package-path ios/Packages/TollCore`. Format: `swift format --in-place --recursive ios/`.
-- Sleep model: `cd datascience && uv run pytest`; after changing the model, `uv run python -m export` then `ios/scripts/sync-model.sh`, and `swift test --package-path ios/Packages/SleepModel`.
-- App build (macOS): `xcodebuild build -project ios/Toll.xcodeproj -scheme Toll -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO`. CI does this on every push (`.github/workflows/ios.yml`).
-- Seeing a screen. In a cloud session: dispatch `render.yml` with only the scenarios you changed (or push with `[render]`, or `[render light ax5]`, in the commit message), then run `ios/scripts/fetch-renders.sh` in the background and read the PNGs and `ui.json` it unpacks into `build/renders/`. Details: `docs/renders.md` (or the `render` skill). On a Mac: `docs/local-mac.md`.
+- Swift rules, Linux or Mac: `swift test --package-path ios/Packages/<Package>`. Format: `swift format --in-place --recursive ios/`.
+- Sleep model: `cd datascience && uv sync --frozen && uv run pytest`. After changing it: `uv run python -m export`, then `ios/scripts/sync-model.sh`.
+- SwiftUI doesn't compile on Linux. The `ios` workflow builds the app on every push (about 5 minutes).
+- Seeing a screen: the `render` skill, `docs/renders.md`. Render only the screens you changed.
 
-## Tracking work
-Every piece of work is a GitHub issue labelled with its team (`team:software-engineering`, `team:design`, `team:data-science`, `team:product`, `team:qa`) and a priority (`P0`–`P3`); `docs/teams.md` says what each owns and how a ticket moves. Write tickets so the team can start cold. When a PR leaves something undone, file it as a new ticket and close the original. A PR that changes a flow updates its chart in `docs/flows/` (its README says which folders each chart covers).
-
-## Releasing
-A build for a phone is a `vX.Y.Z` tag on `main`, and it is made for you: when a merge to `main` that changes `ios/**` passes CI, the `release` workflow tags the next version (`ios/scripts/next-version.sh`) and Xcode Cloud sends it to TestFlight (`docs/releasing.md`). Never pick a version number or create a tag by hand. For a minor release, raise `MARKETING_VERSION` in `ios/Config/Base.xcconfig` (0.2.0 → 0.3.0) in the pull request; patches count up from the tags. After merging, tell the person which version the merge will become (`ios/scripts/next-version.sh` on `main`).
+## How a change gets in
+- One short branch for each piece of work, from the newest `main`: `claude/<what>`. Small, with one purpose. Merged within a day or two.
+- `main` needs a green `gate`, always builds, and could go to a founder tonight. A failing test is fixed or understood, never deleted, skipped or loosened. If the rule itself changed, the commit says so.
+- An unfinished piece is left out when the app is built. Its module goes in `unfinished` in `TollFeatures/Package.swift` and its uses sit in `#if UNFINISHED`. Never hide one behind a switch in the app.
+- Work is tracked as issues with a team and a priority (`docs/teams.md`). Say what to build, when it's done, and what has to be seen on a real iPhone.
+- A merge that changes `ios/**` becomes a TestFlight build by itself, for the founders only (`docs/releasing.md`). Never create a `v*` tag or pick a version by hand.
+- Commit messages say what changed for the person using the app.
+- "Built" means merged and tested. "Works on an iPhone" needs a person, a phone, a version and a date.
 
 ## Rules
-- Layers (`docs/architecture.md`): screens send commands and read snapshots; rules live in pure TollCore `Domain`/`App` and are tested; only adapters touch Apple frameworks. No rule in a view, no framework call in the domain.
-- Tunables only in `TollConfig.swift`, with spec §10 defaults. User-facing strings only in `Copy.swift` (the one file allowed past 300 lines); match spec §7 exactly. Info.plist purpose strings are the exception.
-- Name things by spec §3 terms: `SleepWindow`, `Home`, `Block`, `Blocklist` (decisions D27), `Door`, `Unlock`, `Night`. Cite rule ids (B-1, D-4, P-2…) in commits.
-- Files under ~300 lines; split by feature. Comments say why, never what. No file headers, no commented-out code, no TODO without an issue link.
-- Tests only where spec §11 says, in `TollCore` (Swift Testing). No UI or snapshot tests. Device behaviour goes in `docs/device-protocol.md`.
+- **Layers:** screens send commands and read snapshots. Rules are pure and tested. Only adapters touch Apple's frameworks. No rule in a view, no framework call in a rule.
+- **Nobody reads the clock.** A rule is given the time. A night belongs to the evening it starts, noon to noon.
+- **The lock** knows nothing about words, prices, messages or pictures, and no feature edits it. It never unlocks without a timer that locks again, and never holds past the unlock time.
+- **Locking and everything about sleep is free for good.** Only windows, the pictures, are for sale. Nothing sold says lock, unlock or block.
+- **One place for each thing:** words in the words files, tunables in the config, colors, type and movement in the look files. The name is never written out.
+- **Colors are named for their job. Movement** is one of the 8, picked by one rule. A screen never chooses its own.
+- **Saved data:** never change a format without a step that reads the old one. Never write over what couldn't be read. Every file is on the one list. No health answer goes in a backup.
+- **No networking** outside the post office's folder, which carries sealed notes between friends. StoreKit is Apple's. No analytics, no crash reporting, no third-party code, no private Apple interfaces.
+- **Nobody can tell from the app that a friend is awake.**
+- **Words about health** are used exactly as given.
+- Store no coordinates except the places someone sets.
+- Files under about 300 lines. Comments say why, never what. No commented-out code. No TODO without an issue link.
 - Swift 6 strict concurrency. No force unwraps outside tests. No `@unchecked Sendable` without a one-line reason.
-- Accessibility is part of done: Dynamic Type to AX5, VoiceOver labels per design §4, never colour alone.
-- Motion only from design §2.5; if a transition is not in that table there is none.
+- Accessibility is part of done: the largest text, VoiceOver, Reduce Motion, the smallest iPhone, and never color alone.
 
 ## Do not
-- Add files to `project.pbxproj`. Targets use synchronized folders: drop a `.swift` file in the folder and it builds.
-- Import `TollData` or anything large in an extension, the report included (the monitor has ~6 MB).
-- Write to the App Group from `ShieldConfig` (ignored on device, review risk), use private APIs, or add the App and Website Usage capability.
-- Add networking beyond StoreKit, analytics, crash reporting or any third-party code (spec §9).
-- Store coordinates other than the home point (spec §9).
-
-## Branches
-One branch per build step, `claude/sleep-s<N>-<name>`, stacked in spec §12 order, one pull request each (decisions D3).
+- Add files to `project.pbxproj`: targets use synchronized folders. A new target is the only reason to edit it.
+- Import anything large in an extension. The monitor has about 6 MB: the lock and nothing else.
+- Write to the App Group from `ShieldConfig`, or add the App and Website Usage capability.

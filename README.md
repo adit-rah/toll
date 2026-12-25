@@ -1,11 +1,10 @@
-# Toll (sleep pivot; product name not chosen)
+# Dusk
 
-Buy back your sleep: when you are at home inside your sleep window, the few apps you lose time to are blocked. One scarce door lets one app through for a few minutes. 7 nights free, then one purchase. Everything stays on the device.
+An iPhone app that helps someone sleep. It makes a plan for the evening and the morning, and does the parts a phone can do by itself: at night the apps you chose lock, and in the morning they open. The name is a placeholder.
 
-- What gets built: [`docs/sleep-pivot-mvp.md`](docs/sleep-pivot-mvp.md)
-- Decisions and findings: [`docs/decisions.md`](docs/decisions.md)
-- Design foundations: [`docs/design.md`](docs/design.md)
-- Working in the repo (people and agents): [`CLAUDE.md`](CLAUDE.md)
-- Apple account setup: [`docs/apple-setup.md`](docs/apple-setup.md) · Store listing and review notes: [`docs/app-store.md`](docs/app-store.md) · Privacy policy: [`docs/privacy.md`](docs/privacy.md)
+What the app learns about someone stays on their iPhone. This repo is public so anyone can check.
 
-The app, its three Screen Time extensions and the local Swift packages are in [`ios/`](ios/README.md). There is no backend.
+- What's true now: [`docs/now.md`](docs/now.md)
+- How it's put together: [`docs/architecture.md`](docs/architecture.md)
+- Working in the repo, people and agents: [`CLAUDE.md`](CLAUDE.md)
+- The app: [`ios/`](ios/README.md) · The sleep model: [`datascience/`](datascience/README.md)

@@ -26,7 +26,7 @@ import urllib.request
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = os.environ.get("ASC_BUNDLE_ID", "com.advan.toll")
-FOUNDERS = "Founders"  # the one TestFlight group a build may go to
+FOUNDERS = 2  # how many internal testers a build may go to. More people is a founder's decision
 LOGS = pathlib.Path("xcode-cloud-logs")
 summary: list[str] = []
 
@@ -218,19 +218,20 @@ def store(app: str) -> int:
 
 
 def founders_only(groups: list[dict]) -> list[str]:
-    """What stops a release, given each group's name, testers, public link and whether it is internal.
-    Pure, so it can be tested. This repository's logs are public: name no group and no person."""
+    """What stops a release, given each group's testers, public link and whether it is internal.
+    Internal testers are members of the Apple account. Pure, so it can be tested. This repository's logs
+    are public: name no group and no person."""
     problems = []
-    if not any(g["name"] == FOUNDERS and g["testers"] for g in groups):
-        problems.append(f"There is no TestFlight group called “{FOUNDERS}” with someone in it.")
-    for g in groups:
-        if g["public_link"]:
-            problems.append("A TestFlight group has a public link switched on.")
-        if g["name"] != FOUNDERS and g["testers"]:
-            kind = "internal" if g["internal"] else "external"
-            problems.append(f"Another {kind} group has {g['testers']} tester(s).")
-        if g["name"] == FOUNDERS and not g["internal"]:
-            problems.append(f"“{FOUNDERS}” is an external group. It should be internal, so it gets every build.")
+    if any(g["public_link"] for g in groups):
+        problems.append("A TestFlight group has a public link switched on.")
+    outside = sum(g["testers"] for g in groups if not g["internal"])
+    if outside:
+        problems.append(f"{outside} tester(s) are in external groups.")
+    inside = sum(g["testers"] for g in groups if g["internal"])
+    if inside > FOUNDERS:
+        problems.append(f"Internal groups have {inside} testers, and there are {FOUNDERS} founders.")
+    if not inside:
+        problems.append("No internal group has a tester, so nobody would get the build.")
     return problems
 
 
@@ -239,7 +240,7 @@ def audience(app: str) -> int:
     for group in every(f"/v1/apps/{app}/betaGroups?limit=200")[0]:
         a = group["attributes"]
         testers, _ = every(f"/v1/betaGroups/{group['id']}/betaTesters?limit=200&fields[betaTesters]=state")
-        groups.append({"name": a.get("name"), "internal": bool(a.get("isInternalGroup")),
+        groups.append({"internal": bool(a.get("isInternalGroup")),
                        "public_link": bool(a.get("publicLinkEnabled")), "testers": len(testers)})
     problems = founders_only(groups)
     if not problems:
