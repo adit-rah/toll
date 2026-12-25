@@ -1,7 +1,7 @@
 import Foundation
 
-/// One file from the list. It's replaced whole or not at all, and what can't be read is kept beside it
-/// before anything takes its place.
+/// One file from the list. It's replaced whole or not at all. A file that can't be read, or not all of
+/// it, is kept beside the new one before that takes its place, and so is one in an older shape.
 public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public let saved: Saved
   private let folder: URL
@@ -12,13 +12,21 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public enum Reading {
     case nothing
     case value(Value)
+    /// What could be read of it, and the fields something is gone from, such as "answers.coffee" or
+    /// "records". A field that's named says nothing: "not asked" and "no" may both be wrong.
+    case part(Value, lost: Set<String>)
     /// It's there and can't be opened now. Ask again later, and write nothing.
     case shut
     /// A newer version of the app wrote it. Only that version may change it.
     case newer
     case unreadable
 
-    public var value: Value? { if case .value(let value) = self { value } else { nil } }
+    public var value: Value? {
+      switch self {
+      case .value(let value), .part(let value, _): value
+      case .nothing, .shut, .newer, .unreadable: nil
+      }
+    }
   }
 
   public enum Wrote: Sendable, Equatable {
@@ -44,7 +52,7 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     self.name = name
   }
 
-  public func read() -> Reading { read(disk.look(at: url)) }
+  public func read() -> Reading { look().reading }
 
   @discardableResult
   public func write(_ value: Value) -> Wrote { change { $0 = value } }
@@ -55,22 +63,21 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public func change(_ body: (inout Value?) -> Void) -> Wrote {
     var wrote = Wrote.notNow
     let ran = disk.hold(url) {
-      let found = read(disk.look(at: url))
+      let (found, isWorthKeeping) = look()
       switch found {
       case .shut: return
       case .newer:
         wrote = .newer
         return
-      case .unreadable:
-        guard keepAside() else {
-          wrote = .failed
-          return
-        }
-      case .nothing, .value: break
+      case .nothing, .value, .part, .unreadable: break
       }
       var value = found.value
       body(&value)
-      wrote = value.map(replace) ?? .saved
+      guard let value else {
+        wrote = .saved
+        return
+      }
+      wrote = !isWorthKeeping || keepAside() ? replace(with: value) : .failed
     }
     return ran ? wrote : .notNow
   }
@@ -88,15 +95,19 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
 
   private var url: URL { folder.appendingPathComponent(name) }
 
-  private func read(_ found: OnDisk) -> Reading {
-    switch found {
-    case .nothing: .nothing
-    case .shut: .shut
+  /// What's there, and whether the file has something that writing the value would lose.
+  private func look() -> (reading: Reading, isWorthKeeping: Bool) {
+    switch disk.look(at: url) {
+    case .nothing: (.nothing, false)
+    case .shut: (.shut, false)
     case .data(let data):
       switch format.decode(data) {
-      case .value(let value): .value(value)
-      case .newer: .newer
-      case .unreadable: .unreadable
+      case .value(let value, let state):
+        (
+          state.lost.isEmpty ? .value(value) : .part(value, lost: state.lost), state.isWorthKeeping
+        )
+      case .newer: (.newer, false)
+      case .unreadable: (.unreadable, true)
       }
     }
   }

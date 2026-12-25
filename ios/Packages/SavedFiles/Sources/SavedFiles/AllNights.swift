@@ -29,6 +29,14 @@ public struct AllNights: Codable, Sendable, Equatable {
     records = all.values.sorted { $0.night < $1.night }
   }
 
+  /// Nights that can be read and can't have been. A day that's only ahead of the clock stays.
+  mutating func leaveOutTheImpossible() -> Set<String> {
+    let real = records.filter(\.canBeTrue)
+    guard real.count < records.count else { return [] }
+    records = real
+    return ["records"]
+  }
+
   /// The last `count` nights that are over, oldest first, starting no earlier than the first one known.
   /// One that nobody wrote down is in its place, not known.
   public func past(_ count: Int, at now: Date, in calendar: Calendar) -> [PastNight] {
@@ -47,6 +55,14 @@ public struct AllNights: Codable, Sendable, Equatable {
 }
 
 extension NightRecord {
+  fileprivate var canBeTrue: Bool {
+    let moments = unlockedAt + [planned?.lock, planned?.unlock, firstUse].compactMap(\.self)
+    let lasts = planned.map { $0.unlock.timeIntervalSince($0.lock) } ?? 0
+    return Numbers.years.contains(night.year) && (1...12).contains(night.month)
+      && (1...31).contains(night.day) && moments.allSatisfy(Numbers.moments.contains)
+      && (0...Numbers.longestLock).contains(lasts) && unlocks >= 0 && urgent >= 0
+  }
+
   fileprivate func knowsMore(than other: NightRecord) -> Bool {
     other.known.lexicographicallyPrecedes(known)
   }
