@@ -13,7 +13,7 @@ enum OldLock {
     }
     UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     BGTaskScheduler.shared.cancelAllTaskRequests()
-    await PlaceMonitor.shared.sync([])
+    await PlaceMonitor.stopWatching()
     return noted
   }
 }

@@ -1,8 +1,8 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The app opens the package `Next`. The screens here are the earlier version's, reached only by a
-// debug launch with `-TollDemo`, until they're deleted.
+// The app's root: it opens the package `Next`, and ends what the earlier version's lock left
+// running.
 let package = Package(
   name: "TollFeatures",
   platforms: [.iOS("26.5")],
@@ -11,7 +11,6 @@ let package = Package(
     .package(path: "../Next"),
     .package(path: "../TollCore"),
     .package(path: "../TollData"),
-    .package(path: "../TollUI"),
   ],
   targets: [
     .target(
@@ -21,7 +20,6 @@ let package = Package(
         .product(name: "TollCore", package: "TollCore"),
         .product(name: "TollScreenTime", package: "TollCore"),
         .product(name: "TollData", package: "TollData"),
-        .product(name: "TollUI", package: "TollUI"),
       ]
     )
   ]
