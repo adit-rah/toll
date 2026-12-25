@@ -61,8 +61,8 @@
 
     static func goToBed(asked friend: UUID) async {
       guard let send else { return }
-      _ = await send(.send(.lock(.lockNow(from: .friend))), Date())
-      _ = await send(.send(.friends(.doneWithGoToBed(friend))), Date())
+      _ = await send(.lock(.lockNow(from: .friend)), Date())
+      _ = await send(.friends(.doneWithGoToBed(friend)), Date())
       WidgetCenter.shared.reloadAllTimelines()
     }
 
