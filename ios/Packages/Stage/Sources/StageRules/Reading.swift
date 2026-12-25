@@ -65,7 +65,23 @@ public enum Reading {
     case .bigTime(let above, let value, let below, _, let opens):
       return [bigTime(above: above, value: value, below: below, opens: opens != nil)]
     case .heading(let words): return [Spoken(words.voice, [.header])]
-    case .words(let words), .note(let words), .warning(let words): return [Spoken(words.voice)]
+    case .words(let words), .note(let words), .listening(let words): return [Spoken(words.voice)]
+    case .warning(let words, let detail, let action):
+      return [Spoken(sentence([words, detail]))] + buttons([action].compactMap { $0 })
+    case .timePicker(_, let name, _), .dayPicker(_, let name, _, _): return [Spoken(name.voice)]
+    case .progress(_, _, let spoken): return [Spoken(spoken.voice)]
+    case .steps(let steps):
+      return steps.enumerated().map { Spoken(sentence([Phrase("\($0.offset + 1)"), $0.element])) }
+    case .bullets(let lines): return lines.map { Spoken($0.voice) }
+    case .shapes(_, let choices, let chosen):
+      return choices.map { choice($0, chosen: $0.id == chosen.rawValue) }
+    case .frameColors(_, let colors, let chosen):
+      return colors.map {
+        Spoken($0.name.voice, $0.frame == chosen ? [.button, .selected] : [.button])
+      }
+    case .linkPreview(_, let title, let detail): return [Spoken(sentence([title, detail]))]
+    case .group(let title, let rows):
+      return [Spoken(title.voice, [.header])] + rows.map { row($0) }
     case .rows(let rows): return rows.map { row($0) }
     case .choices(_, let choices, let chosen, _):
       return choices.map { choice($0, chosen: chosen.contains($0.id)) }
@@ -84,7 +100,7 @@ public enum Reading {
     case .countdown(let words, _): return [Spoken(words.voice)]
     case .undo(_, let words, _): return [Spoken(words.voice, [.button])]
     case .appNames(_, let more): return more.map { [Spoken($0.voice)] } ?? []
-    case .windows(_, let choices, let chosen):
+    case .windows(_, let choices, let chosen, _):
       return choices.map {
         Spoken(sentence([$0.name, $0.detail]), $0.id == chosen ? [.button, .selected] : [.button])
       }
@@ -109,7 +125,7 @@ public enum Reading {
     switch page.wayOut {
     case .back: said.append(Spoken(shared.back.voice, [.button]))
     case .close: said.append(Spoken(shared.close.voice, [.button]))
-    case nil: break
+    case .anywhere, nil: break
     }
     if let step = page.step { said.append(Spoken(step.voice)) }
     if let title = page.title { said.append(Spoken(title.voice, [.header])) }
@@ -123,6 +139,8 @@ public enum Reading {
       }
     }
     said += buttons(arrangement.pinned)
+    if let fine = page.finePrint { said.append(Spoken(fine.voice)) }
+    if case .anywhere(let words) = page.wayOut { said.append(Spoken(words.voice, [.button])) }
     if let tab = page.tab {
       let names = [shared.tonight, shared.sleep, shared.friends, shared.settings]
       said += zip(Page.Tab.allCases, names).map {
