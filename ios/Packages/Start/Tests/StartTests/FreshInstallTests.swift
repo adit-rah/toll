@@ -27,7 +27,7 @@ import Testing
       try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
     let (status, pages) = await opened(on: root)
-    #expect(status.state == .open)
+    #expect(status.state == .notSetUp(.apps))
     #expect(pages == [.setup])
   }
 

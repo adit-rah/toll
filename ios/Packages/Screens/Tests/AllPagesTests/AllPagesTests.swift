@@ -17,7 +17,9 @@ import Testing
     "tasks",
     "tell-us",
     "why-lastCoffee",
-    "your-plan",
+    "facts-from",
+    "help-with-sleep",
+    "something-changed",
   ]
 
   @Test func noTwoFeaturesDrawTheSamePage() {

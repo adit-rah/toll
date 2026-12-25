@@ -1,0 +1,69 @@
+# Changing what's saved
+
+For whoever changes a type that's kept in a file or in the Keychain. The files are on people's phones, written by versions that can't be changed any more, and there's no copy anywhere else.
+
+`docs/architecture.md`, "Migration", is about the earlier app's `state.json`. This page is about everything on `SavedList` (`ios/Packages/SavedFiles`).
+
+## Start with the test
+Change the type and run `ios/scripts/test-rules.sh Start`. `KeptTests` holds every file against the newest sample of it and says which fields and choices came or went. Then:
+
+| What changed | What to do |
+|---|---|
+| A new field that's optional or has a default when it's missing | Fill it in in `KeptTests/Filled+….swift`. Add a sample |
+| A new case in a choice | Add a sample. A version from before reads it as a broken entry, so ask what losing that entry means there |
+| A field or case is gone, renamed, or holds something else (minutes that were seconds) | The next `schema`, a step, and a sample |
+| The same shape means something else | The same. No test can see this one |
+
+`ios/scripts/new-sample.sh` adds the sample. It replaces one that was never released and otherwise takes the next number. Commit it with the change. CI fails if a sample that's in a `v*` tag was changed.
+
+## A step
+```swift
+Format<Trip>(
+  schema: 2,
+  steps: [
+    1: { old in
+      var new = old
+      new["minutes"] = (old["seconds"] as? Int).map { $0 / 60 }
+      new["seconds"] = nil
+      return new
+    }
+  ],
+  new: Trip())
+```
+- A step works on the JSON as it was written and never on today's types, which will change again.
+- It goes up by one. A file from three versions ago takes three steps.
+- It takes any input. A value may be missing or be something else: leave it out and go on.
+- It's quick, has no side effects, and never asks for the time.
+- Never change a step that was released. Add the next one.
+
+## What reading does
+| The file | What the reader gets |
+|---|---|
+| Today's shape, whole | `.value`. It's read once, with no other work |
+| Older | `.value`, moved in memory. Nothing is written yet |
+| One thing in it is broken or can't be true | `.part(value, lost:)`: the value without the smallest entry around it, and the names of the fields something is gone from |
+| Not JSON, or broken nearly everywhere | `.unreadable` |
+| From a newer version | `.newer`. Nothing is written |
+| The phone is locked, or this file stopped the app twice in a row | `.shut`. Nothing is written. Ask again later |
+
+- **`.part` is a decision.** A broken field starts over as in `new`. Where that could look like an answer nobody gave, treat it as "can't tell": an answer about health is never "no" or "not asked" because its file was damaged.
+- **`sense:`** takes out what can be read and can't be true, such as a night in 2090. A phone's clock can be wrong, so a date that's only in the future isn't proof.
+- **Before anything is written** over an older or a broken file, the file as it was is copied beside it (`name.aside-1.json`). The first and the newest two stay, for 60 days, and never go in a backup.
+- **A step that crashes** leaves its mark (`name.json.trying`). Two in a row and this version leaves the file alone.
+
+## Work that can wait: a job
+`Job` in `SavedFiles/Jobs` does one small piece each time it's asked. `Upkeep` runs the jobs, one at a time and once a day, away from the main thread, after the app has opened.
+
+- Work out from the files what's left to do. Don't keep a place: the app can be killed between any two lines.
+- A piece takes well under a tenth of a second.
+- The app is right without the job. A page never waits for one.
+- Nothing is deleted that wasn't kept aside or shown to have come over first.
+- A job that stopped the app isn't run again by that version.
+- Test it stopped at every step: `PretendDisk`'s `.stopsAt`, as in `JobsTests`.
+
+To move files to today's shape there's nothing to write: give the store to `TodaysShape`.
+
+## Not from here
+- **The lock's files** (`kept/lock*`). The lock reads, mends and clears its own. No job touches them. Only "Delete everything" does.
+- **Notes between friends.** Phones with different versions read each other's, so a new field is always optional, and an old one never changes its meaning.
+- **Names are formats too:** files, Keychain items, timers and notifications. A renamed one is a new one, and the old one has to be cleared.
