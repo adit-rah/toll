@@ -19,6 +19,10 @@ extension Setup {
   /// Whether anything would lock once they start.
   static func canLock(_ now: Snapshot) -> Bool { inTheWay(now) == nil }
 
+  static func willLock(_ state: State, _ now: Snapshot) -> Bool {
+    state.isAgain && state.kept.choosesApps || canLock(now)
+  }
+
   /// What would still keep apps from locking after they start. Starting ends the pause that setting up
   /// holds the lock with, and gives it times.
   static func inTheWay(_ now: Snapshot) -> LockOutlook.Why? {
@@ -34,7 +38,7 @@ extension Setup {
   /// Whether the pages about times may say when apps will lock. Before anyone has been asked for
   /// their apps it's what setup leads to, and after that it has to be so.
   static func maySayLocks(_ state: State, _ now: Snapshot) -> Bool {
-    state.kept.sawApps ? canLock(now) : now.allowed[.screenTime] != false
+    state.kept.sawApps ? willLock(state, now) : now.allowed[.screenTime] != false
   }
 
   /// Why nothing will lock, and what puts it right when that can be done here.
@@ -74,8 +78,8 @@ extension Setup {
       others: [PageButton("how-sleep-works", shared.howSleepWorks)])
   }
 
-  static func whenItLocks(_ times: LockTimes, _ now: Snapshot) -> [Part] {
-    let apps = shared.appsLock(now.lock.apps)
+  static func whenItLocks(_ times: LockTimes, _ now: Snapshot, apps: Phrase? = nil) -> [Part] {
+    let apps = apps ?? shared.appsLock(now.lock.apps)
     if let each = times.byDay {
       let rows = evenings(now).map { day in
         Row("night-\(day)", words.evening(day), end: .nothing(each.byWeekday[day].map(words.range)))
@@ -115,8 +119,10 @@ extension Setup {
   }
 
   static func pastLock(_ state: State, _ now: Snapshot) -> Page {
-    guard let times = LockTimes(now) else { return nothingFound(.pastLock, step: 6, state, now) }
-    guard canLock(now), let on = times.on(now), let next = times.next(now) else {
+    guard let times = state.isAgain ? locksAgain(state, now) : LockTimes(now) else {
+      return nothingFound(.pastLock, step: 6, state, now)
+    }
+    guard willLock(state, now), let on = times.on(now), let next = times.next(now) else {
       let start = canLock(now) ? words.startTonight : words.startWithoutLocking
       return Page(
         .pastLock, .above, wayOut: .back, title: words.yourPlan,
@@ -124,7 +130,7 @@ extension Setup {
     }
     let tomorrow = words.start(startMoment(next.lock, now))
     let past = words.pastLock(now.clock(on.lock))
-    guard mayLockNow(on, now) else {
+    guard mayLockNow(on, now), canLockNow(state, now) else {
       return Page(
         .pastLock, .above, wayOut: .back, title: past,
         main: PageButton("tomorrow", tomorrow, .main))
@@ -136,12 +142,17 @@ extension Setup {
   }
 
   /// With the day unless it's today, also for a time tomorrow morning. Midnight ends today.
-  private static func startMoment(_ lock: Date, _ now: Snapshot) -> String {
+  static func startMoment(_ lock: Date, _ now: Snapshot) -> String {
     let time = now.clock(lock)
     let isMidnight = time == TimeOfDay(0)
     let day = Format.day(
       isMidnight ? lock.addingTimeInterval(-3600) : lock, now: now.now, in: now.calendar)
     return day == "today" ? Format.time(time) : "\(day) at \(Format.time(time))"
+  }
+
+  /// Apps they're still to choose can't lock at once.
+  static func canLockNow(_ state: State, _ now: Snapshot) -> Bool {
+    canLock(now) && !(state.isAgain && state.kept.choosesApps)
   }
 
   static func mayLockNow(_ on: Span, _ now: Snapshot) -> Bool {

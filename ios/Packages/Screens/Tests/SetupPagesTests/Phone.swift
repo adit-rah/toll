@@ -115,6 +115,7 @@ final class Phone {
     for step in steps {
       switch step {
       case .go(let next): page = next
+      case .close: page = .tonight
       case .send(let command): await carryOut(command)
       case .ask(let question):
         asked.append(question)

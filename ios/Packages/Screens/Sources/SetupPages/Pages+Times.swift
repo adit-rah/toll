@@ -13,7 +13,7 @@ extension Setup {
 
   static func foundTimes(_ state: State, _ now: Snapshot) -> Page {
     guard !state.leavesSleepAlone, let found = found(now), let plan = now.plan,
-      let lock = LockTimes(plan)
+      let lock = state.isAgain ? LockTimes(now) : LockTimes(plan)
     else { return nothingFound(.foundTimes, step: 4, state, now) }
     var title = words.usuallySleep
     var lead = words.fromHealth(nights: 0)
@@ -74,7 +74,11 @@ extension Setup {
 
   static func intoBed(_ state: State, _ now: Snapshot) -> Page {
     let bed = bed(state, now)
-    let lock = locks(for: draft(state, now), bed: bed, now)
+    let times = draft(state, now)
+    let lock =
+      (state.isAgain ? locksAgain(state, now, typing: times, bed: bed) : nil)
+      ?? locks(for: times, bed: bed, now)
+    let isBefore = lock.week.lock == bed.adding(-Numbers.lockBefore)
     var parts: [Part] = [
       .steppers([
         stepper("bed", words.intoBed, Phrase(Format.time(bed)), \.asleep, of: inBed(state, now))
@@ -89,7 +93,8 @@ extension Setup {
     }
     return Page(
       .intoBed, .above, wayOut: .back, step: step(4), title: words.whenIntoBed,
-      lead: says && parts.count == 1 ? words.locksBeforeThat(by: Numbers.lockBefore) : nil,
+      lead: says && isBefore && parts.count == 1
+        ? words.locksBeforeThat(by: Numbers.lockBefore) : nil,
       parts: parts,
       main: PageButton("bed-set", shared.continueOn, .main))
   }
@@ -105,8 +110,9 @@ extension Setup {
 
   /// Nil for someone whose lock is counted back from getting into bed, until they've said when.
   private static func typedLocks(_ times: Draft, _ state: State, _ now: Snapshot) -> LockTimes? {
-    !maySayLocks(state, now) || state.thinks && state.kept.bed == nil
-      ? nil : locks(for: times, bed: countsFromBed(state), now)
+    if !maySayLocks(state, now) || state.thinks && state.kept.bed == nil { return nil }
+    if state.isAgain { return locksAgain(state, now, typing: times) }
+    return locks(for: times, bed: countsFromBed(state), now)
   }
 
   /// Their times, and when apps lock. How long before is said only of a day it's true for.

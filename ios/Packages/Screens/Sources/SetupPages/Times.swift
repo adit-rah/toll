@@ -21,15 +21,21 @@ struct LockTimes: Sendable, Equatable {
     weekend = plan.weekend.flatMap(Self.pair).flatMap { $0.isSame(as: week) ? nil : $0 }
   }
 
+  init?(hours: UsualHours) {
+    guard let week = (1...5).compactMap({ hours.byWeekday[$0] }).first else { return nil }
+    self.init(week: week, weekend: hours.byWeekday[6] ?? hours.byWeekday[7])
+    each = hours
+  }
+
+  var hours: UsualHours { each ?? UsualHours(weeknights: week, weekend: weekend ?? week) }
+
   /// What the lock has, or before it has anything, what the plan would give it.
   init?(_ now: Snapshot) {
-    guard let hours = now.usual, let week = (1...5).compactMap({ hours.byWeekday[$0] }).first
-    else {
+    guard let own = now.usual.flatMap(Self.init(hours:)) else {
       self.init(now.plan)
       return
     }
-    self.init(week: week, weekend: hours.byWeekday[6] ?? hours.byWeekday[7])
-    each = hours
+    self = own
   }
 
   /// The hours of all seven, when they're more than a week and a weekend.
@@ -105,7 +111,8 @@ extension Setup {
   static func draft(_ state: State, _ now: Snapshot) -> Draft {
     if let draft = state.draft { return draft }
     if let week = state.kept.week { return Draft(week: week, weekend: state.kept.weekend) }
-    return found(now) ?? Draft(week: SleepTimes(asleep: Numbers.asleep, awake: Numbers.awake))
+    return (state.isAgain ? filledIn(now) : found(now))
+      ?? Draft(week: SleepTimes(asleep: Numbers.asleep, awake: Numbers.awake))
   }
 
   /// What their nights or steps say. The plan leaves it out for someone who shouldn't see it.

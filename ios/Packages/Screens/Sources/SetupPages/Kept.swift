@@ -59,6 +59,15 @@ public struct SetupKept: Codable, Sendable, Equatable {
   var finished = false
   /// Something was answered while the plan couldn't be read, and it hasn't heard yet.
   var owesThePlan = false
+  /// They'd rather choose their apps anew, which waits for "Start" when there's a lock already.
+  var choosesApps = false
+  /// Setup gone through again, up to "Start". Everything above is still what holds.
+  var halfway: SetupKept? {
+    get { again.first }
+    set { again = newValue.map { [$0] } ?? [] }
+  }
+  /// One or none. A struct can hold itself only in a list.
+  private var again: [SetupKept] = []
 
   public init() {}
 
@@ -82,6 +91,8 @@ public struct SetupKept: Codable, Sendable, Equatable {
     sawApps = read(.sawApps) ?? false
     finished = read(.finished) ?? false
     owesThePlan = read(.owesThePlan) ?? false
+    choosesApps = read(.choosesApps) ?? false
+    again = read(.again) ?? []
   }
 }
 

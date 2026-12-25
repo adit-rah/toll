@@ -12,7 +12,24 @@ extension SetupWords {
   var canStillUnlock: Phrase { "You can still unlock them at night.".phrase }
   var aroundIt: Phrase { "Around it".phrase }
   var startTonight: Phrase { "Start tonight".phrase }
+  var start: Phrase { "Start".phrase }
   var startWithoutLocking: Phrase { "Start without locking".phrase }
+
+  // For whoever has a lock already.
+  func keepApps(_ apps: Int) -> Phrase {
+    (apps == 1 ? "Keep the one you chose" : "Keep the \(apps) you chose").phrase
+  }
+  var chooseOthers: Phrase { "Choose again".phrase }
+  var appsYouChoose: Phrase { "The apps you choose".phrase }
+  var listAfterStart: Phrase { "You choose them after you tap Start.".phrase }
+  var nothingChangesYet: Phrase { "Your lock stays as it is until you tap Start.".phrase }
+  var lockDidNotChange: Phrase { "Your lock didn’t change.".phrase }
+  var newTimesWait: Phrase { "Your new times start when apps unlock.".phrase }
+  var saved: Phrase { "That’s saved.".phrase }
+  /// "tomorrow at 11:10 pm", or only the time today.
+  func appsLock(_ moment: String) -> Phrase {
+    (moment.contains(" at ") ? "Apps lock \(moment)." : "Apps lock at \(moment).").phrase
+  }
 
   func range(_ times: LockTimes.Pair) -> Phrase { Format.range(times.lock, times.unlock).phrase }
 
@@ -62,15 +79,24 @@ extension SetupWords {
 
   var planLines: [Line] {
     let times = Self.someTimes
-    return [yourPlan, nowOrTomorrow].map { Line($0, .headline) }
+    return [
+      yourPlan, nowOrTomorrow, lockDidNotChange, saved, appsLock("11:10\u{a0}pm"),
+      appsLock("tomorrow at 11:10\u{a0}pm"),
+    ].map { Line($0, .headline) }
       + times.map { Line(pastLock($0), .headline) }
-      + [changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock].map {
+      + [
+        changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock, listAfterStart,
+        nothingChangesYet, newTimesWait,
+      ].map {
         Line($0, .text)
       }
-      + ([startTonight, startWithoutLocking, start("tomorrow at 11:10\u{a0}pm"), start("midnight")]
+      + ([
+        start, chooseOthers, keepApps(1), keepApps(12), startTonight, startWithoutLocking,
+        start("tomorrow at 11:10\u{a0}pm"), start("midnight"),
+      ]
       + times.map(lockNow(until:))).map { Line($0, .button) }
       + ([
-        nothingLocks, aroundIt, beforeTheLock(30), beforeTheLock(500),
+        nothingLocks, appsYouChoose, aroundIt, beforeTheLock(30), beforeTheLock(500),
         range(.init(lock: .init(23, 10), unlock: .init(7))),
       ]
       + PlanLineKind.allCases.map(name(of:))

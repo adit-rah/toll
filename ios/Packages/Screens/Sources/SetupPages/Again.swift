@@ -1,0 +1,152 @@
+import Foundation
+import Promises
+import Words
+
+/// Setup for someone who has a lock already. It starts from the lock's own times and apps, and the
+/// lock stays exactly as it is until "Start". Leaving is always possible, and Home never waits for it.
+extension Setup {
+  /// They began again and haven't reached "Start". Home may offer to go on, which opens `.setup`.
+  public static func isHalfway(_ now: Snapshot) -> Bool { now.own[.setup]?.halfway != nil }
+
+  /// Someone still in their first setup has no lock of their own yet: it's paused until "Start".
+  static func isAgain(_ page: PageID, _ now: Snapshot) -> Bool {
+    page == .setup && now.usual != nil && now.own[.setup]?.finished != false
+  }
+
+  /// Their answers from before, with nothing asked yet.
+  static func keptAgain(_ now: Snapshot) -> SetupKept {
+    var kept = now.own[.setup] ?? SetupKept()
+    if let halfway = kept.halfway { return halfway }
+    (kept.page, kept.answered, kept.sawApps, kept.choosesApps) = (.setup, false, false, false)
+    (kept.week, kept.weekend, kept.locks) = (nil, nil, nil)
+    (kept.finished, kept.owesThePlan) = (false, false)
+    if hears(now) { kept.justTheLock = now.situation.contains(.justTheLock) }
+    return kept
+  }
+
+  /// Until "Start" it's kept beside what their setup says now, which stays finished.
+  static func toKeep(_ state: State, _ now: Snapshot) -> SetupKept {
+    guard state.isAgain, !state.kept.finished else { return state.kept }
+    var kept = now.own[.setup] ?? SetupKept()
+    kept.finished = true
+    kept.halfway = state.kept
+    return kept
+  }
+
+  /// Every step before "Start" comes through here, so none of them can reach the lock. The plan hears
+  /// at once only what may stop it offering an earlier lock.
+  static func heldUntilStart(_ steps: [PageStep], _ state: State) -> [PageStep] {
+    guard state.isAgain, !state.kept.finished else { return steps }
+    return steps.compactMap { step -> PageStep? in
+      switch step {
+      case .send(.plan(.told(let question, let answers))):
+        switch PlanQuestion(rawValue: question) {
+        case .troubleHowOften: return step
+        case .lieAwake: return answers.isEmpty ? nil : step
+        case .keepsUp:
+          return state.hasTrouble ? .send(.plan(.set(.troubleSleeping, true))) : nil
+        default: return nil
+        }
+      case .send(.plan), .send(.lock), .ask(.screenTime), .ask(.chooseApps): return nil
+      default: return step
+      }
+    }
+  }
+
+  // MARK: - What "Start" would change
+
+  /// The times the pages start from: what the plan knows, or what the lock's own times come to.
+  static func filledIn(_ now: Snapshot) -> Draft? {
+    if let found = found(now) { return found }
+    guard let lock = LockTimes(now) else { return nil }
+    func sleep(_ pair: LockTimes.Pair) -> SleepTimes {
+      SleepTimes(asleep: pair.lock.adding(Numbers.lockBefore), awake: pair.unlock)
+    }
+    return Draft(week: sleep(lock.week), weekend: lock.weekend.map(sleep))
+  }
+
+  /// Nil while the lock would stay as it is. `typing` and `bed` are what's on a page now.
+  static func newHours(
+    _ state: State, _ now: Snapshot, typing: Draft? = nil, bed: TimeOfDay? = nil
+  ) -> UsualHours? {
+    guard let usual = now.usual else { return nil }
+    let hours: UsualHours
+    if state.choosesLock {
+      guard let own = ownHours(state, now) else { return nil }
+      hours = own
+    } else {
+      let before = now.own[.setup]
+      let usedBed = before?.keepsUp.contains(.cantStopThinking) == true ? before?.bed : nil
+      let bed = bed ?? countsFromBed(state)
+      guard let filled = filledIn(now) else { return nil }
+      let times = typing ?? typed(state) ?? filled
+      guard times != filled || bed != usedBed || before?.sentLocks == true else { return nil }
+      hours = locks(for: times, bed: bed, now).hours
+    }
+    return hours.isSame(as: usual) ? nil : hours
+  }
+
+  private static func typed(_ state: State) -> Draft? {
+    state.kept.week.map { Draft(week: $0, weekend: state.kept.weekend) }
+  }
+
+  /// The lock as it will be after "Start".
+  static func locksAgain(
+    _ state: State, _ now: Snapshot, typing: Draft? = nil, bed: TimeOfDay? = nil
+  ) -> LockTimes? {
+    newHours(state, now, typing: typing, bed: bed).flatMap(LockTimes.init(hours:))
+      ?? LockTimes(now)
+  }
+
+  // MARK: - "Start"
+
+  /// Everything that waited, and the lock's times only if they're to change.
+  static func startAgain(_ state: inout State, _ now: Snapshot) -> [PageStep] {
+    let new = newHours(state, now)
+    state.was = new == nil ? nil : now.usual
+    var steps = answersHeld(state, now)
+    if state.choosesLock {
+      if let own = new ?? (now.own[.setup]?.sentLocks == true ? nil : now.usual) {
+        steps.append(.send(.plan(.lockTimes(own))))
+      }
+      state.kept.sentLocks = true
+    } else if new != nil {
+      (state.kept.sentLocks, state.kept.locks) = (false, nil)
+      let times = typed(state) ?? filledIn(now)
+      if let found = found(now), times == found {
+        // The plan has these already, and the lock follows them again.
+        steps.append(.send(.plan(.lockTimes(UsualHours(byWeekday: [:])))))
+      } else if let times {
+        (state.kept.week, state.kept.weekend) = (times.week, times.weekend)
+        steps += typedTimes(&state)
+      }
+    }
+    if case .paused = now.lock.state { steps.append(.send(.lock(.resume))) }
+    state.kept.finished = true
+    return steps
+  }
+
+  private static func answersHeld(_ state: State, _ now: Snapshot) -> [PageStep] {
+    var steps: [PageStep] = []
+    if !state.hasTrouble, now.situation.contains(.troubleSleeping) {
+      steps.append(.send(.plan(.set(.troubleSleeping, false))))
+    }
+    steps += tellKeepsUp(state)
+    if state.kept.justTheLock != now.situation.contains(.justTheLock) {
+      steps.append(told(.justTheLock, state.kept.justTheLock ? "yes" : "no"))
+    }
+    if state.kept.sleepsInDay != (now.own[.setup]?.sleepsInDay ?? false) {
+      steps.append(told(.sleepsInDay, state.kept.sleepsInDay ? "yes" : "no"))
+    }
+    if state.thinks, !state.choosesLock { return steps + tellBed(state, now) }
+    return steps + [.send(.plan(.told(question: PlanQuestion.bedTime.rawValue, answers: [])))]
+  }
+}
+
+extension UsualHours {
+  func isSame(as other: UsualHours) -> Bool {
+    (1...7).allSatisfy { day in
+      byWeekday[day].map { $0.isSame(as: other.byWeekday[day]) } ?? (other.byWeekday[day] == nil)
+    }
+  }
+}

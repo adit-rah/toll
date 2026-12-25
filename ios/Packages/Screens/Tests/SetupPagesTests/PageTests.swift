@@ -44,7 +44,7 @@ import Words
   }
 
   @Test func theLineAboutAgeIsUnderTheFirstButton() {
-    #expect(Setup.hello.finePrint?.text == "By continuing, you confirm you’re 18 or older.")
+    #expect(Setup.hello().finePrint?.text == "By continuing, you confirm you’re 18 or older.")
   }
 
   @Test func howToFindTheCourseShowsOnceItHasAnAddress() {

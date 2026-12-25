@@ -11,6 +11,8 @@ final class NewLock: LockPart {
     var nights: [NightRecord] = []
     var sent: [LockCommand] = []
     var refused: [LockAnswer.Refusal] = []
+    /// What it says to everything from now on.
+    var refusal: LockAnswer.Refusal?
   }
   let iPhone: MadeIPhone
   private let kept: Mutex<Kept>
@@ -28,6 +30,7 @@ final class NewLock: LockPart {
   var calendar: Calendar { iPhone.calendar }
   var sent: [LockCommand] { kept.withLock { $0.sent } }
   var refused: [LockAnswer.Refusal] { kept.withLock { $0.refused } }
+  func refuse(_ why: LockAnswer.Refusal) { kept.withLock { $0.refusal = why } }
   func record(_ record: NightRecord) { kept.withLock { $0.nights.append(record) } }
 
   /// For a moment still to come: what this phone will say if nobody touches it until then.
@@ -36,6 +39,13 @@ final class NewLock: LockPart {
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     iPhone.live(to: now)
+    if let why = kept.withLock({ $0.refusal }) {
+      kept.withLock {
+        $0.sent.append(command)
+        $0.refused.append(why)
+      }
+      return .refused(why, status(at: now))
+    }
     let answer = iPhone.hear(.app, command)
     kept.withLock {
       $0.sent.append(command)
