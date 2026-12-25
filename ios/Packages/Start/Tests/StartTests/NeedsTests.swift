@@ -16,9 +16,9 @@ private final class Silent: Mouth {
   func close() {}
 }
 
-/// Tapping every page is long work, so it's done once, and off the main actor: the tests that time
-/// someone's way out wait on that. test-rules.sh also runs this suite apart from them.
-private let everyTap = Task.detached { Walked.everything() }
+/// Tapping every page is long work, so it's done once, and off the main actor. A test that counts
+/// seconds, or is patient for only so many, waits for it to be over before it starts.
+let everyTap = Task.detached { Walked.everything() }
 
 /// Every page the app has is tapped, and whatever it sends or asks has to have someone to take it.
 @MainActor struct NeedsTests {
@@ -95,7 +95,7 @@ struct Silently: AskingPhone {
   func share(_ shared: Shared) async {}
 }
 
-private struct Walked: Sendable {
+struct Walked: Sendable {
   var parts: Set<String> = []
   var questions: Set<SystemQuestion> = []
   var opens: Set<PageID> = []
