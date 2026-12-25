@@ -1,0 +1,115 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import SwiftUI
+  import WidgetRules
+  import WindowDrawing
+  import WindowEngine
+
+  /// One widget: the person's window, the card's words over it and its buttons on the dark below.
+  /// The words say where they are, and the window keeps that place clear.
+  public struct WidgetFace<Control: View>: View {
+    private let card: WidgetCard
+    private let facts: WindowFacts
+    private let oneColor: Bool
+    private let control: (WidgetCard.Button, ButtonFace) -> Control
+
+    /// `control` makes each face something that can be pressed.
+    public init(
+      _ card: WidgetCard, _ facts: WindowFacts, oneColor: Bool = false,
+      @ViewBuilder control: @escaping (WidgetCard.Button, ButtonFace) -> Control
+    ) {
+      self.card = card
+      self.facts = facts
+      self.oneColor = oneColor
+      self.control = control
+    }
+
+    public var body: some View {
+      VStack(alignment: .leading, spacing: 4) {
+        words.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
+        Spacer(minLength: 0)
+        if !card.buttons.isEmpty { buttons }
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .backgroundPreferenceValue(Places.self) { found in
+        GeometryReader { space in
+          WindowView(
+            facts, style: oneColor ? .oneColor : .widget,
+            words: found.words.map { space[$0] }, buttons: found.buttons.map { space[$0] },
+            runs: false)
+        }
+      }
+    }
+
+    private var ink: Color { card.dimmed ? Colors.awakeText.color : Colors.text.color }
+
+    private var words: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        if let lead = card.lead {
+          HStack(spacing: 6) {
+            if card.padlock { Image(systemName: "lock.fill").accessibilityHidden(true) }
+            Text(lead)
+          }
+          .typeStyle(card.big == nil ? .heading : .lead)
+        }
+        if let big = card.big { Text(big).typeStyle(.title) }
+        if let note = card.note { Text(note).typeStyle(.lead) }
+      }
+      .foregroundStyle(ink)
+      .minimumScaleFactor(0.6)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(card.voice)
+    }
+
+    private var buttons: some View {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) { each }
+        VStack(spacing: 8) { each }
+      }
+      .anchorPreference(key: Places.self, value: .bounds) { Places.Found(buttons: [$0]) }
+    }
+
+    @ViewBuilder private var each: some View {
+      ForEach(Array(card.buttons.enumerated()), id: \.offset) { index, button in
+        control(button, ButtonFace(label: button.label, main: index == 0, dimmed: card.dimmed))
+      }
+    }
+  }
+
+  /// The look of a button: the main one filled, a second one outlined.
+  public struct ButtonFace: View {
+    let label: String
+    let main: Bool
+    let dimmed: Bool
+
+    public var body: some View {
+      let fill = dimmed ? Colors.awakeText.color : Colors.mainButton.color
+      let shape = RoundedRectangle(cornerRadius: 16)
+      Text(label)
+        .typeStyle(.button)
+        .lineLimit(1)
+        .foregroundStyle(main ? Colors.onMainButton.color : fill)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(main ? AnyShapeStyle(fill) : AnyShapeStyle(.clear), in: shape)
+        .overlay {
+          if !main { shape.strokeBorder(fill.opacity(Colors.secondButtonLineAlpha)) }
+        }
+    }
+  }
+
+  private struct Places: PreferenceKey {
+    struct Found {
+      var words: [Anchor<CGRect>] = []
+      var buttons: [Anchor<CGRect>] = []
+    }
+    static var defaultValue: Found { Found() }
+    static func reduce(value: inout Found, nextValue: () -> Found) {
+      let next = nextValue()
+      value.words += next.words
+      value.buttons += next.buttons
+    }
+  }
+#endif

@@ -58,7 +58,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **Nothing goes to a friend between midnight and 5:00 am** by the sender's clock, a note, an answer or a new window. Its arrival would say that someone is awake.
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
-- **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
+- **What each program may load:** the app, everything. The widget: `Widgets`, `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission and opens no plan: the lock and the app leave it what it needs. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
 - **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 
 `TollCore`, `TollData` and `SleepModel`, described in the rest of this page, are what's left of the earlier app; its screens are deleted. `TollFeatures` is only the root that opens `Next` and ends the old lock. `SleepModel` is loaded by `TollCore`'s tests alone. Its lock runs on a phone that had one until the person ends it (`EndedLock`). Each package goes when the part that replaces it lands.

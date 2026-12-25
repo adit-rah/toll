@@ -41,6 +41,6 @@ public struct WidgetInputs: Sendable {
 
 extension SkyPlace {
   /// With no day nothing but the window is drawn, so any place will do.
-  static let nowhere = SkyPlace(
+  public static let nowhere = SkyPlace(
     city: "", latitude: 45, longitude: 0, timeZone: "", snowyWinters: false)
 }

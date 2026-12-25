@@ -20,7 +20,7 @@ MAY_IMPORT = {
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
              "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
              "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
-             "UIKit"},
+             "UIKit", "Messages", "WidgetRules", "WidgetViews", "WidgetsDevice"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -36,6 +36,10 @@ MAY_IMPORT = {
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Widgets/WidgetRules": {"Foundation", "Promises", "Messages"},
+    "Widgets/WidgetViews": {"SwiftUI", "Promises", "Look", "WidgetRules", "WindowDrawing", "WindowEngine"},
+    "Widgets/WidgetsDevice": {"Foundation", "SwiftUI", "UIKit", "AppIntents", "WidgetKit", "Promises",
+                              "Messages", "SavedFiles", "SavedFilesDevice", "Words", "WidgetRules",
+                              "WidgetViews", "WindowEngine"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
@@ -101,10 +105,10 @@ WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Widgets/WidgetsDevice", "Windows/WindowEngine",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Widgets/WidgetViews"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
     ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),
