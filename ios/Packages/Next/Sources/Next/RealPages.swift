@@ -66,13 +66,16 @@ struct RealPages: View {
     }
     .task {
       host?.developers.open = { showsDevelopers = true }
+      NextLaunch.pageAsked = { host?.openAsked() }
       await host?.read()
+      host?.openAsked()
     }
     .task {
       for await _ in NextLaunch.health.changes() { await host?.app.readSleep() }
     }
     .onChange(of: phase) { _, phase in
       if phase == .active { Task { await host?.read() } }
+      if phase == .background { Task { await host?.app.leave() } }
     }
     // Files can be opened again, so what couldn't be saved is saved now.
     .onReceive(
@@ -123,6 +126,12 @@ struct RealPages: View {
     await app.fillIn { [weak self] in self?.steps += 1 }
     for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
     steps += 1
+  }
+
+  /// Once the pages are up: before that there's nothing to open it on.
+  func openAsked() {
+    guard app.isKnown, let page = NextLaunch.takeAsked() else { return }
+    opened = page
   }
 
   func snapshot() -> Snapshot {

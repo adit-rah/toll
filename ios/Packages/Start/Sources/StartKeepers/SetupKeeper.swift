@@ -32,6 +32,10 @@ import Start
     if let kept { own[.setup] = kept }
   }
 
+  public func holdsBackMessages(_ snapshot: Snapshot) -> Bool {
+    !Setup.unfinished(snapshot).isEmpty
+  }
+
   public func forget() {
     kept = nil
     isRead = false
