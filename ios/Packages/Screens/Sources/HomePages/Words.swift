@@ -44,6 +44,17 @@ public struct TonightWords: WordBook {
   var locking: Phrase { "Locking".phrase }
   var paused: Phrase { "Paused".phrase }
   var untilTurnedOn: Phrase { "Until you turn it back on.".phrase }
+  func lockNamed(_ name: String) -> Phrase { "\(name) lock".phrase }
+  func hours(_ range: String, weekdays: Set<Int>, in calendar: Calendar) -> Phrase {
+    switch weekdays {
+    case Set(1...7): return range.phrase
+    case [2, 3, 4, 5, 6]: return "Weekdays, \(range)".phrase
+    default:
+      let names = calendar.shortStandaloneWeekdaySymbols
+      let days = weekdays.sorted().filter { (1...7).contains($0) }.map { names[$0 - 1] }
+      return "\(days.joined(separator: ", ")), \(range)".phrase
+    }
+  }
   var turnOn: Phrase { "Turn on".phrase }
   var turnOnAndLock: Phrase { "Turn on and lock now".phrase }
   var onlyHome: Phrase { "Apps lock only at home".phrase }

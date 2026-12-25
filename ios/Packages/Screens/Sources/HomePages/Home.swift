@@ -32,6 +32,7 @@ public enum Home: Feature {
     case .tap("tonight"): return [.go(.tonightWhy)]
     case .tap("lock-now"): return [.go(.lockNow)]
     case .tap("times"): return [.go(.lockTimes)]
+    case .tap("daytime"): return [.go(.lockedApps)]
     case .tap("apps"): return [.ask(.chooseApps)]
     case .tap("access"):
       // iPhone asks only once. After a no, only Settings can change it.

@@ -47,6 +47,8 @@ extension Page {
 
 func home(_ now: Snapshot) -> Page { Home.page(.tonight, Home.State(), now) }
 
+func homePage(_ now: Snapshot) -> Page { home(now) }
+
 func sheet(_ id: PageID, _ now: Snapshot, _ state: TonightSheets.State = .init()) -> Page {
   TonightSheets.page(id, state, now)
 }

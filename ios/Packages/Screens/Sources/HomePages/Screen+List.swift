@@ -32,6 +32,7 @@ extension Screen {
     var found: [(at: Date, row: Row)] = listed.compactMap { moment in
       let kind = moment.line.kind
       guard !skipped.contains(kind), kind != headlined,
+        kind != .tomorrowsTasks || shows(.tasks),
         locking || (kind != .dimLights && kind != .reminder),
         moment.at > now.now, let name = name(of: kind)
       else { return nil }
@@ -44,9 +45,11 @@ extension Screen {
         PlanLineKind.lock.rawValue, at: span.lock, words.appsLock(now.lock.apps))
       found.append((span.lock, lock))
     }
-    guard !found.isEmpty else { return }
-    parts.append(.heading(shared.comingUp))
-    parts.append(.rows(found.sorted { $0.at < $1.at }.map(\.row)))
+    if !found.isEmpty {
+      parts.append(.heading(shared.comingUp))
+      parts.append(.rows(found.sorted { $0.at < $1.at }.map(\.row)))
+    }
+    daytimeCards()
   }
 
   private func row(_ id: String, at: Date, _ name: Phrase, detail: Phrase? = nil) -> Row {
