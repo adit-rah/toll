@@ -38,6 +38,8 @@
 
     public static func add(_ kind: String, _ fields: [String: String] = [:]) {
       let line = Entry(at: Date(), kind: kind, fields: fields).line + "\n"
+      // "Delete everything" takes the folder with it.
+      try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
       // O_APPEND: the app and an extension may write at the same moment.
       let handle = open(file.path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
       guard handle >= 0 else { return }

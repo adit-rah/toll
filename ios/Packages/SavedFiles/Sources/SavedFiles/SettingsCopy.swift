@@ -46,9 +46,8 @@ public struct SettingsFile: Sendable {
   private let store: SavedStore<SettingsCopy>
 
   public init?(shared: URL, disk: any Disk = PhoneDisk()) {
-    guard let store = SavedStore<SettingsCopy>(.settings, in: shared, disk: disk) else {
-      return nil
-    }
+    guard let store = SavedStore<SettingsCopy>(.settings, in: shared, disk: disk)
+    else { return nil }
     self.store = store
   }
 
@@ -57,7 +56,7 @@ public struct SettingsFile: Sendable {
   @discardableResult
   public func keep(_ copy: SettingsCopy) -> Bool {
     guard copy.usual != nil else { return false }
-    if store.read().value == copy { return true }
+    if case .value(let held) = store.read(), held == copy { return true }
     return store.write(copy) == .saved
   }
 
