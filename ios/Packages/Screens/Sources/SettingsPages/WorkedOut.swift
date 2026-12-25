@@ -174,6 +174,7 @@ extension KnownRow {
     case .answer(let question) where question.isAskedOnce:
       own(.forget(fact: question.toldName))
         + (question == .asFarAsItGoes ? tell(.enough, []) : [])
+        + facts.flatMap { own(.forget(fact: $0)) }
     case .answer(let question): tell(question, [])
     case .test: tell(.test, ["off"])
     case .lastNight: [forget(.lastNightMinutes)]
@@ -181,7 +182,8 @@ extension KnownRow {
     case .leaves, .naps, .weekends, .bigDay, .tomorrow, .outside:
       facts.flatMap { own(.forget(fact: $0)) }
     // The plan forgets its nights for any one of these.
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights:
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights,
+      .lateNights:
       [forget(.asleep)]
     }
   }
@@ -224,7 +226,7 @@ extension KnownRow {
       return now.known(.firstStartTomorrow).map { set(.time($0)) } ?? []
     case .sky: return [.send(.window(.setSky(now.sky)))]
     case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .fellAsleep, .mornings,
-      .nights:
+      .nights, .lateNights:
       break
     }
     return []

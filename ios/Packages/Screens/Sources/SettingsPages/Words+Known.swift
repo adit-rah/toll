@@ -50,6 +50,7 @@ struct KnownWords: WordBook {
   let nightsCounted = Phrase("Nights counted")
   let ranLater = Phrase("Nights that ran later")
   func ranLater(_ nights: Int) -> Phrase { "\(Format.nights(nights)) ran later".phrase }
+  func times(_ count: Int) -> Phrase { Format.count(count, "time").phrase }
   let tomorrow = Phrase("Tomorrow starts")
   let outside = Phrase("You went outside today")
   let test = Phrase("10-day test")
@@ -145,7 +146,8 @@ struct KnownWords: WordBook {
       healthCheck, answered, asleep, awake, freeDays, freeMornings, whenAsleep, whenAwake,
       fellAsleep, gotUp,
       asleepAt(time), later(minutes: 60), later(minutes: 75), later(minutes: 20), slept, lastNight,
-      nightsCounted, ranLater, ranLater(1), tomorrow, outside, test, youStartedIt, running, sky,
+      nightsCounted, ranLater, ranLater(1), times(5), tomorrow, outside, test, youStartedIt,
+      running, sky,
       fromNights, fromHealth, fromCalendar, fromTimeZone, beforeItKnows,
       within(minutes: 35, nights: 22), from(nights: 1), Phrase("An alarm"), Phrase("2 answers"),
     ]

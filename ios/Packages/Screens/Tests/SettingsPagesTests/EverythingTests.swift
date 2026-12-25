@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import QuestionPages
 import SavedFiles
 import StandIns
 import Testing
@@ -63,8 +64,11 @@ import Testing
   // MARK: Facts
 
   /// None is saved, and none is about the person: why the lock said no to a tap, the question on the
-  /// home screen, and the mornings the plan will wake them, which the alarm's own page shows.
-  static let notAboutThem: Set<String> = ["lock.refused", "home.question", "alarm.planned"]
+  /// home screen, what the plan's newest offer says there, and the mornings the plan will wake them,
+  /// which the alarm's own page shows.
+  static let notAboutThem: Set<String> = [
+    "lock.refused", "home.question", "plan.offerSaid", "alarm.planned",
+  ]
 
   /// Where the plan itself stands, which its own pages say. Deleting one alone would change nothing, or
   /// lift a stop that's there for their health: the answers behind them have rows here, and all of it
@@ -126,6 +130,9 @@ import Testing
       fact(.bigDay, night), fact(.healthAnswer, .clear),
       fact(.recentWakeUps, [WakeUp(night, time)]), fact(.sleepTracked, true),
       fact(.recentSleepStarts, [SleepStart(night, TimeOfDay(0, 40))]), fact(.wantsMoreSleep, true),
+      fact(.opensCurtains, true),
+      fact(.leaveOpen, LeaveOpenAsk(times: 5, weeks: 2, yes: .skipTonight)),
+      fact(.fewerNights, FewerNightsAsk(weeks: 8, late: [6, 7], yes: .skipTonight)),
     ]
     // Whether a time has settled is said on that time's own page.
     let covered = Set(all.map(\.0)).union([FactKey.sleepSettled.id])
@@ -142,6 +149,26 @@ import Testing
       let steps = WorkedOut.tap(.tap("delete"), on: .known, &state, now)
       #expect(steps.count > 1 && steps.last == .back, "\(id)")
     }
+  }
+
+  @Test func whatWasLearnedAboutTheirNightsSaysWhatItIs() {
+    var now = at(18, 20)
+    now.facts = Facts()
+    now.facts[.leaveOpen] = Fact(
+      LeaveOpenAsk(times: 5, weeks: 2, yes: .skipTonight), source: .measured(nights: 14),
+      asOf: now.now)
+    now.facts[.fewerNights] = Fact(
+      FewerNightsAsk(weeks: 8, late: [7, 6], yes: .skipTonight), source: .measured(nights: 56),
+      asOf: now.now)
+    let rows = WorkedOut.page(.workedOut, .init(), now).rowLines
+    #expect(
+      rows.contains {
+        $0.hasPrefix("Unlocking at night / From your nights") && $0.contains("5 times")
+      })
+    #expect(
+      rows.contains {
+        $0.hasPrefix("Nights that ran later / From your nights") && $0.contains("Friday, Saturday")
+      }, "\(rows)")
   }
 
   @Test func theEarliestTimeTheyFellAsleepIsTheEveningsAndNotMidnights() {

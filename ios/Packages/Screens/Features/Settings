@@ -5,6 +5,7 @@ feature Settings
 feature Switches
 feature WorkedOut
 library
+needs QuestionPages
 tests LearnPages
 tests Messages/Messages
 tests SavedFiles/SavedFiles
