@@ -40,6 +40,8 @@ public struct Snapshot: Sendable {
   public var own: OwnState
   /// How "Delete everything" went, until it's done with. Nil when nothing was asked.
   public var deletion: Deletion?
+  /// What went wrong with the app itself. Nil when there's nothing to tell.
+  public var snag: Snag?
 
   public init(
     now: Date, calendar: Calendar, lock: LockStatus, usual: UsualHours? = nil,
@@ -50,7 +52,7 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    friendsNow: FriendsNow = .init()
+    friendsNow: FriendsNow = .init(), snag: Snag? = nil
   ) {
     self.now = now
     self.calendar = calendar
@@ -76,6 +78,7 @@ public struct Snapshot: Sendable {
     self.allowed = allowed
     self.own = own
     self.deletion = deletion
+    self.snag = snag
   }
 
   public var night: Night { Night(containing: now, in: calendar) }
