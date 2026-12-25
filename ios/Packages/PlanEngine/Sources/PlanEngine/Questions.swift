@@ -20,6 +20,11 @@ extension Moment {
       ask.append(.sooner)
     }
     if let review = Review(self) {
+      if state.answers.awakeStops != true,
+        state.waits.awake?.contains(where: { $0.review == review.night }) != true
+      {
+        ask.append(.awakeLonger)
+      }
       let toldUs = Offers.recent(
         state.waits.unlockedAsked, within: Numbers.keepWaits, of: review.night)
       if unlockedOften(before: review.night), !toldUs { ask.append(.unlockedOften) }

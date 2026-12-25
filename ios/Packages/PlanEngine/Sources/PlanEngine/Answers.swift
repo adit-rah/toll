@@ -19,6 +19,8 @@ struct Answers: Codable, Sendable, Equatable {
   var easyStart: Bool?
   var wantsMore: Bool?
   var enough: Bool?
+  /// Two Sundays of lying awake longer or worrying more. Nothing locks earlier again.
+  var awakeStops: Bool?
 
   var healthAnswer: HealthAnswer {
     health.map { $0 ? .careful : .clear } ?? .notAsked
@@ -55,6 +57,7 @@ extension Answers {
     easyStart = try c.decodeIfPresent(Bool.self, forKey: .easyStart)
     wantsMore = try c.decodeIfPresent(Bool.self, forKey: .wantsMore)
     enough = try c.decodeIfPresent(Bool.self, forKey: .enough)
+    awakeStops = try c.decodeIfPresent(Bool.self, forKey: .awakeStops)
   }
 }
 

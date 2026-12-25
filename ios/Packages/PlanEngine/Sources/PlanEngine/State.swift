@@ -109,7 +109,14 @@ struct State: Codable, Sendable, Equatable {
     /// The lock a late event would have had, when they said no, and how often tonight.
     var lateNo: LateNo?
     var helping: Night?
+    /// The last two weeks' answers about lying awake and worry, oldest first.
+    var awake: [Awake]?
     var unlockedAsked: Night?
+  }
+
+  struct Awake: Codable, Sendable, Equatable {
+    var review: Night
+    var yes: Bool
   }
 
   struct LateNo: Codable, Sendable, Equatable {

@@ -43,8 +43,15 @@ extension Moment {
   var mayLockEarlier: Bool {
     let answers = state.answers
     return situation.intersection(Offers.silencing.union(.troubleSleeping)).isEmpty
+      && answers.awakeStops != true && !saidAwakeLately
       && answers.lieAwake != true && answers.sleepsInDay != true
       && !AnswerRules.ruledOut(answers.keepsUp, lieAwake: answers.lieAwake).contains(.earlierNights)
+  }
+
+  /// One yes holds earlier nights back until they say no, or long enough has passed.
+  var saidAwakeLately: Bool {
+    guard let last = state.waits.awake?.last, last.yes else { return false }
+    return Offers.recent(last.review, within: Numbers.keepWaits, of: night)
   }
 
   private var healthClear: Bool { state.answers.healthAnswer.mayOfferEarlierNapOrTest }

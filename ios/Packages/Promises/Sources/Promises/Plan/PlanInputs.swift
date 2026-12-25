@@ -34,6 +34,9 @@ public enum PlanQuestion: String, Codable, Sendable, CaseIterable {
   // About how it's going.
   case sooner, unlockedOften, keptEightWeeks, asFarAsItGoes, helping, notWorking
   case easyStart, wantsMore, enough, test
+  /// "Are you awake longer at night, or worrying more about sleep?", "yes" or "no", once a week. Two
+  /// yeses with no "no" between stop earlier nights for good.
+  case awakeLonger
 }
 
 /// What an offer says, and its two buttons.
