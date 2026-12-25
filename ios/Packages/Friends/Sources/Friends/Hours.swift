@@ -61,17 +61,25 @@ enum Hours {
       && (hour >= 12 || Numbers.quietHours.contains(hour))
   }
 
-  /// The moment from which `shows` says no.
-  static func ends(_ note: Note, about night: Night, from zone: String?, _ mine: Calendar) -> Date?
-  {
-    let there = there(zone, mine)
-    let hour = TimeOfDay(note == .goodMorning ? 0 : 12)
-    return night.adding(1, in: there).date(at: hour, in: there)
+  /// Tonight, or in the morning the night to come.
+  static func toCome(_ now: Date, _ calendar: Calendar) -> Night {
+    let night = Night(containing: now, in: calendar)
+    return hour(now, calendar) < 12 && mayWrite(now, calendar)
+      ? night.adding(1, in: calendar) : night
   }
 
-  /// The moment from which `showsGoToBed` says no.
-  static func goToBedEnds(taken night: Night, _ calendar: Calendar) -> Date? {
-    night.date(at: TimeOfDay(Numbers.quietHours.upperBound), in: calendar)
+  /// Whether a night by a friend's clock is this phone's night, and not the one before: a note may be
+  /// fetched a day late. Their night began at their noon, hours from this one's, so the nearest
+  /// counts.
+  static func isThisEvening(
+    _ night: Night, from zone: String?, at now: Date, _ mine: Calendar
+  ) -> Bool {
+    let noon = TimeOfDay(12)
+    let tonight = Night(containing: now, in: mine)
+    guard let theirs = night.date(at: noon, in: there(zone, mine)),
+      let ours = tonight.date(at: noon, in: mine)
+    else { return false }
+    return theirs.timeIntervalSince(ours) > -12 * 3600
   }
 
   static func nextMidnight(_ now: Date, _ calendar: Calendar) -> Date {

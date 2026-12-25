@@ -59,6 +59,7 @@ public struct Journey: Sendable {
     seen = now
     guard let flow = features.flow(at: page, now) else { return nil }
     flows = [(flow, [page])]
+    openOver(now)
   }
 
   public var pageID: PageID { flows.last?.pages.last ?? .tonight }
@@ -114,5 +115,11 @@ public struct Journey: Sendable {
   public mutating func show(_ tab: Page.Tab, _ now: Snapshot) {
     let page = PageID(tab.rawValue)
     if let flow = features.flow(at: page, now) { flows = [(flow, [page])] }
+    openOver(now)
+  }
+
+  /// Closing it leads to the tab under it.
+  private mutating func openOver(_ now: Snapshot) {
+    if tab != nil, let over = page(now)?.over { go(over, now) }
   }
 }
