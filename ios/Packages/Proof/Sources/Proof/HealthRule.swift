@@ -32,7 +32,9 @@ private func offers(_ command: AppCommand, careful: Bool) -> Bool {
   switch command {
   case .evening(.nap): true
   case .plan(.told(let question, let answers)):
-    ["sooner", "test", "wantsMore", "easyStart"].contains(question) && answers != ["no"]
+    // No answers takes an earlier one back.
+    ["sooner", "test", "wantsMore", "easyStart"].contains(question) && !answers.isEmpty
+      && answers != ["no"]
   case .plan(.answer(_, yes: true)): careful
   default: false
   }
