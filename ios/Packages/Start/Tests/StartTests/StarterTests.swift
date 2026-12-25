@@ -71,6 +71,13 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
     #expect(!pretend.asked.contains("read"))
   }
 
+  @Test func whileTheLockStandsInNothingMadeUpIsKept() async {
+    let pretend = phone { $0.seat = .standIn }
+    _ = await start(pretend)
+    #expect(pretend.asked.contains("made-up plan") && pretend.asked.contains("made-up messages"))
+    #expect(!pretend.asked.contains("plan") && !pretend.asked.contains("messages"))
+  }
+
   @Test func askedTwiceAtOnceItRunsOnce() async {
     let pretend = PretendStart()
     let starter = Starter(pretend)

@@ -6,6 +6,13 @@ import Start
 enum StandIn {
   static func lock() -> any LockPart { StandInLock(People.losesTrack) }
 
+  /// The made-up person's, to go with their lock.
+  static func plan() -> any PlanPart { StandInPlan(People.losesTrack) }
+
+  static func messages() -> MessageParts {
+    MessageParts(messages: StandInMessages(), outbox: StandInOutbox())
+  }
+
   static func friends() -> FriendParts {
     let office = StandInPostOffice()
     return FriendParts(

@@ -88,7 +88,9 @@ public protocol StartingPhone: Sendable {
   func stopEarlierPlaces() async
   /// Its shields, timers and reminders. The new lock's are left.
   func clearEarlier() async
-  func plan(lock: any LockPart) async -> (any PlanPart)?
-  func messages(plan: any PlanPart) async -> MessageParts?
+  /// `keeps` is false while the lock stands in. Its times are ones nobody chose, so then the plan and
+  /// the messages save nothing and send nothing.
+  func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)?
+  func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts?
   func friends() async -> FriendParts?
 }

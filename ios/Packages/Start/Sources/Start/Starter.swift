@@ -42,9 +42,11 @@ public actor Starter {
       }
     }
 
+    var keeps = false
     if let seat = await phone.lock() {
       app.lock = seat.part
       if case .real(let lock) = seat {
+        keeps = true
         await handOver(to: lock, phone, &app, at: now, in: calendar)
       }
     } else {
@@ -52,8 +54,8 @@ public actor Starter {
     }
 
     // The plan keeps a health answer, so it needs the covered folder.
-    if isCovered, let lock = app.lock { app.plan = await phone.plan(lock: lock) }
-    if let plan = app.plan { app.messages = await phone.messages(plan: plan) }
+    if isCovered, let lock = app.lock { app.plan = await phone.plan(lock: lock, keeps: keeps) }
+    if let plan = app.plan { app.messages = await phone.messages(plan: plan, keeps: keeps) }
     app.friends = await phone.friends()
 
     if app.plan == nil { app.off.insert(.plan) }

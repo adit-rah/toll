@@ -103,12 +103,12 @@ final class PretendStart: StartingPhone {
     change { $0.oldTimers = false }
   }
 
-  func plan(lock: any LockPart) async -> (any PlanPart)? {
-    ask("plan").hasPlan ? StandInPlan(People.losesTrack) : nil
+  func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
+    ask(keeps ? "plan" : "made-up plan").hasPlan ? StandInPlan(People.losesTrack) : nil
   }
 
-  func messages(plan: any PlanPart) async -> MessageParts? {
-    ask("messages").hasMessages
+  func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
+    ask(keeps ? "messages" : "made-up messages").hasMessages
       ? MessageParts(messages: StandInMessages(), outbox: StandInOutbox()) : nil
   }
 

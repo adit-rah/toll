@@ -60,13 +60,15 @@
       await EarlierOnPhone.takeDownTheRest()
     }
 
-    public func plan(lock: any LockPart) async -> (any PlanPart)? {
-      folders.map {
+    public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
+      guard keeps else { return StandIn.plan() }
+      return folders.map {
         Planner(folder: $0.kept, lock: lock, calendar: { Calendar.autoupdatingCurrent })
       }
     }
 
-    public func messages(plan: any PlanPart) async -> MessageParts? {
+    public func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
+      guard keeps else { return StandIn.messages() }
       guard let folders, let store = SavedStore<History>(.messages, in: folders.kept),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
