@@ -165,8 +165,12 @@ struct RealWatch {
       if let tapped = owed?.tapped, wall > tapped, real >= helpUntil { owed?.urgent += 1 }
       if case .done = result?.answer, !isShut { lastUrgent = real }
     }
-    // The first look with everything to hand takes the way out in.
-    if let owed, let result, result.book != LockBook(), phone.canWrite, before.couldRead {
+    // The first look with everything to hand takes the way out in. With its list of timers hidden, a
+    // look knows only of the way out whose timer called it.
+    let isListHidden = (phone as? MadeUpIPhone)?.hidesTimers == true
+    if let owed, let result, result.book != LockBook(), phone.canWrite, before.couldRead,
+      !isListHidden
+    {
       if let night = result.book.night, night.since == owed.since, let note = result.book.note,
         note.urgent != owed.urgent
       {
