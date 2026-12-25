@@ -128,7 +128,8 @@ final class NotingFriends: FriendsPart {
   func myLook() -> WindowLook? { .init(window: .rooftops, shape: .panes, frame: .white) }
   func goodnight() -> Goodnight { .byItself }
   func showFirst() -> ShowFirst { .mostInTouch }
-  func invitation(at now: Date) async -> URL? { nil }
+  func now(at now: Date) -> FriendsNow { FriendsNow(place: .here, friends: friends(at: now)) }
+  func lookAgain(at now: Date) async {}
 
   func window(of friend: Friend, at now: Date) -> FriendWindow {
     var there = person.calendar
