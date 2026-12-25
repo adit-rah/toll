@@ -5,7 +5,7 @@ import re
 NAME = re.compile(r"jobs/(\d{8}T\d{6}Z-[0-9a-f]{8})\.json")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,150}")
-VARIANTS = ("light", "dark", "ax5", "dark-ax5", "xxxl")
+VARIANT = re.compile(r"light|(dark|bold|ax5|xxxl)(-(dark|bold|ax5|xxxl)){0,2}")
 PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9]{0,40}")
 FILTER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]*( [A-Za-z0-9_][A-Za-z0-9_./-]*)*")
 # In the order they're done.
@@ -67,8 +67,8 @@ def read(job_id, text, ios):
         if not isinstance(only, str) or len(only) > 200 or not FILTER.fullmatch(only):
             raise Rubbish("a filter is names, with a space between them", job)
         job["filter"] = only
-    if set(job["variants"].split()) - set(VARIANTS):
-        raise Rubbish(f"variants are any of: {' '.join(VARIANTS)}", job)
+    if not all(VARIANT.fullmatch(one) for one in job["variants"].split()):
+        raise Rubbish("variants are light, dark, bold, ax5 and xxxl, or some joined, as in dark-ax5", job)
     if job["device"] and not re.fullmatch(r"[A-Za-z0-9 ().-]{1,60}", job["device"]):
         raise Rubbish("no such device", job)
     if (said.get("ios") or ios) != ios:

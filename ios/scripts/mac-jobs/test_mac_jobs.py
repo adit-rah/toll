@@ -393,6 +393,20 @@ class Rules(unittest.TestCase):
         self.assertIsNone(tested.verdict("No space left on device", 1, False, 7))
         self.assertTrue(tested.verdict("Test run with 2 tests passed", 0, False, 7)[0])
 
+    def test_bold_is_drawn_only_where_render_knows_it(self):
+        self.ask("render", variants="light bold")
+        self.turns(5)
+        self.assertIn("no bold", self.answer("renders/mac/claude/a"))
+        with open(os.path.join(self.asker, "ios/scripts/render.sh"), "a") as file:
+            file.write("# bold\n")
+        self.first = self.commit("claude/a")
+        self.ask("render", variants="bold-ax5")
+        self.turns(5)
+        self.assertIsNotNone(self.answer("renders/mac/claude/a", "bold-ax5/one/screen.png"))
+        self.ask("render", variants="light;ls")
+        self.turns(2)
+        self.assertIn("variants are", self.answer("renders/mac/claude/a"))
+
     def test_a_crash_names_the_tests_it_may_have_been(self):
         log = "◇ Test a() started.\n◇ Test b(_:) started.\n✔ Test a() passed after 1 seconds.\nFatal error: x\n"
         self.assertEqual(tested.unfinished(log), ["b(_:)"])

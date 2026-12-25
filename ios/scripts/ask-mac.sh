@@ -6,7 +6,7 @@
 #   ios/scripts/ask-mac.sh test    <branch> <package> [--filter "<names>"] [options]
 #   --commit <sha>      default: the branch's newest on GitHub
 #   --scenarios <text>  one per line, as in docs/renders.md (default: all in render.sh)
-#   --variants <text>   any of light dark ax5 dark-ax5 xxxl (default: light)
+#   --variants <text>   any of light dark ax5 dark-ax5 xxxl bold (default: light)
 #   --device <name>     such as "iPhone SE (3rd generation)" (default: iPhone 17)
 #   --by <name>         who asks
 #   --wait [folder]     waits for the answer and puts it there (default: build/mac/<kind>)

@@ -180,6 +180,8 @@ class Shift:
     def _draw(self, job):
         tree = self._tree(1, job)
         lines = [line.strip() for line in job["scenarios"].split("\n") if line.strip()] or self._all(tree)
+        if "bold" in job["variants"] and not self._knows(tree, "bold"):
+            return self._refuse(job, "That commit's render.sh has no bold.")
         piles = box.shares(lines, self.count)
         udids = self.sims.take(len(piles), job["device"])
         if udids is None:
@@ -205,10 +207,12 @@ class Shift:
         return tree
 
     @staticmethod
-    def _shim(tree):
+    def _knows(tree, word):
         with open(os.path.join(tree, "ios/scripts/render.sh")) as file:
-            takes_app = "${APP:-}" in file.read()
-        return "" if takes_app else os.path.join(os.path.dirname(os.path.abspath(__file__)), "shim")
+            return word in file.read()
+
+    def _shim(self, tree):
+        return "" if self._knows(tree, "${APP:-}") else os.path.join(os.path.dirname(os.path.abspath(__file__)), "shim")
 
     @staticmethod
     def _all(tree):
