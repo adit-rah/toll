@@ -22,7 +22,7 @@ import StandIns
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
   private var allowed: [SystemQuestion: Bool] = [:]
-  private var alarms = StandInAlarms()
+  private var parts: [any TryPart] = []
   /// Every step it was asked for, in order, so a test can look.
   public private(set) var asked: [PageStep] = []
   /// The page a command asked to open, and how many have been asked for.
@@ -45,14 +45,13 @@ import StandIns
         person, at: scenario.time,
         night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
       ).now
-    if scenario.hasAlarm {
-      allowed[.alarms] = true
-      alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
-    }
+    if scenario.hasAlarm { allowed[.alarms] = true }
     if scenario.hasNoAlarms { allowed[.alarms] = false }
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
+    let began = begins
+    parts = TryParts.types.map { $0.init(scenario, at: began) }
   }
 
   /// Last night, locked 14 minutes after its time.
@@ -96,7 +95,7 @@ import StandIns
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
-    alarms.show(in: &snapshot)
+    for part in parts { part.show(in: &snapshot) }
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
     if isNew {
@@ -129,7 +128,7 @@ import StandIns
 
   private func send(_ command: AppCommand) async {
     let now = now
-    alarms.keep(command, at: now)
+    for index in parts.indices { parts[index].keep(command, at: now) }
     switch command {
     case .lock(let command): _ = await lock.send(command, at: now)
     case .plan(let command): _ = await plan.send(command, at: now)

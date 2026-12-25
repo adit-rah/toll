@@ -23,6 +23,9 @@ public struct Scenario: Equatable, Sendable {
   /// How things stand with friends, where no tap can bring it about.
   public var friends: FriendsState?
 
+  /// The words asked for that a part in Parts/ takes.
+  public var words: Set<String> = []
+
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
 
@@ -55,6 +58,8 @@ public struct Scenario: Equatable, Sendable {
         self.health = health
       } else if let friends = FriendsState(rawValue: word) {
         self.friends = friends
+      } else if TryParts.types.contains(where: { $0.words.contains(word) }) {
+        words.insert(word)
       } else {
         return nil
       }

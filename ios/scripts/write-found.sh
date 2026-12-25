@@ -1,7 +1,7 @@
 #!/bin/sh
 # Writes the lists that are made from the parts' own files: the app's features (Screens/Features, the
-# format is in Screens/Package.swift), and each part's saved files and writers (SavedList+*.swift,
-# Writers+*.swift). The lists aren't committed, so no two parts edit them. Whatever builds runs this
+# format is in Screens/Package.swift), each part's saved files, writers and filled-in values
+# (SavedList+*.swift, Writers+*.swift, Filled+*.swift), and the parts in two Parts/ folders. The lists aren't committed, so no two parts edit them. Whatever builds runs this
 # first: test-rules.sh, the workflows, render.sh and Xcode Cloud.
 set -eu
 export LC_ALL=C
@@ -42,6 +42,32 @@ made=$(
   printf '    ]\n  }\n}\n'
 )
 keep "$parts/Found.swift" "$made"
+
+# The stand-ins pages are tried with: one file each in TryPages' Parts, named for the type.
+tries=TryPages/Sources/TryPages
+keep "$tries/Found.swift" "$(
+  echo "// Written by ios/scripts/write-found.sh from Parts/. Don't edit it, or commit it."
+  printf 'enum TryParts {\n  static var types: [any TryPart.Type] {\n    [\n'
+  for file in "$tries"/Parts/*.swift; do
+    name=${file##*/}
+    echo "      ${name%.swift}.self,"
+  done
+  printf '    ]\n  }\n}\n'
+)"
+
+# Filled-in values of what's saved: each `static func …Filled()` in a KeptTests/Filled+….swift.
+kept=Start/Tests/KeptTests
+names=$(cat $kept/Filled+*.swift | sed -n 's/^ *static func \([A-Za-z0-9]*Filled\)() .*/\1/p')
+keep "$kept/FoundFilled.swift" "$(
+  echo "// Written by ios/scripts/write-found.sh from Filled+*.swift. Don't edit it, or commit it."
+  printf 'extension Made {\n  static func found() throws -> [[String: [Filled]]] {\n'
+  if [ -z "$names" ]; then echo "    []"; else
+    echo "    try ["
+    for name in $names; do echo "      $name(),"; done
+    echo "    ]"
+  fi
+  printf '  }\n}\n'
+)"
 
 cd Screens
 out=Sources/AllPages/Found.swift

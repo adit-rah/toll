@@ -9,3 +9,6 @@ ios/Packages/Look/Sources/Words/SharedWords.swift merge=join
 # A table anyone adds rows to.
 docs/renders.md merge=union
 ios/scripts/test-rules.sh merge=join
+# Shared code a branch from before Parts/ may still add to.
+ios/Packages/TryPages/Sources/TryPages/StandInApp.swift merge=join
+ios/Packages/TryPages/Sources/TryPages/Scenario.swift merge=join

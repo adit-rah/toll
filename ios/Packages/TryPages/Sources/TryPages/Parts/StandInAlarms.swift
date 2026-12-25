@@ -4,9 +4,13 @@ import Promises
 
 /// The plan's alarm and iPhone's list, as they'd be when everything goes well: iPhone takes every alarm
 /// it's allowed to.
-struct StandInAlarms {
+struct StandInAlarms: TryPart {
   private var time: TimeOfDay?
   private var own = OwnState()
+
+  init(_ scenario: Scenario, at begins: Date) {
+    if scenario.hasAlarm { keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins) }
+  }
 
   mutating func keep(_ command: AppCommand, at now: Date) {
     _ = own.keepAlarm(command, at: now)

@@ -23,8 +23,18 @@ import Testing
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
 struct NothingForgottenTests {
-  /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
+  /// By its name on the one list. A new row needs one, and a new field has to be filled in. A part
+  /// gives its own in a Filled+….swift: `static func <part>Filled() throws -> [String: [Filled]]`.
   static func filled() throws -> [String: [Filled]] {
+    var all = try listed()
+    for (name, values) in try Made.found().joined() {
+      #expect(all[name] == nil, "\(name) is filled in twice")
+      all[name] = values
+    }
+    return all
+  }
+
+  private static func listed() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
       "plan.json": [
