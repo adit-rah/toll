@@ -6,6 +6,7 @@
 # nothing itself.
 #
 #   .github/scripts/train.sh claude/train-<n> claude/<what> [claude/<what> …]
+#   DRY=1 …                              says what would be merged, and pushes nothing
 #   .github/scripts/train.sh line        only the Mac line
 #   .github/scripts/train.sh join <ref>  merges <ref> into your own branch, joining the same lists
 #   .github/scripts/train.sh hold        cancels the waiting picture runs of branches from before the
@@ -78,7 +79,7 @@ done
 top=$(git rev-parse --show-toplevel)
 dir=$(mktemp -d)
 trap 'cd "$top"; git worktree remove --force "$dir/train" 2>/dev/null || true; rm -rf "$dir"' EXIT
-git worktree add -q --detach "$dir/train" origin/main
+git worktree add -q --detach "$dir/train" "${FROM:-origin/main}"
 cd "$dir/train"
 export JOINED="$dir/joined"
 left=""
@@ -86,17 +87,35 @@ took=0
 for branch in "$@"; do
   : >"$JOINED"
   before=$(git rev-parse HEAD)
-  if ! said=$(joining -q --no-ff -m "Merge $branch" "origin/$branch" 2>&1); then
+  # A branch from before each feature had its own file says it in the shared lists: moved on the way in.
+  if ! from=$(python3 "$here/move-lists.py" strip "origin/$branch" "$dir/moved" 2>"$dir/err"); then
+    left+="  $branch: its lists couldn't be moved: $(tail -1 "$dir/err")"$'\n'
+    continue
+  fi
+  if ! said=$(joining -q --no-ff -m "Merge $branch" "$from" 2>&1); then
     files=$(git diff --name-only --diff-filter=U)
     git merge --abort 2>/dev/null || git reset -q --hard "$before"
     left+="  $branch: conflicts in $(echo ${files:-$said})"$'\n'
     continue
   fi
+  python3 "$here/move-lists.py" apply "$dir/moved"
+  git diff --cached --quiet || git commit -q --amend --no-edit
   # A joined list may need its lines broken again.
   joined=$(grep '\.swift$' "$JOINED" | sort -u || true)
   if [ -n "$joined" ] && command -v swift >/dev/null; then
     swift format --in-place $joined
     git diff --quiet || git commit -qam "Merge $branch: joined lists laid out again"
+  fi
+  # Every manifest the merge touched has to load.
+  broken=""
+  for manifest in $(git diff --name-only "$before" HEAD -- 'ios/Packages/*/Package.swift'); do
+    command -v swift >/dev/null && [ -f "$manifest" ] || continue
+    swift package --manifest-cache none --package-path "${manifest%/*}" dump-package >/dev/null 2>&1 || broken+=" $manifest"
+  done
+  if [ -n "$broken" ]; then
+    git reset -q --hard "$before"
+    left+="  $branch: these don't load:$broken"$'\n'
+    continue
   fi
   if ! said=$(python3 ios/scripts/check-walls.py 2>&1); then
     git reset -q --hard "$before"
@@ -108,6 +127,7 @@ for branch in "$@"; do
 done
 [ -z "$left" ] || printf 'left out, for their owners (merge the train or main into the branch):\n%s' "$left" >&2
 [ $took -gt 0 ] || { echo "no: nothing to push" >&2; exit 1; }
+[ -z "${DRY:-}" ] || { echo "not pushed: $(git rev-parse HEAD)"; exit 0; }
 git push -q origin "HEAD:refs/heads/$train"
 echo "$train is $(git rev-parse --short=8 HEAD): merge.sh $train when its gate is green"
 line || echo "  (GitHub didn't say)"

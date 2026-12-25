@@ -44,3 +44,9 @@ theirs = head + 'let more: [String: [D]] = [\n  "Plan": [b],\n]\n'
 got = joined(head, ours, theirs, "Package.swift")
 assert got and got.count("let more") == 1 and '"Home": [a]' in got and '"Plan": [b]' in got, got
 print("ok: two branches that each started a table get one table")
+
+got = joined('let features: [String] = ["A"]\n', 'let features: [String] = ["A", "B"]\n',
+             'let features: [String] = ["A", "C"]\n', "Package.swift")
+assert got == 'let features: [String] = ["A", "B", "C"]\n', got
+assert join.wrong("Package.swift", "let f = 1\nlet f = 2\n", "let f = 1\n", "let f = 2\n")
+print("ok: a list both added to is one list, and a name declared twice is refused")
