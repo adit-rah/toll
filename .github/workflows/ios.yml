@@ -147,12 +147,14 @@ jobs:
           [ "$status" = 0 ] || exit "$status"
           app=build/preview/Build/Products/Debug-iphonesimulator/Preview.app
           [ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.advan.toll.next ]
-          symbols=$(find "$app" -type f \( -name Preview -o -name '*.dylib' \) -exec nm {} + 2>/dev/null)
+          symbols=$(find "$app" -type f \( -name Preview -o -name '*.dylib' \) -exec nm {} + 2>/dev/null || true)
           grep -q '\$s4Next' <<<"$symbols" || { echo "::error::Next isn't in the second app"; exit 1; }
           if grep -qE '\$s(8TollCore|8TollData|6TollUI|12TollFeatures)' <<<"$symbols"; then
             echo "::error::today's code is in the second app"; exit 1
           fi
           [ ! -e "$app/PlugIns" ] && [ ! -e "$app/Extensions" ]
+
+  gate:
     needs: [changes, model, rules, build]
     if: always()
     runs-on: ubuntu-latest
