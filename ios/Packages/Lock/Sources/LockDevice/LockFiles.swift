@@ -54,6 +54,12 @@ struct LockFiles {
     return true
   }
 
+  func forget() -> Bool {
+    let names = [Self.book, Self.spare, Self.beside] + Self.aside
+    for name in names { disk.remove(name) }
+    return names.allSatisfy { disk.look(at: $0) == .nothing }
+  }
+
   private static func decode(_ data: Data) -> (LockBook, lost: [String])? {
     let lost = LockBook.Lost()
     let decoder = JSONDecoder()
@@ -71,9 +77,11 @@ struct LockFiles {
     return try? JSONDecoder().decode(LockSpare.self, from: data)
   }
 
+  private static let aside = (1...3).map { "lock.aside-\($0).json" }
+
   /// The first two that were lost stay, and the newest.
   private func keepAside(_ data: Data) -> Bool {
-    let names = (1...3).map { "lock.aside-\($0).json" }
+    let names = Self.aside
     let looks = names.map { disk.look(at: $0) }
     if looks.contains(.data(data)) { return true }
     let free = zip(names, looks).first { $0.1 == .nothing }?.0

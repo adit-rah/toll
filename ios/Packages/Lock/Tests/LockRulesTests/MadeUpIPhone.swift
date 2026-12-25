@@ -129,6 +129,7 @@ final class MadeUpIPhone: FakePhone {
   override func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     lock.write(book, spare: spare, beside: beside)
   }
+  override func forget() -> Bool { lock.forget() }
   override func runningTimers() -> [String] { lock.runningTimers() }
   override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
   override func set(_ apps: [AppChoice]) { lock.set(apps) }
@@ -210,6 +211,10 @@ extension MadeUpIPhone: LockDisk {
     if name == LockFiles.book, saved != .book { saved = .book }
     return true
   }
-  func remove(_ name: String) { if isAlive() { files[name] = nil } }
+  func remove(_ name: String) {
+    guard isAlive() else { return }
+    files[name] = nil
+    if name == LockFiles.book { saved = .nothing }
+  }
   func hasEarlierLock() -> Bool { saved == .earlier }
 }

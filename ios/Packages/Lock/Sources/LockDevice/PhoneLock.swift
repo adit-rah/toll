@@ -52,6 +52,7 @@ public struct PhoneLock: LockPhone {
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     files?.write(book, spare: spare, beside: beside) ?? false
   }
+  public func forget() -> Bool { files?.forget() ?? false }
 
   // MARK: Timers
 

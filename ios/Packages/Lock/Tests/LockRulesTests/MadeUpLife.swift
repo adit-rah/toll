@@ -78,6 +78,7 @@ struct MadeUpLife {
       try begin(paused: chance(20))
       return
     }
+    lived.begin()
     lived.ask(.choose(AppChoice(data: Data([1]), count: 5)))
     lived.send(.savePlace(home))
     lived.send(.setUsual(hours(moved: 0)))

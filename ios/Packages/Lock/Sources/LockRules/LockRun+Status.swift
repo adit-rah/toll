@@ -10,11 +10,31 @@ extension LockRun {
     switch phone.peek() {
     case .book(let book, _): return says(book)
     case .newer(let theirs, let mine): return says(theirs.with(mine))
-    case .earlier, .none(_, hadOne: false): return LockBook().status(at: now, in: calendar)
+    case .earlier, .none(_, hadOne: false): return nothing(at: now)
     case .none(let spare, _), .unreadable(let spare):
       return .withoutFile(phone.isShut(), until: spare?.until, at: now)
     case .nowhere: return .withoutFile(phone.isShut(), until: nil, at: now)
     }
+  }
+
+  private func nothing(at now: Date) -> LockStatus {
+    var book = LockBook()
+    book.access = phone.reading(for: book).access
+    return book.status(at: now, in: calendar)
+  }
+
+  /// Opens every app, and leaves no file and no timer. It reads nothing first, so it does the same with
+  /// a file that's lost, broken or from a newer version. The book goes before the timers: whatever
+  /// stops this halfway, nothing says to lock.
+  func deleteEverything(at now: Date) -> LockResult {
+    phone.liftOld()
+    phone.set([])
+    let isGone = phone.forget()
+    phone.stop(phone.runningTimers().sorted())
+    let status = nothing(at: now)
+    return LockResult(
+      book: LockBook(), status: status,
+      answer: isGone ? .done(status) : .refused(.readOnly, status))
   }
 
   /// This look couldn't be written down. What's shut stays shut when that's what the file already says,
@@ -29,6 +49,22 @@ extension LockRun {
     phone.set([])
     let status = book.status(at: now, in: calendar).unsaved
     return LockResult(book: book, status: status, answer: command.map { _ in .done(status) })
+  }
+
+  /// This call won't come twice, and it couldn't be answered.
+  func lookAgainSoon(at now: Date) {
+    let timer = LockBook.retry(at: now, in: calendar)
+    let old = phone.runningTimers().filter {
+      $0.hasPrefix(LockBook.retryName) && $0 != timer.name
+    }
+    if isSet(timer) { phone.stop(old) }
+  }
+
+  /// iPhone has this timer, from before or from now.
+  func isSet(_ timer: LockTimer) -> Bool {
+    let running = phone.runningTimers()
+    return running.contains(timer.name)
+      || running.count < LockNumbers.timers && phone.start(timer)
   }
 
   /// The lock's file can't be read. What's shut stays shut only while iPhone has a timer that opens it.

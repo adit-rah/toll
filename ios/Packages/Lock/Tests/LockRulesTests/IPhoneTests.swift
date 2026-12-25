@@ -15,6 +15,7 @@ struct IPhoneTests {
   func setUp() throws -> (Lived, MadeUpIPhone) {
     let lived = Lived(onIPhone: true)
     try lived.go(7, 14)
+    lived.begin()
     lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
     lived.send(.setUsual(UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))))
     return (lived, try phone(of: lived))

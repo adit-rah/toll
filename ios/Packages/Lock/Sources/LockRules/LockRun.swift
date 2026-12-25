@@ -14,6 +14,8 @@ public protocol LockPhone {
   /// False when it couldn't be saved. `beside` is for a file of this version's own, next to the one a
   /// newer version wrote.
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool
+  /// Takes away every file of this lock's, the book first. False when one is still there.
+  func forget() -> Bool
   func runningTimers() -> [String]
   /// False when iPhone refused it. One with a name that's running takes its place.
   func start(_ timer: LockTimer) -> Bool
@@ -85,6 +87,7 @@ public struct LockRun<Phone: LockPhone> {
   {
     let wasCutOff = phone.began(wake, at: now)
     defer { phone.ended() }
+    if command == .deleteEverything { return deleteEverything(at: now) }
     let read = phone.read()
     // Nothing else will ever open what the earlier lock shut. Only the app waits, to read what that one
     // left, and ends it in `begin`.
@@ -105,8 +108,10 @@ public struct LockRun<Phone: LockPhone> {
         started.answer = result.answer
         return started
       }
-      // Only a person starts a new one, and `begin` is first: the app may know something to begin with.
-      guard command != nil || hadOne && wake == .app else { return nil }
+      // Only `begin` starts a new one. A command that was on its way when everything was deleted would
+      // write some of it down again.
+      guard hadOne else { return command.map { withoutFile(nil, wake, $0, at: now) } }
+      guard command != nil || wake == .app else { return nil }
       return run(book, wake, command, id, at: now)
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
@@ -142,22 +147,6 @@ public struct LockRun<Phone: LockPhone> {
     phone.liftOld()
     let old = phone.runningTimers().filter(OldNames.isTimer)
     if !old.isEmpty { phone.stop(old.sorted()) }
-  }
-
-  /// This call won't come twice, and it couldn't be answered.
-  private func lookAgainSoon(at now: Date) {
-    let timer = LockBook.retry(at: now, in: calendar)
-    let old = phone.runningTimers().filter {
-      $0.hasPrefix(LockBook.retryName) && $0 != timer.name
-    }
-    if isSet(timer) { phone.stop(old) }
-  }
-
-  /// iPhone has this timer, from before or from now.
-  func isSet(_ timer: LockTimer) -> Bool {
-    let running = phone.runningTimers()
-    return running.contains(timer.name)
-      || running.count < LockNumbers.timers && phone.start(timer)
   }
 
   private func run(
@@ -198,7 +187,6 @@ public struct LockRun<Phone: LockPhone> {
         limits = stricter
         continue
       }
-      if command == .deleteEverything { book.access = before.access }
       if let result = finish(book, done, there, at: now, beside: beside) { return result }
       guard let command, !command.isWayOut else {
         return unsaved(book, original, command, at: now)
