@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D133: setup's choices survive the app being closed, and come back only as far as still holds.

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// What the app asks Apple's report for (#65): last night, bed to wake.

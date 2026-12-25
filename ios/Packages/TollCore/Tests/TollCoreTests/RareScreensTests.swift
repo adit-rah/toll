@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The rare screens as one set (#284, D161): each says its status in one short sentence, as

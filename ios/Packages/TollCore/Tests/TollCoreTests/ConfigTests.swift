@@ -1,5 +1,6 @@
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 struct ConfigTests {

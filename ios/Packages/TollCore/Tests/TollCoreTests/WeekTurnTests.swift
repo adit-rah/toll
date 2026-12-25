@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #127: the monitor wakes just after noon every day, so Monday's judgement of the buffers moves
@@ -40,8 +41,8 @@ struct WeekTurnTests {
   }
 
   @Test func theTurnIsJustAfterNoonForThePlatformsMinimum() {
-    #expect(config.gap.turnDelayMinutes == 1)
-    #expect(WeekTurn.window(config) == turn)
+    #expect(config.noon.delayMinutes == 1)
+    #expect(WeekTurn.window(config.lock) == turn)
     #expect(turn.isValid)
   }
 

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The coordinator runs commands and reconcile in one write and hands each effect to its port.
@@ -35,7 +36,7 @@ struct CoordinatorTests {
       if failWindows { throw CancellationError() }
       self.windows.append(windows)
     }
-    func startDoor(_ door: Door, config: TollConfig) throws { doors.append("start") }
+    func startDoor(_ door: Door, config: LockConfig) throws { doors.append("start") }
     func stopDoor() { doors.append("stop") }
     func monitor(turn: TimeWindow?) { turns.append(turn) }
     func monitor(hold: Date?) { holds.append(hold) }
@@ -51,7 +52,7 @@ struct CoordinatorTests {
     var timeZone: TimeZone { TimeZone(identifier: "Europe/London") ?? .gmt }
   }
 
-  func make() -> (Coordinator, Fakes, DuskStore) {
+  func make() -> (Coordinator<DuskState>, Fakes, DuskStore) {
     let fakes = Fakes()
     let store = DuskStore(
       url: FileManager.default.temporaryDirectory.appending(path: "state-\(UUID().uuidString).json")
@@ -81,14 +82,6 @@ struct CoordinatorTests {
     #expect(fakes.lines.map(\.cause) == [.edit, .arrived, .windowEnd])
   }
 
-  @Test func refusedCommandsStillReconcile() {
-    let (coordinator, fakes, _) = make()
-    let outcome = coordinator.run(
-      .doorChosen, [.startDoor()], clock: FixedClock(now: date(2026, 11, 17, 15)))
-    #expect(outcome.error == .door(.notBlocked))
-    #expect(fakes.shields.count == 1)
-  }
-
   @Test func aFailedScheduleIsTriedAgainNextTime() {
     let (coordinator, fakes, store) = make()
     fakes.failWindows = true
@@ -100,20 +93,5 @@ struct CoordinatorTests {
     fakes.failWindows = false
     coordinator.run(.launch, clock: FixedClock(now: date(2026, 11, 17, 16)))
     #expect(fakes.windows == [[TimeWindow(start: time(22), end: time(7))]])
-  }
-
-  @Test func theDoorScheduleStartsAndStops() {
-    let (coordinator, fakes, _) = make()
-    coordinator.run(
-      .edit,
-      [
-        .finishSetup(sleep: sleepBlock(), home: homePlace, trialStart: date(2026, 11, 17, 15)),
-        .presence(homePlace.id, Presence(isInside: true, at: date(2026, 11, 17, 23))),
-      ], clock: FixedClock(now: date(2026, 11, 17, 23)))
-    coordinator.run(
-      .doorChosen, [.startDoor()], clock: FixedClock(now: date(2026, 11, 17, 23)))
-    coordinator.run(
-      .doorCancelled, [.cancelDoor], clock: FixedClock(now: date(2026, 11, 17, 23, 0, 30)))
-    #expect(fakes.doors == ["start", "stop"])
   }
 }

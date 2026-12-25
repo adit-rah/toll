@@ -17,6 +17,12 @@ public struct NextRoot: View {
   }
 
   public var body: some View {
-    if scene == "type" { TypeSample() } else { Text(scene) }
+    if scene == "type" {
+      TypeSample()
+    } else if let window = WindowScene(scene) {
+      window
+    } else {
+      Text(scene)
+    }
   }
 }

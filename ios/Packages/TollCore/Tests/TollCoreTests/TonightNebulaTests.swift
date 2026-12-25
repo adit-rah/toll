@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Tonight's nebula (D145): it drifts a few points over tens of seconds and no further, and holds

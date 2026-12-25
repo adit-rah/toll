@@ -1,5 +1,6 @@
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sky's names and lines: faint until a tap brings them forward, a star's own figure while its

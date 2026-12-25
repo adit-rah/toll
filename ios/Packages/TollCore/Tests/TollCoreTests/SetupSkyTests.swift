@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D156: Welcome is on Tonight's evening sky, and Ready on the sky Tonight opens with once Done is

@@ -69,11 +69,12 @@ extension HomeSnapshot {
       state: DuskState, block: Block?, now: Date, calendar: Calendar,
       config: TollConfig = .defaults
     ) {
-      left = block.map { state.pausesLeft($0, now: now, calendar: calendar, config: config) } ?? 0
-      max = block?.pauseRule(config).weekly ?? 0
-      refill = UnlockSupply.refill(after: now, calendar: calendar, config: config)
+      left =
+        block.map { state.pausesLeft($0, now: now, calendar: calendar, config: config.lock) } ?? 0
+      max = block?.pauseRule(config.lock).weekly ?? 0
+      refill = UnlockSupply.refill(after: now, calendar: calendar, config: config.lock)
       refillDay = left < max ? Copy.Door.refillDay(refill, now: now, in: calendar) : nil
-      let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+      let week = UnlockSupply.week(containing: now, calendar: calendar, config: config.lock)
       let night = UnlockSupply.night(of: now, calendar: calendar)
       nightOfWeek = (calendar.dateComponents([.day], from: week, to: night).day ?? 0) + 1
     }
@@ -88,7 +89,7 @@ extension HomeSnapshot.Supply {
     state: DuskState, log: [Transition], now: Date, calendar: Calendar,
     config: TollConfig = .defaults
   ) -> [HomeSnapshot.Bar] {
-    let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+    let week = UnlockSupply.week(containing: now, calendar: calendar, config: config.lock)
     let slots = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: week) }
     return Week(
       log: log, now: now, calendar: calendar, since: state.setupFinishedAt,
@@ -150,7 +151,7 @@ struct Week {
     let keys = sleep.flatMap { sleep in
       (slots.min() ?? setup).map { earliest in
         NightKeys.from(
-          log: log, sleep: sleep, gap: gap, after: after, timing: timing,
+          log: log, sleep: sleep, margins: NightMargins.by(gap, after, timing),
           since: max(earliest, setup ?? earliest), now: now, calendar: calendar, sweep: sweep)
       }
     }

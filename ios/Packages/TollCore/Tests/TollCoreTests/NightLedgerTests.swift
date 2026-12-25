@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D143: Dusk's own record of each night, in the Keychain, brings Your sleep and the sky back after
@@ -21,13 +22,15 @@ struct NightLedgerTests {
   /// A night of 16 to 18 November that ran 10 pm to 7:15 am, with reaches, taps and a pause.
   func facts(_ day: Int, ran: Bool = true) -> NightFacts {
     var facts = NightFacts(
-      night: date(2026, 11, day, 0), plannedStart: date(2026, 11, day, 22),
-      plannedEnd: date(2026, 11, day + 1, 7, 15), bed: date(2026, 11, day, 22, 30),
-      wake: date(2026, 11, day + 1, 7), gap: 30,
-      blockStart: ran ? date(2026, 11, day, 22) : nil,
-      blockEnd: ran ? date(2026, 11, day + 1, 7, 15) : nil, away: !ran, paused: false,
-      screenTimeOff: false, stops: 2, doorAsks: 1, lastReach: date(2026, 11, day, 23, 40),
-      unlocksUsed: 1, unlocksReturned: 0, weekend: false)
+      lock: LockNight(
+        night: date(2026, 11, day, 0), plannedStart: date(2026, 11, day, 22),
+        plannedEnd: date(2026, 11, day + 1, 7, 15), bed: date(2026, 11, day, 22, 30),
+        wake: date(2026, 11, day + 1, 7),
+        blockStart: ran ? date(2026, 11, day, 22) : nil,
+        blockEnd: ran ? date(2026, 11, day + 1, 7, 15) : nil, away: !ran, paused: false,
+        screenTimeOff: false, stops: 2, doorAsks: 1, lastReach: date(2026, 11, day, 23, 40),
+        unlocksUsed: 1, unlocksReturned: 0, weekend: false),
+      gap: 30)
     facts.locked = ran ? 8 * 3600 + 5 * 60 : 0
     facts.taps = [date(2026, 11, day, 23, 10), date(2026, 11, day, 23, 40)]
     return facts

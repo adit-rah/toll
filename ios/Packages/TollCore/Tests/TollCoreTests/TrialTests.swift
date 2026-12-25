@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// P-2 to P-4 (spec §11: trial night counting across reinstall). Nights are the Sleep block's.

@@ -103,8 +103,10 @@ jobs:
         run: |
           git fetch --tags --quiet origin
           ios/scripts/next-version.sh --check
-      - name: TollCore tests
-        run: swift test --package-path ios/Packages/TollCore
+      - name: Lock and TollCore tests
+        run: |
+          swift test --package-path ios/Packages/Lock
+          swift test --package-path ios/Packages/TollCore
       - name: SleepModel tests and artifact check
         run: |
           swift test --package-path ios/Packages/SleepModel

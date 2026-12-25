@@ -1,5 +1,6 @@
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #207, D123: the Dawn screen's words turn upright for how the phone stands.

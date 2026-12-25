@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Tonight's band (`TonightBand`): each kind in its part of the day, one card by kind, and last

@@ -1,0 +1,32 @@
+{
+  "id": "sea", "version": 1, "engine": 1, "edge": 0, "lightX": 0.8, "scrim": 0.55,
+  "sky": {
+    "eve": ["#1b3352", "#4d6082", "#a5808a", "#e8b088"],
+    "late": ["#0b1830", "#15294a", "#2d4366", "#5a6483"],
+    "lock": ["#050c1b", "#08132a", "#0e1c38", "#182a49"],
+    "day": ["#86b6d2", "#7fb0cb", "#b5d2dd", "#dfeaea"],
+    "dawn": ["#6d95b3", "#a9c0cb", "#e9d3bd", "#f7e2c0"]
+  },
+  "land": {
+    "eve": ["#5d6b7d", "#2d4660", "#142a42"],
+    "late": ["#263c5c", "#13263f", "#091628"],
+    "lock": ["#0f2039", "#091526", "#050c18"],
+    "day": ["#8fb4c4", "#5d92a8", "#2f647c"],
+    "dawn": ["#a7bcc4", "#7799a8", "#41687b"]
+  },
+  "layers": [
+    {"kind": "shape", "d": "M 0 0 0 H 1 0 V b H 0 0 Z",
+     "paint": ["0 mix(far,sky3,0.55)", "0.05 far", "0.35 mid", "1 near"], "hides": true, "mono": 0.36},
+    {"kind": "ripples", "seed": 3, "count": 46},
+    {"kind": "shimmer", "seed": 3, "opacity": 0.62, "when": ["unlocked"]},
+    {"kind": "drift", "speed": 1.7, "rest": 0.795, "margin": 30, "layers": [
+      {"kind": "shape", "d": "M 0 -11 -2.6 H 0 11 L 0 9 0.8 H 0 -9 Z"},
+      {"kind": "shape", "d": "M 0 -8 -6 H 0 -3 V -2 H 0 -8 Z"},
+      {"kind": "shape", "d": "M 0 -6 -11 H 0 -5.1 V -5 H 0 -6 Z"},
+      {"kind": "shape", "d": "M 0 -6.7 -12 H 0 -4.5 V -9.8 H 0 -6.7 Z",
+       "paint": ["lit"], "day": ["near"], "lockedOpacity": 0.85},
+      {"kind": "shimmer", "seed": 7, "at": "0 -5.6 0", "base": 1.5, "below": 34, "size": 3,
+       "paint": ["lit"], "opacity": 0.34, "when": ["night"]}
+    ]}
+  ]
+}

@@ -1,6 +1,7 @@
 import Foundation
 import SleepModel
 
+@testable import Lock
 @testable import TollCore
 
 func calendar(_ zone: String) -> Calendar {

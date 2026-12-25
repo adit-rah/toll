@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Personal timing offered (D65, #171): once, after the first week, only with Health chosen, at a

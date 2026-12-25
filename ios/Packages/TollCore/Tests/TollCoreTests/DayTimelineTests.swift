@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Tonight's strip is the whole day (D75): from the night's end to the same time the next day, the

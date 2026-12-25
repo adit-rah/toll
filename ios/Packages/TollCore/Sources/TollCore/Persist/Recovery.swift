@@ -69,3 +69,13 @@ enum Recovery {
     return window.isValid ? window : nil
   }
 }
+
+extension NightLog {
+  /// The newest night's record, for bringing a lost night back (`Recovery`). A night brought back
+  /// from the ledger has no hours to bring back, so the newest this phone recorded is taken (D143).
+  func latestRecord() -> [String: Any]? {
+    current().reversed().lazy
+      .compactMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+      .first { !NightRecordLine.isRestored($0) }
+  }
+}

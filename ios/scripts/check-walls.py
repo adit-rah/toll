@@ -18,24 +18,31 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"SwiftUI", "Promises", "StandIns", "Look", "Words"},
+    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
+    "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
+    "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
     # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
     "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
     "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
     "PostOffice/PostOfficeDevice": {"Foundation", "Security", "PostOffice"},
+    "Lock/Lock": {"Foundation", "Synchronization"},
+    "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
+                         "FamilyControls", "OSLog"},
+    "PlanEngine": {"Foundation", "Promises", "Synchronization"},
+    "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
 }
 
 # What the app people have today loads, and so everything in a release. A piece is added here on the day
 # it's finished, so none slips in by being named in some Package.swift.
-IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
+IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel", "Lock"}
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
                      r"|\bimport\s+(FoundationNetworking|Network|CloudKit|WebKit|MultipeerConnectivity)\b"
                      )
-FILES = re.compile(r"\bcontentsOf\w*:|\bFileManager\b|\bFileHandle\b|\bUserDefaults\b")
+FILES = re.compile(r"\bcontentsOf\w*:|\.write\(\s*to(?:File)?:(?!\s*&)|\bFileManager\b|\bFileHandle\b|\bUserDefaults\b")
 CLOCK = re.compile(r"\bDate\(\)|\bDate\.(?:now|init)\b|\btimeIntervalSinceNow\b|\bCalendar\.(current|autoupdatingCurrent)\b"
                    r"|\bTimeZone\.(current|autoupdatingCurrent)\b|\bLocale\.current\b|\.random\(|\.randomElement\(|\.shuffled\(|\bUUID\(\)"
                    r"|\bSystemRandomNumberGenerator\b")
@@ -57,12 +64,20 @@ LOOK = re.compile("|".join([
 ]))
 APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 
-# (what it catches, the pattern, who may do it)
+# The lock runs in extensions that load nothing else, so it keeps its own files, in one folder. Off iPhone
+# its clock reads which boot this is from a file.
+# Loading it is for the app and its extensions, which aren't checked here, and for the old packages. Naming
+# it in the list above doesn't help another part.
+THE_LOCK = {"Lock", "LockOnPhone"}
+LOCK_FILES = {"Lock/Sources/Lock/Files/", "Lock/Sources/LockOnPhone/SystemClock.swift"}
+
+# (what it catches, the pattern, who may do it: a target, or a folder or file in one)
 WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look"}),
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look",
+                                           "PlanEngine/PlanEngineDevice", *LOCK_FILES}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
@@ -140,10 +155,13 @@ def faults(root, name_of_app=None):
                 bare = code(text)
                 where = f"{package.name}/{file.relative_to(package)}"
                 for m in re.finditer(r"(?:^|;)\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:public |internal |package |private )?import\s+(?:(?:struct|class|enum|func|protocol)\s+)?(\w+)", bare, re.M):
-                    if m[1] not in may:
+                    if m[1] in THE_LOCK and package.name != "Lock":
+                        found.append(f"{where}: only the app and its extensions load {m[1]}, a part uses Promises")
+                    elif m[1] not in may:
                         found.append(f"{where}: {target.name} may not import {m[1]}")
                 for what, pattern, who in WALLS:
-                    if name in who or (pattern is CLOCK and ADAPTER.search(target.name)):
+                    if (name in who or where in who or any(w.endswith("/") and where.startswith(w) for w in who)
+                            or (pattern is CLOCK and ADAPTER.search(target.name))):
                         continue
                     for m in pattern.finditer(bare):
                         line = bare.count("\n", 0, m.start()) + 1
@@ -174,6 +192,7 @@ PLAIN = [
     "let frame: Frame = .blue",
     "let v = view.background(Colors.listPage.color).typeStyle(.title)",
     "let shows = frame == .white ? 1 : 0",
+    "s.write(to: &out)",
 ]
 
 
@@ -200,6 +219,11 @@ def test():
         "let d = Date(timeIntervalSinceNow: 0)": "asks the clock",
         "let make: () -> Date = Date.init": "asks the clock",
         "let d = try Data(contentsOf: url)": "reads a file or an address",
+        "try data.write(to: url, options: .atomic)": "reads a file or an address",
+        'try s.write(toFile: path, atomically: true, encoding: .utf8)': "reads a file or an address",
+        "import Lock": "only the app and its extensions load Lock",
+        "@testable import LockOnPhone": "only the app and its extensions load LockOnPhone",
+        "import struct Lock.LockNight": "only the app and its extensions load Lock",
         "typealias Paint = Color": "chooses a color",
         "let v = x.tint(blue)": "chooses a color",
         "@_spi( SafetyCheck ) import Foundation": "approves a message",
@@ -219,6 +243,19 @@ def test():
             got = faults(Path(folder))
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "ordinary code passes", "" if ok else got)
+            failed += not ok
+    for path, source, allowed in [("Lock/Files/A.swift", "let m = FileManager.default", True),
+                                  ("Lock/Engine/A.swift", "let m = FileManager.default", False),
+                                  ("Lock/Files/A.swift", "let now = Date()", False),
+                                  ("LockOnPhone/SystemClock.swift", "let now = Date()", True),
+                                  ("LockOnPhone/A.swift", "let m = FileManager.default", False)]:
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "Lock/Sources" / path
+            file.parent.mkdir(parents=True)
+            (Path(folder) / "Lock/Package.swift").touch()
+            file.write_text(source + "\n")
+            ok = (faults(Path(folder)) == []) == allowed
+            print("ok:" if ok else "FAILED:", f"Lock's {path} {'may' if allowed else 'may not'}: {source}")
             failed += not ok
     # After a rename the new name is the one that can't be typed, apostrophe and all.
     for renamed, typed in [("Moonrise", "Moonrise"), ("Night's Watch", "Night’s Watch"), ("Night’s Watch", "Night\\'s Watch")]:

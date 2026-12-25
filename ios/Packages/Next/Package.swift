@@ -11,6 +11,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
+    .package(path: "../Windows"),
     .package(path: "../PostOffice"),
   ],
   targets: [
@@ -24,6 +25,8 @@ let package = Package(
         .product(name: "PostOffice", package: "PostOffice"),
         .product(name: "PostOfficeDevice", package: "PostOffice"),
         .product(name: "Sealing", package: "PostOffice"),
+        .product(name: "WindowDrawing", package: "Windows"),
+        .product(name: "WindowEngine", package: "Windows"),
       ])
   ]
 )
