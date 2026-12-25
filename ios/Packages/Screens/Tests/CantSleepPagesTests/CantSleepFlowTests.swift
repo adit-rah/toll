@@ -67,6 +67,18 @@ import Testing
     #expect(page(.cantSleep, night(caution: true)).others.map(\.id) == ["play", "help"])
   }
 
+  @Test func theLargestTextDrawsFewerWordsAndVoiceOverSaysThemAll() throws {
+    let choices = page(.cantSleep, night())
+    let getUp = try #require(choices.lead)
+    let play = try #require(choices.others.first { $0.id == "play" }?.label)
+    #expect(getUp.drawn(atLargeText: true) == "Get up for a while.")
+    #expect(play.drawn(atLargeText: true) == "Play something")
+    for phrase in [getUp, play] {
+      #expect(phrase.text.hasPrefix(phrase.drawn(atLargeText: true)))
+      #expect(phrase.voice == phrase.text)
+    }
+  }
+
   // MARK: - Out of bed, and black
 
   @Test func theScreenCanGoBlack() {

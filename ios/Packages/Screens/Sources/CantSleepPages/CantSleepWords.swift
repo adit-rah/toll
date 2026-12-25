@@ -6,9 +6,10 @@ struct CantSleepWords: WordBook {
   init(name: AppName) { self.name = name }
   init() { self.init(name: .current) }
 
-  let getUp = Phrase("Get up for a while. Go back to bed when you’re sleepy.")
+  let getUp = Phrase(
+    "Get up for a while. Go back to bed when you’re sleepy.", large: "Get up for a while.")
   let whatToDo = Phrase("What to do when I’m up")
-  let play = Phrase("Play something to listen to")
+  let play = Phrase("Play something to listen to", large: "Play something")
 
   let sitSomewhere = Phrase("Sit somewhere dim.")
   let readOrRest = Phrase("Read or do something quiet. Go back to bed when you feel sleepy.")

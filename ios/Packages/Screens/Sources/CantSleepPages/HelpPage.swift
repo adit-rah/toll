@@ -22,7 +22,7 @@ enum HelpPage {
       ? [button("crisis-call", words.crisisCall), button("crisis-text", words.crisisText)]
       : [button("helpline", words.findHelpline)]
     return Page(
-      .help, .whole, wayOut: .back, title: CantSleepFlow.shared.callOrTextForHelp,
+      .help, .list, wayOut: .back, title: CantSleepFlow.shared.callOrTextForHelp,
       lead: words.inDanger, others: buttons.compactMap { $0 } + lines, light: .awakeAtNight,
       finePrint: words.noRecord)
   }
