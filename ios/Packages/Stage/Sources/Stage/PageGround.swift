@@ -68,7 +68,8 @@
         .scrollBounceBehavior(.basedOnSize)
         .onScrollPhaseChange { _, _ in scrolled() }
         .onScrollGeometryChange(for: Bool.self) { geometry in
-          geometry.contentSize.height > geometry.visibleRect.maxY + 1
+          // Whatever the edge cuts is under the fade, a button too: a hard edge through one looks broken.
+          Fit.fades(below: geometry.contentSize.height - geometry.visibleRect.maxY)
         } action: { _, below in
           more = below
         }

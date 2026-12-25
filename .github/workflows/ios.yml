@@ -1,6 +1,9 @@
 name: ios
 
-# Every push runs this, and `gate` is the check main requires, so nothing red merges (docs/releasing.md).
+# Every push runs the rules on Linux, where there's always room. The Macs are few, so they build only
+# main and what's about to be: main, `claude/train-…`, a run started by hand, and a push whose head
+# commit says [mac], which compiles the app and stops there. `gate` is the check main requires, and only
+# the first three have one, so nothing half checked merges (docs/releasing.md).
 # What a change can't affect is skipped; the gate knows a skip it expected from one it didn't.
 # No pull_request trigger: a skipped required check counts as passed, and a branch's push already
 # reports on the same commit. A fork's pull request gets no gate, so it can't merge by itself.
@@ -15,6 +18,7 @@ concurrency:
 
 permissions:
   contents: read
+  checks: read
 
 jobs:
   changes:
@@ -24,12 +28,24 @@ jobs:
       model: ${{ steps.what.outputs.model }}
       post: ${{ steps.what.outputs.post }}
       packages: ${{ steps.packages.outputs.names }}
+      proved: ${{ steps.proved.outputs.proved }}
+      full: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-') }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - id: what
         run: .github/scripts/what-changed.sh >> "$GITHUB_OUTPUT"
+      # merge.sh moves main to a commit that already passed as a train. The Macs don't build it twice.
+      # Only a whole run has a gate, so a green one is proof. No answer counts as none.
+      - id: proved
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=gate&filter=all" \
+            --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")') || passed=false
+          echo "proved=$passed" >> "$GITHUB_OUTPUT"
       - id: packages
         run: echo "names=$(.github/scripts/packages-to-test.sh)" >> "$GITHUB_OUTPUT"
       - name: Release rules
@@ -37,6 +53,7 @@ jobs:
           .github/scripts/test-packages-to-test.sh
           .github/scripts/test-what-changed.sh
           .github/scripts/test-count-lives.sh
+          .github/scripts/test-rules-group.sh
           python3 .github/scripts/test_xcode_cloud.py
 
   model:
@@ -62,22 +79,29 @@ jobs:
       - run: npm run check
       - run: npm test
 
-  # The rules, on Linux: every package with tests, and the walls between the parts.
+  # The rules, on Linux: every package with tests, and the walls between the parts. One job for each
+  # group in rules-group.sh, side by side.
   rules:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container: swift:6.3-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [kit, pages, plans, saved, rest]
     steps:
       - uses: actions/checkout@v5
       - run: apt-get update -qq && apt-get install -yqq python3 python3-pil >/dev/null
       - name: The checks on pictures and the phone sheet still catch what they should
+        if: matrix.group == 'rest'
         run: |
           python3 ios/scripts/check-text.py --test
           python3 ios/scripts/compare-renders.py --test
           python3 ios/scripts/check-phone-sheet.py --test
       - name: Walls between the parts
+        if: matrix.group == 'rest'
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
@@ -86,26 +110,26 @@ jobs:
           node-version: 22
       # A branch tests the packages it changed and those that load them; main tests every one.
       # The post office runs beside the tests, so two made-up phones can write to each other through it.
+      # Proof runs fewer of the made-up lives and friend groups here, to be quick: nightly.yml runs
+      # them all.
       - name: Tests
         env:
           PACKAGES: ${{ needs.changes.outputs.packages }}
-        run: |
-          others=$(printf '%s\n' $PACKAGES | grep -vx -e Proof -e '' || true)
-          [ -n "$others" ] || exit 0
-          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
-          POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $others
-      # On its own, so it has all 4 processors and its time shows. Fewer of the made-up lives and
-      # friend groups here, to be quick: nightly.yml runs them all.
-      - name: Made-up lives, friend groups and pages
-        if: always() && contains(format(' {0} ', needs.changes.outputs.packages), ' Proof ')
-        env:
+          GROUP: ${{ matrix.group }}
           PROOF_QUICK: "1"
-        run: ios/scripts/test-rules.sh Proof
+        run: |
+          mine=$(.github/scripts/rules-group.sh "$GROUP")
+          [ -n "$mine" ] || exit 0
+          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
 
-  # Compile check and package tests. Xcode Cloud owns signing and TestFlight.
+  # The app compiles, then the tests that need a Mac. The app goes first: it's what fails most here, and
+  # nothing on Linux can say so. Xcode Cloud owns signing and TestFlight.
   build:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: >-
+      needs.changes.outputs.app == 'true' && needs.changes.outputs.proved != 'true' &&
+      (needs.changes.outputs.full == 'true' || contains(github.event.head_commit.message, '[mac]'))
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -125,22 +149,6 @@ jobs:
         run: |
           git fetch --tags --quiet origin
           ios/scripts/next-version.sh --check
-      - name: Lock and TollCore tests
-        run: |
-          swift test --package-path ios/Packages/Lock
-          swift test --package-path ios/Packages/TollCore
-      - name: SleepModel tests and artifact check
-        run: |
-          swift test --package-path ios/Packages/SleepModel
-          ios/scripts/check-model-artifact.sh
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      # The same tests as `rules` runs on Linux, here with iPhone's own cryptography.
-      - name: PostOffice tests
-        run: |
-          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
-          POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ios/Packages/PostOffice
       # arm64 only: every iPhone and every Mac runner is arm64, and a second architecture doubled the
       # compile for nothing. No index store: only the editor reads it. Package resolution off, as
       # Xcode Cloud has it, so a build that Xcode Cloud would refuse fails here first.
@@ -185,10 +193,31 @@ jobs:
           grep -q "Next isn't finished" <<<"$said"
           grep -q "StandIns isn't finished" <<<"$said"
           grep -q "PhoneTest isn't finished" <<<"$said"
+      - name: Lock and TollCore tests
+        if: needs.changes.outputs.full == 'true'
+        run: |
+          swift test --package-path ios/Packages/Lock
+          swift test --package-path ios/Packages/TollCore
+      - name: SleepModel tests and artifact check
+        if: needs.changes.outputs.full == 'true'
+        run: |
+          swift test --package-path ios/Packages/SleepModel
+          ios/scripts/check-model-artifact.sh
+      - uses: actions/setup-node@v5
+        if: needs.changes.outputs.full == 'true'
+        with:
+          node-version: 22
+      # The same tests as `rules` runs on Linux, here with iPhone's own cryptography.
+      - name: PostOffice tests
+        if: needs.changes.outputs.full == 'true'
+        run: |
+          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ios/Packages/PostOffice
 
   gate:
     needs: [changes, model, rules, build, post-office]
-    if: always()
+    if: >-
+      always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-'))
     runs-on: ubuntu-latest
     steps:
       - name: Everything this change can affect passed
@@ -196,6 +225,7 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           APP: ${{ needs.changes.outputs.app }}
           BUILD: ${{ needs.build.result }}
+          PROVED: ${{ needs.changes.outputs.proved }}
           RULES: ${{ needs.rules.result }}
           MODEL_CHANGED: ${{ needs.changes.outputs.model }}
           MODEL: ${{ needs.model.result }}
@@ -205,7 +235,9 @@ jobs:
           fail() { echo "::error::$1"; exit 1; }
           [ "$CHANGES" = success ] || fail "could not tell what changed ($CHANGES)"
           case $APP in
-            true) [ "$BUILD $RULES" = "success success" ] || fail "build: $BUILD, rules: $RULES" ;;
+            true)
+              [ "$PROVED $BUILD" != "true skipped" ] || BUILD=success
+              [ "$BUILD $RULES" = "success success" ] || fail "build: $BUILD, rules: $RULES" ;;
             false) [ "$BUILD $RULES" = "skipped skipped" ] || fail "should have been skipped: build $BUILD, rules $RULES" ;;
             *) fail "app changed: '$APP'" ;;
           esac

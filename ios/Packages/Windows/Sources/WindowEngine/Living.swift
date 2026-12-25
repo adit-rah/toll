@@ -1,24 +1,36 @@
 import Foundation
 
-/// The one small thing that moves. Where it is depends only on the clock and the lock time, so the
+/// What moves in a window: one small thing, or a few that move together. Where it is depends only on the clock and the lock time, so the
 /// same second always gives the same picture.
 public struct Living: Sendable {
   /// False when it's standing still: there's nothing to redraw.
   public let moves: Bool
   /// Everywhere it can ever be, so only that much has to be redrawn.
   public let area: Box
-  private let still: Double
+  private let still: Double?
   private let draw: @Sendable (Double) -> [Element]
 
-  init(moves: Bool, still: Double, area: Box, draw: @escaping @Sendable (Double) -> [Element]) {
+  init(moves: Bool, still: Double?, area: Box, draw: @escaping @Sendable (Double) -> [Element]) {
     self.moves = moves
     self.area = area
     self.still = still
     self.draw = draw
   }
 
+  /// Two moving layers as one, the first underneath.
+  static func both(_ under: Living?, _ over: Living?) -> Living? {
+    guard let under else { return over }
+    guard let over else { return under }
+    let (a, b) = (under.area, over.area)
+    let (x, y) = (min(a.x, b.x), min(a.y, b.y))
+    let area = Box(x: x, y: y, width: max(a.maxX, b.maxX) - x, height: max(a.maxY, b.maxY) - y)
+    return Living(moves: under.moves || over.moves, still: nil, area: area) {
+      under.elements(at: $0) + over.elements(at: $0)
+    }
+  }
+
   /// Seconds since 1970. Standing still, every time gives the same answer.
-  public func elements(at seconds: Double) -> [Element] { draw(moves ? seconds : still) }
+  public func elements(at seconds: Double) -> [Element] { draw(moves ? seconds : still ?? seconds) }
 }
 
 extension Builder {
@@ -30,6 +42,7 @@ extension Builder {
     case .smoke: return smoke(layer, anchor: anchor, moves: moves)
     case .drift: return drift(layer, anchor: anchor, moves: moves)
     case .fall: return fall(layer, anchor: anchor, moves: moves)
+    case .shimmer: return glint(layer, anchor: anchor, moves: moves)
     default: return nil
     }
   }
@@ -73,70 +86,6 @@ extension Builder {
               width: size * 2, height: size * 2)),
           .radial([Stop(0, color, 0.9), Stop(0.55, color, 0.42), Stop(1, color, 0)]),
           opacity: 0.4 * fade * thickness)
-      }
-    }
-  }
-
-  /// Something that crosses at a steady speed and comes in again from the other side.
-  private func drift(_ layer: WindowSpec.Layer, anchor: Double, moves: Bool) -> Living {
-    var builder = self
-    let shapes = (layer.layers ?? []).flatMap { builder.elements($0) }
-    let across = stage.width / 390
-    let margin = (layer.margin ?? 30) * stage.scale
-    let from = -margin
-    let span = stage.width + 2 * margin
-    let rest = (layer.rest ?? 0.5) * stage.width
-    let speed = (layer.speed ?? 2) * across
-    let top = shapes.map(\.outline.bounds.y).min() ?? 0
-    let bottom = shapes.map(\.outline.bounds.maxY).max() ?? 0
-    let area = Box(x: 0, y: top - 1, width: stage.width, height: bottom - top + 2)
-    return Living(moves: moves && !moment.locked, still: anchor, area: area) { seconds in
-      let x = from + (speed * (seconds - anchor) + rest - from).wrapped(span)
-      return shapes.map {
-        var element = $0
-        element.role = .living
-        element.outline = element.outline.moved(x: x, y: 0)
-        return element
-      }
-    }
-  }
-
-  /// Rain and snow. Both have stopped by the lock.
-  private func fall(_ layer: WindowSpec.Layer, anchor: Double, moves: Bool) -> Living? {
-    guard !moment.locked else { return nil }
-    var dice = Dice(layer.seed ?? 0)
-    let (width, height, k) = (stage.width, stage.height, stage.scale)
-    let count = Double(layer.count ?? 100) * width / 390 * height / 844 * (1 - moment.last)
-    let slant = layer.slant ?? 0
-    let streak = layer.size.map { $0 * k }
-    let sway = (layer.sway ?? 0) * k
-    let speed = layer.speed ?? 20
-    let ceiling = stage.clear ?? 0
-    let drops = (0..<max(0, Int(count))).map { _ in
-      (x: dice.between(-20, width + height * slant), y: dice.between(0, height), size: dice.roll())
-    }
-    let color = palette.named((layer.paint?.first ?? "white")[...])
-    // Rain and snow are everywhere.
-    let area = Box(x: 0, y: 0, width: width, height: height)
-    return Living(moves: moves, still: anchor, area: area) { seconds in
-      drops.map { drop in
-        let y = (drop.y + speed * (seconds - anchor)).wrapped(height)
-        let x = drop.x - slant * y + sway * sin((seconds + drop.y) * 2 * .pi / 9)
-        // Fainter behind the words.
-        let shade = y < ceiling ? 0.35 : 1
-        if let streak {
-          let length = streak * (0.35 + 0.65 * drop.size)
-          var line = Element(
-            .living,
-            .path([.move(Point(x, y)), .line(Point(x - length * slant, y + length))]),
-            .solid(color), opacity: (0.05 + 0.15 * drop.size) * shade)
-          line.stroke = 0.6 * max(k, 0.8)
-          return line
-        }
-        let r = (0.6 + 1.3 * drop.size * drop.size) * max(k, 0.7)
-        return Element(
-          .living, .ellipse(Box(x: x - r, y: y - r, width: r * 2, height: r * 2)), .solid(color),
-          opacity: (0.18 + 0.42 * drop.size) * shade)
       }
     }
   }

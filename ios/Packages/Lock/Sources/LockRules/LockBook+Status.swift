@@ -59,6 +59,12 @@ extension LockBook {
   }
 
   private func state(at now: Date, _ due: Due?, in calendar: Calendar) -> LockState {
+    if access == .allowed, !isHolding, let unlock, unlock.isOpen, now < unlock.locksAgain,
+      endAfterUnlock(in: calendar) != nil
+    {
+      // One lock is over, and the next waits for the 5 minutes.
+      return .unlocked(unlock.kind, locksAgain: unlock.locksAgain)
+    }
     if access == .allowed, isHolding || isAwayFromAll, let last = lastUnlock {
       return stateOn(until: last, at: now, in: calendar)
     }
@@ -102,7 +108,9 @@ extension LockBook {
     if let unlock {
       if now >= unlock.locksAgain, unlock.isOpen { return .due }
       if unlock.isOpen {
-        return .unlocked(unlock.kind, locksAgain: min(unlock.locksAgain, last))
+        let willLock = endAfterUnlock(in: calendar) != nil
+        return .unlocked(
+          unlock.kind, locksAgain: willLock ? unlock.locksAgain : min(unlock.locksAgain, last))
       }
       if now < unlock.locksAgain { return .waiting(opens: unlock.opens) }
     }

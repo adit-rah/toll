@@ -9,6 +9,18 @@ public struct WindowEngine: Sendable {
   /// Enough for something slow and far away, and easy on the battery.
   public static var framesPerSecond: Double { Tuning.framesPerSecond }
 
+  /// How many points the light goes down between a pull of 0 and of 1, so it can stay under a
+  /// finger. 0 when there's no light, or no way down for it.
+  public func pullDistance(_ facts: WindowFacts, _ placement: Placement) -> Double {
+    func top(_ pull: Double) -> Double? {
+      var placement = placement
+      placement.pull = pull
+      return draw(facts, placement).below.first { $0.role == .light }?.outline.bounds.y
+    }
+    guard let from = top(0), let to = top(1) else { return 0 }
+    return to - from
+  }
+
   public func draw(_ facts: WindowFacts, _ placement: Placement) -> Picture {
     draw(WindowSpec.named(facts.window), facts, placement)
   }
@@ -69,11 +81,12 @@ public struct WindowEngine: Sendable {
 
     var lamp: [Element] = []
     if occasion.light, !moment.locked {
-      let y = room ? top + (skyline - top) * moment.sunk : top
+      let sunk = moment.sunk + (1 - moment.sunk) * placement.pull.clamped()
+      let y = room ? top + (skyline - top) * sunk : top
       lamp = light(
         x: stage.lightX, y: y, stage: stage, palette: palette, moment: moment, oneColor: oneColor)
       if !room {
-        let strength = 1 - (1 - Tuning.dimmest) * moment.sunk
+        let strength = 1 - (1 - Tuning.dimmest) * sunk
         for i in lamp.indices { lamp[i].opacity *= strength }
       }
     }
@@ -85,17 +98,22 @@ public struct WindowEngine: Sendable {
         stage: stage, spec: spec, palette: palette, moment: moment, words: placement.words,
         screen: placement.style == .screen, glow: lamp.first { $0.role == .glow })
       ink = choice.ink
+      // Around a world seen from above, the sky goes on down past its edges.
+      let around = spec.layers.contains { $0.kind == .globe }
+      let fall = stage.horizon + 2
+      let depth = around ? max(fall, stage.height) : fall
       var all = Element(
-        .sky,
-        .rect(Box(x: 0, y: 0, width: stage.width, height: stage.horizon + 2), corner: 0),
-        .vertical(zip(Palette.skyStops, palette.sky).map { Stop($0, $1) }))
+        .sky, .rect(Box(x: 0, y: 0, width: stage.width, height: depth), corner: 0),
+        .vertical(zip(Palette.skyStops, palette.sky).map { Stop($0 * fall / depth, $1) }))
       sky.append(all)
-      // Under the land, so no size can show a gap.
-      all.role = .ground
-      all.outline = .rect(
-        Box(x: 0, y: stage.horizon + 2, width: stage.width, height: stage.height), corner: 0)
-      all.paint = .solid(palette.near)
-      sky.append(all)
+      if !around {
+        // Under the land, so no size can show a gap.
+        all.role = .ground
+        all.outline = .rect(
+          Box(x: 0, y: fall, width: stage.width, height: stage.height), corner: 0)
+        all.paint = .solid(palette.near)
+        sky.append(all)
+      }
       if moment.locked, spec.cloudy != true {
         sky += NightSky.elements(
           stage: stage, spec: spec, palette: palette, top: top, skyline: skyline,
@@ -116,7 +134,7 @@ public struct WindowEngine: Sendable {
           ))
       }
     }
-    sky += lamp
+    sky += land.beyond + lamp
 
     var picture = Picture(
       below: sky + land.behind, living: land.living, above: land.front, ink: ink,
