@@ -1,0 +1,51 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// Every page of the app, as data: what it says and what each tap does. No SwiftUI, no files, no clock,
+// so a whole flow is tested on Linux at any hour of any night. The stage draws them.
+//
+// One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
+// Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
+let features: [String] = []
+
+let pages: [Target.Dependency] = [
+  .product(name: "Promises", package: "Promises"),
+  .product(name: "Words", package: "Look"),
+]
+let testing: [Target.Dependency] = [
+  "ScreenCheck",
+  .product(name: "StandIns", package: "Promises"),
+]
+
+let package = Package(
+  name: "Screens",
+  platforms: [.iOS("26.5"), .macOS(.v15)],
+  products: [.library(name: "AllPages", targets: ["AllPages"])],
+  dependencies: [
+    .package(path: "../Look"),
+    .package(path: "../Promises"),
+    .package(path: "../Stage"),
+  ],
+  targets: features.flatMap { name -> [Target] in
+    [
+      .target(name: "\(name)Pages", dependencies: pages),
+      .testTarget(
+        name: "\(name)PagesTests", dependencies: [.byName(name: "\(name)Pages")] + pages + testing),
+    ]
+  } + [
+    .target(
+      name: "AllPages",
+      dependencies: features.map { .byName(name: "\($0)Pages") } + [
+        .product(name: "Promises", package: "Promises"),
+        .product(name: "StageRules", package: "Stage"),
+      ]),
+    // For tests only: it taps everything on every page.
+    .target(
+      name: "ScreenCheck",
+      dependencies: pages + [
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "StageRules", package: "Stage"),
+      ]),
+    .testTarget(name: "AllPagesTests", dependencies: ["AllPages"] + pages + testing),
+  ]
+)

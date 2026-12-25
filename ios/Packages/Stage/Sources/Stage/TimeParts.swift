@@ -1,0 +1,164 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  struct BigTimeView: View {
+    let above: Phrase
+    let value: Phrase
+    let below: Phrase?
+    let locked: Bool
+    let opens: String?
+    let context: Context
+
+    var body: some View {
+      let words = VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          if locked { Image(systemName: "lock.fill").accessibilityHidden(true) }
+          Say(above, .body)
+        }
+        // One line always: a time that breaks in two can't be read at a glance.
+        Text(value.text)
+          .typeStyle(.hero)
+          .lineLimit(1)
+          .minimumScaleFactor(0.4)
+          // Only width may shrink it. Left to the height too, it shrinks to a fraction.
+          .fixedSize(horizontal: false, vertical: true)
+        // As wide as its words and no wider: the window keeps its light clear of this box.
+        if let below { Say(below, .body) }
+      }
+      let said = Reading.bigTime(above: above, value: value, below: below, opens: opens != nil)
+      Group {
+        if let opens {
+          Button {
+            context.send(.tap(opens))
+          } label: {
+            words
+          }
+          .buttonStyle(Pressed())
+        } else {
+          words
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(said.label)
+      .accessibilityAddTraits(opens == nil ? .isHeader : [.isHeader, .isButton])
+      .accessibilityAction { if let opens { context.send(.tap(opens)) } }
+    }
+  }
+
+  struct SteppersView: View {
+    let steppers: [Promises.Stepper]
+    let context: Context
+
+    var body: some View {
+      let stacked = Fit.stackSteppers(count: steppers.count, width: context.width, context.text)
+      let layout =
+        stacked
+        ? AnyLayout(VStackLayout(spacing: Metrics.Gap.choices))
+        : AnyLayout(HStackLayout(alignment: .top, spacing: Metrics.Gap.choices))
+      layout {
+        ForEach(steppers) { one($0) }
+      }
+    }
+
+    private func one(_ stepper: Promises.Stepper) -> some View {
+      VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
+          Say(stepper.name, .small)
+          Say(stepper.value, .number, tabular: true)
+        }
+        .accessibilityElement(children: .combine)
+        if stepper.steps {
+          HStack(spacing: Metrics.Gap.choices) {
+            step(stepper.id, "minus", -1, stepper.less)
+            step(stepper.id, "plus", 1, stepper.more)
+          }
+          .padding(.top, 8)
+        }
+      }
+      .padding(Metrics.Card.inside)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Outline(color: context.palette.cardLine.color))
+    }
+
+    private func step(_ id: String, _ symbol: String, _ by: Int, _ label: Phrase) -> some View {
+      Button {
+        context.send(.step(id, by))
+      } label: {
+        Image(systemName: symbol)
+          .fontWeight(.semibold)
+          .frame(maxWidth: .infinity, minHeight: Metrics.tap)
+          .background(Outline(color: context.palette.secondButtonLine.color, corner: 12))
+      }
+      .buttonStyle(Pressed())
+      .buttonRepeatBehavior(.enabled)
+      .accessibilityLabel(label.voice)
+    }
+  }
+
+  struct TimeBarView: View {
+    let bar: TimeBar
+    let context: Context
+
+    private func share(_ date: Date) -> Double {
+      let whole = bar.to.timeIntervalSince(bar.from)
+      return whole > 0 ? min(1, max(0, date.timeIntervalSince(bar.from) / whole)) : 0
+    }
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 8) {
+        GeometryReader { space in
+          let width = space.size.width
+          let start = share(bar.piece.start) * width
+          let length = max(Metrics.tap, share(bar.piece.end) * width - start)
+          ZStack(alignment: .leading) {
+            box(context.palette.rowLine.color, width: width)
+            if let lock = bar.lock {
+              box(context.palette.cardLine.color, width: (1 - share(lock)) * width)
+                .overlay { Image(systemName: "lock.fill") }
+                .offset(x: share(lock) * width)
+            }
+            box(Colors.dataFirst.color, width: length)
+              .overlay {
+                Text(bar.label.text).typeStyle(.small).lineLimit(1).minimumScaleFactor(0.5)
+                  .foregroundStyle(Colors.onMainButton.color)
+              }
+              .offset(x: start)
+          }
+        }
+        .frame(height: 48)
+        HStack {
+          ForEach(Array(bar.marks.enumerated()), id: \.offset) { index, mark in
+            if index > 0 { Spacer(minLength: 4) }
+            Say(mark, .small)
+          }
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Reading.sentence([bar.label] + bar.marks))
+    }
+
+    private func box(_ color: Color, width: Double) -> some View {
+      RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color)
+        .frame(width: max(0, width))
+    }
+  }
+
+  struct CountdownView: View {
+    let words: Phrase
+    let until: Date
+    let context: Context
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 4) {
+        Say(words, .lead)
+        if context.now.now < until {
+          Text(timerInterval: context.now.now...until, countsDown: true)
+            .typeStyle(.number, tabular: true)
+        }
+      }
+    }
+  }
+#endif

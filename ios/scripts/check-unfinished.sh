@@ -21,6 +21,10 @@ if [ "${1:-}" = "--source" ]; then
       echo "::error::StandIns isn't finished, and $package loads it"; status=1
     fi
   done
+  # Doors to pages nobody has built.
+  if [ -d ios/Packages/Screens ] && ! grep -q 'notYet: Set<String> = \[\]' ios/Packages/Screens/Tests/AllPagesTests/AllPagesTests.swift; then
+    echo "::error::some pages open one that isn't built, listed in AllPagesTests"; status=1
+  fi
   # The phone test's lines outside its package are compiled whatever the app loads.
   left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Config \
     ios/Packages/TollFeatures/Sources ios/Packages/TollCore/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
