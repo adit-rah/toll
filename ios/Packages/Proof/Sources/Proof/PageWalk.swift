@@ -164,6 +164,12 @@ private struct FeatureWalk<F: Feature> {
       case .back, .close:
         canLeave.insert(id)
         out = true
+      // Listening answers only when it can't, and stopping with what was heard.
+      case .listen, .stopListening:
+        if case .heard = input { break }
+        for words in step == .listen ? [""] : ["", "Post the form. Call the bank."] {
+          if tap(.heard(words), on: shown, after, path + [input], [], &walked) { out = true }
+        }
       case .ask(let question):
         if now.lock.isNight {
           walked.add(.nothingNew, id, "\(input) asks for \(question), \(here(path))")
@@ -197,7 +203,7 @@ private struct FeatureWalk<F: Feature> {
   private func mustDoSomething(_ input: PageInput, _ buttons: [String]) -> Bool {
     switch input {
     // Refused by iPhone, left alone, emptied, or a time at its limit: staying put is an answer.
-    case .answered, .leftAlone, .type, .step: false
+    case .answered, .heard, .leftAlone, .type, .step: false
     case .tap, .toggle, .choose, .move, .time, .day: true
     }
   }

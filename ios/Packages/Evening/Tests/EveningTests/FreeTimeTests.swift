@@ -177,8 +177,9 @@ struct FreeTimeTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "evening-\(UUID())")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
-    let evening = try #require(Evening(.evening, in: folder))
-    #expect(evening.carryOut(.addFreeTime(minutes: 10), now))
+    let evening = try #require(Evening(.evening, in: folder, reminders: Book()))
+    let added = await evening.carryOut(.addFreeTime(minutes: 10), now)
+    #expect(added)
     var read = now
     evening.fill(&read)
     #expect(read.freeTime?.end == Self.at(night, 22, 40))
@@ -186,7 +187,8 @@ struct FreeTimeTests {
     let file = folder.appending(path: EveningKept.file)
     let newer = Data(#"{"schema":9,"value":{}}"#.utf8)
     try newer.write(to: file)
-    #expect(!evening.carryOut(.addFreeTime(minutes: 10), now))
+    let again = await evening.carryOut(.addFreeTime(minutes: 10), now)
+    #expect(!again)
     #expect(try Data(contentsOf: file) == newer)
   }
 }

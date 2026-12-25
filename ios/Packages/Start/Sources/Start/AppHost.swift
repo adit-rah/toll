@@ -114,6 +114,8 @@ public final class AppHost {
     case .openLink(let link): await phone.open(link)
     case .share(let shared): await phone.share(shared)
     // The stage turns its own pages.
+    // No part listens yet.
+    case .listen, .stopListening: break
     case .go, .back, .close, .fade: break
     }
     return nil
