@@ -76,6 +76,11 @@ public struct WakeTimes {
     snapshot.facts.value(.bigDay, at: snapshot.now) == night
   }
 
+  /// Whether that ring is one morning's own, and not every week's.
+  public func isOnce(_ ring: Date) -> Bool {
+    nights.contains { self.ring(after: $0) == ring && time(after: $0) != usual(after: $0) }
+  }
+
   /// The end of a nap that's still going.
   public var nap: Date? { choices.nap.flatMap { $0 > snapshot.now ? $0 : nil } }
 
