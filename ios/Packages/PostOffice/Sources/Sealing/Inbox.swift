@@ -3,7 +3,8 @@ import Promises
 
 /// What has arrived on this phone, saved in one piece: notes the friends part hasn't taken yet, what's
 /// been seen so no note is taken twice, the pieces of one still arriving, and what the server can be
-/// told to erase. A note is in here before the server is told, so a crash at any point loses none.
+/// told to erase. A note stays at the server until it's `done`, so that if Friends moves to another
+/// iPhone first, that one gets it.
 public struct Inbox: Codable, Sendable, Equatable {
   private var seen: [String: Int] = [:]
   private var pieces: [String: Pieces] = [:]
@@ -24,6 +25,9 @@ public struct Inbox: Codable, Sendable, Equatable {
   private struct Held: Codable, Sendable, Equatable {
     var note: Received
     var until: Int
+    /// How the server names it, to be told once it's done with. None for one saved before this was
+    /// kept, which the server has been told already.
+    var hashes: Set<String>?
   }
 
   public init() {}
@@ -32,6 +36,8 @@ public struct Inbox: Codable, Sendable, Equatable {
   public var unread: [Received] { held.map(\.note) }
 
   public mutating func done(_ ids: Set<String>) {
+    let finished = held.filter { ids.contains($0.note.id) }
+    toErase += finished.flatMap { $0.hashes ?? [] }
     held.removeAll { ids.contains($0.note.id) }
   }
 
@@ -52,13 +58,18 @@ public struct Inbox: Codable, Sendable, Equatable {
         else { return nil }
         return held.note.sender
       })
+    let unwanted = held.filter {
+      !friends.contains($0.note.sender) && !welcome.contains($0.note.sender)
+    }
+    toErase += unwanted.flatMap { $0.hashes ?? [] }
     held.removeAll { !friends.contains($0.note.sender) && !welcome.contains($0.note.sender) }
   }
 
   /// `friends` are the public keys of friends, and `invited` the secrets of links waiting for an
   /// answer. Anyone else is heard only when their hello carries one of those, and what they send after
   /// it is kept too: the friends part may not have taken the hello in yet. `hash` names the note as
-  /// the server does, and lands in `toErase` unless it's a piece of something not yet whole.
+  /// the server does, and lands in `toErase` unless it's a piece of something not yet whole, or a note
+  /// that's now waiting to be `done`.
   @discardableResult
   public mutating func take(
     _ note: Opened, friends: Set<Data>, invited: Set<String> = [], links: Set<String>? = nil,
@@ -72,7 +83,11 @@ public struct Inbox: Codable, Sendable, Equatable {
     // A day past the usual life allows for a sender whose clock is ahead.
     guard note.runsOut >= today, note.runsOut <= today + Numbers.daysToLive + 1 else { return nil }
     let name = (note.sender + note.id).urlSafe
-    guard seen[name] == nil else { return nil }
+    guard seen[name] == nil else {
+      // Handed over again while it waits to be done: it stays where it is.
+      if held.contains(where: { $0.note.id == name }) { erase = [] }
+      return nil
+    }
     let known =
       friends.contains(note.sender)
       || held.contains {
@@ -121,8 +136,9 @@ public struct Inbox: Codable, Sendable, Equatable {
     let later = held.firstIndex {
       $0.note.sender == note.sender && $0.note.order > note.order
     }
-    held.insert(
-      Held(note: received, until: today + Numbers.daysKeptUnread), at: later ?? held.endIndex)
+    let waiting = Held(note: received, until: today + Numbers.daysKeptUnread, hashes: Set(erase))
+    held.insert(waiting, at: later ?? held.endIndex)
+    erase = []
     return received
   }
 }
