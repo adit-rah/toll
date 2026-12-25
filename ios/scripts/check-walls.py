@@ -20,6 +20,7 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"SwiftUI", "Promises", "StandIns"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    "Lock/LockRules": {"Foundation", "Promises"},
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},
@@ -27,7 +28,7 @@ MAY_IMPORT = {
 
 # What the app people have today loads, and so everything in a release. A piece is added here on the day
 # it's finished, so none slips in by being named in some Package.swift.
-IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel", "Lock"}
+IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel", "Lock", "Promises"}
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
                      r"|\bimport\s+(FoundationNetworking|Network|CloudKit|WebKit|MultipeerConnectivity)\b"

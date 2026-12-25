@@ -1,0 +1,122 @@
+import Foundation
+import Promises
+
+extension LockBook {
+  /// Everything to wake for, the most needed first: what unlocks, then what locks, then the daytime.
+  /// Never more than iPhone allows.
+  func wantedTimers(at now: Date, in calendar: Calendar) -> [LockTimer] {
+    guard usual != nil || !daytime.isEmpty || isAnythingOn else { return [] }
+    let nights = nightPatterns.map { ($0.lock, $0.unlock) }
+    let days = daytimePatterns.map { ($0.from, $0.to) }
+    let patterns =
+      nights.map { daily("night", $0.0, $0.1, secondLook: LockNumbers.secondLook) }
+      + days.map { daily("day", $0.0, $0.1, secondLook: LockNumbers.secondLook) }
+    let one = theOneChanged(at: now, in: calendar)
+
+    var ends = ([night?.span.unlock, one?.unlock] + daytimeOn.map(\.span.unlock)).compactMap { $0 }
+    ends = Set(ends).filter { end in !patterns.contains { $0.frees(end, in: calendar) } }.sorted()
+
+    var all = ends.prefix(3).map {
+      once("end", Span(lock: $0, unlock: $0 + LockNumbers.endCheck), in: calendar)
+    }
+    all += nights.map { check("check", after: $0.1) }
+    all += relock(in: calendar)
+    if let one { all.append(once("tonight", one, in: calendar, LockNumbers.secondLook)) }
+    all += patterns.prefix(nights.count)
+    if let unlock, !unlock.isOpen {
+      let span = Span(lock: unlock.opens, unlock: unlock.opens + LockNumbers.shortest)
+      all.append(once("wait.\(unlock.name)", span, in: calendar))
+    }
+    all.append(
+      LockTimer(
+        name: "midday",
+        hours: .daily(
+          from: .init(minutes: LockNumbers.middayFrom),
+          to: .init(minutes: LockNumbers.middayFrom + LockNumbers.middayMinutes))))
+    all += days.map { check("daycheck", after: $0.1) }
+    all += patterns.dropFirst(nights.count)
+    return Array(all.prefix(LockNumbers.timers))
+  }
+
+  /// The night's own hours, at most 3 kinds.
+  var nightPatterns: [UsualHours.Hours] { usual?.patterns ?? [] }
+  var daytimePatterns: [DaytimeLock.Hours] {
+    Array(
+      Set(daytime.filter(\.on).map(\.hours))
+        .sorted { ($0.from, $0.to) < ($1.from, $1.to) }.prefix(LockNumbers.daytimePatterns))
+  }
+
+  /// Tonight's lock, when no usual one says the same: chosen for tonight, cut short by a pause, or
+  /// begun in another time zone.
+  private func theOneChanged(at now: Date, in calendar: Calendar) -> Span? {
+    let due =
+      night.map { Due(night: $0.night, span: $0.span) } ?? due(at: now, in: calendar)
+      ?? next(after: now, in: calendar)
+    guard let due, due.span != usualSpan(due.night, in: calendar),
+      due.span.seconds >= LockNumbers.shortest
+    else { return nil }
+    return due.span
+  }
+
+  /// From when apps lock again to when they'd unlock anyway, so the first use of the phone after it,
+  /// a restart included, locks them.
+  private func relock(in calendar: Calendar) -> [LockTimer] {
+    guard let unlock, let last = lastUnlock, unlock.locksAgain < last else { return [] }
+    let end = max(last, unlock.locksAgain + LockNumbers.shortest)
+    return [
+      once("relock.\(unlock.name)", Span(lock: unlock.locksAgain, unlock: end), in: calendar)
+    ]
+  }
+
+  /// What has to be running before this unlock may open anything: the timer that ends it, and the one
+  /// that begins it when there's a wait.
+  func unlockIsSafe(at now: Date, in calendar: Calendar) -> Bool {
+    guard let unlock else { return true }
+    return wantedTimers(at: now, in: calendar).allSatisfy {
+      !$0.name.contains(unlock.name) || timers.isRunning($0.name)
+    }
+  }
+
+  /// Something that wakes the lock at the end of this span is running.
+  func isFreed(_ span: Span, in calendar: Calendar) -> Bool {
+    timers.running.contains { $0.timer.frees(span.unlock, in: calendar) }
+  }
+
+  private func daily(_ kind: String, _ from: TimeOfDay, _ to: TimeOfDay, secondLook: Int? = nil)
+    -> LockTimer
+  {
+    LockTimer(
+      name: "\(kind).\(from.digits)-\(to.digits)", hours: .daily(from: from, to: to),
+      secondLook: secondLook)
+  }
+
+  private func check(_ kind: String, after end: TimeOfDay) -> LockTimer {
+    daily(kind, end.adding(1), end.adding(1 + LockNumbers.checkMinutes))
+  }
+
+  /// The name holds the local time, so a flight or a clock that was set makes it a new timer. An
+  /// unlock's holds its id too: stopping the last one's can't stop this one's.
+  private func once(_ kind: String, _ span: Span, in calendar: Calendar, _ secondLook: Int? = nil)
+    -> LockTimer
+  {
+    let ends = [span.lock, span.unlock].map { date in
+      let parts = calendar.dateComponents([.day, .hour, .minute, .second], from: date)
+      return [parts.day, parts.hour, parts.minute, parts.second].map { "\($0 ?? 0)" }
+        .joined(separator: ".")
+    }
+    return LockTimer(
+      name: "\(kind).\(ends.joined(separator: "-"))", hours: .once(span), secondLook: secondLook)
+  }
+}
+
+extension Unlock {
+  var name: String { String(id.uuidString.prefix(8)) }
+}
+
+extension UsualHours {
+  var patterns: [Hours] {
+    Set(byWeekday.values.map { Hours(lock: $0.lock, unlock: $0.unlock) })
+      .sorted { ($0.lock, $0.unlock) < ($1.lock, $1.unlock) }
+      .prefix(LockNumbers.nightPatterns).map { $0 }
+  }
+}

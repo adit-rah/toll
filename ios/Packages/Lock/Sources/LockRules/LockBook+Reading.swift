@@ -1,0 +1,76 @@
+import Foundation
+import Promises
+
+/// Read part by part: one that can't be read is left out and counted, and the rest still works.
+extension LockBook {
+  enum CodingKeys: String, CodingKey, CaseIterable {
+    case usual, rules, apps, daytime, places, tonight, pause, unlock, skippedToday, night, daytimeOn
+    case later, laterApps, counted, ended, setUpAt, freeUntil, pauseEnded, access, appsReadable
+    case seen, clock, note, nights, recorded, timers, faults, phone
+  }
+
+  /// The parts that were there and couldn't be read, when a `Lost` is given in `userInfo`.
+  public final class Lost {
+    public private(set) var parts: [String] = []
+    public init() {}
+    func add(_ part: String) { parts.append(part) }
+  }
+
+  public static let lost = CodingUserInfoKey(rawValue: "lost")
+
+  public init(from decoder: Decoder) throws {
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+    let lost = Self.lost.flatMap { decoder.userInfo[$0] as? Lost }
+    func one<T: Decodable>(_ key: CodingKeys) -> T? {
+      guard box.contains(key), (try? box.decodeNil(forKey: key)) != true else { return nil }
+      let value = try? box.decode(T.self, forKey: key)
+      if value == nil { lost?.add(key.rawValue) }
+      return value
+    }
+    func many<T: Decodable>(_ key: CodingKeys) -> [T] {
+      guard box.contains(key) else { return [] }
+      guard let all = try? box.decode([Maybe<T>].self, forKey: key) else {
+        lost?.add(key.rawValue)
+        return []
+      }
+      let read = all.compactMap(\.value)
+      if read.count < all.count { lost?.add(key.rawValue) }
+      return read
+    }
+    self.init()
+    usual = one(.usual)
+    rules = one(.rules) ?? rules
+    apps = one(.apps) ?? apps
+    daytime = many(.daytime)
+    places = many(.places)
+    tonight = one(.tonight)
+    pause = one(.pause)
+    unlock = one(.unlock)
+    skippedToday = many(.skippedToday)
+    night = one(.night)
+    daytimeOn = many(.daytimeOn)
+    later = many(.later)
+    laterApps = one(.laterApps)
+    counted = many(.counted)
+    ended = one(.ended)
+    setUpAt = one(.setUpAt)
+    freeUntil = one(.freeUntil)
+    pauseEnded = one(.pauseEnded)
+    // An access this build can't name is not one to lock by.
+    access = one(.access) ?? (box.contains(.access) ? .off : .notAsked)
+    appsReadable = one(.appsReadable) ?? true
+    seen = many(.seen)
+    clock = one(.clock)
+    note = one(.note)
+    nights = many(.nights)
+    recorded = one(.recorded)
+    timers = one(.timers) ?? timers
+    faults = many(.faults)
+    phone = one(.phone)
+  }
+
+  private struct Maybe<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+  }
+}

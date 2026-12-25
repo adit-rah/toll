@@ -1,0 +1,102 @@
+import Foundation
+import Promises
+import Testing
+
+@testable import LockRules
+
+/// A phone with a lock on it, and a clock a test can move.
+final class Lived {
+  let phone: FakePhone
+  var now: Date
+  var calendar: Calendar {
+    get { phone.calendar }
+    set { phone.calendar = newValue }
+  }
+
+  init(_ zone: String = "America/Toronto", _ calendar: Calendar.Identifier = .gregorian) {
+    var calendar = Calendar(identifier: calendar)
+    calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
+    phone = FakePhone(calendar)
+    now = Date(timeIntervalSince1970: 1_765_000_000)
+  }
+
+  /// 11:10 pm to 7:00 am, set up at 2 pm on Monday, December 7, 2026.
+  static func setUp(
+    lock: TimeOfDay = .init(23, 10), unlock: TimeOfDay = .init(7),
+    zone: String = "America/Toronto"
+  ) throws -> Lived {
+    let lived = Lived(zone)
+    try lived.go(7, 14)
+    lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
+    lived.send(.setUsual(UsualHours(every: .init(lock: lock, unlock: unlock))))
+    return lived
+  }
+
+  var run: LockRun<FakePhone> { LockRun(phone, in: calendar) }
+
+  @discardableResult
+  func ask(_ ask: LockAsk?, _ wake: LockWake = .app) -> LockAnswer? {
+    run.wake(wake, ask, id: UUID(), at: now)?.answer
+  }
+  @discardableResult
+  func send(_ command: LockCommand, _ wake: LockWake = .app) -> LockAnswer? {
+    ask(.command(command), wake)
+  }
+
+  /// The phone lies unused until then, and nothing is heard.
+  func skip(to date: Date) { now = date }
+
+  /// In use from now until then: every timer is heard on the minute.
+  func use(to date: Date) {
+    while now < date {
+      now = min(date, now + 60)
+      hear()
+    }
+  }
+  func hear() {
+    // One call can set timers that are heard at once, and that has to come to rest.
+    for _ in 0..<10 {
+      let calls = phone.calls(at: now)
+      if calls.isEmpty { return }
+      for call in calls { run.wake(call, id: UUID(), at: now) }
+    }
+    Issue.record("the timers never came to rest at \(now): \(phone.timers.keys)")
+  }
+
+  func date(_ day: Int, _ hour: Int, _ minute: Int = 0, month: Int = 12, year: Int = 2026) throws
+    -> Date
+  {
+    var plain = Calendar(identifier: .gregorian)
+    plain.timeZone = calendar.timeZone
+    return try #require(
+      plain.date(
+        from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)))
+  }
+
+  func go(_ day: Int, _ hour: Int, _ minute: Int = 0, month: Int = 12) throws {
+    now = try date(day, hour, minute, month: month)
+  }
+  /// The phone is picked up then, having lain unused.
+  func pickUp(_ day: Int, _ hour: Int, _ minute: Int = 0) throws {
+    try go(day, hour, minute)
+    hear()
+  }
+
+  var book: LockBook {
+    switch phone.read() {
+    case .book(let book, _), .newer(let book): book
+    default: LockBook()
+    }
+  }
+  var status: LockStatus { book.status(at: now, in: calendar) }
+  var isShut: Bool { phone.shield == .shut }
+}
+
+extension LockAnswer {
+  var refusal: Refusal? { if case .refused(let refusal, _) = self { refusal } else { nil } }
+  var isFromMorning: Bool { if case .fromMorning = self { true } else { false } }
+}
+
+extension Night {
+  static func dec(_ day: Int) -> Night { Night(year: 2026, month: 12, day: day) }
+}
