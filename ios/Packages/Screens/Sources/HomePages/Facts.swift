@@ -19,3 +19,14 @@ extension FactKey where Value == Bool {
 extension FactKey where Value == TimeOfDay {
   static var firstStartTomorrow: Self { .init("tomorrow.firstStart") }
 }
+
+extension Snapshot {
+  /// The lock's last no, while it's still about something: for a minute, and never over a lock made
+  /// since.
+  var refusal: LockAnswer.Refusal? {
+    guard let fact = facts[.lockRefused], now.timeIntervalSince(fact.asOf) < Numbers.refusalSeconds
+    else { return nil }
+    if case .locked(let locked) = lock.state, locked.since > fact.asOf { return nil }
+    return fact.value(at: now)
+  }
+}

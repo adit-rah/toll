@@ -54,7 +54,7 @@ extension TonightWords {
       usualLockTime, usualWaking, backTo(at), chosenLater, youLockedEarly, turningIn(nil),
       turningIn("Sam"), forEarlyStart, forLateEvent, forClocks, changedTonight, noLockTonight,
       youSkipped, haveSomething(at), later(10), appsLockAt(at), chooseATime, upToAnHour,
-      noLockUntil("tomorrow", at), lockStepper, earlier, laterButton,
+      noLockUntil("tomorrow", at), lockTimeName,
     ]
   }
 }

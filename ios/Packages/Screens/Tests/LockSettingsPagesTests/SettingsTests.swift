@@ -52,7 +52,7 @@ import Words
   @Test func savingNewTimesSendsThemOnce() {
     var state = State()
     let now = Self.at(18, 20)
-    #expect(Self.tap(.step("lock", -1), on: .lockTimes, &state, now) == [])
+    #expect(Self.tap(.time("lock", TimeOfDay(23, 5)), on: .lockTimes, &state, now) == [])
     let steps = Self.tap(.tap("save"), on: .lockTimes, &state, now)
     #expect(steps.last == .back)
     let hours = Self.saved(steps)
@@ -64,8 +64,8 @@ import Words
   @Test func theWeekendHasTimesOfItsOwn() {
     var state = State()
     let now = Self.at(18, 20)
-    _ = Self.tap(.step("lock", 1), on: .lockTimes, &state, now)
-    _ = Self.tap(.step("unlock", 1), on: .weekendTimes, &state, now)
+    _ = Self.tap(.time("lock", TimeOfDay(23, 15)), on: .lockTimes, &state, now)
+    _ = Self.tap(.time("unlock", TimeOfDay(7, 5)), on: .weekendTimes, &state, now)
     let hours = Self.saved(Self.tap(.tap("save"), on: .weekendTimes, &state, now))
     // What was being changed for school nights doesn't leak into the weekend.
     #expect(hours?.byWeekday[6] == .init(lock: TimeOfDay(23, 10), unlock: TimeOfDay(7, 5)))
@@ -76,7 +76,7 @@ import Words
     var state = State()
     var now = Self.at(12, 0)
     now.usual = UsualHours(every: .init(lock: TimeOfDay(18, 0), unlock: TimeOfDay(2, 0)))
-    _ = Self.tap(.step("lock", -1), on: .lockTimes, &state, now)
+    _ = Self.tap(.time("lock", TimeOfDay(17, 55)), on: .lockTimes, &state, now)
     #expect(Self.tap(.tap("save"), on: .lockTimes, &state, now) == [.go(.sleepDayTimes)])
     #expect(Self.page(.sleepDayTimes, now, state).title?.text == "Do you usually sleep in the day?")
     #expect(Self.tap(.choose("day", "no"), on: .sleepDayTimes, &state, now) == [.back])
@@ -89,7 +89,7 @@ import Words
     var state = State()
     var now = Self.at(18, 20)
     now.usual = UsualHours(every: .init(lock: TimeOfDay(19, 0), unlock: TimeOfDay(9, 0)))
-    _ = Self.tap(.step("unlock", 1), on: .lockTimes, &state, now)
+    _ = Self.tap(.time("unlock", TimeOfDay(9, 5)), on: .lockTimes, &state, now)
     #expect(Self.tap(.tap("save"), on: .lockTimes, &state, now) == [])
   }
 
@@ -119,5 +119,22 @@ import Words
     #expect(Self.page(.alwaysOpen, now).main?.label.text == "Choose apps")
     #expect(
       Self.tap(.tap("choose-open"), on: .alwaysOpen, &state, now) == [.ask(.chooseAlwaysOpen)])
+  }
+
+  @Test func theVibrationAndTheNoteStartOffAndAreKept() {
+    var state = State()
+    var now = Self.at(18, 20)
+    #expect(!LockFeel.vibrates(now.own) && !LockFeel.playsNote(now.own))
+    let steps = Self.tap(.toggle("note", true), on: .nightLock, &state, now)
+    guard case .send(.own(let command)) = steps.first else {
+      Issue.record("nothing sent")
+      return
+    }
+    LockFeel.apply(command, to: &now.own)
+    #expect(LockFeel.playsNote(now.own) && !LockFeel.vibrates(now.own))
+    let switches = Self.page(.nightLock, now).parts.contains { part in
+      if case .rows(let rows) = part { rows.contains { $0.end == .toggle(true) } } else { false }
+    }
+    #expect(switches)
   }
 }

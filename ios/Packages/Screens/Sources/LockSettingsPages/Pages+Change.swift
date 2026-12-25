@@ -30,11 +30,10 @@ extension LockSettings {
             Choice("by-hand", words.atATime, detail: words.staysTheSame),
           ], chosen: [new.byHand ? "by-hand" : "before"], many: false))
     }
-    parts.append(
-      .steppers([
-        stepper("lock", words.lock, new.lock, words),
-        stepper("unlock", words.unlock, new.unlock, words),
-      ]))
+    parts.append(.heading(words.lock))
+    parts.append(.timePicker(id: "lock", name: words.lockTime, value: new.lock))
+    parts.append(.heading(words.unlock))
+    parts.append(.timePicker(id: "unlock", name: words.unlockTime, value: new.unlock))
     if length(new) > Numbers.longestLockMinutes || length(new) == 0 {
       parts.append(.note(words.longest))
     }
@@ -44,13 +43,6 @@ extension LockSettings {
     }
     return Page(
       id, .list, wayOut: .back, title: title, parts: parts, main: save, others: others)
-  }
-
-  private static func stepper(
-    _ id: String, _ name: Phrase, _ time: TimeOfDay, _ words: LockSettingsWords
-  ) -> Stepper {
-    Stepper(
-      id, name, Phrase(Format.time(time)), less: words.earlier, more: words.laterButton)
   }
 
   static func sleepInDay(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {

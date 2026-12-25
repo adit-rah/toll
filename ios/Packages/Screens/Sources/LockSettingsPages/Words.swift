@@ -48,6 +48,8 @@ public struct LockSettingsWords: WordBook {
   var onlyAtHome: Phrase { "Only at home".phrase }
   var on: Phrase { "On".phrase }
   var off: Phrase { "Off".phrase }
+  var vibrate: Phrase { "Vibrate when apps lock".phrase }
+  var note: Phrase { "Play a note when apps lock".phrase }
   var otherWays: Phrase { "Other ways to lock".phrase }
   func urgentAlways(_ after: Int) -> Phrase {
     let unlocks = Format.count(after, "unlock")
@@ -62,8 +64,8 @@ public struct LockSettingsWords: WordBook {
   func nowAsks(_ at: String) -> Phrase { "\(at) now. \(name) asks before changing it".phrase }
   var atATime: Phrase { "At a time I choose".phrase }
   var staysTheSame: Phrase { "Stays the same every night".phrase }
-  var earlier: Phrase { "Earlier".phrase }
-  var laterButton: Phrase { "Later".phrase }
+  var lockTime: Phrase { "Lock time".phrase }
+  var unlockTime: Phrase { "Unlock time".phrase }
   var weekendDiffers: Phrase { "Friday and Saturday are different".phrase }
   var longest: Phrase { "A lock can be 14 hours at most.".phrase }
   var startsTomorrow: Phrase { "Starts tomorrow.".phrase }
