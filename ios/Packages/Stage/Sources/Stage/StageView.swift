@@ -134,7 +134,6 @@
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
         }
       }
-      .padding(.bottom, page.tab == nil ? Fit.bottomPadding(safeBottom: room.safeBottom) : 0)
       // A page that has just arrived takes no tap for a moment.
       .allowsHitTesting(!deaf)
       .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }

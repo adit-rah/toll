@@ -65,6 +65,8 @@ public enum StageNumbers {
   public static let drawnSafeBottom = 34.0
   /// Under the lowest button on a phone with no bar of its own at the bottom.
   public static let bottomWithoutBar = 16.0
+  /// What the margin may come down to on a page that's a little too tall.
+  public static let leastBottomMargin = 8.0
   /// The first words start this far under the safe top.
   public static let topInset = 17.0
   public static let wayOutTop = 5.0
