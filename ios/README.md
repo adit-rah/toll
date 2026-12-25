@@ -7,7 +7,7 @@
 | `Toll` | `App/` | The app. Thin: shows `RootView` from `TollFeatures`. |
 | `TollShieldConfig` | `ShieldConfig/` | The block screen's text. Reads App Group state, writes nothing, returns in milliseconds. |
 | `TollShieldAction` | `ShieldAction/` | The block screen's buttons: "Open" opens the app (iOS 26.5+), "OK" closes. |
-| `TollMonitor` | `Monitor/` | DeviceActivity callbacks: window edges, door expiry. Under 6 MB: `TollCore` only. |
+| `TollMonitor` | `Monitor/` | DeviceActivity callbacks: window edges, pause expiry. Under 6 MB: the lock and nothing else. |
 
 The minimum is iOS 26.5, where the block screen can open the app directly (decisions D2). Logic lives in `Packages/` (see each package README). Targets use synchronized folders: add a file to the folder, never to `project.pbxproj`.
 
