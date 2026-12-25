@@ -3,13 +3,23 @@ import Promises
 
 /// Locks for hours of the day, such as studying.
 extension LockBook {
-  /// The time of this lock that's due now, or the next one within a day when `now` is before it.
+  /// The time of this lock that's due now.
   func due(_ lock: DaytimeLock, at now: Date, in calendar: Calendar) -> Span? {
-    guard lock.on else { return nil }
-    let night = Night(containing: now, in: calendar)
-    return [night.adding(-1, in: calendar), night, night.adding(1, in: calendar)].lazy
-      .compactMap { span(of: lock, startingIn: $0, in: calendar) }
+    spans(of: lock, at: now, in: calendar)
       .first { $0.contains(now) && !isSkipped(lock.id, $0) && !isPaused($0, at: now) }
+  }
+
+  /// Its hours hold this moment, also when it was let go, skipped or paused.
+  func begun(_ lock: DaytimeLock, at now: Date, in calendar: Calendar) -> Bool {
+    spans(of: lock, at: now, in: calendar).contains { $0.contains(now) }
+  }
+
+  /// Around now: the last ones, and the ones to come.
+  func spans(of lock: DaytimeLock, at now: Date, in calendar: Calendar) -> [Span] {
+    guard lock.on else { return [] }
+    let night = Night(containing: now, in: calendar)
+    return [night.adding(-1, in: calendar), night, night.adding(1, in: calendar)]
+      .compactMap { span(of: lock, startingIn: $0, in: calendar) }
   }
 
   /// A morning start belongs to the evening before it, as every moment does, but its weekday is the

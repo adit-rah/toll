@@ -8,7 +8,8 @@ extension LockBook {
     case usual, rules, apps, daytime, daytimeApps, daytimeAppsGone, appsVoid,
       daytimeAppsVoid, places, tonight, pause, unlock
     case skippedToday, night, daytimeOn
-    case later, laterApps, counted, countedByDay, ended, setUpAt, freeUntil, pauseEnded, access,
+    case later, laterApps, counted, countedByDay, ended, past, setUpAt, freeUntil, pauseEnded,
+      access,
       appsReadable
     case seen, clock, zone, said, note, nights, recorded, timers, faults, phone
   }
@@ -63,6 +64,7 @@ extension LockBook {
     counted = many(.counted)
     countedByDay = many(.countedByDay)
     ended = one(.ended)
+    past = one(.past) ?? past
     setUpAt = one(.setUpAt)
     freeUntil = one(.freeUntil)
     pauseEnded = one(.pauseEnded)
