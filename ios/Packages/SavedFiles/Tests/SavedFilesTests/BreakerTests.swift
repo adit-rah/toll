@@ -115,7 +115,9 @@ struct BreakerTests {
   /// The lock's timer goes off just after the files went, and the lock writes its file again.
   @Test func aFileWrittenMeanwhileGoesToo() async throws {
     let disk = D.full()
-    let phone = WakingPhone(phone: PretendPhone(folders: D.folders, disk: disk), disk: disk)
+    let phone = BusyPhone(phone: PretendPhone(folders: D.folders, disk: disk)) { what in
+      if what == .files { disk.put("{}", at: "/shared/kept/lock.json") }
+    }
     let delete = try #require(DeleteEverything(phone: phone, shared: D.shared, disk: disk))
     #expect(await delete.start(at: D.now).isDone)
     #expect(disk.files.isEmpty)
@@ -127,22 +129,5 @@ struct BreakerTests {
     disk.put("picture", at: "/own/Library/SplashBoard/Snapshots/last.ktx")
     let isDone = D.folders.erase(disk: disk)
     #expect(!isDone || disk.files.isEmpty)
-  }
-
-  private struct WakingPhone: ErasingPhone {
-    let phone: PretendPhone
-    let disk: PretendDisk
-
-    func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
-      let isGone = await phone.erase(what, keepingBox: keepingBox)
-      if what == .files { disk.put("{}", at: "/shared/kept/lock.json") }
-      return isGone
-    }
-    func lookAgain(keepingBox: Bool) async -> Set<Erased> {
-      await phone.lookAgain(keepingBox: keepingBox)
-    }
-    func closeBox() async -> Bool { await phone.closeBox() }
-    func finishClosingBox() async -> Bool { await phone.finishClosingBox() }
-    func forgetClosingBox() async -> Bool { await phone.forgetClosingBox() }
   }
 }

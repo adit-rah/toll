@@ -113,6 +113,20 @@ struct OddTests {
     #expect(try app("v13", Array(1...7)).chosen.usual == every)
   }
 
+  /// An early version kept whatever number it found, so a high one says nothing about its shape.
+  @Test func aNumberFromAnotherVersionIsntBelieved() throws {
+    let app = try Self.only("00:10", "08:00", days: [4], version: "v12") {
+      $0["schema"] = 15
+      $0["minReader"] = nil
+    }
+    #expect(app.chosen.usual?.byWeekday.keys.sorted() == [5])
+  }
+
+  @Test func theNightsLockIsNeverLost() throws {
+    let app = try S.changed("v15") { $0["pending"] = ["sleep": ["delete": [String: Any]()]] }
+    #expect(app.isSetUp && app.chosen.apps.data == Data([1]) && app.chosen.usual != nil)
+  }
+
   @Test func sleepInTheDayComesOver() throws {
     let app = try Self.only("08:00", "15:00", days: [2]) { $0["gap"] = ["minutes": 15] }
     // Tuesday morning belongs to Monday's evening.

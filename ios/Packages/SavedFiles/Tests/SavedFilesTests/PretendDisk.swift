@@ -29,6 +29,7 @@ final class PretendDisk: Disk {
     var isLocked = false
     var stopped = false
     var stuck: Set<String> = []
+    var hidesNames = false
     /// Folders kept out of every backup.
     var outOfBackup: Set<String> = []
   }
@@ -52,6 +53,8 @@ final class PretendDisk: Disk {
   }
   /// These can't be removed.
   func stick(_ paths: Set<String>) { state.withLock { $0.stuck = paths } }
+  /// Nobody can tell what's in a folder.
+  func hideNames() { state.withLock { $0.hidesNames = true } }
   /// What a backup of this phone would hold.
   var inBackup: [String] {
     state.withLock { state in
@@ -60,6 +63,8 @@ final class PretendDisk: Disk {
       }.keys.sorted()
     }
   }
+  /// The phone died, and nothing more happens until the next `set`.
+  func stop() { state.withLock { $0.stopped = true } }
   func lock(_ isLocked: Bool) { state.withLock { $0.isLocked = isLocked } }
 
   /// Whether this step is done, and whether half of it is.
@@ -138,7 +143,7 @@ final class PretendDisk: Disk {
 
   func names(in folder: URL) -> [String]? {
     state.withLock { state in
-      guard !state.stopped else { return nil }
+      guard !state.stopped, !state.hidesNames else { return nil }
       let start = folder.path + "/"
       return Set(
         state.files.keys.filter { $0.hasPrefix(start) }

@@ -52,6 +52,13 @@ struct EarlierFolderTests {
     #expect(read(PretendDisk(), copies: [copy]) == .lost(wasEnded: false))
   }
 
+  @Test func aFolderThatCantBeListedSaysNotYet() {
+    let disk = PretendDisk()
+    disk.put("{}", at: "/shared/windows.json")
+    disk.hideNames()
+    #expect(read(disk) == .shut)
+  }
+
   @Test func whatTheNewAppWritesIsntTheEarlierOnes() {
     let disk = PretendDisk()
     for saved in Saved.all where saved.age != .earlier && saved.place == .shared {

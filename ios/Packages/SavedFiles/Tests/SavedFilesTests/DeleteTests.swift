@@ -166,6 +166,15 @@ struct DeleteTests {
     }
   }
 
+  /// Everything's gone and the note still says to erase it, so whatever came next would go too.
+  @Test func itIsntDoneWhileItsNoteIsThere() async throws {
+    let disk = Self.full()
+    disk.stick(["/shared/erasing.json"])
+    let (delete, _) = try Self.make(disk)
+    let result = await delete.start(at: Self.now)
+    #expect(!result.isDone && !result.canStartAgain)
+  }
+
   private static func parents(of path: String) -> [String] {
     let parts = path.split(separator: "/")
     return parts.indices.map { "/" + parts[...$0].joined(separator: "/") }
@@ -213,31 +222,36 @@ struct DeleteTests {
   @Test func roomThatErasingMakesIsUsedForTheNote() async throws {
     let disk = Self.full()
     try disk.remove(URL(filePath: Self.ready))
-    let phone = RoomyPhone(phone: PretendPhone(folders: Self.folders, disk: disk), disk: disk)
-    phone.phone.change { $0.dies = 9 }
+    let phone = PretendPhone(folders: Self.folders, disk: disk)
+    // It dies right after the files.
+    let dying = BusyPhone(phone: phone) { what in
+      if what == .files { disk.set(.none) }
+      if what == .choices {
+        disk.stop()
+        phone.change { $0.dies = 0 }
+      }
+    }
     disk.set(.full)
-    let delete = try #require(DeleteEverything(phone: phone, shared: Self.shared, disk: disk))
+    let delete = try #require(DeleteEverything(phone: dying, shared: Self.shared, disk: disk))
     _ = await delete.start(at: Self.now)
-    phone.phone.change { $0.dies = nil }
-    #expect(await delete.goOn(at: Self.now)?.isDone == true)
-    #expect(phone.phone.now.left.isEmpty && disk.files.isEmpty)
+    disk.set(.none)
+    #expect(disk.files.keys.sorted() == ["/shared/erasing.json"])
+    phone.change { $0.dies = nil }
+    let next = try #require(
+      DeleteEverything(phone: phone, shared: Self.shared, disk: disk))
+    #expect(await next.goOn(at: Self.now)?.isDone == true)
+    #expect(phone.now.left.isEmpty && disk.files.isEmpty)
   }
 
-  private struct RoomyPhone: ErasingPhone {
-    let phone: PretendPhone
-    let disk: PretendDisk
-
-    func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
-      let isGone = await phone.erase(what, keepingBox: keepingBox)
-      if what == .files { disk.set(.none) }
-      return isGone
-    }
-    func lookAgain(keepingBox: Bool) async -> Set<Erased> {
-      await phone.lookAgain(keepingBox: keepingBox)
-    }
-    func closeBox() async -> Bool { await phone.closeBox() }
-    func finishClosingBox() async -> Bool { await phone.finishClosingBox() }
-    func forgetClosingBox() async -> Bool { await phone.forgetClosingBox() }
+  @Test func aNoteFromANewerVersionIsntInTheWay() async throws {
+    let disk = Self.full()
+    try disk.remove(URL(filePath: Self.ready))
+    disk.put("{\"schema\":9,\"value\":{}}", at: "/shared/erasing.json")
+    let (delete, phone) = try Self.make(disk)
+    phone.change { $0.isOnline = false }
+    let result = await delete.start(at: Self.now)
+    #expect(result.left == [.box] && result.canStartAgain)
+    #expect(await delete.goOn(at: Self.now)?.left == [.box])
   }
 
   /// Without a note there's nothing to go on with, whatever a broken one says.

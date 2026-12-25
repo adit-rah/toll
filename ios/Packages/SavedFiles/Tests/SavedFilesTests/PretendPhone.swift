@@ -103,3 +103,21 @@ final class PretendPhone: ErasingPhone {
     return true
   }
 }
+
+/// The same phone, with something else going on after a step.
+struct BusyPhone: ErasingPhone {
+  let phone: PretendPhone
+  let after: @Sendable (Erased) -> Void
+
+  func erase(_ what: Erased, keepingBox: Bool) async -> Bool {
+    let isGone = await phone.erase(what, keepingBox: keepingBox)
+    after(what)
+    return isGone
+  }
+  func lookAgain(keepingBox: Bool) async -> Set<Erased> {
+    await phone.lookAgain(keepingBox: keepingBox)
+  }
+  func closeBox() async -> Bool { await phone.closeBox() }
+  func finishClosingBox() async -> Bool { await phone.finishClosingBox() }
+  func forgetClosingBox() async -> Bool { await phone.forgetClosingBox() }
+}

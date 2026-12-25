@@ -3,6 +3,8 @@ import PackageDescription
 
 // Every file and stored value the app writes: one list of them, reading and writing them safely,
 // "Delete everything", and reading what the app before this one left.
+//
+// Its tests read every package.
 let package = Package(
   name: "SavedFiles",
   platforms: [.iOS("26.5"), .macOS(.v15)],
