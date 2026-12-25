@@ -104,7 +104,8 @@ struct WouldTests {
     lived.use(to: try lived.date(7, 15, 30))
     let new = LockCommand.setUsual(UsualHours(every: .init(lock: .init(22), unlock: .init(7))))
     let said = lived.would(new)
-    #expect(said.isFromMorning && said.status.next?.starts == (try lived.date(7, 22)))
+    #expect(said.isFromMorning)
+    #expect(said.status.next?.starts == (try lived.date(7, 22)))
     #expect(said.status.span?.unlock == (try lived.date(7, 16)))
   }
 
