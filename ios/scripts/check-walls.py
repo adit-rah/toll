@@ -19,6 +19,10 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"SwiftUI", "Promises", "StandIns"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
+    "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
+    "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
+    "PostOffice/PostOfficeDevice": {"Foundation", "Security", "PostOffice"},
 }
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints what a push has to prove, as `app=true|false` and `model=true|false` lines for $GITHUB_OUTPUT.
+# Prints what a push has to prove, as `app=`, `model=` and `post=` `true|false` lines for $GITHUB_OUTPUT.
 #
 # A branch is compared with where it left main. Main is compared with its newest release, not with the
 # push before: a document merged right after a change to the app then still builds and releases that change.
@@ -50,6 +50,8 @@ else
 fi
 
 # A change to a check runs the checks it is part of.
-if changed "$base" ios fixtures .github/workflows/ios.yml .github/scripts; then echo app=true; else echo app=false; fi
+# The phone's tests talk to the server's own code, so a change to the server is a change they check.
+if changed "$base" ios post-office fixtures .github/workflows/ios.yml .github/scripts; then echo app=true; else echo app=false; fi
 if changed "$base" datascience ios/Packages/SleepModel ios/scripts/sync-model.sh \
   ios/scripts/check-model-artifact.sh .github/workflows/model.yml; then echo model=true; else echo model=false; fi
+if changed "$base" post-office .github/workflows/ios.yml .github/scripts; then echo post=true; else echo post=false; fi
