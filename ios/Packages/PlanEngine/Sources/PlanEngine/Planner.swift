@@ -113,6 +113,13 @@ public final class Planner: PlanPart {
       state.waits.lockByHand = night
       state.moves.forgetBaseline()
     }
+    if let started = state.started {
+      var long = state.long ?? LongLook()
+      long.keep(
+        read, started: started, since: state.since, tonight: night, odd: state.isOdd,
+        calendar: calendar)
+      if long != LongLook() { state.long = long }
+    }
     // Each week's check is made once, the first time the week is looked at.
     guard let sunday = Review.sunday(at: now, in: calendar), state.moves.verdict?.review != sunday,
       let started = state.started, sunday > started

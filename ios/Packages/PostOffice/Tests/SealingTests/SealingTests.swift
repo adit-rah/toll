@@ -33,7 +33,7 @@ let everyKind: [NoteContent] =
     .timeZone(nil),
     .goesOutAt(TimeOfDay(23, 10)),
     .goesOutAt(nil),
-    .takeDown,
+    .gotGift(Data(repeating: 9, count: 32)), .takeDown,
   ]
 
 private struct Pair {
@@ -245,6 +245,8 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
       "note.gift.0.rawValue", "note.timeZone",
       // Apple's signed receipt.
       "note.gift.receipt",
+      // The end of that receipt, and never more.
+      "note.gotGift",
     ])
 
   let typed = "my name is Sam"
@@ -253,6 +255,7 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
   for content: NoteContent in [
     .timeZone(typed), .window(named), .lend(named.window, night: night),
     .gift(named.window, receipt: Data(), again: false),
+    .gotGift(Data(repeating: 1, count: 33)),
     .hello(.init(box: box, pass: pass, look: look, timeZone: typed)),
     .hello(.init(box: box, pass: pass, look: named, timeZone: nil)),
   ] {
@@ -280,4 +283,11 @@ private func places(_ value: Any, _ path: String) -> Set<String> {
     let step = child.label.map { $0 == "some" ? path : "\(path).\($0)" } ?? path
     found.formUnion(places(child.value, step.replacing("..", with: ".")))
   }
+}
+
+@Test func aGiftSentAgainShowsNothing() throws {
+  let notes = try Pair().send(
+    .gift(look.window, receipt: Data(repeating: 7, count: 5000), again: true))
+  #expect(notes.count > 1)
+  #expect(!notes.contains { $0.shows })
 }

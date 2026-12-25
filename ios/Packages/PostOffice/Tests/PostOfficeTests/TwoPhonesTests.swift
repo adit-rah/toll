@@ -24,6 +24,7 @@ private func everyKind(_ night: Night, at: Date) -> [NoteContent] {
     .gift(window, receipt: Data(repeating: 7, count: 5000), again: false),
     .window(WindowLook(window: window, shape: .round, frame: .wood)), .timeZone("Europe/Paris"),
     .goesOutAt(TimeOfDay(23, 10)), .takeDown,
+    .gotGift(Data(repeating: 9, count: 32)),
   ]
 }
 

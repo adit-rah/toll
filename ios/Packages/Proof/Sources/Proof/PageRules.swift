@@ -57,7 +57,10 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
     if page.others.count > 4 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
   } else {
     // Two filled buttons are right only when they're the two equal answers to a question.
-    if !filled.isEmpty, !(page.main == nil && page.others.count == 2 && filled.count == 2) {
+    // The stage draws `main` beside a filled first button, with "Skip" in words under them.
+    let withSkip = page.main?.kind == .main && page.others.map(\.kind) == [.main, .words]
+    let equal = page.main == nil && page.others.count == 2 && filled.count == 2
+    if !filled.isEmpty, !equal, !withSkip {
       faults.append((.oneMainButton, "\(filled.map(\.id)) filled besides the main button"))
     }
     if page.others.count > 2 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
