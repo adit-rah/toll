@@ -8,8 +8,11 @@ import WindowEngine
 /// night in December, with the horizon and the room for words that the screens will give them.
 struct WindowScene: View {
   private let name: [String]
+  private let runs: Bool
 
-  init?(_ scene: String) {
+  /// `runs`: whether it moves. A render stands still, so two match.
+  init?(_ scene: String, runs: Bool = false) {
+    self.runs = runs
     name = scene.split(separator: "-").map(String.init)
     guard name.first == "window", name.count >= 2 else { return nil }
   }
@@ -50,7 +53,7 @@ struct WindowScene: View {
           CGRect(x: 24, y: 68, width: 160, height: 20),
           CGRect(x: 24, y: 90, width: 200, height: 54),
           CGRect(x: 24, y: 148, width: locked ? 317 : 103, height: 18),
-        ], runs: false
+        ], runs: runs
       )
       .ignoresSafeArea()
     }

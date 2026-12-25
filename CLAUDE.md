@@ -20,9 +20,9 @@ Read `docs/now.md` first: one page on what's true today. It wins over every othe
 ## How a change gets in
 - One short branch for each piece of work, from the newest `main`: `claude/<what>`. Small, with one purpose. Merged within a day or two.
 - `main` needs a green `gate`, always builds, and could go to a founder tonight. A failing test is fixed or understood, never deleted, skipped or loosened. If the rule itself changed, the commit says so.
-- An unfinished piece is left out when the app is built. It joins the package `Next`, which releases don't load. Never hide one behind a switch in the app.
+- The app opens the package `Next`, and an unfinished piece joins it. A store build is refused while one is there (`docs/releasing.md`).
 - Work is tracked as issues with a team and a priority (`docs/teams.md`). Say what to build, when it's done, and what has to be seen on a real iPhone.
-- A merge that changes `ios/**` becomes a TestFlight build by itself, for the founders only (`docs/releasing.md`). Never create a `v*` tag or pick a version by hand.
+- A merge that changes the app becomes a TestFlight build by itself, at most one a day, for the founders only (`docs/releasing.md`). Only a store build is ever submitted, by a founder. Never create a `v*` tag or pick a version by hand.
 - Commit messages say what changed for the person using the app.
 - "Built" means merged and tested. "Works on an iPhone" needs a person, a phone, a version and a date.
 

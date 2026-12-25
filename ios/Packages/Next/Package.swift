@@ -1,9 +1,8 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The new app, put together from its parts while they're unfinished. Only TollFeatures loads it, and
-// only when TOLL_UNFINISHED=1, so no release holds it (docs/releasing.md). A part joins by adding its
-// package here. When everything is finished, this is the app.
+// The app, put together from its parts. TollFeatures opens it. A part joins by adding its package
+// here.
 let package = Package(
   name: "Next",
   platforms: [.iOS("26.5")],
