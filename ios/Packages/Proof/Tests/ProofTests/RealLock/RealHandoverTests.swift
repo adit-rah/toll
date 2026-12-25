@@ -32,10 +32,10 @@ import Testing
     for gap in -5...5 {
       for tap in -5...5 {
         for fault in try await Self.faults(handover, gap: gap, tap: tap) {
-          let where_ = "gap \(gap) min, tapped at \(tap) min"
+          let place = "gap \(gap) min, tapped at \(tap) min"
           let steps = fault.steps.map { "    \($0)" }.joined(separator: "\n")
           if found[fault.kind] == nil {
-            found[fault.kind] = "\(where_): \(fault.what)\n\(steps)"
+            found[fault.kind] = "\(place): \(fault.what)\n\(steps)"
           }
         }
         tries += 1

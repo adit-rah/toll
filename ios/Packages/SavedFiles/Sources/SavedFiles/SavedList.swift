@@ -123,7 +123,8 @@ extension Saved {
 
   static let app = [
     plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList, settings, startNote, erasing, eraseReady, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
+    roughDay, friendsList, settings, startNote, erasing, eraseReady, upkeep, opening, whichPhone,
+    widgetDay, widgetDrawing,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
