@@ -11,6 +11,8 @@ public struct StandInPlan: PlanPart {
     waiting = offer
   }
 
+  public func canRead() -> Bool { true }
+
   public func plan(at now: Date) -> Plan? {
     let lock = person.asleep.adding(-30).rounded(to: 10)
     var lines = [PlanLine(.lock, at: lock, reason: .beforeSleep(minutes: 30))]
