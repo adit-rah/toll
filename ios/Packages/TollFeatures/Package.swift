@@ -1,11 +1,12 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// An unfinished piece is left out when the app is built. Its module goes in `unfinished`, and code that
-// uses it sits in `#if UNFINISHED`. Renders set TOLL_UNFINISHED=1; no release does, and
-// ios/scripts/check-unfinished.sh looks in the built app. A finished piece moves to `dependencies`.
+// An unfinished piece is left out when the app is built. It joins the package `Next`, which is loaded
+// only here, and used only inside `#if UNFINISHED`. Renders set TOLL_UNFINISHED=1; no release does, and
+// ios/scripts/check-unfinished.sh looks in the built app. what-changed.sh reads these two lines too.
 let showsUnfinished = Context.environment["TOLL_UNFINISHED"] == "1"
-let unfinished: [Target.Dependency] = []
+let unfinishedPackages: [Package.Dependency] = [.package(path: "../Next")]
+let unfinished: [Target.Dependency] = [.product(name: "Next", package: "Next")]
 
 let package = Package(
   name: "TollFeatures",
@@ -15,7 +16,7 @@ let package = Package(
     .package(path: "../TollCore"),
     .package(path: "../TollData"),
     .package(path: "../TollUI"),
-  ],
+  ] + (showsUnfinished ? unfinishedPackages : []),
   targets: [
     .target(
       name: "TollFeatures",

@@ -1,0 +1,220 @@
+import Foundation
+
+/// What pages are made of. If a new page seems to need another part, the page is wrong until someone
+/// shows why. Every part someone can use has an id, which comes back in a `PageInput`.
+public enum Part: Sendable, Equatable {
+  /// A small line, one time or number, a small line. `opens` is the id of what a tap sends.
+  case bigTime(above: Phrase, value: Phrase, below: Phrase?, locked: Bool, opens: String?)
+  case heading(Phrase)
+  case words(Phrase)
+  /// 15 points, for a line about the thing above it.
+  case note(Phrase)
+  /// The only filled card in the app: the line about driving.
+  case warning(Phrase)
+  /// Rows of one group, with a line between them.
+  case rows([Row])
+  /// `many` allows several answers and shows a checkbox.
+  case choices(id: String, [Choice], chosen: Set<String>, many: Bool)
+  case card(Card)
+  /// One or two, side by side. Times move by 5 minutes.
+  case steppers([Stepper])
+  case timeBar(TimeBar)
+  case chart(Chart)
+  case field(id: String, value: String, prompt: Phrase, spoken: Bool)
+  case countdown(Phrase, until: Date)
+  /// "Undo", until it runs out.
+  case undo(id: String, Phrase, until: Date)
+  /// iPhone draws the icons and names. The app never learns which they are.
+  case appNames(shown: Int, more: Phrase?)
+  /// Pictures to choose from, each with its name.
+  case windows(id: String, [WindowChoice], chosen: WindowID?)
+  case friendWindows([FriendTile])
+  /// The person's own window, large, as a friend sees it.
+  case framed(FriendWindow)
+  /// A widget, drawn as it will look.
+  case widget(Message, wide: Bool)
+  /// Drag down to lock. The button on the same page does the same.
+  case dragToLock(id: String, before: Phrase, past: Phrase)
+}
+
+public struct Row: Sendable, Equatable, Identifiable {
+  public let id: String
+  /// On the left, before the name.
+  public let time: Phrase?
+  public let name: Phrase
+  public let detail: Phrase?
+  public let end: End
+  /// The line that stands out, such as the lock.
+  public let strong: Bool
+
+  public init(
+    _ id: String, time: Phrase? = nil, _ name: Phrase, detail: Phrase? = nil,
+    end: End = .opens(nil),
+    strong: Bool = false
+  ) {
+    self.id = id
+    self.time = time
+    self.name = name
+    self.detail = detail
+    self.end = end
+    self.strong = strong
+  }
+
+  public enum End: Sendable, Equatable {
+    /// Nothing to tap.
+    case nothing(Phrase?)
+    /// An arrow, after a value if there is one.
+    case opens(Phrase?)
+    case toggle(Bool)
+    case tick(Bool)
+    case apps(shown: Int, more: Phrase?)
+    case button(Phrase)
+  }
+}
+
+public struct Choice: Sendable, Equatable, Identifiable {
+  public let id: String
+  public let name: Phrase
+  public let detail: Phrase?
+
+  public init(_ id: String, _ name: Phrase, detail: Phrase? = nil) {
+    self.id = id
+    self.name = name
+    self.detail = detail
+  }
+}
+
+public struct Card: Sendable, Equatable {
+  public let label: Phrase?
+  public let title: Phrase
+  public let detail: Phrase?
+  public let locked: Bool
+  /// What a tap sends. Nil for a card that's only read.
+  public let opens: String?
+
+  public init(
+    label: Phrase? = nil, title: Phrase, detail: Phrase? = nil, locked: Bool = false,
+    opens: String? = nil
+  ) {
+    self.label = label
+    self.title = title
+    self.detail = detail
+    self.locked = locked
+    self.opens = opens
+  }
+}
+
+public struct Stepper: Sendable, Equatable, Identifiable {
+  public let id: String
+  public let name: Phrase
+  public let value: Phrase
+  /// What VoiceOver says for each button.
+  public let less: Phrase
+  public let more: Phrase
+  /// False for a time that is shown and can't be changed here.
+  public let steps: Bool
+
+  public init(
+    _ id: String, _ name: Phrase, _ value: Phrase, less: Phrase, more: Phrase, steps: Bool = true
+  ) {
+    self.id = id
+    self.name = name
+    self.value = value
+    self.less = less
+    self.more = more
+    self.steps = steps
+  }
+}
+
+/// Someone's own evening, with a piece of it set aside.
+public struct TimeBar: Sendable, Equatable {
+  public let from: Date
+  public let to: Date
+  public let piece: DateInterval
+  public let label: Phrase
+  public let lock: Date?
+  public let marks: [Phrase]
+
+  public init(
+    from: Date, to: Date, piece: DateInterval, label: Phrase, lock: Date?, marks: [Phrase]
+  ) {
+    self.from = from
+    self.to = to
+    self.piece = piece
+    self.label = label
+    self.lock = lock
+    self.marks = marks
+  }
+}
+
+/// Times down the side, later is lower. The two series differ in shape as well as color.
+public struct Chart: Sendable, Equatable {
+  public enum Kind: Sendable, Equatable { case dots, nights }
+  public struct Mark: Sendable, Equatable {
+    public let label: Phrase?
+    /// Minutes after noon. Nil leaves the place empty.
+    public let from: Int?
+    /// Set for a bar, from asleep to awake.
+    public let to: Int?
+    public let second: Bool
+
+    public init(_ label: Phrase?, from: Int?, to: Int? = nil, second: Bool = false) {
+      self.label = label
+      self.from = from
+      self.to = to
+      self.second = second
+    }
+  }
+  public let kind: Kind
+  public let marks: [Mark]
+  public let lines: [Line]
+  /// A band to compare with, in minutes after noon.
+  public let band: ClosedRange<Int>?
+  /// The whole chart in one sentence.
+  public let spoken: Phrase
+
+  public struct Line: Sendable, Equatable {
+    public let at: Int
+    public let label: Phrase
+    public init(at: Int, _ label: Phrase) {
+      self.at = at
+      self.label = label
+    }
+  }
+
+  public init(
+    _ kind: Kind, marks: [Mark], lines: [Line], band: ClosedRange<Int>? = nil, spoken: Phrase
+  ) {
+    self.kind = kind
+    self.marks = marks
+    self.lines = lines
+    self.band = band
+    self.spoken = spoken
+  }
+}
+
+public struct WindowChoice: Sendable, Equatable, Identifiable {
+  public let id: WindowID
+  public let name: Phrase
+  public let detail: Phrase?
+
+  public init(_ id: WindowID, _ name: Phrase, detail: Phrase? = nil) {
+    self.id = id
+    self.name = name
+    self.detail = detail
+  }
+}
+
+public struct FriendTile: Sendable, Equatable, Identifiable {
+  public let id: UUID
+  public let window: FriendWindow
+  public let name: Phrase
+  public let detail: Phrase?
+
+  public init(id: UUID, window: FriendWindow, name: Phrase, detail: Phrase?) {
+    self.id = id
+    self.window = window
+    self.name = name
+    self.detail = detail
+  }
+}

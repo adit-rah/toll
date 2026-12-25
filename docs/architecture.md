@@ -29,6 +29,34 @@ Rules that keep it that way:
 - **Screens read snapshots, not state.** `HomeSnapshot`, `DoorSnapshot`, `WeekStats` and the like are built in TollCore from state and the log, and tested. Views lay them out.
 - **Extensions use the same coordinator** with the adapters they are allowed: Monitor and ShieldAction write; ShieldConfig only reads snapshots.
 
+## Parts and walls
+
+Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one owner, and the parts know each other only through `Promises`: plain types and protocols, Foundation only. `StandIns` has a stand-in for each part and twelve made-up people, so a part is built and tested before the parts around it exist. A change to `Promises` is its own change, merged alone.
+
+| Package | Owns | Must not |
+|---|---|---|
+| `Promises` | What the parts give each other | Hold a rule |
+| `Lock` | When apps lock and unlock, tonight's one record, unlocks, all 20 timers | Know about widgets, plans, words or prices |
+| `SavedFiles` | The one list of files, backups, "Delete everything" | Know what a file means |
+| `Look` | Every sentence, the name, colors by job, type | Decide which sentence shows |
+| `Windows` | Drawing a window at a moment | Work out a time |
+| `Stage` | Drawing a page: layouts, parts, movement | Know which feature it is drawing |
+| `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
+| `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
+| `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
+| `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
+| `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
+| `Proof` | Made-up nights, picture comparison | Be loaded by the app |
+
+- **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. A new package fails until it says there what it may import.
+- **A screen is data.** A `Feature` turns a `Snapshot` into a `Page` and a tap into `PageStep`s, with no SwiftUI. The Stage draws every page and does all the moving. So a whole flow is tested on Linux, at any hour of any night.
+- **A night is noon to noon** (`Night`), in the calendar it's given. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
+- **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
+- **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
+- **An unfinished part is left out when the app is built** (`docs/releasing.md`).
+
+`TollCore`, `TollData`, `TollUI`, `TollFeatures` and `SleepModel`, described in the rest of this page, are the app as it is on people's phones today. Each goes when the part that replaces it lands.
+
 ## The model
 
 ```

@@ -1,0 +1,72 @@
+import Foundation
+
+/// The one part that works out a time, and can say why. It never moves the lock: it asks, and shows
+/// the lock's answer.
+public protocol PlanPart: Sendable {
+  func plan(at now: Date) -> Plan?
+  /// The plan with this night's changes in it.
+  func tonight(_ night: Night) -> Tonight?
+  func offer(at now: Date) -> PlanOffer?
+  func holdingStill(at now: Date) -> HoldingStill?
+  func situation(at now: Date) -> Situation
+  /// What changed, when, and what they said. Newest first.
+  func history() -> [PlanEvent]
+  func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer
+}
+
+/// This evening and tomorrow morning, as real moments, in order.
+public struct Tonight: Codable, Sendable, Equatable {
+  public let night: Night
+  public let lines: [Moment]
+  /// Why this night isn't like the others. Nil on a usual night.
+  public let change: PlanChange?
+
+  public init(night: Night, lines: [Moment], change: PlanChange? = nil) {
+    self.night = night
+    self.lines = lines
+    self.change = change
+  }
+
+  public struct Moment: Codable, Sendable, Equatable {
+    public let line: PlanLine
+    public let at: Date
+    public let ends: Date?
+
+    public init(_ line: PlanLine, at: Date, ends: Date? = nil) {
+      self.line = line
+      self.at = at
+      self.ends = ends
+    }
+  }
+
+  public func next(after now: Date) -> Moment? { lines.first { $0.at > now } }
+}
+
+public struct PlanEvent: Codable, Sendable, Equatable {
+  public let at: Date
+  public let what: What
+
+  public init(at: Date, what: What) {
+    self.at = at
+    self.what = what
+  }
+
+  public enum What: Codable, Sendable, Equatable {
+    case started(lock: TimeOfDay)
+    case changed(PlanChange)
+    case kept(PlanChange)
+    case byHand(PlanLineKind, TimeOfDay)
+    case added(PlanLineKind)
+    case removed(PlanLineKind)
+    case situation(Situation, Bool)
+  }
+}
+
+public enum PlanAnswer: Codable, Sendable, Equatable {
+  case done
+  /// The lock couldn't take it, so the plan didn't change either.
+  case notApplied(LockAnswer.Refusal)
+  /// The time it would have now is after the lock.
+  case needsANewTime(PlanLineKind)
+  case expired
+}

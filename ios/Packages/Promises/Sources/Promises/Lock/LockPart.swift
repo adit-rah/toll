@@ -1,0 +1,107 @@
+import Foundation
+
+/// The lock, as everyone else sees it.
+public protocol LockPart: Sendable {
+  func status(at now: Date) -> LockStatus
+  /// The answer says what happened, so a page never guesses.
+  func send(_ command: LockCommand, at now: Date) async -> LockAnswer
+  /// Newest last.
+  func nights() -> [NightRecord]
+  func usual() -> UsualHours?
+  func rules() -> NightRules
+  func daytime() -> [DaytimeLock]
+}
+
+public enum LockAnswer: Codable, Sendable, Equatable {
+  case done(LockStatus)
+  /// Kept, and it starts when apps next unlock.
+  case fromMorning(LockStatus)
+  case refused(Refusal, LockStatus)
+
+  public var status: LockStatus {
+    switch self {
+    case .done(let status), .fromMorning(let status), .refused(_, let status): status
+    }
+  }
+
+  public enum Refusal: String, Codable, Sendable {
+    /// More than 6 hours before the lock.
+    case tooEarly
+    /// The time it was about has passed.
+    case tooLate
+    case alreadyLocked
+    /// The usual lock time passed while Undo was waiting.
+    case nothingToUndo
+    case noUnlocksLeft
+    /// iPhone wouldn't take the timer that locks again, so nothing was unlocked.
+    case timerRefused
+    /// iPhone allows 20 timers, and the night keeps its own.
+    case tooManyLockTimes
+    case tooLong
+    case notSetUp
+    /// The files were written by a newer version of the app.
+    case readOnly
+  }
+}
+
+/// How one night went. The lock writes it, once, after the night.
+public struct NightRecord: Codable, Sendable, Equatable {
+  public let night: Night
+  public let planned: Span?
+  public let start: Start
+  public let end: End
+  public let unlocks: Int
+  public let urgent: Int
+  public let version: Int
+
+  public init(
+    night: Night, planned: Span?, start: Start, end: End, unlocks: Int = 0, urgent: Int = 0,
+    version: Int
+  ) {
+    self.night = night
+    self.planned = planned
+    self.start = start
+    self.end = end
+    self.unlocks = unlocks
+    self.urgent = urgent
+    self.version = version
+  }
+
+  public enum Start: Codable, Sendable, Equatable {
+    case onTime
+    case early(minutes: Int)
+    /// The phone lay unused at the lock time. A good night, not a late one.
+    case firstUse
+    /// In use, and apps stayed unlocked for more than 2 minutes after the lock time.
+    case late(minutes: Int)
+    case cantTell
+    /// Skipped, paused, away, or not set up. Nothing was due.
+    case notDue
+    /// It was due and never came.
+    case never
+  }
+
+  public enum End: Codable, Sendable, Equatable {
+    case onTime
+    case late(minutes: Int)
+    case imUp
+    case cantTell
+    case notDue
+  }
+
+  /// A night with a lock counts, however it went after that.
+  public var locked: Bool {
+    switch start {
+    case .onTime, .early, .firstUse, .late: true
+    case .cantTell, .notDue, .never: false
+    }
+  }
+
+  /// The lock started on time and ran to the end with at most one unlock of either kind.
+  public var held: Bool {
+    switch start {
+    case .onTime, .early, .firstUse: unlocks + urgent <= 1
+    default: false
+    }
+  }
+}

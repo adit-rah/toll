@@ -9,6 +9,7 @@ When a merge to `main` changes the app (`ios/**`), the `ios` workflow builds and
 - **A minor release** (0.2.x → 0.3.0): raise `MARKETING_VERSION` in `ios/Config/Base.xcconfig` to `0.3.0` in the pull request. The next release is then `v0.3.0`, and patches count from there.
 - **Drift is caught:** every `ios` run that builds checks that `Base.xcconfig` is not behind the newest tag (`next-version.sh --check`), and fails if it is.
 - **Not twice:** a commit that already has a tag is not released again, nor is a commit whose app is the one the newest release has. When several merges land close together, only the newest commit on `main` is released, and it carries them all.
+- **An unfinished piece sends nobody a build:** a merge that only touches packages the app doesn't load yet, tests or scripts is built and tested, and not released.
 - **A document can't hide a release:** `main` is compared with its newest release, not with the push before (`.github/scripts/what-changed.sh`). A document merged right after a change to the app builds and releases that change. A document alone makes no build.
 
 ## Nothing red merges
@@ -18,7 +19,7 @@ One check decides, `gate`, from the `ios` workflow. `.github/scripts/merge.sh <b
 Before it tags, `release` asks App Store Connect who TestFlight would give the build to (`xcode-cloud.py audience`). It makes no tag, so no build, unless every tester is an internal one, there are at most two, and no group has a public link. No answer counts as a no. To check by hand: Actions → **xcode-cloud** → Run workflow, tick **audience**. Letting in more people is a founder's decision and an edit to `FOUNDERS` in that script.
 
 ## Nothing unfinished ships
-An unfinished piece's module is left out when the app is built. It's listed in `unfinished` in `ios/Packages/TollFeatures/Package.swift`, which adds it only when `TOLL_UNFINISHED=1`; renders set that, releases don't. `ios/scripts/check-unfinished.sh` then looks for it in the built app.
+An unfinished piece joins the package `Next`, which is left out when the app is built: `ios/Packages/TollFeatures/Package.swift` loads it only when `TOLL_UNFINISHED=1`; renders set that, releases don't. `ios/scripts/check-unfinished.sh` then looks for it in the built app.
 
 ## Seeing what Xcode Cloud did
 The `xcode-cloud` workflow follows each release past GitHub (`.github/scripts/xcode-cloud.py`, through the App Store Connect API). After `release` tags, it waits for Xcode Cloud's build of the tag, lists each action's result and Apple's error lines in its run summary, attaches failed actions' log bundles as the `xcode-cloud-logs` artifact, and then waits for TestFlight to process the build. The run fails when either does, so a broken release shows next to the merge that made it.

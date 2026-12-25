@@ -38,6 +38,23 @@ jobs:
     if: needs.changes.outputs.model == 'true'
     uses: ./.github/workflows/model.yml
 
+  # The rules, on Linux: every package with tests, and the walls between the parts.
+  rules:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: swift:6.3-noble
+    steps:
+      - uses: actions/checkout@v5
+      - run: apt-get update -qq && apt-get install -yqq python3 >/dev/null
+      - name: Walls between the parts
+        run: |
+          python3 ios/scripts/check-walls.py --test
+          python3 ios/scripts/check-walls.py
+      - name: Tests
+        run: ios/scripts/test-rules.sh
+
   # Compile check and package tests. Xcode Cloud owns signing and TestFlight.
   build:
     needs: changes
@@ -93,9 +110,20 @@ jobs:
       # An unfinished piece is left out when the app is built: Apple doesn't allow hidden features.
       - name: Nothing unfinished in the app
         run: ios/scripts/check-unfinished.sh
+      # Then the same app with the unfinished pieces in, so they compile for iPhone long before they ship.
+      - name: Unfinished pieces compile
+        run: |
+          grep -qE 'unfinished: \[Target.Dependency\] = \[\]' ios/Packages/TollFeatures/Package.swift && exit 0
+          TOLL_UNFINISHED=1 xcodebuild build -project ios/Toll.xcodeproj -scheme Toll \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/unfinished \
+            -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 && status=0 || status=$?
+          grep -E "(error|warning): " build.log | grep "/ios/" | sort -u | head -200 || true
+          tail -5 build.log
+          exit $status
 
   gate:
-    needs: [changes, model, build]
+    needs: [changes, model, rules, build]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -104,14 +132,15 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           APP: ${{ needs.changes.outputs.app }}
           BUILD: ${{ needs.build.result }}
+          RULES: ${{ needs.rules.result }}
           MODEL_CHANGED: ${{ needs.changes.outputs.model }}
           MODEL: ${{ needs.model.result }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ "$CHANGES" = success ] || fail "could not tell what changed ($CHANGES)"
           case $APP in
-            true) [ "$BUILD" = success ] || fail "build: $BUILD" ;;
-            false) [ "$BUILD" = skipped ] || fail "build should have been skipped: $BUILD" ;;
+            true) [ "$BUILD $RULES" = "success success" ] || fail "build: $BUILD, rules: $RULES" ;;
+            false) [ "$BUILD $RULES" = "skipped skipped" ] || fail "should have been skipped: build $BUILD, rules $RULES" ;;
             *) fail "app changed: '$APP'" ;;
           esac
           case $MODEL_CHANGED in

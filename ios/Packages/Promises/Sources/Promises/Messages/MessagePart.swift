@@ -1,0 +1,29 @@
+import Foundation
+
+/// Decides what to say. The app and the widget both ask it, so they always say the same thing.
+public protocol MessagePart: Sendable {
+  /// The one message for this moment, already approved. Nil says nothing, which is often right.
+  func message(for snapshot: Snapshot) -> ApprovedMessage?
+  /// The one question waiting, one a day at most, never a notification.
+  func question(for snapshot: Snapshot) -> ApprovedMessage?
+  func answered(_ id: Message.ID, _ answer: Answer, at now: Date) async
+
+  typealias Answer = MessageAnswer
+}
+
+public enum MessageAnswer: String, Codable, Sendable { case yes, notNow, no, ignored }
+
+/// The only part that sends a reminder. It counts them, and deletes only what it made.
+public protocol Outbox: Sendable {
+  func send(_ message: ApprovedMessage, at when: Date, sound: Bool) async -> Sent
+  func cancel(_ id: Message.ID) async
+}
+
+public enum Sent: String, Codable, Sendable {
+  case planned
+  /// One a day and one a night from the app, three an evening from friends.
+  case overTheLimit
+  /// Three went unanswered, so it's quiet for a week.
+  case quietWeek
+  case notAllowed
+}

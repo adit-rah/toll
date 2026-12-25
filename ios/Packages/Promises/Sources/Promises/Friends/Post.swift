@@ -1,0 +1,47 @@
+import Foundation
+
+/// Carries sealed notes. The only part that talks to a server, and it can't open what it carries.
+public protocol PostPart: Sendable {
+  func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress
+  func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
+  /// Hands over what's waiting and erases it there.
+  func collect() async throws(PostError) -> [SealedNote]
+  func allow(_ pass: WritePass) async throws(PostError)
+  func refuse(_ pass: WritePass) async throws(PostError)
+  func closeBox() async throws(PostError)
+}
+
+/// A random number and a public key. No account, name, email or phone number.
+public struct BoxAddress: Codable, Sendable, Hashable {
+  public let number: String
+  public let publicKey: Data
+
+  public init(number: String, publicKey: Data) {
+    self.number = number
+    self.publicKey = publicKey
+  }
+}
+
+/// Lets one friend's phone leave notes. Cancelling it is how someone leaves.
+public struct WritePass: Codable, Sendable, Hashable {
+  public let secret: String
+  public init(secret: String) { self.secret = secret }
+}
+
+/// Always the same length, whatever is inside.
+public struct SealedNote: Codable, Sendable, Hashable {
+  public static let length = 1024
+  public let bytes: Data
+  /// Whether iPhone may show something. A goodnight only redraws the widget. It is the one thing about
+  /// a note the server learns, because Apple has to be told how to deliver it.
+  public let shows: Bool
+
+  public init(bytes: Data, shows: Bool) {
+    self.bytes = bytes
+    self.shows = shows
+  }
+}
+
+public enum PostError: Error, Sendable, Equatable {
+  case offline, refused, tooMany, boxGone, notANote
+}

@@ -1,0 +1,103 @@
+import Foundation
+
+/// Everything that can change the lock. A button, a widget, Siri, a friend's note and the plan all send
+/// these, and nothing else can move a lock.
+public enum LockCommand: Codable, Sendable, Equatable {
+  case lockNow(from: Doorway)
+  case undo
+  /// Tonight only: lock at this moment.
+  case lockLater(Date)
+  /// Tonight only, agreed with a friend. Never later than the person's own lock.
+  case turnIn(Date)
+  /// Tonight only: an early start, a late event, or a step before the clocks change.
+  case tonight(Span)
+  case skipTonight
+  /// Drops whatever tonight changed.
+  case useUsualTonight
+  case unlock(UnlockKind)
+  case keepLocked
+  case lockAgain
+  case imUp
+  case pause(PauseReason, until: Date?)
+  case resume
+  /// From now on. While apps are locked it's kept, and starts tomorrow.
+  case setUsual(UsualHours)
+  case setRules(NightRules)
+  case saveDaytime(DaytimeLock)
+  case skipDaytimeToday(UUID)
+  case deleteDaytime(UUID)
+  /// Lifts every lock first, then forgets everything.
+  case deleteEverything
+}
+
+/// Where a command came from. The lock treats them all alike; the night's record keeps it.
+public enum Doorway: String, Codable, Sendable, CaseIterable {
+  case app, widget, siri, controlCenter, actionButton, focus, charging, friend
+}
+
+/// Lock and unlock times, as many as 3 different patterns.
+public struct UsualHours: Codable, Sendable, Equatable {
+  /// By the evening's weekday, 1 is Sunday. A missing one has no lock.
+  public var byWeekday: [Int: Hours]
+
+  public init(byWeekday: [Int: Hours]) { self.byWeekday = byWeekday }
+
+  public init(every hours: Hours) {
+    byWeekday = Dictionary(uniqueKeysWithValues: (1...7).map { ($0, hours) })
+  }
+
+  /// Friday and Saturday nights have their own.
+  public init(weeknights: Hours, weekend: Hours) {
+    self.init(every: weeknights)
+    byWeekday[6] = weekend
+    byWeekday[7] = weekend
+  }
+
+  public struct Hours: Codable, Sendable, Hashable {
+    public var lock: TimeOfDay
+    public var unlock: TimeOfDay
+    /// Chosen by hand. The plan suggests nothing about it for 4 weeks.
+    public var byHand: Bool
+
+    public init(lock: TimeOfDay, unlock: TimeOfDay, byHand: Bool = false) {
+      self.lock = lock
+      self.unlock = unlock
+      self.byHand = byHand
+    }
+  }
+}
+
+public struct NightRules: Codable, Sendable, Equatable {
+  /// 1, 3 or 5 a week. Nil is no limit. "It's urgent" is never counted.
+  public var unlocksAWeek: Int?
+  public var onlyAtHome: Bool
+
+  public init(unlocksAWeek: Int? = 3, onlyAtHome: Bool = false) {
+    self.unlocksAWeek = unlocksAWeek
+    self.onlyAtHome = onlyAtHome
+  }
+}
+
+public struct DaytimeLock: Codable, Sendable, Equatable, Identifiable {
+  public let id: UUID
+  public var name: String
+  public var weekdays: Set<Int>
+  public var from: TimeOfDay
+  public var to: TimeOfDay
+  /// A place someone set, by its id. Nil is anywhere.
+  public var place: UUID?
+  public var on: Bool
+
+  public init(
+    id: UUID, name: String, weekdays: Set<Int>, from: TimeOfDay, to: TimeOfDay, place: UUID? = nil,
+    on: Bool = true
+  ) {
+    self.id = id
+    self.name = name
+    self.weekdays = weekdays
+    self.from = from
+    self.to = to
+    self.place = place
+    self.on = on
+  }
+}

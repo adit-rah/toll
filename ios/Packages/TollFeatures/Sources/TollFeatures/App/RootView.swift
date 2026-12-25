@@ -3,6 +3,10 @@ import TollCore
 import TollUI
 import UIKit
 
+#if UNFINISHED
+  import Next
+#endif
+
 /// The one window: setup until it is finished, then Home.
 public struct RootView: View {
   let model: AppModel
@@ -47,6 +51,14 @@ public struct RootView: View {
   }
 
   @ViewBuilder private var content: some View {
+    #if UNFINISHED
+      if let next = NextRoot(arguments: CommandLine.arguments) { next } else { today }
+    #else
+      today
+    #endif
+  }
+
+  @ViewBuilder private var today: some View {
     #if DEBUG
       if let demo = DemoScenario.current {
         DemoRoot(app: model, scenario: demo)

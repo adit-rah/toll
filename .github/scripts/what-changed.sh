@@ -5,7 +5,7 @@
 # push before: a document merged right after a change to the app then still builds and releases that change.
 #
 #   what-changed.sh             from the current branch (GITHUB_REF_NAME in a workflow)
-#   what-changed.sh --released  exit 0 if HEAD's app differs from the newest release's
+#   what-changed.sh --released  exit 0 if the app someone would get differs from the newest release's
 set -eu
 
 newest_tag() { git describe --tags --abbrev=0 --match 'v[0-9]*' "$1" 2>/dev/null || true; }
@@ -16,9 +16,30 @@ changed() { # base, then paths. No base means everything changed.
   ! git diff --quiet "$base" HEAD -- "$@"
 }
 
+# The packages the app loads, from the project and what each one names. A line that says "unfinished"
+# doesn't count, so a merge that only adds to an unfinished piece doesn't send anyone a new build.
+loaded() {
+  todo=$(sed -n 's|.*relativePath = Packages/\([A-Za-z]*\);.*|\1|p' ios/Toll.xcodeproj/project.pbxproj 2>/dev/null)
+  seen=""
+  while [ -n "$todo" ]; do
+    next=""
+    for package in $todo; do
+      case " $seen " in *" $package "*) continue ;; esac
+      seen="$seen $package"
+      next="$next $(grep -vi unfinished "ios/Packages/$package/Package.swift" | sed -n 's|.*path: "\.\./\([A-Za-z]*\)".*|\1|p')"
+    done
+    todo=$(echo $next)
+  done
+  echo $seen
+}
+
 if [ "${1:-}" = "--released" ]; then
-  changed "$(newest_tag HEAD)" ios
-  exit
+  base=$(newest_tag HEAD)
+  changed "$base" ios ':!ios/Packages' ':!ios/scripts' && exit 0
+  for package in $(loaded); do
+    changed "$base" "ios/Packages/$package" ":!ios/Packages/$package/Tests" && exit 0
+  done
+  exit 1
 fi
 
 ref=${GITHUB_REF_NAME:-$(git branch --show-current)}

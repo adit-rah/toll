@@ -13,6 +13,12 @@ want() { # name, expected
   [ "$got" = "$2 " ] || { echo "FAIL $1: wanted '$2', got '$got'" >&2; exit 1; }
   echo "ok: $1"
 }
+project=ios/Toll.xcodeproj/project.pbxproj
+commit $project 'relativePath = Packages/App;'
+commit ios/Packages/App/Package.swift 'dependencies: [.package(path: "../Core")]'
+commit ios/Packages/App/Package.swift 'let unfinished = [.package(path: "../Next")]'
+commit ios/Packages/Core/Package.swift '// nothing'
+commit ios/Packages/Next/Package.swift 'dependencies: [.package(path: "../Core")]'
 commit ios/a one; want "no release yet: build everything" "app=true model=true"
 git tag v0.1.0
 want "released, nothing new" "app=false model=false"
@@ -22,6 +28,20 @@ commit ios/a two; want "the app" "app=true model=false"
 commit docs/a doc2; want "a document right after the app" "app=true model=false"
 "$script" --released || { echo "FAIL a document hid a release" >&2; exit 1; }
 git tag v0.1.1
+releases() { # name, yes or no
+  if "$script" --released; then got=yes; else got=no; fi
+  [ "$got" = "$2" ] || { echo "FAIL $1: wanted $2, got $got" >&2; exit 1; }
+  echo "ok: $1"
+}
+commit ios/Packages/Next/a x; want "an unfinished piece is still built and tested" "app=true model=false"
+releases "an unfinished piece sends nobody a build" no
+commit ios/Packages/Core/Tests/a x; commit ios/scripts/a x; releases "nor do tests and scripts" no
+commit ios/Packages/Core/a x; releases "a package the app loads through another does" yes
+git tag v0.1.2
+commit ios/Packages/App/Package.swift '.package(path: "../Next")'; releases "finishing a piece does" yes
+git tag v0.1.3
+commit ios/Packages/Next/b x; releases "and from then on, so does changing it" yes
+git tag v0.1.4
 git update-ref refs/remotes/origin/main HEAD
 git switch -qc piece
 commit docs/b doc; want "a branch with a document" "app=false model=false"
