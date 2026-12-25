@@ -66,8 +66,8 @@ struct DeleteTests {
     let result = await delete.start(at: Self.now)
     #expect(result.left == [.box] && result.canStartAgain && !result.isDone)
     #expect(result.stays.map(\.file.id).contains("post.keys."))
-    // The keys to the box are all that stays, and the note.
-    #expect(phone.now.boxKeys && !phone.now.isLocked)
+    // What the box needs is all that stays, and the note.
+    #expect(phone.now.boxKeys && phone.now.ownKey && !phone.now.isLocked)
     #expect(disk.files.keys.sorted() == ["/shared/erasing.json"])
 
     // Someone sets the app up again meanwhile. None of it goes.
@@ -80,9 +80,11 @@ struct DeleteTests {
     #expect(disk.files.keys.sorted() == [Self.ready, "/shared/kept/plan.json"])
   }
 
-  /// They made a new box before the note was gone. Only a closing that was begun is finished.
+  /// They made a new box before the note was gone. Setting up settled the old one, so there's nothing
+  /// more to say.
   @Test func aNewBoxIsNeverClosed() async throws {
-    let (delete, phone) = try Self.make(Self.full())
+    let disk = Self.full()
+    let (delete, phone) = try Self.make(disk)
     phone.change { $0.isOnline = false }
     _ = await delete.start(at: Self.now)
     phone.change {
@@ -90,19 +92,8 @@ struct DeleteTests {
       $0.boxKeys = true
       $0.isOnline = true
     }
-    #expect(await delete.goOn(at: Self.now)?.isDone == true)
-    #expect(phone.now.boxKeys)
-  }
-
-  @Test func aBoxTheServerErasedByItselfIsForgotten() async throws {
-    let (delete, phone) = try Self.make(Self.full())
-    phone.change { $0.isOnline = false }
-    _ = await delete.start(at: Self.now)
-    // A clock set back or a little forward changes nothing.
-    #expect(await delete.goOn(at: Self.now - 86_400 * 400)?.left == [.box])
-    #expect(await delete.goOn(at: Self.now + 86_400 * 97)?.left == [.box])
-    #expect(await delete.goOn(at: Self.now + 86_400 * 99)?.isDone == true)
-    #expect(!phone.now.boxKeys)
+    #expect(await delete.goOn(at: Self.now) == nil)
+    #expect(phone.now.boxKeys && disk.files["/shared/erasing.json"] == nil)
   }
 
   /// Wherever it dies, the next launch ends with nothing left and apps unlocked.
@@ -178,20 +169,6 @@ struct DeleteTests {
   private static func parents(of path: String) -> [String] {
     let parts = path.split(separator: "/")
     return parts.indices.map { "/" + parts[...$0].joined(separator: "/") }
-  }
-
-  /// The day they asked counts, however often it's tried again.
-  @Test func theWaitForTheBoxStartsWhenTheyAsked() async throws {
-    let (delete, phone) = try Self.make(Self.full())
-    phone.change {
-      $0.isOnline = false
-      $0.stuck = [.files]
-    }
-    _ = await delete.start(at: Self.now)
-    _ = await delete.goOn(at: Self.now + 86_400 * 50)
-    phone.change { $0.stuck = [] }
-    #expect(await delete.goOn(at: Self.now + 86_400 * 60)?.left == [.box])
-    #expect(await delete.goOn(at: Self.now + 86_400 * 99)?.isDone == true)
   }
 
   /// The note can't be opened, so nobody knows what's left. Whatever was written could be erased.

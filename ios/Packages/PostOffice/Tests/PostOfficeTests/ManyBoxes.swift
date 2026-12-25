@@ -6,7 +6,7 @@ import Synchronization
 @testable import PostOffice
 
 /// Several boxes, with the server's rules for passes, as post-office/src has them.
-final class ManyBoxes: Wire {
+final class ManyBoxes: FakeServer {
   struct Box: Sendable {
     var version: Int
     var passes: [String]
@@ -43,7 +43,7 @@ final class ManyBoxes: Wire {
     var version: Int
   }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let asked = try JSONDecoder().decode(Asked.self, from: body)
     let yes = Answer(status: 204, body: Data())
     return try state.withLock { state in
