@@ -59,11 +59,14 @@ struct LockTimes: Sendable, Equatable {
     (-1...2).compactMap { span(of: now.night.adding($0, in: now.calendar), in: now.calendar) }
   }
 
-  /// The lock that would be on now, had it been agreed to earlier.
-  func on(_ now: Snapshot) -> Span? { spans(around: now).first { $0.contains(now.now) } }
+  /// The lock that would be on now, had it been agreed to earlier. Started at the very moment one
+  /// begins, the lock takes it, so that one is still to come.
+  func on(_ now: Snapshot) -> Span? {
+    spans(around: now).first { $0.lock < now.now && $0.contains(now.now) }
+  }
 
   /// The first one still to come.
-  func next(_ now: Snapshot) -> Span? { spans(around: now).first { $0.lock > now.now } }
+  func next(_ now: Snapshot) -> Span? { spans(around: now).first { $0.lock >= now.now } }
 }
 
 extension UsualHours.Hours {

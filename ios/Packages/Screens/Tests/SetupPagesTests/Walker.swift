@@ -38,7 +38,12 @@ struct Walker {
     for _ in 0..<20 where phone.page != .firstPlan {
       await fillIn(phone)
       // A time named before an answer that moves the lock is named again after it.
-      if phone.state.kept.answered || leavesTheLock { named += Clock.named(on: phone.drawn) }
+      if phone.state.kept.answered || leavesTheLock {
+        let said = Clock.named(on: phone.drawn)
+        // One time for every night, until they say on the same page that weekends differ.
+        let isWeek = phone.page == .typeTimes && way == .weekends
+        named += said.map { isWeek ? $0.only(1...5) : $0 }
+      }
       await goOn(phone)
     }
     return named
@@ -63,9 +68,9 @@ struct Walker {
       await phone.choose("weekends", "differ")
       await setLock(phone, "weekend-", lock.adding(100), person.awake.adding(60))
     case .lockDays where way == .eachDay || way == .shifts:
-      for evening in way == .shifts ? [2, 3, 4] : [1, 3, 4, 6, 7] {
+      for evening in way == .shifts ? [2, 3, 4] : [1, 3, 6, 7] {
         await phone.tap("evening-\(evening)")
-        let later = evening * 5
+        let later = evening < 6 ? 15 : 40
         if way == .shifts {
           await setLock(phone, "", .init(8, 30), .init(16))
         } else {

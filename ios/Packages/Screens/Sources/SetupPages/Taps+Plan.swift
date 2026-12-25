@@ -6,6 +6,7 @@ extension Setup {
 
   static func use(_ page: PageID, _ state: inout State, _ now: Snapshot) -> [PageStep] {
     if state.choosesLock {
+      if state.daysDiffer, !canKeep(dayDraft(state, now)) { return [] }
       useLocks(&state, now)
       return state.kept.answered ? afterTimes(&state, now) : [.go(.keepsUp)]
     }

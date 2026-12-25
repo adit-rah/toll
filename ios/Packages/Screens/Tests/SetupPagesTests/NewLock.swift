@@ -1,8 +1,9 @@
 import Foundation
-import LockDevice
-import LockRules
 import Promises
 import Synchronization
+
+@testable import LockDevice
+@testable import LockRules
 
 /// The app's own lock on a made-up iPhone, before anything is set up. A test can write its nights.
 final class NewLock: LockPart {
@@ -12,13 +13,19 @@ final class NewLock: LockPart {
     var refused: [LockAnswer.Refusal] = []
   }
   let iPhone: MadeIPhone
-  private let kept = Mutex(Kept())
+  private let kept: Mutex<Kept>
 
   init(_ zone: String) {
     iPhone = MadeIPhone(zone)
     iPhone.begin()
+    kept = Mutex(Kept())
+  }
+  init(copying other: NewLock) {
+    iPhone = MadeIPhone(copying: other.iPhone)
+    kept = Mutex(other.kept.withLock { $0 })
   }
 
+  var calendar: Calendar { iPhone.calendar }
   var sent: [LockCommand] { kept.withLock { $0.sent } }
   var refused: [LockAnswer.Refusal] { kept.withLock { $0.refused } }
   func record(_ record: NightRecord) { kept.withLock { $0.nights.append(record) } }
@@ -62,6 +69,10 @@ final class NewLock: LockPart {
     later.live(to: end)
     return later.wasShut
   }
+}
+
+extension LockStatus {
+  var isPaused: Bool { if case .paused = state { true } else { false } }
 }
 
 /// An iPhone in constant use: every timer the lock sets is heard on the minute.
