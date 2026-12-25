@@ -261,16 +261,17 @@ struct DayLocksBreakerTests {
 
   /// Access was taken away, so iPhone no longer knows what its apps stood for. Deleting it and taking
   /// that back doesn't change this.
-  @Test func undoDoesntMakeLostAppsGood() throws {
+  @Test(arguments: [false, true]) func undoDoesntMakeLostAppsGood(deletedFirst: Bool) throws {
     let (lived, phone) = try locked(14)
     lived.send(.saveDaytime(daytime(15, 17)))
     lived.send(.choose(own, for: study))
+    if deletedFirst { lived.send(.deleteDaytime(study)) }
     phone.access = .off
-    lived.ask(nil)
+    for _ in 0..<2 { lived.ask(nil) }
     phone.access = .allowed
     lived.send(.choose(AppChoice(data: Data([2]), count: 6)))
     #expect(!lived.book.canLock(study))
-    lived.send(.deleteDaytime(study))
+    if !deletedFirst { lived.send(.deleteDaytime(study)) }
     lived.send(.saveDaytime(daytime(15, 17)))
     let canLock = lived.book.canLock(study)
     #expect(!canLock)

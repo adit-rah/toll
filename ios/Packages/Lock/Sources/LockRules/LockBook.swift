@@ -77,9 +77,9 @@ public struct LockBook: Codable, Equatable, Sendable {
   /// iPhone lets it lock, and there's something to lock.
   var canLock: Bool { access == .allowed && apps.isChosen && appsReadable && !appsVoid }
   func canLock(_ id: UUID) -> Bool {
+    if daytimeAppsVoid.contains(id) { return false }
     guard let own = ownApps(of: id) else { return canLock }
     return access == .allowed && own.isChosen && !daytimeAppsGone.contains(id)
-      && !daytimeAppsVoid.contains(id)
   }
   func ownApps(of id: UUID) -> AppChoice? { daytimeApps.first { $0.id == id }?.apps }
   var home: SavedPlace? { places.first(where: \.isHome) }

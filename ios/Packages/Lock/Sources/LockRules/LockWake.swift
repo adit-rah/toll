@@ -103,7 +103,9 @@ extension LockBook {
     daytimeAppsGone = reading.daytimeAppsGone
     if reading.choicesAreVoid {
       appsVoid = appsVoid || apps.data != nil
-      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id) + [deletedApps?.id].compactMap { $0 })
+      // One that was deleted too: brought back, it doesn't lock the night's apps instead.
+      daytimeAppsVoid.formUnion(daytimeApps.compactMap(\.id) + [deletedApps?.id].compactMap { $0 })
+      deletedApps = nil
     }
     for (id, isInside) in reading.places {
       seen.removeAll { $0.id == id }
@@ -176,6 +178,13 @@ extension LockBook {
 }
 
 extension Span {
+  /// Whether enough is left to lock for. The shortest lock has only just enough, and iPhone's call for
+  /// its start can come a moment late.
+  func isWorthIt(at now: Date) -> Bool {
+    let isOnTime = now >= lock && now.timeIntervalSince(lock) <= LockNumbers.onTime
+    return (isOnTime ? seconds : unlock.timeIntervalSince(now)) >= LockNumbers.shortest
+  }
+
   func moved(by seconds: TimeInterval) -> Span {
     Span(lock: lock + seconds, unlock: unlock + seconds)
   }

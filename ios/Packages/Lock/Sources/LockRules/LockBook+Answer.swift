@@ -26,7 +26,10 @@ extension LockBook {
     }
     moments += daytimeOn.map(\.span.unlock)
     if let next = due(at: now, in: calendar) ?? next(after: now, in: calendar) {
-      moments += [next.span.lock, next.span.unlock - LockNumbers.shortest, next.span.unlock]
+      moments += [
+        next.span.lock, next.span.lock + LockNumbers.onTime,
+        next.span.unlock - LockNumbers.shortest, next.span.unlock,
+      ]
     }
     moments += daytime.map { nextStart(of: $0, after: now, in: calendar) }
     if let tonight {
