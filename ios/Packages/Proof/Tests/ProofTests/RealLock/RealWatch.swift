@@ -17,6 +17,8 @@ struct RealWatch {
   private var met: Set<String> = []
   /// The end of what's shut, as first said.
   private var promised: Double?
+  /// "It's urgent" keeps apps open until then, unless the person asks for them shut.
+  private var openUntil: Double?
   private var setSince = false
   private var restartedSince = false
   /// What this phone has done to the lock so far, so a fault says what it takes to happen.
@@ -41,11 +43,15 @@ struct RealWatch {
     if told.count > 16 { told.removeFirst() }
   }
   mutating func clockSet() {
+    openUntil = nil
     setSince = true
     done.insert("clock")
   }
   mutating func did(_ what: String) { done.insert(what) }
-  mutating func restarted() { restartedSince = true }
+  mutating func restarted() {
+    openUntil = nil
+    restartedSince = true
+  }
   mutating func lostTheFile() {
     done.insert("file")
     promised = nil
@@ -80,6 +86,15 @@ struct RealWatch {
       if case .refused(.tooEarly, _) = result?.answer { tooEarly = true }
       if !tooEarly { fault("urgent or I'm up left apps shut", "\(phone.saved)") }
     }
+    switch ask {
+    case .lockNow, .resume, .useUsualTonight, .lockAgain, .undo, .choose, .deleteEverything:
+      openUntil = nil
+    default: break
+    }
+    if let openUntil, isShut, real < openUntil - 61 {
+      fault("urgent didn't keep apps open", "\(Int(openUntil - real)) s short, after \(wake)")
+    }
+    if ask == .unlock(.urgent), !isShut, case .done = result?.answer { openUntil = real + 300 }
     // What a page shows, and what a widget would read by itself.
     let widget = LockRun(phone, in: phone.calendar).status(at: wall)
     let status = result?.status ?? widget

@@ -230,7 +230,13 @@ final class RealPhone: LockPart, @unchecked Sendable {
     lock.withLock {
       arrive(at: now)
       hear()
-      if let answer = wake(chance(50) ? .app : .tap, command)?.answer { return answer }
+      if let answer = wake(chance(50) ? .app : .tap, command)?.answer {
+        // "It's urgent" tapped with apps already open, after either kind of unlock.
+        if case .unlock = command, chance(40) {
+          wake(chance(50) ? .app : .tap, .unlock(.urgent))
+        }
+        return answer
+      }
       return .refused(.readOnly, run.status(at: wall))
     }
   }

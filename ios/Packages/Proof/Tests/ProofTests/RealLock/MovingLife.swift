@@ -110,6 +110,7 @@ struct MovingLife {
     default:
       add(day + 60, usual(change.minute - 180, change.minute + 300))
       add(near(t.addingTimeInterval(-180), 3), .ask(.unlock(.fiveMinutes)))
+      if dice.chance(500) { add(near(t.addingTimeInterval(-60), 3), .ask(.unlock(.urgent))) }
       add(near(t.addingTimeInterval(600), 8), .ask(.unlock(.fiveMinutes)))
     }
     for id in dayPlaces where dice.chance(350) {
