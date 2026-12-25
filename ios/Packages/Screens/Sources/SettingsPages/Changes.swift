@@ -41,6 +41,7 @@ public enum Changes: Feature {
     case .tap("on"): return [.send(.lock(.resume)), .go(.tonight)]
     case .tap("dont-pause"): return [.send(.lock(.resume)), .back]
     case .tap("choose-apps"): return [.go(.lockedApps)]
+    case .tap("choose-times"): return [.go(.lockTimes)]
     case .choose("why", "time"): return [.go(.lockTimes)]
     case .choose("why", "apps"): return [.go(.lockedApps)]
     case .tap("no-help"), .choose("why", _): return [.go(.tonight)]
@@ -106,6 +107,16 @@ struct Pause: Equatable {
 }
 
 extension Snapshot {
+  /// What the lock still needs before it can lock anything.
+  var missing: LockState.Missing? {
+    if case .notSetUp(let missing) = lock.state { return missing }
+    switch lock.outlook {
+    case .wontLock(.noApps): return .apps
+    case .wontLock(.noTimes): return .times
+    default: return nil
+    }
+  }
+
   var pause: Pause? {
     if case .paused(let reason, let until) = lock.state {
       return Pause(reason: reason, until: until, waits: false)

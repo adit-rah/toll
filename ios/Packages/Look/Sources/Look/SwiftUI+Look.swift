@@ -80,7 +80,10 @@
       #if os(iOS)
         // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
         return styled.lineHeight(.exact(points: line))
-          .textRenderer(Overhang(room: size * FontFile.overhang))
+          // A line set tighter than the font's own is drawn low by the difference, so it's lifted.
+          .textRenderer(
+            Overhang(
+              room: size * FontFile.overhang, lift: max(0, size * FontFile.naturalLine - line)))
       #else
         return styled.lineSpacing(max(0, line - size * FontFile.naturalLine))
       #endif
@@ -91,12 +94,14 @@
   /// reach above it, such as an Å. This lets them be drawn there, and layout doesn't change.
   private struct Overhang: TextRenderer {
     let room: CGFloat
+    let lift: CGFloat
 
     var displayPadding: EdgeInsets {
       EdgeInsets(top: room, leading: 0, bottom: room, trailing: 0)
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+      context.translateBy(x: 0, y: -lift)
       for line in layout { context.draw(line) }
     }
   }

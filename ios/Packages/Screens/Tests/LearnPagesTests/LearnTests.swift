@@ -154,6 +154,28 @@ import Words
     #expect(Learn.tap(.tap("times"), on: .howSleepWorks, &state, now) == [.go(.typeTimes)])
   }
 
+  @Test func aPlanThatCantBeReadIsntTakenForNone() {
+    for (state, says) in [
+      (PlanState.reading, "Your plan is still being read."),
+      (.unreadable, "Your plan can’t be read just now. Dusk tries again each time you open it."),
+    ] {
+      var now = Self.at()
+      now.planState = state
+      let page = Learn.page(.howSleepWorks, .init(), now)
+      #expect(page.lead?.text == says && page.main == nil)
+    }
+  }
+
+  @Test func noLockIsPromisedWhenNoneIsComing() {
+    for state in [LockState.paused(.chosen, until: nil), .skipped, .broken(.accessOff)] {
+      let now = Snapshot.standIn(state: state)
+      #expect(!Stop.all(now).contains { $0.kind == .lock }, "\(state)")
+      let shifts = Snapshot.standIn(People.shiftWorker, state: state)
+      let page = Learn.page(.howSleepWorks, .init(), shifts)
+      #expect(page.lead?.text == "It goes through your day once your apps are set to lock.")
+    }
+  }
+
   /// Their own times, the lock and coffee stay. Nothing tells them to get up, or to sleep less or
   /// earlier.
   @Test func aYesToTheHealthQuestionTakesTheAdviceAway() {

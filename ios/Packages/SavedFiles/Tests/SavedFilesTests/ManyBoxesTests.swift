@@ -23,6 +23,8 @@ struct ManyBoxesTests {
     func begins(_ can: Bool) { kept.withLock { $0.canBegin = can } }
 
     func erase(_ what: Erased) async -> Bool { true }
+    func names(of what: Erased) async -> [String]? { [] }
+    func erase(_ what: Erased, named: [String]) async -> Bool { true }
     func lookAgain() async -> Set<Erased> { [] }
     func deleteBoxes() async -> [String: BoxAnswer]? {
       kept.withLock { $0.canBegin ? $0.answers : nil }

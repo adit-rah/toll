@@ -26,7 +26,7 @@ enum KnownRow: Hashable, Sendable {
     case .naps: [FactKey.naps.id]
     case .weekends: [FactKey.weekendsAreTheirs.id]
     case .bigDay: [FactKey.bigDay.id]
-    case .health: [FactKey.fallsAsleepInDay.id]
+    case .answer(.healthSigns): [FactKey.fallsAsleepInDay.id]
     case .asleep: [FactKey.asleep.id, FactKey.sleepSettled.id]
     case .awake: [FactKey.awake.id]
     case .asleepFree: [FactKey.asleepWeekend.id, FactKey.weekendLaterMinutes.id]
@@ -37,6 +37,7 @@ enum KnownRow: Hashable, Sendable {
     case .tomorrow: [FactKey.firstStartTomorrow.id]
     case .outside: [FactKey.beenOutside.id]
     case .test: [FactKey.testRunning.id]
+    case .health: [FactKey.healthAnswer.id]
     case .answer, .sky: []
     }
   }
@@ -143,11 +144,16 @@ extension KnownRow {
       let day = night.noon(in: now.calendar).map { Format.monthDay($0, in: now.calendar).phrase }
       return thing(words.bigDay, told, day, .page(.somethingBig))
     case .health:
-      guard
-        now.situation.contains(.healthCaution) || now.known(.fallsAsleepInDay) != nil
-          || now.answers(.health) != nil
-      else { return nil }
+      guard now.situation.contains(.healthCaution) || now.answers(.health) != nil else {
+        return nil
+      }
       return thing(words.healthCheck, told, words.answered, .page(.healthCheck))
+    case .answer(.healthSigns):
+      // The plan keeps one of the signs, which may be all that's left of the answer.
+      let ticked = now.known(.fallsAsleepInDay) == true ? [HealthSign.sleepyByDay.rawValue] : nil
+      return (now.answers(.healthSigns) ?? ticked).map {
+        thing(words.healthSigns, told, words.answer(.healthSigns, $0, time: time), .none)
+      }
     case .answer(let question):
       return now.answers(question).map { answers in
         thing(

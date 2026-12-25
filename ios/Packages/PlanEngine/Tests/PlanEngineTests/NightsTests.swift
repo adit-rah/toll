@@ -102,7 +102,16 @@ struct Saved {
       #expect(await world.tell(.start, "yes", at: world.at(0, 12)) == .notApplied(.readOnly))
       #expect(world.store.read() == stored)
       #expect(world.lockTime == nil)
+      #expect(!world.planner.canRead())
     }
+  }
+
+  @Test func aFileIsReadAsSoonAsItOpens() {
+    let store = FakeStore(.unreadable)
+    let world = World(store: store)
+    #expect(!world.planner.canRead())
+    store.write(Data(#"{"waits":{},"moves":{}}"#.utf8))
+    #expect(world.planner.canRead())
   }
 
   @Test func aNewerVersionsFileIsNeverWrittenOver() async {

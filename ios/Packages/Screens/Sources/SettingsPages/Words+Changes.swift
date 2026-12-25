@@ -16,6 +16,7 @@ struct ChangeWords: WordBook {
   let oneWeek = Phrase("1 week")
   let untilTurnedOn = Phrase("Until I turn it back on")
   let nothingLocks = Phrase("Nothing locks yet")
+  let setTimes = Phrase("Set the times")
   func stayLocked(_ unlock: String) -> String {
     "Your apps stay locked until \(unlock). The pause starts then."
   }
@@ -98,11 +99,14 @@ struct ChangeWords: WordBook {
         "\(back(day)) \(pauseStartsAfter)", "\(stopWhileAway) \(wontLock.text)",
       ].map(\.phrase) + [
         startsThen(until: day), startsThen(until: nil), pausedUntil(day), pausedUntil(nil),
-        wontLock, chooseOne, endsByItself, dayTomorrow,
+        wontLock, chooseOne, endsByItself, dayTomorrow, stopUntilBetter.phrase,
+        stopUntilThen.phrase,
+        stopWhileAway.phrase, back(day).phrase,
       ]
     let buttons = [
       tonightOnly, oneWeek, untilTurnedOn, dontPause, turnBackOn, theTime, theApps, didntHelp,
       keepLocking, pauseUntilBetter, backToNormal, anotherDay, dontKnow, changeDay, day.phrase,
+      setTimes,
     ]
     let labels = [
       offUntil, youTurnItOn, whatDidntWork, locking, on, isPausedShort, newBaby, imIll, imAway,

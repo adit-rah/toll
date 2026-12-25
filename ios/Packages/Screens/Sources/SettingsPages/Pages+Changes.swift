@@ -10,10 +10,12 @@ extension Changes {
 
   static func pause(_ now: Snapshot) -> Page {
     if let pause = now.pause { return paused(pause, now) }
-    if case .notSetUp = now.lock.state {
+    if let missing = now.missing {
       return Page(
         .pause, .above, wayOut: .back, title: words.nothingLocks,
-        main: PageButton("choose-apps", shared.chooseApps, .main))
+        main: missing == .times
+          ? PageButton("choose-times", words.setTimes, .main)
+          : PageButton("choose-apps", shared.chooseApps, .main))
     }
     var lead = words.appsWontLock
     if now.lock.isNight, let span = now.lock.span {
@@ -98,6 +100,12 @@ extension Changes {
   }
 
   static func ill(_ now: Snapshot) -> Page {
+    if !now.situation.contains(.ill), now.missing != nil {
+      // There's no lock to keep or to pause.
+      return Page(
+        .ill, .above, wayOut: .back, title: words.ill(since: nil),
+        lead: words.stopUntilBetter.phrase, main: PageButton("keep-locking", shared.ok, .main))
+    }
     guard now.situation.contains(.ill) else {
       return Page(
         .ill, .above, wayOut: .back, title: words.stillLock,
@@ -108,15 +116,16 @@ extension Changes {
     return Page(
       .ill, .above, wayOut: .back,
       title: words.ill(since: now.since(.ill).map { Format.monthDay($0, in: now.calendar) }),
-      lead: (words.stopUntilBetter + " " + locks(now)).phrase,
+      lead: ([words.stopUntilBetter] + locks(now)).joined(separator: " ").phrase,
       main: PageButton("normal", words.backToNormal, .main))
   }
 
-  private static func locks(_ now: Snapshot) -> String {
+  /// Nothing when no lock is coming for another reason. The home screen says which.
+  private static func locks(_ now: Snapshot) -> [String] {
     switch now.pause {
-    case .some(let pause) where pause.waits: words.pauseStartsAfter
-    case .some: words.wontLock.text
-    case nil: words.appsStillLock
+    case .some(let pause) where pause.waits: [words.pauseStartsAfter]
+    case .some: [words.wontLock.text]
+    case nil: now.lock.outlook.willLock ? [words.appsStillLock] : []
     }
   }
 
@@ -130,7 +139,7 @@ extension Changes {
       }
       return Page(
         .away, .above, wayOut: .back, title: words.whenBack,
-        lead: (words.stopUntilThen + " " + locks(now)).phrase,
+        lead: ([words.stopUntilThen] + locks(now)).joined(separator: " ").phrase,
         parts: [.choices(id: "back", choices, chosen: [], many: false)])
     }
     let back = now.own[.back]?.noon(in: now.calendar)
@@ -138,7 +147,7 @@ extension Changes {
     return Page(
       .away, .above, wayOut: .back,
       title: words.away(since: now.since(.away).map { Format.monthDay($0, in: now.calendar) }),
-      lead: (ends + " " + locks(now)).phrase,
+      lead: ([ends] + locks(now)).joined(separator: " ").phrase,
       main: PageButton("normal", words.backToNormal, .main),
       others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .outline)])
   }

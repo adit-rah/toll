@@ -138,8 +138,13 @@ public enum Settings: Feature {
     { now.sayable($0) ? Format.time($0) : nil }
   }
 
-  private static func health(_ now: Snapshot) -> Phrase {
-    guard case .sleep(let nights) = now.plan?.from, nights > 0 else { return words.nothingFound }
-    return words.found(nights: nights)
+  /// Nothing while the plan can't be read, since then nobody knows what was found.
+  private static func health(_ now: Snapshot) -> Phrase? {
+    switch now.planState {
+    case .reading, .unreadable: return nil
+    case .notMade, .here:
+      guard case .sleep(let nights) = now.plan?.from, nights > 0 else { return words.nothingFound }
+      return words.found(nights: nights)
+    }
   }
 }

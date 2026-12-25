@@ -72,6 +72,8 @@ struct Stop: Sendable, Equatable {
     case .dimLights:
       return line(.dimLights)?.time.map { make($0, words.dimAt, words.getsDarker) }
     case .lock:
+      // Its words promise a lock.
+      guard now.lock.outlook.willLock else { return nil }
       return line(.lock)?.time.map {
         make($0, SharedWords().appsLockAt, words.locks(now.lock.apps))
       }

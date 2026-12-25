@@ -27,6 +27,7 @@ struct KnownWords: WordBook {
   let weekends = Phrase("Leave weekends alone")
   let bigDay = Phrase("Your big day")
   let healthCheck = Phrase("Health check")
+  let healthSigns = Phrase("Health signs")
   let answered = Phrase("Answered")
   let healthDeleted = Phrase("Without an answer, tests and earlier nights stay off.")
 
@@ -99,6 +100,7 @@ struct KnownWords: WordBook {
     case .troubleHowOften: Phrase("Trouble sleeping")
     case .justTheLock: Phrase("Just the lock")
     case .health: healthCheck
+    case .healthSigns: healthSigns
     case .under18: Phrase("You’re under 18")
     case .bedTime: Phrase("You get into bed")
     case .lieAwake: Phrase("You lie awake")

@@ -32,7 +32,15 @@ public struct NextRoot: View {
     endOldLock = { true }
   }
 
+  @Environment(\.scenePhase) private var phase
+
   public var body: some View {
+    content.onChange(of: phase) { _, phase in
+      if phase == .active, scene == nil { Task { await NextLaunch.parts() } }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
     switch scene {
     case nil, "list":
       TryList(timeZone: timeZone, now: now, endOldLock: endOldLock).phoneTestListening()

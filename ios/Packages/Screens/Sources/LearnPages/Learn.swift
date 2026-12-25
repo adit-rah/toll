@@ -34,11 +34,19 @@ public enum Learn: Feature {
         id, .list, wayOut: .back, title: shared.howSleepWorks, lead: words.inTheMorning,
         main: PageButton("cant-sleep", shared.iCantSleep, .main))
     }
+    func only(_ lead: Phrase, main: PageButton? = nil) -> Page {
+      Page(id, .list, wayOut: .back, title: shared.howSleepWorks, lead: lead, main: main)
+    }
+    switch now.planState {
+    case .reading: return only(words.stillReading)
+    case .unreadable: return only(words.cannotRead)
+    case .notMade, .here: break
+    }
     let stops = Stop.all(now)
     guard !stops.isEmpty else {
-      return Page(
-        id, .list, wayOut: .back, title: shared.howSleepWorks, lead: words.needsTimes,
-        main: PageButton("times", words.enterTimes, .main))
+      return now.plan == nil
+        ? only(words.needsTimes, main: PageButton("times", words.enterTimes, .main))
+        : only(words.nothingLocks)
     }
     let at = min(state.stop, stops.count - 1)
     let isLast = at == stops.count - 1

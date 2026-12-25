@@ -71,6 +71,11 @@ struct LearnWords: WordBook {
   let skipToMyPlan = Phrase("Skip to my plan")
   func progress(_ stop: Int, of all: Int) -> Phrase { Phrase("\(stop) of \(all)") }
   let needsTimes = Phrase("It goes through a day at your own times. Add them to begin.")
+  let stillReading = Phrase("Your plan is still being read.")
+  var cannotRead: Phrase {
+    Phrase("Your plan can’t be read just now. \(name) tries again each time you open it.")
+  }
+  let nothingLocks = Phrase("It goes through your day once your apps are set to lock.")
   let enterTimes = Phrase("Enter my times")
   let inTheMorning = Phrase("It goes through your day, so it’s here when your apps unlock.")
 
@@ -82,7 +87,7 @@ struct LearnWords: WordBook {
       + [
         canWakeYou(at: time), widgetReminds, countsBack, getsDarker, losesTrack(time),
         lockIs(time), locks(0), locks(1), locks(6), movesSlowly, keepsPlan, needsTimes,
-        inTheMorning,
+        inTheMorning, stillReading, cannotRead, nothingLocks,
       ].map { Line($0, .text) }
       + [seeMyPlan, skipToMyPlan, enterTimes].map { Line($0, .button) }
       + [

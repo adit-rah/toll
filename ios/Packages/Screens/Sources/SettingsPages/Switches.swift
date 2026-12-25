@@ -52,9 +52,18 @@ public enum Switches: Feature {
     state.home ?? now.own[.homeOrder] ?? HomeOrder()
   }
 
-  /// Without a daytime lock there's nothing to show or hide.
+  /// Without a daytime lock there's nothing to show or hide. A switch for a test would offer one, so
+  /// it comes only after a clear no to the health question.
   private static func shown(_ home: HomeOrder, _ now: Snapshot) -> [HomeOrder.Part] {
-    home.order.filter { $0 != .daytimeLock || !now.daytime.isEmpty }
+    home.order.filter {
+      switch $0 {
+      case .daytimeLock: !now.daytime.isEmpty
+      case .test:
+        !now.situation.contains(.healthCaution)
+          && now.known(.healthAnswer)?.mayOfferEarlierNapOrTest == true
+      default: true
+      }
+    }
   }
 
   /// At night a switch only says how it's set.
@@ -72,7 +81,9 @@ public enum Switches: Feature {
         end: end(!off.contains(which.rawValue), now))
     }
     var rows = MessageSwitch.allCases.map { row($0, words.detail(of: $0)) }
-    if let reminder = now.plan?.line(.reminder)?.time, now.sayable(reminder) {
+    if now.lock.outlook.willLock, let reminder = now.plan?.line(.reminder)?.time,
+      now.sayable(reminder)
+    {
       rows[0] = row(.reminderBeforeLock, Format.time(reminder).phrase)
     }
     return Page(
