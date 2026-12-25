@@ -32,8 +32,11 @@ extension Post {
     var anyway = anyway
     var said = false
     for _ in 0..<2 {
-      guard var state = try load(), try !isOff(state), try holds(state) else { return said }
+      guard var state = try load(), try !isOff(state) else { return said }
+      // A move is asked for before this iPhone's copy says it holds the box.
+      if !take { guard try holds(state) else { return said } }
       var mine = try device()
+      if take { state.holder = mine.id }
       // Nothing is written for a move until the server has made it.
       if !take { try endLinks(state) }
       let removals = try removals(state)
@@ -74,7 +77,7 @@ extension Post {
         fields["alert"] = mine.alert?.hex
         fields["widget"] = mine.widget?.hex
       }
-      let reply = try await signed("/open", state, fields, also: [409], urgent: urgent)
+      let reply = try await signed("/open", state, fields, urgent: urgent)
       struct Said: Decodable {
         var version: Int?
         var passes: [String]?
@@ -91,7 +94,7 @@ extension Post {
         let ends = answer?.spent?[hash] ?? linkEnds[hash]
         try remove(hash, from: state, ends: ends, heard: true)
       }
-      if reply.status == 409 {
+      if reply.word == .changed {
         guard let version = answer?.version, let passes = answer?.passes,
           There(passes: passes, version: version).isPlausible
         else { throw .offline }
@@ -129,12 +132,11 @@ extension Post {
     throw .offline
   }
 
-  /// Statuses in `also` come back to the caller; any other refusal is thrown.
+  /// Comes back only with good news: done, what `/open` says has changed, or closed to a `/close`.
   @discardableResult
   func signed(
-    _ path: String, _ state: BoxState, _ fields: [String: Any], also: Set<Int> = [],
-    urgent: Bool = false
-  ) async throws(PostError) -> Answer {
+    _ path: String, _ state: BoxState, _ fields: [String: Any], urgent: Bool = false
+  ) async throws(PostError) -> Reply {
     let number = try number(of: state)
     let mark = try device().mark(for: number)
     for correction in [true, false] {
@@ -149,20 +151,19 @@ extension Post {
       } catch {
         throw .offline
       }
-      let reply = try await ask(path, body, signature: signature, urgent: urgent)
-      struct Stale: Decodable { let now: Double }
-      if reply.status == 401, correction,
-        let stale = try? JSONDecoder().decode(Stale.self, from: reply.body),
+      let reply = try await ask(path, body, about: number, signature: signature, urgent: urgent)
+      switch reply.word {
+      case .ok, .changed: break
+      case .closed where path == "/close": break
+      case .stale:
+        struct Stale: Decodable { let now: Double }
         // A server's number is checked before it's used: nothing absurd becomes a time.
-        stale.now > 0, stale.now < 1e11
-      {
+        guard correction, let stale = try? JSONDecoder().decode(Stale.self, from: reply.body),
+          stale.now > 0, stale.now < 1e11
+        else { throw .offline }
         ahead = stale.now - now().timeIntervalSince1970
         continue
-      }
-      struct Refused: Decodable { let error: String }
-      if reply.status == 409,
-        (try? JSONDecoder().decode(Refused.self, from: reply.body))?.error == "elsewhere"
-      {
+      case .moved:
         var mine = try device()
         // Closing an old box says nothing about where the one in use is.
         if path != "/close" || mine.number == nil || mine.number == number {
@@ -170,12 +171,14 @@ extension Post {
           try save(mine)
         }
         throw .movedAway
+      case .closed:
+        // Closed, here or from another of this person's iPhones: off for all of them.
+        try turnOff(number)
+        throw .boxGone
+      case .gone, .refused, .tooMany, .notANote: throw reply.word.error
       }
-      // Closed, here or from another of this person's iPhones: off for all of them.
-      if reply.status == 410 { try turnOff(number) }
-      if !also.contains(reply.status) { _ = try read(reply) }
       // A box being closed isn't the one in use, so it vouches for nothing.
-      if reply.status < 300, path != "/close" { confirmed = now() }
+      if path != "/close" { confirmed = now() }
       return reply
     }
     throw .offline
@@ -194,8 +197,9 @@ extension Post {
   /// never tried again. In the night it asks only what a person asked for that no friend can see:
   /// to close the box, or, when `urgent`, to cancel a pass.
   func ask(
-    _ path: String, _ body: Data, signature: String?, needsBox: Bool = false, urgent: Bool = false
-  ) async throws(PostError) -> Answer {
+    _ path: String, _ body: Data, about box: String, signature: String?, needsBox: Bool = false,
+    urgent: Bool = false
+  ) async throws(PostError) -> Reply {
     var waits = Numbers.retryAfter[...]
     while true {
       // Looked at before every try: a retry can cross midnight, or Friends being turned off.
@@ -210,25 +214,11 @@ extension Post {
       if let reply = try? await wire.post(path, body: body, signature: signature),
         reply.status < 500
       {
-        return reply
+        guard let said = reply.reply(to: path, about: box) else { throw .offline }
+        return said
       }
       guard let wait = waits.popFirst() else { throw .offline }
       await pause(wait)
-    }
-  }
-
-  func read(_ reply: Answer) throws(PostError) -> Data {
-    struct Said: Decodable { let error: String }
-    let code = (try? JSONDecoder().decode(Said.self, from: reply.body))?.error
-    switch reply.status {
-    case 200, 204: return reply.body
-    case 400: throw .notANote
-    case 403: throw .refused
-    // Only the server's own word for it: any other 404 is something in the way.
-    case 404 where code == "boxGone": throw .boxGone
-    case 410 where code == "closed": throw .boxGone
-    case 429: throw .tooMany
-    default: throw .offline
     }
   }
 

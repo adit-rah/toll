@@ -9,12 +9,12 @@ import Testing
 // Each test here states a promise and fails while the promise doesn't hold.
 
 /// Which boxes are open, and with which passes. As much of the server as closing and leaving need.
-private final class Boxes: Wire {
+private final class Boxes: FakeServer {
   private let state = Mutex<(open: [String: [String]], asked: [String])>(([:], []))
   var open: [String: [String]] { state.withLock { $0.open } }
   var asked: [String] { state.withLock { $0.asked } }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let fields = try JSONSerialization.jsonObject(with: body) as? [String: Any] ?? [:]
     let box = fields["box"] as? String ?? ""
     let passes = fields["passes"] as? [String] ?? []
@@ -169,11 +169,11 @@ private func sentNotes(_ server: Stub) throws -> [Data] {
 }
 
 /// Midnight comes after the third piece.
-private final class LateGift: Wire {
+private final class LateGift: FakeServer {
   let clock = Clock(moment(1, 15, 23, 59))
   private let left = Mutex(0)
   var count: Int { left.withLock { $0 } }
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     if path == "/leave",
       left.withLock({
         $0 += 1
