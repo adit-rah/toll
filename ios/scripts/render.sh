@@ -83,6 +83,28 @@ trim() {
   s=${s#"${s%%[![:space:]]*}"}
   printf '%s' "${s%"${s##*[![:space:]]}"}"
 }
+# Whether an accessibility tree on stdin names anything. An empty shell names only the application.
+labelled() {
+  python3 -c '
+import json, sys
+def labelled(n):
+    return bool(n.get("AXLabel")) and n.get("type") != "Application" or any(labelled(c) for c in n.get("children") or [])
+try: sys.exit(0 if any(labelled(n) for n in json.load(sys.stdin)) else 1)
+except Exception: sys.exit(1)'
+}
+# What the app is doing while it can't be read: a busy main thread is the app's fault, an idle one is
+# the simulator's accessibility. A simulator app is a Mac process, so ps and sample see it.
+probe() {
+  local pid
+  pid=$(sed -n 's/^.*: \([0-9][0-9]*\)$/\1/p' "$1/launch.txt" | head -1)
+  [ -n "$pid" ] || return 0
+  {
+    echo "CPU %, once a second:"
+    for _ in 1 2 3 4 5; do ps -o %cpu= -p "$pid" || echo "not running"; sleep 1; done
+    echo
+    sample "$pid" 3 2>&1 || true
+  } >"$1/ax.txt"
+}
 # Waits until the accessibility tree has content and reads the same twice in a row: the screen has drawn
 # and the local Worker has answered. While the app is still launching the tree is an empty shell, which
 # is not a screen. Prints the seconds until the first tree with content.
@@ -91,12 +113,7 @@ settle() {
   while [ "$SECONDS" -lt "$deadline" ]; do
     sleep 0.7
     current=$(axe describe-ui --udid "$UDID" 2>/dev/null || true)
-    if printf '%s' "$current" | python3 -c '
-import json, sys
-def labelled(n):
-    return bool(n.get("AXLabel")) and n.get("type") != "Application" or any(labelled(c) for c in n.get("children") or [])
-try: sys.exit(0 if any(labelled(n) for n in json.load(sys.stdin)) else 1)
-except Exception: sys.exit(1)'; then
+    if printf '%s' "$current" | labelled; then
       [ -z "$drawn" ] && drawn=$((SECONDS - began))
       if [ "$current" = "$previous" ]; then break; fi
       previous=$current
@@ -260,19 +277,27 @@ capture() {
         esac
       done
     fi
-    # "never" is an accessibility tree that stayed empty.
-    if shoot "$dir/screen.png" && [ "$drawn" != never ]; then
+    # Blank is judged by the pixels. An empty accessibility tree is its own finding, and also worth
+    # one more try.
+    if shoot "$dir/screen.png"; then
       rm -f "$dir/blank"
-      break
+      if [ "$drawn" != never ]; then break; fi
+      echo "$variant/$(slug "$line"): nothing to read, try $attempt" >&2
+    else
+      echo "$variant/$(slug "$line"): blank, try $attempt" >&2
+      touch "$dir/blank"
     fi
-    echo "$variant/$(slug "$line"): blank, try $attempt" >&2
-    touch "$dir/blank"
   done
   # Half size keeps the renders branch small; FULL_SIZE=1 keeps the simulator's pixels for App Store Connect.
   [ "${FULL_SIZE:-0}" = 1 ] || sips --resampleWidth 600 "$dir/screen.png" >/dev/null
   # Kept for whoever looks into it, under a name nobody takes for the page.
   if [ -f "$dir/blank" ]; then mv "$dir/screen.png" "$dir/blank.png" 2>/dev/null || true; fi
-  axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>&1 || true
+  axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>/dev/null || true
+  rm -f "$dir/unread" "$dir/ax.txt"
+  if ! labelled <"$dir/ui.json"; then
+    touch "$dir/unread"
+    probe "$dir"
+  fi
   sed -n "${first},\$p" "$APPLOG" >"$dir/log.txt"
   find "$HOME/Library/Logs/DiagnosticReports" -name 'Toll*' -newer "$marker" -exec cp {} "$dir/" \; 2>/dev/null || true
   rm "$marker"
@@ -305,7 +330,8 @@ for runtime, ds in json.load(sys.stdin)['devices'].items():
     if d['udid'] == '$UDID': print(d['deviceTypeIdentifier'].split('.')[-1], runtime.split('.')[-1])")"
   echo
   echo "Each folder holds screen.png, ui.json (accessibility tree), log.txt (app log), launch.txt, and any"
-  echo "crash report. Where the time went: timings.txt."
+  echo "crash report. Where the time went: timings.txt. Where the accessibility tree was empty, ax.txt has"
+  echo "the app's CPU use and a sample of what it was doing."
   echo
   printf '| Scenario |'
   for v in $VARIANTS; do printf ' %s |' "$v"; done
@@ -320,6 +346,9 @@ for runtime, ds in json.load(sys.stdin)['devices'].items():
         printf ' **failed: the screen stayed blank**'
       else
         printf ' ![](%s/%s/screen.png)' "$v" "$(slug "$line")"
+      fi
+      if [ -f "$OUT/$v/$(slug "$line")/unread" ]; then
+        printf ' **nothing to read: VoiceOver may be silent here** (ax.txt)'
       fi
       if grep -q '^step failed' "$OUT/$v/$(slug "$line")/steps.txt" 2>/dev/null; then
         printf ' **a step failed: the picture is not after it** (steps.txt)'
