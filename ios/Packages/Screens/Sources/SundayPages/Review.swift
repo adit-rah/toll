@@ -1,0 +1,131 @@
+import Foundation
+import PlanEngine
+import Promises
+import Words
+
+/// Sunday, one page at a time: what held, the question about lying awake, then one change or why
+/// there's none.
+enum ReviewPages {
+  static func first(_ looking: Looking, _ words: SundayWords) -> Page {
+    let now = looking.now
+    guard looking.ready, let week = looking.week, let lock = looking.lockTime else {
+      return Page(
+        .sunday, .list, wayOut: .close, title: words.firstWeek, lead: words.nothingToCheck)
+    }
+    if looking.first { return firstSunday(week, lock, words) }
+    var sentences: [Phrase] = []
+    let woke = week.wakeWentWell ? week.usualWake : nil
+    if week.lockWentWell { sentences.append(words.lockedOn(week.locked, of: week.known)) }
+    if !looking.planChanged, now.plan != nil { sentences.append(words.changedNothing) }
+    var parts: [Part] = looking.wakeChart(week, words).map { [.chart($0)] } ?? []
+    parts += sentences.map { .words($0) }
+    return Page(
+      .sunday, .list, wayOut: .close, step: step(.sunday, looking),
+      title: woke.map {
+        words.gotUp(Format.time($0), week.near, of: week.wakes.count)
+      },
+      parts: parts, main: PageButton("next", words.shared.next, .main))
+  }
+
+  /// It compares with nothing, and works without a watch.
+  private static func firstSunday(_ week: Week, _ lock: TimeOfDay, _ words: SundayWords) -> Page {
+    let right = words.isRight(Format.time(lock))
+    let counted = week.lockWentWell ? words.lockedOn(week.locked, of: week.known) : nil
+    return Page(
+      .sunday, .list, wayOut: .close, title: counted ?? right,
+      lead: counted == nil ? nil : right,
+      parts: [
+        .choices(
+          id: "lock",
+          [
+            Choice("early", words.tooEarly, detail: words.chooseLater),
+            Choice("right", words.aboutRight),
+            Choice("late", words.tooLate, detail: words.chooseEarlier),
+          ], chosen: [], many: false)
+      ])
+  }
+
+  static func awake(_ looking: Looking, _ words: SundayWords) -> Page {
+    guard looking.asksAwake else { return nothing(.sundayAwake, words) }
+    return Page(
+      .sundayAwake, .list, wayOut: .back, step: step(.sundayAwake, looking), title: words.awake,
+      parts: [
+        .choices(
+          id: "awake", [Choice("yes", words.shared.yes), Choice("no", words.shared.no)],
+          chosen: [], many: false)
+      ])
+  }
+
+  static func next(_ looking: Looking, _ words: SundayWords) -> Page {
+    let now = looking.now
+    let step = step(.sundayNext, looking)
+    if looking.offersJustTheLock { return justTheLock(words) }
+    if let offer = looking.change, case .earlier(let lock) = offer.change,
+      let old = looking.lockTime
+    {
+      let wanted = now.facts.value(.wantsMoreSleep, at: now.now) == true
+      return Page(
+        .sundayNext, .list, wayOut: .back, step: step,
+        title: words.lockEarlier(lock.minutes(to: old)),
+        lead: wanted ? words.wantedMore : words.wentWell,
+        parts: [
+          .choices(
+            id: "change",
+            [
+              Choice(
+                "yes", words.yesAt(Format.time(lock)),
+                detail: looking.fromTonight ? words.fromTonight : words.fromTomorrow),
+              Choice("keep", words.keepPlan, detail: words.wontAsk),
+              Choice("broken", words.somethingIsntWorking),
+            ], chosen: [], many: false)
+        ])
+    }
+    // Every other change has its own page.
+    if looking.change != nil {
+      return Page(
+        .sundayNext, .list, wayOut: .back, step: step, title: words.tryNext,
+        main: PageButton("offer", words.shared.next, .main),
+        others: [PageButton("broken", words.somethingIsntWorking, .outline)])
+    }
+    let held = now.facts.value(.earlierStopped, at: now.now) == false
+    return Page(
+      .sundayNext, .list, wayOut: .back, step: step,
+      title: held ? words.heldThisWeek : words.why(now.holdingStill),
+      main: PageButton("done", words.shared.done, .main),
+      others: [PageButton("broken", words.somethingIsntWorking, .outline)])
+  }
+
+  private static func justTheLock(_ words: SundayWords) -> Page {
+    Page(
+      .sundayNext, .list, wayOut: .close, title: words.justTheLock, lead: words.justTheLockLead,
+      parts: [.bullets(words.justTheLockPoints)],
+      main: PageButton("use", words.useJustTheLock, .main),
+      others: [PageButton("plan", words.keepWholePlan, .outline)])
+  }
+
+  /// What was chosen, said back from the times as they are now.
+  static func done(_ looking: Looking, _ words: SundayWords) -> Page {
+    let now = looking.now
+    guard let lock = looking.lockTime, let night = looking.night else {
+      return nothing(.sundayDone, words)
+    }
+    let next = now.date(of: night.adding(7, in: now.calendar))
+    return Page(
+      .sundayDone, .list,
+      title: words.locksAt(Format.time(lock), tonight: looking.fromTonight),
+      lead: words.nextReview(Format.monthDay(next, in: now.calendar)),
+      main: PageButton("close", words.shared.close, .main))
+  }
+
+  static func nothing(_ id: PageID, _ words: SundayWords) -> Page {
+    Page(id, .list, wayOut: .close, title: words.nothingToAsk)
+  }
+
+  /// The pages this Sunday has, so each can say which it is.
+  private static func step(_ id: PageID, _ looking: Looking) -> Phrase? {
+    let pages: [PageID] = [.sunday] + (looking.asksAwake ? [.sundayAwake] : []) + [.sundayNext]
+    // Once it's answered the question is gone, and the last page is counted without it.
+    guard let index = pages.firstIndex(of: id) else { return nil }
+    return Phrase("\(index + 1) of \(pages.count)")
+  }
+}
