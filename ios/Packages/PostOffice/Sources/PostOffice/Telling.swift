@@ -164,14 +164,18 @@ extension Post {
         (try? JSONDecoder().decode(Refused.self, from: reply.body))?.error == "elsewhere"
       {
         var mine = try device()
-        mine.moved = number
-        try save(mine)
+        // Closing an old box says nothing about where the one in use is.
+        if path != "/close" || mine.number == nil || mine.number == number {
+          mine.moved = number
+          try save(mine)
+        }
         throw .movedAway
       }
       // Closed, here or from another of this person's iPhones: off for all of them.
       if reply.status == 410 { try turnOff(number) }
       if !also.contains(reply.status) { _ = try read(reply) }
-      if reply.status < 300 { confirmed = now() }
+      // A box being closed isn't the one in use, so it vouches for nothing.
+      if reply.status < 300, path != "/close" { confirmed = now() }
       return reply
     }
     throw .offline
