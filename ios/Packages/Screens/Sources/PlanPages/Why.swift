@@ -147,7 +147,8 @@ enum Why {
   }
 
   private static func lockRow(_ plan: Plan, _ now: Snapshot, _ words: PlanPageWords) -> [Row] {
-    now.line(.lock).flatMap { fact($0, words.appsLock, words) }.map { [$0] } ?? []
+    guard now.lock.outlook.willLock else { return [] }
+    return now.line(.lock).flatMap { fact($0, words.appsLock, words) }.map { [$0] } ?? []
   }
 
   /// Said only when the lock's own time was made from it.
