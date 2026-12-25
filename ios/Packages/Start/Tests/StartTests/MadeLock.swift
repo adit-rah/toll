@@ -41,7 +41,8 @@ final class MadeLock: StartingLock {
 
   private let iPhone = IPhone()
   /// Where its files are when not in memory.
-  private let folder: (any LockDisk)?
+  // Never changed, and a shared folder is only a place on disk.
+  nonisolated(unsafe) private let folder: (any LockDisk)?
   private let kept = Mutex((gate: Gate?.none, begins: [String]()))
   private let calendar: Calendar
 
