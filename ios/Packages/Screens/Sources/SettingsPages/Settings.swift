@@ -19,11 +19,13 @@ public enum Settings: Feature {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
     guard case .tap(let id) = input else { return [] }
     if page == .canUse {
       guard let question = SystemQuestion(rawValue: id) else { return [] }
       // The first time, iPhone asks. After that only its own settings can change the answer.
-      return [.ask(now.allowed[question] == nil ? question : .systemSettings)]
+      guard now.allowed[question] == nil else { return [.ask(.systemSettings)] }
+      return now.lock.isNight ? [] : [.ask(question)]
     }
     return doors[id].map { [.go($0)] } ?? []
   }
@@ -86,6 +88,10 @@ public enum Settings: Feature {
   /// Only what iPhone has answered is called on or off. It never says whether reading Apple Health was
   /// refused, so that line says what was found.
   static func canUse(_ now: Snapshot) -> Page {
+    // iPhone asks nothing new at night.
+    func end(_ question: SystemQuestion) -> Row.End {
+      now.lock.isNight && now.allowed[question] == nil ? .nothing(nil) : .opens(nil)
+    }
     func row(_ question: SystemQuestion, _ name: Phrase, _ says: CanUseWords) -> Row {
       let detail =
         switch now.allowed[question] {
@@ -93,11 +99,12 @@ public enum Settings: Feature {
         case false: "\(words.off) \(says.off.text)."
         case nil: "\(says.on.text)."
         }
-      return Row(question.rawValue, name, detail: String(detail.dropLast()).phrase)
+      return Row(
+        question.rawValue, name, detail: String(detail.dropLast()).phrase, end: end(question))
     }
     var rows = [
       row(.screenTime, words.screenTime, words.locksApps),
-      Row(SystemQuestion.health.rawValue, words.health, detail: health(now)),
+      Row(SystemQuestion.health.rawValue, words.health, detail: health(now), end: end(.health)),
       row(.notifications, words.notificationsName, words.tellsYou),
       row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))),
       row(.calendar, words.calendar, words.earlyStarts),
@@ -113,7 +120,8 @@ public enum Settings: Feature {
     if now.allowed[.speech] != nil { rows.append(row(.speech, words.speech, words.writesTasks)) }
     return Page(
       .canUse, .list, wayOut: .back, title: words.canUse,
-      parts: [.rows(rows), .note(words.server), .note(words.opensSettings)])
+      parts: [.rows(rows), .note(words.server)]
+        + (now.lock.isNight ? [] : [.note(words.opensSettings)]))
   }
 
   private static func sayable(_ now: Snapshot) -> (TimeOfDay) -> String? {

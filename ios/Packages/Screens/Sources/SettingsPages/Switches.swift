@@ -43,6 +43,7 @@ public enum Switches: Feature {
       state.home = home
     case .tap("save"):
       return own(.home(home(state, now))) + [.close]
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: break
     }
     return []

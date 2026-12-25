@@ -84,6 +84,7 @@ public enum LockSettings: Feature {
     case .tap("save"):
       if page == .unlocks { return saveUnlocks(state, now) }
       return saveTimes(group, &state, now)
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: return []
     }
   }

@@ -124,13 +124,15 @@ extension Screen {
   mutating func lockTime(below: Phrase? = nil) {
     guard let span = now.lock.span else {
       headline(words.noTimes, words.nothingLocks, words.chooseWhen)
-      parts.append(.button(button("times", words.setTimes)))
+      main = button("times", words.setTimes)
       return
     }
     let night = Night(containing: span.lock, in: now.calendar)
     let unlock = now.clock(span.unlock)
+    // In the morning the next lock is this evening's, which needs no day beside it.
+    let ahead = Snapshot.tonightsNight(at: now.now, usual: now.usual, calendar: now.calendar)
     let until =
-      night > now.night
+      night > ahead
       ? words.nextNight(now.day(span.lock), until: unlock) : words.until(unlock)
     headline(shared.appsLockAt, Phrase(now.clock(span.lock)), below ?? until, opens: true)
   }

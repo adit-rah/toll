@@ -65,6 +65,17 @@ import Testing
     #expect(Settings.tap(.tap("calendar"), on: .canUse, &state, now) == [.ask(.systemSettings)])
   }
 
+  @Test func atNightIPhoneAsksNothingNew() {
+    var state = Settings.State()
+    var now = locked()
+    now.allowed = [.notifications: false]
+    #expect(Settings.tap(.tap("calendar"), on: .canUse, &state, now) == [])
+    let opens = Settings.page(.canUse, state, now).rows.filter { $0.end == .opens(nil) }
+    #expect(opens.map(\.id) == ["notifications"])
+    #expect(
+      Settings.tap(.tap("notifications"), on: .canUse, &state, now) == [.ask(.systemSettings)])
+  }
+
   // MARK: Notifications and questions
 
   @Test func switchesAreThePictureAndTheRestOfThem() {

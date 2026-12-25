@@ -57,6 +57,8 @@ public enum Home: Feature {
     case .tap("alarm"): return [.go(.alarmTime)]
     case .tap(let id):
       return PlanLineKind(rawValue: id).flatMap(opens).map { [.go($0)] } ?? []
+    // Once apps are locked, a phone left face up goes dark.
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: return []
     }
   }
@@ -104,7 +106,7 @@ struct Screen {
     parts.append(
       .bigTime(
         above: above, value: value, below: below, locked: locked,
-        opens: opens ? "tonight" : nil))
+        opens: opens && !now.lock.isNight ? "tonight" : nil))
   }
 
   func button(_ id: String, _ label: Phrase, _ kind: PageButton.Kind = .main) -> PageButton {

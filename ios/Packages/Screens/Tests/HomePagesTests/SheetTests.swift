@@ -61,7 +61,7 @@ import Testing
       Self.tap(.tap("undo"), on: .goodnight, &state, now)
         == [.send(.lock(.undo(from: .app))), .close])
     #expect(Self.tap(.tap("undo"), on: .goodnight, &state, now) == [.close])
-    #expect(Self.tap(.leftAlone, on: .goodnight, &state, now) == [.close])
+    #expect(Self.tap(.leftAlone, on: .goodnight, &state, now) == [.fade])
   }
 
   @Test func aRefusalIsSaidAndNothingClaimsALock() {
@@ -120,9 +120,10 @@ import Testing
     let now = snapshot(lock, at(22, 0))
     var state = State()
     #expect(Self.tap(.time("time", TimeOfDay(3, 0)), on: .lockLaterTime, &state, now) == [])
-    let wheel = sheet(.lockLaterTime, now, state).parts
-    #expect(
-      wheel == [.timePicker(id: "time", name: Phrase("Lock"), value: TimeOfDay(1, 10))])
+    // Past two hours after the usual 11:10: the wheel stays where it was put, and can't be saved.
+    #expect(sheet(.lockLaterTime, now, state).main?.enabled == false)
+    #expect(Self.tap(.tap("save"), on: .lockLaterTime, &state, now) == [])
+    _ = Self.tap(.time("time", TimeOfDay(1, 10)), on: .lockLaterTime, &state, now)
     #expect(
       Self.tap(.tap("save"), on: .lockLaterTime, &state, now).first
         == .send(.lock(.lockLater(moment(23, 10).addingTimeInterval(2 * 3600)))))
@@ -209,4 +210,10 @@ import Testing
   open.tonight = now.tonight
   let lead = sheet(.skipTonight, open).lead?.text.plain
   #expect(lead?.hasSuffix("Your alarm still rings at 7:00 am.") == true)
+}
+
+/// Someone whose plan has the line for tomorrow's tasks sees it, with its time.
+@Test func aPlanWithTomorrowsTasksListsThem() {
+  let page = home(at(18, 20, People.cantStopThinking))
+  #expect(page.rowLines.contains { $0.hasSuffix("Write tomorrow’s tasks") })
 }

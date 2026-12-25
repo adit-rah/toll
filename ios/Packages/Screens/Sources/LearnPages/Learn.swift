@@ -61,7 +61,7 @@ public enum Learn: Feature {
     ]
     parts += [stop.words, stop.last].compactMap { $0.map { .words($0) } }
     return Page(
-      id, .whole, wayOut: .back, parts: parts + [progress], main: main, others: others,
+      id, .home, wayOut: .back, parts: parts + [progress], main: main, others: others,
       picture: .window(now.window, at: stop.time))
   }
 
@@ -77,6 +77,7 @@ public enum Learn: Feature {
     case .tap("cant-sleep"): return [.go(.cantSleep)]
     case .tap("voice"): return [.go(.whatTheVoiceNames)]
     case .tap("just-the-lock"): return [.go(.justTheLock)]
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: return []
     }
   }

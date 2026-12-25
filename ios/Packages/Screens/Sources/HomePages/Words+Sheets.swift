@@ -59,6 +59,7 @@ extension TonightWords {
   func noLockUntil(_ day: String, _ at: String) -> Phrase {
     "No lock until \(day) at \(at)".phrase
   }
+  var skipBeforeLockTime: Phrase { "You can skip before your lock time.".phrase }
   var lockTimeName: Phrase { "Lock".phrase }
 
   var skipQuestion: Phrase { "Skip tonight’s lock?".phrase }

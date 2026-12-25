@@ -34,6 +34,23 @@ import Testing
     #expect(Self.tap("cancel", on: .deleteEverything) == [.back])
   }
 
+  /// Deleting opens a lock, so it waits for the morning. What goes and stays can still be read.
+  @Test func duringALockNothingIsDeleted() {
+    let night = locked()
+    let page = DeleteAll.page(.deleteEverything, .init(), night)
+    #expect(page.lead?.text == "You can delete this when your apps unlock.")
+    #expect(page.buttons == [] && page.wayOut == .back)
+    #expect(page.bullets == Self.page(.deleteEverything).bullets)
+    #expect(WorkedOut.page(.workedOut, .init(), night).buttons == [])
+    // Not even from a page that was drawn before the lock came on.
+    var state = DeleteAll.State()
+    #expect(DeleteAll.tap(.tap("delete"), on: .deleteEverything, &state, night) == [])
+    var one = WorkedOut.State()
+    _ = WorkedOut.tap(.tap(KnownRow.asleep.id), on: .workedOut, &one, night)
+    #expect(WorkedOut.page(.known, one, night).others == [])
+    #expect(WorkedOut.tap(.tap("delete"), on: .known, &one, night) == [])
+  }
+
   @Test func whatIsLeftIsSaidAndCanBeTriedAgain() {
     let offline = Deleting(.stillGoing, left: [.box], canStartAgain: true)
     let page = Self.page(.deleting, offline)

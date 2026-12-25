@@ -10,8 +10,8 @@ extension LockSettingsWords {
     let texts = [
       callsAlwaysWork, later("1\u{a0}hour").phrase, otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
-      appsStartTomorrow, changeTomorrow, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
-      nowAsks(at), longest, startsTomorrow, changeAfterUnlock, wouldLock(at, to: at),
+      appsAfterUnlock, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
+      nowAsks(at), longest, changeAfterUnlock, wouldLock(at, to: at),
       urgentIsFree, unlocksAfterUnlock, neverLock,
     ]
     let labels = [

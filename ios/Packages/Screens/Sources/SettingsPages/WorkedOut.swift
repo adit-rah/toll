@@ -49,7 +49,7 @@ public enum WorkedOut: Feature {
       // Above the rows, where it's seen before it runs out.
       parts: (undo.map { [.undo(id: "undo", words.undo, until: $0.until)] } ?? [])
         + rows(things.filter(isTold)) + rows(things.filter { !isTold($0) }),
-      others: [PageButton("delete-all", words.deleteAll, .delete)])
+      others: now.lock.isNight ? [] : [PageButton("delete-all", words.deleteAll, .delete)])
   }
 
   private static func one(_ thing: KnownThing, _ state: State, _ now: Snapshot) -> Page {
@@ -93,7 +93,8 @@ public enum WorkedOut: Feature {
     if thing.row.isFromNights { parts.append(.note(words.goesTogether)) }
     if thing.row == .health { parts.append(.note(words.healthDeleted)) }
     // The city always has to be somewhere. Deleting goes back to the time zone's.
-    let mayDelete = thing.row != .sky || now.sky.corrected
+    let mayDelete = !now.lock.isNight && (thing.row != .sky || now.sky.corrected)
+    if now.lock.isNight { parts.append(.note(words.deleteLater)) }
     return Page(
       .known, .list, wayOut: .back, title: thing.name, lead: thing.detail, parts: parts, main: main,
       others: mayDelete ? [PageButton("delete", words.delete, .delete)] : [])
@@ -106,6 +107,7 @@ public enum WorkedOut: Feature {
   ) -> [PageStep] {
     switch input {
     case .tap("delete-all"): return [.go(.deleteEverything)]
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
     case .tap("undo"):
       let steps = state.undo.map { $0.until > now.now ? $0.steps : [] } ?? []
       state.undo = nil
@@ -118,7 +120,7 @@ public enum WorkedOut: Feature {
     }
     guard let row = state.row, let thing = row.thing(now) else { return [] }
     switch input {
-    case .tap("delete"):
+    case .tap("delete") where !now.lock.isNight:
       let back = row.bringsBack(thing, now)
       state.undo =
         back.isEmpty

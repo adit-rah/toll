@@ -18,13 +18,14 @@ public enum DeleteAll: Feature {
     case .deleting: progress(now)
     default:
       Page(
-        .deleteEverything, .list, wayOut: .back, title: words.question, lead: words.cantUndo,
+        .deleteEverything, .list, wayOut: .back, title: words.question,
+        lead: now.lock.isNight ? WorkedOut.words.deleteLater : words.cantUndo,
         parts: [
           .heading(words.whatGoes), .bullets(Goes.allCases.map(words.goes)),
           .heading(words.whatStays), .bullets(Stays.allCases.map(words.stays)),
         ],
-        main: PageButton("delete", words.delete, .delete),
-        others: [PageButton("cancel", shared.cancel, .outline)])
+        main: now.lock.isNight ? nil : PageButton("delete", words.delete, .delete),
+        others: now.lock.isNight ? [] : [PageButton("cancel", shared.cancel, .outline)])
     }
   }
 
@@ -32,11 +33,13 @@ public enum DeleteAll: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
-    case .tap("delete"): own(.deleteEverything) + [.go(.deleting)]
+    // A lock may have started while the page was up, and deleting would open it.
+    case .tap("delete"): now.lock.isNight ? [] : own(.deleteEverything) + [.go(.deleting)]
     case .tap("cancel"): [.back]
     case .tap("again"): own(.tryDeletingAgain)
     case .tap("set-up"):
       (now.own[.deleting]?.ending.isRead == true ? own(.understood) : []) + [.go(.setup)]
+    case .leftAlone: now.lock.isNight ? [.fade] : []
     default: []
     }
   }
@@ -56,7 +59,7 @@ public enum DeleteAll: Feature {
         main: setUp)
     case .stillGoing:
       return Page(
-        .deleting, .list, title: words.notAll,
+        .deleting, .list, wayOut: deleting.canStartAgain ? nil : .close, title: words.notAll,
         lead: deleting.left == [.box] ? words.boxWaits : words.triesAgain,
         parts: [.heading(words.whatsLeft), .bullets(deleting.left.map(words.left))]
           + (deleting.canStartAgain ? [] : [.note(words.beforeSetup)]),

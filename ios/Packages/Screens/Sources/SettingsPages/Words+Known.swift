@@ -11,6 +11,7 @@ struct KnownWords: WordBook {
   let noTimesAtNight = Phrase("It stays on this iPhone. Times show again when your apps unlock.")
   let deleteAll = Phrase("Delete all of it")
   let delete = Phrase("Delete")
+  let deleteLater = Phrase("You can delete this when your apps unlock.")
   let undo = Phrase("Undo")
   let changeAnswer = Phrase("Change my answer")
   let changeDay = Phrase("Change the day")
@@ -142,7 +143,10 @@ struct KnownWords: WordBook {
       within(minutes: 35, nights: 22), from(nights: 1), Phrase("An alarm"), Phrase("2 answers"),
     ]
     return [workedOut, gone].map { Line($0, .headline) }
-      + [staysHere, noTimesAtNight, healthDeleted, steady, goesTogether, skyIsOnlyThePicture]
+      + [
+        staysHere, noTimesAtNight, deleteLater, healthDeleted, steady, goesTogether,
+        skyIsOnlyThePicture,
+      ]
       .map { Line($0, .text) }
       + [deleteAll, delete, undo, changeAnswer, changeDay].map { Line($0, .button) }
       + Coffee.allCases.map { Line(coffee($0), .button) }

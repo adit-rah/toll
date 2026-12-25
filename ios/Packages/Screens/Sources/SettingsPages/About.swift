@@ -34,6 +34,7 @@ public enum About: Feature {
     case .tap("terms"): [.go(.terms)]
     case .tap("restore"): [.send(.window(.restore))]
     case .tap("windows"): [.go(.windows)]
+    case .leftAlone: now.lock.isNight ? [.fade] : []
     default: []
     }
   }

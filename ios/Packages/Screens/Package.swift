@@ -37,6 +37,7 @@ let package = Package(
     .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../Promises"),
+    .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
     .package(path: "../Stage"),
   ],
@@ -58,9 +59,9 @@ let package = Package(
     // For tests only: it taps everything on every page.
     .target(
       name: "ScreenCheck",
-      dependencies: pages + [
-        .product(name: "StandIns", package: "Promises"),
-        .product(name: "StageRules", package: "Stage"),
+      dependencies: [
+        .product(name: "Promises", package: "Promises"),
+        .product(name: "Proof", package: "Proof"),
       ]),
     .testTarget(name: "AllPagesTests", dependencies: ["AllPages"] + pages + testing),
   ]

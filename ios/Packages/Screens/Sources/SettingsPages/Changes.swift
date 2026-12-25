@@ -45,6 +45,8 @@ public enum Changes: Feature {
     case .choose("why", "apps"): return [.go(.lockedApps)]
     case .tap("no-help"), .choose("why", _): return [.go(.tonight)]
 
+    case .leftAlone: return now.lock.isNight ? [.fade] : []
+
     case .tap("ill"), .choose("changed", "ill"): return [.go(.ill)]
     case .tap("away"), .choose("changed", "away"): return [.go(.away)]
     case .tap("baby"), .choose("changed", "baby"): return [.go(.newBaby)]
