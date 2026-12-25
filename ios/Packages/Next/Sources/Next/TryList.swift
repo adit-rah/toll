@@ -1,16 +1,15 @@
 import SwiftUI
 
-/// Everything in this copy that can be tried, each saying what's real and what's a stand-in.
+/// Everything that can be tried, each saying what's real and what's a stand-in.
 struct TryList: View {
   let timeZone: String
   let now: @Sendable () -> Date
+  let endOldLock: @Sendable () async -> Bool
+  @State private var ended: Bool?
 
   var body: some View {
     NavigationStack {
       List {
-        Section {
-          Text("This copy can't lock apps. It runs on a stand-in lock and saves nothing.")
-        }
         Section("What you can try") {
           NavigationLink {
             LockTrial(timeZone: timeZone, now: now)
@@ -20,6 +19,17 @@ struct TryList: View {
               Text("Real: the screen and your clock. Stand-in: the lock. No app is locked.")
             }
           }
+        }
+        Section {
+          Button("End the old lock") {
+            Task { ended = await endOldLock() }
+          }
+          if let ended {
+            Text(ended ? "Done. Nothing is locked." : "That didn't finish. Tap again.")
+          }
+        } footer: {
+          Text(
+            "Unlocks apps the earlier version locked and stops its timers. What it saved stays.")
         }
       }
       .navigationTitle("Next")

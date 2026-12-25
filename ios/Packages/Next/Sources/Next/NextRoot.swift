@@ -1,20 +1,25 @@
 import SwiftUI
 
-/// The new app while it's unfinished. It opens on the list of what can be tried. A part adds its row to
-/// `TryList` when there's something of it to see.
+/// The app. It opens on the list of what can be tried. A part adds its row to `TryList` when there's
+/// something of it to see.
 public struct NextRoot: View {
   let scene: String?
   let timeZone: String
   let now: @Sendable () -> Date
+  let endOldLock: @Sendable () async -> Bool
 
-  public init(timeZone: String, now: @escaping @Sendable () -> Date) {
+  public init(
+    timeZone: String, now: @escaping @Sendable () -> Date,
+    endOldLock: @escaping @Sendable () async -> Bool
+  ) {
     scene = nil
     self.timeZone = timeZone
     self.now = now
+    self.endOldLock = endOldLock
   }
 
-  /// What a render of the new app opens on: `new-<what>`, such as `new-list` (docs/renders.md). It
-  /// stands still on an evening in December, so two renders match. Nil when the launch didn't ask.
+  /// What a render opens on: `new-<what>`, such as `new-list` (docs/renders.md). It stands still on
+  /// an evening in December, so two renders match, and ends nothing. Nil when the launch didn't ask.
   public init?(arguments: [String]) {
     guard let flag = arguments.firstIndex(of: "-TollDemo"), arguments.indices.contains(flag + 1),
       arguments[flag + 1].hasPrefix("new-")
@@ -22,11 +27,12 @@ public struct NextRoot: View {
     scene = String(arguments[flag + 1].dropFirst(4))
     timeZone = "America/Toronto"
     now = { Date(timeIntervalSince1970: 1_798_068_000) }
+    endOldLock = { true }
   }
 
   public var body: some View {
     switch scene {
-    case nil, "list": TryList(timeZone: timeZone, now: now)
+    case nil, "list": TryList(timeZone: timeZone, now: now, endOldLock: endOldLock)
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case let other?: Text(other)
     }

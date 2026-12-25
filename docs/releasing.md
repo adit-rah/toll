@@ -21,8 +21,6 @@ Before it tags, `release` asks App Store Connect who TestFlight would give the b
 ## Nothing unfinished ships
 An unfinished piece joins the package `Next`, which is left out when the app is built: `ios/Packages/TollFeatures/Package.swift` loads it only when `TOLL_UNFINISHED=1`; renders set that, releases don't. `ios/scripts/check-unfinished.sh` then looks for it in the built app.
 
-The unfinished parts reach a phone as a second app, built from `next-*` tags for internal testers only (`docs/preview-app.md`).
-
 ## Seeing what Xcode Cloud did
 The `xcode-cloud` workflow follows each release past GitHub (`.github/scripts/xcode-cloud.py`, through the App Store Connect API). After `release` tags, it waits for Xcode Cloud's build of the tag, lists each action's result and Apple's error lines in its run summary, attaches failed actions' log bundles as the `xcode-cloud-logs` artifact, and then waits for TestFlight to process the build. The run fails when either does, so a broken release shows next to the merge that made it.
 
