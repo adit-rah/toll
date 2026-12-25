@@ -3,6 +3,14 @@ import Promises
 import Start
 import Testing
 
+private struct Quiet: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
+  func share(_ shared: Shared) async {}
+}
+
 /// Takes the way it's handed and sends one gift along it.
 @MainActor private final class Giver: GivingPart {
   var changed: () -> Void = {}
@@ -23,7 +31,7 @@ import Testing
     toronto.timeZone = TimeZone(identifier: "America/Toronto") ?? .gmt
     let calendar = toronto
     let host = AppHost(
-      Starter(PretendStart(Phone())), phone: SaysYes(), keepers: [giver], sky: .toronto,
+      Starter(PretendStart(Phone())), phone: Quiet(), keepers: [giver], sky: .toronto,
       clock: { .distantPast }, calendar: { calendar })
     await host.refresh()
     await host.fillIn()
