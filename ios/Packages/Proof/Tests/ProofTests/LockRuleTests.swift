@@ -117,4 +117,22 @@ struct LockRuleTests {
     let seen = Set(Moments.all.map { "\($0.lock.state)".prefix { $0 != "(" } })
     #expect(seen.count == 11, "\(seen)")
   }
+
+  @Test func setupMayNameTheTimesTheLockTakesAndNoOthers() {
+    var now = moment(.paused(.chosen, until: nil))
+    now.usual = UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))
+    now.lock = LockStatus(
+      now.lock.state, span: nil, apps: 6, unlocksLeft: nil, version: 1)
+    func claims(_ times: String, on page: String) -> [String] {
+      let card = Card(label: Phrase("6 apps lock"), title: Phrase(times), locked: true)
+      return lockClaims(
+        Page(PageID(page), .list, wayOut: .back, parts: [.card(card)]), now)
+    }
+    #expect(claims("11:10 pm to 7:00 am", on: "setup-plan") == [])
+    #expect(!claims("11:00 pm to 7:00 am", on: "setup-plan").isEmpty)
+    #expect(!claims("11:10 am to 7:00 am", on: "setup-plan").isEmpty)
+    #expect(!claims("11:10 pm to 7:00 am", on: "made-up.lock").isEmpty)
+    now.lock = LockStatus(.away, span: nil, apps: 6, unlocksLeft: nil, version: 1)
+    #expect(!claims("11:10 pm to 7:00 am", on: "setup-plan").isEmpty)
+  }
 }
