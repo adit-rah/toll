@@ -45,6 +45,7 @@ public actor StandInLetters: LettersPart {
   private var today: Int { Int(now().timeIntervalSince1970 / 86400) }
 
   private var cancelled: Set<WritePass> = []
+  private var abouts: [WritePass: Data] = [:]
 
   public func keysAreHere() async -> Bool { box != nil }
 
@@ -74,6 +75,7 @@ public actor StandInLetters: LettersPart {
     failing = nil
     passes = []
     invitations = [:]
+    abouts = [:]
     cancelled = []
     try await post.closeBox()
   }
@@ -109,12 +111,36 @@ public actor StandInLetters: LettersPart {
   }
 
   public func refuse(_ pass: WritePass) async throws(PostError) {
-    guard box != nil else { throw .boxGone }
     // A person's removal ends every link still waiting.
+    try await cancel(pass, andLinks: !invitations.values.contains(pass))
+  }
+
+  public func end(_ pass: WritePass) async throws(PostError) {
+    try await cancel(pass, andLinks: false)
+  }
+
+  public func remember(_ about: Data, for pass: WritePass) async throws(PostError) {
+    guard box != nil else { throw .boxGone }
+    guard about.count <= 4096 else { throw .notANote }
+    guard !cancelled.contains(pass) else { return }
+    guard passes.contains(pass) else { throw .refused }
+    abouts[pass] = about
+  }
+
+  public func remembered() async throws(PostError) -> [Data] { Array(abouts.values) }
+
+  public func dropWaiting(to box: BoxAddress) async throws(PostError) {
+    queued.removeAll { $0.box.number == box.number }
+    if queued.isEmpty { failing = nil }
+  }
+
+  private func cancel(_ pass: WritePass, andLinks: Bool) async throws(PostError) {
+    guard box != nil else { throw .boxGone }
     var gone = [pass]
-    if !invitations.values.contains(pass) { gone += invitations.values }
+    if andLinks { gone += invitations.values }
     for pass in gone {
       passes.remove(pass)
+      abouts[pass] = nil
       cancelled.insert(pass)
       untold.removeAll { $0.pass == pass }
     }

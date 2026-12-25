@@ -6,6 +6,10 @@ workers_dev = false
 preview_urls = false
 logpush = false
 
+# No one call may run long.
+[limits]
+cpu_ms = 100
+
 # Request logs would record who calls and when. None are kept.
 [observability]
 enabled = false

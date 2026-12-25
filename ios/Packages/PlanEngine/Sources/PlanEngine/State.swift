@@ -10,6 +10,8 @@ struct State: Codable, Sendable, Equatable {
   var typed: Typed?
   /// Lock times someone chose, as they chose them.
   var lockTimes: UsualHours?
+  /// The morning of an early start they said yes to. It holds whatever happens to the lock after.
+  var earlyWake: EarlyWake?
   var days: [SleepDay] = []
   var situations: [Held] = []
   var own: [String: Own] = [:]
@@ -40,6 +42,12 @@ struct State: Codable, Sendable, Equatable {
   struct Typed: Codable, Sendable, Equatable {
     var week: Usual.Times
     var weekend: Usual.Times?
+  }
+
+  struct EarlyWake: Codable, Sendable, Equatable {
+    var night: Night
+    var time: TimeOfDay
+    var agreed: Date
   }
 
   /// A situation from one night until another. No end is still going.
@@ -139,6 +147,7 @@ extension State {
     answers = try get(.answers, Answers())
     typed = try c.decodeIfPresent(Typed.self, forKey: .typed)
     lockTimes = try c.decodeIfPresent(UsualHours.self, forKey: .lockTimes)
+    earlyWake = try c.decodeIfPresent(EarlyWake.self, forKey: .earlyWake)
     days = try get(.days, [])
     situations = try get(.situations, [])
     own = try get(.own, [:])

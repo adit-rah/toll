@@ -108,6 +108,7 @@ actor FakeCentre: NotificationCentre {
   var allowed = true
 
   func isAllowed() -> Bool { allowed }
+  func allow(_ yes: Bool) { allowed = yes }
   var shown: Set<String> = []
   func delivered() -> [String] { shown.sorted() }
   func removeDelivered(_ identifiers: [String]) { shown.subtract(identifiers) }

@@ -1,0 +1,184 @@
+import Foundation
+import Promises
+
+/// Why a program is looking at the lock now. It never says what to do: every wake only means "look at
+/// the clock".
+public enum LockWake: Codable, Equatable, Sendable {
+  /// The app was opened, or is on screen.
+  case app
+  /// A button on a locked app, in a widget or anywhere else outside the app.
+  case tap
+  /// iPhone says they came to a place or left one.
+  case place
+  /// One of the lock's own timers. `isStart` is its first look: iPhone gives it when the phone is
+  /// first used inside the timer's hours.
+  case timer(String, isStart: Bool)
+
+  var isTimer: Bool { if case .timer = self { true } else { false } }
+  var isStart: Bool { if case .timer(_, isStart: true) = self { true } else { false } }
+}
+
+/// What's true on the phone at a wake, asked fresh each time.
+public struct LockReading: Equatable, Sendable {
+  public var access: Access
+  /// Whether the chosen apps still stand for something iPhone can lock.
+  public var appsReadable: Bool
+  /// The daytime locks whose own apps no longer do.
+  public var daytimeAppsGone: Set<UUID>
+  /// The app itself was told that access is gone, so iPhone forgets what every choice stood for.
+  public var choicesAreVoid: Bool
+  /// The places it can say something about now.
+  public var places: [UUID: Bool]
+  public var ticks: Ticks?
+  public var phone: String?
+
+  public init(
+    access: Access, appsReadable: Bool = true, daytimeAppsGone: Set<UUID> = [],
+    choicesAreVoid: Bool = false,
+    places: [UUID: Bool] = [:], ticks: Ticks? = nil,
+    phone: String? = nil
+  ) {
+    self.access = access
+    self.appsReadable = appsReadable
+    self.daytimeAppsGone = daytimeAppsGone
+    self.choicesAreVoid = choicesAreVoid
+    self.places = places
+    self.ticks = ticks
+    self.phone = phone
+  }
+}
+
+/// Seconds nobody can change by setting the clock. They start again when the phone does.
+public struct Ticks: Codable, Equatable, Sendable {
+  /// Which start of the phone they count from. Nil when iPhone doesn't say.
+  public var boot: String?
+  public var seconds: Double
+
+  public init(boot: String?, seconds: Double) {
+    self.boot = boot
+    self.seconds = seconds
+  }
+}
+
+struct ClockAnchor: Codable, Equatable, Sendable {
+  var at: Date
+  var ticks: Ticks?
+
+  enum Moved: Equatable {
+    case by(TimeInterval)
+    /// It went back, and a restart hides how far.
+    case unknown
+  }
+
+  func moved(at now: Date, _ ticks: Ticks?) -> Moved? {
+    let passed = now.timeIntervalSince(at)
+    if let ticks, let was = self.ticks {
+      let by = passed - (ticks.seconds - was.seconds)
+      if let boot = ticks.boot, boot == was.boot {
+        return abs(by) > LockNumbers.clockMoved ? .by(by) : nil
+      }
+      // Nobody says whether the phone was restarted. If it had been, more time would have passed than
+      // it has been on since. Less has, so it wasn't, and the clock was set forward.
+      if ticks.boot == nil || was.boot == nil, ticks.seconds >= was.seconds, passed >= 0,
+        passed < ticks.seconds, by > LockNumbers.clockMoved
+      {
+        return .by(by)
+      }
+    }
+    return now < at - LockNumbers.clockMoved ? .unknown : nil
+  }
+}
+
+extension LockBook {
+  mutating func take(_ reading: LockReading, at now: Date, in calendar: Calendar) {
+    if let was = phone, let phone = reading.phone, was != phone { forgetTheOldPhone() }
+    phone = reading.phone ?? phone
+    if access != .off, reading.access == .off, isSetUp { note(.accessOff, at: now) }
+    if appsReadable, !reading.appsReadable, apps.data != nil { note(.appsUnreadable, at: now) }
+    for id in reading.daytimeAppsGone.subtracting(daytimeAppsGone) {
+      note(.appsUnreadable, at: now, id.uuidString)
+    }
+    access = reading.access
+    appsReadable = reading.appsReadable
+    daytimeAppsGone = reading.daytimeAppsGone
+    if reading.choicesAreVoid {
+      appsVoid = appsVoid || apps.data != nil
+      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id))
+    }
+    for (id, isInside) in reading.places {
+      seen.removeAll { $0.id == id }
+      seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
+    }
+    seen.removeAll { place in !places.contains { $0.id == place.id } }
+    let wasPutBack = clock.map { $0.at > now } ?? false
+    switch clock?.moved(at: now, reading.ticks) {
+    case .by(let seconds): shift(by: seconds, at: now)
+    case .unknown: openForGood(at: now)
+    case nil: break
+    }
+    clock = ClockAnchor(at: now, ticks: reading.ticks)
+    if wasPutBack { forgetTheFuture(at: now, in: calendar) }
+  }
+
+  /// A lock that's on ends after the same time as before, whatever the clock now says.
+  private mutating func shift(by seconds: TimeInterval, at now: Date) {
+    unlock?.opens += seconds
+    unlock?.locksAgain += seconds
+    guard isAnythingOn else { return }
+    note(.clockMoved, at: now, "\(Int(seconds))")
+    if var on = night {
+      on.span = on.span.moved(by: seconds)
+      on.since += seconds
+      on.undoUntil = on.undoUntil.map { $0 + seconds }
+      if let tonight, tonight.night == on.night {
+        self.tonight?.span = tonight.span.moved(by: seconds)
+      }
+      note?.shift(by: seconds)
+      night = on
+    }
+    for index in daytimeOn.indices {
+      daytimeOn[index].span = daytimeOn[index].span.moved(by: seconds)
+    }
+  }
+
+  /// Nobody can tell how much of these locks is left, and none may run longer than it said.
+  private mutating func openForGood(at now: Date) {
+    guard isAnythingOn else {
+      unlock = nil
+      return
+    }
+    note(.clockMoved, at: now)
+    if let on = night { ended = Ended(night: on.night, at: now) }
+    for on in daytimeOn { skippedToday.append(SkippedToday(id: on.id, until: now)) }
+    night = nil
+    daytimeOn = []
+    unlock = nil
+  }
+
+  /// A lock that ran on another phone says nothing about this one, and neither do its apps.
+  private mutating func forgetTheOldPhone() {
+    night = nil
+    daytimeOn = []
+    unlock = nil
+    tonight = nil
+    note = nil
+    apps = AppChoice()
+    daytimeApps = []
+    daytimeAppsGone = []
+    (appsVoid, daytimeAppsVoid) = (false, [])
+    laterApps = []
+    timers = TimerBook()
+    clock = nil
+  }
+}
+
+extension Span {
+  func moved(by seconds: TimeInterval) -> Span {
+    Span(lock: lock + seconds, unlock: unlock + seconds)
+  }
+  /// No lock is longer than the longest, whatever asked for it.
+  var capped: Span {
+    Span(lock: lock, unlock: min(unlock, lock + LockNumbers.longest))
+  }
+  var seconds: TimeInterval { unlock.timeIntervalSince(lock) }
+}
