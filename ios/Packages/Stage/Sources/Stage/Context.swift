@@ -14,6 +14,8 @@
     let send: (PageInput) -> Void
     /// The page was scrolled, which is someone reading.
     let scrolled: () -> Void
+    /// Goes up when a tap makes a page into another one under the same name.
+    let turnedOver: Int
     /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
     let pull: (CGSize, Bool) -> Void
     /// The window, for the parts that show one.
@@ -45,6 +47,7 @@
       Text(phrase.drawn(atLargeText: size.isAccessibilitySize))
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
+        .modifier(WordsMeasured(style: style))
         .accessibilityLabel(phrase.voice)
     }
   }

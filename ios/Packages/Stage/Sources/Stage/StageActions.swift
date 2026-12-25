@@ -12,9 +12,11 @@
       if let id = Controls.id(of: input), justChanged.contains(id) { return }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
+      let before = page
       guard let token = underway.start(input, at: ContinuousClock.now),
         let steps = journey?.tap(input, fresh)
       else { return }
+      turnOver(from: before)
       Task {
         var mine = turn
         for (index, step) in steps.enumerated() {
@@ -32,6 +34,7 @@
         }
         underway.finish(token)
         refresh()
+        turnOver(from: before)
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
@@ -41,6 +44,10 @@
           AccessibilityNotification.Announcement(said).post()
         }
       }
+    }
+
+    private func turnOver(from before: Page?) {
+      if let before, let page, Movement.startsOver(before, page) { turnedOver += 1 }
     }
 
     private func run(_ step: PageStep) {

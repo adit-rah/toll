@@ -23,12 +23,6 @@
     }
   }
 
-  /// Where the page on show put its words, in the screen's points.
-  struct SkyFrames: Equatable {
-    var words: CGRect?
-    var anchoredTop: Double?
-  }
-
   /// The words and buttons of one page, in its layout. The picture and tabs are drawn around it.
   struct PageView: View {
     let page: Page
@@ -81,7 +75,7 @@
       VStack(spacing: 0) {
         above
         VStack(spacing: 0) {
-          Scrolling(scrolled: context.scrolled) {
+          Scrolling(turnedOver: context.turnedOver, scrolled: context.scrolled) {
             content(arranged, cut, bottomInside: !pinned)
           }
           if pinned { bottom(arranged, cut, inside: false) }
@@ -199,11 +193,14 @@
             centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
             corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
             closer: cut.underTitle)
-          blocks(
-            arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil,
-            closer: cut.beforeParts)
+          VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
+            blocks(
+              arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil,
+              closer: cut.beforeParts)
+          }
+          .skyWords(measured)
         }
-        .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
+        .skyWords(into: $frames)
         .onGeometryChange(for: Double.self) {
           [lost = cut.underTitle + cut.beforeParts] in
           $0.size.height + lost
@@ -254,7 +251,7 @@
     @ViewBuilder private func header(
       centered: Bool, lead: Phrase?, corner: PageButton?, closer: Double
     ) -> some View {
-      let lit = SkySpan.of(context.now, home: page.layout == .home) != nil && !context.night
+      let lit = SkySpan.of(context.now, home: page.id == .tonight) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
@@ -269,6 +266,7 @@
           layout {
             if let title = page.title {
               Say(title, .title)
+                .skyWords(measured)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilitySortPriority(2)
             }
@@ -277,7 +275,7 @@
               PageButtonView(button: corner, context: context, flush: true).fixedSize()
             }
           }
-          if let lead { Say(lead, .lead) }
+          if let lead { Say(lead, .lead).skyWords(measured) }
         }
         .frame(maxWidth: width, alignment: centered ? .center : .leading)
       }

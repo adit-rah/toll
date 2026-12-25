@@ -67,3 +67,21 @@ import Testing
     #expect(Movement.step.motion(settings).shape == .step)
   }
 }
+
+struct StartsOverTests {
+  private func page(_ id: String, _ title: String) -> Page {
+    Page(PageID(id), .above, title: title.phrase)
+  }
+
+  @Test func aPageThatIsNowAnotherOpensAtItsTop() {
+    #expect(Movement.startsOver(page("nap", "Take a nap"), page("nap", "Alarm set")))
+  }
+
+  @Test func thePageItWasStaysWhereItIs() {
+    #expect(!Movement.startsOver(page("nap", "Take a nap"), page("nap", "Take a nap")))
+  }
+
+  @Test func aNewNameIsANewPageAlready() {
+    #expect(!Movement.startsOver(page("nap", "Take a nap"), page("home", "Tonight")))
+  }
+}
