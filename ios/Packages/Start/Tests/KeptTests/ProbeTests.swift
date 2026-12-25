@@ -109,5 +109,13 @@ import Testing
     SavedStore<EraseNote>(.eraseReady, in: shared)?.write(.ready)
     SavedStore<EraseNote>(.erasing, in: shared)?.write(EraseNote(asked: phone.now, left: Erased.allCases))
     try await save("4-weeks")
+
+    // What it keeps beside a lock file from a newer version.
+    let files = LockFiles(disk: SharedFolder(at: out.appending(path: "4-weeks")))
+    guard case .book(let book, _) = files.read(wasHere: { true }) else {
+      Issue.record("the lock's own file can't be read")
+      return
+    }
+    #expect(files.write(book, spare: LockSpare(until: nil), beside: true))
   }
 }
