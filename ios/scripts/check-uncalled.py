@@ -5,6 +5,7 @@
 #
 #   ios/scripts/check-uncalled.py          fails on one that isn't listed, or a line no longer true
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -45,6 +46,8 @@ def uncalled():
 
 
 def main():
+    # Some are called only from the files this writes.
+    subprocess.run([str(IOS / "scripts" / "write-found.sh")], check=True, stdout=sys.stderr)
     listed = {}
     for line in (IOS / "scripts" / "uncalled.txt").read_text().splitlines():
         if line and not line.startswith("#"):
