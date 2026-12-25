@@ -30,6 +30,8 @@ public struct Life: Sendable {
       person.friends = dice.roll(8)
       if dice.chance(150) { person.situation.formUnion(dice.pick(Life.situations)) }
     }
+    // Some have answered the health question with a yes. No dice, so the rest of a life is as before.
+    if number % 7 == 3 { person.situation.insert(.healthCaution) }
     self.person = person
   }
 

@@ -19,7 +19,7 @@
           Say(above, .body)
         }
         // One line always: a time that breaks in two can't be read at a glance.
-        Text(value.text)
+        Text(value.drawn(atLargeText: context.text.isAccessibility))
           .typeStyle(.hero)
           .lineLimit(1)
           .minimumScaleFactor(0.4)

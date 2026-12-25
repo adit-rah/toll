@@ -175,6 +175,9 @@ private struct FeatureWalk<F: Feature> {
         }
       case .send(let command):
         if case .open(let page) = command { walked.opens.insert(page) }
+        if healthForbids(command, now) {
+          walked.add(.healthOffer, id, "\(input) sends \(command), \(here(path))")
+        }
         if now.lock.isNight, isCostly(command) {
           walked.add(.noCostlyTap, id, "\(input) sends \(command), \(here(path))")
         }

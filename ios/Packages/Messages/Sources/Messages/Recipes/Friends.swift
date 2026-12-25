@@ -25,9 +25,10 @@ extension Recipe {
     },
     words: { context in context.friend.map { ($0.name, context.words.goToBed) } },
     buttons: { context in
-      [
+      guard let id = context.friend?.id else { return [] }
+      return [
         .say(context.words.lockAppsNow, .lock(.lockNow(from: .friend))),
-        .say(context.words.notYet, .answer(message: "go-to-bed", .notNow)),
+        .say(context.words.notYet, .answer(message: "go-to-bed.\(id.uuidString)", .notNow)),
       ]
     })
 
