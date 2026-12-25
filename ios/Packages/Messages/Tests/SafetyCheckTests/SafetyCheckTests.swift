@@ -26,7 +26,9 @@ struct SafetyCheckTests {
   @Test func justTheLockKeepsOnlyTheLockAndItsProblems() {
     for topic in Message.Topic.allCases {
       #expect(
-        passes(topic, .justTheLock) == [.lockTime, .lockFault, .driving].contains(topic), "\(topic)"
+        passes(topic, .justTheLock)
+          == [.lockTime, .lockFault, .driving, .theyAsked].contains(topic),
+        "\(topic)"
       )
     }
     #expect(check.check(message([.lockTime, .reminder]), for: .justTheLock, at: now) != nil)

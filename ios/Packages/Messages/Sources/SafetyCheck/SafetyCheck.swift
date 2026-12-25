@@ -30,19 +30,23 @@ public struct SafetyCheck: SafetyChecking {
   }
 
   static func allows(_ topics: Set<Message.Topic>, _ situation: Situation) -> Bool {
-    let lock: Set<Message.Topic> = [.lockTime, .lockFault]
+    // The lock, and what they asked for themselves.
+    let theirs: Set<Message.Topic> = [.lockTime, .lockFault, .theyAsked]
+    let asksOrReminds: Set<Message.Topic> = [.question, .reminder]
     if situation.contains(.justTheLock) {
       // The driving warning is for everyone.
-      let ofTheLock = !topics.isDisjoint(with: lock) && topics.isSubset(of: lock.union([.reminder]))
-      if !ofTheLock, topics != [.driving] { return false }
+      let ofTheirs =
+        !topics.isDisjoint(with: theirs) && topics.isSubset(of: theirs.union(asksOrReminds))
+      if !ofTheirs, topics != [.driving] { return false }
     }
-    // Shifts are "just the lock" for sleep, so the only reminder left is the lock's own. Friends
-    // and windows aren't about sleep, and stay.
-    if situation.contains(.shifts), topics.contains(.reminder), topics.isDisjoint(with: lock) {
+    // Shifts are "just the lock" for sleep, so no other reminder is left. Friends and windows
+    // aren't about sleep, and stay.
+    if situation.contains(.shifts), topics.contains(.reminder), topics.isDisjoint(with: theirs) {
       return false
     }
-    let tonightOnly = topics.contains(.tonightOnly)
-    return topics.isDisjoint(with: removed(for: situation, tonightOnly: tonightOnly))
+    var gone = removed(for: situation, tonightOnly: topics.contains(.tonightOnly))
+    if topics.contains(.theyAsked) { gone.subtract(asksOrReminds) }
+    return topics.isDisjoint(with: gone)
   }
 
   /// What a situation takes away. "Just the lock" also keeps nothing but the lock.

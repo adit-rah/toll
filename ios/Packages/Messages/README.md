@@ -83,6 +83,8 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
 - Held notifications carry "Send fewer" (`Planned.fewer`): that kind comes half as often, and said
   twice it stops. Lock faults and the driving warning carry none.
 - A Settings switch is `History.turn(_:on:)`. Turning one on again undoes "Send fewer".
+- A question or reminder they set up themselves ("Ask me each day") is also about `theyAsked`, so
+  "just the lock", shifts and the rest don't take it from them.
 - Hand every command a tap sends to `heard`. A message answered or put off isn't shown again that
   day, anywhere. A page with an offer on it says `.answer(message: "offer", .notNow)` for "Not now".
 - `History` is saved by the caller through `save:`, in `History.file`.

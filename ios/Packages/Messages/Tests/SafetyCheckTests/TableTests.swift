@@ -37,6 +37,7 @@ struct TableTests {
     .getUp: "        -    y    ~    y    y    y    y    y    y    y    y",
     .tonightOnly: "  -    y    y    y    y    y    y    y    y    y    y",
     .goingBack: "    -    ~    y    y    y    y    y    y    y    y    y",
+    .theyAsked: "    y    y    y    y    y    y    y    y    y    y    y",
   ]
 
   private static let now = Date(timeIntervalSince1970: 1_798_000_000)
@@ -61,6 +62,26 @@ struct TableTests {
         #expect(mark(topic, situation) == expected, "\(topic) for \(name)")
       }
     }
+  }
+
+  /// "Ask me each day" sets their lock, so it isn't one of the questions a situation stops.
+  @Test func whatTheyAskedForComesAsAQuestionOrAReminder() {
+    for (name, situation) in Self.situations {
+      for kind: Message.Topic in [.question, .reminder] {
+        #expect(passes([kind, .theyAsked], situation), "\(kind) for \(name)")
+      }
+      // Asking doesn't bring back what's about their sleep.
+      #expect(
+        passes([.question, .theyAsked, .sleepTimes], situation)
+          == (mark(.sleepTimes, situation) == "y"), "\(name)")
+    }
+  }
+
+  private func passes(_ topics: Set<Message.Topic>, _ situation: Situation) -> Bool {
+    let message = Message(
+      id: "x", rank: .plan, title: Phrase("A line"),
+      shows: DateInterval(start: Self.now, duration: 60), topics: topics)
+    return SafetyCheck().check(message, for: situation, at: Self.now) != nil
   }
 
   /// Read from where situations are declared, as they can't be listed by the code.
