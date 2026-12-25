@@ -27,10 +27,6 @@ on:
     branches-ignore: ["main", "renders/**"]
     paths: ["ios/**", ".github/workflows/render.yml"]
 
-concurrency:
-  group: render-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
@@ -44,6 +40,10 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]') ||
       contains(github.event.head_commit.message, '[render ')
+    # On the job, not the workflow: a push that renders nothing must not cancel a render that's running.
+    concurrency:
+      group: render-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: macos-26
     timeout-minutes: 45
     steps:
