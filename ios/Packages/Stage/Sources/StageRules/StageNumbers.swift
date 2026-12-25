@@ -21,6 +21,15 @@ public enum StageNumbers {
   public static let clearSkyUnderWords = 180.0
   public static let groundFade = 48.0
 
+  /// The bars of the listening waveform, as drawn.
+  public static let waveform: [Double] = [
+    8, 14, 22, 32, 26, 40, 52, 46, 56, 60, 44, 34, 40, 50, 38, 26, 30, 18, 12, 8,
+  ]
+
+  /// While one tap's command is still running: how long a different tap is held, and the same one.
+  public static let otherTapWaits = 1.0
+  public static let sameTapWaits = 5.0
+
   /// A page that's standing still is drawn again this often.
   public static let redraw = 20.0
   /// Over a friend's daytime window at night.

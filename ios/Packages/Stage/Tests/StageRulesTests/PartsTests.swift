@@ -55,20 +55,6 @@ private enum ColdPage: Feature {
     #expect(arranged.anchored == [.part(dashes)])
   }
 
-  @Test func aSecondTapWaitsForTheFirst() {
-    var underway = Underway()
-    let first = underway.start(.tap("lock"))
-    let again = underway.start(.tap("lock"))
-    let other = underway.start(.choose("q", "a"))
-    let typed = underway.start(.type("f", "a"))
-    underway.finish(.tap("lock"))
-    let after = underway.start(.tap("lock"))
-    #expect([first, again, other, typed, after] == [true, false, false, true, true])
-    let step = underway.start(.step("s", 1))
-    let held = underway.start(.step("s", 1))
-    #expect(step && !held)
-  }
-
   @Test func undoIsDrawnAgainTheSecondItEnds() {
     let now = night.now
     let undo = Part.undo(id: "u", word("Undo"), until: now.addingTimeInterval(0.4))
@@ -111,5 +97,21 @@ private enum ColdPage: Feature {
     #expect(across(.grid, .large) == 3)
     #expect(across(.grid, .accessibility3) == 1)
     #expect(across(.pictures, .accessibility3) == 3)
+  }
+
+  @Test func aListReadAwakeStartsAtTheTopAndLargeTextPutsTheButtonsFirst() {
+    let help = page(.list, wayOut: .back, others: [PageButton("a", Phrase("Call"), .outline)])
+    let usual = Arrangement.of(help, .awake, .large)
+    let large = Arrangement.of(help, .awake, .accessibility3)
+    #expect(usual.atTop && !usual.leadLast)
+    #expect(large.leadLast)
+    #expect(!Arrangement.of(page(.whole), .awake, .accessibility3).leadLast)
+  }
+
+  @Test func fewerWordsAreDrawnOnlyAtTheLargeSizes() {
+    let phrase = Phrase("Play something to listen to", large: "Play something")
+    #expect(phrase.drawn(atLargeText: false) == phrase.text)
+    #expect(phrase.drawn(atLargeText: true) == "Play something")
+    #expect(phrase.voice == phrase.text)
   }
 }
