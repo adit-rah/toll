@@ -163,7 +163,7 @@ jobs:
             if plutil -lint -s "$bundle/PrivacyInfo.xcprivacy"; then echo "ok: ${bundle##*/}"
             else echo "::error::no privacy manifest in ${bundle##*/}"; status=1; fi
           done
-          [ "$count" -eq 4 ] || { echo "::error::expected the app and 3 extensions, found $count"; status=1; }
+          [ "$count" -eq 5 ] || { echo "::error::expected the app and 4 extensions, found $count"; status=1; }
           exit $status
       - name: The monitor loads the lock and nothing else
         run: |
