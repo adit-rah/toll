@@ -30,11 +30,16 @@ public struct SafetyCheck: SafetyChecking {
   }
 
   static func allows(_ topics: Set<Message.Topic>, _ situation: Situation) -> Bool {
+    let lock: Set<Message.Topic> = [.lockTime, .lockFault]
     if situation.contains(.justTheLock) {
-      let lock: Set<Message.Topic> = [.lockTime, .lockFault]
       // The driving warning is for everyone.
       let ofTheLock = !topics.isDisjoint(with: lock) && topics.isSubset(of: lock.union([.reminder]))
       if !ofTheLock, topics != [.driving] { return false }
+    }
+    // Shifts are "just the lock" for sleep, so the only reminder left is the lock's own. Friends
+    // and windows aren't about sleep, and stay.
+    if situation.contains(.shifts), topics.contains(.reminder), topics.isDisjoint(with: lock) {
+      return false
     }
     let tonightOnly = topics.contains(.tonightOnly)
     return topics.isDisjoint(with: removed(for: situation, tonightOnly: tonightOnly))
@@ -46,11 +51,13 @@ public struct SafetyCheck: SafetyChecking {
   {
     var removed: Set<Message.Topic> = []
     let sleep: Set<Message.Topic> = [.sleepTimes, .sleepLength]
-    if situation.contains(.troubleSleeping) {
-      removed.formUnion(sleep.union([.nap, .comparison, .earlierLock]))
+    let noSleepAdvice = sleep.union([.nap, .comparison, .earlierLock, .test])
+    if situation.contains(.troubleSleeping) { removed.formUnion(noSleepAdvice) }
+    if situation.contains(.shifts) {
+      removed.formUnion(noSleepAdvice.union([.planChange, .suggestion, .question]))
     }
     if situation.contains(.newBaby) {
-      removed.formUnion(sleep.union([.suggestion, .question, .reminder, .test]))
+      removed.formUnion(sleep.union([.nap, .comparison, .suggestion, .question, .reminder, .test]))
     }
     if situation.contains(.hardTime) { removed.formUnion([.suggestion, .question, .reminder]) }
     if situation.contains(.healthCaution) {
@@ -60,7 +67,7 @@ public struct SafetyCheck: SafetyChecking {
     // alone changes nothing that lasts, though someone ill isn't offered an earlier one.
     let changed: [Situation] = [.ill, .away, .shifts, .somethingBig, .ramadan, .hardTime, .newBaby]
     if !tonightOnly, changed.contains(where: situation.contains) {
-      removed.formUnion([.suggestion, .test, .planChange, .earlierLock])
+      removed.formUnion([.suggestion, .test, .planChange, .earlierLock, .nap])
     } else if situation.contains(.ill) {
       removed.insert(.earlierLock)
     }
