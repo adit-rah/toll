@@ -35,7 +35,6 @@ enum Made {
 
   static var state: State {
     var state = State()
-    state.schema = 9
     state.answers = Answers(
       keepsUp: [.cantStopThinking], troubleOften: true, health: true, sleepyByDay: true,
       justTheLock: true, under18: true, coffee: .morning, alarm: true, outside: true, bedTime: time,
