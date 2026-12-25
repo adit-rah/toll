@@ -36,9 +36,11 @@ enum HelpPlace: CaseIterable {
   init(_ zone: TimeZone) {
     let id = zone.identifier
     self =
-      if id.hasPrefix("Canada/") || Self.canadian.contains(id) { .canada } else if
-        Self.territories.contains(id)
-      { .unitedStatesTerritory } else if id.hasPrefix("US/")
+      if id.hasPrefix("Canada/") || Self.canadian.contains(id) {
+        .canada
+      } else if Self.territories.contains(id) {
+        .unitedStatesTerritory
+      } else if id.hasPrefix("US/")
         || id.hasPrefix("America/Indiana/") || id.hasPrefix("America/Kentucky/")
         || id.hasPrefix("America/North_Dakota/") || Self.american.contains(id)
       { .unitedStates } else { .elsewhere }

@@ -23,8 +23,8 @@ enum HelpPage {
       : [button("helpline", words.findHelpline)]
     return Page(
       .help, .whole, wayOut: .back, title: CantSleepFlow.shared.callOrTextForHelp,
-      lead: words.inDanger, parts: [.note(words.noRecord)],
-      others: buttons.compactMap { $0 } + lines, light: .awakeAtNight)
+      lead: words.inDanger, others: buttons.compactMap { $0 } + lines, light: .awakeAtNight,
+      finePrint: words.noRecord)
   }
 
   /// Where the first button on that page is chosen, by day.

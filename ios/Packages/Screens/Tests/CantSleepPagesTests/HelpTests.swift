@@ -1,0 +1,126 @@
+import Foundation
+import Promises
+import StandIns
+import Testing
+
+@testable import CantSleepPages
+
+@Suite struct HelpTests {
+  static let canada = [
+    "America/Toronto", "America/Vancouver", "America/St_Johns", "America/Regina",
+  ]
+  static let states = [
+    "America/New_York", "America/Los_Angeles", "Pacific/Honolulu", "America/Anchorage",
+    "America/Indiana/Knox", "America/Kentucky/Monticello", "America/North_Dakota/Center",
+  ]
+
+  func buttons(_ now: Snapshot) -> [String] { HelpPage.page(now).others.map(\.label.text) }
+
+  func tap(_ input: PageInput, on page: PageID = .help, _ now: Snapshot) -> [PageStep] {
+    var state = CantSleepFlow.State()
+    return CantSleepFlow.tap(input, on: page, &state, now)
+  }
+
+  /// If this fails, a number changed. Compare it with the service's own page before touching the test.
+  @Test func theNumbers() {
+    let numbers = HelpNumber.all.map { "\($0.place) \($0.service) \($0.number)" }
+    #expect(
+      numbers == [
+        "canada emergency 911", "canada crisisCall 988", "canada crisisText 988",
+        "unitedStates emergency 911", "unitedStates crisisCall 988", "unitedStates crisisText 988",
+        "unitedStatesTerritory crisisCall 988", "unitedStatesTerritory crisisText 988",
+      ])
+    #expect(HelpNumber.helplines?.absoluteString == "https://findahelpline.com")
+  }
+
+  @Test func whereThePhoneIsDecidesWhoAnswers() throws {
+    func place(_ id: String) throws -> HelpPlace {
+      HelpPlace(try #require(TimeZone(identifier: id)))
+    }
+    for id in Self.canada { #expect(try place(id) == .canada, "\(id)") }
+    for id in Self.states { #expect(try place(id) == .unitedStates, "\(id)") }
+    #expect(try place("America/Puerto_Rico") == .unitedStatesTerritory)
+    #expect(try place("Pacific/Guam") == .unitedStatesTerritory)
+    for id in ["Europe/London", "America/Mexico_City", "America/Tijuana", "Asia/Kolkata", "GMT"] {
+      #expect(try place(id) == .elsewhere, "\(id)")
+    }
+  }
+
+  @Test(arguments: canada + states) func aPersonIsOneTapAway(zone: String) {
+    let now = night(.open, zone: zone)
+    #expect(
+      buttons(now) == [
+        "Call emergency services", "Call someone I know", "Call 9-8-8", "Text 9-8-8",
+      ])
+    #expect(tap(.tap("emergency"), now) == [.call("911")])
+    #expect(tap(.tap("crisis-call"), now) == [.call("988")])
+    #expect(tap(.tap("crisis-text"), now) == [.text("988")])
+    #expect(tap(.tap("person"), now) == [.ask(.chooseContact)])
+  }
+
+  @Test func whereNoNumberWasCheckedNoneIsShown() throws {
+    let now = night(.open, zone: "Europe/Paris")
+    #expect(buttons(now) == ["Call someone I know", "Find a helpline"])
+    #expect(!HelpPage.page(now).words.contains { $0.contains("9") })
+    for id in ["emergency", "crisis-call", "crisis-text"] { #expect(tap(.tap(id), now) == []) }
+    let page = try #require(HelpNumber.helplines)
+    #expect(tap(.tap("helpline"), now) == [.openLink(page)])
+  }
+
+  @Test func thePageSaysWhatToDoInDangerAndWhatIsKept() {
+    let page = HelpPage.page(night())
+    #expect(page.lead?.text == "If you’re in danger, call emergency services.")
+    #expect(page.finePrint?.text.contains("keeps no record of this screen.") == true)
+  }
+
+  // MARK: - Their own person
+
+  @Test func thePersonTheyChoseComesFirst() {
+    var now = night()
+    now.own.callFirst = SomeoneToCall(name: "Maya", number: "+1 416 555 0100")
+    #expect(
+      buttons(now) == ["Call Maya", "Call emergency services", "Call 9-8-8", "Text 9-8-8"])
+    #expect(tap(.tap("person"), now) == [.call("+1 416 555 0100")])
+  }
+
+  @Test func aPersonWithNoNumberIsNotAButtonThatFails() {
+    var now = night()
+    now.own.callFirst = SomeoneToCall(name: "Maya", number: "")
+    #expect(tap(.tap("person"), now) == [.ask(.chooseContact)])
+  }
+
+  @Test func aLongNameStillFits() {
+    func label(_ name: String) -> String {
+      HelpPage.words.call(SomeoneToCall(name: name, number: "1")).text
+    }
+    #expect(label("Maximiliana Featherstonehaugh-Cholmondeley") == "Call Maximiliana")
+    #expect(label(String(repeating: "a", count: 40)) == "Call someone I know")
+    #expect(label("") == "Call someone I know")
+    #expect(label(" Maya\n") == "Call Maya")
+  }
+
+  @Test func someonePickedAtNightIsCalledAndNotSaved() {
+    var now = night()
+    now.own.justPicked = SomeoneToCall(name: "Sam", number: "5550101")
+    #expect(tap(.answered(.chooseContact, true), now) == [.call("5550101")])
+    #expect(tap(.answered(.chooseContact, false), now) == [])
+  }
+
+  @Test func someonePickedByDayIsKeptAndCanBeRemoved() throws {
+    var now = Snapshot.standIn()
+    let sam = SomeoneToCall(name: "Sam", number: "5550101")
+    now.own.justPicked = sam
+    let keep = PageStep.send(.own(try OwnCommand(HelpCommand.part, HelpCommand.callFirst(sam))))
+    #expect(tap(.answered(.chooseContact, true), on: .someoneToCall, now) == [keep])
+    let forget = PageStep.send(.own(try OwnCommand(HelpCommand.part, HelpCommand.callFirst(nil))))
+    #expect(tap(.tap("remove"), on: .someoneToCall, now) == [forget])
+  }
+
+  // MARK: - While apps are locked
+
+  @Test func aLockedAppCantStandInTheWayOfAText() {
+    #expect(tap(.tap("crisis-text"), night()) == [.send(.lock(.unlock(.urgent))), .text("988")])
+    #expect(
+      tap(.tap("helpline"), night(zone: "Europe/Paris")).first == .send(.lock(.unlock(.urgent))))
+  }
+}

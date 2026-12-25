@@ -18,7 +18,7 @@ extension Things {
     a spice rack, a cookbook, a deck of cards, a box of dominoes, a chess board, a jigsaw puzzle
     a wooden top, a marble, a paper kite, a music box, a piano stool, a guitar case
     a set of bells, a record sleeve, a globe, a folded map, a glue stick, a box of crayons
-    a paint pot, a sheet of card, a ribbon, a parcel, a cardboard tube, a roll of tape
+    a paint pot, a paper star, a ribbon, a parcel, a cardboard tube, a roll of tape
     a paper clip, a jar of pencils, an envelope, a postcard, a stamp album, a photo album
     a paperback, a magazine rack, a letter box, a door mat, a boot rack, a walking stick
     an old key, a key ring, a bicycle bell, a watering can, a feather duster, a dust pan

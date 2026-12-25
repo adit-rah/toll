@@ -21,7 +21,7 @@ extension Things {
     a parasol, a string of lights, a tree house, a garden lantern, a striped awning, a bird table
     a nesting box, a blackbird, a wood pigeon, a blue tit, a sparrow, a goldfinch, a wren
     a feather, a white butterfly, a ladybug, a dragonfly, a garden frog, a hedgehog, a squirrel
-    a rabbit, a tabby cat, a goldfish, a duck, a blade of grass, a mown lawn, a clump of moss
+    a rabbit, a tabby cat, a goldfish, a duck, a patch of grass, a mown lawn, a clump of moss
     a puddle, a dewdrop, a drop of rain, a cloud, a warm brick, a flat pebble, a slate path
     a sandy border, a row of peas, a rockery, an alpine plant, a cactus, an aloe leaf, a bonsai
     a palm frond, a banana leaf, a fig tree, an olive tree, a pear tree, a plum tree
