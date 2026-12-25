@@ -14,7 +14,8 @@ on:
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push ends the older run of a branch at once. Never one of main or of a train.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/claude/train-') }}
 
 permissions:
   contents: read
@@ -29,6 +30,7 @@ jobs:
       post: ${{ steps.what.outputs.post }}
       packages: ${{ steps.packages.outputs.names }}
       proved: ${{ steps.proved.outputs.proved }}
+      groups: ${{ steps.packages.outputs.groups }}
       full: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-') }}
     steps:
       - uses: actions/checkout@v5
@@ -47,7 +49,10 @@ jobs:
             --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")') || passed=false
           echo "proved=$passed" >> "$GITHUB_OUTPUT"
       - id: packages
-        run: echo "names=$(.github/scripts/packages-to-test.sh)" >> "$GITHUB_OUTPUT"
+        run: |
+          names=$(.github/scripts/packages-to-test.sh)
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          echo "groups=$(PACKAGES=$names .github/scripts/rules-group.sh needed)" >> "$GITHUB_OUTPUT"
       - name: Release rules
         run: |
           .github/scripts/test-packages-to-test.sh
@@ -80,7 +85,7 @@ jobs:
       - run: npm test
 
   # The rules, on Linux: every package with tests, and the walls between the parts. One job for each
-  # group in rules-group.sh, side by side.
+  # group in rules-group.sh that has something to test, side by side.
   rules:
     needs: changes
     if: needs.changes.outputs.app == 'true'
@@ -90,7 +95,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [kit, pages, plans, saved, rest]
+        group: ${{ fromJSON(needs.changes.outputs.groups) }}
     steps:
       - uses: actions/checkout@v5
       - run: apt-get update -qq && apt-get install -yqq python3 python3-pil >/dev/null
@@ -118,6 +123,7 @@ jobs:
           GROUP: ${{ matrix.group }}
           PROOF_QUICK: "1"
         run: |
+          export SHARED_BUILD="$GITHUB_WORKSPACE/.shared-build"
           mine=$(.github/scripts/rules-group.sh "$GROUP")
           [ -n "$mine" ] || exit 0
           node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
