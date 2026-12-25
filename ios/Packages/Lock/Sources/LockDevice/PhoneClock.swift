@@ -29,7 +29,8 @@ enum PhoneClock {
       }
       var text = [CChar](repeating: 0, count: size)
       guard sysctlbyname("kern.bootsessionuuid", &text, &size, nil, 0) == 0 else { return nil }
-      let boot = String(cString: text)
+      let boot = String(
+        decoding: text.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
       return boot.isEmpty ? nil : boot
     #else
       return try? String(contentsOfFile: "/proc/sys/kernel/random/boot_id", encoding: .utf8)

@@ -126,6 +126,15 @@ struct NightTests {
     }
   }
 
+  /// Seed 108 of the proof's lives.
+  @Test func gettingUpAtTheVeryMomentItLocked() throws {
+    let lived = try Lived.setUp()
+    lived.send(.pause(.ill, until: try lived.date(9, 12)))
+    try lived.go(8, 6, 30)
+    #expect(lived.send(.lockNow(from: .app))?.status.isLocked == true)
+    #expect(lived.send(.imUp)?.status.isLocked == false && !lived.isShut)
+  }
+
   @Test func undoAfterTheUsualTimeStaysLocked() throws {
     let lived = try Lived.setUp()
     lived.now = try lived.date(7, 23, 8)

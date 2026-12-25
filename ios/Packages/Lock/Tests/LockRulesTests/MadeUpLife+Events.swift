@@ -62,7 +62,8 @@ extension MadeUpLife {
       story.append(.happened("access is \(lived.phone.access)"))
     case 4:
       lived.phone.timers = [:]
-      late = []
+      // An old call can still come in after that.
+      if !hasBadDisk { late = [] }
       story.append(.happened("iPhone drops every timer"))
     default:
       let isInside = chance(60)

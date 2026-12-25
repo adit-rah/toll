@@ -53,7 +53,7 @@ extension LockBook {
     setUpAt = now
 
     let today = Night(containing: now, in: calendar)
-    let goingOn = due(at: now, in: calendar)?.night
+    let goingOn = due(at: now, in: calendar).flatMap { $0.span.lock < now ? $0.night : nil }
     ended = goingOn.map { Ended(night: $0, at: now) }
     // Nights that began before this one are the old lock's to tell.
     let hasBegun = usualSpan(today, in: calendar).map { $0.lock < now } ?? false

@@ -151,9 +151,12 @@ public struct LockRun<Phone: LockPhone> {
   ) -> LockResult {
     var before = original
     var there = Set(phone.runningTimers())
-    // One of them just called, so an empty list is an answer that didn't come. Starting them all again
-    // would only make them all call again.
-    if wake.isTimer, there.isEmpty { there = Set(before.timers.running.map(\.timer.name)) }
+    // One of them just called. Starting the ones that have begun again would only make them all call
+    // again, so those are left, and the ones still to come are started afresh.
+    before.timers.isUnsure = wake.isTimer && there.isEmpty
+    if before.timers.isUnsure {
+      there = Set(before.timers.running.map(\.timer).filter { !$0.isAhead(of: now) }.map(\.name))
+    }
     before.timers.running.removeAll { !there.contains($0.timer.name) }
     before.take(phone.reading(for: before), at: now)
     before.follow(to: calendar)
