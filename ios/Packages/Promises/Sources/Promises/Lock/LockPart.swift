@@ -32,7 +32,7 @@ public enum LockAnswer: Codable, Sendable, Equatable {
     case tooLate
     case alreadyLocked
     case notLocked
-    /// More than 60 minutes after the usual time. "Skip tonight" is still there.
+    /// More than `LockCommand.latest` after the usual time. "Skip tonight" is still there.
     case tooMuchLater
     /// The usual lock time passed while Undo was waiting.
     case nothingToUndo

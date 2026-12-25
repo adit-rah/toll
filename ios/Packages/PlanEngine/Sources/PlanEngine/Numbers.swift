@@ -60,6 +60,7 @@ enum Numbers {
   static let settling = 7
   static let quietAfterMove = 28
   static let keepWaits = 28
+  static let wakeUpsShown = 14
   static let handQuiet = 28
   static let afterSituation = 7
   static let weekendOfferAfter = 21

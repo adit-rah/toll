@@ -106,11 +106,13 @@ struct StandInBehaviorTests {
     #expect(lock.status(at: evening).tonight == .turnIn(with: friend))
   }
 
-  @Test func laterIsAnHourAtMost() async throws {
+  @Test func laterIsTwoHoursAtMost() async throws {
     let lock = StandInLock(person)
     let evening = try at(person, 23, 20)
     let own = try #require(lock.status(at: evening).span?.lock)
-    let answer = await lock.send(.lockLater(own.addingTimeInterval(3660)), at: evening)
+    let last = await lock.send(.lockLater(own.addingTimeInterval(7200)), at: evening)
+    #expect(last == .done(lock.status(at: evening)) && last.status.tonight == .later)
+    let answer = await lock.send(.lockLater(own.addingTimeInterval(7260)), at: evening)
     #expect(answer == .refused(.tooMuchLater, lock.status(at: evening)))
   }
 
@@ -131,6 +133,18 @@ struct StandInBehaviorTests {
       return
     }
     #expect(await lock.send(.unlock(.urgent), at: after).status.isLocked == false)
+  }
+
+  @Test(arguments: [UnlockKind.fiveMinutes, .urgent])
+  func urgentWhileOpenStartsAgain(first: UnlockKind) async throws {
+    let lock = StandInLock(person)
+    let night = try at(person, 24, 1)
+    _ = await lock.send(.unlock(first), at: night)
+    let tap = night + (first == .urgent ? 270 : 330)
+    let left = lock.status(at: tap).unlocksLeft
+    let after = await lock.send(.unlock(.urgent), at: tap).status
+    #expect(after.state == .unlocked(.urgent, locksAgain: tap + 300) && after.unlocksLeft == left)
+    #expect(lock.status(at: tap + 300).isLocked)
   }
 
   /// Any commands at any times: a lock is never past its unlock time, and an unlock always ends.
