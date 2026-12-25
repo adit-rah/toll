@@ -139,6 +139,13 @@ extension Saved {
     return closesBox.contains { $0.name.covers(account) }
   }
 
+  /// Which of the post office's items nothing needs once no box is closing: all that was kept for it,
+  /// unless there's a new box, which has the same names.
+  public static func leftOfAClosedBox(_ accounts: [String]) -> [String] {
+    let hasBox = accounts.contains { $0 == "post.box" || $0.hasPrefix("post.keys.") }
+    return hasBox ? [] : accounts.filter { closesBox(service: postService, account: $0) }
+  }
+
   private static func synced(_ name: String, _ holds: String, many: Bool = false) -> Saved {
     Saved(
       SavedFile(name, holds: holds, writer: .friends, kept: .untilDeleted), .iCloudKeychain,

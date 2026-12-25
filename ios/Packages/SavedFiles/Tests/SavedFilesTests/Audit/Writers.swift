@@ -93,7 +93,6 @@ struct Writer {
     Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 2, lockFiles),
     Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
-    Writer(test + "PhoneTestDevice/Deleted.swift", 1, ["keychain/phone-test.removed"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
     Writer(test + "PhoneTestDevice/Places.swift", 1, ["places/phonetest"]),
     // Copies a link for a test.
@@ -103,19 +102,12 @@ struct Writer {
       ["iCloudKeychain/phone-test.sync", "timers/phonetest."]),
     Writer(
       test + "PhoneTestSharedDevice/Journal.swift", 4,
-      ["shared/phone-test/entries.txt", "shared/phone-test-probe", "own/phone-test.txt"]),
-    Writer(
-      test + "PhoneTestSharedDevice/TestLock.swift", 2, ["shields/phonetest", "timers/phonetest."]),
-    Writer(test + "PhoneTestWidgetDevice/TestWidget.swift", 1, ["widget/phone-test"]),
-    Writer(
-      "Monitor/PhoneTestWake.swift", 5,
-      ["shared/phone-test/pending.json", "shared/phone-test/entries.txt"]),
-    Writer(
-      "ShieldAction/PhoneTestTap.swift", 4,
       [
-        "shared/phone-test/selection.json", "shared/phone-test/pending.json",
-        "shared/phone-test/tokens.json", "shared/phone-test/refresh.json",
+        "shared/phone-test/entries.txt", "shared/phone-test/", "shared/phone-test-probe",
+        "own/phone-test.txt",
       ]),
+    Writer(
+      "Monitor/PhoneTestWake.swift", 2, ["shared/phone-test/entries.txt", "shared/phone-test/"]),
   ]
 
   /// On the list before the code that writes it is here. Each wait ends by itself: the folder appears,

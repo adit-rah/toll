@@ -14,6 +14,7 @@ let package = Package(
     .package(path: "../SavedFiles"),
     .package(path: "../Windows"),
     .package(path: "../Messages"),
+    .package(path: "../PostOffice"),
   ],
   targets: [
     .target(
@@ -25,6 +26,9 @@ let package = Package(
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "PostOfficeDevice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
         .product(name: "EarlierFiles", package: "SavedFiles"),
         .product(name: "SavedFiles", package: "SavedFiles"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),

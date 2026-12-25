@@ -77,6 +77,22 @@
       return ours()?.isEmpty == true
     }
 
+    /// Once a box that waited to be closed is.
+    public func forgetClosedBox() -> Bool {
+      func left() -> [[String: Any]]? {
+        guard
+          let items = all()?.filter({
+            $0[kSecAttrService as String] as? String == Saved.postService
+          })
+        else { return nil }
+        let name: ([String: Any]) -> String? = { $0[kSecAttrAccount as String] as? String }
+        let old = Set(Saved.leftOfAClosedBox(items.compactMap(name)))
+        return items.filter { name($0).map(old.contains) ?? false }
+      }
+      for item in left() ?? [] { SecItemDelete(Self.query(for: item) as CFDictionary) }
+      return left()?.isEmpty == true
+    }
+
     private func all() -> [[String: Any]]? {
       let wanted: [CFString: Any] = [
         kSecClass: kSecClassGenericPassword, kSecAttrSynchronizable: kSecAttrSynchronizableAny,

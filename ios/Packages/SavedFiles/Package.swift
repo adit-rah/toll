@@ -20,6 +20,7 @@ let package = Package(
     // Tests only: the list is checked against what these say and really write.
     .package(path: "../PlanEngine"),
     .package(path: "../Messages"),
+    .package(path: "../PostOffice"),
   ],
   targets: [
     .target(name: "EarlierFiles", dependencies: [.product(name: "Promises", package: "Promises")]),
@@ -45,6 +46,7 @@ let package = Package(
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Messages", package: "Messages"),
+        .product(name: "PostOffice", package: "PostOffice"),
       ]),
   ]
 )

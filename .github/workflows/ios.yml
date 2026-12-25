@@ -22,6 +22,7 @@ jobs:
     outputs:
       app: ${{ steps.what.outputs.app }}
       model: ${{ steps.what.outputs.model }}
+      post: ${{ steps.what.outputs.post }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -37,6 +38,24 @@ jobs:
     needs: changes
     if: needs.changes.outputs.model == 'true'
     uses: ./.github/workflows/model.yml
+
+  # The server for friends' notes. It's run and tested here, never deployed.
+  post-office:
+    needs: changes
+    if: needs.changes.outputs.post == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: post-office
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
 
   # The rules, on Linux: every package with tests, and the walls between the parts.
   rules:
@@ -57,9 +76,15 @@ jobs:
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
       # Fewer of the made-up lives and friend groups here, to be quick: nightly.yml runs them all.
+      # The post office runs beside the tests, so two made-up phones can write to each other through it.
       - name: Tests
-        run: ios/scripts/test-rules.sh $(cd ios/Packages && ls -d */Tests | cut -d/ -f1 | grep -vx Proof)
+        run: |
+          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $(cd ios/Packages && ls -d */Tests | cut -d/ -f1 | grep -vx Proof)
       # On its own, so it has all 4 processors and its time shows.
       - name: Made-up lives, friend groups and pages
         if: always()
@@ -98,6 +123,14 @@ jobs:
         run: |
           swift test --package-path ios/Packages/SleepModel
           ios/scripts/check-model-artifact.sh
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # The same tests as `rules` runs on Linux, here with iPhone's own cryptography.
+      - name: PostOffice tests
+        run: |
+          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ios/Packages/PostOffice
       # arm64 only: every iPhone and every Mac runner is arm64, and a second architecture doubled the
       # compile for nothing. No index store: only the editor reads it. Package resolution off, as
       # Xcode Cloud has it, so a build that Xcode Cloud would refuse fails here first.
@@ -139,7 +172,7 @@ jobs:
           grep -q "StandIns isn't finished" <<<"$said"
 
   gate:
-    needs: [changes, model, rules, build]
+    needs: [changes, model, rules, build, post-office]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -151,6 +184,8 @@ jobs:
           RULES: ${{ needs.rules.result }}
           MODEL_CHANGED: ${{ needs.changes.outputs.model }}
           MODEL: ${{ needs.model.result }}
+          POST_CHANGED: ${{ needs.changes.outputs.post }}
+          POST: ${{ needs.post-office.result }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ "$CHANGES" = success ] || fail "could not tell what changed ($CHANGES)"
@@ -163,4 +198,9 @@ jobs:
             true) [ "$MODEL" = success ] || fail "model: $MODEL" ;;
             false) [ "$MODEL" = skipped ] || fail "model should have been skipped: $MODEL" ;;
             *) fail "model changed: '$MODEL_CHANGED'" ;;
+          esac
+          case $POST_CHANGED in
+            true) [ "$POST" = success ] || fail "post office: $POST" ;;
+            false) [ "$POST" = skipped ] || fail "post office should have been skipped: $POST" ;;
+            *) fail "post office changed: '$POST_CHANGED'" ;;
           esac

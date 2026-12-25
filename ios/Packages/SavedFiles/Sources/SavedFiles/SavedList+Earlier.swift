@@ -64,26 +64,20 @@ extension Saved {
     + EarlierNames.reminders.map { other($0, "Reminders to come", .notifications, many: true) }
 
   /// Every name that may hold apps shut.
-  public static let shieldNames = lockShields + EarlierNames.shields + [testShield]
+  public static let shieldNames = lockShields + EarlierNames.shields
 
   // MARK: The test build
 
-  public static let testShield = "phonetest"
-
-  static let phoneTest: [Saved] =
-    ["entries.txt", "pending.json", "selection.json", "tokens.json", "refresh.json"].map {
-      test("phone-test/\($0)", "Answers and choices in a test build", .shared)
-    } + [
-      test("phone-test-probe", "One word, to see if a file can be written", .shared),
-      test("phone-test.txt", "The answers of a test build, to send", .own),
-      test("phone-test.sync", "One word, to see if an item can be saved", .iCloudKeychain),
-      test("phone-test.removed", "How a test build was removed", .keychain),
-      test(testShield, "The apps chosen in a test build", .shields),
-      test("phonetest.", "Timers in a test build", .timers, many: true),
-      test(testShield, "A test notification", .notifications),
-      test(testShield, "Where a test build tried a place", .places),
-      test("phone-test", "What the test widget shows", .widget, noName: true),
-    ]
+  static let phoneTest: [Saved] = [
+    test("phone-test/entries.txt", "Answers in a test build", .shared),
+    test("phone-test/", "What a test build has to remember", .shared, many: true),
+    test("phone-test-probe", "One word, to see if a file can be written", .shared),
+    test("phone-test.txt", "The answers of a test build, to send", .own),
+    test("phone-test.sync", "One word, to see if an item can be saved", .iCloudKeychain),
+    test("phonetest.", "Timers in a test build", .timers, many: true),
+    test("phonetest", "A test notification", .notifications),
+    test("phonetest", "Where a test build tried a place", .places),
+  ]
 
   /// The earlier app had most of them in a backup. The first launch takes them out.
   private static func file(
@@ -112,10 +106,10 @@ extension Saved {
   }
 
   private static func test(
-    _ name: String, _ holds: String, _ place: Place, many: Bool = false, noName: Bool = false
+    _ name: String, _ holds: String, _ place: Place, many: Bool = false
   ) -> Saved {
     Saved(
       SavedFile(name, holds: holds, writer: .app, kept: .untilDeleted), place,
-      noName ? .unnamed : many ? .starting(name) : nil)
+      many ? .starting(name) : nil)
   }
 }

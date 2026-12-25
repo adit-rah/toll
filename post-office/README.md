@@ -1,0 +1,246 @@
+# The post office
+
+One small server that passes sealed notes between friends' phones. It can't open what it carries.
+**Nothing here is deployed.** It runs and is tested on your own machine only.
+
+The phone's side is `ios/Packages/PostOffice`, the only part of the app that may use the network.
+
+```sh
+npm ci && npm run check && npm test          # the server
+npm run local                                # on http://127.0.0.1:8787, with a pretend Apple
+POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ../ios/Packages/PostOffice
+```
+
+It needs Node 22.18 or later, and runs on Cloudflare Workers with a D1 database. No runtime dependencies.
+
+## The four calls
+
+Each is a `POST` with a JSON body, so no box number is ever in an address.
+
+| Call | Body | Signed by the owner | Does |
+| --- | --- | --- | --- |
+| `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again |
+| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Answers 204 either way |
+| `/collect` | `box`, `key`, `holder`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, says if there's more, and gives the box's pass hashes and version |
+| `/close` | `box`, `key`, `holder`, `take`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
+
+The signature (Ed25519, in a `signature` header) covers the path, a new line and the body. A stamp more
+than 5 minutes off is refused with the server's time, and the phone tries again with it. Whoever can't
+sign is answered 403 whether the box is there or gone.
+
+A box's number is a hash of its owner's signing key, so no one else can ever claim it, erased or not.
+
+`version` names the box as the phone last knew it. If it has changed since, nothing changes, and the
+answer (409) gives the version and pass hashes that are there; the phone says its change again on top,
+once. So a late copy of a call, or a phone with an old list, brings back no cancelled pass and no
+closed box.
+
+**One iPhone acts for a person**, and the server keeps which. `holder` is a random mark that iPhone
+made for this box alone; no friend ever sees it. A signed call with any other mark changes nothing and
+is handed nothing: it's answered 409 `elsewhere`, and only once the signature is right. Moving is
+something a person does ("Use Friends on this iPhone?"): `/open` with `take` gives the box its new
+holder, drops the old iPhone's addresses, and answers with the box's passes, the people's passes that
+are cancelled, and apart from those the links' passes that are.
+What the server says is gone is gone, however old that iPhone's copy is. A pass it has never heard of
+stays. Every waiting link ends. `take` on `/close` is for starting fresh: it closes the older box.
+
+`/leave` is signed by nobody, so the server can't know which of someone's iPhones sent a note. The
+phone asks first, unless the server answered it within the last minute.
+
+**Removing someone is for good**, and happens at once, at any hour. It names the pass in `cancelled`,
+and counts whatever the version. The server never takes a cancelled pass for that box again: it
+leaves it out of any later list and says so. Letting them back makes a new pass. Removing a person
+also ends every link made before, since they may hold one. They are never told. A link's own pass,
+cancelled, goes in `spent` with the day the link ends, and is forgotten that day.
+
+**What the phones keep** is in iCloud Keychain: the box's keys, and one item for each friend, removal,
+waiting link, and for Friends being off. Only the iPhone that holds the box writes them. iCloud brings
+them in any order, so a removal or turning off, once written, wins. An answer to a link this iPhone
+hasn't heard of yet is left at the server until the link comes. An answer counts if it was sent while
+the link was good, with two days of room.
+
+**What's kept about a removal:** only a hash of the cancelled pass, which is a random number that holds
+no name and nothing about the person. It's kept as long as your box is, and for 400 days after the box
+is gone, at most 500 of them. Those the box never had are dropped first, then the oldest. A link's is
+kept until the link's last day, at most 100. That a box was closed is kept as a hash of its number for
+400 days.
+
+Limits:
+
+- Every note is 1,024 bytes and ends within 48 hours.
+- Each pass brings 12 notes in any hour and 20 in any day (rolling, by whole hours).
+- A box takes 40 passes. With none it's erased after 7 days, and unvisited after 90 days (up to 98).
+- New boxes: 10 an hour from one network address, counted in the Worker's memory and never written
+  down, and none past 200,000 in all. Open boxes carry on.
+- A request over 8 KB isn't read to its end.
+
+## What someone with all of the server could learn
+
+"All of it" means the database and its history, the logs, the secrets, the Cloudflare account, and
+the power to change the code.
+
+**They can't learn** what a note says, an email address or a phone number. **No name is ever sent**, not
+even sealed: what someone calls a friend is typed on their own phone and stays there. A note's seal is
+made with a key only the two phones can work out, and the sender's key is inside it. The keys friends
+seal to never reach the server.
+
+A note stays until its owner's phone says it has saved it, which it does straight away, or for 48 hours
+at most. `have` names notes by a hash of their sealed bytes.
+
+**From the database, as it is at one moment:**
+
+1. For each box: its number, the owner's signing key, the two addresses Apple gave, the week the owner
+   last came by, how many times it has changed (the version), and, if it has no pass, since which day.
+2. How many passes a box has: roughly how many friends and unanswered invitations. Their hashes are kept
+   in the order of the hashes, not of their making.
+3. Waiting notes: which box, the order they came in among that box's, and the end of each to the nearest
+   6 hours. No sender, no pass, no kind.
+4. A hash of every note left in the last 48 hours, collected or not, with its box. So how many each box got.
+5. For each pass used in the last day: how many notes it brought in each hour. So, how often and at what
+   hours one unnamed friend writes to a box. If one pass was used, the box's recent notes are its.
+6. A hash of each closed box's number, and the week. Someone who already has a number can learn it closed.
+7. For each box that has cancelled a pass: a hash of each, the week, whether the box had it, and for a
+   link's the day the link ends. So how many were removed.
+8. For each box: its holder's mark and the week it was set. The mark says nothing about the phone, and
+   is different for every box. From the history, that someone moved to another iPhone.
+
+Nothing in it says which box belongs to the person writing.
+
+**From the database's history.** D1 can't be told to forget: it keeps every earlier state for 30 days on
+the paid plan, which is the one to be used (7 on the free one). So "erased" means gone from the server's use, not gone from
+someone with the account. In that window they can see:
+
+9. When each note arrived and was erased, to the second, so when a box's owner opens the app (never
+   between midnight and 5:00 am their time: the phone asks nothing then, except to remove someone or close the box).
+10. Closed boxes and collected notes (still sealed).
+11. New friendships, probably: a new box appears, a note reaches another box, and both boxes' passes
+   change within a minute or so. This links two numbers.
+
+**By watching requests as they happen** (changing the code, or Cloudflare itself):
+
+12. The network address of each phone, and so **who talks to whom**: the address that leaves a note for
+   one box is the address that collects another. The sender's box number isn't sent with a note, but
+   this finds it. It also shows roughly where someone is.
+13. The exact time of every note, and whether it asks for a notification. Only "Go to bed", turning in
+   together and a gift do, so those three can be told from the rest.
+14. A gift is several notes at once, because Apple's receipt doesn't fit in one. It can be picked out.
+15. Passes as they're used. Holding one lets someone leave notes for that box, within its limits. The
+    phone drops them, since it can't be made to believe a note no friend sealed, but a notification
+    still shows.
+
+**Apple** learns each phone's address, when it's pushed to, which kind of push, and for a notification sees the sealed note. For a widget refresh Apple gets
+only the note's hash.
+
+**Outside this code,** Cloudflare counts requests and keeps network addresses in its own dashboards
+whatever the Worker does.
+
+So: **"can't tell what a note says" holds. "Can't tell who sent it" holds for what's stored and logged
+at one moment, not against someone watching requests (12), and not certainly against the history (11).**
+Four calls can't close this. It would take a second company between the phones and this server that
+hides network addresses (Oblivious HTTP), which is a second server.
+
+## What keeps it small
+
+- No logs: the code writes none, `observability` and `logpush` are off, and an error answers 500 and
+  says nothing. A test fails if a `console.` appears.
+- No analytics and no third-party code.
+- Times are no finer than needed. There's no delivered, seen or online.
+- `/leave` answers 204 to every well-made note: kept, over a limit, on a cancelled pass, or for a box
+  that's closed or erased. A sender never learns that they were removed, or when their friend came by.
+  Each takes the same trips to the database. How long the answer takes can still differ a little.
+  Apple is asked after the answer has gone.
+- Each push carries the note's hash as Apple's collapse id, so a repeat shows once.
+
+## What the Friends screens say
+
+`friendsHere` and `openBox` give the states.
+
+| State | How a screen knows | What it says, and offers |
+| --- | --- | --- |
+| Not set up | `friendsHere` is `notFound` | Friends, and how to start. Starting waits a minute for iCloud (`waitForICloud`) |
+| Looking | `openBox` throws `looking` | "Still looking for your friends. A new iPhone can take a while to get them from iCloud." Try again, or **Start fresh**: "Your friends will have to be added again." |
+| Here | `friendsHere` is `here` | The friends and their windows |
+| Held elsewhere | `friendsHere` is `elsewhere`, on an iPhone that hasn't had it | "Friends is on your other iPhone." **Use Friends on this iPhone?** "The other one will stop, and links you haven't had an answer to will stop working." |
+| Moved | the same, or `movedAway`, on an iPhone that had it | "Friends has moved to your other iPhone." Nothing old is shown as if it were new, and nothing is sent. **Use Friends on this iPhone?** |
+| Off | `closeBox` was called | As not set up |
+
+Turning Friends off goes through the holder check like everything else. On an iPhone it has moved from,
+only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen says to turn it off on
+the iPhone that holds it. "Delete everything" there deletes only what's on that iPhone. The other
+iPhones are told it's off only once the server has closed it.
+
+Limits, each with a test that marks it:
+
+- An iPhone that hasn't heard it was moved from says Here until the server next answers it. If it
+  writes its copy of the box last, the new one can say Held elsewhere; **Use Friends on this iPhone?**
+  puts it right.
+- If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
+- An answer the old iPhone had taken and not finished with when Friends moved doesn't come to the new
+  one. It comes back only if Friends moves back.
+
+## The night
+
+A phone asks nothing of the server between midnight and 5:00 am by its own clock: a note arriving then,
+or a trace of the phone here, would say someone was awake. The exceptions are what no friend can see
+and shouldn't wait: removing or blocking someone, and closing the box. On the phone a removal counts from the tap. What's held from someone removed is
+thrown away, and nothing new from them is taken.
+
+## Words for the privacy page
+
+For when Friends is in the app:
+
+> When you remove a friend, the server keeps a scrambled form (a hash) of the random number that let
+> them write to you, so it can never be used again. It holds no name and nothing about them. It's kept
+> while you use Friends, and for 400 days after your mailbox is erased for not being used. Turning
+> Friends off erases it, and keeps only a scrambled form of your mailbox number for 400 days. Your
+> friends list, who you removed and your mailbox's keys are kept in your iCloud Keychain. Friends works
+> on one iPhone at a time: your mailbox keeps a random number saying which, made for it alone.
+
+## Other things to know
+
+- "Erased" means from the database in use. Its history keeps it for the days above, still sealed.
+- The limits are each way: the server doesn't know which two passes make a pair. The phone holds back
+  what would be over them.
+- Closing a box leaves the notes its owner had already sent: they're in friends' boxes, unsigned.
+- Anyone can open boxes. The brake above is per Worker and forgets, so give it a rate limit at
+  Cloudflare too.
+- The hourly sweep erases old boxes 500 to a transaction, well inside
+  [D1's limits](https://developers.cloudflare.com/d1/platform/limits/): 10,000 queries a run on the paid
+  plan, 30 seconds a query, 10 GB a database, 30 days of history. Prices:
+  [Workers](https://developers.cloudflare.com/workers/platform/pricing/) (from $5 a month, 10 million
+  requests) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) (50 million rows written and
+  5 GB included). Read on 25 December 2026.
+
+## The invitation page
+
+An invitation link carries the window's look in its path, and after the `#` the box number, the sealing
+key, a pass that works until it's cancelled, a one-time secret and the time zone, if shared. A browser doesn't send that part to the server. The page a
+link opens draws the window from the path, so **it needs no script at all**, and should be served with a
+`Content-Security-Policy` that lets none run (`default-src 'none'`, plus its own styles and pictures).
+Whoever controls the page, its host or its domain could still add one, read the keys, or swap them for
+their own and sit between two friends. It isn't built here.
+
+## Before it goes live
+
+Only on a decision to do it. The account is a paid one, so the database keeps 30 days of history.
+Run from this folder, on your own computer. The secret is read from your copy of the key file and is never written in a file here.
+
+```sh
+npm ci && npm run check && npm test
+npx wrangler@4 login
+npx wrangler@4 d1 create post-office          # put the database_id it prints in wrangler.toml
+npx wrangler@4 d1 execute post-office --remote --file=schema.sql
+# wrangler.toml: fill APPLE_KEY_ID, APPLE_TEAM_ID and APPLE_TOPIC (the app's bundle id).
+npx wrangler@4 deploy
+npx wrangler@4 secret put APPLE_KEY < /path/to/AuthKey_XXXXXXXXXX.p8
+```
+
+`workers_dev` is off, so the server has no address until a route or custom domain is added to
+`wrangler.toml` (`routes = [{ pattern = "post.example.com", custom_domain = true }]`), then deploy again.
+
+Still to do, and not done by those commands:
+
+1. An Apple push key from the developer account.
+2. Check that a Worker's requests to Apple go through over HTTP/2. **Not proven.**
+3. A rate limit on the route, in the Cloudflare dashboard.
+4. A web address for invitation links, and the page above.
