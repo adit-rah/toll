@@ -24,6 +24,10 @@ public struct PlanPageWords: WordBook {
   var alarm: Phrase { "Alarm".phrase }
   var alarmOn: Phrase { "Alarm on".phrase }
   func setYourOwnAlarm(_ at: String) -> Phrase { "Set your own alarm for \(at)".phrase }
+  /// The same as a sentence by itself, where there's no alarm for the app to add.
+  func setYourOwnAlarmInstead(_ at: String?) -> Phrase {
+    at.map { "Set your own alarm for \($0).".phrase } ?? "Set your own alarm.".phrase
+  }
   func onWeekends(_ at: String) -> Phrase { "\(at) on weekends".phrase }
   var openTheCurtains: Phrase { "Open the curtains".phrase }
   var onYourHomeScreen: Phrase { "Shown on your Home Screen".phrase }
@@ -33,6 +37,7 @@ public struct PlanPageWords: WordBook {
   var appsLock: Phrase { "Apps lock".phrase }
   func lockName(_ apps: Int) -> Phrase { apps > 0 ? shared.appsLock(apps) : appsLock }
   var nightLock: Phrase { "Night lock".phrase }
+  func keep(_ at: String) -> Phrase { "Keep \(at)".phrase }
   var appsUnlock: Phrase { "Apps unlock".phrase }
   /// Only a lock that will come is said to be done for them.
   func lockDetail(_ lock: LockStatus) -> Phrase {

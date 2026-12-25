@@ -11,11 +11,19 @@ The first row of the app's list opens its setup page, with the other tests behin
 one page as `new-phone-test-<question>`. It's in founders' builds and never in a store build:
 `ios/scripts/check-unfinished.sh` refuses one while anything of it is left.
 
-## No locks
+## The lock
 
-The questions that lock apps aren't in the app: no page, no button and nothing in an extension that
-could shield one. The setup page sets one timer to see whether the monitor wakes
-(`ios/Monitor/PhoneTestWake.swift`), and it shields nothing.
+It has no lock of its own, and nothing in an extension that could shield an app. The questions about
+locking ask the app's lock, with the commands its screens send, and read the nights it records. One
+of them shows what the lock holds, to check that a lock from before an update came over; the results
+file gets its counts, not its times. The
+setup page sets one timer to see whether the monitor wakes (`ios/Monitor/PhoneTestWake.swift`), and
+it shields nothing. Widget taps are counted from the notification `widget.tapped`, posted after each
+button with `asked`, `answer`, `locked`, `closed`, `uptime` and `ms`.
+
+Each time the app comes to the front, and at every one of the lock's wakes, the clock, a count that
+ignores the clock, the system version, the time zone and what iPhone lists are written down. The rows
+that say "read by itself" are judged from those.
 
 ## Also in the app for these pages
 

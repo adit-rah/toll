@@ -35,6 +35,24 @@ extension OwnState {
   }
 }
 
+extension LeavingKept {
+  /// What the messages read to time the morning. The app adds these to the snapshot.
+  public func facts(asOf: Date) -> Facts {
+    var facts = Facts()
+    if let weekday {
+      facts[FactKey<TimeOfDay>("leaves.weekday")] = Fact(weekday, source: .told, asOf: asOf)
+    }
+    if differsEveryDay {
+      facts[FactKey<Bool>("leaves.changes")] = Fact(true, source: .told, asOf: asOf)
+    }
+    return facts
+  }
+}
+
+extension OwnState {
+  public var leaving: LeavingKept? { self[.leaving] }
+}
+
 /// What the plan says about its offer, which only the plan can word. The app puts it in the
 /// snapshot while there is one.
 public struct OfferSaid: Codable, Sendable, Equatable {

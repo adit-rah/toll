@@ -8,6 +8,7 @@ let package = Package(
   platforms: [.iOS("26.5")],
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
+    .package(path: "../Friends"),
     .package(path: "../Look"),
     .package(path: "../PhoneTest"),
     .package(path: "../PlanEngine"),
@@ -25,6 +26,8 @@ let package = Package(
     .target(
       name: "Next",
       dependencies: [
+        .product(name: "Friends", package: "Friends"),
+        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "Look", package: "Look"),
         .product(name: "Words", package: "Look"),
         .product(name: "PlanEngine", package: "PlanEngine"),
@@ -48,6 +51,9 @@ let package = Package(
         .product(name: "WindowEngine", package: "Windows"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
-      ])
+        "NextDevice",
+      ]),
+    // What a render needs of iPhone: a file it's told by, and a log line.
+    .target(name: "NextDevice"),
   ]
 )

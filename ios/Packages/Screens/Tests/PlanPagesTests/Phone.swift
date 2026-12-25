@@ -45,7 +45,8 @@ final class TestStore: PlanStore {
 final class Phone {
   let person: Person
   let calendar: Calendar
-  let lock: TestLock
+  let lock: RealLock
+  let store = TestStore()
   let planner: Planner
   var allowed: [SystemQuestion: Bool] = [:]
   var now = Date.distantPast
@@ -57,9 +58,9 @@ final class Phone {
   init(_ person: Person, health: String = "no", keepsUp: [KeepsUp]? = nil) async {
     self.person = person
     calendar = person.calendar
-    lock = TestLock(person.calendar)
+    lock = RealLock(person.calendar, at: Date(timeIntervalSince1970: 1_798_900_000))
     let held = person.calendar
-    planner = Planner(store: TestStore(), lock: lock, calendar: { held })
+    planner = Planner(store: store, lock: lock, calendar: { held })
     at(0, 13)
     if person.from != .typed {
       let from: SleepDay.From = if case .steps = person.from { .steps } else { .sleep }
@@ -100,13 +101,15 @@ final class Phone {
     _ = await planner.send(.told(question: question.rawValue, answers: answers), at: now)
   }
 
+  var own = OwnState()
+
   var snapshot: Snapshot {
     let night = Night(containing: now, in: calendar)
     return Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       plan: planner.plan(at: now), tonight: planner.tonight(night), offer: planner.offer(at: now),
       planHistory: planner.history(), situation: planner.situation(at: now),
-      facts: planner.facts(at: now), sky: .toronto, allowed: allowed)
+      facts: planner.facts(at: now), sky: .toronto, allowed: allowed, own: own)
   }
 
   var drawn: Page { YourPlan.page(page, state, snapshot) }
@@ -122,6 +125,7 @@ final class Phone {
     for step in steps {
       switch step {
       case .send(.plan(let command)): _ = await planner.send(command, at: now)
+      case .send(.own(let command)): _ = own.keepTime(command)
       case .go(let next): if YourPlan.pages.contains(next) { page = next }
       case .back: page = .yourPlan
       default: break

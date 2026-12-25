@@ -89,9 +89,11 @@ struct Writer {
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json"]),
+    Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
+    Writer("Packages/Friends/Sources/FriendsDevice/FriendsFile.swift", 1, ["kept/friends.json"]),
     // These only clear.
     Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 1, []),
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
@@ -101,6 +103,8 @@ struct Writer {
     Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
+    // Keeps which start of the phone it last saw, through the journal.
+    Writer(test + "PhoneTestDevice/Reading.swift", 1, []),
     Writer(test + "PhoneTestDevice/Places.swift", 1, ["places/phonetest"]),
     // Copies a link for a test, and asks for alarms from the file above.
     Writer(test + "PhoneTestDevice/OpenButtons.swift", 3, []),
@@ -148,8 +152,15 @@ struct Writer {
     "Monitor/DeviceActivityMonitorExtension.swift",
     "Packages/Lock/Sources/LockOnPhone/Names.swift",
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
+    // Ask iPhone which timers and shields there are.
+    test + "PhoneTestDevice/RealTests.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
+    ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
+    // It writes through each file's own store, which has a line above.
+    ours + "SavedFiles/Jobs/TodaysShape.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    // Reads which scene a render wants next.
+    "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",

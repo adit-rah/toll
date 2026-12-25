@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Plan", "Question", "Sunday"]
+let features: [String] = ["Home", "LockSettings", "Plan", "Question", "Sunday"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -14,16 +14,22 @@ let pages: [Target.Dependency] = [
 ]
 // What one feature loads beyond the rest, and what only its tests do.
 let more: [String: [Target.Dependency]] = [
+  "Home": [.product(name: "SafetyCheck", package: "Messages")],
+  "LockSettings": [.byName(name: "HomePages")],
   "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
   "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
 ]
 let moreForTests: [String: [Target.Dependency]] = [
-  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
-  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Home": [.product(name: "Messages", package: "Messages")],
+  "Plan": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "LockRules", package: "Lock"),
+  ],
   "Question": [
     .product(name: "PlanEngine", package: "PlanEngine"),
     .product(name: "Messages", package: "Messages"),
   ],
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
 ]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
@@ -35,6 +41,7 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
+    .package(path: "../Lock"),
     .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
@@ -47,7 +54,7 @@ let package = Package(
       .target(name: "\(name)Pages", dependencies: pages + (more[name] ?? [])),
       .testTarget(
         name: "\(name)PagesTests",
-        dependencies: [.byName(name: "\(name)Pages")] + pages + testing
+        dependencies: [.byName(name: "\(name)Pages")] + pages + testing + (more[name] ?? [])
           + (moreForTests[name] ?? [])),
     ]
   } + [
