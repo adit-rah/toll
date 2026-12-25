@@ -226,8 +226,9 @@ def extension_faults(ios):
     return found
 
 
-# A clock drawn inside another can redraw both without end, and nothing else on the screen gets a turn: v0.3.3
-# and v0.3.8 did at their first screen. A pair is listed here once it has been seen to rest on a simulator.
+# A minute clock around Home's own minute clock kept v0.3.3 and v0.3.8 redrawing at their first screen, and
+# nothing else got a turn. The same two alone in an empty app rest, so what else it takes isn't known, and every
+# clock inside a clock is refused. A pair is listed here once its pages have been seen to rest on a simulator.
 MAY_NEST = {("WindowView.swift", "Changes(", ".animation(")}
 
 
