@@ -24,6 +24,8 @@ struct LockedWords: WordBook {
   let stillWorks = Phrase("Still works. Unlocks now")
   let stillLocked = Phrase("Your apps are still locked.")
   let cantStart = Phrase("A 5\u{2011}minute unlock can’t start now. “It’s urgent” still works.")
+  let cantStartNow = Phrase("A 5\u{2011}minute unlock can’t start now.")
+  let urgentWorks = Phrase("“It’s urgent” still works.")
 
   let shouldBeUnlocked = Phrase("Your apps should be unlocked by now.")
   let ifOneIsLocked = Phrase("If one is still locked, you can unlock it here.")
@@ -46,10 +48,11 @@ struct LockedWords: WordBook {
     let headlines = [
       whatDoYouNeed, unlockIn(seconds: 1), unlockIn(seconds: 60), unlockedFor(minutes: 1),
       unlockedFor(minutes: 5), unlockedFor(minutes: 60), unlocked, timeIsUp, noneLeft, stillLocked,
-      shouldBeUnlocked,
+      cantStartNow, shouldBeUnlocked,
     ]
     let text = [
-      thenFiveMinutes, thenTheyLock, mayNotLock, cantStart, ifOneIsLocked, moreOnMonday(1),
+      thenFiveMinutes, thenTheyLock, mayNotLock, cantStart, urgentWorks, ifOneIsLocked,
+      moreOnMonday(1),
       moreOnMonday(5),
     ]
     let labels = [unlocksNow, afterOneMinute, untilTonight, stillWorks]
