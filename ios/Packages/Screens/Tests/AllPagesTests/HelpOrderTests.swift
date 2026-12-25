@@ -43,6 +43,15 @@ import Testing
     #expect(chosen != nil || seen.contains("crisis-call"))
   }
 
+  /// The name takes two lines there, never a third for its "…".
+  @Test func onTheSmallestIPhoneEmergencyServicesAreWholeUnderALongName() {
+    var now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(1, 14))
+    now.own.callFirst = SomeoneToCall(name: "Maximiliana Featherstonehaugh", number: "5550100")
+    let help = PageID("help")
+    let page = CantSleepFlow.page(help, CantSleepFlow.start(help, now), now)
+    #expect(Drawn.onTheSmallest(page.others, under: []).whole == ["person", "emergency"])
+  }
+
   /// When a call can't be made, the words for it leave emergency services whole on the first screen of
   /// the smallest iPhone, at the largest text, and the next number begins there.
   @Test(arguments: ["416-555-0100 ext. B", "+44 (0)20 7946 0958", ""])
@@ -81,6 +90,7 @@ private enum Drawn {
   static let anotherLine = 67.5
   static let gap = 12.0
   static let lettersInALine = 12
+  static let lettersInASmallButton = 11
 
   static func wholeOnTheFirstScreen(_ buttons: [PageButton]) -> [String] {
     var top = firstButton
@@ -101,7 +111,8 @@ private enum Drawn {
     for sentence in words { top += lineOfWords * Double(lines(sentence)) }
     var whole: [String] = []
     for button in buttons {
-      let more = Double(lines(button.label.drawn(atLargeText: true)) - 1)
+      let words = button.label.drawn(atLargeText: true)
+      let more = Double(lines(words, letters: lettersInASmallButton) - 1)
       let end = top + oneLine + anotherLine * more
       if end > smallestEnds { return (whole, top < smallestEnds ? button.id : nil) }
       whole.append(button.id)
@@ -110,11 +121,11 @@ private enum Drawn {
     return (whole, nil)
   }
 
-  static func lines(_ words: String) -> Int {
+  static func lines(_ words: String, letters: Int = lettersInALine) -> Int {
     var lines = 1
     var used = 0
     for word in words.split(separator: " ") {
-      if used > 0, used + 1 + word.count > lettersInALine {
+      if used > 0, used + 1 + word.count > letters {
         lines += 1
         used = 0
       }

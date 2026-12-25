@@ -149,7 +149,7 @@ import Testing
       HelpPage.words.call(SomeoneToCall(name: name, number: "1"))
     }
     let long = label("Maximiliana Featherstonehaugh-Cholmondeley")
-    #expect(long.drawn(atLargeText: true) == "Call Maximiliana…")
+    #expect(long.drawn(atLargeText: true) == "Call Maximilian…")
     #expect(long.voice == "Call Maximiliana Featherstonehaugh-Cholmondeley")
     #expect(label("Maya").drawn(atLargeText: true) == "Call Maya")
     #expect(label("Alexandria Lee").drawn(atLargeText: true) == "Call Alexandria…")

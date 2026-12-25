@@ -72,7 +72,7 @@ struct HelpWords: WordBook {
     if name.isEmpty { return someoneIKnow }
     return Phrase(
       "Call \(Self.cut(name, to: 30))", spoken: "Call \(name)",
-      large: "Call \(Self.cut(name, to: 12))")
+      large: "Call \(Self.cut(name, to: 11))")
   }
 
   static func cut(_ name: String, to longest: Int) -> String {
