@@ -19,6 +19,9 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"SwiftUI", "Promises", "StandIns"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
+    "Messages/SafetyCheck": {"Foundation", "Promises"},
+    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
 }
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"

@@ -1,0 +1,177 @@
+import Foundation
+import Promises
+
+/// What a friend's note asks a notification for.
+public enum FriendEvent: Sendable, Equatable {
+  case goToBed(Friend)
+  case turnIn(Friend, at: TimeOfDay)
+  case gave(Friend, window: String)
+
+  var friend: Friend {
+    switch self {
+    case .goToBed(let friend), .turnIn(let friend, _), .gave(let friend, _): friend
+    }
+  }
+}
+
+/// Everything a recipe reads. `day` is the calendar date being planned for, which is today except
+/// when a notification is planned ahead.
+public struct Context: Sendable {
+  public var snapshot: Snapshot
+  public var history: History
+  public var day: Night
+  public var event: FriendEvent?
+  let words: Words
+
+  init(_ snapshot: Snapshot, _ history: History, _ words: Words, event: FriendEvent? = nil) {
+    self.snapshot = snapshot
+    self.history = history
+    self.words = words
+    self.event = event
+    day = Self.date(of: snapshot.now, snapshot.calendar)
+  }
+
+  var now: Date { snapshot.now }
+  var calendar: Calendar { snapshot.calendar }
+  var friend: Friend? { event?.friend }
+
+  // MARK: Time
+
+  static func date(of moment: Date, _ calendar: Calendar) -> Night {
+    let parts = calendar.dateComponents([.year, .month, .day], from: moment)
+    return Night(year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1)
+  }
+
+  /// A clock time on a calendar date, unlike `Night.date(at:)`, which puts mornings on the next.
+  func on(_ day: Night, _ hour: Int, _ minute: Int = 0) -> Date? {
+    calendar.date(
+      from: DateComponents(
+        year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))
+  }
+
+  func time(_ date: Date) -> TimeOfDay {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+  }
+
+  func clock(_ date: Date) -> String { Words.time(time(date)) }
+
+  var hour: Int { time(now).hour }
+  var weekday: Int { Night(year: day.year, month: day.month, day: day.day).weekday(in: calendar) }
+
+  /// From now, or from `start`, until `end`. Nil if that's empty.
+  func span(_ start: Date?, _ end: Date?) -> DateInterval? {
+    guard let start, let end, start < end else { return nil }
+    return DateInterval(start: start, end: end)
+  }
+
+  /// The interval, if it holds this moment.
+  func during(_ start: Date?, _ end: Date?) -> DateInterval? {
+    span(start, end).flatMap { $0.start <= now && now < $0.end ? $0 : nil }
+  }
+
+  var forNow: DateInterval { DateInterval(start: now, duration: 60 * 60) }
+
+  // MARK: The lock
+
+  var lock: LockStatus { snapshot.lock }
+
+  /// The lock of one night, as it stands. Nil when nothing will lock that night.
+  func lockSpan(of night: Night) -> Span? {
+    switch lock.state {
+    case .notSetUp, .broken: return nil
+    case .paused(_, let until):
+      guard let until, let resumes = night.date(at: .init(12), in: calendar), resumes >= until
+      else { return nil }
+    case .skipped, .away:
+      if night == snapshot.night { return nil }
+    default: break
+    }
+    if let span = lock.span, Night(containing: span.lock, in: calendar) == night { return span }
+    return usualSpan(of: night)
+  }
+
+  func usualSpan(of night: Night) -> Span? {
+    guard let hours = snapshot.usual?.byWeekday[night.weekday(in: calendar)],
+      let lock = night.date(at: hours.lock, in: calendar),
+      var unlock = night.date(at: hours.unlock, in: calendar)
+    else { return nil }
+    if unlock <= lock { unlock = calendar.date(byAdding: .day, value: 1, to: unlock) ?? unlock }
+    return Span(lock: lock, unlock: unlock)
+  }
+
+  /// The night hours of a moment, whether or not anything locked: between a lock time and its
+  /// unlock time. Nothing new is said then, and nothing makes a sound.
+  func isNight(_ date: Date) -> Bool {
+    let night = Night(containing: date, in: calendar)
+    let spans = [lock.span, usualSpan(of: night), usualSpan(of: night.adding(-1, in: calendar))]
+    if spans.contains(where: { $0?.contains(date) == true }) { return true }
+    if spans.allSatisfy({ $0 == nil }) {
+      let hour = time(date).hour
+      return hour >= Numbers.nightFromHour || hour < Numbers.nightUntilHour
+    }
+    return false
+  }
+
+  var isNight: Bool { lock.isNight || isNight(now) }
+
+  /// The first moment from `date` that isn't in the night.
+  func byDay(_ date: Date?) -> Date? {
+    guard let date else { return nil }
+    guard isNight(date) else { return date }
+    let night = Night(containing: date, in: calendar)
+    let spans = [lock.span, usualSpan(of: night), usualSpan(of: night.adding(-1, in: calendar))]
+    return spans.compactMap { $0 }.first { $0.contains(date) }?.unlock
+  }
+
+  // MARK: What's known
+
+  func moment(_ kind: PlanLineKind) -> Tonight.Moment? {
+    snapshot.tonight?.lines.first { $0.line.kind == kind }
+  }
+
+  func fact<V>(_ key: FactKey<V>) -> V? { snapshot.facts.value(key, at: now) }
+
+  /// A usual time that has settled, or one they gave. A guess isn't enough to speak unasked.
+  var settledAsleep: TimeOfDay? {
+    guard let fact = snapshot.facts[.asleep], let value = fact.value(at: now) else { return nil }
+    switch fact.source {
+    case .told: return value
+    case .measured(let nights): return nights >= Numbers.settledNights ? value : nil
+    case .startingGuess: return nil
+    }
+  }
+
+  var situation: Situation {
+    var situation = snapshot.situation
+    if let slept = fact(.lastNightMinutes), slept < Numbers.shortNightMinutes {
+      situation.insert(.veryShortNight)
+    }
+    return situation
+  }
+
+  /// The lock that's on, or the next one.
+  var span: Span? { lock.span ?? lockSpan(of: snapshot.night) }
+
+  /// This morning's wake-up: the alarm if there is one, else when apps unlock.
+  var wake: Date? {
+    moment(.alarm)?.at ?? moment(.unlock)?.at ?? usualSpan(of: snapshot.night)?.unlock
+  }
+
+  /// Whether they've already answered this one today.
+  func answeredToday(_ id: String) -> Bool {
+    history.kinds[id]?.answeredAt.map {
+      Night(containing: $0, in: calendar) == snapshot.night
+    } ?? false
+  }
+
+  func meets(_ need: Recipe.Need) -> Bool {
+    switch need {
+    case .appsUnlocked: !lock.isLocked
+    case .lockWillRun: lockSpan(of: snapshot.night) != nil
+    case .planLine(let kind): moment(kind) != nil
+    case .fact(let holds): holds(snapshot.facts, now)
+    case .allowed(let question): snapshot.allowed[question] == true
+    }
+  }
+}

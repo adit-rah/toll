@@ -1,0 +1,200 @@
+import Foundation
+import Promises
+import SafetyCheck
+import StandIns
+import Testing
+
+@testable import Messages
+
+/// The checks every recipe must pass, run on whatever is in `Recipe.all`. A recipe that never
+/// fires in any of these worlds fails too, so a new one can't slip through untried.
+struct EveryRecipeTests {
+  struct Seen {
+    let recipe: Recipe
+    let message: Message
+    let context: Context
+  }
+
+  static let seen: [Seen] = gather()
+
+  private static func worlds(_ night: Night, _ time: TimeOfDay) -> [Context] {
+    let words = Words(appName: name)
+    var history = History()
+    history.askYes = Date(timeIntervalSince1970: 1_790_000_000)
+    let base = rich(time, night)
+    func context(_ snapshot: Snapshot, _ event: FriendEvent? = nil) -> Context {
+      Context(snapshot, history, words, event: event)
+    }
+    let lockAt = base.lock.span?.lock ?? base.now
+    let states: [LockState] = [
+      .broken(.accessOff), .broken(.appsGone), .skipped,
+      .paused(.chosen, until: base.now.addingTimeInterval(3 * 86_400)), .away,
+      .locked(.init(since: base.now, early: true, undoUntil: base.now.addingTimeInterval(10))),
+      .unlocked(.fiveMinutes, locksAgain: base.now.addingTimeInterval(300)),
+    ]
+    let offers: [PlanChange] = [
+      .earlyStart(Span(lock: lockAt, unlock: lockAt.addingTimeInterval(8 * 3600))),
+      .lateEvent(lock: lockAt), .clocksChange(lock: lockAt), .earlier(lock: .init(22, 55)),
+      .lockLater(.init(23, 30)), .weekends(lock: .init(0, 10), unlock: .init(8)),
+      .oneWeekday(weekday: 5, lock: .init(23, 40)), .goBack(lock: .init(23, 10)),
+    ]
+    var friend = StandInFriends.some(1)[0]
+    friend.name = "Sam"
+    var late = base
+    late.nights = [
+      NightRecord(
+        night: base.night.adding(-1, in: base.calendar),
+        planned: Span(
+          lock: base.now.addingTimeInterval(-9 * 3600), unlock: base.now.addingTimeInterval(-60)),
+        start: .late(minutes: 14), end: .onTime, version: 1)
+    ]
+    var noTasks = base
+    noTasks.facts[.drinksCoffeeLate] = nil
+    noTasks.facts[.leavesHome] = nil
+    noTasks.plan = Plan(lines: [], from: .typed)
+    var coffeeUnknown = base
+    coffeeUnknown.facts[.drinksCoffeeLate] = nil
+    var list = [context(base), context(late), context(noTasks), context(coffeeUnknown)]
+    var notLeaving = base
+    notLeaving.facts[.leavesHome] = nil
+    list += [context(notLeaving), context(rich(time, night, slept: 250))]
+    list += states.map { context(rich(time, night, state: $0)) }
+    list += offers.map { context(rich(time, night, offer: $0)) }
+    list += [
+      context(base, .goToBed(friend)), context(base, .turnIn(friend, at: .init(23))),
+      context(base, .gave(friend, window: "Orbit")),
+    ]
+    return list
+  }
+
+  private static func gather() -> [Seen] {
+    var seen: [Seen] = []
+    var done: Set<String> = []
+    let nights = [
+      Night(year: 2026, month: 12, day: 23), Night(year: 2026, month: 12, day: 25),
+      Night(year: 2026, month: 12, day: 26),
+      Night(year: 2026, month: 12, day: 27), Night(year: 2027, month: 3, day: 10),
+    ]
+    for night in nights {
+      for minutes in stride(from: 0, to: 1440, by: 20) {
+        for context in worlds(night, TimeOfDay(minutes: minutes + 5)) {
+          for recipe in Recipe.all {
+            // A notification can be planned for days ahead.
+            let ahead = recipe.surfaces.contains(.notification)
+            var context = context
+            var message = recipe.message(in: context)
+            if message == nil, ahead {
+              context.day = context.day.adding(2, in: context.calendar)
+              message = recipe.message(in: context)
+            }
+            guard let message else { continue }
+            // Lines and cards count only while they're showing.
+            guard ahead || recipe.surfaces.contains(.friend) || message.shows.contains(context.now)
+            else { continue }
+            let key = "\(recipe.id) \(message.title.text) \(message.detail?.text ?? "")"
+            if done.insert("\(key) \(minutes)").inserted {
+              seen.append(Seen(recipe: recipe, message: message, context: context))
+            }
+          }
+        }
+      }
+    }
+    return seen
+  }
+
+  @Test func everyRecipeFiresSomewhere() {
+    let fired = Set(Self.seen.map(\.recipe.id))
+    #expect(Recipe.all.map(\.id).filter { !fired.contains($0) } == [])
+    #expect(Set(Recipe.all.map(\.id)).count == Recipe.all.count, "ids are unique")
+  }
+
+  @Test func everySentencePassesTheWordingCheck() {
+    for each in Self.seen {
+      var said = [(each.message.title, Wording.Kind.title)]
+      if let detail = each.message.detail { said.append((detail, .detail)) }
+      said += each.message.buttons.map { ($0.label, .button) }
+      for (phrase, kind) in said {
+        let problems = Wording.problems(phrase.text, as: kind)
+        #expect(problems == [], "\(each.recipe.id): \(phrase.text)")
+      }
+      #expect(each.message.buttons.count <= 2)
+    }
+  }
+
+  @Test func everyLineIsStillTrueAnHourLate() {
+    for each in Self.seen where !each.recipe.surfaces.isDisjoint(with: [.line, .card, .question]) {
+      let title = each.message.title.text
+      #expect(!Wording.goesStale(title), "\(each.recipe.id): \(title)")
+      if title.contains("tomorrow") {
+        // Still the same day when it's drawn an hour after its last moment.
+        let calendar = each.context.calendar
+        let last = each.message.shows.end.addingTimeInterval(3599)
+        #expect(
+          calendar.isDate(last, inSameDayAs: each.context.now), "\(each.recipe.id): \(title)")
+      }
+    }
+  }
+
+  @Test func everyRecipeHasAnOffSwitch() {
+    // The lock's own state and faults are what someone relies on. iPhone's settings silence them.
+    let onlyiPhone: Set = [
+      "cannot-lock-line", "skipped", "paused", "away", "cant-sleep", "just-locked", "locked",
+      "unlocked", "short-night", "last-hour", "lock-time", "cannot-lock", "not-checked",
+      "locked-late",
+    ]
+    for recipe in Recipe.all {
+      #expect((recipe.off == .onlyiPhone) == onlyiPhone.contains(recipe.id), "\(recipe.id)")
+    }
+    for each in Self.seen where each.recipe.off != .onlyiPhone {
+      var history = each.context.history
+      history.off = [each.recipe.off]
+      var context = each.context
+      context.history = history
+      #expect(messenger(history).approved(each.recipe, context) == nil, "\(each.recipe.id)")
+    }
+  }
+
+  @Test func nothingIsAskedOfferedOrSoldAtNight() {
+    let never: Set<Message.Topic> = [.question, .suggestion, .windows, .test, .planChange]
+    let asks = messenger()
+    for each in Self.seen where each.context.isNight {
+      if let approved = asks.approved(each.recipe, each.context),
+        each.context.isNight(approved.message.shows.start)
+      {
+        #expect(approved.message.topics.isDisjoint(with: never), "\(each.recipe.id)")
+      }
+      #expect(asks.question(for: each.context.snapshot) == nil)
+      #expect(asks.card(for: each.context.snapshot) == nil)
+    }
+  }
+
+  @Test func everyMessageSaysWhatItIsAbout() {
+    for recipe in Recipe.all { #expect(!recipe.topics.isEmpty, "\(recipe.id)") }
+  }
+
+  @Test func noRecipeGetsPastTheSafetyCheck() {
+    let check = SafetyCheck()
+    for each in Self.seen {
+      let now = each.context.now
+      if let kept = check.check(each.message, for: .justTheLock, at: now) {
+        #expect(
+          kept.message.topics.isSubset(of: [.lockTime, .lockFault, .reminder]),
+          "\(each.recipe.id)")
+      }
+      for situation: Situation in [.justTheLock, .troubleSleeping, .newBaby] {
+        guard let kept = check.check(each.message, for: situation, at: now) else { continue }
+        let text = "\(kept.message.title.text) \(kept.message.detail?.text ?? "")"
+        #expect(!text.contains("slept") && !text.contains("asleep"), "\(each.recipe.id): \(text)")
+      }
+    }
+  }
+
+  @Test func noLineSaysAFriendIsAwake() {
+    for each in Self.seen where each.recipe.topics.contains(.friends) {
+      let text = "\(each.message.title.text) \(each.message.detail?.text ?? "")".lowercased()
+      for word in ["awake", "online", "last seen", "seen", "asleep", "still up", "ago"] {
+        #expect(!text.contains(word))
+      }
+    }
+  }
+}

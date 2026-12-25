@@ -1,0 +1,109 @@
+import Foundation
+import Promises
+
+extension Recipe {
+  /// The queue: an early start, a late event, the clock change, Friday's alarm, the weekly review,
+  /// then questions about the plan.
+  static let questions = [
+    earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine, coffeeQuestion,
+    wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
+    weekendsOffer, weekdayOffer, goBackOffer, howSlept, freeTimeSpent,
+  ]
+
+  static func ask(
+    _ id: String, about topics: Set<Message.Topic>, off: OffSwitch, everyDays: Int? = nil,
+    needs: [Need] = [], shows: @escaping @Sendable (Context) -> DateInterval?,
+    words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
+    buttons: @escaping @Sendable (Context) -> [Message.Button]
+  ) -> Recipe {
+    Recipe(
+      id, [.question], rank: .question, about: topics.union([.question]), off: off,
+      everyDays: everyDays, needs: needs, shows: shows, words: words, buttons: buttons)
+  }
+
+  /// A setup question the plan asks until it's answered. The answers are on the page it opens.
+  private static func setup(
+    _ id: String, unless known: @escaping @Sendable (Context) -> Bool,
+    words: @escaping @Sendable (Context) -> (title: String, detail: String?)?
+  ) -> Recipe {
+    ask(
+      id, about: [.suggestion], off: .questionsAboutYourTime,
+      shows: { $0.snapshot.plan == nil || known($0) ? nil : $0.forNow }, words: words,
+      buttons: {
+        [.open($0.words.answer, id), .say($0.words.notNow, .answer(message: id, .notNow))]
+      }
+    )
+  }
+
+  static let coffeeQuestion = setup(
+    "ask-coffee", unless: { $0.fact(.drinksCoffeeLate) != nil },
+    words: { ($0.words.coffeeQuestion, $0.words.changesPlan) })
+
+  static let wakesQuestion = setup(
+    "ask-wakes", unless: { $0.snapshot.plan?.line(.alarm) != nil },
+    words: { ($0.words.wakesQuestion, nil) })
+
+  static let outsideQuestion = setup(
+    "ask-outside", unless: { $0.snapshot.plan?.line(.goOutside) == nil },
+    words: { ($0.words.outsideQuestion, nil) })
+
+  static let leaveHomeQuestion = setup(
+    "ask-leaving",
+    unless: {
+      $0.fact(.leavesHome) != nil || $0.fact(.leavingChanges) == true
+        || $0.fact(.drinksCoffeeLate) != true
+    },
+    words: { ($0.words.leaveHomeQuestion, $0.words.helpsCoffee) })
+
+  static let saturdayAlarm = ask(
+    "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,
+    needs: [.allowed(.alarms), .planLine(.alarm)],
+    shows: { context in
+      guard context.weekday == 6 else { return nil }
+      // Over before the lock, and while it's still today however late it's drawn.
+      guard let lock = context.lockSpan(of: context.day)?.lock,
+        let latest = context.on(context.day, Numbers.sayTomorrowUntilHour)
+      else { return nil }
+      return context.during(context.on(context.day, 17), min(lock, latest))
+    },
+    words: { ($0.words.timeTomorrow, $0.words.saturday) },
+    buttons: { [.open($0.words.answer, "ask-saturday")] })
+
+  static let howSlept = ask(
+    "how-slept", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 1,
+    shows: { context in
+      guard let slept = context.fact(.lastNightMinutes), slept < Numbers.shortNightMinutes
+      else { return nil }
+      return context.during(context.wake, context.on(context.day, 12))
+    },
+    words: { ($0.words.howSleptQuestion, nil) },
+    buttons: {
+      [
+        .say($0.words.well, .answer(message: "how-slept", .yes)),
+        .open($0.words.badly, "plan-for-today"),
+      ]
+    })
+
+  static let freeTimeSpent = ask(
+    "free-time-spent", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 3,
+    needs: [.planLine(.freeTime)],
+    shows: { context in
+      context.during(context.wake, context.on(context.day, 12))
+    },
+    words: { ($0.words.freeTimeQuestion, nil) },
+    buttons: {
+      [
+        .say($0.words.yes, .evening(.freeTimeWas(wellSpent: true))),
+        .say($0.words.no, .evening(.freeTimeWas(wellSpent: false))),
+      ]
+    })
+
+  static let reviewLine = ask(
+    "review-line", about: [.suggestion], off: .weeklyReview, everyDays: 7,
+    shows: { context in
+      guard context.weekday == 1, context.enoughNightsForReview else { return nil }
+      return context.during(context.wake, context.on(context.day, Numbers.dayCardUntilHour))
+    },
+    words: { ($0.words.reviewReadyLine, nil) },
+    buttons: { [.open($0.words.ok, "review")] })
+}
