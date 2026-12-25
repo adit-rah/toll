@@ -18,6 +18,8 @@ public actor Post: PostPart, LettersPart {
   let pause: @Sendable (Int) async -> Void
   /// How far the server's clock is from this phone's, learned when it says so.
   var ahead = 0.0
+  /// When the server last let this iPhone act for the box.
+  var confirmed: Date?
   var taken: Set<Lane> = []
   var waiting: [Lane: [CheckedContinuation<Void, Never>]] = [:]
 
@@ -38,9 +40,9 @@ public actor Post: PostPart, LettersPart {
 
   // MARK: the box
 
-  /// The person is using friends on this phone: opens a box if there's none, and takes it over from
-  /// their other iPhones.
-  /// `token` is Apple's address for notifications, nil if iPhone hasn't given it yet.
+  /// The person chose to use Friends on this phone: makes a box, or moves theirs here from another
+  /// iPhone. Never call it by itself. `token` is Apple's address for notifications, nil if iPhone
+  /// hasn't given it yet.
   public func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
     -> BoxAddress
   {
@@ -48,8 +50,9 @@ public actor Post: PostPart, LettersPart {
     defer { leaveTurn(.owner) }
     var state = try load()
     if let old = state, try isOff(old) {
-      try await finishClosing()
+      do throws(PostError) { try await finishClosing() } catch .movedAway {}
       state = try load()
+      if let left = state, try isOff(left) { state = nil }
     }
     var mine = try device()
     if let token, token != mine.alert {
@@ -57,29 +60,56 @@ public actor Post: PostPart, LettersPart {
       mine.untold = true
       try save(mine)
     }
-    let made = state == nil ? PhoneKeys() : nil
-    if let made { try keep(made) }
-    var box: BoxState
-    if let state { box = state } else { box = BoxState(keys: made ?? PhoneKeys(), holder: mine.id) }
-    if state == nil { try save(box) }
-    try takeOver(&box)
-    _ = try await tell()
+    guard var box = state else {
+      // Making keys while theirs are on the way would leave them with two boxes.
+      guard waited.found else { throw .looking }
+      let made = PhoneKeys()
+      try keep(made)
+      let box = BoxState(keys: made, holder: mine.id)
+      mine.number = try number(of: box)
+      try save(mine)
+      try save(box)
+      _ = try await tell()
+      return try address(of: box)
+    }
+    let here = try holds(box)
+    if here, box.holder == mine.id {
+      do throws(PostError) {
+        _ = try await tell()
+      } catch .movedAway {
+        try await move(&box)
+      }
+    } else {
+      try await move(&box)
+    }
     return try address(of: box)
   }
 
   public func keysAreHere() async -> Bool { (try? load()) != nil }
 
   public func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
-    try removals()[Digest.of(pass.secret)] != nil
+    guard let state = try load() else { return false }
+    return try removals(state)[Digest.of(pass.secret)] != nil
+  }
+
+  /// A new address for notifications. Does nothing to a box held elsewhere.
+  public func deliverAlerts(to token: Data) async throws(PostError) {
+    try await deliver(token, as: \.alert)
   }
 
   /// Apple's second address, for widget refreshes.
   public func deliverWidgets(to token: Data) async throws(PostError) {
+    try await deliver(token, as: \.widget)
+  }
+
+  private func deliver(_ token: Data, as address: WritableKeyPath<Device, Data?> & Sendable)
+    async throws(PostError)
+  {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     var mine = try device()
-    guard mine.widget != token else { return }
-    mine.widget = token
+    guard mine[keyPath: address] != token else { return }
+    mine[keyPath: address] = token
     mine.untold = true
     try save(mine)
     _ = try await tell()
@@ -89,24 +119,21 @@ public actor Post: PostPart, LettersPart {
     let hash = Digest.of(pass.secret)
     try await change { (state) throws(PostError) in
       let allowed = try self.allowed(state)
-      guard try self.removals()[hash] == nil, !allowed.contains(hash) else { return }
+      guard try self.removals(state)[hash] == nil, !allowed.contains(hash) else { return }
       guard allowed.count < Numbers.mostPasses else { throw .tooMany }
       try self.addFriend(hash, to: state)
     }
   }
 
   /// Cancels a pass, for good, and at any hour. It counts here at once; offline, the server hears as
-  /// soon as it can be reached. A person's pass takes every link still waiting with it, since whoever
+  /// soon as it can be reached. A person's pass takes every link made before with it, since whoever
   /// was removed may hold one. A link's own pass takes only that link.
   public func refuse(_ pass: WritePass) async throws(PostError) {
     let hash = Digest.of(pass.secret)
     do {
       try await change { (state) throws(PostError) in
-        let links = try self.links(state).values
-        let own = links.first { $0.pass == hash }
-        try self.remove(hash, ends: own?.ends)
-        guard own == nil else { return }
-        for link in links { try self.remove(link.pass, ends: link.ends, voided: true) }
+        let own = try self.links(state).values.first { $0.pass == hash }
+        try self.remove(hash, from: state, ends: own?.ends)
       }
     } catch .notNow {
       // Nothing of the box has reached the server, so nobody can write to it.
@@ -118,17 +145,21 @@ public actor Post: PostPart, LettersPart {
     let hash = Digest.of(pass.secret)
     let answer = randomBytes(16).urlSafe
     let ends = today + Numbers.linkDays
+    // In the night nothing is even written down, so there's nothing to take back.
+    guard mayGoNow else { throw .notNow }
     do {
       try await change { (state) throws(PostError) in
-        guard try self.invited(state).count < Numbers.mostInvitations,
+        guard try self.waiting(state) < Numbers.mostInvitations,
           try self.allowed(state).count < Numbers.mostPasses
         else { throw .tooMany }
-        try self.add(Link(pass: hash, ends: ends), answer: answer, to: state)
+        let removed = try self.removals(state).values.count { $0.ends == nil }
+        let link = Link(pass: hash, ends: ends, maker: try self.device().id, known: removed)
+        try self.add(link, answer: answer, to: state)
         try self.addFriend(hash, to: state)
       }
     } catch {
       // A link that wasn't given out is cancelled, in case the server did take its pass.
-      try remove(hash, ends: ends)
+      if let state = try load(), try holds(state) { try remove(hash, from: state, ends: ends) }
       throw error
     }
     guard let box = try box() else { throw .boxGone }
@@ -139,41 +170,6 @@ public actor Post: PostPart, LettersPart {
   public func box() throws(PostError) -> BoxAddress? {
     guard let state = try load(), try !isOff(state) else { return nil }
     return try address(of: state)
-  }
-
-  public func closeBox() async throws(PostError) {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
-    guard let state = try load() else { return }
-    // Written down first: from here nothing more leaves this phone.
-    for number in try madeKeys().keys { try turnOff(number) }
-    try turnOff(number(of: state))
-    await enter(.outgoing)
-    defer { leaveTurn(.outgoing) }
-    try forget()
-    try await finishClosing()
-  }
-
-  /// Closes every box that's off. A server that says one isn't there, or isn't this phone's, has
-  /// nothing left to close.
-  func finishClosing() async throws(PostError) {
-    var closing: [String: PhoneKeys] = [:]
-    for (number, box) in try madeKeys() where try isOff(number) { closing[number] = box.keys }
-    let stored: BoxState?
-    do { stored = try keys.load(BoxState.self, Self.boxName) } catch { throw .offline }
-    if let stored, try isOff(stored) { closing[try number(of: stored)] = stored.keys }
-    for (number, made) in closing {
-      let box = BoxState(keys: made, holder: "")
-      do {
-        let ownerKey = try ownerKey(of: box)
-        try await signed("/close", box, ["key": ownerKey.urlSafe], also: [404])
-      } catch .refused {
-      }
-      try forgetBox(number)
-    }
-    if let stored, try isOff(stored) {
-      do { try keys.write(nil, to: Self.boxName) } catch { throw .notSaved }
-    }
   }
 
   // MARK: notes
@@ -205,7 +201,7 @@ public actor Post: PostPart, LettersPart {
       try await finishClosing()
       throw .boxGone
     }
-    guard try holds(state) else { return [] }
+    guard try holds(state) else { throw .movedAway }
     _ = try await tell()
     var all: [Data] = []
     var have: [String] = []

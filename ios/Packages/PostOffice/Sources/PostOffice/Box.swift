@@ -6,7 +6,8 @@ import Sealing
 /// wrote last wins, so nothing that must hold is kept here: those are items of their own (`Items`).
 struct BoxState: Codable, Sendable {
   var keys: PhoneKeys
-  /// The one iPhone that fetches and sends: the last one the person used for friends.
+  /// The iPhone that fetches and sends, as far as this copy knows: the server has the last word.
+  /// Empty when it isn't known.
   var holder: String
   /// Hashes of the passes, as the server last had them.
   var passes: [String] = []
@@ -35,14 +36,23 @@ struct Device: Codable, Sendable {
   var untold = false
   /// The box this iPhone last used.
   var number: String?
+  /// The box the server said another iPhone holds.
+  var moved: String?
+
+  /// What tells the server which iPhone is asking: a different one for every box, and never sent to
+  /// a friend.
+  func mark(for number: String) -> String {
+    Digest.data(Data("\(id) \(number)".utf8)).prefix(16).urlSafe
+  }
 }
 
 extension Post {
   static let boxName = "post.box"
   static let deviceName = "post.device"
 
-  /// Every box's keys are kept under its own number too, so an iPhone that made new ones before
-  /// iCloud brought the old replaces nothing. The oldest box that isn't off is the one in use.
+  /// Every box's keys are kept under its own number too, so no iPhone's copy replaces another's. The
+  /// newest box that isn't off is the one in use: a second one is only made by someone who chose to
+  /// start fresh.
   func load() throws(PostError) -> BoxState? {
     let stored: BoxState?
     do { stored = try keys.load(BoxState.self, Self.boxName) } catch { throw .offline }
@@ -50,13 +60,13 @@ extension Post {
     for (number, box) in try madeKeys() where try !isOff(number) { live.append((number, box)) }
     guard !live.isEmpty else { return stored }
     let mine = try device()
-    let first = live.min {
-      ($0.box.made, $0.number == mine.number ? 0 : 1, $0.number)
-        < ($1.box.made, $1.number == mine.number ? 0 : 1, $1.number)
+    let newest = live.max {
+      ($0.box.made, $0.number == mine.number ? 1 : 0, $0.number)
+        < ($1.box.made, $1.number == mine.number ? 1 : 0, $1.number)
     }
-    guard let first else { return stored }
-    if let stored, (try? stored.number) == first.number { return stored }
-    return BoxState(keys: first.box.keys, holder: mine.id)
+    guard let newest else { return stored }
+    if let stored, (try? stored.number) == newest.number { return stored }
+    return BoxState(keys: newest.box.keys, holder: "")
   }
 
   func save(_ state: BoxState) throws(PostError) {
@@ -76,18 +86,10 @@ extension Post {
     do { try kept.save(device, Self.deviceName) } catch { throw .notSaved }
   }
 
-  func holds(_ state: BoxState) throws(PostError) -> Bool { try state.holder == device().id }
-
-  /// The person is using friends on this phone, so it's the one that holds the box now.
-  func takeOver(_ state: inout BoxState) throws(PostError) {
-    var mine = try device()
-    let number = try number(of: state)
-    guard state.holder != mine.id || mine.number != number else { return }
-    mine.untold = mine.untold || state.holder != mine.id
-    mine.number = number
-    try save(mine)
-    state.holder = mine.id
-    try save(state)
+  func holds(_ state: BoxState) throws(PostError) -> Bool {
+    let mine = try device()
+    guard try mine.moved != number(of: state) else { return false }
+    return state.holder.isEmpty || state.holder == mine.id
   }
 
   func number(of state: BoxState) throws(PostError) -> String {

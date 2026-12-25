@@ -74,6 +74,18 @@ export async function signedBy(key: string, call: Call): Promise<void> {
   if (Math.abs(now - stamp) > clockSlack) throw new Refusal(401, "stale", { now });
 }
 
+/** The mark of the iPhone that's asking. */
+export const markOf = (fields: Fields) => (fields.holder == null ? null : text(fields.holder, boxNumber));
+
+/**
+ * One iPhone acts for a box. From any other nothing is changed and nothing handed over, unless the
+ * person moves the box to it. Asked only once the signature has said this is the owner.
+ */
+export async function heldHere(call: Call, number: string): Promise<void> {
+  const holder = await call.env.DB.prepare("SELECT mark FROM holders WHERE box = ?").bind(number).first<{ mark: string }>();
+  if (holder && holder.mark !== markOf(call.fields)) throw new Refusal(409, "elsewhere");
+}
+
 export const find = (env: Env, number: string) =>
   env.DB.prepare("SELECT key, alert, widget FROM boxes WHERE number = ?").bind(number).first<Box>();
 

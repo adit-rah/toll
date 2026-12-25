@@ -9,11 +9,12 @@ extension Post {
   /// waiting at the server, and `read` takes it. Nil leaves the notification's own words, and so does a
   /// gift, which comes in pieces.
   public func peek(_ note: Data, friends: Set<Data>) throws(PostError) -> Received? {
-    guard let state = try load(), try !isOff(state) else { return nil }
+    guard let state = try load(), try !isOff(state), try holds(state) else { return nil }
     var inbox = try loadInbox()
     let opened = try? Sealer(state.keys).open(SealedNote(bytes: note, shows: true))
-    let invited = try invited(state)
-    return opened.flatMap { inbox.take($0, friends: friends, invited: invited, at: now()) }
+    guard let opened else { return nil }
+    let invited = try invited(state, sent: opened.runsOut - Numbers.daysToLive)
+    return inbox.take(opened, friends: friends, invited: invited, at: now())
   }
 
   /// Each batch is saved here before the server is told to erase it, so a note survives a lost answer
@@ -23,10 +24,12 @@ extension Post {
     defer { leaveTurn(.owner) }
     guard let state = try load() else { return [] }
     if try isOff(state) {
-      try await finishClosing()
+      // From an iPhone that no longer holds it, the one that does will close it.
+      do throws(PostError) { try await finishClosing() } catch .movedAway {}
       return []
     }
-    guard try holds(state) else { return try unread(state, friends) }
+    // Held elsewhere: nothing here is handed over as if it were new.
+    guard try holds(state) else { return [] }
     do {
       // What can't be told is no reason to leave notes waiting.
       var told = false
@@ -46,12 +49,14 @@ extension Post {
         // Read again: telling may have learned of a removal.
         guard let state = try load(), try !isOff(state) else { return [] }
         let sealer = Sealer(state.keys)
-        let invited = try invited(state)
+        let links = Set(try links(state).keys)
         inbox.toErase = []
         for note in batch.notes {
           let hash = Digest.of(note)
           if let opened = try? sealer.open(SealedNote(bytes: note, shows: false)) {
-            inbox.take(opened, friends: friends, invited: invited, hash: hash, at: now())
+            let invited = try invited(state, sent: opened.runsOut - Numbers.daysToLive)
+            inbox.take(
+              opened, friends: friends, invited: invited, links: links, hash: hash, at: now())
           } else {
             inbox.toErase.append(hash)
           }
@@ -61,6 +66,9 @@ extension Post {
         try save(inbox)
         if inbox.toErase.isEmpty { break }
       }
+      try await closeOlder()
+    } catch PostError.movedAway {
+      return []
     } catch {
       // What was saved before is still handed over, and in the night that's all there is.
       let saved = try unread(state, friends)

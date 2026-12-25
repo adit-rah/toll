@@ -48,6 +48,12 @@ public actor StandInLetters: LettersPart {
 
   public func keysAreHere() async -> Bool { box != nil }
 
+  public func friendsHere() async throws(PostError) -> FriendsHere {
+    box == nil ? .notFound : .here
+  }
+
+  public func deliverAlerts(to token: Data) async throws(PostError) {}
+
   public func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
     cancelled.contains(pass)
   }

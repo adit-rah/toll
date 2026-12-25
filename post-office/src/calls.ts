@@ -3,7 +3,7 @@ import { upTo } from "./body.ts";
 import { fromBase64, wake } from "./apple.ts";
 import { largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
 import type { Context, Env, World } from "./platform.ts";
-import { notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, type Box, type Fields, type Call } from "./call.ts";
+import { notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
 import { open } from "./open.ts";
 import { erase } from "./sweep.ts";
 export { Refusal, numberOf } from "./call.ts";
@@ -128,6 +128,7 @@ async function collect(call: Call): Promise<Response> {
   if (!Array.isArray(fields.have) || fields.have.length > notesAtOnce) throw notANote();
   const have = fields.have.map((hash) => text(hash, thirtyTwoBytes));
   const number = await owner(call);
+  await heldHere(call, number);
   const box = await env.DB.prepare("SELECT passes, version FROM boxes WHERE number = ?")
     .bind(number)
     .first<{ passes: string; version: number }>();
@@ -154,10 +155,13 @@ async function collect(call: Call): Promise<Response> {
 async function close(call: Call): Promise<Response> {
   const { env, world } = call;
   const number = await owner(call);
+  // Starting fresh closes the older box from the iPhone that started.
+  if (call.fields.take !== true) await heldHere(call, number);
   await env.DB.batch([
     ...erase(env, week(world.now()), "?", number),
     // The closed mark keeps the whole box from coming back, so its passes needn't be remembered.
     env.DB.prepare("DELETE FROM cancelled WHERE box = ?").bind(number),
+    env.DB.prepare("DELETE FROM holders WHERE box = ?").bind(number),
     env.DB.prepare("INSERT INTO closed (hash, week) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(
       await hashed(number),
       week(world.now()),

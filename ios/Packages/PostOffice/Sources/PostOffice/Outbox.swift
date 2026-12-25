@@ -57,8 +57,7 @@ extension Post {
   private func use() async throws(PostError) -> Bool {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load(), try !isOff(state) else { return false }
-    try takeOver(&state)
+    guard let state = try load(), try !isOff(state), try holds(state) else { return false }
     // What can't be told now is told later.
     _ = try? await tell()
     return true
@@ -83,6 +82,23 @@ extension Post {
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
+    if !outbox.letters.isEmpty, mayGoNow {
+      do throws(PostError) {
+        try await confirmHeld()
+      } catch .offline {
+        outbox.failingSince = outbox.failingSince ?? now
+        try save(outbox)
+        return dropped
+      } catch .movedAway {
+        // What this iPhone had waiting is never sent from it, even if Friends comes back.
+        dropped.formUnion(outbox.letters.map(\.id))
+        outbox.letters = []
+        try save(outbox)
+        return dropped
+      } catch {
+        return dropped
+      }
+    }
     letters: for var letter in outbox.letters {
       while letter.gone < letter.parts {
         // Friends may be off, turned off on this iPhone or another, or while the last was going.

@@ -1,7 +1,7 @@
 // The call that makes a box and says who may write to it.
 import { cancelledAtOnce, mostCancelled, mostLinkDays, mostLinks, mostPasses } from "./limits.ts";
 import { mayOpen } from "./newboxes.ts";
-import { Refusal, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, deviceToken, text, hashed, numberOf, signedBy, find, week, type Call, type Fields } from "./call.ts";
+import { Refusal, notANote, refused, boxGone, markOf, heldHere, boxNumber, thirtyTwoBytes, deviceToken, text, hashed, numberOf, signedBy, find, week, type Call, type Fields } from "./call.ts";
 
 /**
  * Makes a box, or changes one: which passes may write to it, and where to deliver. `version` names
@@ -11,6 +11,9 @@ import { Refusal, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, deviceT
  * `cancelled` is the exception: it counts whatever the version, and for good. A pass named there is
  * never taken for this box again, and `passes` that hold one are kept without it. `spent` is the same
  * for the passes of links, each with the day its link ends: those are remembered only until then.
+ *
+ * `take` moves a box to the iPhone asking. It changes no pass but those cancelled, and answers with
+ * what the box has and everything that's cancelled.
  */
 export async function open(call: Call): Promise<Response> {
   const { fields, env, world, request } = call;
@@ -50,7 +53,12 @@ export async function open(call: Call): Promise<Response> {
   if (await env.DB.prepare("SELECT 1 AS yes FROM closed WHERE hash = ?").bind(closed).first()) {
     throw new Refusal(410, "closed");
   }
+  const mark = markOf(fields);
+  const take = fields.take === true;
+  if (take && !mark) throw notANote();
+  if (!take) await heldHere(call, number);
   if (!old && !(await mayOpen(env, request, world.now()))) throw new Refusal(429, "tooMany");
+  const moving = take && old !== null;
 
   // Each of the two lists has its own room, so links never push a person out.
   const room = (which: string, order: string, most: number) =>
@@ -59,6 +67,11 @@ export async function open(call: Call): Promise<Response> {
        (SELECT hash FROM cancelled WHERE box = ? AND ${which} ORDER BY ${order} LIMIT ?)`,
     ).bind(number, number, most);
   const results = await env.DB.batch([
+    // Ahead of everything it guards. A box nobody holds goes to the first iPhone that says its mark.
+    env.DB.prepare(
+      `INSERT INTO holders (box, mark, week) SELECT ?, ?, ? WHERE ? IS NOT NULL
+       ON CONFLICT (box) DO UPDATE SET mark = excluded.mark, week = excluded.week WHERE ?`,
+    ).bind(number, mark, week(world.now()), mark, take ? 1 : 0),
     env.DB.prepare(
       `INSERT INTO cancelled (box, hash, week, was, ends)
        SELECT ?, said.value ->> 0, ?, EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) AS held
@@ -73,18 +86,23 @@ export async function open(call: Call): Promise<Response> {
       `INSERT INTO boxes (number, key, alert, widget, passes, version, week, bare)
        SELECT ?, ?, ?, ?, COALESCE(?, '[]'), ? + 1, ?, IIF(COALESCE(?, '[]') = '[]', ?, NULL)
        WHERE NOT EXISTS (SELECT 1 FROM closed WHERE hash = ?)
+         AND NOT EXISTS (SELECT 1 FROM holders WHERE box = ? AND mark IS NOT ?)
          AND (? IS NOT NULL OR EXISTS (SELECT 1 FROM boxes WHERE number = ?))
        ON CONFLICT (number) DO UPDATE SET
          alert = COALESCE(excluded.alert, boxes.alert), widget = COALESCE(excluded.widget, boxes.widget),
          passes = COALESCE(?, boxes.passes), version = excluded.version, week = excluded.week,
          bare = IIF(COALESCE(?, boxes.passes) = '[]', COALESCE(boxes.bare, ?), NULL)
-       WHERE boxes.version = excluded.version - 1
+       WHERE boxes.version = excluded.version - 1 AND NOT ?
        RETURNING 1 AS yes`,
     ).bind(
       number, key, alert, widget, passes, version, week(world.now()), passes, today,
-      closed, passes, number,
-      passes, passes, today,
+      closed, number, mark, passes, number,
+      passes, passes, today, moving ? 1 : 0,
     ),
+    // The old iPhone's addresses go: nothing is pushed to it for this box again.
+    env.DB.prepare(
+      "UPDATE boxes SET alert = ?, widget = ?, version = version + 1, week = ? WHERE number = ? AND ?",
+    ).bind(alert, widget, week(world.now()), number, moving ? 1 : 0),
     // Whatever was just said or said before: nothing cancelled is left among the passes.
     env.DB.prepare(
       `UPDATE boxes SET
@@ -100,6 +118,7 @@ export async function open(call: Call): Promise<Response> {
        AND pass NOT IN (SELECT value FROM boxes, json_each(boxes.passes) WHERE number = ?)`,
     ).bind(number, number),
   ]);
+  if (moving) return Response.json(await everything(call, number));
   // Named back, so a phone with an old list learns who it no longer has.
   const found = await env.DB.prepare(
     "SELECT hash FROM cancelled WHERE box = ? AND hash IN (SELECT value FROM json_each(?))",
@@ -107,7 +126,7 @@ export async function open(call: Call): Promise<Response> {
     .bind(number, passes ?? "[]")
     .all<{ hash: string }>();
   const gone = found.results.map((row) => row.hash);
-  if (!results[3]!.results.length) {
+  if (!results[4]!.results.length) {
     const there = await env.DB.prepare("SELECT passes, version FROM boxes WHERE number = ?")
       .bind(number)
       .first<{ passes: string; version: number }>();
@@ -117,4 +136,14 @@ export async function open(call: Call): Promise<Response> {
   }
   if (gone.length) return Response.json({ cancelled: gone });
   return new Response(null, { status: 204 });
+}
+
+/** What a box's new holder needs: its passes, and every one that's gone for good. */
+async function everything({ env }: Call, number: string) {
+  const box = await env.DB.prepare("SELECT passes, version FROM boxes WHERE number = ?")
+    .bind(number)
+    .first<{ passes: string; version: number }>();
+  if (!box) throw boxGone();
+  const gone = await env.DB.prepare("SELECT hash FROM cancelled WHERE box = ?").bind(number).all<{ hash: string }>();
+  return { passes: JSON.parse(box.passes), version: box.version, cancelled: gone.results.map((row) => row.hash) };
 }

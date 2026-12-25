@@ -185,8 +185,11 @@ private func opened(_ server: Stub, by keys: PhoneKeys) throws -> [Opened] {
   }
   try await send(old, .takeDown)
   clock.now = noon + 30 * 86400
+  // Only the iPhone that holds the box sends, so each is moved to first.
+  _ = try await new.openBox(deliverTo: nil)
   try await send(new, .goesOutAt(TimeOfDay(23, 0)))
   clock.now = noon + 31 * 86400
+  _ = try await old.openBox(deliverTo: nil)
   try await send(old, .goesOutAt(nil))
   let orders = try opened(server, by: sam).map(\.order)
   #expect(orders.count == 3)

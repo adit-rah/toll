@@ -6,7 +6,9 @@ import type { Env } from "./platform.ts";
  * Everything about the boxes `which` picks, the boxes last. What was cancelled stays, counted from now.
  */
 export const erase = (env: Env, week: number, which: string, ...values: (string | number)[]) => [
-  env.DB.prepare(`UPDATE cancelled SET week = ? WHERE box IN (${which})`).bind(week, ...values),
+  ...["cancelled", "holders"].map((table) =>
+    env.DB.prepare(`UPDATE ${table} SET week = ? WHERE box IN (${which})`).bind(week, ...values),
+  ),
   ...[
     ...["notes", "sent", "counts"].map((table) => `DELETE FROM ${table} WHERE box IN (${which})`),
     `DELETE FROM boxes WHERE number IN (${which}) RETURNING 1 AS yes`,
@@ -22,6 +24,8 @@ export async function sweep(env: Env, now: number): Promise<void> {
     env.DB.prepare("DELETE FROM sent WHERE expires <= ?").bind(now),
     env.DB.prepare("DELETE FROM closed WHERE week <= ?").bind(week - weeksRemembered),
     env.DB.prepare("DELETE FROM cancelled WHERE week <= ? AND box NOT IN (SELECT number FROM boxes)")
+      .bind(week - weeksRemembered),
+    env.DB.prepare("DELETE FROM holders WHERE week <= ? AND box NOT IN (SELECT number FROM boxes)")
       .bind(week - weeksRemembered),
     env.DB.prepare("DELETE FROM cancelled WHERE ends <= ?").bind(day),
     env.DB.prepare("DELETE FROM counts WHERE hour < ?").bind(Math.floor(now / 3600) - 24),

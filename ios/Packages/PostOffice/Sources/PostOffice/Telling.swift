@@ -10,8 +10,8 @@ extension Post {
   func change(_ edit: (BoxState) throws(PostError) -> Void) async throws(PostError) {
     await enter(.owner)
     defer { leaveTurn(.owner) }
-    guard var state = try load(), try !isOff(state) else { throw .boxGone }
-    try takeOver(&state)
+    guard let state = try load(), try !isOff(state) else { throw .boxGone }
+    guard try holds(state) else { throw .movedAway }
     try edit(state)
     _ = try await tell()
   }
@@ -27,23 +27,31 @@ extension Post {
 
   /// Says what the server hasn't heard, if anything, or everything if `anyway`. If the box has
   /// changed since this phone last knew it, the server says what's there, and it's said again on top,
-  /// once. In the night only removals go. True if something was said.
-  func tell(anyway: Bool = false) async throws(PostError) -> Bool {
+  /// once. In the night only removals go. `take` moves the box here. True if something was said.
+  func tell(anyway: Bool = false, take: Bool = false) async throws(PostError) -> Bool {
     var anyway = anyway
     var said = false
     for _ in 0..<2 {
       guard var state = try load(), try !isOff(state), try holds(state) else { return said }
       var mine = try device()
-      let removals = try removals()
+      // Nothing is written for a move until the server has made it.
+      if !take { try endLinks(state) }
+      let removals = try removals(state)
       // A link that has ended by itself needs no telling.
       let standing = removals.filter { $0.value.ends.map { $0 > today } ?? true }
       let unheard = standing.filter { !$0.value.heard }
       let allowed = Array(try allowed(state).prefix(Numbers.mostPasses))
       guard
-        anyway || state.version == 0 || Set(allowed) != Set(state.passes) || !unheard.isEmpty
+        anyway || take || state.version == 0 || Set(allowed) != Set(state.passes)
+          || !unheard.isEmpty
           || mine.untold
       else { return said }
-      let urgent = !mayGoNow && !unheard.isEmpty && state.version != 0
+      // At night, only what stops someone: a person's removal, and the links it voided.
+      let void = try voided(state)
+      let voidPasses = Set(try links(state).filter { void.contains($0.key) }.values.map(\.pass))
+      let urgent =
+        !mayGoNow && !take
+        && unheard.contains { $0.value.ends == nil || voidPasses.contains($0.key) }
       let wanted = urgent ? state.passes.filter { removals[$0] == nil } : allowed
       // A box being made again is told of every removal, the unheard ones first.
       let again = state.version == 0 ? standing.filter { $0.value.heard } : [:]
@@ -61,6 +69,7 @@ extension Post {
         fields["spent"] = Dictionary(
           uniqueKeysWithValues: spent.map { ($0, removals[$0]?.ends ?? 0) })
       }
+      if take { fields["take"] = true }
       if !urgent {
         fields["alert"] = mine.alert?.hex
         fields["widget"] = mine.widget?.hex
@@ -75,7 +84,7 @@ extension Post {
       let dead = (answer?.cancelled ?? []).filter(wanted.contains)
       let linkEnds = Dictionary(
         try links(state).values.map { ($0.pass, $0.ends) }, uniquingKeysWith: max)
-      for hash in dead { try remove(hash, ends: linkEnds[hash], heard: true) }
+      for hash in dead { try remove(hash, from: state, ends: linkEnds[hash], heard: true) }
       if reply.status == 409 {
         guard let version = answer?.version, let passes = answer?.passes,
           There(passes: passes, version: version).isPlausible
@@ -87,10 +96,22 @@ extension Post {
         anyway = false
         continue
       }
-      for hash in people + spent { try remove(hash, heard: true) }
+      for hash in people + spent { try remove(hash, from: state, heard: true) }
+      // Moved here: the server says what it has and what's gone, however old this copy is.
+      if take, let version = answer?.version, let passes = answer?.passes,
+        There(passes: passes, version: version).isPlausible
+      {
+        for hash in answer?.cancelled ?? [] { try remove(hash, from: state, heard: true) }
+        state.passes = passes
+        state.version = version
+        try save(state)
+        try endLinks(state, all: true)
+        return true
+      }
       state.passes = wanted.filter { !dead.contains($0) }
       state.version += 1
       try save(state)
+      if take { try endLinks(state, all: true) }
       if !urgent {
         mine.untold = false
         try save(mine)
@@ -106,11 +127,12 @@ extension Post {
     _ path: String, _ state: BoxState, _ fields: [String: Any], also: Set<Int> = [],
     urgent: Bool = false
   ) async throws(PostError) -> Answer {
-    let number: String
-    do { number = try state.number } catch { throw .offline }
+    let number = try number(of: state)
+    let mark = try device().mark(for: number)
     for correction in [true, false] {
       var all = fields
       all["box"] = number
+      all["holder"] = mark
       all["stamp"] = Int(now().timeIntervalSince1970 + ahead)
       let body = try encode(all)
       let signature: String
@@ -129,9 +151,19 @@ extension Post {
         ahead = stale.now - now().timeIntervalSince1970
         continue
       }
+      struct Refused: Decodable { let error: String }
+      if reply.status == 409,
+        (try? JSONDecoder().decode(Refused.self, from: reply.body))?.error == "elsewhere"
+      {
+        var mine = try device()
+        mine.moved = number
+        try save(mine)
+        throw .movedAway
+      }
       // Closed, here or from another of this person's iPhones: off for all of them.
       if reply.status == 410 { try turnOff(number) }
       if !also.contains(reply.status) { _ = try read(reply) }
+      if reply.status < 300 { confirmed = now() }
       return reply
     }
     throw .offline

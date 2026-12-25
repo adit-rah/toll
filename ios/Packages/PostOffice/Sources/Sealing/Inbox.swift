@@ -35,6 +35,13 @@ public struct Inbox: Codable, Sendable, Equatable {
     held.removeAll { ids.contains($0.note.id) }
   }
 
+  private func unknownAnswer(in data: Data, links: Set<String>) -> Bool {
+    guard let content = try? JSONDecoder().decode(NoteContent.self, from: data),
+      case .hello(let hello) = content, let secret = hello.answering
+    else { return false }
+    return !links.contains(secret)
+  }
+
   /// Forgets what's held from anyone who isn't a friend and hasn't a hello here that could make them
   /// one. `voided` are the links ended by a removal.
   public mutating func drop(allBut friends: Set<Data>, voided: Set<String>) {
@@ -54,8 +61,8 @@ public struct Inbox: Codable, Sendable, Equatable {
   /// the server does, and lands in `toErase` unless it's a piece of something not yet whole.
   @discardableResult
   public mutating func take(
-    _ note: Opened, friends: Set<Data>, invited: Set<String> = [], hash: String? = nil,
-    at now: Date
+    _ note: Opened, friends: Set<Data>, invited: Set<String> = [], links: Set<String>? = nil,
+    hash: String? = nil, at now: Date
   ) -> Received? {
     var erase = hash.map { [$0] } ?? []
     defer { toErase += erase }
@@ -85,6 +92,12 @@ public struct Inbox: Codable, Sendable, Equatable {
       erase = Array(got.hashes)
       whole = (0..<got.parts).reduce(into: Data()) { $0.append(got.have[$1] ?? Data()) }
       pieces[name] = nil
+    }
+    // An answer to a link this phone hasn't heard of may be ahead of the link, which iCloud is still
+    // bringing: left at the server, to be looked at again.
+    if let links, !known, unknownAnswer(in: whole, links: links) {
+      erase = []
+      return nil
     }
     seen[name] = note.runsOut
     if seen.count > Numbers.mostSeen, let oldest = seen.min(by: { $0.value < $1.value }) {

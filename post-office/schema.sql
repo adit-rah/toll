@@ -45,6 +45,13 @@ CREATE TABLE IF NOT EXISTS cancelled (
   ends INTEGER,               -- a link's pass: the day the link ends. Null for a person's
   PRIMARY KEY (box, hash)
 );
+-- Which of its owner's iPhones holds each box: a random mark that iPhone made for this box alone.
+-- Kept as long as cancelled passes are, so a box made again is still held.
+CREATE TABLE IF NOT EXISTS holders (
+  box  TEXT PRIMARY KEY,
+  mark TEXT NOT NULL,
+  week INTEGER NOT NULL       -- when it was last moved, or when the box was erased
+) WITHOUT ROWID;
 -- A hash of each closed box's number, for 400 days, so an old copy of a call can't bring it back.
 CREATE TABLE IF NOT EXISTS closed (
   hash TEXT PRIMARY KEY,

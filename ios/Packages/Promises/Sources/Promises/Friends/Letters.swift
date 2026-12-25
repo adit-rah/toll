@@ -4,11 +4,16 @@ import Foundation
 /// until the friends part has it. Nothing is asked of the server between midnight and 5:00 am by this
 /// phone's clock, except to close the box or cancel a pass.
 public protocol LettersPart: Sendable {
-  /// The person is using friends on this phone: makes a box if there's none, and takes it over from
-  /// their other iPhones, which then fetch and send nothing. Nothing talks to a server before this.
-  /// `send`, `invite`, `allow` and `refuse` take over too. `waited` comes from `waitForICloud`.
+  /// The person chose to use Friends on this phone: makes a box, or moves theirs here, which ends
+  /// every waiting link. Their other iPhones then fetch, send and change nothing. Nothing talks to a
+  /// server before this, and nothing else moves the box, so never call it by itself. `waited` comes
+  /// from `waitForICloud`, or is `ICloudWait.startFresh`; with no keys found it throws `looking`.
   func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
     -> BoxAddress
+  /// What the Friends screen starts from. `elsewhere` asks "Use Friends on this iPhone?".
+  func friendsHere() async throws(PostError) -> FriendsHere
+  /// A new address for notifications. Does nothing to a box held elsewhere.
+  func deliverAlerts(to token: Data) async throws(PostError)
   /// Whether this person's keys are on this phone.
   func keysAreHere() async -> Bool
   /// Whether this pass has been cancelled, here or on another of their iPhones. A friend whose pass
@@ -41,7 +46,8 @@ public protocol LettersPart: Sendable {
   /// Everything that has arrived and isn't `done`, oldest first. `friends` are their public keys,
   /// with those of anyone whose link this phone has answered. Anyone else is heard only when they
   /// answer a link this phone made: their hello's `answering` is that invitation's `answer`. The same
-  /// note comes back until it's `done`, so acting on one twice has to do no harm.
+  /// note comes back until it's `done`, so acting on one twice has to do no harm. Empty while
+  /// Friends is held elsewhere.
   func read(friends: Set<Data>) async throws(PostError) -> [Received]
   /// Called once what these said has been saved.
   func done(_ ids: Set<String>) async throws(PostError)

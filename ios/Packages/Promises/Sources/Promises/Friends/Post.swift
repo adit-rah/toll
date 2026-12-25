@@ -17,14 +17,26 @@ public protocol PostPart: Sendable {
 /// box would make new ones. There's no way to have one but to wait, or to see the keys arrive.
 public struct ICloudWait: Sendable {
   /// Asks `arrived` every 2 seconds for up to a minute. Throws if the waiting was cut short.
+  /// Whether keys may be made: theirs came, or the person said to start fresh.
+  public let found: Bool
+
+  /// "Start fresh", chosen by the person after being told this phone is still looking.
+  public static let startFresh = ICloudWait(found: true)
+
+  private init(found: Bool) { self.found = found }
+
   public init(
     arrived: @Sendable () async -> Bool,
     pause: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
   ) async throws {
     for _ in 0..<30 {
-      if await arrived() { return }
+      if await arrived() {
+        found = true
+        return
+      }
       try await pause(.seconds(2))
     }
+    found = false
   }
 }
 
@@ -66,4 +78,14 @@ public enum PostError: Error, Sendable, Equatable {
   case notNow
   /// This phone couldn't write down what was asked, so none of it will happen later by itself.
   case notSaved
+  /// This phone hasn't found their keys and won't make new ones by itself: say it's still looking,
+  /// and offer to start fresh.
+  case looking
+  /// Friends is on another of their iPhones. Nothing is done from this one until they move it here.
+  case movedAway
+}
+
+/// Where this person's Friends is, as far as this iPhone knows.
+public enum FriendsHere: Sendable, Equatable {
+  case notFound, here, elsewhere
 }
