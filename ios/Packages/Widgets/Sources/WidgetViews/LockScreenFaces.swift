@@ -63,6 +63,7 @@
         }
       }
       .minimumScaleFactor(0.6)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(voice)
     }

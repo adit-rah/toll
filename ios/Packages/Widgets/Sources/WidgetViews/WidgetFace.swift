@@ -50,12 +50,10 @@
     private var words: some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
-          HStack(spacing: 6) {
-            if card.padlock { Image(systemName: "lock.fill").accessibilityHidden(true) }
-            Text(lead)
-          }
-          .typeStyle(card.big == nil ? .heading : .lead)
-          .lineLimit(card.big == nil ? 3 : 2)
+          // The padlock is part of the line, so a second line has the whole width.
+          (card.padlock ? Text("\(Image(systemName: "lock.fill")) \(lead)") : Text(lead))
+            .typeStyle(card.big == nil ? .heading : .lead)
+            .lineLimit(card.big == nil ? 3 : 2)
         }
         // A time never breaks over two lines.
         if let big = card.big { Text(big).typeStyle(.title).lineLimit(1) }
