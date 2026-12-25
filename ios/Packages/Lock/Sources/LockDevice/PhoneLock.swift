@@ -59,6 +59,8 @@ public struct PhoneLock: LockPhone {
   }
   public func forget() -> Bool { files?.forget() ?? false }
   public func setAside() -> Bool { files?.setAside() ?? false }
+  public func removeAnswer() { files?.disk.remove(LockFiles.answer) }
+  public func leave(_ answer: WidgetAnswer) { files?.leave(answer) }
 
   // MARK: Timers
 

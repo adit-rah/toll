@@ -85,16 +85,19 @@ struct DeleteTests {
     }
   }
 
-  /// The lock can't be asked. It works without a file, a timer or iPhone's list of timers.
+  /// The lock can't be asked. It works without a file, a timer or iPhone's list of timers. Only what
+  /// the widget reads goes, because it would be wrong.
   @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .nothing, .nowhere])
   func openingAllTouchesNothingElse(saved: FakePhone.Saved) throws {
     let (lived, phone) = try locked()
     phone.saved = saved
     (phone.oldShut, phone.canWrite, phone.hidesTimers) = (true, false, true)
-    let (files, timers) = (phone.files, phone.timers.keys)
+    func others() -> [String: Data] { phone.files.filter { $0.key != LockFiles.answer } }
+    let files = others()
+    let timers = phone.timers.keys
     lived.run.openAll()
     #expect(phone.shields.isEmpty)
-    #expect(phone.files == files && phone.timers.keys == timers)
+    #expect(others() == files && phone.timers.keys == timers)
   }
 
   /// A wake before the lock's own part of the deletion may shut them, and that part opens them. A wake

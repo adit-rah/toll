@@ -18,6 +18,9 @@ public struct LockRun<Phone: LockPhone> {
   {
     let wasCutOff = phone.began(wake, at: now)
     defer { phone.ended() }
+    // Before anything changes. If the program stops, or there's no room for a new one, the widget finds
+    // nothing, and never something old.
+    phone.removeAnswer()
     if command == .deleteEverything { return deleteEverything(at: now) }
     // The book knows nothing of these, and a way out leaves no shield of ours.
     let hasOpenedOld = command?.isWayOut == true && phone.liftOld()
@@ -94,6 +97,7 @@ public struct LockRun<Phone: LockPhone> {
     guard phone.read().isFirst else { return wake(.app, id: id, at: now) }
     _ = phone.began(.app, at: now)
     defer { phone.ended() }
+    phone.removeAnswer()
     // Before there's a book: with one, nobody looks for the earlier lock again.
     endOld()
     return run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)
@@ -253,6 +257,10 @@ public struct LockRun<Phone: LockPhone> {
     }
     if !keeps { phone.set(book.shut) }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
+
+    if let answer = book.answer(at: now, in: calendar, isShut: phone.isShut()) {
+      phone.leave(answer)
+    }
 
     let status = book.status(at: now, in: calendar)
     let answer = done.map { done -> LockAnswer in

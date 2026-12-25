@@ -44,8 +44,10 @@ extension LockRun {
     return book.status(at: now, in: calendar)
   }
 
-  /// Opens every app at once, the earlier lock's too. No file, no timer, and nothing that can fail.
+  /// Opens every app at once, the earlier lock's too. It needs no file and no timer, and nothing that
+  /// fails stops it.
   public func openAll() {
+    phone.removeAnswer()
     phone.liftOld()
     phone.set([])
   }

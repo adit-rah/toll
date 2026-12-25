@@ -142,6 +142,19 @@ struct MadeUpLife {
     lived.now += seconds
     realSeconds += seconds
     lived.phone.ticks?.seconds += seconds
+    // Nothing woke the lock, and what's in the file still has to be true.
+    if wrong == nil { wrong = lived.wrongAnswer(held) }
+  }
+
+  /// The widget may go on showing what it read, so on a phone that does as Apple says a timer's call
+  /// changes nothing before its time either.
+  private mutating func hold(_ ask: LockCommand?, _ wake: LockWake) {
+    if number % 2 == 0, ask == nil, wake.isTimer, held?.isGood(lived) == true {
+      wrong = lived.wrongAnswer(held)
+    } else {
+      held = lived.phone.answer
+    }
+    if held == nil { held = lived.phone.answer }
   }
 
   /// Whatever iPhone has to say now, unless this one loses it.
@@ -189,11 +202,13 @@ struct MadeUpLife {
     if story.count > 200 { story.removeFirst(150) }
     // A program that was stopped halfway is put right by the next look, so that one is judged.
     if wasStopped {
+      held = lived.phone.answer
       if let ask, Self.mayEnd.contains(ask) { promised = nil }
       return
     }
     wrong = wrong ?? lived.broken()
     if let said, said != answer { wrong = wrong ?? "said \(said), did \(answer as Any)" }
+    if wrong == nil { hold(ask, wake) }
     // Getting up ends the night. A daytime lock that has begun goes on, and "It's urgent" opens it.
     let isStillOn = ask == .imUp && !lived.book.daytimeOn.isEmpty
     if wrong == nil, let ask, ask.isWayOut, answer?.refusal == nil, lived.isShut, !isStillOn {
@@ -235,6 +250,8 @@ struct MadeUpLife {
   }
 
   private var counted: Night?
+  /// What the widget was last given, and hasn't been told to forget by someone's hand.
+  var held: WidgetAnswer?
 
   private mutating func count(_ book: LockBook, _ wasStopped: Bool) {
     tally.looks += 1

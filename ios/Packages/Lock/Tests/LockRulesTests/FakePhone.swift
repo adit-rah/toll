@@ -34,6 +34,8 @@ class FakePhone: LockPhone {
   var spare: LockSpare?
   /// The file this version keeps beside a newer one's.
   var mine: LockBook?
+  /// What the widget would find.
+  var answer: WidgetAnswer?
   /// Whether the lock before this one still holds apps shut.
   var oldShut = false
   var hadOne = false
@@ -73,6 +75,7 @@ class FakePhone: LockPhone {
     kept = other.kept
     saved = other.saved
     spare = other.spare
+    answer = other.answer
     oldShut = other.oldShut
     timers = other.timers
     shield = other.shield
@@ -133,9 +136,11 @@ class FakePhone: LockPhone {
 
   func forget() -> Bool {
     guard isAlive(), canWrite else { return false }
-    (data, spare, mine, hadOne, saved) = (nil, nil, nil, false, .nothing)
+    (data, spare, mine, answer, hadOne, saved) = (nil, nil, nil, nil, false, .nothing)
     return true
   }
+  func removeAnswer() { if isAlive() { answer = nil } }
+  func leave(_ answer: WidgetAnswer) { if isAlive(), canWrite { self.answer = answer } }
 
   func setAside() -> Bool {
     guard isAlive(), saved == .unreadable else { return false }

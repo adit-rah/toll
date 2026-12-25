@@ -35,6 +35,8 @@ final class Rehearsal<Phone: LockPhone>: LockPhone {
   func read() -> LockRead { saved }
   func peek() -> LockRead { saved }
   func setAside() -> Bool { true }
+  func removeAnswer() {}
+  func leave(_ answer: WidgetAnswer) {}
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     if beside, case .newer(let theirs, _) = saved {
       saved = .newer(theirs, mine: book)

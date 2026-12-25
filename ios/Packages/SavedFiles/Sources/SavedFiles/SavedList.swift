@@ -106,6 +106,10 @@ extension Saved {
     SavedFile(
       "lock-looking", holds: "That the lock is being looked at now", writer: .lock,
       kept: .whileTrue), .kept, opens: .always)
+  static let lockAnswer = Saved(
+    SavedFile(
+      "widget-answer.json", holds: "What the widget may say about the lock, and until when",
+      writer: .lock, kept: .whileTrue), .kept, opens: .always)
   static let lockAside = Saved(
     SavedFile(
       "lock.aside-", holds: "A lock file that couldn't be read", writer: .lock,
@@ -122,7 +126,7 @@ extension Saved {
 
   static let lock =
     [
-      lockBook, lockSpare, lockBeside, lockLooking, lockAside,
+      lockBook, lockSpare, lockBeside, lockLooking, lockAnswer, lockAside,
       Saved(
         SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
         .shields, .starting("lock"), opens: .always),
