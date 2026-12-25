@@ -18,7 +18,9 @@ func lockClaims(_ page: Page, _ now: Snapshot) -> [String] {
     if truth.nothingComes, !truth.mayNameTimes, thing.drawsLockTime {
       found.append("a lock time drawn")
     }
-    for reading in thing.readings where truth.isUntrue(reading) { found.append(reading) }
+    for reading in thing.readings where truth.isUntrue(reading, onButton: thing.isButton) {
+      found.append(reading)
+    }
   }
   return found
 }
@@ -46,6 +48,8 @@ private struct Truth {
   private let noTimerToLockAgain: Bool
   /// Tonight's lock was skipped and the skip can be taken back: offering that names tonight's time.
   private var isSkipped = false
+  /// Lock now works while the lock is skipped or paused: a tap ends that and locks.
+  private var lockNowWorks = false
 
   init(_ status: LockStatus, at now: Date) {
     switch status.state {
@@ -54,16 +58,18 @@ private struct Truth {
     case .notSetUp, .broken, .away: (areShut, nothingComes) = (false, true)
     case .skipped:
       (areShut, nothingComes, laterDayComes) = (false, true, true)
-      isSkipped = true
+      (isSkipped, lockNowWorks) = (true, true)
       nextIsWithinADay = status.span.map { $0.lock.timeIntervalSince(now) < 86_400 } ?? false
-    case .paused(_, let until): (areShut, nothingComes, laterDayComes) = (false, true, until != nil)
+    case .paused(_, let until):
+      (areShut, nothingComes, laterDayComes) = (false, true, until != nil)
+      lockNowWorks = true
     }
     // A daytime lock shuts apps whatever the night's lock says.
     areOpen = !areShut && status.daytime.isEmpty
     noTimerToLockAgain = status.hasNoTimerToLock
   }
 
-  func isUntrue(_ said: String) -> Bool {
+  func isUntrue(_ said: String, onButton: Bool) -> Bool {
     var text = said.lowercased()
     // Most words say nothing of a lock, and a walk reads a great many.
     guard text.contains("lock") else { return false }
@@ -75,6 +81,8 @@ private struct Truth {
     {
       return true
     }
+    // A button that locks now names how long for: that's what a tap does, not what's coming.
+    if onButton, lockNowWorks, text.starts(with: /lock (apps )?now\b/) { return false }
     return nothingComes && !mayNameTimes && promisesALock(text)
   }
 
@@ -116,8 +124,12 @@ private struct Thing {
   var readings: [String]
   var showsLocked = false
   var drawsLockTime = false
+  var isButton = false
 
   init(_ value: Any) {
+    var value = value
+    if case .button(let button) = value as? Part { value = button }
+    isButton = value is PageButton
     let said = wholePhrases(value)
     readings = [
       said.map(\.text), said.map { $0.large ?? $0.text }, said.map(\.voice),
