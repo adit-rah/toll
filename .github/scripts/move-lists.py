@@ -245,10 +245,17 @@ def strip(branch, notes):
             mode = index("ls-files", "-s", "--", path).split()[0]
             index("update-index", "--cacheinfo", f"{mode},{blob},{path}")
 
+        def take_back(path, content):
+            # A file with nothing else changed is given the train's text: the same on both sides is clean,
+            # whatever git takes for the older one when two branches have shared work.
+            here = git("show", f"HEAD:{path}", check=False)
+            put(path, here if here is not None and content == at(base, path) else content)
+
         index("read-tree", branch)
         part = "".join(w.title() for w in re.sub(r"^.*/(p\d+-)?", "", branch).split("-"))
-        files = {**saved(base, branch, put, part), **writers(base, branch, put, part)}
-        moved = {**screens(base, branch, put), **walls(base, branch, put), **({"files": files} if files else {})}
+        files = {**saved(base, branch, take_back, part), **writers(base, branch, take_back, part)}
+        moved = {**screens(base, branch, take_back), **walls(base, branch, take_back),
+                 **({"files": files} if files else {})}
         Path(notes).write_text(json.dumps(moved))
         tip = git("rev-parse", branch).strip()
         if moved:
