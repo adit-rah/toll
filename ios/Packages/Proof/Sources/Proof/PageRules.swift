@@ -25,6 +25,7 @@ public enum PageRule: String, Sendable, CaseIterable {
   case fewButtons = "night-at-most-4-buttons-under-the-main-one"
   case noWhitePage = "night-no-white-page"
   case healthOffer = "health-nothing-an-answer-takes-away"
+  case lockTruth = "lock-nothing-said-that-is-not-so"
 }
 
 public struct PageFault: Sendable, CustomStringConvertible {
@@ -75,6 +76,7 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
   }
   if now.lock.isNight { faults += lookAtNight(page, now) }
   faults += healthWords(page, now).map { (.healthOffer, "\"\($0)\"") }
+  faults += lockClaims(page, now).map { (.lockTruth, "\"\($0)\" while \(now.lock.state)") }
   return faults
 }
 
@@ -143,11 +145,14 @@ private func clocks(_ page: Page, _ now: Snapshot) -> [String] {
 
 /// Every sentence the page can show or say, wherever it sits, the shorter words for large text too.
 func phrases(_ value: Any) -> [String] {
-  if let phrase = value as? Phrase {
-    return [phrase.text] + [phrase.spoken, phrase.large].compactMap { $0 }
-  }
+  wholePhrases(value).flatMap { [$0.text] + [$0.spoken, $0.large].compactMap { $0 } }
+}
+
+/// The same, each kept in one piece. A widget's words aren't among them.
+func wholePhrases(_ value: Any) -> [Phrase] {
+  if let phrase = value as? Phrase { return [phrase] }
   if value is Message { return [] }
-  return Mirror(reflecting: value).children.flatMap { phrases($0.value) }
+  return Mirror(reflecting: value).children.flatMap { wholePhrases($0.value) }
 }
 
 /// A command that can't be undone by another tap before morning.
