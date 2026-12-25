@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Does compile and picture jobs from the branch mac/jobs on this Mac (docs/local-mac.md).
+"""Does compile, test and picture jobs from the branch mac/jobs on this Mac (docs/local-mac.md).
 
   mac-jobs start | stop [--now] | pause | resume | status | log
 
@@ -62,7 +62,8 @@ def run(folder):
         shift.tick()
         doing = [f"{item['job']['kind']} {item['job']['branch']}" for item in (shift.building, shift.drawing) if item]
         folder.write("status.json", {"state": shift.state(), "paused": shift.paused, "doing": doing,
-                                     "waiting": len(shift.waiting()), "github": shift.net or "reachable"})
+                                     "waiting": len(shift.waiting()), "minutes": shift.minutes(),
+                                     "github": shift.net or "reachable"})
         time.sleep(1)
     shift.goodbye()
     say("stopped")

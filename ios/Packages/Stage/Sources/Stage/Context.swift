@@ -7,6 +7,7 @@
   /// What every part needs to draw itself.
   @MainActor struct Context {
     let light: LightLevel
+    let layout: Page.Layout
     let text: TextSize
     /// Between the margins.
     let width: CGFloat
@@ -44,11 +45,23 @@
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-      Text(phrase.drawn(atLargeText: size.isAccessibilitySize))
+      let drawn = phrase.drawn(atLargeText: size.isAccessibilitySize)
+      if WholeWords.mayNotFit(drawn, TextSize(size)) {
+        WholeText(words: drawn, style: style, tabular: tabular, size: size)
+          .modifier(WordsMeasured(style: style))
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(phrase.voice)
+          .accessibilityAddTraits(.isStaticText)
+      } else {
+        text(WholeWords.held(drawn)).accessibilityLabel(phrase.voice)
+      }
+    }
+
+    private func text(_ words: String) -> some View {
+      Text(words)
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
         .modifier(WordsMeasured(style: style))
-        .accessibilityLabel(phrase.voice)
     }
   }
 
@@ -88,6 +101,12 @@
         case .accessibility5: .accessibility5
         @unknown default: .large
         }
+    }
+  }
+
+  extension DynamicTypeSize {
+    init(_ size: TextSize) {
+      self = Self.allCases.first { TextSize($0) == size } ?? .large
     }
   }
 #endif

@@ -5,8 +5,13 @@ import re
 import shutil
 import socket
 
-PLACE = {"render": "renders/mac/", "compile": "renders/mac-compile/"}
+PLACE = {"render": "renders/mac/", "compile": "renders/mac-compile/", "test": "renders/mac-test/"}
 MARKS = re.compile(rb'"(crashReporterKey|sleepWakeUUID|bootSessionUUID|deviceIdentifierForVendor)"\s*:\s*"[^"]*",?')
+
+
+def place(job):
+    """The branch a job is answered on. Each package has its own, or one test's answer would hide another's."""
+    return PLACE[job["kind"]] + (job["package"] + "/" if job["kind"] == "test" else "") + job["branch"]
 
 
 def scrub(folder, root):

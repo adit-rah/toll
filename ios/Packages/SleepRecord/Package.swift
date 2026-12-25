@@ -14,16 +14,25 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../Promises"),
+    .package(path: "../SavedFiles"),
     // Tests only: what's read here has to be what the plan can use.
     .package(path: "../PlanEngine"),
   ],
   targets: [
     .target(name: "SleepRecord", dependencies: [promises]),
-    .target(name: "SleepRecordDevice", dependencies: ["SleepRecord", promises]),
+    .target(
+      name: "SleepRecordDevice",
+      dependencies: [
+        "SleepRecord", promises,
+        .product(name: "SavedFiles", package: "SavedFiles"),
+        .product(name: "SavedFilesDevice", package: "SavedFiles"),
+      ]),
     .testTarget(
       name: "SleepRecordTests",
       dependencies: [
-        "SleepRecord", promises, .product(name: "StandIns", package: "Promises"),
+        "SleepRecord", "SleepRecordDevice", promises,
+        .product(name: "SavedFiles", package: "SavedFiles"),
+        .product(name: "StandIns", package: "Promises"),
         .product(name: "PlanEngine", package: "PlanEngine"),
       ]),
   ]

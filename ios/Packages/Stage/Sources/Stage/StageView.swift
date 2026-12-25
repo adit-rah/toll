@@ -26,6 +26,12 @@
     @State var goingBack = false
     @State var faded = false
     @State var pulled = 0.0
+    /// How far the page has gone to the right with the finger, and whether a finger is taking it.
+    @State var draggedBack = 0.0
+    @State var draggingBack = false
+    /// The page the finger came down on, and how many drags there have been.
+    @State var draggedFrom = 0
+    @State var drags = 0
     @State var deaf = false
     /// Anything someone does, so the 30 seconds start again.
     @State var touches = 0
@@ -107,7 +113,7 @@
 
     private func context(_ page: Page, _ room: Room) -> Context {
       Context(
-        light: .of(page, now), text: room.text, width: room.between, now: now,
+        light: .of(page, now), layout: page.layout, text: room.text, width: room.between, now: now,
         send: { send($0) },
         scrolled: { touches += 1 },
         turnedOver: turnedOver,
@@ -125,13 +131,17 @@
       return VStack(spacing: 0) {
         ZStack {
           PageView(
-            page: page, room: room, context: context, leave: leave,
+            page: page, room: room, context: context, leave: { if !draggingBack { leave() } },
             ink: skyLook(page, room)?.ink, frames: $sky
           )
+          .offset(x: draggedBack)
           .id(visit)
           .transition(motion.transition(back: goingBack))
         }
         .clipped()
+        .leaves(
+          BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
+          ended: { endDragBack($0, width: room.width) }, scrubbed: leave)
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)

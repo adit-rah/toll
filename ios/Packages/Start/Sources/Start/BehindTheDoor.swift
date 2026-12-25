@@ -28,6 +28,11 @@ final class DooredLock: LockPart {
     return await lock.send(command, at: now)
   }
 
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    guard door.isShut else { return lock.would(command, at: now) }
+    let status = lock.status(at: now)
+    return command == .unlock(.urgent) ? .done(status) : .refused(.notSetUp, status)
+  }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }
@@ -54,6 +59,10 @@ final class WayOut: LockPart {
     return .done(lock.status(at: now))
   }
 
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    let status = lock.status(at: now)
+    return command == .unlock(.urgent) ? .done(status) : .refused(.notSetUp, status)
+  }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }
@@ -118,6 +127,12 @@ final class DooredMessages: MessagePart {
   init(_ messages: any MessagePart, _ door: Door) {
     self.messages = messages
     self.door = door
+  }
+
+  func switchedOff() -> Set<String> {
+    guard door.enter() else { return [] }
+    defer { door.leave() }
+    return messages.switchedOff()
   }
 
   func message(for snapshot: Snapshot) -> ApprovedMessage? {

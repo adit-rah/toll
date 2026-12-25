@@ -48,6 +48,9 @@ if [ -n "${APP:-}" ]; then
   echo "Taking the built app at $APP" >&2
 else
   echo "Building..." >&2
+  "$ROOT/ios/scripts/write-found.sh"
+  # Screens' manifest reads files, and SwiftPM keeps what it read until the manifest itself changes.
+  swift package --package-path "$ROOT/ios/Packages/Screens" purge-cache >/dev/null 2>&1 || true
   # shellcheck disable=SC2086
   if ! xcodebuild build -project "$ROOT/ios/Toll.xcodeproj" -scheme Toll -configuration Debug \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \

@@ -112,6 +112,8 @@ public enum FriendCommand: Codable, Sendable, Equatable {
   case endInvitation(String)
   /// Whether someone who was taken down, and has answered a link, comes back.
   case letBack(String, Bool)
+  /// "Keep" for one of `FriendsNow.toCheck`, and what this person calls them. "Remove" is `takeDown`.
+  case keep(UUID, named: String)
   case sawHung(UUID)
   case choseWindow
   case nameThem(UUID, String)

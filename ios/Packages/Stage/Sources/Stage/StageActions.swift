@@ -9,6 +9,8 @@
   extension StageView {
     func send(_ input: PageInput) {
       if input != .leftAlone { touches += 1 }
+      // The finger that drags the page away came down on a button, and didn't mean it.
+      if draggingBack, input.isTouch { return }
       if let id = Controls.id(of: input), justChanged.contains(id) { return }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
@@ -27,7 +29,7 @@
             run(step)
             mine = turn
           case .fade: run(step)
-          case .send, .ask, .call, .text, .openLink, .share:
+          case .send, .ask, .call, .text, .openLink, .share, .listen, .stopListening:
             let answer = await WaysOut.carryOut(steps, at: index) { await host.carryOut($0) }
             if let answer, turn == mine { send(answer) }
           }
@@ -60,7 +62,7 @@
       // Black over a page would leave VoiceOver reading what nobody can see.
       case .fade:
         if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
-      case .send, .ask, .call, .text, .openLink, .share: break
+      case .send, .ask, .call, .text, .openLink, .share, .listen, .stopListening: break
       }
     }
 
@@ -81,6 +83,40 @@
     func leave() {
       move(MoveCause(tab: journey?.tab), back: true) {
         if case .back = page?.wayOut { $0.back() } else { $0.close() }
+      }
+    }
+
+    private var settings: MoveSettings {
+      MoveSettings(
+        reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+        afterLock: now.lock.isNight)
+    }
+
+    func beginDragBack() {
+      touches += 1
+      drags += 1
+      draggedFrom = visit
+      draggingBack = true
+    }
+
+    func dragBack(_ drag: BackDrag) {
+      if draggedFrom == visit { draggedBack = drag.moved(settings) }
+    }
+
+    /// Lets go. The page leaves as the arrow would have it leave, or goes back to its place.
+    func endDragBack(_ drag: BackDrag?, width: Double) {
+      touches += 1
+      // The lock or the morning may have changed the page under the finger.
+      if draggedFrom == visit, let drag, drag.leaves(width: width) {
+        leave()
+      } else {
+        withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
+      }
+      // A button under the finger may hear that it was let go a moment later.
+      let mine = drags
+      Task {
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if mine == drags { draggingBack = false }
       }
     }
 
@@ -125,6 +161,7 @@
         withAnimation(motion.animation) {
           journey = next
           now = moment
+          draggedBack = 0
           if changed { visit += 1 }
         }
         if deaf {
