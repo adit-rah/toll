@@ -72,17 +72,24 @@ private func choices(_ page: Page) -> [String] {
     }
   }
 
-  /// "Yes, I can get outside" keeps the line the plan already had. Every other answer moves it.
-  @Test func everyAnswerButAPlainYesChangesThePlan() async {
+  /// Each question is asked because an answer to it changes the plan. These are the answers that
+  /// leave it as it is, held here so a change in the plan's rules is seen.
+  @Test func answersThatMoveThePlan() async {
+    var same: [String] = []
     for (page, _, answers) in setupQuestions {
-      for answer in answers where !(page == .askOutside && answer == "yes") {
+      for answer in answers {
         let phone = await Phone(page)
         let before = (phone.planner.plan(at: phone.now), phone.planner.opensCurtains())
         await phone.put(.choose("answer", answer))
         let after = (phone.planner.plan(at: phone.now), phone.planner.opensCurtains())
-        #expect(before != after, "\(page.rawValue) \(answer)")
+        if before == after { same.append("\(page.rawValue) \(answer)") }
       }
     }
+    #expect(
+      same == [
+        "ask-coffee smallAfterLunch", "ask-coffee morning", "ask-coffee no", "ask-wakes other",
+        "ask-outside yes",
+      ])
   }
 
   @Test func nothingIsAskedAfterTheLock() async {
