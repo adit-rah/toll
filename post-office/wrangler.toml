@@ -1,0 +1,26 @@
+# Nothing here is deployed. README.md, "Before it goes live", says what has to happen first.
+name = "post-office"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+logpush = false
+
+# Request logs would record who calls and when. None are kept.
+[observability]
+enabled = false
+
+[triggers]
+crons = ["17 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "post-office"
+database_id = "set-when-it-goes-live"
+
+# Secrets, set with `wrangler secret put`, never written here: APPLE_KEY (the .p8 file's text).
+[vars]
+APPLE_KEY_ID = ""
+APPLE_TEAM_ID = ""
+APPLE_TOPIC = ""
+APPLE_HOST = "https://api.push.apple.com"

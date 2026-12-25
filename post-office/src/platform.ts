@@ -1,0 +1,32 @@
+// The little of Cloudflare's runtime that's used, so no package is needed for its types.
+export interface Statement {
+  bind(...values: (string | number | null)[]): Statement;
+  first<Row>(): Promise<Row | null>;
+  all<Row>(): Promise<{ results: Row[] }>;
+  run(): Promise<unknown>;
+}
+
+export interface Database {
+  prepare(sql: string): Statement;
+  /** All of them, or none. */
+  batch(statements: Statement[]): Promise<unknown>;
+}
+
+export interface Env {
+  DB: Database;
+  APPLE_KEY?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_TEAM_ID?: string;
+  APPLE_TOPIC?: string;
+  APPLE_HOST?: string;
+}
+
+export interface Context {
+  waitUntil(work: Promise<unknown>): void;
+}
+
+/** What reaches Apple, and what time it is. Tests put their own in both. */
+export interface World {
+  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  now: () => number; // seconds
+}

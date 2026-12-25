@@ -1,0 +1,15 @@
+{
+  "name": "post-office",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "check": "tsc",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "local": "node --disable-warning=ExperimentalWarning test/local.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}
