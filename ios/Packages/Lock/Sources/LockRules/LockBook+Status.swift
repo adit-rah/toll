@@ -21,9 +21,7 @@ extension LockBook {
 
   private func whatIsTrue(at now: Date, in calendar: Calendar) -> LockStatus {
     // With too little left to be worth it, it isn't coming any more.
-    let due = due(at: now, in: calendar).flatMap {
-      $0.span.unlock.timeIntervalSince(now) >= LockNumbers.shortest ? $0 : nil
-    }
+    let due = due(at: now, in: calendar).flatMap { $0.span.isWorthIt(at: now) ? $0 : nil }
     let next = due ?? next(after: now, in: calendar)
     let night = night?.night ?? next?.night
     return LockStatus(

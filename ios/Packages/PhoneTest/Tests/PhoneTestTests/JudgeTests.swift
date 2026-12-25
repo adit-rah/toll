@@ -74,7 +74,9 @@ private func times(_ count: Int, _ make: (Int) -> Entry) -> [Entry] { (0..<count
 
   private func taps(_ count: Int) -> [Entry] {
     times(count) {
-      entry("widget.tap", ["locked": "1", "closed": "1", "restarted": $0 == 0 ? "1" : "0"])
+      // The second tap is the first after a restart.
+      let uptime = $0 == 0 ? 90_000 : 40 + $0
+      return entry("widget.tap", ["locked": "1", "closed": "1", "uptime": "\(uptime)"])
     }
   }
 

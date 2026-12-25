@@ -155,7 +155,7 @@ extension LockBook {
     }
     // Too little is left to be worth it, and iPhone takes no timer that short. It stays too late for this
     // lock, also when its end is moved.
-    guard due.span.unlock.timeIntervalSince(now) >= LockNumbers.shortest else {
+    guard due.span.isWorthIt(at: now) else {
       ended = Ended(night: due.night, at: now)
       return
     }
@@ -185,7 +185,7 @@ extension LockBook {
     for lock in daytime
     where canLock(lock.id) && !isOn(lock.id) && !isAway(from: lock.place, at: now) {
       guard let span = due(lock, at: now, in: calendar) else { continue }
-      guard span.unlock.timeIntervalSince(now) >= LockNumbers.shortest else {
+      guard span.isWorthIt(at: now) else {
         skippedToday.append(SkippedToday(id: lock.id, until: now))
         continue
       }

@@ -1,3 +1,4 @@
+import NextDevice
 import PhoneTestDevice
 import SwiftUI
 import TryPages
@@ -39,9 +40,17 @@ public struct NextRoot: View {
   }
 
   @ViewBuilder private var content: some View {
+    if scene == "walk" {
+      RenderWalk { page($0) }
+    } else {
+      page(scene)
+    }
+  }
+
+  @ViewBuilder private func page(_ scene: String?) -> some View {
     switch scene {
     case nil, "list":
-      TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening()
+      TryList(timeZone: timeZone, now: now, lock: lock).phoneTestListening(NextLaunch.testParts)
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
     case "type": TypeSample()
     case let other? where other.hasPrefix("phone-test"): PhoneTestRoot(scene: other)

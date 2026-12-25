@@ -76,6 +76,8 @@ extension LockBook {
     var moments: [Date?] = [
       unlock?.opens, unlock?.locksAgain, pause?.from, pause?.until, night?.span.unlock,
       next(after: now, in: calendar)?.span.lock,
+      // A skip is over when its lock would be, and hours that begin after that count again.
+      tonight?.span.unlock,
     ]
     moments += daytimeOn.map(\.span.unlock)
     moments += daytime.map { nextStart(of: $0, after: now, in: calendar) }

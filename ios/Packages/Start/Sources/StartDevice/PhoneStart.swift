@@ -145,12 +145,14 @@
       guard keeps else { return StandIn.messages() }
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
-      guard let folders, let store = SavedStore<History>(.messages, in: folders.kept),
+      guard let folders,
+        let store = SavedStore(
+          .messages, in: folders.kept, format: Format(new: History())),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History
       switch store.read() {
-      case .value(let kept): history = kept
+      case .value(let kept), .part(let kept, _): history = kept
       case .nothing, .unreadable: history = History()
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil

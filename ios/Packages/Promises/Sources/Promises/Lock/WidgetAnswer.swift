@@ -6,7 +6,8 @@ import Foundation
 /// So does whoever finds one in a form it doesn't know, from after now (the clock was set back), past
 /// `trueUntil`, or from another time zone.
 public struct WidgetAnswer: Codable, Sendable, Equatable {
-  /// The form it's written in. It goes up when a reader of the last one would get it wrong.
+  /// The form it's written in. It goes up when a reader of the last one would get it wrong, also when a
+  /// field of `LockStatus` comes to mean something else: no test sees that.
   public static let form = 1
   /// Where it is in the folder the app and its extensions share. It can be read before the phone is
   /// first unlocked, and stays out of backups.

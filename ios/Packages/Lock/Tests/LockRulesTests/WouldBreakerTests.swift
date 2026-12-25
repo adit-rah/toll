@@ -21,6 +21,7 @@ struct WouldBreakerTests {
       .turnIn(next.lock + by, with: study),
       .tonight(Span(lock: next.lock + by, unlock: next.unlock - 1800)), .skipTonight,
       .useUsualTonight, .unlock(.urgent), .unlock(.fiveMinutes), .keepLocked, .lockAgain, .imUp,
+      .unlockForHelp, .unskipDaytime(id),
       .pause(.chosen, until: nil), .pause(.ill, until: next.lock + by),
       .pause(.ill, until: now + Double(Int.random(in: 1...6000, using: &dice)) * 60), .resume,
       .setUsual(
@@ -99,7 +100,7 @@ struct WouldBreakerTests {
   }
 
   /// From any moment, also around the nights the clocks change and just after a flight.
-  @Test(arguments: 0..<80) func theNextOneComes(seed: Int) throws {
+  @Test(arguments: 80..<200) func theNextOneComes(seed: Int) throws {
     var dice = Dice(seed: UInt64(seed) &+ 100)
     let lived = try moment(2 * seed, clocksChange: seed % 2 == 0, &dice)
     if seed % 5 == 0 {
@@ -170,6 +171,29 @@ struct WouldBreakerTests {
     let next = lived.status.next
     lived.use(to: try lived.date(7, 16, 1))
     #expect(lived.isShut == (next?.starts == (try lived.date(7, 16))), "\(next as Any)")
+  }
+
+  /// Tonight's lock is skipped, and then they move to sleeping in the morning. The skip is over by then.
+  @Test func newHoursAfterASkip() throws {
+    let lived = try Lived.setUp()
+    lived.send(.skipTonight)
+    lived.send(.setUsual(UsualHours(every: .init(lock: .init(9), unlock: .init(17)))))
+    let next = lived.status.next
+    lived.use(to: try lived.date(8, 9, 1))
+    #expect(lived.isShut == (next?.starts == (try lived.date(8, 9))), "\(next as Any)")
+  }
+
+  /// The shortest lock there is, and a timer that calls a second after its time.
+  @Test(arguments: [0.0, 1]) func theShortestLockComes(late: Double) throws {
+    let lived = try Lived.setUp()
+    let answer = lived.send(
+      .saveDaytime(
+        DaytimeLock(
+          id: study, name: "", weekdays: Set(1...7), from: .init(16), to: .init(16, 15))))
+    #expect(answer?.refusal == nil && lived.status.next?.daytime == study)
+    lived.now = try lived.date(7, 16) + late
+    lived.hear()
+    #expect(lived.isShut)
   }
 
   // MARK: A lost file

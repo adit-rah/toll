@@ -139,7 +139,7 @@ struct HalfwayBreakerTests {
         wait: { _ in
           said += " wait"
           turns.letGo(12)
-        }
+        }, forget: phone.removeAnswer
       ).open(at: lived.now, in: lived.calendar).locksAgain
       // With its timer it answers at once, and the look goes on after.
       let isOver = turns.isDone
@@ -147,6 +147,7 @@ struct HalfwayBreakerTests {
       if refuses, !isOver { continue }
       #expect((end == nil) == refuses)
       #expect(!lived.isShut, "shut right after: \(said)")
+      #expect(lived.wrongAnswer(phone.answer) == nil, "\(said)")
       guard let end else { continue }
       for by in [1.0, 100, 295] {
         lived.now = end - 300 + by

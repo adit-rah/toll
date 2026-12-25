@@ -23,6 +23,8 @@ struct Phone: Equatable, Sendable {
   var filesGo = true
   var seat = Seat.real
   var earlier = Read.app
+  /// Where the earlier app's real files are, read in place of `earlier`.
+  var earlierFiles: URL?
   var saves = true
   var hasPlan = true
   /// What plan.json holds. Nobody has set one up unless a test says so.
@@ -30,7 +32,8 @@ struct Phone: Equatable, Sendable {
   var hasMessages = true
   var hasFriends = true
   /// How late these two answer.
-  var planTakes = Duration.zero
+  /// The plan isn't read until this is opened.
+  var planWaits: Gate?
   var friendsTakes = Duration.zero
   var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
@@ -139,7 +142,11 @@ final class PretendStart: StartingPhone {
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
   func isLost() async -> Bool { phone.lost }
   func setLost(_ isLost: Bool) async { change { if !$0.isFull { $0.lost = isLost } } }
-  func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? { ask("nights").nights }
+  func readEarlierNights(in calendar: Calendar) async -> [NightRecord]? {
+    let phone = ask("nights")
+    guard let files = phone.earlierFiles else { return phone.nights }
+    return EarlierFolder(shared: files).nights(copies: [], in: calendar)
+  }
 
   func lock() async -> LockSeat? {
     switch ask("lock").seat {
@@ -152,6 +159,9 @@ final class PretendStart: StartingPhone {
   func readEarlier(in calendar: Calendar) async -> EarlierFolder.Found {
     let phone = ask("read")
     guard phone.isEarlier else { return .nothing }
+    if let files = phone.earlierFiles {
+      return EarlierFolder(shared: files).read(copies: [], in: calendar)
+    }
     return switch phone.earlier {
     case .app: .app(Self.earlierApp(isSetUp: true), wasEnded: false)
     case .unfinished: .app(Self.earlierApp(isSetUp: false), wasEnded: false)
@@ -172,7 +182,7 @@ final class PretendStart: StartingPhone {
   }
 
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
-    try? await Task.sleep(for: phone.planTakes)
+    await phone.planWaits?.wait()
     let phone = ask(keeps ? "plan" : "made-up plan")
     return phone.hasPlan ? PretendPlan(file: phone.planFile) : nil
   }
