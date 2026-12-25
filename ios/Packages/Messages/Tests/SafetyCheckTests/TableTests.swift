@@ -77,6 +77,14 @@ struct TableTests {
     }
   }
 
+  @Test func aFriendsNoteReachesJustTheLockAndNothingElseAboutFriendsDoes() {
+    #expect(passes([.friends, .theyAsked], .justTheLock))
+    #expect(passes([.friends, .windows, .theyAsked], [.justTheLock, .shifts]))
+    #expect(!passes([.friends], .justTheLock))
+    #expect(!passes([.friends, .suggestion], .justTheLock))
+    #expect(!passes([.friends, .reminder], .justTheLock))
+  }
+
   private func passes(_ topics: Set<Message.Topic>, _ situation: Situation) -> Bool {
     let message = Message(
       id: "x", rank: .plan, title: Phrase("A line"),
