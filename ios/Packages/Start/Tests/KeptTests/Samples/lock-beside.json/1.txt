@@ -47,8 +47,6 @@ Promises.LockCommand can be tonight(Span)
 Promises.LockCommand can be turnIn(Date, with: UUID)
 Promises.LockCommand can be undo(from: Doorway)
 Promises.LockCommand can be unlock(UnlockKind)
-Promises.LockCommand can be unlockForHelp
-Promises.LockCommand can be unskipDaytime(UUID)
 Promises.LockCommand can be useUsualTonight
 Promises.NightRecord.End can be cantTell
 Promises.NightRecord.End can be imUp
