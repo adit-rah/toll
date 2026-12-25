@@ -39,6 +39,25 @@ public struct LifeChangeWords: WordBook {
   var startTonight: Phrase { "Yes, start tonight".line }
   var startFresh: Phrase { "Start fresh".line }
 
+  var ramadanTitle: Phrase { "Ramadan".line }
+  var ramadanLead: Phrase { "Up before dawn, then back to sleep. Set your own times.".line }
+  var firstDay: Phrase { "First day".line }
+  var firstDayMayDiffer: Phrase {
+    "The first day can differ by a day where you are. Change it if yours does.".line
+  }
+  var locksAgain: Phrase {
+    "Apps lock again while you go back to sleep. \(name) leaves out coffee, and asks nothing about your nights."
+      .line
+  }
+  func name(of field: RamadanTimes.Field) -> Phrase {
+    switch field {
+    case .suhoor: "Up for suhoor".line
+    case .backToSleep: "Back to sleep".line
+    case .up: "Up for the day".line
+    case .lock: "Apps lock".line
+    }
+  }
+
   public var lines: [Line] {
     let longest = "September 30"
     return [
@@ -51,7 +70,10 @@ public struct LifeChangeWords: WordBook {
       .init(pickUp, .headline),
       .init(stillHere(month: "September", lock: "12:55 am"), .text),
       .init(startTonight, .button), .init(startFresh, .button),
-    ]
+      .init(ramadanTitle, .headline), .init(ramadanLead, .text), .init(firstDay, .label),
+      .init(firstDayMayDiffer, .text), .init(locksAgain, .text), .init(shared.save, .button),
+      .init(shared.done, .button),
+    ] + RamadanTimes.Field.allCases.map { .init(name(of: $0), .label) }
   }
 }
 
