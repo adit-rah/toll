@@ -61,7 +61,7 @@ public enum TroubleFlow: Feature {
   private static func snag(_ now: Snapshot) -> Page {
     let hasReport = now.snag != nil
     return Page(
-      .snag, .list, title: words.hitASnag, lead: now.snagToTell.flatMap(words.told),
+      .snag, .list, title: shared.hitASnag, lead: now.snagToTell.flatMap(words.told),
       main: hasReport
         ? PageButton("share", words.share, .main) : PageButton("notNow", words.notNow, .main),
       others: hasReport ? [PageButton("notNow", words.notNow)] : [])

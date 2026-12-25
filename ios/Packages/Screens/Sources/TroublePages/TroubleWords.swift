@@ -17,7 +17,6 @@ struct TroubleWords: WordBook {
   let share = Phrase("Share what happened")
 
   // The card.
-  var hitASnag: Phrase { Phrase("\(name) hit a snag") }
   let notSaved = Phrase("Your last change isn’t saved yet. We’ll keep trying.")
   let lost = Phrase("Something you saved can’t be read any more.")
   var crashed: Phrase { Phrase("\(name) closed by itself more than once.") }
@@ -65,7 +64,7 @@ struct TroubleWords: WordBook {
   }
 
   var lines: [Line] {
-    [didntOpen, cantRead, allWeGet, hitASnag].map { Line($0, .headline) }
+    [didntOpen, cantRead, allWeGet].map { Line($0, .headline) }
       + [locked, unlocked, mayNotLock, notSaved, lost, crashed].map { Line($0, .text) }
       + [tryAgain, share, sendIt, dontSend, notNow].map { Line($0, .button) }
       + [
