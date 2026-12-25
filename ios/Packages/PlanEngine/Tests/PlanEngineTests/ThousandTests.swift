@@ -145,6 +145,11 @@ private func live(_ number: Int) async -> [PlanEvent] {
       let earlier = held.lock.minutes(to: was.lock)
       let length = held.lock.forward(to: held.unlock)
       #expect((1...Numbers.longestLock).contains(length), "person \(number): \(length) minutes")
+      if change.name != "goBack" {
+        #expect(
+          length >= Numbers.enoughLocked || length >= was.lock.forward(to: was.unlock),
+          "person \(number): \(change) left \(length) minutes")
+      }
       if case .earlier = change {
         #expect(earlier == 0 || earlier == 15, "person \(number): \(change) moved \(earlier)")
         #expect(!held.lock.isInDay || was.lock.isInDay, "person \(number): into the day")

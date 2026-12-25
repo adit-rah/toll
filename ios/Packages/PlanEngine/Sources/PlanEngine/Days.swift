@@ -1,28 +1,6 @@
 import Foundation
 import Promises
 
-/// One stretch of sleep as the phone read it, on the clock of the place it was slept in.
-public struct SleepDay: Codable, Sendable, Equatable {
-  public enum From: String, Codable, Sendable {
-    /// Apple Health, from a watch, a ring or another tracker.
-    case sleep
-    /// When steps stopped and started. It can't say whether an earlier lock brought earlier sleep.
-    case steps
-  }
-
-  public let asleep: Date
-  public let wake: Date
-  public let zone: String
-  public let from: From
-
-  public init(asleep: Date, wake: Date, zone: String, from: From = .sleep) {
-    self.asleep = asleep
-    self.wake = wake
-    self.zone = zone
-    self.from = from
-  }
-}
-
 /// A night that passed the checks.
 struct CleanNight: Equatable {
   let night: Night

@@ -77,9 +77,8 @@ extension Usual {
   }
 
   /// How far a weekend runs later: the wake-up by an hour at most, and the lock by no more than that.
-  static func weekendLater(week: Times, weekend: Times, cap: Bool) -> (wake: Int, lock: Int) {
-    var wake = max(0, week.awake.minutes(to: weekend.awake))
-    if cap { wake = min(wake, Numbers.weekendLaterMost) }
+  static func weekendLater(week: Times, weekend: Times) -> (wake: Int, lock: Int) {
+    let wake = min(max(0, week.awake.minutes(to: weekend.awake)), Numbers.weekendLaterMost)
     return (wake, min(wake, max(0, week.asleep.minutes(to: weekend.asleep))))
   }
 }

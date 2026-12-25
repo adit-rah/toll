@@ -22,7 +22,12 @@ extension Moment {
       context.wakesLater = week.awake.minutes(to: weekend.awake)
     }
     context.eventEnd = state.event?.lastEnd.map { TimeOfDay(of: $0, in: calendar) }
-    context.eventStart = state.event?.firstStart.map { TimeOfDay(of: $0, in: calendar) }
+    let early = state.event?.firstStart.flatMap { start in
+      Offers.usualSpan(night, self).flatMap {
+        Offers.minutesEarly(for: start, $0) != nil ? start : nil
+      }
+    }
+    context.eventStart = early.map { TimeOfDay(of: $0, in: calendar) }
     let steps = state.history.reversed().prefix { event in
       if case .changed(.goBack) = event.what { return false }
       return true

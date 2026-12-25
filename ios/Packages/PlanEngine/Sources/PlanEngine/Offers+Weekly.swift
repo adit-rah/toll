@@ -44,7 +44,8 @@ extension Offers {
     let verdict = review.check()
     var ready: [PlanChange] = []
     if verdict.failed, moment.state.moves.earlier > 0, !waiting("goBack", review) {
-      let before = moment.state.moves.baseLock ?? week.lock.adding(moment.state.moves.earlier)
+      let moves = moment.state.moves
+      let before = moves.backTo ?? moves.baseLock ?? week.lock.adding(moves.earlier)
       if week.lock.minutes(to: before) > 0 { ready.append(.goBack(lock: before)) }
     }
     if let lock = later(review, week), !waiting("lockLater", review) {
@@ -128,8 +129,9 @@ extension Offers {
       Clock.nights(from: started, to: review.night) >= Numbers.weekendOfferAfter,
       let usual = moment.usual.week, let weekend = moment.usual.weekend
     else { return nil }
-    let later = Usual.weekendLater(week: usual, weekend: weekend, cap: true)
-    guard later.lock > 0 || later.wake > 0 else { return nil }
+    let later = Usual.weekendLater(week: usual, weekend: weekend)
+    // The question is about a later lock, so a weekend that only wakes later isn't one.
+    guard later.lock > 0 else { return nil }
     return .weekends(
       lock: week.lock.adding(later.lock), unlock: week.unlock.adding(later.wake))
   }
@@ -143,7 +145,8 @@ extension Offers {
     guard !moment.situation.contains(.troubleSleeping),
       !AnswerRules.ruledOut(answers.keepsUp, lieAwake: answers.lieAwake).contains(.earlierNights),
       answers.lieAwake != true, answers.sleepsInDay != true, answers.enough != true,
-      !moves.wentBack, review.goodWeek(before: review.night),
+      // Without a usual time there'd be nothing to check the step against.
+      moment.times != nil, !moves.wentBack, review.goodWeek(before: review.night),
       !lock.isInDay, lock.forward(to: week.unlock) <= Numbers.longestLock
     else { return false }
     // Someone who eased in is asked for the usual half hour after a good week.
@@ -167,7 +170,7 @@ extension Offers {
     let late = answers.keepsUp.contains(.notSleepyYet)
     // Nobody short of sleep is asked to give up their weekend sleep, unless late nights are why.
     guard !moment.state.waits.steadyMornings, !answers.keepsUp.contains(.scheduleChanges),
-      late || (moment.sleepMinutes ?? 0) >= Numbers.shortSleep,
+      (moment.sleepMinutes ?? 0) >= Numbers.shortSleep || (late && moment.wakesWithinAnHour),
       !recent(moment.state.waits.wakeByHand, within: Numbers.handQuiet, of: review.night),
       let times = moment.times, morningsVary(moment, times)
     else { return nil }
@@ -185,5 +188,13 @@ extension Offers {
     let wakes = Usual.last(Numbers.window, of: moment.nights, before: moment.night).map(\.wake)
     return wakes.count >= Numbers.nightsNeeded
       && Clock.halfSpread(wakes) > Numbers.steadyMorningsSpread
+  }
+}
+
+extension Moment {
+  /// A weekend wake-up within an hour of the weekday one, so a steady one takes almost no sleep.
+  var wakesWithinAnHour: Bool {
+    guard let week = times, let weekend = weekendTimes else { return true }
+    return abs(week.awake.minutes(to: weekend.awake)) <= Numbers.steadyMorningsSpread
   }
 }

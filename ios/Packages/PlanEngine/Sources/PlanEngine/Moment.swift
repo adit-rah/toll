@@ -16,16 +16,19 @@ struct Moment {
   let nights: [CleanNight]
   let usual: Usual
   let situation: Situation
+  /// The file couldn't be read.
+  let careful: Bool
 
   init(
     state: State, now: Date, calendar: Calendar, hours: UsualHours?, records: [NightRecord],
-    read: [CleanNight]? = nil, asOf: Night? = nil
+    read: [CleanNight]? = nil, careful: Bool = false, asOf: Night? = nil
   ) {
     self.state = state
     self.now = now
     self.calendar = calendar
     self.hours = hours
     self.records = records
+    self.careful = careful
     let read = read ?? Days.read(state.days)
     self.read = read
     let night = asOf ?? Night(containing: now, in: calendar)
@@ -37,6 +40,8 @@ struct Moment {
     self.nights = Days.oneClock(Usual.last(Numbers.keptNights, of: nights, before: night))
     usual = Usual.of(Usual.last(Numbers.window, of: self.nights, before: night))
     var situation = state.situation(on: night)
+    // Nothing is known while the file can't be read, so nothing is offered or said about sleep.
+    if careful { situation.insert(.justTheLock) }
     if let last = past.last, last.from == .sleep,
       Clock.nights(from: last.night, to: night) <= 1, last.minutes < Numbers.veryShortNight
     {
@@ -62,7 +67,7 @@ struct Moment {
   /// The hours the lock would get from these times, before anyone agrees.
   var proposed: UsualHours? {
     times.map {
-      Lines.hours(week: $0, weekend: weekendTimes, answers: state.answers, cap: state.typed == nil)
+      Lines.hours(week: $0, weekend: weekendTimes, answers: state.answers)
     }
   }
 

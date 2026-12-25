@@ -5,19 +5,12 @@ extension Moment {
   private var shownHours: UsualHours? { hours ?? proposed }
 
   func lineInput(_ hours: UsualHours.Hours, weekend: Bool) -> LineInput {
-    var times = weekend ? weekendTimes ?? self.times : self.times
-    // A capped weekend lock counts from the weekend's own times only if that's still true.
-    if weekend, weekendTimes == nil, let week = weeknight ?? proposed?.byWeekday[1] {
-      times = times.map {
-        .init(
-          asleep: $0.asleep.adding(week.lock.minutes(to: hours.lock)),
-          awake: $0.awake.adding(week.unlock.minutes(to: hours.unlock)))
-      }
-    }
+    let times = weekend ? weekendTimes ?? self.times : self.times
     return LineInput(
       lock: hours.lock, unlock: hours.unlock, lockByHand: hours.byHand, asleep: times?.asleep,
       awake: times?.awake, answers: state.answers, situation: situation, own: state.ownLines,
-      removed: state.removed, added: state.added)
+      removed: state.removed, added: state.added, typed: state.typed != nil,
+      steps: state.typed == nil && usual.from == .steps)
   }
 
   func plan() -> Plan? {

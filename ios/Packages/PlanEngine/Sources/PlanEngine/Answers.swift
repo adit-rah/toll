@@ -80,9 +80,17 @@ public enum AnswerRules {
   public enum First: Sendable { case steadyMornings, earlierNights, nothingYet }
 
   /// The change that would come first for someone new.
-  public static func first(_ keepsUp: Set<KeepsUp>, lieAwake: Bool?, sleepMinutes: Int?) -> First {
+  public static func first(
+    _ keepsUp: Set<KeepsUp>, lieAwake: Bool?, sleepMinutes: Int?, weekendWakeLater: Int = 0
+  ) -> First {
     let off = ruledOut(keepsUp, lieAwake: lieAwake)
-    if keepsUp.contains(.notSleepyYet), !off.contains(.steadyMornings) { return .steadyMornings }
+    // Nobody short of sleep is asked to give up much of their weekend.
+    let takesSleep =
+      sleepMinutes.map { $0 < Numbers.shortSleep } == true
+      && weekendWakeLater > Numbers.steadyMorningsSpread
+    if keepsUp.contains(.notSleepyYet), !off.contains(.steadyMornings), !takesSleep {
+      return .steadyMornings
+    }
     if let sleepMinutes, sleepMinutes < Numbers.shortSleep, !off.contains(.earlierNights) {
       return .earlierNights
     }

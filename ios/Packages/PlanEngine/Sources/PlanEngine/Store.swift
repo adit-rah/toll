@@ -18,6 +18,8 @@ public enum PlanStored: Sendable, Equatable {
 struct Loaded {
   var state = State()
   var writable = true
+  /// False while there's a file that hasn't given up what it holds.
+  var readable = true
   /// Written by a newer version of the app, which only that version may change.
   var newer = false
   /// The checked nights, kept until the stored ones change.
@@ -34,7 +36,9 @@ struct Loaded {
     var loaded = Loaded()
     switch stored {
     case .nothing: break
-    case .unreadable: loaded.writable = false
+    case .unreadable:
+      loaded.writable = false
+      loaded.readable = false
     case .data(let data):
       struct Version: Decodable { var schema: Int? }
       if let version = try? JSONDecoder().decode(Version.self, from: data),
@@ -47,6 +51,7 @@ struct Loaded {
         loaded.writable = !loaded.newer
       } else {
         loaded.writable = false
+        loaded.readable = false
       }
     }
     return loaded

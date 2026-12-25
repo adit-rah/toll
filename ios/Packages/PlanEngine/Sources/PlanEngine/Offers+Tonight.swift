@@ -6,12 +6,18 @@ extension Offers {
   static func tonight(_ moment: Moment) -> PlanOffer? {
     let waits = moment.state.waits
     guard moment.situation.intersection(silencing).isEmpty,
-      !recent(waits.lockByHand, within: Numbers.handQuiet, of: moment.night),
-      waits.declinedTonight != moment.night
+      !recent(waits.lockByHand, within: Numbers.handQuiet, of: moment.night)
     else { return nil }
-    return [event(moment), clocks(moment)].lazy.compactMap { $0 }.first {
+    return (events(moment) + [clocks(moment)].compactMap { $0 }).first {
       moment.allows($0.change)
     }
+  }
+
+  /// How far an early start would move the night, or nil if it isn't early enough to ask.
+  static func minutesEarly(for start: Date, _ usual: Span) -> Int? {
+    let upBy = start.addingTimeInterval(Double(-Numbers.earlyUpBefore * 60))
+    let early = Int((usual.unlock.timeIntervalSince(upBy) / 60).rounded())
+    return early >= Numbers.earlyAtLeast ? min(early, Numbers.earlyMost) : nil
   }
 
   /// When tonight's lock and unlock usually are.
@@ -21,32 +27,38 @@ extension Offers {
     }
   }
 
-  private static func event(_ moment: Moment) -> PlanOffer? {
-    guard let times = moment.state.event, times.night == moment.night,
-      moment.state.tonight?.night != moment.night,
-      let usual = usualSpan(moment.night, moment), moment.now < usual.lock
-    else { return nil }
+  /// The late event first, then the early start.
+  private static func events(_ moment: Moment) -> [PlanOffer] {
+    let night = moment.night
+    guard let times = moment.state.event, times.night == night,
+      moment.state.tonight?.night != night,
+      let usual = usualSpan(night, moment), moment.now < usual.lock
+    else { return [] }
+    let declined = { (name: String) in moment.state.waits.declined[name] == night }
+    var out: [PlanOffer] = []
     if let end = times.lastEnd {
       let lock = end.addingTimeInterval(Double(Numbers.lateAfter * 60))
       let later = lock.timeIntervalSince(usual.lock) / 60
-      if later > 0, later <= Double(Numbers.lateMost), lock < usual.unlock {
-        return offer(.lateEvent(lock: lock), for: moment.night, ends: usual.lock)
+      let change = PlanChange.lateEvent(lock: lock)
+      if later > 0, later <= Double(Numbers.lateMost), lock < usual.unlock, !declined(change.name) {
+        out.append(offer(change, for: night, ends: usual.lock))
       }
     }
-    // An early start means an earlier lock, which someone with trouble sleeping is never asked.
-    guard let start = times.firstStart, !moment.situation.contains(.troubleSleeping) else {
-      return nil
+    // An early start means an earlier lock, which some are never asked.
+    if let start = times.firstStart, let minutes = minutesEarly(for: start, usual),
+      !moment.situation.contains(.troubleSleeping), moment.state.answers.sleepsInDay != true
+    {
+      let move = Double(-60 * minutes)
+      let span = Span(
+        lock: usual.lock.addingTimeInterval(move), unlock: usual.unlock.addingTimeInterval(move))
+      let change = PlanChange.earlyStart(span)
+      if moment.now < span.lock, !TimeOfDay(of: span.lock, in: moment.calendar).isInDay,
+        !declined(change.name)
+      {
+        out.append(offer(change, for: night, ends: span.lock))
+      }
     }
-    let upBy = start.addingTimeInterval(Double(-Numbers.earlyUpBefore * 60))
-    let early = usual.unlock.timeIntervalSince(upBy) / 60
-    guard early >= Double(Numbers.earlyAtLeast) else { return nil }
-    let move = Double(-60) * min(early.rounded(), Double(Numbers.earlyMost))
-    let span = Span(
-      lock: usual.lock.addingTimeInterval(move), unlock: usual.unlock.addingTimeInterval(move))
-    guard moment.now < span.lock,
-      !TimeOfDay(of: span.lock, in: moment.calendar).isInDay
-    else { return nil }
-    return offer(.earlyStart(span), for: moment.night, ends: span.lock)
+    return out
   }
 
   /// Minutes the clocks jump forward during a Saturday night, 0 if they don't.
@@ -70,7 +82,13 @@ extension Offers {
   }
 
   private static func clocks(_ moment: Moment) -> PlanOffer? {
-    guard !moment.situation.contains(.troubleSleeping), let hours = moment.hours else { return nil }
+    let answers = moment.state.answers
+    // An earlier lock, so never for someone who lies awake or sleeps by day.
+    guard !moment.situation.contains(.troubleSleeping), answers.lieAwake != true,
+      answers.sleepsInDay != true,
+      !AnswerRules.ruledOut(answers.keepsUp, lieAwake: answers.lieAwake).contains(.earlierNights),
+      let hours = moment.hours
+    else { return nil }
     let calendar = moment.calendar
     let weekday = moment.night.weekday(in: calendar)
     let saturday = moment.night.adding(7 - weekday, in: calendar)
@@ -79,9 +97,9 @@ extension Offers {
     // Asked from Monday until the first step's lock.
     guard clockNights(minutes) > 0, weekday >= 2, moment.night <= first,
       moment.state.clocks?.night != saturday,
-      let usual = hours.byWeekday[first.weekday(in: calendar)],
-      let lock = Clock.date(
-        night: first, at: usual.lock.adding(-Numbers.clockStep), in: calendar),
+      moment.state.waits.declined["clocksChange"] != saturday,
+      let usual = hours.byWeekday[first.weekday(in: calendar)], !usual.lock.isInDay,
+      let lock = first.date(at: usual.lock.adding(-Numbers.clockStep), in: calendar),
       moment.now < lock
     else { return nil }
     return offer(.clocksChange(lock: lock), for: saturday, ends: lock)

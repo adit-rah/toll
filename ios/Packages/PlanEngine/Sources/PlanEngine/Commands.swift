@@ -3,9 +3,7 @@ import Promises
 
 extension Planner {
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
-    guard writable || command == .startOver || command == .forgetEverything else {
-      return .notApplied(.readOnly)
-    }
+    guard writable else { return .notApplied(.readOnly) }
     switch command {
     case .answer(let id, let yes): return await answer(id, yes: yes, at: now)
     case .setLine(let kind, let time, let ends):
@@ -26,10 +24,8 @@ extension Planner {
       return await agree(at: now)
     case .forget(let fact): read(at: now) { $0.forget(fact) }
     case .forgetEverything:
-      allowWriting()
       read(at: now) { $0.forgetEverything() }
     case .startOver:
-      allowWriting()
       read(at: now) {
         var fresh = State()
         fresh.answers = $0.state.answers
@@ -57,7 +53,10 @@ extension Planner {
     }
     if let refusal = await apply([.setUsual(hours)], at: now) { return .notApplied(refusal) }
     read(at: now) {
+      // New times are no answer to "go back": an earlier night stays refused.
+      let wentBack = $0.state.moves.wentBack
       $0.state.moves = .init()
+      $0.state.moves.wentBack = wentBack
       $0.state.moves.reference = $0.times?.asleep
     }
     return .done
@@ -142,7 +141,7 @@ extension Planner {
         $0.state.moves.forgetBaseline()
         // They said an earlier night was too early, so none is offered again.
         $0.state.moves.wentBack = true
-        $0.state.waits.quietUntil = $0.night.adding(Numbers.quietAfterMove, in: $0.calendar)
+        $0.state.waits.quiet(until: $0.night.adding(Numbers.quietAfterMove, in: $0.calendar))
         if let week = later.byWeekday[1] {
           $0.state.history.append(.init(at: $0.now, what: .byHand(.lock, week.lock)))
         }

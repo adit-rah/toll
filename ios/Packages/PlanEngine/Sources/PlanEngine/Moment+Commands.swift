@@ -69,7 +69,11 @@ extension Moment {
     state.history.append(.init(at: now, what: yes ? .changed(change) : .kept(change)))
     if change.isTonightOnly {
       if !yes {
-        state.waits.declinedTonight = night
+        if case .clocksChange = change {
+          state.waits.declined[change.name] = saturday
+        } else {
+          state.waits.declined[change.name] = night
+        }
       } else if case .clocksChange = change {
         state.clocks = .init(night: saturday, minutes: Offers.jump(during: saturday, in: calendar))
       } else {
@@ -99,6 +103,7 @@ extension Moment {
         if state.moves.steps == 0 {
           state.moves.baseAsleep = asleep(over: Numbers.window)
           state.moves.baseLock = weeknight?.lock
+          state.moves.backTo = state.moves.backTo ?? weeknight?.lock
         }
         state.moves.steps += 1
         state.moves.earlier += Numbers.step
@@ -107,13 +112,13 @@ extension Moment {
       state.moves.earlier = 0
       state.moves.forgetBaseline()
       state.moves.wentBack = true
-      state.waits.quietUntil = later
+      state.waits.quiet(until: later)
     case .lockLater(let lock):
       let moved = weeknight.map { $0.lock.minutes(to: lock) } ?? 0
       state.moves.earlier = max(0, state.moves.earlier - moved)
       state.moves.forgetBaseline()
       state.moves.reference = asleep(over: Numbers.shortWindow)
-      state.waits.quietUntil = later
+      state.waits.quiet(until: later)
     case .steadyMornings: state.waits.steadyMornings = true
     case .oneWeekday, .weekends, .earlyStart, .lateEvent, .clocksChange: break
     }
@@ -190,7 +195,7 @@ extension Moment {
       } else if !on, let open {
         state.situations[open].to = night
         // The old plan comes back, and nothing is suggested for a week.
-        state.waits.quietUntil = night.adding(Numbers.afterSituation, in: calendar)
+        state.waits.quiet(until: night.adding(Numbers.afterSituation, in: calendar))
       } else {
         return
       }
@@ -258,8 +263,14 @@ extension Moment {
     } else if fact.hasPrefix("asleep") || fact.hasPrefix("awake") {
       state.since = night
       state.typed = nil
+      // The night stops moving until there's a new baseline to check it against. Where it started
+      // from is the lock's time, not a sleep time, so the way back is kept.
+      state.moves.steps = 0
       state.moves.reference = nil
       state.moves.baseAsleep = nil
+      state.moves.baseLock = nil
+      state.moves.holdUntil = nil
+      state.moves.sooner = nil
       state.moves.verdict = nil
     }
   }

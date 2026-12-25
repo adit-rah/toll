@@ -2,33 +2,61 @@ import Foundation
 import Promises
 
 extension Moment {
-  /// No change is offered that would put a lock more than 6 hours before the usual one, or make one
-  /// longer than 14 hours.
+  /// The one check every offer passes. A yes must change something, never lock more than 6 hours
+  /// before the usual time or for over 14, and never leave less time locked than they usually sleep
+  /// (7 hours, if they sleep less), unless the night was already that short.
   func allows(_ change: PlanChange) -> Bool {
     switch change {
-    case .earlyStart(let span):
-      return isNear(span.lock, span.unlock)
+    case .earlyStart(let span): return allows(tonight: span)
     case .lateEvent(let lock):
-      return Offers.usualSpan(night, self).map { isNear(lock, $0.unlock) } ?? false
-    case .clocksChange: return true
+      guard let usual = Offers.usualSpan(night, self) else { return false }
+      return allows(tonight: Span(lock: lock, unlock: usual.unlock))
+    case .clocksChange: return clockStepsFit
     default:
       guard let old = hours, case .setUsual(let new) = commands(for: change).first else {
         return false
       }
       // The lock keeps 3 different sets of times at most.
       let patterns = Set(new.byWeekday.values.map { [$0.lock.minutes, $0.unlock.minutes] })
-      return patterns.count <= Numbers.patterns
-        && new.byWeekday.allSatisfy { day, held in
-          let length = held.lock.forward(to: held.unlock)
-          let early = old.byWeekday[day].map { held.lock.minutes(to: $0.lock) } ?? 0
-          return length <= Numbers.longestLock && early <= Numbers.mostBeforeUsual
-        }
+      var changes = false
+      let fits = new.byWeekday.allSatisfy { day, held in
+        guard let was = old.byWeekday[day] else { return false }
+        if held.lock == was.lock, held.unlock == was.unlock { return true }
+        changes = true
+        let length = held.lock.forward(to: held.unlock)
+        // Going back only returns them to the night they had before the plan moved it.
+        let enough =
+          change.name == "goBack" || length >= floor(weekday: day)
+          || length >= was.lock.forward(to: was.unlock)
+        return enough && length <= Numbers.longestLock
+          && held.lock.minutes(to: was.lock) <= Numbers.mostBeforeUsual
+      }
+      return fits && changes && patterns.count <= Numbers.patterns
     }
   }
 
-  private func isNear(_ lock: Date, _ unlock: Date) -> Bool {
-    guard let usual = Offers.usualSpan(night, self) else { return false }
-    return usual.lock.timeIntervalSince(lock) <= Double(Numbers.mostBeforeUsual * 60)
-      && Span(lock: lock, unlock: unlock).minutes <= Numbers.longestLock
+  private func floor(weekday: Int) -> Int {
+    let usual = [6, 7].contains(weekday) ? weekendTimes ?? times : times
+    return max(Numbers.enoughLocked, usual.map { $0.asleep.forward(to: $0.awake) } ?? 0)
+  }
+
+  private func allows(tonight span: Span) -> Bool {
+    guard let usual = Offers.usualSpan(night, self), span != usual else { return false }
+    let enough =
+      span.minutes >= floor(weekday: night.weekday(in: calendar)) || span.minutes >= usual.minutes
+    return enough && span.minutes <= Numbers.longestLock
+      && usual.lock.timeIntervalSince(span.lock) <= Double(Numbers.mostBeforeUsual * 60)
+  }
+
+  /// Every night on the way to the clocks changing stays within 14 hours.
+  private var clockStepsFit: Bool {
+    let saturday = night.adding(7 - night.weekday(in: calendar), in: calendar)
+    let minutes = Offers.jump(during: saturday, in: calendar)
+    return (0..<Offers.clockNights(minutes)).allSatisfy { before in
+      let step = saturday.adding(-before, in: calendar)
+      guard let usual = Offers.usualSpan(step, self) else { return true }
+      return usual.minutes + Offers.clockStep(step, saturday: saturday, minutes: minutes)
+        <= Numbers.longestLock
+    }
   }
 }

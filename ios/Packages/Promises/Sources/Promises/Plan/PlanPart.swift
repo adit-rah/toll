@@ -12,6 +12,19 @@ public protocol PlanPart: Sendable {
   /// What changed, when, and what they said. Newest first.
   func history() -> [PlanEvent]
   func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer
+  /// The questions whose answers would change the plan now, the one that matters most first.
+  func questions(at now: Date) -> [PlanQuestion]
+  /// What the plan has worked out, for other parts to read.
+  func facts(at now: Date) -> Facts
+  func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords
+  /// "Go outside" reads "Open the curtains" for someone who can't get outside.
+  func opensCurtains() -> Bool
+  /// Every night the phone has, as it reads them now.
+  func read(nights: [SleepDay], at now: Date)
+  /// The end of tonight's last event and the start of tomorrow's first. Times only.
+  func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date)
+  /// Sends the lock anything agreed that is due tonight. Call it when the app runs.
+  func settle(at now: Date) async
 }
 
 /// This evening and tomorrow morning, as real moments, in order.

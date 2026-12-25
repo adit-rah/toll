@@ -65,24 +65,10 @@ enum Clock {
     return Int(d[min(d.count - 1, (d.count * 8 + 9) / 10 - 1)].rounded())
   }
 
-  /// A clock time on a calendar day. A time the clocks skip happens at the next minute there is, and a
-  /// repeated one the first time.
+  /// A clock time on a calendar day, by the same rule as a night: a time the clocks skip is the first
+  /// moment after the gap, and a repeated one the first.
   static func date(day: Night, at time: TimeOfDay, in calendar: Calendar) -> Date? {
-    for late in 0...180 {
-      let wanted = time.adding(late)
-      if late > 0, wanted.minutes < time.minutes { break }
-      let parts = DateComponents(
-        year: day.year, month: day.month, day: day.day, hour: wanted.hour, minute: wanted.minute)
-      if let date = calendar.date(from: parts), TimeOfDay(of: date, in: calendar) == wanted {
-        return date
-      }
-    }
-    return nil
-  }
-
-  /// When a clock time falls in a night: before noon is the next morning.
-  static func date(night: Night, at time: TimeOfDay, in calendar: Calendar) -> Date? {
-    date(day: time.minutes < 720 ? night.adding(1, in: calendar) : night, at: time, in: calendar)
+    (time.minutes < 720 ? day.adding(-1, in: calendar) : day).date(at: time, in: calendar)
   }
 
   /// The last time the clock read `time` at or before `moment`.

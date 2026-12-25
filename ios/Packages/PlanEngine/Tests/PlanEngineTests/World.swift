@@ -85,7 +85,7 @@ struct World {
   func sleep(
     _ day: Int, _ asleep: TimeOfDay, _ wake: TimeOfDay, from: SleepDay.From = .sleep
   ) -> SleepDay {
-    let start = Clock.date(night: night(day), at: asleep, in: calendar) ?? .distantPast
+    let start = night(day).date(at: asleep, in: calendar) ?? .distantPast
     let end = Clock.date(wake, after: start, in: calendar) ?? start
     return SleepDay(asleep: start, wake: end, zone: calendar.timeZone.identifier, from: from)
   }

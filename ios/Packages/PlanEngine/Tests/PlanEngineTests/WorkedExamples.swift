@@ -31,6 +31,10 @@ struct WorkedExamples {
     default: got = await weeks(example)
     }
     if example.fault {
+      // Each of these records what the old rules did wrong to the same person as another case.
+      let right = [12: 11, 27: 26, 38: 37][example.number]
+      let wanted = try #require(Case.all.first { $0.number == right }).out
+      #expect(got == wanted)
       #expect(got != example.out, "gives the old result again")
     } else if example.kind == "ignored" {
       // The rest of the line is what the old rule did.
@@ -175,7 +179,7 @@ struct WorkedExamples {
     // The night before the clocks change holds that morning.
     let night = Night(year: date[0], month: date[1], day: date[2]).adding(-1, in: calendar)
     let time = TimeOfDay(minutes: try #require(example.in.lock))
-    let moment = try #require(Clock.date(night: night, at: time, in: calendar))
+    let moment = try #require(night.date(at: time, in: calendar))
     let real = TimeOfDay(of: moment, in: calendar)
     return String(format: "%02d:%02d", real.hour, real.minute)
   }

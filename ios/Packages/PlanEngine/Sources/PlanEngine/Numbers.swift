@@ -50,6 +50,8 @@ enum Numbers {
   static let laterRounding = 10
   static let longestLock = 14 * 60
   static let patterns = 3
+  /// An offer never shortens a night below this, or below what they sleep if that's more.
+  static let enoughLocked = 7 * 60
   /// An offered lock is never further than this before the usual one.
   static let mostBeforeUsual = 6 * 60
   static let unlockedOften = 3

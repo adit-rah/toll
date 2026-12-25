@@ -56,6 +56,8 @@ struct State: Codable, Sendable, Equatable {
     var baseLock: TimeOfDay?
     /// When they fell asleep at the time the lock was set from.
     var reference: TimeOfDay?
+    /// Where the lock was before the plan's first step, which "go back" returns to.
+    var backTo: TimeOfDay?
     var holdUntil: Night?
     /// Their answer to "Do you fall asleep sooner now?", for the number of steps it was about.
     var sooner: Sooner?
@@ -88,7 +90,8 @@ struct State: Codable, Sendable, Equatable {
     var answered: Night?
     var askedWeekend = false
     var steadyMornings = false
-    var declinedTonight: Night?
+    /// A "no" to a question about one night, or one clock change, by what was asked.
+    var declined: [String: Night] = [:]
     var helping: Night?
   }
 
@@ -170,6 +173,7 @@ extension State.Moves {
     baseAsleep = try c.decodeIfPresent(TimeOfDay.self, forKey: .baseAsleep)
     baseLock = try c.decodeIfPresent(TimeOfDay.self, forKey: .baseLock)
     reference = try c.decodeIfPresent(TimeOfDay.self, forKey: .reference)
+    backTo = try c.decodeIfPresent(TimeOfDay.self, forKey: .backTo)
     holdUntil = try c.decodeIfPresent(Night.self, forKey: .holdUntil)
     sooner = try c.decodeIfPresent(Sooner.self, forKey: .sooner)
     wentBack = try c.decodeIfPresent(Bool.self, forKey: .wentBack) ?? false
@@ -189,7 +193,14 @@ extension State.Waits {
     answered = try c.decodeIfPresent(Night.self, forKey: .answered)
     askedWeekend = try c.decodeIfPresent(Bool.self, forKey: .askedWeekend) ?? false
     steadyMornings = try c.decodeIfPresent(Bool.self, forKey: .steadyMornings) ?? false
-    declinedTonight = try c.decodeIfPresent(Night.self, forKey: .declinedTonight)
+    declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+  }
+}
+
+extension State.Waits {
+  /// A wait already asked for is never cut short by a shorter one.
+  mutating func quiet(until night: Night) {
+    quietUntil = quietUntil.map { max($0, night) } ?? night
   }
 }

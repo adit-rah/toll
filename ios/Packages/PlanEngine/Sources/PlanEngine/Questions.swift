@@ -1,18 +1,5 @@
 import Promises
 
-/// The plan's questions, by the id an answer comes back with. An answer always changes the plan.
-public enum PlanQuestion: String, Sendable, CaseIterable {
-  // Asked in setup.
-  case keepsUp, troubleHowOften, justTheLock, health, under18, bedTime, lieAwake, sleepsInDay, start
-  /// There's no usual time, so the times have to be typed.
-  case times
-  // One at a time, in the first two weeks.
-  case coffee, wakes, outside
-  // About how it's going.
-  case sooner, unlockedOften, keptEightWeeks, asFarAsItGoes, helping, notWorking
-  case easyStart, wantsMore, enough, test
-}
-
 extension Moment {
   func questions() -> [PlanQuestion] {
     var ask: [PlanQuestion] = []

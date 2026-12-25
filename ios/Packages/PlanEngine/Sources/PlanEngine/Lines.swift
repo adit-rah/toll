@@ -20,12 +20,19 @@ struct LineInput {
   var own: [PlanLineKind: Own] = [:]
   var removed: Set<PlanLineKind> = []
   var added: Set<PlanLineKind> = []
+  /// Where the usual times came from, which decides what a reason may say.
+  var typed = false
+  var steps = false
 }
 
 enum Lines {
   /// Nothing but the lock, and nobody is told why.
   static let lockOnly: Situation = [.justTheLock, .shifts]
   static let quiet: Situation = [.newBaby, .hardTime]
+  /// In these, no sentence has a sleep time in it.
+  static let noSleepTimes: Situation = [
+    .justTheLock, .troubleSleeping, .healthCaution, .newBaby, .shifts,
+  ]
 
   static func sleepsInDay(_ input: LineInput) -> Bool {
     input.answers.sleepsInDay == true
@@ -118,7 +125,7 @@ enum Lines {
   /// "Before you fall asleep" is said only while it's still true, and never to someone whose sleep
   /// times stay hidden.
   private static func lockReason(_ input: LineInput) -> PlanReason {
-    if input.lockByHand || input.situation.contains(.troubleSleeping) { return .theyChose }
+    if input.lockByHand || !input.situation.intersection(noSleepTimes).isEmpty { return .theyChose }
     func near(_ time: TimeOfDay) -> Bool {
       abs(input.lock.minutes(to: time)) <= Numbers.sayBeforeSleepWithin
     }
@@ -127,15 +134,19 @@ enum Lines {
       return near(bed.adding(-before)) ? .beforeBed(minutes: before) : .theyChose
     }
     guard let asleep = input.asleep else { return .theyChose }
-    if input.answers.easyStart == true, input.lock == asleep.adding(-Numbers.easyLockBeforeSleep) {
-      return .beforeSleep(minutes: Numbers.easyLockBeforeSleep)
+    func said(_ minutes: Int) -> PlanReason {
+      if input.typed { return .timeTheyGave }
+      return input.steps ? .fromSteps : .beforeSleep(minutes: minutes)
     }
-    return near(asleep.adding(-before)) ? .beforeSleep(minutes: before) : .theyChose
+    let easy = Numbers.easyLockBeforeSleep
+    if input.answers.easyStart == true, input.lock == asleep.adding(-easy) { return said(easy) }
+    return near(asleep.adding(-before)) ? said(before) : .theyChose
   }
 
   private static func unlock(_ input: LineInput) -> PlanLine {
-    let usual = input.awake == input.unlock
-    return PlanLine(.unlock, at: input.unlock, reason: usual ? .usualWaking : .theyChose)
+    var reason = PlanReason.theyChose
+    if input.awake == input.unlock { reason = input.typed ? .timeTheyGave : .usualWaking }
+    return PlanLine(.unlock, at: input.unlock, reason: reason)
   }
 
   /// The lock and unlock that follow from usual times, before anyone has agreed to anything.
@@ -150,12 +161,10 @@ enum Lines {
   }
 
   /// Weeknights, with Friday and Saturday later where they run later.
-  static func hours(week: Usual.Times, weekend: Usual.Times?, answers: Answers, cap: Bool)
-    -> UsualHours
-  {
+  static func hours(week: Usual.Times, weekend: Usual.Times?, answers: Answers) -> UsualHours {
     let weeknight = hours(for: week, answers: answers)
     guard let weekend else { return UsualHours(every: weeknight) }
-    let later = Usual.weekendLater(week: week, weekend: weekend, cap: cap)
+    let later = Usual.weekendLater(week: week, weekend: weekend)
     return UsualHours(
       weeknights: weeknight,
       weekend: .init(

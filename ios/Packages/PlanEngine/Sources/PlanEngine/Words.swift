@@ -1,14 +1,6 @@
 import Foundation
 import Promises
 
-/// What an offer says, and its two buttons.
-public struct OfferWords: Sendable, Equatable {
-  public let title: Phrase
-  public let detail: Phrase?
-  public let accept: Phrase
-  public let keep: Phrase
-}
-
 /// Every sentence the plan can give, with times filled in.
 public enum PlanWords {
   public static func time(_ time: TimeOfDay) -> String {
@@ -42,6 +34,8 @@ public enum PlanWords {
     case .afterWaking: Phrase("Soon after you wake up")
     case .usualWaking: Phrase("When you usually wake up")
     case .theyChose: Phrase("The time you chose")
+    case .timeTheyGave: Phrase("The time you gave")
+    case .fromSteps: Phrase("From when your steps stop and start")
     case .tonightOnly: Phrase("For tonight")
     }
   }
@@ -133,7 +127,12 @@ extension PlanWords {
         "Lock at \(at(span.lock)) and wake at \(at(span.unlock))?", detail, "Yes, for tonight",
         Phrase("Keep my usual times"))
     case .lateEvent(let lock):
-      let detail = context.eventEnd.map { "You have an event until \(time($0))." }
+      // Tomorrow's early start is named too, since this question takes the place of that one.
+      let said = [
+        context.eventEnd.map { "You have an event until \(time($0))." },
+        context.eventStart.map { "You have something at \(time($0)) tomorrow." },
+      ].compactMap { $0 }
+      let detail = said.isEmpty ? nil : said.joined(separator: " ")
       return words("Lock at \(at(lock)) tonight?", detail, "Lock at \(at(lock))")
     case .clocksChange:
       return words(

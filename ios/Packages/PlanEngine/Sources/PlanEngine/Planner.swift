@@ -14,7 +14,12 @@ public final class Planner: PlanPart {
     store: any PlanStore, lock: any LockPart, calendar: @escaping @Sendable () -> Calendar
   ) {
     self.lock = lock
-    self.calendar = calendar
+    // Nights are counted on the Gregorian calendar, whatever the phone shows.
+    self.calendar = {
+      var counting = Calendar(identifier: .gregorian)
+      counting.timeZone = calendar().timeZone
+      return counting
+    }
     self.store = store
     kept = Mutex(Loaded.from(store.read()))
   }
@@ -25,11 +30,13 @@ public final class Planner: PlanPart {
     let hours = lock.usual()
     let records = lock.nights()
     return kept.withLock { kept in
+      again(&kept)
       var state = kept.state
       let checked = kept.nights(of: state.days)
       observe(&state, now: now, calendar: calendar, hours: hours, records: records, read: checked)
       var moment = Moment(
-        state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked)
+        state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked,
+        careful: !kept.readable)
       let out = body(&moment)
       if moment.state != kept.state {
         kept.state = moment.state
@@ -40,9 +47,19 @@ public final class Planner: PlanPart {
   }
 
   /// False when the file on disk is there and can't be read, so it is never written over.
-  var writable: Bool { kept.withLock { $0.writable } }
+  var writable: Bool {
+    kept.withLock {
+      again(&$0)
+      return $0.writable
+    }
+  }
 
-  func allowWriting() { kept.withLock { $0.writable = !$0.newer } }
+  /// A file that couldn't be read is tried again every time until it can.
+  private func again(_ kept: inout Loaded) {
+    guard !kept.readable else { return }
+    let found = Loaded.from(store.read())
+    if found.readable { kept = found }
+  }
 
   /// What the passing of time changes by itself.
   private func observe(
@@ -103,15 +120,24 @@ public final class Planner: PlanPart {
 
   public func situation(at now: Date) -> Situation { read(at: now) { $0.situation } }
 
-  public func history() -> [PlanEvent] { kept.withLock { $0.state.history.reversed() } }
+  public func history() -> [PlanEvent] {
+    kept.withLock {
+      again(&$0)
+      return $0.state.history.reversed()
+    }
+  }
 
-  /// The questions whose answers would change the plan now, the one that matters most first.
   public func questions(at now: Date) -> [PlanQuestion] { read(at: now) { $0.questions() } }
 
   public func facts(at now: Date) -> Facts { read(at: now) { $0.facts() } }
 
   /// "Go outside" reads "Open the curtains" for someone who can't get outside.
-  public func opensCurtains() -> Bool { kept.withLock { $0.state.answers.outside == false } }
+  public func opensCurtains() -> Bool {
+    kept.withLock {
+      again(&$0)
+      return $0.state.answers.outside == false
+    }
+  }
 
   /// Every night the phone has, as it reads them now. Reading nothing changes nothing, because a
   /// locked phone and a refusal both look like that.
@@ -137,6 +163,7 @@ extension State.Moves {
     steps = 0
     baseAsleep = nil
     baseLock = nil
+    backTo = nil
     holdUntil = nil
     sooner = nil
     verdict = nil
