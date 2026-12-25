@@ -40,7 +40,7 @@ A screen behind a tap is a scenario plus AXe steps, one per line of the `scenari
 new-list: tap --label "<a row>" --wait-timeout 5
 new-type: gesture scroll-down; gesture scroll-down
 ```
-A `tap --label` may give just the start of a label, up to its first full stop or comma, with a straight or a curly apostrophe: `tap --label "It's urgent"` finds "It’s urgent, Unlocks now". A refused step is sent again, twice; one that still fails says so beside its picture in `README.md`, and the picture is then the page as it was before.
+A `tap --label` may give just the start of a label, up to its first full stop or comma, with a straight or a curly apostrophe: `tap --label "It's urgent"` finds "It’s urgent, Unlocks now". A refused step is sent again, twice; one that still fails says so beside its picture in `README.md`, and the picture is then the page as it was before. A night page that has faded to black is brought back before the next step, and `wait <seconds>` is a step.
 
 The runner's AXe is held at 2.2.0 (`render.yml`): 2.3.0 refused every input. On a Mac, use 2.2.0 from AXe's releases rather than Homebrew's newest.
 

@@ -130,10 +130,22 @@ for fits in (lambda l: l == words[at], lambda l: plain(l) == wanted,
 print(shlex.join(words), end="")
 ' "$1" || printf '%s' "$1"
 }
+# A page left alone after the lock fades to black after 30 s, which a slow runner reaches between two
+# steps. Brought back first, as a finger would: the step is meant for what's underneath.
+wake() {
+  local back="Tap to bring the screen back"
+  case $2 in *"$back"*) return ;; esac
+  if axe describe-ui --udid "$UDID" 2>/dev/null | grep -q "$back"; then
+    printf 'woke the faded page\n' >>"$1/steps.txt"
+    axe tap --label "$back" --udid "$UDID" >>"$1/steps.txt" 2>&1 || true
+    sleep 1
+  fi
+}
 # Runs one AXe step. "No input was sent" is safe to send again; any other failure isn't.
 act() {
   local dir=$1 step=$2 said try
   for try in 1 2 3; do
+    wake "$dir" "$step"
     if said=$(eval "axe $step --udid \"$UDID\"" 2>&1); then
       printf '%s\n' "$said" >>"$dir/steps.txt"
       return
@@ -205,8 +217,10 @@ capture() {
     for step in "${parts[@]}"; do
       step=$(trim "$step")
       [ -z "$step" ] && continue
-      act "$dir" "$(resolve "$step")"
-      settle >/dev/null
+      case $step in
+        wait\ *) sleep "${step#wait }" ;;
+        *) act "$dir" "$(resolve "$step")"; settle >/dev/null ;;
+      esac
     done
   fi
   xcrun simctl io "$UDID" screenshot "$dir/screen.png" >/dev/null 2>&1
