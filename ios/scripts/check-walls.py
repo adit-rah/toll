@@ -24,6 +24,10 @@ MAY_IMPORT = {
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
+    "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
+    "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
+    "PostOffice/PostOfficeDevice": {"Foundation", "Security", "PostOffice"},
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},

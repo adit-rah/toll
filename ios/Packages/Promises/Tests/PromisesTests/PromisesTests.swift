@@ -138,7 +138,9 @@ struct StandInTests {
     let box = try await theirs.openBox(deliverTo: nil)
     let pass = WritePass(secret: "s")
     let note = SealedNote(bytes: Data(count: SealedNote.length), shows: false)
-    await #expect(throws: PostError.refused) { try await mine.leave(note, in: box, pass: pass) }
+    // Without the pass it's dropped, and the sender isn't told.
+    try await mine.leave(note, in: box, pass: pass)
+    #expect(try await theirs.collect().isEmpty)
     try await theirs.allow(pass)
     try await mine.leave(note, in: box, pass: pass)
     #expect(try await theirs.collect() == [note])
@@ -147,6 +149,6 @@ struct StandInTests {
       try await mine.leave(.init(bytes: Data(count: 3), shows: false), in: box, pass: pass)
     }
     try await theirs.closeBox()
-    await #expect(throws: PostError.boxGone) { try await mine.leave(note, in: box, pass: pass) }
+    try await mine.leave(note, in: box, pass: pass)
   }
 }
