@@ -47,8 +47,7 @@ public struct TonightWords: WordBook {
   var turnOn: Phrase { "Turn on".phrase }
   var turnOnAndLock: Phrase { "Turn on and lock now".phrase }
   var onlyHome: Phrase { "Apps lock only at home".phrase }
-  var appsLockOnly: Phrase { "Apps lock only".phrase }
-  var atHome: Phrase { "At home".phrase }
+  var notNow: Phrase { "Not now".phrase }
   var notTonight: Phrase { "Not tonight".phrase }
 
   func lockNowSpoken(_ unlock: String) -> Phrase {

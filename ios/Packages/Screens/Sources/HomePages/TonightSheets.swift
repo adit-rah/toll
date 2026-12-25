@@ -100,7 +100,6 @@ public enum TonightSheets: Feature {
     case "unlock": return once(.endEarlyLock, &state, now)
     case "urgent":
       guard !state.justSent(now) else { return [.go(.unlocked)] }
-      if case .refused = now.answer(.unlock(.urgent)) { return [] }
       state.sentAt = now.now
       return [.send(.lock(.unlock(.urgent))), .go(.unlocked)]
     default:

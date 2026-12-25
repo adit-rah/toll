@@ -59,11 +59,19 @@ extension LockSettings {
     let night = now.lock.isNight
     let week = hours(.weeknights, now.usual)
     let lead = lead(now, week, words)
+    // With nothing coming, a time beside "Lock" would read as a promise.
+    let comes =
+      switch now.lock.state {
+      case .skipped, .paused, .away, .broken, .notSetUp: false
+      default: now.lock.outlook.willLock
+      }
     var times: [Row] = [
       Row(
-        "lock", words.lock, end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
+        "lock", comes ? words.lock : words.usualLock,
+        end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
       Row(
-        "unlock", words.unlock, end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
+        "unlock", comes ? words.unlock : words.usualUnlock,
+        end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
     ]
     times.append(Row("weekend", words.weekend, end: .opens(night ? nil : weekendValue(now, words))))
     var parts: [Part] = [.rows(times)]

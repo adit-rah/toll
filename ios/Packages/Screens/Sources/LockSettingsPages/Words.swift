@@ -84,6 +84,8 @@ public struct LockSettingsWords: WordBook {
   var unlockTime: Phrase { "Unlock time".phrase }
   var weekendDiffers: Phrase { "Friday and Saturday are different".phrase }
   var longest: Phrase { "A lock can be 14 hours at most.".phrase }
+  var usualLock: Phrase { "Usual lock".phrase }
+  var usualUnlock: Phrase { "Usual unlock".phrase }
   var shortest: Phrase { "A lock has to be 15\u{a0}minutes or more.".phrase }
   var sameTimes: Phrase { "Pick two different times.".phrase }
   var changeAfterUnlock: Phrase { "You can change the times after apps unlock.".phrase }

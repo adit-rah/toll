@@ -27,6 +27,9 @@ extension TonightSheets {
       case .refused(let why, _): return said(id, words.notYet, words.refusal(why), words)
       case let answer where answer.status.isLocked: return nil
       default:
+        if case .paused = now.lock.state {
+          return said(id, words.noLockTonight, words.paused, words)
+        }
         let next = now.lock.next.map { now.when($0.starts) }
         return said(id, words.notYet, words.nearlyUnlock(next: next), words)
       }

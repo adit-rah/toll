@@ -38,7 +38,7 @@ extension TonightSheets {
     var main: PageButton?
     var others: [PageButton] = []
     if !night || now.lock.state == .due {
-      if now.lock.tonight != nil {
+      if now.lock.tonight != nil, now.after(.useUsualTonight) != nil {
         main = PageButton("usual", words.useUsual, .main, enabled: !state.justSent(now))
       }
       if !skipped, !night {

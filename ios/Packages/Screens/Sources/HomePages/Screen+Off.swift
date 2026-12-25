@@ -65,7 +65,7 @@ extension Screen {
 
   mutating func away() {
     // Not "Not tonight": coming home locks.
-    headline(words.appsLockOnly, words.atHome)
+    headline(words.onlyHome, words.notNow)
     comingUp()
     if now.mayLockNow { offerLockNow(shared.lockAppsNow) }
   }
