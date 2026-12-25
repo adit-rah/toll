@@ -53,7 +53,9 @@ struct DayLocksBreakerTests {
   // MARK: The hour of help
 
   /// The clock is set back during the hour, and the phone restarted, so its own seconds say nothing.
-  @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp], [1800.0, 5400])
+  /// Then no end can be proven, the lock's own either. Apps stay open until the next lock, as they do
+  /// when nobody asked for anything.
+  @Test(arguments: [LockCommand.keepLocked, .unlock(.urgent), .unlockForHelp], [1800.0, 5400])
   func theClockIsSetBack(command: LockCommand, by: Double) throws {
     let (lived, phone) = try locked(5)
     phone.ticks = Ticks(boot: "1", seconds: 0)
@@ -62,9 +64,11 @@ struct DayLocksBreakerTests {
     lived.now += 60 - by
     phone.ticks = Ticks(boot: "2", seconds: 1)
     lived.ask(nil)
-    let whole = command == .unlockForHelp ? 3600.0 : 300
-    lived.use(to: lived.now + whole + 120)
-    #expect(lived.isShut, "\(lived.status.state)")
+    #expect(!lived.isShut && lived.book.troubles.last?.kind == .clockMoved)
+    lived.use(to: try lived.date(8, 7, 30))
+    #expect(!lived.isShut && lived.book.unlock == nil)
+    lived.use(to: try lived.date(8, 23, 11))
+    #expect(lived.isShut && lived.broken() == nil)
   }
 
   /// The clock is set on by more than an hour while they're open. The other phone never asked.
