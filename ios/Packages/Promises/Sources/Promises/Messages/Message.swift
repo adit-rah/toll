@@ -5,13 +5,17 @@ import Foundation
 public struct Phrase: Codable, Sendable, Hashable {
   public let text: String
   public let spoken: String?
+  /// Fewer words, drawn at the accessibility sizes. VoiceOver still says it all.
+  public let large: String?
 
-  public init(_ text: String, spoken: String? = nil) {
+  public init(_ text: String, spoken: String? = nil, large: String? = nil) {
     self.text = text
     self.spoken = spoken
+    self.large = large
   }
 
   public var voice: String { spoken ?? text }
+  public func drawn(atLargeText: Bool) -> String { atLargeText ? large ?? text : text }
 }
 
 /// Something the app would like to say. It can't be drawn or sent until the safety check approves it.
@@ -72,6 +76,9 @@ public struct Message: Codable, Sendable, Equatable, Identifiable {
     case suggestion, question, reminder, health, driving, friends, windows
     /// Being told to get out of bed, which a health answer takes away.
     case getUp
+    /// Something they set up themselves, such as being asked each day when they'll sleep. It's never
+    /// advice, so no situation keeps it from them for being a question or a reminder.
+    case theyAsked
     /// An offer about tonight and nothing after it, so it isn't a lasting change.
     case tonightOnly
     /// Gives back a later night they had. Its second line says when they fall asleep.

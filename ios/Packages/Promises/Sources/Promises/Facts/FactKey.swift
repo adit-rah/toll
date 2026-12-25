@@ -51,6 +51,28 @@ extension FactKey where Value == Span {
   public static var lastNight: Self { .init("lastNight.span") }
 }
 
+/// When they got up after one night.
+public struct WakeUp: Codable, Sendable, Equatable {
+  public let night: Night
+  public let time: TimeOfDay
+
+  public init(_ night: Night, _ time: TimeOfDay) {
+    self.night = night
+    self.time = time
+  }
+}
+
+extension FactKey where Value == [WakeUp] {
+  /// The last 14 nights, oldest first, from a sleep tracker and never from steps. Nil for anyone whose
+  /// sleep times stay hidden.
+  public static var recentWakeUps: Self { .init("wakes.recent") }
+}
+
+extension FactKey where Value == HealthAnswer {
+  /// Where the health question stands. Not known means nothing it would allow is offered.
+  public static var healthAnswer: Self { .init("health.answer") }
+}
+
 /// Turns something outside the app into facts. It keeps no raw steps and no calendar titles.
 public protocol Sensing: Sendable {
   func facts(at now: Date) async -> Facts

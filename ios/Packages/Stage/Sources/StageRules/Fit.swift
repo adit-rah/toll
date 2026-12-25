@@ -68,6 +68,13 @@ public enum Fit {
     safeBottom >= StageNumbers.drawnSafeBottom ? 0 : StageNumbers.bottomWithoutBar
   }
 
+  /// Whether the buttons under a list of choices may stay put: only while the whole list shows above
+  /// them. A button that ends the page, in sight before its choices are, gets tapped unread. Until
+  /// everything has been measured they go in the page, after the last choice.
+  public static func buttonsStay(list: Double, buttons: Double, room: Double) -> Bool {
+    list > 0 && buttons > 0 && list + buttons <= room
+  }
+
   public static func listNeedsGround(wordsEnd: Double, listTop: Double) -> Bool {
     listTop - wordsEnd < StageNumbers.clearSkyUnderWords
   }

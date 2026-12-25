@@ -8,12 +8,21 @@
     let id: String
     let choices: [WindowChoice]
     let chosen: WindowID?
+    let showing: WindowShowing
     let context: Context
 
     var body: some View {
       let columns = Fit.windowColumns(
-        count: choices.count, anyDetail: choices.contains { $0.detail != nil }, context.text)
-      if columns == 1 {
+        count: choices.count, anyDetail: choices.contains { $0.detail != nil }, showing: showing,
+        context.text)
+      if showing == .strip {
+        ScrollView(.horizontal) {
+          HStack(spacing: Metrics.Gap.choices) {
+            ForEach(choices) { small($0) }
+          }
+        }
+        .scrollIndicators(.hidden)
+      } else if columns == 1 {
         VStack(spacing: Metrics.Gap.choices) {
           ForEach(choices) { row($0) }
         }
@@ -44,6 +53,14 @@
       .multilineTextAlignment(.leading)
     }
 
+    private func small(_ choice: WindowChoice) -> some View {
+      button(choice) {
+        picture(choice.id)
+          .frame(width: 52, height: 60)
+          .overlay(outline(choice, otherwise: context.palette.cardLine.color))
+      }
+    }
+
     private func row(_ choice: WindowChoice) -> some View {
       button(choice) {
         let layout =
@@ -66,7 +83,7 @@
           picture(choice.id)
             .aspectRatio(0.72, contentMode: .fit)
             .overlay(outline(choice, otherwise: .clear))
-          names(choice)
+          if showing != .pictures { names(choice) }
         }
       }
     }
