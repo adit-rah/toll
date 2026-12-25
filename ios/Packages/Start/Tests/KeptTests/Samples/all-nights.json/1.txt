@@ -1,0 +1,47 @@
+Promises.Doorway can be actionButton
+Promises.Doorway can be app
+Promises.Doorway can be charging
+Promises.Doorway can be controlCenter
+Promises.Doorway can be focus
+Promises.Doorway can be friend
+Promises.Doorway can be siri
+Promises.Doorway can be watch
+Promises.Doorway can be widget
+Promises.NightRecord.End can be cantTell
+Promises.NightRecord.End can be imUp
+Promises.NightRecord.End can be late(minutes: Int)
+Promises.NightRecord.End can be notDue
+Promises.NightRecord.End can be onTime
+Promises.NightRecord.Start can be cantTell
+Promises.NightRecord.Start can be early(minutes: Int)
+Promises.NightRecord.Start can be firstUse
+Promises.NightRecord.Start can be late(minutes: Int)
+Promises.NightRecord.Start can be never
+Promises.NightRecord.Start can be notDue
+Promises.NightRecord.Start can be onTime
+Promises.NightRecord.WhyNotDue can be away
+Promises.NightRecord.WhyNotDue can be ill
+Promises.NightRecord.WhyNotDue can be noLockThatDay
+Promises.NightRecord.WhyNotDue can be notAtHome
+Promises.NightRecord.WhyNotDue can be notSetUp
+Promises.NightRecord.WhyNotDue can be paused
+Promises.NightRecord.WhyNotDue can be skipped
+schema: whole number
+value.goingOn[].day: whole number
+value.goingOn[].month: whole number
+value.goingOn[].year: whole number
+value.hasEarlier: yes or no
+value.records[].end.late.minutes: whole number
+value.records[].firstUse: number
+value.records[].from: text
+value.records[].night.day: whole number
+value.records[].night.month: whole number
+value.records[].night.year: whole number
+value.records[].planned.lock: number
+value.records[].planned.unlock: number
+value.records[].start.late.minutes: whole number
+value.records[].unlockedAt[]: number
+value.records[].unlocks: whole number
+value.records[].urgent: whole number
+value.records[].version: whole number
+value.records[].whyNotDue: text
