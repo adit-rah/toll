@@ -52,7 +52,9 @@ public struct NextRoot: View {
         Text("No such scenario: \(other)")
       }
     case let other?:
-      if let window = WindowScene(other) {
+      if let widget = WidgetScene(other) {
+        widget
+      } else if let window = WindowScene(other) {
         window
       } else if let demo = DemoScene(rawValue: other) {
         PagesDemo(scene: demo)

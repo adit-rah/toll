@@ -21,6 +21,7 @@ let package = Package(
     .package(path: "../Windows"),
     .package(path: "../Messages"),
     .package(path: "../PostOffice"),
+    .package(path: "../Widgets"),
   ],
   targets: [
     .target(
@@ -51,6 +52,9 @@ let package = Package(
         .product(name: "WindowEngine", package: "Windows"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
+        .product(name: "WidgetRules", package: "Widgets"),
+        .product(name: "WidgetViews", package: "Widgets"),
+        .product(name: "WidgetsDevice", package: "Widgets"),
       ])
   ]
 )

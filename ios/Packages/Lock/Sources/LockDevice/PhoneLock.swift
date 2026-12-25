@@ -58,6 +58,10 @@ public struct PhoneLock: LockPhone {
     files?.write(book, spare: spare, beside: beside) ?? false
   }
   public func forget() -> Bool { files?.forget() ?? false }
+  public func setAside() -> String? { files?.setAside() }
+  public func putBack(_ aside: String) { files?.putBack(aside) }
+  public func removeAnswer() { files?.disk.remove(LockFiles.answer) }
+  public func leave(_ answer: WidgetAnswer) { files?.leave(answer) }
 
   // MARK: Timers
 
@@ -82,9 +86,10 @@ public struct PhoneLock: LockPhone {
   public func isShut() -> Bool {
     (0..<LockNumbers.shields).contains { screenTime.isShut(Self.shield($0)) }
   }
+  public func isOldShut() -> Bool { OldNames.shields.contains { screenTime.isShut($0) } }
   @discardableResult
   public func liftOld() -> Bool {
-    let wasShut = OldNames.shields.contains { screenTime.isShut($0) }
+    let wasShut = isOldShut()
     for name in OldNames.shields { screenTime.open(name) }
     return wasShut
   }

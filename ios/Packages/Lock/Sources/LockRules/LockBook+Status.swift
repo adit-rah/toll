@@ -30,11 +30,13 @@ extension LockBook {
       state(at: now, due, in: calendar), span: spanOn ?? next?.span, apps: appsShown,
       unlocksLeft: unlocksLeft(at: now, in: calendar), version: LockNumbers.version,
       tonight: tonight.flatMap { $0.night == night ? $0.why : nil },
-      daytime: daytimeOn.map { on in
+      daytime: daytimeOn.filter { !$0.isAway && canLock($0.id) }.map { on in
         DaytimeOn(
           id: on.id, name: daytime.first { $0.id == on.id }?.name ?? "", until: on.span.unlock)
       }, waiting: waiting(at: now),
-      hasNoTimerToLock: unlock?.isOpen == true && unlock?.hasNoTimer == true)
+      hasNoTimerToLock: unlock?.isOpen == true && unlock?.hasNoTimer == true,
+      daytimeApps: appsOfDaytimes, skippedToday: askedToSkip(at: now),
+      daytimeWaiting: daytimesWaiting)
   }
 
   /// How many apps are locked, or will be tonight.
@@ -96,7 +98,9 @@ extension LockBook {
     }
     if access == .off { return .broken(.accessOff) }
     if !apps.isChosen || !appsReadable { return .broken(.appsGone) }
-    return !isAnythingOn && !timers.refused.isEmpty ? .broken(.timersRefused) : nil
+    // A daytime lock's own timer keeps no night away. `next` leaves that lock out.
+    let isRefused = timers.refused.contains { !$0.hasPrefix("day.") && !$0.hasPrefix("daycheck.") }
+    return !isAnythingOn && isRefused ? .broken(.timersRefused) : nil
   }
 
   private var isAwayFromAll: Bool {
@@ -146,10 +150,14 @@ extension LockBook {
 }
 
 extension LockStatus {
+  /// Without its files the lock doesn't know what it would do.
+  var canTellNext: Bool { state != .broken(.filesUnusable) }
+
   fileprivate func saying(_ state: LockState, hasNoTimerToLock: Bool = false) -> LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: unlocksLeft, version: version, tonight: tonight,
-      daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
+      daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock,
+      daytimeApps: daytimeApps, skippedToday: skippedToday, daytimeWaiting: daytimeWaiting)
   }
 
   /// The last look couldn't be written down, so apps are open, and nothing says when they lock again.

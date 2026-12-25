@@ -103,7 +103,7 @@ extension LockBook {
     daytimeAppsGone = reading.daytimeAppsGone
     if reading.choicesAreVoid {
       appsVoid = appsVoid || apps.data != nil
-      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id))
+      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id) + [deletedApps?.id].compactMap { $0 })
     }
     for (id, isInside) in reading.places {
       seen.removeAll { $0.id == id }
@@ -123,7 +123,7 @@ extension LockBook {
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.
   private mutating func shift(by seconds: TimeInterval, at now: Date) {
-    unlock?.opens += seconds
+    if unlock?.isForHelp == false { unlock?.opens += seconds }
     unlock?.locksAgain += seconds
     guard isAnythingOn else { return }
     note(.clockMoved, at: now, "\(Int(seconds))")
@@ -166,6 +166,7 @@ extension LockBook {
     note = nil
     apps = AppChoice()
     daytimeApps = []
+    deletedApps = nil
     daytimeAppsGone = []
     (appsVoid, daytimeAppsVoid) = (false, [])
     laterApps = []
