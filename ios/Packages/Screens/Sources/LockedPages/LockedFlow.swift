@@ -19,6 +19,7 @@ public enum LockedFlow: Feature {
 
   public struct State: Sendable, Equatable {
     var asked: Asked?
+    var looked = false
   }
 
   /// What they tapped here, to tell a refusal from 5 minutes that are over.
@@ -70,7 +71,7 @@ public enum LockedFlow: Feature {
     }
     return Page(
       id, .list, wayOut: .close,
-      title: wasRefused ? words.stillLocked : isUp ? words.timeIsUp : words.whatDoYouNeed,
+      title: state.looked || wasRefused ? words.stillLocked : isUp ? words.timeIsUp : words.whatDoYouNeed,
       lead: wasRefused ? words.cantStart : nil,
       parts: [.choices(id: "need", choices, chosen: [], many: false)], main: keep,
       others: [help])
@@ -143,6 +144,8 @@ public enum LockedFlow: Feature {
     case .choose("need", "awake"): return [.go(.cantSleep)]
     case .tap("help"): return [.go(.help)]
     case .tap("keep"):
+      state.looked = true
+      if state.looked { return [] }
       state.asked = nil
       // Only a wait has something to call off.
       if case .waiting = now.lock.state { return [.send(.lock(.keepLocked)), .close] }
