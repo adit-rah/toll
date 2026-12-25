@@ -23,7 +23,6 @@ enum Numbers {
   static let friendApartSeconds = 60.0
   static let friendsAnEvening = 3
   static let nightsAhead = 8
-  static let secondAlarmMinutes = 5.0
   static let forgetDays = 60
   static let onceDays = 36_500
 
@@ -59,7 +58,6 @@ enum Numbers {
   static let earlyByMinutes = 20
   static let reviewSkipsBeforeMonthly = 3
 
-  static let napBeforeSleepMinutes = 520
   static let settledNights = 14
   static let testNights = 21
   static let ranLaterNights = 5
