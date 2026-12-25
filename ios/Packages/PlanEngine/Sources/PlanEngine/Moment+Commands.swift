@@ -50,11 +50,11 @@ extension Moment {
 
   func clockStepTonight(agreeing: Bool = false) -> Span? {
     let saturday = saturday
-    let minutes =
+    let agreed =
       agreeing
-      ? Offers.jump(during: saturday, in: calendar)
-      : state.clocks.flatMap { $0.night == saturday ? $0.minutes : nil } ?? 0
-    let step = Offers.clockStep(night, saturday: saturday, minutes: minutes)
+      ? State.ClockSteps(night: saturday, minutes: Offers.jump(during: saturday, in: calendar))
+      : state.clocks
+    let step = agreed.map { Offers.agreedStep(night, $0, in: calendar) } ?? 0
     guard step > 0, state.tonight?.night != night,
       situation.intersection(Offers.silencing).isEmpty,
       let usual = Offers.usualSpan(night, self), now < usual.lock
