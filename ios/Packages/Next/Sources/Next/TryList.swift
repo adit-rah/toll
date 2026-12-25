@@ -7,6 +7,7 @@ struct TryList: View {
   let now: @Sendable () -> Date
   let endOldLock: @Sendable () async -> Bool
   @State private var ended: Bool?
+  @State private var ending = false
 
   private let windows: KeyValuePairs = [
     "Rooftops, 8:30 pm": "window-roofs-2030",
@@ -45,8 +46,13 @@ struct TryList: View {
         }
         Section {
           Button("End the old lock") {
-            Task { ended = await endOldLock() }
+            ending = true
+            Task {
+              ended = await endOldLock()
+              ending = false
+            }
           }
+          .disabled(ending || ended == true)
           if let ended {
             Text(ended ? "Done. Nothing is locked." : "That didn't finish. Tap again.")
           }
