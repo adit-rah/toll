@@ -125,7 +125,7 @@ extension Recipe {
       guard case .goBack(let lock) = change else { return nil }
       return (
         context.words.goBackQuestion(Words.time(lock)),
-        context.fact(.asleep).map { context.words.lockedEarlier(asleep: Words.time($0)) }
+        context.steady(.asleep).map { context.words.lockedEarlier(asleep: Words.time($0)) }
       )
     },
     labels: { context, change in

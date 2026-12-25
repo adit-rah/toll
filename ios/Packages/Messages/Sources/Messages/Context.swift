@@ -164,14 +164,27 @@ public struct Context: Sendable {
 
   func fact<V>(_ key: FactKey<V>) -> V? { snapshot.facts.value(key, at: now) }
 
-  /// A usual time that has settled, or one they gave. A guess isn't enough to speak unasked.
-  var settledAsleep: TimeOfDay? {
-    guard let fact = snapshot.facts[.asleep], let value = fact.value(at: now) else { return nil }
+  /// A sleep time steady enough to speak of, or to time something by: one they set themselves, or a
+  /// measured one that hardly moves. Not knowing how much it moves counts as moving. Every sleep time
+  /// read here comes through this.
+  func steady(_ key: FactKey<TimeOfDay>) -> TimeOfDay? {
+    guard let fact = snapshot.facts[key], let value = fact.value(at: now) else { return nil }
     switch fact.source {
     case .told: return value
-    case .measured(let nights): return nights >= Numbers.settledNights ? value : nil
+    case .measured:
+      guard let within = fact.within, within <= Numbers.steadyWithinMinutes else { return nil }
+      return value
     case .startingGuess: return nil
     }
+  }
+
+  /// When they usually fall asleep, once enough nights have gone into it to speak unasked.
+  var settledAsleep: TimeOfDay? {
+    if case .measured(let nights) = snapshot.facts[.asleep]?.source, nights < Numbers.settledNights
+    {
+      return nil
+    }
+    return steady(.asleep)
   }
 
   var situation: Situation {

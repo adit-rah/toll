@@ -51,7 +51,8 @@ func phone(
   let real: LockState = state ?? (on != nil ? .locked(.init(since: on?.lock ?? now)) : .open)
   var facts = Facts()
   func fact<V>(_ key: FactKey<V>, _ value: V) {
-    facts[key] = Fact(value, source: .measured(nights: 28), asOf: now)
+    // Someone steady: a quarter of an hour either way.
+    facts[key] = Fact(value, within: 15, source: .measured(nights: 28), asOf: now)
   }
   fact(.asleep, lock.adding(60))
   fact(.awake, wake)
