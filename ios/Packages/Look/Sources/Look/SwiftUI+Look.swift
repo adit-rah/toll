@@ -1,0 +1,99 @@
+#if canImport(SwiftUI)
+  import CoreText
+  import SwiftUI
+
+  #if canImport(UIKit)
+    import UIKit
+  #endif
+
+  extension RGB {
+    public var color: Color {
+      Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
+    }
+  }
+
+  public enum LookFonts {
+    /// False leaves the words in iPhone's own font, at the same sizes and weights.
+    private static let registered: Bool = {
+      guard let url = FontFile.url else { return false }
+      let added = CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+      #if canImport(UIKit)
+        // Registering twice fails, so ask for the font itself.
+        return UIFont(name: TypeStyle.Weight.regular.faceName, size: 17) != nil
+      #else
+        return added
+      #endif
+    }()
+
+    /// Call at launch. Safe to call again.
+    @discardableResult
+    public static func register() -> Bool { registered }
+  }
+
+  extension TypeStyle.ScalesWith {
+    var textStyle: Font.TextStyle {
+      switch self {
+      case .largeTitle: .largeTitle
+      case .title: .title
+      case .title2: .title2
+      case .title3: .title3
+      case .body: .body
+      case .subheadline: .subheadline
+      }
+    }
+  }
+
+  extension TypeStyle.Weight {
+    var system: Font.Weight {
+      switch self {
+      case .regular: .regular
+      case .medium: .medium
+      case .semibold: .semibold
+      }
+    }
+  }
+
+  private struct TypeStyled: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    @ScaledMetric private var line: CGFloat
+    private let style: TypeStyle
+    private let tabular: Bool
+
+    init(_ style: TypeStyle, tabular: Bool) {
+      self.style = style
+      self.tabular = tabular
+      let textStyle = style.scalesWith.textStyle
+      _size = ScaledMetric(wrappedValue: style.size, relativeTo: textStyle)
+      _line = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: textStyle)
+    }
+
+    private var font: Font {
+      let font: Font =
+        LookFonts.register()
+        ? .custom(style.weight.faceName, fixedSize: size)
+        : .system(size: size, weight: style.weight.system)
+      return tabular ? font.monospacedDigit() : font
+    }
+
+    func body(content: Content) -> some View {
+      let styled = content.font(font).tracking(size * style.tracking)
+      #if os(iOS)
+        // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
+        return styled.lineHeight(.exact(points: line))
+      #else
+        return styled.lineSpacing(max(0, line - size * FontFile.naturalLine))
+      #endif
+    }
+  }
+
+  extension View {
+    /// Sets the type, and grows it with the person's text size. `tabular` lines numbers up in lists.
+    ///
+    /// Every line, the first and last too, is exactly the style's line height, so words take whole
+    /// multiples of it and gaps are measured from their box. Whoever draws pages adds no
+    /// `lineSpacing` or padding for leading, and leaves height free: never a fixed frame around words.
+    public func typeStyle(_ style: TypeStyle, tabular: Bool = false) -> some View {
+      modifier(TypeStyled(style, tabular: tabular))
+    }
+  }
+#endif
