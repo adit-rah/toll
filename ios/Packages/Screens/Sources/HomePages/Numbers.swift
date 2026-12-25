@@ -22,4 +22,10 @@ enum Numbers {
   static let warningWithoutTimesHour = 5
   static let goOutsideUntilMinutes = 10
   static let lightFromHour = 7
+
+  /// The shortest time free time can be given more of.
+  static let shortestAddMinutes = 10
+  static let tasksShown = 3
+  /// When yesterday's tasks show, for someone with no times set.
+  static let tasksFromHour = 5
 }

@@ -18,11 +18,22 @@ struct FreeTimeWords: WordBook {
   let chooseLockFirst = Phrase("Choose your lock times first.")
   var cannotBlock: Phrase { Phrase("\(name) can’t block calls or messages.") }
 
+  let wasItWellSpent = Phrase("Was last night’s free time well spent?")
+  let yes = Phrase("Yes")
+  let no = Phrase("No")
+  let dontAsk = Phrase("Don’t ask again")
+  let savedWell = Phrase("Saved as well spent.")
+  let savedNotWell = Phrase("Saved as not well spent.")
+  let inReview = Phrase("Your weekly review shows how much time was well spent.")
+  var wontAsk: Phrase { Phrase("\(name) won’t ask this again.") }
+  let changeAnswer = Phrase("Change my answer")
+  func span(_ from: String, _ to: String) -> Phrase { Phrase("\(from) to \(to).") }
+
   func locks(_ time: String, minutesAfter minutes: Int) -> Phrase {
     Phrase(
       minutes == 0
         ? "Apps lock at \(time), when free time ends."
-        : "Apps lock at \(time), \(minutes)\u{a0}min after free time ends.")
+        : "Apps lock at \(time), \(minutes)\u{a0}minutes after free time ends.")
   }
 
   func stillLock(_ time: String) -> Phrase { Phrase("Apps still lock at \(time).") }
@@ -30,12 +41,16 @@ struct FreeTimeWords: WordBook {
   func until(_ time: String) -> Phrase { Phrase("Until \(time)") }
 
   var lines: [Line] {
-    let headlines = [whenDoYouWantIt, addFreeTime, chooseLockFirst]
+    let headlines = [
+      whenDoYouWantIt, addFreeTime, chooseLockFirst, wasItWellSpent, savedWell, savedNotWell,
+      wontAsk,
+    ]
     let text = [
+      inReview, span("midnight", "midnight"),
       cannotRunPast, cannotBlock, locks("midnight", minutesAfter: 0),
       locks("11:10\u{a0}pm", minutesAfter: 300), stillLock("midnight"),
     ]
-    let buttons = [startEarlier, startLater, endEarlier, endLater]
+    let buttons = [startEarlier, startLater, endEarlier, endLater, yes, no, dontAsk, changeAnswer]
     let labels = [starts, ends, minutes(10), minutes(30), until("midnight")]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }

@@ -17,6 +17,10 @@ struct TasksWords: WordBook {
   let heardNothing = Phrase("Nothing was heard. Try again, or type them.")
   let cannotListen = Phrase("Speaking is off. You can type them.")
   let tapForTime = Phrase("Tap a task to add a reminder time.")
+  let tomorrowMorning = Phrase("You’ll see these tomorrow morning.")
+  let writeThemQuestion = Phrase("Write tomorrow’s tasks?")
+  let writeThem = Phrase("Write them")
+  let notTonight = Phrase("Not tonight")
   let noTime = Phrase("No time set")
   let saveTasks = Phrase("Save tasks")
   let nothingYet = Phrase("Nothing written for tomorrow.")
@@ -27,13 +31,17 @@ struct TasksWords: WordBook {
   let remindersOff = Phrase("Reminders is off. You can turn it on in Settings.")
 
   var onThePhone: Phrase {
-    Phrase("\(name) turns them into a list on your iPhone and keeps no recording.")
+    Phrase("\(name) turns them into a list on your iPhone, then deletes the recording.")
   }
 
   var lines: [Line] {
-    let headlines = [whatForTomorrow, sayThem]
-    let text = [heardNothing, cannotListen, tapForTime, nothingYet, remindersOff, onThePhone]
-    let buttons = [sayInstead, makeList, stop, typeInstead, saveTasks, addReminder, noReminder]
+    let headlines = [whatForTomorrow, sayThem, writeThemQuestion]
+    let text = [
+      heardNothing, cannotListen, tapForTime, tomorrowMorning, nothingYet, remindersOff, onThePhone,
+    ]
+    let buttons =
+      [sayInstead, makeList, stop, typeInstead, saveTasks, addReminder, noReminder, writeThem]
+      + [notTonight]
     let labels = [prompt, listening, noTime, reminderTime, deleteTask]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }

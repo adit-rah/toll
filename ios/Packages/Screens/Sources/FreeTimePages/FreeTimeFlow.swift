@@ -7,16 +7,21 @@ extension PageID {
   public static let freeTime = PageID("free-time")
   /// A bit more of tonight's, from Tonight.
   public static let addFreeTime = PageID("add-free-time")
+  /// The morning after.
+  public static let freeTimeSpent = PageID("free-time-spent")
 }
 
 public enum FreeTimeFlow: Feature {
-  public static let pages: [PageID] = [.freeTime, .addFreeTime]
+  public static let pages: [PageID] = [.freeTime, .addFreeTime, .freeTimeSpent]
 
   public struct State: Sendable, Equatable {
     /// How long before the lock it starts and ends, once they've moved it. Counted from the lock, so
     /// midnight means nothing here.
     var starts: Int?
     var ends: Int?
+    var answer: Answer?
+    /// Kept so the answer can be changed once it's no longer waiting to be asked.
+    var askedAbout: DateInterval?
   }
 
   /// Free time starts in the five hours before the lock.
@@ -31,6 +36,7 @@ public enum FreeTimeFlow: Feature {
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    if id == .freeTimeSpent, !now.lock.isNight { return spent(state, now) }
     // Once apps are locked there's no free time left to set.
     if now.lock.isNight {
       return Page(id, .list, wayOut: .close, title: words.cannotRunPast)
@@ -46,6 +52,10 @@ public enum FreeTimeFlow: Feature {
   ) -> [PageStep] {
     // Left alone at night a page only fades, and nothing changes.
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
+    if page == .freeTimeSpent {
+      guard !now.lock.isNight, case .tap(let id) = input else { return [] }
+      return spentTap(id, &state, now)
+    }
     guard !now.lock.isNight, let lock = lock(now) else { return [] }
     let (starts, ends) = times(state, now, lock: lock)
     switch input {

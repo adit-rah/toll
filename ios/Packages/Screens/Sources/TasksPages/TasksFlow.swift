@@ -4,6 +4,8 @@ import Words
 
 extension PageID {
   public static let tasks = PageID("tasks")
+  /// The question by itself, with its two answers.
+  public static let tasksAsk = PageID("tasks-ask")
   public static let tasksList = PageID("tasks-list")
   public static let taskTime = PageID("task-time")
 
@@ -12,7 +14,7 @@ extension PageID {
 
 /// Tomorrow's tasks: typed or said, then a list, with a time for any that want one.
 public enum TasksFlow: Feature {
-  public static let pages: [PageID] = [.tasks, .tasksList, .taskTime]
+  public static let pages: [PageID] = [.tasks, .tasksList, .taskTime, .tasksAsk]
 
   public struct State: Sendable, Equatable {
     var draft = ""
@@ -34,6 +36,7 @@ public enum TasksFlow: Feature {
     switch id {
     case .tasksList: list(now)
     case .taskTime: time(state, now)
+    case .tasksAsk: ask(now)
     default: state.isListening ? listening() : typing(state, now)
     }
   }
@@ -56,7 +59,14 @@ public enum TasksFlow: Feature {
       return [.stopListening]
     case .heard(let text): return heard(text, &state, now)
     case .tap("done"): return [.close]
-    case .tap("help"): return [.go(.help)]
+    case .tap("help"):
+      // Nobody is left listening behind another page.
+      let listening = state.isListening
+      state.isListening = false
+      return (listening ? [.stopListening] : []) + [.go(.help)]
+    case .tap("write"): return [.go(.tasks)]
+    case .tap("not-tonight"):
+      return [.send(.answer(message: "write-tasks", .notNow)), .close]
     case .time("time", let time): state.time = time
     default: return timeTap(input, on: page, &state, now)
     }
@@ -180,13 +190,25 @@ public enum TasksFlow: Feature {
 
   private static func listening() -> Page {
     Page(
-      .tasks, .list, title: words.sayThem, lead: words.onThePhone,
+      .tasks, .list, wayOut: .close, title: words.sayThem, lead: words.onThePhone,
       parts: [.listening(words.listening)], main: PageButton("stop", words.stop, .main),
       others: [PageButton("type", words.typeInstead), help])
   }
 
+  private static func ask(_ now: Snapshot) -> Page {
+    // After the lock nothing is asked for.
+    if now.lock.isNight {
+      return Page(.tasksAsk, .list, wayOut: .close, title: shared.tomorrowsTasks, others: [help])
+    }
+    return Page(
+      .tasksAsk, .list, wayOut: .close, title: words.writeThemQuestion,
+      main: PageButton("write", words.writeThem, .main),
+      others: [PageButton("not-tonight", words.notTonight, .outline)])
+  }
+
   private static func list(_ now: Snapshot) -> Page {
     let night = now.lock.isNight
+    let allTimed = tonights(now).allSatisfy { $0.time != nil }
     let rows = tonights(now).map { task in
       Row(
         task.id.uuidString, Phrase(task.text),
@@ -196,7 +218,9 @@ public enum TasksFlow: Feature {
     }
     return Page(
       .tasksList, .list, wayOut: .back, title: shared.tomorrowsTasks,
-      lead: rows.isEmpty ? words.nothingYet : night ? nil : words.tapForTime,
+      lead: rows.isEmpty
+        ? words.nothingYet
+        : night ? nil : allTimed ? words.tomorrowMorning : words.tapForTime,
       parts: rows.isEmpty ? [] : [.rows(rows)],
       main: PageButton("done", rows.isEmpty ? shared.done : words.saveTasks, .main),
       others: [help])
