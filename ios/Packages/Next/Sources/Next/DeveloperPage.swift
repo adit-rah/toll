@@ -20,6 +20,7 @@ struct DeveloperPage: View {
 
   private let notBuilt = [
     "Sleep", "Friends", "Settings", "Mornings", "Vibration and a note when apps lock",
+    "Sunday's answer is forgotten when the app closes",
   ]
 
   private var build: String {

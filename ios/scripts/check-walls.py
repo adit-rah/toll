@@ -32,7 +32,9 @@ MAY_IMPORT = {
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
     "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
     "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
+    "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
+    "Screens/SundayPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     # The first two run before anything else in the app, so they load nothing of it.
     "Trouble/Opening": {"Foundation", "Synchronization"},
     "Trouble/OpeningOnPhone": {"Foundation", "Darwin", "Opening"},
@@ -42,7 +44,7 @@ MAY_IMPORT = {
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "SleepRecord",
                     "Synchronization"},
     "Start/StartKeepers": {"Foundation", "Promises", "Start", "SavedFiles", "CantSleepPages", "HealthPages",
-                           "SetupPages", "LockSettingsPages", "Voice"},
+                           "SetupPages", "LockSettingsPages", "Voice", "PlanPages", "QuestionPages", "SundayPages"},
     "Start/StartDevice": {"Foundation", "Promises", "StandIns", "Start", "EarlierFiles", "SavedFiles", "SavedFilesDevice",
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
                           "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
@@ -53,6 +55,8 @@ MAY_IMPORT = {
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
+    # The web page for someone without the app, written out as files. The app never loads it.
+    "InvitePage/InvitePage": {"Foundation", "Promises", "Look", "Words", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Synchronization", "Darwin", "Glibc", "OSLog", "DeviceActivity",
@@ -130,7 +134,8 @@ WALLS = [
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
                                            "Next/NextDevice", "Trouble/OpeningOnPhone"}),
     # `PlainPages` draws with iPhone's own type, for when ours may be what broke.
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages"}),
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Trouble/PlainPages",
+                                                     "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
     ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),
