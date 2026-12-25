@@ -17,24 +17,27 @@ import Testing
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
 struct NothingForgottenTests {
   /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
-  private static func filled() throws -> [String: [Filled]] {
+  static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
     return [
       "plan.json": [Filled(Made.state, new: State())],
-      "messages.json": [Filled(Made.history, new: History())],
-      "all-nights.json": [Filled(Made.allNights, new: AllNights())],
-      "settings.json": [Filled(Made.settings)],
-      "start.json": [on],
-      "setup.json": [Filled(Made.setup, new: SetupKept())],
-      "health.json": [Filled(Made.health, new: HealthKept())],
-      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept())],
-      "upkeep.json": [Filled(Made.upkeep)],
-      "erasing.json": [Filled(Made.eraseNote)],
-      "erasing-ready.json": [Filled(Made.eraseNote)],
+      "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
+      "settings.json": [Filled(Made.settings, format: Format())],
+      "start.json": [Filled(true, format: Format())],
+      "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
+      "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
+      "upkeep.json": [Filled(Made.upkeep, format: Format())],
+      "erasing.json": [Filled(Made.eraseNote, format: Format())],
+      "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
       "lock.json": [lockBook],
       "lock-beside.json": [lockBook],
       "lock-spare.json": [Filled(LockSpare(until: Made.date))],
-      "friends.json": [Filled(Made.friendsList, new: Circle(), starts: [Made.newPerson])],
+      "friends.json": [
+        Filled(
+          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: Format())
+      ],
       "post.box": [Filled(Made.boxState)],
       "post.keys.": [Filled(Made.madeKeys)],
       "post.off.": [on],
@@ -98,18 +101,27 @@ struct NothingForgottenTests {
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
   }
 
+  /// What these remember is in no file yet. The code that opens one names its type, and that ends
+  /// the wait.
+  private static func isInNoFile(_ name: String, in code: [Code]) -> Bool {
+    ["LeavingKept", "SundayKept", "PlanContents"].contains(name)
+      && !code.contains { $0.text.contains("File<\(name)>") || $0.text.contains("Store<\(name)>") }
+  }
+
   /// Types that say themselves how they're read are where a field is forgotten.
   @Test func everyTypeThatReadsItselfIsTried() throws {
     let met = try Self.filled().values.joined().reduce(into: Set<String>()) {
       $0.formUnion($1.faults().met)
     }
-    let own = try Code.ofTheApp().flatMap(\.readThemselves)
+    let code = try Code.ofTheApp()
+    let own = code.flatMap(\.readThemselves)
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
     let wrappers: Set = ["Maybe", "Readable"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
-    for name in Set(own).subtracting(wrappers).subtracting(around) {
+    for name in Set(own).subtracting(wrappers).subtracting(around)
+    where !Self.isInNoFile(name, in: code) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }

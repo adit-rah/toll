@@ -1,0 +1,31 @@
+import Foundation
+import Promises
+import Words
+
+/// The weekly review, the Sleep tab, "Something isn't working" and the question about falling asleep
+/// sooner. Every answer changes the plan, or the next page says why not.
+public enum Sunday: Feature {
+  public static let pages: [PageID] = [
+    .sleep, .sunday, .sundayAwake, .sundayNext, .sundayDone, .askSooner, .notWorking,
+  ]
+
+  public struct State: Equatable, Sendable {}
+
+  public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
+
+  public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    let words = SundayWords()
+    let looking = Looking(now)
+    if id == .sleep { return SleepPages.page(looking, words) }
+    // Nothing about the plan is looked over once apps are locked.
+    if now.lock.isNight { return ReviewPages.nothing(id, words) }
+    switch id {
+    case .sunday: return ReviewPages.first(looking, words)
+    case .sundayAwake: return ReviewPages.awake(looking, words)
+    case .sundayNext: return ReviewPages.next(looking, words)
+    case .sundayDone: return ReviewPages.done(looking, words)
+    case .askSooner: return OtherPages.sooner(looking, words)
+    default: return OtherPages.notWorking(looking, words)
+    }
+  }
+}
