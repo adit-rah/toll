@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 import Testing
+import Words
 
 @testable import SetupPages
 
@@ -110,6 +111,27 @@ import Testing
     await phone.choose("day", "yes")
     #expect(phone.page == .firstPlan)
     #expect(phone.lock.usual()?.byWeekday[2]?.lock == TimeOfDay(8, 30))
+  }
+
+  /// A night changed in Settings since is where this page starts, and the others stay.
+  @Test func afterSetupThePageShowsWhatTheLockHas() async {
+    let phone = await Self.to([.scheduleChanges])
+    await phone.tap("use")
+    await phone.tap("choose")
+    await phone.tap("start")
+    var hours = UsualHours(every: .init(lock: .init(22), unlock: .init(6)))
+    hours.byWeekday[4] = .init(lock: .init(1), unlock: .init(8))
+    await phone.carryOut(.lock(.setUsual(hours)))
+    phone.page = .lockDays
+    phone.state = Setup.start(.lockDays, phone.snapshot)
+    #expect(phone.rows[3].end == .opens(Phrase("1:00\u{a0}am to 8:00\u{a0}am")))
+    await phone.tap("evening-1")
+    await phone.put(.step("lock", 1))
+    phone.page = .lockDays
+    await phone.tap("use")
+    let after = phone.lock.usual()?.byWeekday
+    #expect(after?[1]?.lock == TimeOfDay(22, 5) && after?[2]?.lock == TimeOfDay(22))
+    #expect(after?[4]?.lock == TimeOfDay(1))
   }
 
   @Test func leavingHalfwayKeepsEveryNight() async {

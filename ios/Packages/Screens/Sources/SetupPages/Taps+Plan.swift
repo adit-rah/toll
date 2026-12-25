@@ -49,8 +49,7 @@ extension Setup {
 
   /// Only what they chose or typed. Times the plan found itself stay the plan's.
   private static func ownLocks(_ state: State, _ now: Snapshot) -> UsualHours? {
-    guard state.choosesLock, state.kept.locks != nil || state.kept.week != nil else { return nil }
-    return lockHours(state, now)
+    state.choosesLock ? ownHours(state, now) : nil
   }
 
   private static func locksInDay(_ state: State, _ now: Snapshot) -> Bool {

@@ -64,15 +64,21 @@ extension Setup {
     .init(lock: Numbers.asleep.adding(-Numbers.lockBefore), unlock: Numbers.awake)
   }
 
-  /// What they chose, or else what would lock now: from the lock, the plan, or times typed before.
-  static func lockHours(_ state: State, _ now: Snapshot) -> UsualHours {
+  /// What they chose here, or the times typed before. Nil when there's neither.
+  static func ownHours(_ state: State, _ now: Snapshot) -> UsualHours? {
     if let chosen = state.kept.locks { return chosen }
-    let known: LockTimes
-    if let week = state.kept.week {
-      known = locks(for: Draft(week: week, weekend: state.kept.weekend), bed: nil, now)
-    } else {
-      known = LockTimes(now) ?? LockTimes(week: usualLock)
+    return state.kept.week.map { week in
+      let typed = Draft(week: week, weekend: state.kept.weekend)
+      let known = locks(for: typed, bed: nil, now)
+      return UsualHours(weeknights: known.week, weekend: known.weekend ?? known.week)
     }
+  }
+
+  /// What a page starts from. After setup the lock knows best: its times may have changed elsewhere.
+  private static func lockHours(_ state: State, _ now: Snapshot) -> UsualHours {
+    if !state.kept.finished, let own = ownHours(state, now) { return own }
+    if let usual = now.usual, !usual.byWeekday.isEmpty { return usual }
+    let known = LockTimes(now.plan) ?? LockTimes(week: usualLock)
     return UsualHours(weeknights: known.week, weekend: known.weekend ?? known.week)
   }
 
