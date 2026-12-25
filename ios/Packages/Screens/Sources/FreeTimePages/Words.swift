@@ -7,6 +7,7 @@ struct FreeTimeWords: WordBook {
   init() { self.init(name: .current) }
 
   let whenDoYouWantIt = Phrase("When do you want free time?")
+  let free = Phrase("Free")
   let starts = Phrase("Starts")
   let ends = Phrase("Ends")
   let startEarlier = Phrase("Start 5 minutes sooner")
@@ -51,7 +52,7 @@ struct FreeTimeWords: WordBook {
       locks("11:10\u{a0}pm", minutesAfter: 300), stillLock("midnight"),
     ]
     let buttons = [startEarlier, startLater, endEarlier, endLater, yes, no, dontAsk, changeAnswer]
-    let labels = [starts, ends, minutes(10), minutes(30), until("midnight")]
+    let labels = [free, starts, ends, minutes(10), minutes(30), until("midnight")]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
   }

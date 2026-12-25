@@ -55,7 +55,10 @@ import StandIns
       tasks = [
         "Email Priya about the deck", "Pay the phone bill", "Book the dentist",
         "Worried about work",
-      ].map { TomorrowsTask(id: UUID(), text: $0, night: night) }
+      ].enumerated().compactMap { place, text in
+        UUID(uuidString: "00000000-0000-4000-8000-00000000000\(place)")
+          .map { TomorrowsTask(id: $0, text: text, night: night) }
+      }
     }
     self.clock = clock
     opened = clock()
@@ -102,6 +105,14 @@ import StandIns
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
+    // The free time of this noon-to-noon night, so the morning after still has last evening's.
+    let lines = plan.tonight(Night(containing: now, in: calendar))?.lines ?? []
+    if let free = lines.first(where: { $0.line.kind == .freeTime }), let end = free.ends,
+      free.at < end
+    {
+      snapshot.freeTime = DateInterval(start: free.at, end: end)
+      snapshot.lastFreeTime = end <= now ? snapshot.freeTime : nil
+    }
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
     if let slept { report(slept, in: &snapshot) }

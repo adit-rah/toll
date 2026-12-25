@@ -98,8 +98,7 @@ struct NothingForgottenTests {
     let row = name.dropLast(".json".count)
     return !code.contains { file in
       file.text.contains("AnswersFile")
-        &&
-      file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
+        && file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
     }
   }
 

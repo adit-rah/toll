@@ -68,7 +68,7 @@ public enum FreeTimeFlow: Feature {
       return [
         .send(.plan(.setLine(.freeTime, time.adding(-starts), ends: time.adding(-ends)))), .close,
       ]
-    case .tap(let id):
+    case .choose("add", let id):
       guard page == .addFreeTime, let minutes = Int(id), offered(now, lock: lock).contains(minutes)
       else { return [] }
       return [.send(.evening(.addFreeTime(minutes: minutes))), .close]
@@ -83,11 +83,12 @@ public enum FreeTimeFlow: Feature {
     let (starts, ends) = times(state, now, lock: lock)
     func at(_ before: Int) -> Date { lock.addingTimeInterval(Double(-before) * 60) }
     func clock(_ date: Date) -> String { Format.time(date, in: now.calendar) }
-    let from = at(furthest)
     let to = lock.addingTimeInterval(50 * 60)
+    // Five hours of the evening, and further back only for a start that was moved there.
+    let from = min(to.addingTimeInterval(Double(-furthest) * 60), at(starts))
     let bar = TimeBar(
       from: from, to: to, piece: DateInterval(start: at(starts), end: at(ends)),
-      label: shared.freeTime, lock: lock,
+      label: words.free, lock: lock,
       marks: [from, to].map { Phrase(Format.time($0, in: now.calendar, .short)) })
     let steppers = [
       Stepper(
@@ -109,7 +110,7 @@ public enum FreeTimeFlow: Feature {
     let clock = { (date: Date) in Format.time(date, in: now.calendar) }
     let rows = offered(now, lock: lock).compactMap { minutes in
       now.freeTime.map { free in
-        Row(
+        Choice(
           "\(minutes)", words.minutes(minutes),
           detail: words.until(clock(free.end.addingTimeInterval(Double(minutes) * 60))))
       }
@@ -117,7 +118,9 @@ public enum FreeTimeFlow: Feature {
     return Page(
       .addFreeTime, .above, wayOut: .close, title: words.addFreeTime,
       lead: words.stillLock(clock(lock)),
-      parts: rows.isEmpty ? [.words(words.cannotRunPast)] : [.rows(rows)])
+      parts: rows.isEmpty
+        ? [.words(words.cannotRunPast)]
+        : [.choices(id: "add", rows, chosen: [], many: false)])
   }
 
   // MARK: - What's known

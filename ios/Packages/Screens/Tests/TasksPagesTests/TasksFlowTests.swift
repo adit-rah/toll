@@ -105,7 +105,7 @@ private func buttons(_ page: Page) -> [String] {
     var state = TasksFlow.State()
     var now = evening(tasks: ["Milk"])
     let id = try #require(now.tasks.first).id
-    #expect(tap(.tap(id.uuidString), &state, now, on: .tasksList) == [.go(.taskTime)])
+    #expect(tap(.choose("task", id.uuidString), &state, now, on: .tasksList) == [.go(.taskTime)])
     #expect(tap(.tap("remind"), &state, now, on: .taskTime) == [.ask(.reminders)])
     now.allowed = [.reminders: true]
     #expect(

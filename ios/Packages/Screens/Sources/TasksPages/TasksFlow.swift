@@ -133,7 +133,7 @@ public enum TasksFlow: Feature {
   private static func timeTap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
-    if page == .tasksList, !now.lock.isNight, case .tap(let id) = input,
+    if page == .tasksList, !now.lock.isNight, case .choose("task", let id) = input,
       let task = tonights(now).first(where: { $0.id.uuidString == id })
     {
       state.chosen = task.id
@@ -192,7 +192,7 @@ public enum TasksFlow: Feature {
     Page(
       .tasks, .list, wayOut: .close, title: words.sayThem, lead: words.onThePhone,
       parts: [.listening(words.listening)], main: PageButton("stop", words.stop, .main),
-      others: [PageButton("type", words.typeInstead), help])
+      others: [PageButton("type", words.typeInstead, .outline), help])
   }
 
   private static func ask(_ now: Snapshot) -> Page {
@@ -209,21 +209,31 @@ public enum TasksFlow: Feature {
   private static func list(_ now: Snapshot) -> Page {
     let night = now.lock.isNight
     let allTimed = tonights(now).allSatisfy { $0.time != nil }
+    // After the lock they're only read.
     let rows = tonights(now).map { task in
-      Row(
-        task.id.uuidString, Phrase(task.text),
-        detail: night
-          ? nil : task.time.map { Phrase(Format.time($0)) } ?? words.noTime,
-        end: night ? .nothing(nil) : .opens(nil))
+      Row(task.id.uuidString, Phrase(task.text), end: .nothing(nil))
     }
     return Page(
       .tasksList, .list, wayOut: .back, title: shared.tomorrowsTasks,
       lead: rows.isEmpty
         ? words.nothingYet
         : night ? nil : allTimed ? words.tomorrowMorning : words.tapForTime,
-      parts: rows.isEmpty ? [] : [.rows(rows)],
+      parts: rows.isEmpty ? [] : [night ? .rows(rows) : choices(now)],
       main: PageButton("done", rows.isEmpty ? shared.done : words.saveTasks, .main),
       others: [help])
+  }
+
+  /// One that has a time is filled in.
+  private static func choices(_ now: Snapshot) -> Part {
+    let tasks = tonights(now)
+    return .choices(
+      id: "task",
+      tasks.map { task in
+        Choice(
+          task.id.uuidString, Phrase(task.text),
+          detail: task.time.map { Phrase(Format.time($0)) } ?? words.noTime)
+      },
+      chosen: Set(tasks.filter { $0.time != nil }.map(\.id.uuidString)), many: false)
   }
 
   private static func time(_ state: State, _ now: Snapshot) -> Page {
