@@ -11,16 +11,28 @@ struct LongLook: Codable, Sendable, Equatable {
 
   var nights: [Slept] = []
   var found: TwelveWeeks?
+  /// The night the plan was first in use. Starting over doesn't move it, or nights with a plan would
+  /// count as the ones before it.
+  var began: Night?
+  /// Never compares: for when what was kept is lost, and can't be rebuilt truthfully.
+  var closed = false
 
   /// Keeps every tracked night of the 24 weeks as it's read, since the plan's own store of nights
   /// is shorter than that. Once something was found, nothing changes.
   mutating func keep(
-    _ read: [CleanNight], started: Night, tonight: Night, odd: (Night) -> Bool, calendar: Calendar
+    _ read: [CleanNight], started: Night, since: Night?, tonight: Night, odd: (Night) -> Bool,
+    calendar: Calendar
   ) {
-    guard found == nil else { return }
+    guard found == nil, !closed else { return }
+    let started = began ?? started
+    began = started
     let gone = Clock.nights(from: started, to: tonight)
     var held = Dictionary(nights.map { ($0.night, $0.minutes) }) { _, new in new }
-    for night in read where night.from == .sleep && !odd(night.night) && night.night < tonight {
+    for night in read
+    where night.from == .sleep && !odd(night.night) && night.night < tonight
+      // What they asked to forget is not read back.
+      && since.map({ night.night >= $0 }) != false
+    {
       let ago = Clock.nights(from: started, to: night.night)
       guard ago >= -Numbers.longDays, ago < Numbers.longDays else { continue }
       held[night.night] = night.minutes

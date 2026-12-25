@@ -7,7 +7,7 @@ extension Moment {
     if fact.hasPrefix("lastNight") {
       state.forgotLast = night
     } else if fact.hasPrefix("asleep") || fact.hasPrefix("awake") {
-      state.since = night
+      forgetNights()
       state.long = LongLook()
       state.typed = nil
       // The night stops moving until there's a new baseline to check it against. Where it started
@@ -22,7 +22,7 @@ extension Moment {
     } else if fact == FactKey<[WakeUp]>.recentWakeUps.id
       || fact == FactKey<[SleepStart]>.recentSleepStarts.id
     {
-      state.since = night
+      forgetNights()
     } else if fact == FactKey<HealthAnswer>.healthAnswer.id {
       // Asked again before anything it would allow.
       state.answers.health = nil
@@ -31,10 +31,17 @@ extension Moment {
     }
   }
 
+  private mutating func forgetNights() {
+    state.since = night
+    state.forgotAt = now
+    state.days = []
+  }
+
   /// Every night, answer and change it kept. The lock keeps its times.
   mutating func forgetEverything() {
     var fresh = State()
     fresh.since = night
+    fresh.forgotAt = now
     fresh.zone = state.zone
     fresh.started = night
     state = fresh

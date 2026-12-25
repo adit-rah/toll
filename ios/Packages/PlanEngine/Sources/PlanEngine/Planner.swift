@@ -112,7 +112,9 @@ public final class Planner: PlanPart {
     }
     if let started = state.started {
       var long = state.long ?? LongLook()
-      long.keep(read, started: started, tonight: night, odd: state.isOdd, calendar: calendar)
+      long.keep(
+        read, started: started, since: state.since, tonight: night, odd: state.isOdd,
+        calendar: calendar)
       if long != LongLook() { state.long = long }
     }
     // Each week's check is made once, the first time the week is looked at.
@@ -189,7 +191,10 @@ public final class Planner: PlanPart {
     let oldest = now.addingTimeInterval(Double(-Numbers.keptNights) * 86_400)
     let kept = nights.filter { $0.wake > oldest && $0.wake <= now }
       .sorted { ($0.asleep, $0.wake, $0.zone) < ($1.asleep, $1.wake, $1.zone) }
-    read(at: now) { $0.state.days = kept }
+    read(at: now) { moment in
+      let forgotten = moment.state.forgotAt ?? .distantPast
+      moment.state.days = kept.filter { $0.asleep > forgotten }
+    }
   }
 
   /// The end of tonight's last event and the start of tomorrow's first. Times only.

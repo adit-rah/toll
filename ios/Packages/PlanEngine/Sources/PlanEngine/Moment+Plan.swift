@@ -187,7 +187,9 @@ extension Moment {
       let unwell = situation.intersection([.ill, .newBaby])
       let due = gone >= Numbers.window && state.answers.saidAfternoons != true && unwell.isEmpty
       facts[.asksAfternoons] = Fact(due, source: .told, asOf: now)
-      if gone < Numbers.longDays + Numbers.longShown, state.typed == nil,
+      let long = state.long
+      let ago = long?.began.map { Clock.nights(from: $0, to: night) } ?? gone
+      if ago < Numbers.longDays + Numbers.longShown, state.typed == nil,
         situation.intersection(Lines.noSleepTimes).isEmpty
       {
         facts[.twelveWeeks] = state.long?.found.map { Fact($0, source: .told, asOf: now) }
