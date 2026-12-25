@@ -78,7 +78,11 @@ import Testing
     now.own.hideInSettings(Set(MessageSwitch.allCases.map(NotYet.message)))
     let none = Settings.page(.settings, .init(), now).rows.map(\.id)
     #expect(none.contains("home") && !none.contains("notifications"))
+    #expect(Switches.page(.notifications, .init(), now).rows.isEmpty)
+  }
 
+  @Test func aPartOfTheHomeScreenThatNothingShowsIsntListed() {
+    var now = at(20, 30)
     now.own.hideInSettings([.homePart(.thisWeek), .homePart(.test)])
     #expect(
       Switches.page(.editHome, .init(), now).rows.map(\.id) == ["tonight", "lastNight", "tasks"])
@@ -87,7 +91,6 @@ import Testing
     _ = Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now)
     #expect(state.home?.order == [.tasks, .thisWeek, .test, .lastNight, .daytimeLock])
     #expect(state.home?.hidden == [.daytimeLock])
-    #expect(Switches.page(.notifications, .init(), now).rows.isEmpty)
   }
 
   @Test func noAlarmIsPromisedWhileNothingSetsOne() {

@@ -12,7 +12,7 @@ import Testing
   enum Shown: Equatable {
     case goes(Goes)
     case stays(Stays)
-    /// The deleting's own notes. They say nothing about anyone, and go last.
+    /// Notes about the files themselves. They say nothing about anyone.
     case ownNote
   }
 
@@ -23,6 +23,7 @@ import Testing
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
     "erasing.json": .ownNote, "erasing-ready.json": .ownNote, "phone.mark": .ownNote,
+    "upkeep.json": .ownNote, "night.json": .goes(.windows),
     "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks),
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),
@@ -65,6 +66,14 @@ import Testing
   /// home screen, and the mornings the plan will wake them, which the alarm's own page shows.
   static let notAboutThem: Set<String> = ["lock.refused", "home.question", "alarm.planned"]
 
+  /// Where the plan itself stands, which its own pages say. Deleting one alone would change nothing, or
+  /// lift a stop that's there for their health: the answers behind them have rows here, and all of it
+  /// goes with "Delete everything".
+  static let thePlansOwn: Set<String> = [
+    "plan.moved", "plan.earlierStopped", "plan.reviewDue", "plan.reviewsMonthly", "plan.asks",
+    "plan.lastReview",
+  ]
+
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
     let packages = URL(fileURLWithPath: #filePath)
@@ -91,7 +100,9 @@ import Testing
     let declared = try Self.declared()
     #expect(declared.contains("asleep.settled") && declared.contains("home.question"))
     let onThePage = Set(KnownRow.all.flatMap(\.facts))
-    #expect(declared.subtracting(onThePage).subtracting(Self.notAboutThem) == [])
+    let elsewhere = Self.notAboutThem.union(Self.thePlansOwn)
+    #expect(declared.subtracting(onThePage).subtracting(elsewhere) == [])
+    #expect(elsewhere.isSubset(of: declared) && elsewhere.isDisjoint(with: onThePage))
     #expect(onThePage.subtracting(declared) == [])
   }
 
@@ -113,7 +124,8 @@ import Testing
       fact(.leavesHome, time), fact(.firstStartTomorrow, time), fact(.nightsRanLater, 9),
       fact(.weekendLaterMinutes, 75), fact(.nightsKnown, 28), fact(.weeknightSleepMinutes, 430),
       fact(.bigDay, night), fact(.healthAnswer, .clear),
-      fact(.recentWakeUps, [WakeUp(night, time)]),
+      fact(.recentWakeUps, [WakeUp(night, time)]), fact(.sleepTracked, true),
+      fact(.recentSleepStarts, [SleepStart(night, TimeOfDay(0, 40))]), fact(.wantsMoreSleep, true),
     ]
     // Whether a time has settled is said on that time's own page.
     let covered = Set(all.map(\.0)).union([FactKey.sleepSettled.id])
@@ -132,8 +144,20 @@ import Testing
     }
   }
 
+  @Test func theEarliestTimeTheyFellAsleepIsTheEveningsAndNotMidnights() {
+    var now = at(18, 20)
+    now.facts = Facts()
+    let starts = [TimeOfDay(0, 40), TimeOfDay(23, 10), TimeOfDay(23, 55)]
+    now.facts[.recentSleepStarts] = Fact(
+      starts.map { SleepStart(now.night, $0) }, source: .measured(nights: 3), asOf: now.now)
+    let row = WorkedOut.page(.workedOut, .init(), now).rowLines.first ?? ""
+    #expect(row.hasPrefix("When you fell asleep / From 3 nights"))
+    #expect(row.contains("11:10 pm to 12:40 am"), "\(row)")
+  }
+
   @Test func everyAnswerTheyGaveThePlanCanBeSeenAndDeleted() {
-    for question in PlanQuestion.allCases {
+    // The review that was looked through takes no answer, so there's none to see.
+    for question in PlanQuestion.allCases where question != .reviewed {
       var now = at(18, 20)
       now.facts = Facts()
       now.tell([question: ["yes"]])

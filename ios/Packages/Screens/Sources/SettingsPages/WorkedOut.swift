@@ -181,7 +181,7 @@ extension KnownRow {
     case .leaves, .naps, .weekends, .bigDay, .tomorrow, .outside:
       facts.flatMap { own(.forget(fact: $0)) }
     // The plan forgets its nights for any one of these.
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .mornings, .nights:
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights:
       [forget(.asleep)]
     }
   }
@@ -223,7 +223,9 @@ extension KnownRow {
     case .tomorrow:
       return now.known(.firstStartTomorrow).map { set(.time($0)) } ?? []
     case .sky: return [.send(.window(.setSky(now.sky)))]
-    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .mornings, .nights: break
+    case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .fellAsleep, .mornings,
+      .nights:
+      break
     }
     return []
   }
