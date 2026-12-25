@@ -92,12 +92,18 @@ struct Silently: AskingPhone {
 }
 
 private struct Walked: Sendable {
-  /// Once for all who ask, and off the main thread: it takes seconds, and a test that times something
-  /// there would be timing this.
-  static let everywhere = Task.detached {
-    var walked = Walked()
-    for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
-    return walked
+  /// Once for all who ask, on a thread of its own. It takes seconds, and a test that times something
+  /// would be timing this if it ran on the main thread or on one of the few that tasks share.
+  static let everywhere = Task {
+    await withCheckedContinuation { done in
+      let thread = Thread {
+        var walked = Walked()
+        for feature in AllPages.features + [NotBuilt.self] { walked.walk(feature) }
+        done.resume(returning: walked)
+      }
+      thread.stackSize = 8 << 20
+      thread.start()
+    }
   }
 
   var parts: Set<String> = []
