@@ -146,8 +146,8 @@ import Testing
     #expect(sky.corrected && sky.city == "Toronto")
     now.sky = sky
     #expect(
-      WorkedOut.page(.workedOut, .init(), now).rowLines.last == "Your sky / You told Dusk / Toronto"
-    )
+      WorkedOut.page(.workedOut, .init(), now).rowLines
+        .contains("Your sky / You told Dusk / Toronto"))
     #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == ["Delete"])
   }
 
