@@ -1,0 +1,164 @@
+import Foundation
+import Promises
+
+/// A line's time set by hand. It stays put when the lock moves.
+struct Own: Codable, Sendable, Equatable {
+  var time: TimeOfDay
+  var ends: TimeOfDay?
+}
+
+/// What one day's lines are made from.
+struct LineInput {
+  var lock: TimeOfDay
+  var unlock: TimeOfDay
+  var lockByHand = false
+  /// Their usual times, where there are some.
+  var asleep: TimeOfDay?
+  var awake: TimeOfDay?
+  var answers = Answers()
+  var situation: Situation = []
+  var own: [PlanLineKind: Own] = [:]
+  var removed: Set<PlanLineKind> = []
+  var added: Set<PlanLineKind> = []
+}
+
+enum Lines {
+  /// Nothing but the lock, and nobody is told why.
+  static let lockOnly: Situation = [.justTheLock, .shifts]
+  static let quiet: Situation = [.newBaby, .hardTime]
+
+  static func sleepsInDay(_ input: LineInput) -> Bool {
+    input.answers.sleepsInDay == true
+  }
+
+  /// Every line of one day, in order from waking, and those left out.
+  static func day(_ input: LineInput) -> (lines: [PlanLine], leftOut: [LeftOut]) {
+    var lines: [PlanLine] = []
+    var out: [LeftOut] = []
+    lines.append(lock(input))
+    lines.append(unlock(input))
+    for kind in PlanLineKind.allCases where kind != .lock && kind != .unlock {
+      if input.removed.contains(kind) {
+        out.append(LeftOut(kind, .theyRemovedIt))
+      } else if input.situation.intersection(lockOnly).isEmpty == false {
+        out.append(LeftOut(kind, .justTheLock))
+      } else if input.situation.intersection(quiet).isEmpty == false {
+        out.append(LeftOut(kind, .situation))
+      } else if let why = leftOut(kind, input), !input.added.contains(kind) {
+        out.append(LeftOut(kind, why))
+      } else {
+        var added = line(kind, input)
+        // A line nobody's answers called for is there because they added it.
+        if leftOut(kind, input) != nil, input.own[kind] == nil {
+          added = PlanLine(kind, at: added.time, ends: added.ends, reason: .theyChose)
+        }
+        lines.append(added)
+      }
+    }
+    let order = PlanLineKind.allCases
+    func place(_ line: PlanLine) -> (Int, Int) {
+      let time =
+        line.time ?? input.unlock.adding(Numbers.outsideAfterWaking)
+      return (input.unlock.forward(to: time), order.firstIndex(of: line.kind) ?? 0)
+    }
+    return (lines.sorted { place($0) < place($1) }, out)
+  }
+
+  /// Why a line isn't in someone's plan, or nil if it is.
+  private static func leftOut(_ kind: PlanLineKind, _ input: LineInput) -> LeftOut.Why? {
+    let answers = input.answers
+    switch kind {
+    case .alarm: return answers.alarm == true ? nil : .notAsked
+    case .goOutside:
+      if sleepsInDay(input) { return .answerRuledItOut }
+      let wake = input.unlock.minutes
+      let late = wake > Numbers.dayWakeFrom && wake < Numbers.dayWakeUntil
+      return late && !answers.keepsUp.contains(.notSleepyYet) ? .answerRuledItOut : nil
+    case .lastCoffee: return answers.coffee == .moreAfterLunch ? nil : .notAsked
+    case .freeTime: return answers.keepsUp.contains(.onlyFreeTime) ? nil : .notAsked
+    case .tomorrowsTasks: return answers.keepsUp.contains(.cantStopThinking) ? nil : .notAsked
+    case .reminder: return answers.keepsUp.contains(.losesTrack) ? nil : .notAsked
+    case .dimLights, .lock, .unlock: return nil
+    }
+  }
+
+  private static func line(_ kind: PlanLineKind, _ input: LineInput) -> PlanLine {
+    if let own = input.own[kind] {
+      return PlanLine(kind, at: own.time, ends: own.ends, reason: .theyChose, byHand: true)
+    }
+    let lock = input.lock
+    func back(_ minutes: Int) -> PlanLine {
+      PlanLine(kind, at: lock.adding(-minutes), reason: .beforeLock(minutes: minutes))
+    }
+    switch kind {
+    case .alarm: return PlanLine(kind, at: input.unlock, reason: .theyChose)
+    case .goOutside:
+      let after = Numbers.outsideAfterWaking
+      // It may still be dark, so there's no time to give.
+      let dark = input.answers.outside != false && input.unlock.minutes < Numbers.darkBefore
+      return PlanLine(
+        kind, at: dark ? nil : input.unlock.adding(after), reason: .afterWaking(minutes: after))
+    case .lastCoffee: return back(Numbers.coffee)
+    case .freeTime:
+      return PlanLine(
+        kind, at: lock.adding(-Numbers.freeStarts), ends: lock.adding(-Numbers.freeEnds),
+        reason: .beforeLock(minutes: Numbers.freeEnds))
+    case .dimLights: return back(Numbers.dim)
+    case .tomorrowsTasks: return back(Numbers.tasks)
+    case .reminder: return back(Numbers.reminder)
+    case .lock: return self.lock(input)
+    case .unlock: return unlock(input)
+    }
+  }
+
+  private static func lock(_ input: LineInput) -> PlanLine {
+    PlanLine(.lock, at: input.lock, reason: lockReason(input), byHand: input.lockByHand)
+  }
+
+  /// "Before you fall asleep" is said only while it's still true, and never to someone whose sleep
+  /// times stay hidden.
+  private static func lockReason(_ input: LineInput) -> PlanReason {
+    if input.lockByHand || input.situation.contains(.troubleSleeping) { return .theyChose }
+    func near(_ time: TimeOfDay) -> Bool {
+      abs(input.lock.minutes(to: time)) <= Numbers.sayBeforeSleepWithin
+    }
+    let before = Numbers.lockBeforeSleep
+    if input.answers.keepsUp.contains(.cantStopThinking), let bed = input.answers.bedTime {
+      return near(bed.adding(-before)) ? .beforeBed(minutes: before) : .theyChose
+    }
+    guard let asleep = input.asleep else { return .theyChose }
+    if input.answers.easyStart == true, input.lock == asleep.adding(-Numbers.easyLockBeforeSleep) {
+      return .beforeSleep(minutes: Numbers.easyLockBeforeSleep)
+    }
+    return near(asleep.adding(-before)) ? .beforeSleep(minutes: before) : .theyChose
+  }
+
+  private static func unlock(_ input: LineInput) -> PlanLine {
+    let usual = input.awake == input.unlock
+    return PlanLine(.unlock, at: input.unlock, reason: usual ? .usualWaking : .theyChose)
+  }
+
+  /// The lock and unlock that follow from usual times, before anyone has agreed to anything.
+  static func hours(for usual: Usual.Times, answers: Answers) -> UsualHours.Hours {
+    let before =
+      answers.easyStart == true ? Numbers.easyLockBeforeSleep : Numbers.lockBeforeSleep
+    var lock = usual.asleep.adding(-before)
+    if answers.keepsUp.contains(.cantStopThinking), let bed = answers.bedTime {
+      lock = bed.adding(-Numbers.lockBeforeSleep)
+    }
+    return UsualHours.Hours(lock: lock, unlock: usual.awake)
+  }
+
+  /// Weeknights, with Friday and Saturday later where they run later.
+  static func hours(week: Usual.Times, weekend: Usual.Times?, answers: Answers, cap: Bool)
+    -> UsualHours
+  {
+    let weeknight = hours(for: week, answers: answers)
+    guard let weekend else { return UsualHours(every: weeknight) }
+    let later = Usual.weekendLater(week: week, weekend: weekend, cap: cap)
+    return UsualHours(
+      weeknights: weeknight,
+      weekend: .init(
+        lock: weeknight.lock.adding(later.lock), unlock: weeknight.unlock.adding(later.wake)))
+  }
+}

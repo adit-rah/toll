@@ -1,0 +1,63 @@
+import Foundation
+import Promises
+
+/// Where the plan's one file is kept. Reading and writing it is an adapter's job.
+public protocol PlanStore: Sendable {
+  func read() -> PlanStored
+  func write(_ data: Data)
+}
+
+public enum PlanStored: Sendable, Equatable {
+  case nothing
+  case data(Data)
+  /// There's a file, and it can't be read just now.
+  case unreadable
+}
+
+/// The state as it was found. A file that's there and can't be read is never written over.
+struct Loaded {
+  var state = State()
+  var writable = true
+  /// Written by a newer version of the app, which only that version may change.
+  var newer = false
+
+  static func from(_ stored: PlanStored) -> Loaded {
+    var loaded = Loaded()
+    switch stored {
+    case .nothing: break
+    case .unreadable: loaded.writable = false
+    case .data(let data):
+      struct Version: Decodable { var schema: Int? }
+      if let version = try? JSONDecoder().decode(Version.self, from: data),
+        (version.schema ?? State.current) > State.current
+      {
+        loaded.newer = true
+      }
+      if let state = try? JSONDecoder().decode(State.self, from: data) {
+        loaded.state = state
+        loaded.writable = !loaded.newer
+      } else {
+        loaded.writable = false
+      }
+    }
+    return loaded
+  }
+}
+
+extension State {
+  var encoded: Data? {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    return try? encoder.encode(self)
+  }
+}
+
+extension Planner {
+  public static let fileName = "plan.json"
+
+  /// For the list of every file the app writes. It holds answers about health, so it's never in a
+  /// backup.
+  public static let savedFile = SavedFile(
+    fileName, holds: "Your plan, your answers and the sleep times it was made from",
+    writer: .plan, kept: .untilDeleted, aboutHealth: true)
+}

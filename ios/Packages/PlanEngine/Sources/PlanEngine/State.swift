@@ -1,0 +1,195 @@
+import Foundation
+import Promises
+
+/// Everything plan.json holds. A missing key takes its default, so an older file still reads.
+struct State: Codable, Sendable, Equatable {
+  static let current = 1
+  var schema = State.current
+
+  var answers = Answers()
+  var typed: Typed?
+  var days: [SleepDay] = []
+  var situations: [Held] = []
+  var own: [String: Own] = [:]
+  var removed: Set<PlanLineKind> = []
+  var added: Set<PlanLineKind> = []
+  var history: [PlanEvent] = []
+
+  /// The night the lock was first agreed.
+  var started: Night?
+  /// The clock of the place they're in, and when it last changed.
+  var zone: String?
+  var zoneChanged: Night?
+
+  var moves = Moves()
+  var waits = Waits()
+
+  var event: CalendarTimes?
+  var tonight: OneNight?
+  var clocks: ClockSteps?
+  var testRunning = false
+  /// Nights before this one have been forgotten.
+  var since: Night?
+  /// The night whose sleep, and any before it, is no longer spoken of.
+  var forgotLast: Night?
+
+  struct Typed: Codable, Sendable, Equatable {
+    var week: Usual.Times
+    var weekend: Usual.Times?
+  }
+
+  /// A situation from one night until another. No end is still going.
+  struct Held: Codable, Sendable, Equatable {
+    var raw: Int
+    var from: Night
+    var to: Night?
+  }
+
+  /// How far the night has moved, and what the checks on it have found.
+  struct Moves: Codable, Sendable, Equatable {
+    /// Minutes the plan's offers have moved the lock earlier. Never past the most.
+    var earlier = 0
+    /// Steps since the baseline below.
+    var steps = 0
+    /// Where the lock was and when they fell asleep, before the first step.
+    var baseAsleep: TimeOfDay?
+    var baseLock: TimeOfDay?
+    /// When they fell asleep at the time the lock was set from.
+    var reference: TimeOfDay?
+    var holdUntil: Night?
+    /// Their answer to "Do you fall asleep sooner now?", for the number of steps it was about.
+    var sooner: Sooner?
+    var wentBack = false
+    /// Said once, so a review asked twice gives one answer.
+    var verdict: Verdict?
+
+    struct Sooner: Codable, Sendable, Equatable {
+      var steps: Int
+      var answer: String
+    }
+
+    struct Verdict: Codable, Sendable, Equatable {
+      var review: Night
+      var failed: Bool
+      var holding: Bool
+    }
+  }
+
+  struct Waits: Codable, Sendable, Equatable {
+    /// Nothing lasting is offered before this night.
+    var quietUntil: Night?
+    /// A "keep" holds back the same question, by its kind.
+    var kept: [String: Night] = [:]
+    var lockByHand: Night?
+    var wakeByHand: Night?
+    var handLock: TimeOfDay?
+    var lastChange: Night?
+    /// The review whose offer has had its answer.
+    var answered: Night?
+    var askedWeekend = false
+    var steadyMornings = false
+    var declinedTonight: Night?
+    var helping: Night?
+  }
+
+  struct CalendarTimes: Codable, Sendable, Equatable {
+    var night: Night
+    /// Tonight's last end and tomorrow's first start. Never a title.
+    var lastEnd: Date?
+    var firstStart: Date?
+  }
+
+  struct OneNight: Codable, Sendable, Equatable {
+    var night: Night
+    var change: PlanChange
+  }
+
+  struct ClockSteps: Codable, Sendable, Equatable {
+    /// The Saturday night the clocks change in, and how much they jump.
+    var night: Night
+    var minutes: Int
+  }
+}
+
+extension State {
+  init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    func get<T: Decodable>(_ key: CodingKeys, _ fallback: T) throws -> T {
+      try c.decodeIfPresent(T.self, forKey: key) ?? fallback
+    }
+    schema = try get(.schema, State.current)
+    answers = try get(.answers, Answers())
+    typed = try c.decodeIfPresent(Typed.self, forKey: .typed)
+    days = try get(.days, [])
+    situations = try get(.situations, [])
+    own = try get(.own, [:])
+    removed = try get(.removed, [])
+    added = try get(.added, [])
+    history = try get(.history, [])
+    started = try c.decodeIfPresent(Night.self, forKey: .started)
+    zone = try c.decodeIfPresent(String.self, forKey: .zone)
+    zoneChanged = try c.decodeIfPresent(Night.self, forKey: .zoneChanged)
+    moves = try get(.moves, Moves())
+    waits = try get(.waits, Waits())
+    event = try c.decodeIfPresent(CalendarTimes.self, forKey: .event)
+    tonight = try c.decodeIfPresent(OneNight.self, forKey: .tonight)
+    clocks = try c.decodeIfPresent(ClockSteps.self, forKey: .clocks)
+    testRunning = try get(.testRunning, false)
+    since = try c.decodeIfPresent(Night.self, forKey: .since)
+    forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
+  }
+
+  /// The situations holding on a night.
+  func situation(on night: Night) -> Situation {
+    situations.reduce(into: answers.situation) { out, held in
+      if held.from <= night, held.to.map({ night < $0 }) ?? true {
+        out.formUnion(Situation(rawValue: held.raw))
+      }
+    }
+  }
+
+  /// Weeks that aren't counted in any result.
+  func isOdd(_ night: Night) -> Bool {
+    situations.contains { $0.from <= night && ($0.to.map { night < $0 } ?? true) }
+  }
+
+  var ownLines: [PlanLineKind: Own] {
+    var out: [PlanLineKind: Own] = [:]
+    for (key, value) in own {
+      if let kind = PlanLineKind(rawValue: key) { out[kind] = value }
+    }
+    return out
+  }
+}
+
+extension State.Moves {
+  init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    earlier = try c.decodeIfPresent(Int.self, forKey: .earlier) ?? 0
+    steps = try c.decodeIfPresent(Int.self, forKey: .steps) ?? 0
+    baseAsleep = try c.decodeIfPresent(TimeOfDay.self, forKey: .baseAsleep)
+    baseLock = try c.decodeIfPresent(TimeOfDay.self, forKey: .baseLock)
+    reference = try c.decodeIfPresent(TimeOfDay.self, forKey: .reference)
+    holdUntil = try c.decodeIfPresent(Night.self, forKey: .holdUntil)
+    sooner = try c.decodeIfPresent(Sooner.self, forKey: .sooner)
+    wentBack = try c.decodeIfPresent(Bool.self, forKey: .wentBack) ?? false
+    verdict = try c.decodeIfPresent(Verdict.self, forKey: .verdict)
+  }
+}
+
+extension State.Waits {
+  init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    quietUntil = try c.decodeIfPresent(Night.self, forKey: .quietUntil)
+    kept = try c.decodeIfPresent([String: Night].self, forKey: .kept) ?? [:]
+    lockByHand = try c.decodeIfPresent(Night.self, forKey: .lockByHand)
+    wakeByHand = try c.decodeIfPresent(Night.self, forKey: .wakeByHand)
+    handLock = try c.decodeIfPresent(TimeOfDay.self, forKey: .handLock)
+    lastChange = try c.decodeIfPresent(Night.self, forKey: .lastChange)
+    answered = try c.decodeIfPresent(Night.self, forKey: .answered)
+    askedWeekend = try c.decodeIfPresent(Bool.self, forKey: .askedWeekend) ?? false
+    steadyMornings = try c.decodeIfPresent(Bool.self, forKey: .steadyMornings) ?? false
+    declinedTonight = try c.decodeIfPresent(Night.self, forKey: .declinedTonight)
+    helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+  }
+}

@@ -1,0 +1,62 @@
+import Promises
+
+/// The plan's questions, by the id an answer comes back with. An answer always changes the plan.
+public enum PlanQuestion: String, Sendable, CaseIterable {
+  // Asked in setup.
+  case keepsUp, troubleHowOften, justTheLock, health, under18, bedTime, lieAwake, sleepsInDay, start
+  /// There's no usual time, so the times have to be typed.
+  case times
+  // One at a time, in the first two weeks.
+  case coffee, wakes, outside
+  // About how it's going.
+  case sooner, unlockedOften, keptEightWeeks, asFarAsItGoes, helping, notWorking
+  case easyStart, wantsMore, enough, test
+}
+
+extension Moment {
+  func questions() -> [PlanQuestion] {
+    var ask: [PlanQuestion] = []
+    let answers = state.answers
+    let lockOnly = !situation.intersection(Lines.lockOnly.union(Lines.quiet)).isEmpty
+    let lock = (weeknight ?? proposed?.byWeekday[1])?.lock
+    if lock?.isInDay == true, answers.sleepsInDay == nil { ask.append(.sleepsInDay) }
+    if times == nil, hours == nil { ask.append(.times) }
+    if lockOnly || state.testRunning { return ask }
+    let thinks = answers.keepsUp.contains(.cantStopThinking)
+    if thinks, answers.bedTime == nil { ask.append(.bedTime) }
+    if thinks, answers.lieAwake == nil { ask.append(.lieAwake) }
+    if !situation.intersection(Offers.silencing).isEmpty { return ask }
+    if state.moves.steps >= Numbers.checkEvery, state.moves.steps % Numbers.checkEvery == 0,
+      !measures, state.moves.sooner?.steps != state.moves.steps,
+      !situation.contains(.troubleSleeping)
+    {
+      ask.append(.sooner)
+    }
+    if let review = Review(self) {
+      if unlockedOften(before: review.night) { ask.append(.unlockedOften) }
+      if state.moves.earlier >= Numbers.mostEarlier, short, !situation.contains(.troubleSleeping) {
+        ask.append(.asFarAsItGoes)
+      }
+      let answeredLately = Offers.recent(
+        state.waits.helping, within: Numbers.quietAfterMove, of: review.night)
+      if review.steadyWeeks >= Numbers.steadyWeeks, !answeredLately,
+        !short || answers.enough == true
+      {
+        ask.append(.keptEightWeeks)
+      }
+    }
+    if answers.coffee == nil { ask.append(.coffee) }
+    if answers.alarm == nil { ask.append(.wakes) }
+    if answers.outside == nil { ask.append(.outside) }
+    return ask
+  }
+
+  private var short: Bool { sleepMinutes.map { $0 < Numbers.shortSleep } ?? false }
+
+  private func unlockedOften(before sunday: Night) -> Bool {
+    records.filter {
+      let ago = Clock.nights(from: $0.night, to: sunday)
+      return ago >= 1 && ago <= 7 && $0.unlocks + $0.urgent > 0
+    }.count >= Numbers.unlockedOften
+  }
+}
