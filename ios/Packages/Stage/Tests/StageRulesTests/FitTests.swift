@@ -71,4 +71,10 @@ import Testing
     #expect(TextSize.accessibility5.scale == 3.12)
     #expect(TextSize.allCases.map(\.scale) == TextSize.allCases.map(\.scale).sorted())
   }
+
+  @Test func aListCloseUnderTheWordsBringsItsOwnGround() {
+    // A small phone, and a large one.
+    #expect(Fit.listNeedsGround(wordsEnd: 140, listTop: 248))
+    #expect(!Fit.listNeedsGround(wordsEnd: 190, listTop: 437))
+  }
 }

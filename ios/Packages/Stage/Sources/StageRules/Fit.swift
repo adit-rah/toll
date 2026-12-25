@@ -67,6 +67,10 @@ public enum Fit {
     safeBottom >= StageNumbers.drawnSafeBottom ? 0 : StageNumbers.bottomWithoutBar
   }
 
+  public static func listNeedsGround(wordsEnd: Double, listTop: Double) -> Bool {
+    listTop - wordsEnd < StageNumbers.clearSkyUnderWords
+  }
+
   /// Where a row lands when it's dragged `points` down from place `index`.
   public static func moveTarget(from index: Int, dragged points: Double, row: Double, count: Int)
     -> Int

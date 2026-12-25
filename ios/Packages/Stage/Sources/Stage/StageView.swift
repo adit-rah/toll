@@ -148,6 +148,11 @@
             }
             .clipped()
         }
+        if page.layout == .home, height > 0, let words = sky.words, let top = sky.anchoredTop,
+          Fit.listNeedsGround(wordsEnd: words.maxY, listTop: top)
+        {
+          ListGround(color: NearLand.color(context.light), listTop: top)
+        }
       }
       .animation(motion.shape == .tilt ? motion.animation : nil, value: height)
     }

@@ -16,6 +16,11 @@ public enum StageNumbers {
   /// On the home screen the land begins this far above what hangs from the bottom.
   public static let landAboveList = 144.0
 
+  /// With less sky than this between the words and the list, the window's land can't get below the
+  /// list's top, so the list brings its own ground.
+  public static let clearSkyUnderWords = 180.0
+  public static let groundFade = 48.0
+
   /// A button that has just arrived ignores taps for this long.
   public static let deafOnArrival = 0.3
   /// Past this many points, letting go locks.

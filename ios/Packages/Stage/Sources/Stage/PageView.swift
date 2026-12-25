@@ -169,6 +169,23 @@
     }
   }
 
+  /// The window's color of land under a list that comes up into the picture, over the whole width
+  /// and to the bottom of the phone.
+  struct ListGround: View {
+    let color: Color
+    let listTop: Double
+
+    var body: some View {
+      VStack(spacing: 0) {
+        Color.clear.frame(height: max(0, listTop - StageNumbers.groundFade))
+        LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
+          .frame(height: StageNumbers.groundFade)
+        color
+      }
+      .accessibilityHidden(true)
+    }
+  }
+
   @MainActor enum NearLand {
     static func color(_ light: LightLevel) -> Color {
       switch light {
