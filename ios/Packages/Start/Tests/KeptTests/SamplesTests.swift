@@ -123,13 +123,23 @@ struct SamplesTests {
     }
   }
 
-  /// A sample from a version that doesn't exist yet would test how a newer file is left alone, and
-  /// nothing about what's on anyone's phone.
+  /// Files that say no version, each with its reason. A new one says it.
+  private static let saysNoVersion = [
+    "lock-spare.json": "One time, which the lock reads when its book is gone"
+  ]
+
+  /// A sample that no version of the app wrote says nothing about what's on anyone's phone.
   @Test func everySampleHasAVersionTheCodeWrites() throws {
     for (name, filled) in try NothingForgottenTests.filled() where !Self.isInKeychain(name) {
       let today = try #require(filled.first).written()
+      #expect(
+        (today["schema"] == nil) == (Self.saysNoVersion[name] != nil),
+        "\(name) is filled in with something else than the code that saves it")
       for sample in Sample.all(name) {
         let file = try #require(try sample.file())
+        #expect(
+          (file["schema"] == nil) == (today["schema"] == nil),
+          "\(name) \(sample.number) isn't the way the app writes it")
         for (was, now) in [
           (file["schema"], today["schema"]),
           (file["value"]?["schema"], today["value"]?["schema"] ?? today["schema"]),
