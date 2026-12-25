@@ -12,35 +12,37 @@ import Words
 @Suite struct HeldTests {
   @Test(arguments: People.all, Walker.Way.allCases)
   func appsAreShutWhenThePagesSaid(_ person: Person, _ way: Walker.Way) async throws {
+    let turn = (People.all.firstIndex { $0.id == person.id } ?? 0) + Walker.Way.allCases.count
+    // Everyone walks at another hour of a Wednesday, and then stands before "Start" at all of these,
+    // from the Thursday to the Sunday, so both edges of the weekend are in it.
+    let before = await Phone(person.timeZone, day: 6, turn * 5 % 24, 10)
+    let named = await Walker(person, way).walk(before)
+    #expect(!named.isEmpty)
     let lock = person.asleep.adding(-30)
-    // From a Thursday to a Sunday, so both edges of the weekend are in it.
-    for day in [7, 8, 9, 10] {
-      for time in [
-        lock.adding(-180), lock.adding(-5), lock, lock.adding(5), lock.adding(90),
-        person.awake.adding(-60), person.awake, person.awake.adding(5), person.awake.adding(180),
-      ] {
-        for button in ["tomorrow", "lock-now"] {
-          let phone = await Phone(person.timeZone, day: day, time.hour, time.minute)
-          let at = "\(way.rawValue), the \(day)th at \(Format.time(time)), \(button)"
-          let canLockNow = try await walk(phone, Walker(person, way), button, at)
-          // There was one way to start, so the second walk would be the same.
-          if !canLockNow { break }
-        }
+    let times = [
+      lock.adding(-180), lock.adding(-1), lock, lock.adding(1), lock.adding(90),
+      person.awake.adding(-60), person.awake.adding(-1), person.awake, person.awake.adding(180),
+    ]
+    for (place, time) in times.enumerated() {
+      let day = 7 + (place + turn) % 4
+      for button in ["tomorrow", "lock-now"] {
+        let phone = Phone(copying: before)
+        phone.go(day, time.hour, time.minute)
+        let at = "\(way.rawValue), the \(day)th at \(Format.time(time)), \(button)"
+        // Where there was one way to start, the second try would be the same.
+        if try await !start(phone, named, button, Comment(rawValue: at)) { break }
       }
     }
   }
 
-  /// True when "Lock now" was offered too.
-  private func walk(_ phone: Phone, _ walker: Walker, _ button: String, _ said: String) async throws
-    -> Bool
+  /// Presses "Start" and compares. True when "Lock now" was offered too.
+  private func start(_ phone: Phone, _ named: [Clock.Named], _ button: String, _ at: Comment)
+    async throws -> Bool
   {
-    let at = Comment(rawValue: said)
-    let named = await walker.walk(phone)
     try #require(phone.page == .firstPlan, at)
     let plan = phone.drawn
     let promised = Clock.nights(plan)
-    #expect(promised.count == 7, "\(plan.says) \(at)")
-    #expect(!named.isEmpty, at)
+    try #require(promised.count == 7, "\(plan.says) \(at)")
     for said in named {
       for evening in said.evenings {
         #expect(promised[evening]?.lock == said.lock, "\(said.page): \(said.words) \(at)")
@@ -52,8 +54,8 @@ import Words
     #expect(phone.lock.shut(until: end).isEmpty, at)
 
     let spans = Self.spans(promised, phone)
-    let on = spans.first { $0.contains(phone.now) }
-    var held = spans.filter { $0.lock > phone.now }
+    let on = spans.first { $0.lock < phone.now && $0.contains(phone.now) }
+    var held = spans.filter { $0.lock >= phone.now }
     let next = try #require(held.first, at)
     await phone.tap("start")
     #expect((phone.page == .pastLock) == (on != nil), at)

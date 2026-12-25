@@ -92,7 +92,7 @@ import Testing
     let drawn = Setup.page(page, Setup.start(page, now), now)
     let says = drawn.says
     #expect(!says.contains { $0.contains("will lock") || $0 == "Start tonight" }, "\(says)")
-    if ![PageID.firstWindow, .widget, .widgetSteps].contains(page) {
+    if ![PageID.firstWindow, .widget, .widgetSteps, .justTheLock].contains(page) {
       #expect(drawn.main?.id == "try-again", "\(says)")
     }
   }

@@ -7,13 +7,16 @@ import Synchronization
 @testable import StandIns
 
 final class PlanFile: PlanStore {
-  private let kept = Mutex<PlanStored>(.nothing)
+  private let kept: Mutex<PlanStored>
   private let shut = Mutex(false)
   /// It's there, and iPhone won't give it.
   var isShut: Bool {
     get { shut.withLock { $0 } }
     set { shut.withLock { $0 = newValue } }
   }
+  init() { kept = Mutex(.nothing) }
+  init(copying other: PlanFile) { kept = Mutex(other.read()) }
+
   func read() -> PlanStored { isShut ? .unreadable : kept.withLock { $0 } }
   func write(_ data: Data) { kept.withLock { $0 = .data(data) } }
   func delete() { kept.withLock { $0 = .nothing } }
@@ -24,7 +27,7 @@ final class PlanFile: PlanStore {
 final class Phone {
   var calendar: Calendar { lock.calendar }
   let lock: NewLock
-  let file = PlanFile()
+  let file: PlanFile
   private(set) var planner: Planner
   var own = OwnState()
   var allowed: [SystemQuestion: Bool] = [:]
@@ -42,10 +45,21 @@ final class Phone {
   {
     let lock = NewLock(zone)
     self.lock = lock
+    let file = PlanFile()
+    self.file = file
     planner = Planner(store: file, lock: lock, calendar: { lock.calendar })
     // A Wednesday.
     now = Phone.date(day, hour, minute, lock.calendar)
     state = Setup.State(kept: SetupKept(), hasTrouble: false)
+  }
+
+  /// The same phone at the same moment, to try something else on.
+  init(copying other: Phone) {
+    let (lock, file) = (NewLock(copying: other.lock), PlanFile(copying: other.file))
+    (self.lock, self.file) = (lock, file)
+    planner = Planner(store: file, lock: lock, calendar: { lock.calendar })
+    (own, allowed, says, chooses) = (other.own, other.allowed, other.says, other.chooses)
+    (now, page, state) = (other.now, other.page, other.state)
   }
 
   static func date(_ day: Int, _ hour: Int, _ minute: Int, _ calendar: Calendar) -> Date {

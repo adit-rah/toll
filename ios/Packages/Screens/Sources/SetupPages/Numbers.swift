@@ -18,6 +18,10 @@ enum Numbers {
   /// What the lock can hold, with room for a later Friday: it stops at 14 hours.
   static let sleepMinutes = 180...750
 
+  /// So many nights can each have their own lock time. iPhone keeps no more, and a test holds this to
+  /// the lock's own number.
+  static let lockPatterns = 3
+
   static let asleep = TimeOfDay(23, 30)
   static let awake = TimeOfDay(7)
   static let weekendAsleepLater = 60
