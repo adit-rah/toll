@@ -45,7 +45,7 @@ A message is removed when one of its topics is in its reader's row.
 <!-- made from the code -->
 | Situation | Topics removed |
 | --- | --- |
-| justTheLock | all but lockTime, lockFault and driving |
+| justTheLock | all but lockTime, lockFault, driving and what they asked for, friends' notes among it |
 | troubleSleeping | comparison, earlierLock, nap, sleepLength, sleepTimes, test; goingBack loses its second line |
 | healthCaution | earlierLock, nap, planChange, test; getUp loses its second line |
 | newBaby | comparison, earlierLock, nap, planChange, question, reminder, sleepLength, sleepTimes, suggestion, test. With tonightOnly: comparison, nap, question, reminder, sleepLength, sleepTimes, suggestion, test |

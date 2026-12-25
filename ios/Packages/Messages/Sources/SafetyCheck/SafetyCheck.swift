@@ -35,8 +35,10 @@ public struct SafetyCheck: SafetyChecking {
     let asksOrReminds: Set<Message.Topic> = [.question, .reminder]
     if situation.contains(.justTheLock) {
       // The driving warning is for everyone.
-      let ofTheirs =
-        !topics.isDisjoint(with: theirs) && topics.isSubset(of: theirs.union(asksOrReminds))
+      // A friend's note is theirs too, when it says so. Nothing from us about Friends does.
+      var besides = asksOrReminds
+      if topics.contains(.theyAsked) { besides.formUnion([.friends, .windows]) }
+      let ofTheirs = !topics.isDisjoint(with: theirs) && topics.isSubset(of: theirs.union(besides))
       if !ofTheirs, topics != [.driving] { return false }
     }
     // Shifts are "just the lock" for sleep, so no other reminder is left. Friends and windows
