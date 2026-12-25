@@ -16,6 +16,9 @@ import Promises
   func forget() async
   /// Comes back once nothing it began is still at work. The app may be put to sleep after this.
   func settled() async
+  /// Its own page, when there's something to say that nobody asked for. Asked as the app comes to the
+  /// front.
+  func due(in snapshot: Snapshot) -> PageID?
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
 }
@@ -30,6 +33,7 @@ public enum PartAnswer: Sendable, Equatable {
 extension HostedPart {
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
   public func settled() async {}
+  public func due(in snapshot: Snapshot) -> PageID? { nil }
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.

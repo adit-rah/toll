@@ -134,7 +134,7 @@ struct BlindSpots {
       lastEnd: world.at(2, 23, 30), firstStart: world.at(3, 9), at: now)
     let offer = try #require(world.planner.offer(at: now))
     let detail = world.planner.words(for: offer, name: "Name", at: now).detail?.text
-    #expect(detail == "You have an event until 11:30 pm.")
+    #expect(detail == "You have an event until 11:30 pm. If you do nothing, apps lock at 11:10 pm.")
   }
 
   /// After the usual time is forgotten the baseline moves, and "go back" still means where it began.
