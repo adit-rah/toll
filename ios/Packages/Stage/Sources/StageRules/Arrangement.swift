@@ -96,6 +96,8 @@ public struct Arrangement: Sendable, Equatable {
   public var leadLast: Bool
   /// People choose from a list here, so the buttons stay put only while all of it is in sight.
   public var choosing: Bool
+  /// What the main button confirms is among the blocks right above it, instead of under it.
+  public var fineFirst: Bool
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
     -> Arrangement
@@ -160,11 +162,20 @@ public struct Arrangement: Sendable, Equatable {
         pinned = [pinned[0]]
       }
     }
+    // Under a button that stays put, large text would hide what tapping it confirms. The two scroll
+    // together, the words first, so the button is never on screen without them.
+    var fineFirst = false
+    if text.isAccessibility, let fine = page.finePrint, let main = page.main, !pinned.isEmpty {
+      anchored = [.part(.note(fine)), .buttons([main])] + anchored
+      pinned.removeAll { $0 == main }
+      fineFirst = true
+    }
     return Arrangement(
       top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
       centered: light == .awake, corner: corner, atTop: light == .awake && page.layout == .list,
       leadLast: text.isAccessibility && light == .awake && page.layout == .list
-        && page.main == nil && !page.others.isEmpty, choosing: choosing)
+        && page.main == nil && !page.others.isEmpty, choosing: choosing,
+      fineFirst: fineFirst)
   }
 
   static func joined(_ parts: [Part]) -> [Block] {

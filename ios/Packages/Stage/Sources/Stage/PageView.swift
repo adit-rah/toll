@@ -245,7 +245,9 @@
     @ViewBuilder private func after(_ arranged: Arrangement) -> some View {
       VStack(spacing: Metrics.Gap.aThingAndItsWords) {
         if arranged.leadLast, let lead = page.lead { Say(lead, .lead) }
-        if context.text.isAccessibility, let fine = page.finePrint { small(fine) }
+        if context.text.isAccessibility, !arranged.fineFirst, let fine = page.finePrint {
+          small(fine)
+        }
       }
       .frame(maxWidth: .infinity)
       .multilineTextAlignment(.center)

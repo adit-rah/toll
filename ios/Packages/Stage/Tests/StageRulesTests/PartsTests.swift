@@ -35,6 +35,25 @@ private enum ColdPage: Feature {
       ])
   }
 
+  @Test(arguments: TextSize.allCases)
+  func whatAButtonConfirmsIsNeverOutOfSightUnderIt(_ text: TextSize) {
+    let begin = PageButton("begin", word("Get started"), .main)
+    let page = Page(
+      PageID("p"), .whole, title: word("A plan"), main: begin, finePrint: word("You confirm."))
+    let arranged = Arrangement.of(page, .evening, text)
+    let said = Reading.page(page, arranged).map(\.label)
+    #expect(arranged.fineFirst == text.isAccessibility)
+    if text.isAccessibility {
+      // Right above it, and scrolling with it.
+      #expect(arranged.pinned.isEmpty)
+      #expect(arranged.anchored == [.part(.note(word("You confirm."))), .buttons([begin])])
+      #expect(said == ["A plan", "You confirm.", "Get started"])
+    } else {
+      #expect(arranged.pinned == [begin])
+      #expect(said == ["A plan", "Get started", "You confirm."])
+    }
+  }
+
   @Test func oneFilledAndOneOutlineShareALineOnlyWhenAsked() {
     func pair(beside: Bool) -> Page {
       Page(
