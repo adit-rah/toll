@@ -59,6 +59,28 @@ import Testing
     #expect(urgent(page) == .tap("urgent"))
   }
 
+  /// The page was drawn while apps were locked, and the lock has ended since. The lock answers "not
+  /// locked", and whatever they tapped, they're told that apps are open.
+  @Test func aTapFromBeforeTheLockEndedSaysThatAppsAreOpen() {
+    let open = night(.open)
+    for before in Self.shut {
+      for input in [
+        PageInput.tap("urgent"), .choose("need", "urgent"), .choose("need", "five"),
+        .choose("need", "up"),
+      ] {
+        var state = LockedFlow.start(.unlock, before)
+        let steps = LockedFlow.tap(input, on: .unlock, &state, open)
+        guard case .go(let next) = steps.last else {
+          Issue.record("\(input) leads nowhere")
+          continue
+        }
+        let page = LockedFlow.page(next, state, open)
+        #expect(page.title?.text == "Your apps are unlocked.", "\(input)")
+        #expect(page.main?.id == "close")
+      }
+    }
+  }
+
   @Test func helpIsOneTapFromThePageALockedAppOpens() {
     for now in Self.shut {
       var state = LockedFlow.start(.unlock, now)
