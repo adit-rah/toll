@@ -22,7 +22,7 @@ extension Setup {
     }
     return Page(
       .foundTimes, .list, wayOut: .back, step: step(4), title: title, lead: lead,
-      parts: times(found, lock, steps: false),
+      parts: times(found, maySayLocks(state, now) ? lock : nil, steps: false),
       main: PageButton("use-found", shared.useTheseTimes, .main),
       others: [PageButton("change", shared.changeTheTimes, .outline)])
   }
@@ -62,7 +62,8 @@ extension Setup {
     let bed = bed(state, now)
     let lock = locks(for: draft(state, now), bed: bed, now)
     var parts: [Part] = [.steppers([stepper("bed", words.intoBed, Phrase(Format.time(bed)))])]
-    if let weekend = lock.weekend, weekend.lock != lock.week.lock {
+    let says = maySayLocks(state, now)
+    if says, let weekend = lock.weekend, weekend.lock != lock.week.lock {
       parts += [
         .heading(words.weeknights), .note(words.locks(lock.week.lock)),
         .heading(words.weekend), .note(words.locks(weekend.lock)),
@@ -70,7 +71,8 @@ extension Setup {
     }
     return Page(
       .intoBed, .above, wayOut: .back, step: step(4), title: words.whenIntoBed,
-      lead: parts.count == 1 ? words.locksBeforeThat(by: Numbers.lockBefore) : nil, parts: parts,
+      lead: says && parts.count == 1 ? words.locksBeforeThat(by: Numbers.lockBefore) : nil,
+      parts: parts,
       main: PageButton("bed-set", shared.continueOn, .main))
   }
 
@@ -85,7 +87,7 @@ extension Setup {
 
   /// Nil for someone whose lock is counted back from getting into bed, until they've said when.
   private static func typedLocks(_ times: Draft, _ state: State, _ now: Snapshot) -> LockTimes? {
-    state.thinks && state.kept.bed == nil
+    !maySayLocks(state, now) || state.thinks && state.kept.bed == nil
       ? nil : locks(for: times, bed: countsFromBed(state), now)
   }
 

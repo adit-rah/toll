@@ -16,11 +16,40 @@ extension Setup {
       others: [PageButton("no-lock", words.withoutLocking)])
   }
 
-  /// Whether anything would lock tonight.
-  static func canLock(_ now: Snapshot) -> Bool {
-    switch now.lock.state {
-    case .notSetUp(.access), .notSetUp(.apps), .broken: false
-    default: now.lock.apps > 0
+  /// Whether anything would lock once they start.
+  static func canLock(_ now: Snapshot) -> Bool { inTheWay(now) == nil }
+
+  /// What would still keep apps from locking after they start. Starting ends the pause that setting up
+  /// holds the lock with, and gives it times.
+  private static func inTheWay(_ now: Snapshot) -> LockOutlook.Why? {
+    if case .wontLock(let why) = now.lock.outlook {
+      switch why {
+      case .accessOff, .appsGone, .timersRefused, .noApps, .cantTell: return why
+      case .paused, .away, .skipped, .noTimes: break
+      }
+    }
+    return now.lock.apps > 0 ? nil : .noApps
+  }
+
+  /// Whether the pages about times may say when apps will lock. Before anyone has been asked for
+  /// their apps it's what setup leads to, and after that it has to be so.
+  static func maySayLocks(_ state: State, _ now: Snapshot) -> Bool {
+    state.kept.sawApps ? canLock(now) : now.allowed[.screenTime] != false
+  }
+
+  /// Why nothing will lock, and what puts it right when that can be done here.
+  private static func nothingLocks(_ why: LockOutlook.Why) -> [Part] {
+    let choose = Part.button(PageButton("choose", shared.chooseApps, .outline))
+    return switch why {
+    case .accessOff:
+      [
+        .card(Card(title: words.nothingLocks, detail: words.turnOnScreenTime)),
+        .button(PageButton("choose", words.turnOnAccess, .outline)),
+      ]
+    case .appsGone: [.card(Card(title: words.nothingLocks, detail: words.chooseAgain)), choose]
+    case .timersRefused: [.card(Card(title: words.nothingLocks, detail: words.timesRefused))]
+    case .cantTell: [.card(Card(title: words.nothingLocks, detail: words.cannotRead))]
+    default: [.card(Card(title: words.nothingLocks, detail: words.noApps)), choose]
     }
   }
 
@@ -34,14 +63,12 @@ extension Setup {
     }
     let around = around(plan, state, times)
     let list: [Part] = around.isEmpty ? [] : [.heading(words.aroundIt), .rows(around)]
-    if !canLock(now) {
+    if let why = inTheWay(now) {
       return Page(
         .firstPlan, .list, wayOut: .back, step: step(6), title: words.yourPlan,
         lead: words.changeLater,
-        parts: [
-          .card(Card(title: words.nothingLocks, detail: words.noApps)),
-          .button(PageButton("choose", shared.chooseApps, .outline)),
-        ] + list, main: PageButton("start", words.startWithoutLocking, .main))
+        parts: nothingLocks(why) + list, main: PageButton("start", words.startWithoutLocking, .main)
+      )
     }
     return Page(
       .firstPlan, .list, wayOut: .back, step: step(6), title: words.yourPlan,
@@ -92,10 +119,11 @@ extension Setup {
 
   static func pastLock(_ now: Snapshot) -> Page {
     guard let times = LockTimes(now) else { return nothingFound(.pastLock, step: 6) }
-    guard let on = times.on(now), let next = times.next(now) else {
+    guard canLock(now), let on = times.on(now), let next = times.next(now) else {
+      let start = canLock(now) ? words.startTonight : words.startWithoutLocking
       return Page(
         .pastLock, .above, wayOut: .back, title: words.yourPlan,
-        main: PageButton("start", words.startTonight, .main))
+        main: PageButton("start", start, .main))
     }
     let tomorrow = words.start(startMoment(next.lock, now))
     let past = words.pastLock(now.clock(on.lock))

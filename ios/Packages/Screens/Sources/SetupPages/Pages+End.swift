@@ -32,10 +32,10 @@ extension Setup {
 
   static func widgetSteps(_ now: Snapshot) -> Page {
     var parts: [Part] = [.steps([words.touchAndHold, words.tapEdit, words.searchForIt])]
-    if canLock(now), let lock = now.lock.span?.lock {
+    if case .locks(let span?) = now.lock.outlook {
       let shown = Message(
         id: "setup-widget", rank: .plan, title: shared.appsLockAt,
-        detail: Phrase(Format.time(now.clock(lock))),
+        detail: Phrase(Format.time(now.clock(span.lock))),
         shows: DateInterval(start: now.now, duration: 60))
       parts.append(.widget(shown, wide: true))
     }

@@ -6,6 +6,9 @@ extension SetupWords {
   var changeLater: Phrase { "You can change any of this later.".phrase }
   var nothingLocks: Phrase { "Nothing locks yet".phrase }
   var noApps: Phrase { "You haven’t chosen any apps.".phrase }
+  var chooseAgain: Phrase { "Choose your apps again.".phrase }
+  var timesRefused: Phrase { "iPhone didn’t take the lock times.".phrase }
+  var cannotRead: Phrase { "Your lock settings can’t be read.".phrase }
   var canStillUnlock: Phrase { "You can still unlock them at night.".phrase }
   var aroundIt: Phrase { "Around it".phrase }
   var startTonight: Phrase { "Start tonight".phrase }
@@ -61,7 +64,9 @@ extension SetupWords {
     let times = Self.someTimes
     return [yourPlan, nowOrTomorrow].map { Line($0, .headline) }
       + times.map { Line(pastLock($0), .headline) }
-      + [changeLater, noApps, canStillUnlock].map { Line($0, .text) }
+      + [changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock].map {
+        Line($0, .text)
+      }
       + ([startTonight, startWithoutLocking, start("tomorrow at 11:10\u{a0}pm"), start("midnight")]
       + times.map(lockNow(until:))).map { Line($0, .button) }
       + ([

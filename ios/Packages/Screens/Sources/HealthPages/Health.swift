@@ -47,9 +47,13 @@ public enum Health: Feature {
     }
   }
 
+  private static func lockedUntil(_ now: Snapshot) -> Date? {
+    if case .locked(let span) = now.lock.outlook { span?.unlock } else { nil }
+  }
+
   /// A page left open while the lock comes asks nothing more.
   private static func whileLocked(_ id: PageID, _ now: Snapshot) -> Page {
-    let until = now.lock.isLocked ? now.lock.span?.unlock : nil
+    let until = lockedUntil(now)
     let title = until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight
     return Page(
       id, .above, wayOut: .close, title: title, lead: until == nil ? nil : shared.callsStillWork,
@@ -70,8 +74,8 @@ public enum Health: Feature {
       return Page(id, .list, wayOut: .close, title: shared.yourPlan)
     }
     var parts: [Part] = []
-    if now.lock.state == .open, now.lock.apps > 0, let lock = now.lock.span?.lock, lock > now.now {
-      parts.append(.words(shared.appsStillLock(at: now.clock(lock))))
+    if case .locks(let span?) = now.lock.outlook {
+      parts.append(.words(shared.appsStillLock(at: now.clock(span.lock))))
     }
     return Page(
       id, .list, wayOut: .close, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
