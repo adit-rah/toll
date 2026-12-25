@@ -9,6 +9,7 @@ struct TroubleWords: WordBook {
 
   // The bare page.
   var didntOpen: Phrase { Phrase("\(name) didn’t open properly") }
+  var cantRead: Phrase { Phrase("\(name) can’t open your plan yet") }
   let locked = Phrase("Your apps are locked.")
   let unlocked = Phrase("Your apps are unlocked.")
   let mayNotLock = Phrase("They may not lock again tonight.")
@@ -29,6 +30,7 @@ struct TroubleWords: WordBook {
   func happened(_ what: Snag.What) -> Phrase {
     switch what {
     case .didntOpen: didntOpen
+    case .cantRead: cantRead
     }
   }
   func times(_ count: Int) -> Phrase { Phrase(Format.count(max(1, count), "time")) }
@@ -37,11 +39,12 @@ struct TroubleWords: WordBook {
   }
 
   var lines: [Line] {
-    [didntOpen, allWeGet].map { Line($0, .headline) }
+    [didntOpen, cantRead, allWeGet].map { Line($0, .headline) }
       + [locked, unlocked, mayNotLock].map { Line($0, .text) }
       + [tryAgain, share, sendIt, dontSend].map { Line($0, .button) }
       + [
         whatHappened, howOften, lastTime, appVersion, iOSVersion, phone, happened(.didntOpen),
+        happened(.cantRead),
         times(1), times(12),
       ].map { Line($0, .label) }
   }

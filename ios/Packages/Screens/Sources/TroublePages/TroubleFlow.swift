@@ -3,7 +3,7 @@ import Promises
 import Words
 
 extension PageID {
-  /// The bare page, after the app didn't open twice in a row.
+  /// The bare page, after the app didn't open twice in a row, or while it can't read what it needs.
   public static let didntOpen = PageID("didnt-open")
   /// Everything a report says, before it's sent.
   public static let whatHappened = PageID("what-happened")
@@ -51,7 +51,8 @@ public enum TroubleFlow: Feature {
   private static func didntOpen(_ now: Snapshot) -> Page {
     let share = PageButton("share", words.share, .link)
     return Page(
-      .didntOpen, .list, title: words.didntOpen, lead: locks(now.lock),
+      .didntOpen, .list, title: words.happened(now.snag?.events.last?.what ?? .didntOpen),
+      lead: locks(now.lock),
       parts: now.snag == nil ? [] : [.button(share)],
       main: PageButton("again", words.tryAgain, .main),
       others: [

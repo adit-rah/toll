@@ -8,6 +8,8 @@
   public struct PlainPage: View {
     private let app: BareApp
     @Environment(\.scenePhase) private var phase
+    /// The least height a thumb finds.
+    private static let reach: CGFloat = 44
 
     public init(_ app: BareApp) { self.app = app }
 
@@ -16,7 +18,12 @@
         if let page = app.page {
           VStack(alignment: .leading, spacing: 20) {
             if page.wayOut != nil {
-              Button(SharedWords().back.text) { app.goBack() }.controlSize(.large)
+              Button {
+                app.goBack()
+              } label: {
+                Text(SharedWords().back.text).frame(minHeight: Self.reach).contentShape(.rect)
+              }
+              .foregroundStyle(.white)
             }
             if let title = page.title {
               Text(title.text).font(.title.bold()).accessibilityAddTraits(.isHeader)
@@ -71,15 +78,25 @@
         Task { await app.tap(one.id) }
       } label: {
         // The words keep their place while the button is at work.
-        Text(one.label.text).frame(maxWidth: one.kind == .link ? nil : .infinity)
+        Text(one.label.text)
+          .frame(
+            maxWidth: one.kind == .link ? nil : .infinity,
+            minHeight: one.kind == .link || one.kind == .words ? Self.reach : nil
+          )
+          .contentShape(.rect)
           .opacity(app.busy.contains(one.id) ? 0 : 1)
-          .overlay { if app.busy.contains(one.id) { ProgressView() } }
+          .overlay {
+            if app.busy.contains(one.id) {
+              ProgressView().tint(one.kind == .main ? .black : .white)
+            }
+          }
       }
       .accessibilityLabel(one.label.voice).controlSize(.large).disabled(!one.enabled)
       switch one.kind {
-      case .main: press.buttonStyle(.borderedProminent).tint(.gray)
+      // Black on white and white on dark gray, so that neither reads as switched off.
+      case .main: press.buttonStyle(.borderedProminent).tint(.white).foregroundStyle(.black)
       case .link, .words: press.buttonStyle(.plain).underline()
-      case .outline, .delete: press.buttonStyle(.bordered).tint(.gray)
+      case .outline, .delete: press.buttonStyle(.bordered).tint(.gray).foregroundStyle(.white)
       }
     }
   }

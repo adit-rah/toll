@@ -12,7 +12,10 @@ struct RealPages: View {
   @State private var host: RealHost?
   @Environment(\.scenePhase) private var phase
 
-  init(now: @escaping @Sendable () -> Date) {
+  private let stuck: NextRoot.StuckPage?
+
+  init(now: @escaping @Sendable () -> Date, stuck: NextRoot.StuckPage?) {
+    self.stuck = stuck
     _host = State(initialValue: NextLaunch.host(clock: now).map { RealHost($0) })
   }
 
@@ -28,6 +31,8 @@ struct RealPages: View {
         }
       } else if host == nil {
         Text("The app’s parts weren’t started.").padding()
+      } else if let host, host.isStuck, let stuck {
+        stuck { Task { await host.tryAgain() } }
       } else if let host {
         // Not shown as pages, which would take what isn't read yet for none. The way out is here.
         VStack(spacing: 24) {
@@ -59,11 +64,22 @@ struct RealPages: View {
     return app.isKnown
   }
 
+  var isStuck: Bool {
+    _ = steps
+    return app.isStuck
+  }
+
+  func tryAgain() async {
+    app.waitAgain()
+    steps += 1
+    await read()
+  }
+
   /// What's ready first, and then whatever was still being read.
   func read() async {
     await app.refresh()
     steps += 1
-    await app.fillIn()
+    await app.fillIn { [weak self] in self?.steps += 1 }
     steps += 1
   }
 

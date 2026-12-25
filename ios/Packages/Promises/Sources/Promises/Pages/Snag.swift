@@ -36,5 +36,7 @@ public struct Snag: Sendable, Equatable {
   public enum What: Sendable, Equatable {
     /// It never got to its first page.
     case didntOpen
+    /// It opened, and what it has to read first doesn't answer.
+    case cantRead
   }
 }

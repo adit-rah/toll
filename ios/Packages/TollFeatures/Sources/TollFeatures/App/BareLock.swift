@@ -7,6 +7,7 @@ import OpeningOnPhone
 import PlainPages
 import Promises
 import SavedFiles
+import Synchronization
 import Trouble
 
 /// The lock, as the bare page reaches it.
@@ -38,11 +39,22 @@ struct BareLock: BareDoor {
 extension BareApp {
   static func here(after opening: OpeningWatch, again: @escaping () -> Void) -> BareApp {
     let about = AboutPhone.here
-    return BareApp(
-      AllPages.bare, at: AllPages.barePage, door: BareLock(), phone: PlainPhone(),
-      snag: .didntOpen(
+    return over(
+      .didntOpen(
         times: opening.failed, last: opening.lastFailed, app: about.app, iOS: about.iOS,
-        phone: about.kind),
+        phone: about.kind), again)
+  }
+
+  /// The app is open and waits for a file.
+  static func stuck(again: @escaping () -> Void) -> BareApp {
+    let about = AboutPhone.here
+    return over(
+      .cantRead(at: Date(), app: about.app, iOS: about.iOS, phone: about.kind), again)
+  }
+
+  private static func over(_ snag: Snag, _ again: @escaping () -> Void) -> BareApp {
+    BareApp(
+      AllPages.bare, at: AllPages.barePage, door: BareLock(), phone: PlainPhone(), snag: snag,
       clock: { Date() }, calendar: .autoupdatingCurrent, again: again)
   }
 
@@ -62,10 +74,14 @@ extension BareApp {
   }()
 }
 
-/// Always the same, for a picture. "It's urgent" opens it with no timer.
-private struct DrawnLock: BareDoor {
-  let isLocked: Bool
-  func areAppsLocked() -> Bool { isLocked }
+/// For a picture. "It's urgent" opens it with no timer.
+private final class DrawnLock: BareDoor {
+  private let isLocked: Mutex<Bool>
+  init(isLocked: Bool) { self.isLocked = Mutex(isLocked) }
+  func areAppsLocked() -> Bool { isLocked.withLock { $0 } }
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended? { nil }
-  func openAnyway(at now: Date) -> Date? { nil }
+  func openAnyway(at now: Date) -> Date? {
+    isLocked.withLock { $0 = false }
+    return nil
+  }
 }

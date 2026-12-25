@@ -7,6 +7,7 @@ struct TryList: View {
   let timeZone: String
   let now: @Sendable () -> Date
   let lock: AnyView?
+  let stuck: NextRoot.StuckPage?
 
   private let windows: KeyValuePairs = [
     "Rooftops, 8:30 pm": "window-roofs-2030",
@@ -44,7 +45,7 @@ struct TryList: View {
           Text("Real: the screens that are built. Stand-in: everything behind them.")
         }
         Section {
-          NavigationLink("The app, with real parts") { RealPages(now: now) }
+          NavigationLink("The app, with real parts") { RealPages(now: now, stuck: stuck) }
         } footer: {
           Text("Real: the plan and messages once the lock is in. Stand-in: the lock. No app locks.")
         }

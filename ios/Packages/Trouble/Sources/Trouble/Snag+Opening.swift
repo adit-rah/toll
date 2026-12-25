@@ -5,10 +5,19 @@ extension Snag {
   /// The app didn't get to its first page, `times` openings in a row.
   public static func didntOpen(
     times: Int, last: Date?, app: String, iOS: String, phone: String
+  ) -> Snag { one(.didntOpen, times: times, last: last, app: app, iOS: iOS, phone: phone) }
+
+  /// The first page still waits for what it has to read.
+  public static func cantRead(at now: Date, app: String, iOS: String, phone: String) -> Snag {
+    one(.cantRead, times: 1, last: now, app: app, iOS: iOS, phone: phone)
+  }
+
+  private static func one(
+    _ what: What, times: Int, last: Date?, app: String, iOS: String, phone: String
   ) -> Snag {
     Snag(
       app: version(app), iOS: version(iOS), phone: kind(phone),
-      events: [Event(.didntOpen, times: times, last: last)])
+      events: [Event(what, times: times, last: last)])
   }
 
   static let notKnown = "Not known"
