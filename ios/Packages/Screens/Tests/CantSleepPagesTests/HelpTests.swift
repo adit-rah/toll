@@ -81,6 +81,13 @@ import Testing
     #expect(
       buttons(now) == ["Call Maya", "Call emergency services", "Call 9-8-8", "Text 9-8-8"])
     #expect(tap(.tap("person"), now) == [.call("+1 416 555 0100")])
+    // Nothing on any page opens the contact list again at night.
+    for id in CantSleepFlow.pages {
+      let page = CantSleepFlow.page(id, CantSleepFlow.State(), now)
+      for input in page.taps(at: now.now) {
+        #expect(!tap(input, on: id, now).contains(.ask(.chooseContact)), "\(id) \(input)")
+      }
+    }
   }
 
   @Test func aPersonWithNoNumberIsNotAButtonThatFails() {
@@ -104,6 +111,11 @@ import Testing
     now.own.justPicked = SomeoneToCall(name: "Sam", number: "5550101")
     #expect(tap(.answered(.chooseContact, true), now) == [.call("5550101")])
     #expect(tap(.answered(.chooseContact, false), now) == [])
+    // Refused or closed, the numbers are still there.
+    var state = CantSleepFlow.State()
+    _ = CantSleepFlow.tap(.answered(.chooseContact, false), on: .help, &state, now)
+    #expect(CantSleepFlow.page(.help, state, now) == HelpPage.page(now))
+    #expect(buttons(now).contains("Call 9-8-8"))
   }
 
   @Test func someonePickedByDayIsKeptAndCanBeRemoved() throws {
