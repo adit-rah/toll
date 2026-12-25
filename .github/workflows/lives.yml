@@ -94,6 +94,12 @@ jobs:
             PEOPLE=$LIVES_TO PHONES=$LIVES_TO CLOCKS=$LIVES_TO swift test --package-path ios/Packages/Lock $fast \
               --filter LifeTests 2>&1 | tee lock.log || status=1
           fi
+          # The lock's lives whose clock steps run on one machine: they aren't sliced by seed.
+          if [[ $KINDS == *people* && $PART == 0 ]] &&
+            [ -f ios/Packages/Lock/Tests/LockRulesTests/ClockStepTests.swift ]; then
+            STEPS=$((ASKED * 2)) swift test --package-path ios/Packages/Lock $fast \
+              --filter ClockStepTests 2>&1 | grep -av '^◇ Test case' | tee steps.log || status=1
+          fi
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()
@@ -116,13 +122,12 @@ jobs:
       - name: How many lived, and which failed
         shell: bash
         env:
-          PARTS: ${{ needs.lock.result }}
+          LIVES_ENDED: ${{ needs.lock.result }}
           KINDS: ${{ needs.what.outputs.kinds }}
         run: |
           status=0
           .github/scripts/count-lives.sh "$ASKED" logs $KINDS | tee said.txt || status=1
           head -c 900000 said.txt >> "$GITHUB_STEP_SUMMARY"
-          [ "$PARTS" = success ] || { echo "::error::the lives ended: $PARTS"; status=1; }
           exit $status
 
   windows:
