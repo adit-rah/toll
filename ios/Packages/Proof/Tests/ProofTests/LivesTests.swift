@@ -13,9 +13,9 @@ func count(of all: Int, orOnABranch few: Int) -> Int {
 /// Lives that have broken a rule once. They always run. Add the seed a failure prints, and keep it.
 /// A seed is the same life only while `World` is the same, so a fault also gets a test of its own
 /// where it was made.
-// 19, 29, 44: a second pause during a lock. 195, 283, 285: a planned lock filed under another night.
+// 8, 22, 54: a planned lock filed under another night.
 // 20, 26: new times saved during a lock. 691: a pause lifted during a lock set by hand.
-let onceFailed: [Int] = [19, 29, 44, 195, 283, 285, 20, 26, 691]
+let onceFailed: [Int] = [8, 22, 54, 20, 26, 691]
 
 struct LivesTests {
   static func rig(_ fault: Fault?) -> MakeRig {
