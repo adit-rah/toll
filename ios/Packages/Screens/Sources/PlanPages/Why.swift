@@ -91,16 +91,28 @@ enum Why {
     return words.chooseBeforeTheLock
   }
 
+  /// By day this is never a dead end: it says how to get the line, or why it can't be had.
   private static func leftOut(
     _ kind: PlanLineKind, _ state: YourPlan.State, _ now: Snapshot, _ words: PlanPageWords
   ) -> Page {
     let why = now.plan?.leftOut.first { $0.kind == kind }?.why
-    let may = why != nil && why != .justTheLock && why != .situation && !now.lock.isNight
+    let said: Phrase
+    var main: PageButton?
+    if now.plan == nil {
+      said = words.noPlanYet
+      main = PageButton("setup", words.shared.getStarted, .main)
+    } else if kind == .alarm, now.allowed[.alarms] == false {
+      let wake = now.plan?.line(.unlock)?.time.flatMap { now.maySay($0) ? $0 : nil }
+      said = words.setYourOwnAlarmInstead(wake.map { Format.time($0) })
+    } else {
+      said = why.map(words.why) ?? words.notInYourPlan
+      if why != .justTheLock, why != .situation {
+        main = PageButton("add", words.addIt, .main)
+      }
+    }
     return Page(
-      .why(kind), .list, wayOut: .close, title: now.name(of: kind, words),
-      lead: why.map(words.why) ?? (now.plan == nil ? words.noPlanYet : words.notInYourPlan),
-      parts: state.undoPart(now, words),
-      main: may ? PageButton("add", words.addIt, .main) : nil)
+      .why(kind), .list, wayOut: .close, title: now.name(of: kind, words), lead: said,
+      parts: state.undoPart(now, words), main: now.lock.isNight ? nil : main)
   }
 
   /// "What was used": only what really went into this time.

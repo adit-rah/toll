@@ -98,6 +98,7 @@ public enum YourPlan: Feature {
       state.undo = .init(commands: back, until: now.now.addingTimeInterval(Numbers.undoSeconds))
       return [.send(.plan(.remove(kind))), state.fromPlan ? .back : .go(.yourPlan)]
     case .tap("add"): return add(kind, &state, now)
+    case .tap("setup"): return [.go(.setup)]
     case .tap("sources"): return [.go(.factsFrom)]
     case .tap("alarm"): return [.go(.why(.alarm))]
     default: return []

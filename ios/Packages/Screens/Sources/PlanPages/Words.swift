@@ -24,6 +24,10 @@ public struct PlanPageWords: WordBook {
   var alarm: Phrase { "Alarm".phrase }
   var alarmOn: Phrase { "Alarm on".phrase }
   func setYourOwnAlarm(_ at: String) -> Phrase { "Set your own alarm for \(at)".phrase }
+  /// The same as a sentence by itself, where there's no alarm for the app to add.
+  func setYourOwnAlarmInstead(_ at: String?) -> Phrase {
+    at.map { "Set your own alarm for \($0).".phrase } ?? "Set your own alarm.".phrase
+  }
   func onWeekends(_ at: String) -> Phrase { "\(at) on weekends".phrase }
   var openTheCurtains: Phrase { "Open the curtains".phrase }
   var onYourHomeScreen: Phrase { "Shown on your Home Screen".phrase }
