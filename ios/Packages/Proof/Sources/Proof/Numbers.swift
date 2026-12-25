@@ -24,5 +24,7 @@ enum Numbers {
 
   // The page walk.
   static let statesKeptPerPage = 60
-  static let nightsCompared = 30
+  static let nightsCompared = 14
+  static let mostChoicesAtNight = 3
+  static let mostButtonsAtNight = 4
 }

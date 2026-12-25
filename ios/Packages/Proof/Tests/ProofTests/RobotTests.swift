@@ -1,10 +1,11 @@
 import Promises
-import ScreenCheck
 import StandIns
 import Testing
 
-/// The robot finds what it's for, on a small feature with one of each fault.
-@Suite struct RobotTests {
+@testable import Proof
+
+/// One feature walked alone, as its own tests do it.
+struct RobotTests {
   enum Bad: Feature {
     static let pages = [PageID("start"), PageID("trap"), PageID("asks")]
     struct State: Equatable { var on = false }
@@ -43,14 +44,18 @@ import Testing
   }
 
   @Test func itFindsEachFaultOnce() {
-    let robot = Robot(Bad.self, at: Moments.of(People.losesTrack))
-    let found = robot.faults.map { $0.prefix { $0 != "(" } }.sorted()
+    let robot = Robot(Bad.self, at: Moments.of(People.losesTrack), nights: [])
     #expect(robot.opens == [PageID("elsewhere")])
-    #expect(found.contains { $0.hasPrefix("trap: no way out") })
-    #expect(found.contains { $0.hasPrefix("start: nothing happens on tap") })
-    #expect(found.contains { $0.hasPrefix("start: two things answer to one name") })
+    let found = robot.faults
+    func has(_ start: String, _ what: String) -> Bool {
+      found.contains { $0.hasPrefix(start) && $0.contains(what) }
+    }
+    #expect(has("a-way-out-on-every-page: trap", "no cross"))
+    #expect(has("every-button-leads-somewhere: start", "nothing happens on tap"))
+    #expect(has("control-ids-are-unique-on-a-page: start", "two things answer to one name"))
     // Only behind a yes, and only a fault at night.
-    #expect(found.contains { $0.hasPrefix("asks: at night, has a switch") })
+    #expect(has("night-no-switches: asks", "a switch"))
+    #expect(Set(found.map { $0.prefix { $0 != "," } }).count == found.count)
   }
 }
 
