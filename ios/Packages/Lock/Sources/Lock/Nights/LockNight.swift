@@ -49,6 +49,10 @@ public struct LockNight: Equatable, Sendable {
   public var waits = 0
   public var waitsCancelled = 0
 
+  /// The version of the lock that locked it, or that let it pass. Nil when its lines don't say: an
+  /// update since then doesn't make it the new version's night.
+  public var version: Int?
+
   /// Whether the lock came when it was due (#313).
   public var outcome = LockOutcome.unknown
 
@@ -105,7 +109,10 @@ public struct LockNight: Equatable, Sendable {
       for line in group {
         let sleeping = isSleep(line)
         if sleeping {
-          if facts.blockStart == nil { facts.blockStart = line.at }
+          if facts.blockStart == nil {
+            facts.blockStart = line.at
+            facts.version = line.version
+          }
           lastSleeping = line.at
           if line.cause == .blockScreen || line.cause == .doorAsked {
             if line.cause == .blockScreen {
@@ -162,7 +169,11 @@ public struct LockNight: Equatable, Sendable {
       }
       // A missed end-of-night wake still stops counting at the night's end.
       if let since = lockedSince { facts.locked += max(0, end.timeIntervalSince(since)) }
-      if facts.ran { facts.away = false }
+      if facts.ran {
+        facts.away = false
+      } else {
+        facts.version = group.last?.version
+      }
       facts.outcome = rule.outcome(
         plannedStart: plan.plannedStart, end: end, blockStart: facts.blockStart,
         next: plans.indices.contains(index + 1) ? plans[index + 1].plannedStart : nil)

@@ -51,7 +51,8 @@ extension Engine {
         inWindow: state.lockSleep?.schedule.occurrence(containing: now, calendar: calendar) != nil,
         entitled: state.mayLock, door: state.door?.phase,
         active: state.runtime.active.keys.sorted(), screenTime: state.screenTimeAllowed,
-        doorBlock: state.door?.block, heldElsewhere: elsewhere.isEmpty ? nil : elsewhere)
+        doorBlock: state.door?.block, heldElsewhere: elsewhere.isEmpty ? nil : elsewhere,
+        version: LockVersion.current)
     }
     return effects
   }

@@ -45,11 +45,14 @@ public struct Transition: Codable, Hashable, Sendable {
   /// The blocks on, before or after this reconcile, by an end given in another time zone (D148);
   /// nil when none, as in every line in one zone and from before it.
   public var heldElsewhere: [BlockID]?
+  /// The version of the lock that wrote this line (`LockVersion`); nil in lines from before it was
+  /// kept.
+  public var version: Int?
 
   public init(
     at: Date, cause: ReconcileCause, blockOn: Bool, changed: Bool, home: Bool?, inWindow: Bool,
     entitled: Bool, door: Door.Phase? = nil, active: [BlockID]? = nil, screenTime: Bool? = nil,
-    doorBlock: BlockID? = nil, heldElsewhere: [BlockID]? = nil
+    doorBlock: BlockID? = nil, heldElsewhere: [BlockID]? = nil, version: Int? = nil
   ) {
     self.at = at
     self.cause = cause
@@ -63,6 +66,7 @@ public struct Transition: Codable, Hashable, Sendable {
     self.screenTime = screenTime
     self.doorBlock = doorBlock
     self.heldElsewhere = heldElsewhere
+    self.version = version
   }
 
   /// A pause is open after this line that lifts this block: its own, or one from before D136,
