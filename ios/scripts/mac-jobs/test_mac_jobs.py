@@ -393,6 +393,10 @@ class Rules(unittest.TestCase):
         self.assertIsNone(tested.verdict("No space left on device", 1, False, 7))
         self.assertTrue(tested.verdict("Test run with 2 tests passed", 0, False, 7)[0])
 
+    def test_a_crash_names_the_tests_it_may_have_been(self):
+        log = "◇ Test a() started.\n◇ Test b(_:) started.\n✔ Test a() passed after 1 seconds.\nFatal error: x\n"
+        self.assertEqual(tested.unfinished(log), ["b(_:)"])
+
     def test_a_test_job_that_asks_for_more_than_a_package_is_refused(self):
         self.with_packages()
         for package in ("", "../Lock", "-x", "Lock;ls", None, ["Lock"]):

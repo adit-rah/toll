@@ -8,6 +8,12 @@ MOST = 200
 ELSEWHERE = re.compile(r"(?<![\w.~/])/(?:Users|private|var|tmp|Applications|Library|System|Volumes|opt|usr)/[^\s'\"`),:]*")
 
 
+def unfinished(log):
+    """After a crash: the tests that had started and not ended, one of which it was."""
+    ended = set(re.findall(r"[✔✘] Test (\S+\(.*?\)) (?:.*?)(?:passed|failed) after", log))
+    return [name for name in re.findall(r"◇ Test (\S+\(.*?\)) started", log) if name not in ended]
+
+
 def ran(log):
     return sum(int(n) for n in re.findall(r"Test run with (\d+) tests?\b", log))
 
@@ -18,7 +24,7 @@ def failures(log):
     for line in log.split("\n"):
         if re.search(r"\berror:|✘|recorded an issue|Fatal error", line):
             after = 30
-        elif re.match(r"\s*[✔◇]|\[\d+/\d+\]", line):
+        elif re.match(r"\s*[✔◇]|\[\d+ ?/ ?\d+\]|Failed frontend command", line):
             after = 0
         if after:
             after -= 1
@@ -40,12 +46,15 @@ def verdict(log, status, timed_out, minutes):
 
 def write(folder, job, passed, why, log, seconds, xcode, tree):
     os.makedirs(folder)
+    log = re.sub(r"\x1b\[[\d;]*m", "", log)
     log = ELSEWHERE.sub("(elsewhere)", log.replace(tree + "/", ""))
     asked = f"`{job['package']}`" + (f", filter `{job['filter']}`" if job["filter"] else "")
     lines = [f"# Tests of {asked}", "", f"{'Passed' if passed else 'Failed'}. {why}", "",
              f"Commit `{job['commit'][:7]}` · {xcode} · on macOS · {seconds} s · job {job['id']}", ""]
     if not passed:
         shown = failures(log) or [line[:400] for line in log.strip().split("\n") if not re.match(r"\[.*\d+ / \d+\]", line)]
+        if "Fatal error" in log and unfinished(log):
+            lines += ["It crashed while these ran: " + ", ".join(f"`{name}`" for name in unfinished(log)[:20]), ""]
         lines += ["```", *shown[-MOST:], "```"]
     answers._write(folder, "README.md", "\n".join(lines) + "\n")
     answers._write(folder, "result.txt", ("passed" if passed else "failed") + "\n")
