@@ -8,6 +8,7 @@ let package = Package(
   platforms: [.iOS("26.5")],
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
+    .package(path: "../Alarm"),
     .package(path: "../Look"),
     .package(path: "../PhoneTest"),
     .package(path: "../PlanEngine"),
@@ -24,6 +25,7 @@ let package = Package(
     .target(
       name: "Next",
       dependencies: [
+        .product(name: "AlarmDevice", package: "Alarm"),
         .product(name: "Look", package: "Look"),
         .product(name: "Words", package: "Look"),
         .product(name: "PlanEngine", package: "PlanEngine"),

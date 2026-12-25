@@ -45,6 +45,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
+| `Alarm` | Which alarms iPhone should hold, and whether it does | Read the lock. Say one is on before iPhone lists it |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |

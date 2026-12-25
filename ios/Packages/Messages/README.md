@@ -5,9 +5,9 @@ Saying nothing is often right.
 
 | Target | What's in it |
 | --- | --- |
-| `Messages` | Recipes, the queue, the card picker, limits, the notification and alarm plans. No Apple frameworks: the time, the calendar and the history are handed in. |
+| `Messages` | Recipes, the queue, the card picker, limits, the notification plan. No Apple frameworks: the time, the calendar and the history are handed in. |
 | `SafetyCheck` | Removes a message, or swaps in a fixed one, for someone's situation. The only code that can approve one. |
-| `MessagesDevice` | iPhone's notifications and alarm. No rules. |
+| `MessagesDevice` | iPhone's notifications. No rules. |
 
 ## Adding a message
 
@@ -84,4 +84,3 @@ it, so read the change before committing. `SimulationTests` runs 150 made-up peo
   twice it stops. Lock faults and the driving warning carry none.
 - A Settings switch is `History.turn(_:on:)`. Turning one on again undoes "Send fewer".
 - `History` is saved by the caller through `save:`, in `History.file`.
-- `WakeAlarm.update(clock, for: snapshot)` after anything changes.

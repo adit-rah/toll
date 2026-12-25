@@ -19,6 +19,8 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
              "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFilesDevice", "AllPages", "TryPages", "Observation"},
+    "Alarm/Alarm": {"Foundation", "Promises", "Words"},
+    "Alarm/AlarmDevice": {"Foundation", "Promises", "Alarm", "AlarmKit", "AppIntents", "SwiftUI"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -47,7 +49,7 @@ MAY_IMPORT = {
                          "FamilyControls", "OSLog"},
     "Messages/Messages": {"Foundation", "Promises", "SafetyCheck", "Synchronization"},
     "Messages/SafetyCheck": {"Foundation", "Promises"},
-    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
+    "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
     "PlanEngine/PlanEngineDevice": {"Foundation", "PlanEngine", "Promises"},
     "SavedFiles/EarlierFiles": {"Foundation", "Promises"},
