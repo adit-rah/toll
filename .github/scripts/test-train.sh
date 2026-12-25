@@ -41,14 +41,19 @@ git cat-file -e origin/claude/train-1:a && git cat-file -e origin/claude/train-1
 case $out in *"waiting 9 min  claude/other"*) ;; *) fail "the Mac line wasn't shown: $out" ;; esac
 echo "ok: a train holds every branch named, and the Mac line is shown"
 
-if out=$("$script" claude/train-2 claude/c claude/d 2>&1); then fail "a conflict was pushed"; fi
-case $out in *"claude/d conflicts"*shared*) ;; *) fail "the conflict isn't named: $out" ;; esac
-! there claude/train-2 || fail "a conflicted train is on origin"
-echo "ok: a conflict is named and nothing is pushed"
+out=$("$script" claude/train-2 claude/c claude/d claude/b 2>&1) || fail "the others didn't go on: $out"
+case $out in *"claude/d: conflicts in shared"*) ;; *) fail "the conflict isn't named: $out" ;; esac
+git fetch -q origin
+git cat-file -e origin/claude/train-2:b && [ "$(git show origin/claude/train-2:shared)" = two ] || fail "the wrong branches are on it"
+echo "ok: a conflicted branch is left out and named, and the others go on"
 
-if "$script" claude/train-3 claude/a claude/wall >/dev/null 2>&1; then fail "a broken wall was pushed"; fi
-! there claude/train-3 || fail "a train through a wall is on origin"
-echo "ok: a broken wall stops the train"
+out=$("$script" claude/train-3 claude/a claude/wall 2>&1) || fail "a wall stopped everything: $out"
+case $out in *"claude/wall: breaks a wall"*) ;; *) fail "the wall isn't named: $out" ;; esac
+git fetch -q origin
+! git cat-file -e origin/claude/train-3:broken 2>/dev/null || fail "a broken wall was pushed"
+if "$script" claude/train-4 claude/wall >/dev/null 2>&1; then fail "an empty train was pushed"; fi
+! there claude/train-4 || fail "an empty train is on origin"
+echo "ok: a branch through a wall is left out"
 
 if "$script" claude/train-1 claude/c >/dev/null 2>&1; then fail "a train was written over"; fi
 [ "$(git branch --show-current)" = claude/a ] || fail "the caller's checkout moved"
@@ -67,3 +72,16 @@ posted=$(sed 's|.*/runs/||' "$HELD_RUNS.posted" | tr '\n' ' ')
 [ "$posted" = "7/cancel 7/rerun " ] || fail "held and released '$posted', not run 7"
 [ "$("$script" release)" = "nothing is held" ] || fail "a released run is still noted"
 echo "ok: old picture runs are held and run again, others left alone"
+
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+mkdir -p ios/scripts
+printf 'ALLOWED = {\n    "A": {"x"},\n}\n' >ios/scripts/check-walls.py
+git add -A; git commit -qm list; git push -q origin HEAD:main
+branch claude/e ios/scripts/check-walls.py "$(printf 'ALLOWED = {\n    "A": {"x"},\n    "E": {"x"},\n}')"
+branch claude/f ios/scripts/check-walls.py "$(printf 'ALLOWED = {\n    "A": {"x"},\n    "F": {"x"},\n}')"
+git checkout -q claude/a
+out=$("$script" claude/train-5 claude/e claude/f 2>&1) || fail "two additions to a list: $out"
+git fetch -q origin
+list=$(git show origin/claude/train-5:ios/scripts/check-walls.py)
+case $list in *'"E"'*'"F"'*) ;; *) fail "an entry is missing: $list" ;; esac
+echo "ok: two branches that added to a list are both kept"

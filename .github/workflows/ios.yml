@@ -56,11 +56,13 @@ jobs:
       - name: Release rules
         run: |
           .github/scripts/test-packages-to-test.sh
+          .github/scripts/test-remember.sh
           .github/scripts/test-what-changed.sh
           .github/scripts/test-count-lives.sh
           .github/scripts/test-rules-group.sh
           .github/scripts/test-train.sh
           .github/scripts/test-mac-lanes.sh
+          python3 .github/scripts/test_join.py
           python3 .github/scripts/test_xcode_cloud.py
       - name: Released samples of saved files are as they were
         run: |
@@ -91,7 +93,8 @@ jobs:
       - run: npm test
 
   # The rules, on Linux: every package with tests, and the walls between the parts. One job for each
-  # group in rules-group.sh that has something to test, side by side.
+  # group in rules-group.sh that has something to test, side by side. On a branch a package that passed
+  # less than a day ago on the same files isn't run again (remember.sh); trains and main run everything.
   rules:
     needs: changes
     if: needs.changes.outputs.app == 'true'
@@ -104,6 +107,8 @@ jobs:
         group: ${{ fromJSON(needs.changes.outputs.groups) }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - run: apt-get update -qq && apt-get install -yqq python3 python3-pil >/dev/null
       - name: The checks on pictures and the phone sheet still catch what they should
         if: matrix.group == 'rest'
@@ -132,6 +137,12 @@ jobs:
           path: .shared-build
           key: rules-${{ matrix.group }}-${{ steps.compiler.outputs.name }}-${{ github.sha }}
           restore-keys: rules-${{ matrix.group }}-${{ steps.compiler.outputs.name }}-
+      - uses: actions/cache/restore@v4
+        if: needs.changes.outputs.full != 'true'
+        with:
+          path: .passed
+          key: passed-${{ matrix.group }}-${{ steps.compiler.outputs.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: passed-${{ matrix.group }}-${{ steps.compiler.outputs.name }}-
       # A branch tests the packages it changed and those that load them; main tests every one.
       # The post office runs beside the tests, so two made-up phones can write to each other through it.
       # Proof runs fewer of the made-up lives and friend groups here, to be quick: nightly.yml runs
@@ -140,13 +151,30 @@ jobs:
         env:
           PACKAGES: ${{ needs.changes.outputs.packages }}
           GROUP: ${{ matrix.group }}
+          FULL: ${{ needs.changes.outputs.full }}
           PROOF_QUICK: "1"
         run: |
           export SHARED_BUILD="$GITHUB_WORKSPACE/.shared-build"
           mine=$(.github/scripts/rules-group.sh "$GROUP")
+          export PASSED="$RUNNER_TEMP/passed"
+          : >"$PASSED"
+          if [ "$FULL" != true ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            mine=$(.github/scripts/remember.sh filter .passed $mine)
+          fi
           [ -n "$mine" ] || exit 0
           node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
+      # What passed is kept even when something else failed.
+      - name: Note what passed
+        id: note
+        if: success() || failure()
+        run: .github/scripts/remember.sh record .passed "$RUNNER_TEMP/passed" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: (success() || failure()) && steps.note.outputs.noted == 'true'
+        with:
+          path: .passed
+          key: passed-${{ matrix.group }}-${{ steps.compiler.outputs.name }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/cache/save@v4
         if: github.ref == 'refs/heads/main'
         with:
