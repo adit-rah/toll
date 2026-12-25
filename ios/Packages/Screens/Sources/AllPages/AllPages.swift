@@ -1,6 +1,8 @@
 import HealthPages
 import HomePages
 import LockSettingsPages
+import CantSleepPages
+import LockedPages
 import Promises
 import SetupPages
 import StageRules
@@ -14,6 +16,8 @@ public enum AllPages {
     TonightSheets.self,
     LockSettings.self,
     Setup.self,
+    CantSleepFlow.self,
+    LockedFlow.self,
   ]
 
   public static var list: FeatureList {

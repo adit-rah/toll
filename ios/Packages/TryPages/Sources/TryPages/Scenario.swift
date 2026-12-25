@@ -2,8 +2,8 @@ import Foundation
 import Promises
 import StandIns
 
-/// What `page-<id>` asks for, with any of a person, an hour and a lock state after it, each behind a
-/// `+`: `page-tonight+night-owl+0114+locked`.
+/// What `page-<id>` asks for, with any of a person, an hour, a lock state and a health answer after it,
+/// each behind a `+`: `page-tonight+night-owl+0114+locked+health-yes`.
 public struct Scenario: Equatable, Sendable {
   public var page: PageID
   public var person: String = People.losesTrack.id
@@ -12,6 +12,8 @@ public struct Scenario: Equatable, Sendable {
   public var state: State?
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
+  /// Nil for never asked, or "no": a page can't tell those apart.
+  public var health: Health?
 
   public init(page: PageID) { self.page = page }
 
@@ -30,6 +32,8 @@ public struct Scenario: Equatable, Sendable {
         self.time = time
       } else if let state = State(rawValue: word) {
         self.state = state
+      } else if let health = Health(rawValue: word) {
+        self.health = health
       } else {
         return nil
       }
@@ -42,7 +46,18 @@ public struct Scenario: Equatable, Sendable {
     return TimeOfDay(number / 100, number % 100)
   }
 
-  public var made: Person { People.all.first { $0.id == person } ?? People.losesTrack }
+  public var made: Person {
+    var made = People.all.first { $0.id == person } ?? People.losesTrack
+    if health != nil { made.situation.insert(.healthCaution) }
+    return made
+  }
+
+  /// The answers to the health question that count as yes.
+  public enum Health: String, CaseIterable, Sendable {
+    case yes = "health-yes"
+    case unsure = "health-unsure"
+    case skip = "health-skip"
+  }
 
   public enum State: String, CaseIterable, Sendable {
     /// A phone with nothing set up, allowed or hung yet.
@@ -53,6 +68,8 @@ public struct Scenario: Equatable, Sendable {
     case unreadable
     /// The morning after a lock that came 14 minutes late.
     case late
+    /// Locked, with this week's 5-minute unlocks used up.
+    case noneLeft = "none-left"
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
     func lock(at now: Date) -> LockState {
@@ -68,11 +85,11 @@ public struct Scenario: Equatable, Sendable {
       case .paused: .paused(.chosen, until: nil)
       case .away: .away
       case .due: .due
-      case .locked: .locked(Locked(since: then))
+      case .locked, .noneLeft: .locked(Locked(since: then))
       case .early: .locked(Locked(since: then, early: true, undoUntil: soon))
       case .morning: .locked(Locked(since: then, morning: true))
       case .overdue: .overdue(since: then)
-      case .waiting: .waiting(opens: soon)
+      case .waiting: .waiting(opens: now.addingTimeInterval(38))
       case .unlocked: .unlocked(.fiveMinutes, locksAgain: soon)
       case .urgent: .unlocked(.urgent, locksAgain: soon)
       }

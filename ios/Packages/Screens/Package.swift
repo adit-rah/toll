@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Health", "Home", "LockSettings", "Setup"]
+let features: [String] = ["CantSleep", "Health", "Home", "LockSettings", "Locked", "Setup"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -38,7 +38,11 @@ let testing: [Target.Dependency] = [
 let package = Package(
   name: "Screens",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "AllPages", targets: ["AllPages"])],
+  // `CantSleepPages` also for what speaks its words.
+  products: [
+    .library(name: "AllPages", targets: ["AllPages"]),
+    .library(name: "CantSleepPages", targets: ["CantSleepPages"]),
+  ],
   dependencies: [
     .package(path: "../Lock"),
     .package(path: "../Look"),
