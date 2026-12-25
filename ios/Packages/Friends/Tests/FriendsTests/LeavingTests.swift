@@ -24,7 +24,7 @@ struct LeavingTests {
     var seen: [[String]] = []
     for goes in [true, false] {
       let two = try await Pair()
-      if goes { #expect(await two.adit.tap(.goQuiet(try two.adit.friend().id))) }
+      if goes { #expect(await two.ada.tap(.goQuiet(try two.ada.friend().id))) }
       seen.append(try await Self.watch(two))
     }
     #expect(seen[0] == seen[1])
@@ -32,35 +32,35 @@ struct LeavingTests {
 
   @Test func nothingPassesOnceQuiet() async throws {
     let two = try await Pair()
-    let id = try two.adit.friend().id
-    await two.adit.tap(.goQuiet(id))
-    let sent = two.adit.letters.sent.count
-    #expect(try two.adit.friend().isQuiet)
-    for note in Note.allCases { #expect(await !two.adit.tap(.send(note, to: id))) }
-    #expect(await !two.adit.tap(.lend(.openSea, to: id)))
-    #expect(await !two.adit.tap(.askToTurnIn(at: at(10, 23), with: id)))
-    await two.adit.tap(.setLook(sea))
-    await two.adit.tap(.shareTimeZone(false))
-    await two.adit.look()
-    #expect(two.adit.letters.sent.count == sent)
+    let id = try two.ada.friend().id
+    await two.ada.tap(.goQuiet(id))
+    let sent = two.ada.letters.sent.count
+    #expect(try two.ada.friend().isQuiet)
+    for note in Note.allCases { #expect(await !two.ada.tap(.send(note, to: id))) }
+    #expect(await !two.ada.tap(.lend(.openSea, to: id)))
+    #expect(await !two.ada.tap(.askToTurnIn(at: at(10, 23), with: id)))
+    await two.ada.tap(.setLook(sea))
+    await two.ada.tap(.shareTimeZone(false))
+    await two.ada.look()
+    #expect(two.ada.letters.sent.count == sent)
     // What they send looks sent, and nobody hears it.
     for note in Note.allCases {
       #expect(await two.sam.tap(.send(note, to: try two.sam.friend().id)))
     }
-    await two.adit.look()
-    #expect(two.adit.now.notes.isEmpty && two.adit.now.goToBed.isEmpty)
+    await two.ada.look()
+    #expect(two.ada.now.notes.isEmpty && two.ada.now.goToBed.isEmpty)
   }
 
   @Test func someoneQuietCanBeHeardAgain() async throws {
     let two = try await Pair()
-    let id = try two.adit.friend().id
-    await two.adit.tap(.goQuiet(id))
-    #expect(await two.adit.tap(.hearAgain(id)))
+    let id = try two.ada.friend().id
+    await two.ada.tap(.goQuiet(id))
+    #expect(await two.ada.tap(.hearAgain(id)))
     await two.both()
     #expect(await two.sam.tap(.send(.talkTomorrow, to: try two.sam.friend().id)))
-    #expect(await two.adit.tap(.send(.bigDay, to: id)))
+    #expect(await two.ada.tap(.send(.bigDay, to: id)))
     await two.both()
-    #expect(two.adit.now.notes[id] == .talkTomorrow && two.sam.now.notes.values.first == .bigDay)
+    #expect(two.ada.now.notes[id] == .talkTomorrow && two.sam.now.notes.values.first == .bigDay)
   }
 
   /// Whatever the hour someone is taken down, and whenever either phone looks, it's gone at noon.
@@ -69,8 +69,8 @@ struct LeavingTests {
     let two = try await Pair()
     two.clock.now = at(12, hour, 10)
     await two.sam.look()
-    #expect(await two.adit.tap(.takeDown(try two.adit.friend().id)))
-    #expect(two.adit.now.friends.isEmpty)
+    #expect(await two.ada.tap(.takeDown(try two.ada.friend().id)))
+    #expect(two.ada.now.friends.isEmpty)
     for step in 1..<96 {
       two.clock.now = at(12, hour, 10).addingTimeInterval(Double(step) * 1800)
       let before = two.sam.now.friends.count
@@ -87,64 +87,64 @@ struct LeavingTests {
 
   @Test func someoneTakenDownIsHeardNoMore() async throws {
     let two = try await Pair()
-    let adit = try two.sam.friend().id
-    await two.adit.tap(.takeDown(try two.adit.friend().id))
-    #expect(await two.sam.tap(.send(.goToBed, to: adit)))
-    await two.adit.look()
-    #expect(two.adit.now.goToBed.isEmpty && two.adit.now.friends.isEmpty)
+    let ada = try two.sam.friend().id
+    await two.ada.tap(.takeDown(try two.ada.friend().id))
+    #expect(await two.sam.tap(.send(.goToBed, to: ada)))
+    await two.ada.look()
+    #expect(two.ada.now.goToBed.isEmpty && two.ada.now.friends.isEmpty)
   }
 
   /// A link that reached them some other way doesn't bring them back. That's for the person to say.
   @Test(arguments: [true, false])
   func someoneTakenDownNeverComesBackByThemselves(yes: Bool) async throws {
     let two = try await Pair()
-    await two.adit.tap(.takeDown(try two.adit.friend().id))
+    await two.ada.tap(.takeDown(try two.ada.friend().id))
     two.clock.now = at(12, 13)
     await two.both()
-    guard case .link(let link) = await two.adit.desk.invite("Noor", at: two.clock.now) else {
+    guard case .link(let link) = await two.ada.desk.invite("Noor", at: two.clock.now) else {
       Issue.record("no link")
       return
     }
-    #expect(await two.sam.tap(.acceptInvitation(link, named: "Adit", sea)))
+    #expect(await two.sam.tap(.acceptInvitation(link, named: "Ada", sea)))
     await two.both()
-    #expect(two.adit.now.friends.isEmpty && two.adit.now.justHung.isEmpty)
-    #expect(two.adit.now.wantsBack.map(\.name) == ["Noor"])
-    let back = try #require(two.adit.now.wantsBack.first)
-    #expect(await two.adit.tap(.letBack(back.id, yes)))
+    #expect(two.ada.now.friends.isEmpty && two.ada.now.justHung.isEmpty)
+    #expect(two.ada.now.wantsBack.map(\.name) == ["Noor"])
+    let back = try #require(two.ada.now.wantsBack.first)
+    #expect(await two.ada.tap(.letBack(back.id, yes)))
     await two.both()
-    #expect(two.adit.now.wantsBack.isEmpty)
-    #expect(two.adit.now.friends.count == (yes ? 1 : 0))
+    #expect(two.ada.now.wantsBack.isEmpty)
+    #expect(two.ada.now.friends.count == (yes ? 1 : 0))
     // On their phone it's as if nobody had answered yet, until the link would have ended.
     #expect(two.sam.now.friends.count == 1)
   }
 
   @Test func removingSomeoneEndsWaitingLinksAndSaysSo() async throws {
     let two = try await Pair()
-    _ = await two.adit.desk.invite("Noor", at: two.clock.now)
-    #expect(two.adit.now.invited.map(\.hasEnded) == [false])
-    await two.adit.tap(.takeDown(try two.adit.friend().id))
-    #expect(two.adit.now.invited.map(\.hasEnded) == [true])
+    _ = await two.ada.desk.invite("Noor", at: two.clock.now)
+    #expect(two.ada.now.invited.map(\.hasEnded) == [false])
+    await two.ada.tap(.takeDown(try two.ada.friend().id))
+    #expect(two.ada.now.invited.map(\.hasEnded) == [true])
   }
 
   /// At 1:00 am, offline and with no room on the iPhone, it still counts at once.
   @Test func leavingCountsAtAnyHourAndWithoutRoom() async throws {
     let two = try await Pair()
     two.clock.now = at(11, 1)
-    two.adit.store.state.withLock { $0.isFull = true }
-    #expect(await two.adit.tap(.goQuiet(try two.adit.friend().id)))
-    #expect(two.adit.letters.state.withLock { $0.refused.count } == 2)
-    #expect(try two.adit.friend().isQuiet)
-    #expect(two.adit.letters.sent.allSatisfy { $0.at < at(11, 0) })
+    two.ada.store.state.withLock { $0.isFull = true }
+    #expect(await two.ada.tap(.goQuiet(try two.ada.friend().id)))
+    #expect(two.ada.letters.state.withLock { $0.refused.count } == 2)
+    #expect(try two.ada.friend().isQuiet)
+    #expect(two.ada.letters.sent.allSatisfy { $0.at < at(11, 0) })
   }
 
   /// Said with no internet, and then they were left: it never goes. That they were taken down does.
   @Test(arguments: [true, false])
   func whatWaitedForSomeoneLeftNeverGoes(quiet: Bool) async throws {
     let two = try await Pair()
-    let id = try two.adit.friend().id
+    let id = try two.ada.friend().id
     await two.office.goDown()
-    #expect(await two.adit.tap(.send(.bigDay, to: id)))
-    #expect(await two.adit.tap(quiet ? .goQuiet(id) : .takeDown(id)))
+    #expect(await two.ada.tap(.send(.bigDay, to: id)))
+    #expect(await two.ada.tap(quiet ? .goQuiet(id) : .takeDown(id)))
     await two.office.goDown(false)
     await two.both()
     #expect(two.sam.now.notes.isEmpty)
@@ -154,11 +154,11 @@ struct LeavingTests {
 
   @Test func turningOffTakesEverythingAndKeepsTheWindow() async throws {
     let two = try await Pair()
-    #expect(await two.adit.tap(.turnOff))
-    #expect(two.adit.now.place == .off && two.adit.now.friends.isEmpty)
-    #expect(two.adit.now.settings.look == rooftops)
-    two.adit.restart()
-    #expect(two.adit.now.place == .off && two.adit.now.friends.isEmpty)
+    #expect(await two.ada.tap(.turnOff))
+    #expect(two.ada.now.place == .off && two.ada.now.friends.isEmpty)
+    #expect(two.ada.now.settings.look == rooftops)
+    two.ada.restart()
+    #expect(two.ada.now.place == .off && two.ada.now.friends.isEmpty)
     // Their phone goes on by the clock.
     #expect(await two.sam.tap(.send(.goodnight, to: try two.sam.friend().id)))
     #expect(two.sam.now.friends.count == 1)
@@ -167,9 +167,9 @@ struct LeavingTests {
   /// Removed on another iPhone of theirs.
   @Test func someoneCancelledElsewhereIsGoneHere() async throws {
     let two = try await Pair()
-    let pass = try #require(two.adit.circle.people.first?.myPass)
-    two.adit.letters.state.withLock { $0.cancelled = [pass] }
-    await two.adit.look()
-    #expect(two.adit.now.friends.isEmpty)
+    let pass = try #require(two.ada.circle.people.first?.myPass)
+    two.ada.letters.state.withLock { $0.cancelled = [pass] }
+    await two.ada.look()
+    #expect(two.ada.now.friends.isEmpty)
   }
 }

@@ -38,28 +38,28 @@ struct AwakeTests {
 
   @Test func nothingLeavesBetweenMidnightAndFive() async throws {
     let two = try await Pair()
-    let id = try two.adit.friend().id
+    let id = try two.ada.friend().id
     guard case .link(let link) = await two.sam.desk.invite("Someone", at: two.clock.now) else {
       Issue.record("no link")
       return
     }
-    let sent = two.adit.letters.sent.count
+    let sent = two.ada.letters.sent.count
     for minute in stride(from: 0, to: 300, by: 20) + [299] {
       two.clock.now = at(11, 0, minute)
       for command in Self.everything(id, link: link, now: two.clock.now) {
-        await two.adit.tap(command)
+        await two.ada.tap(command)
       }
-      await two.adit.look()
-      #expect(await two.adit.desk.invite("Late", at: two.clock.now) == .byDay)
-      #expect(!two.adit.now.mayWrite)
-      #expect(two.adit.letters.sent.count == sent, "minute \(minute)")
+      await two.ada.look()
+      #expect(await two.ada.desk.invite("Late", at: two.clock.now) == .byDay)
+      #expect(!two.ada.now.mayWrite)
+      #expect(two.ada.letters.sent.count == sent, "minute \(minute)")
     }
     // Nor does any note, ask or loan written in the night go in the morning.
     for hour in 5..<24 {
       two.clock.now = at(11, hour)
-      await two.adit.look()
+      await two.ada.look()
     }
-    for late in two.adit.letters.sent.dropFirst(sent) {
+    for late in two.ada.letters.sent.dropFirst(sent) {
       switch late.content {
       case .window, .timeZone, .goesOutAt: break
       default: Issue.record("\(late)")
@@ -77,13 +77,13 @@ struct AwakeTests {
       let two = try await Pair(samIn: zone, hung: false)
       two.clock.now = at(9, 18, 30)
       try await two.hang()
-      let id = try two.adit.friend().id
+      let id = try two.ada.friend().id
       guard case .link(let link) = await two.sam.desk.invite("Someone", at: two.clock.now) else {
         Issue.record("no link")
         return
       }
       two.clock.now = at(10, 22)
-      await two.adit.tap(.send(.goodnight, to: id))
+      await two.ada.tap(.send(.goodnight, to: id))
       await two.sam.look()
       var lines: [String] = []
       for step in 0..<84 {
@@ -92,11 +92,11 @@ struct AwakeTests {
         let hour = calendar().component(.hour, from: two.clock.now)
         if isUp, hour < 5 {
           for command in Self.everything(id, link: link, now: two.clock.now) {
-            await two.adit.tap(command)
+            await two.ada.tap(command)
           }
         }
         // Whoever got up opens the app first thing.
-        if isUp || hour >= 11 { await two.adit.look() }
+        if isUp || hour >= 11 { await two.ada.look() }
         await two.sam.look()
         lines.append("\(step) \(two.sam.now)")
       }
@@ -111,14 +111,14 @@ struct AwakeTests {
   func aChangeShowsAtNoon(hour: Int) async throws {
     let two = try await Pair()
     two.clock.now = at(12, hour, 20)
-    await two.adit.tap(.setLook(sea))
-    await two.adit.tap(.shareTimeZone(false))
+    await two.ada.tap(.setLook(sea))
+    await two.ada.tap(.shareTimeZone(false))
     for step in 0..<60 {
       two.clock.now = at(12, hour, 20).addingTimeInterval(Double(step) * 1800)
       await two.both()
-      let adit = try two.sam.friend()
+      let ada = try two.sam.friend()
       let changed = two.clock.now >= (hour < 12 ? at(12, 12) : at(13, 12))
-      #expect((adit.look == sea) == changed && (adit.timeZone == nil) == changed)
+      #expect((ada.look == sea) == changed && (ada.timeZone == nil) == changed)
     }
   }
 
@@ -147,10 +147,10 @@ struct AwakeTests {
 
   @Test func byItselfGoesOutAtTheHourTheyChoseAndSendsNothing() async throws {
     let two = try await Pair()
-    await two.adit.tap(.goOutAt(TimeOfDay(22, 30)))
-    await two.adit.tap(.sayGoodnight(.byItself))
+    await two.ada.tap(.goOutAt(TimeOfDay(22, 30)))
+    await two.ada.tap(.sayGoodnight(.byItself))
     await two.both()
-    let sent = two.adit.letters.sent.count
+    let sent = two.ada.letters.sent.count
     for day in 12...14 {
       for (hour, minute, isOn) in [(21, 0, true), (22, 29, true), (22, 30, false), (23, 50, false)]
       {
@@ -159,19 +159,19 @@ struct AwakeTests {
         #expect(try two.sam.window().lightIsOn == isOn, "\(day) \(hour):\(minute)")
       }
     }
-    #expect(two.adit.letters.sent.count == sent)
+    #expect(two.ada.letters.sent.count == sent)
   }
 
   @Test func aGoodnightPutsTheLightOutUntilMorning() async throws {
     let two = try await Pair()
     two.clock.now = at(10, 21)
     #expect(try two.sam.window().lightIsOn)
-    await two.adit.tap(.send(.goodnight, to: try two.adit.friend().id))
+    await two.ada.tap(.send(.goodnight, to: try two.ada.friend().id))
     await two.sam.look()
     #expect(try two.sam.window() == FriendWindow(look: rooftops, hour: .evening, lightIsOn: false))
     // Whatever they send after it, it stays out.
     two.clock.now = at(10, 23)
-    await two.adit.tap(.send(.bigDay, to: try two.adit.friend().id))
+    await two.ada.tap(.send(.bigDay, to: try two.ada.friend().id))
     await two.both()
     #expect(try !two.sam.window().lightIsOn)
     two.clock.now = at(11, 6)
@@ -186,13 +186,13 @@ struct AwakeTests {
     let two = try await Pair()
     two.clock.now = at(10, 23)
     await two.office.goDown()
-    for note in Note.allCases { await two.adit.tap(.send(note, to: try two.adit.friend().id)) }
-    await two.adit.look()
-    #expect(two.adit.now.isOffline)
+    for note in Note.allCases { await two.ada.tap(.send(note, to: try two.ada.friend().id)) }
+    await two.ada.look()
+    #expect(two.ada.now.isOffline)
     await two.office.goDown(false)
     two.clock.now = at(11, 7)
     await two.both()
-    #expect(two.sam.now.notes.isEmpty && two.sam.now.goToBed.isEmpty && !two.adit.now.isOffline)
+    #expect(two.sam.now.notes.isEmpty && two.sam.now.goToBed.isEmpty && !two.ada.now.isOffline)
   }
 
   /// Nothing says a note was opened: the sender's phone is the same whether it was or not.
@@ -200,17 +200,17 @@ struct AwakeTests {
     var seen: [String] = []
     for opens in [true, false] {
       let two = try await Pair()
-      let id = try two.adit.friend().id
+      let id = try two.ada.friend().id
       two.clock.now = at(10, 22)
-      await two.adit.tap(.send(.goToBed, to: id))
-      await two.adit.tap(.askToTurnIn(at: at(10, 23), with: id))
+      await two.ada.tap(.send(.goToBed, to: id))
+      await two.ada.tap(.askToTurnIn(at: at(10, 23), with: id))
       if opens {
         await two.sam.look()
         await two.sam.tap(.doneWithGoToBed(try two.sam.friend().id))
       }
       two.clock.now = at(10, 22, 30)
-      await two.adit.look()
-      seen.append("\(two.adit.now)")
+      await two.ada.look()
+      seen.append("\(two.ada.now)")
     }
     #expect(seen[0] == seen[1])
   }
@@ -221,16 +221,16 @@ struct AwakeTests {
     var seen: [[String]] = []
     for early in [true, false] {
       let two = try await Pair(hung: false)
-      guard case .link(let link) = await two.adit.desk.invite("Sam", at: two.clock.now) else {
+      guard case .link(let link) = await two.ada.desk.invite("Sam", at: two.clock.now) else {
         Issue.record("no link")
         return
       }
       two.clock.now = at(10, 21)
-      await two.sam.tap(.acceptInvitation(link, named: "Adit", sea))
+      await two.sam.tap(.acceptInvitation(link, named: "Ada", sea))
       seen.append([])
       for minutes in stride(from: 0, to: 14 * 60, by: 30) {
         two.clock.now = at(10, 22).addingTimeInterval(Double(minutes) * 60)
-        if early ? minutes == 450 : minutes == 780 { await two.adit.look() }
+        if early ? minutes == 450 : minutes == 780 { await two.ada.look() }
         await two.sam.look()
         if minutes < 780 { seen[seen.count - 1].append("\(minutes) \(two.sam.now)") }
       }
@@ -244,23 +244,23 @@ struct AwakeTests {
     var seen: [[String]] = []
     for goes in [true, false] {
       let two = try await Pair()
-      let adit = try two.sam.friend().id
+      let ada = try two.sam.friend().id
       _ = await two.sam.desk.invite("Noor", at: two.clock.now)
       two.clock.now = at(10, 22)
-      await two.adit.tap(.askToTurnIn(at: at(11, 9), with: try two.adit.friend().id))
+      await two.ada.tap(.askToTurnIn(at: at(11, 9), with: try two.ada.friend().id))
       await two.sam.look()
       seen.append([])
       for minutes in stride(from: 0, to: 14 * 60, by: 30) {
         two.clock.now = at(10, 22).addingTimeInterval(Double(minutes) * 60)
         if goes, minutes == 450 {
-          await two.adit.tap(.takeDown(try two.adit.friend().id))
+          await two.ada.tap(.takeDown(try two.ada.friend().id))
         }
         await two.sam.look()
         var line = "\(minutes) \(two.sam.now)"
         if minutes == 600 {
-          line += " \(await two.sam.tap(.send(.bigDay, to: adit)))"
-          line += " \(await two.sam.tap(.answerTurnIn(with: adit, yes: true)))"
-          line += " \(await two.sam.tap(.nameThem(adit, "A")))"
+          line += " \(await two.sam.tap(.send(.bigDay, to: ada)))"
+          line += " \(await two.sam.tap(.answerTurnIn(with: ada, yes: true)))"
+          line += " \(await two.sam.tap(.nameThem(ada, "A")))"
         }
         seen[seen.count - 1].append(line)
       }

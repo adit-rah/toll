@@ -248,25 +248,25 @@ final class Phone: Sendable {
   }
 }
 
-/// Adit and Sam, with a window each, hung at noon on 10 January. The names are what each calls the
+/// Ada and Sam, with a window each, hung at noon on 10 January. The names are what each calls the
 /// other.
 struct Pair {
   let office = StandInPostOffice()
   let clock = Clock(at(10, 12))
-  let adit: Phone
+  let ada: Phone
   let sam: Phone
 
   init(samIn zone: String = "America/Toronto", hung: Bool = true) async throws {
-    adit = Phone(office, clock)
+    ada = Phone(office, clock)
     sam = Phone(office, clock, zone: zone)
-    await adit.tap(.setLook(rooftops))
-    #expect(await adit.tap(.begin))
+    await ada.tap(.setLook(rooftops))
+    #expect(await ada.tap(.begin))
     guard hung else { return }
     try await hang()
   }
 
   func hang(_ name: String = "Samwise") async throws {
-    try await Self.hang(adit, sam, name, "Aditya")
+    try await Self.hang(ada, sam, name, "Adaline")
   }
 
   static func hang(_ one: Phone, _ other: Phone, _ others: String, _ ones: String) async throws {
@@ -280,7 +280,7 @@ struct Pair {
   }
 
   func both() async {
-    await adit.look()
+    await ada.look()
     await sam.look()
   }
 }
