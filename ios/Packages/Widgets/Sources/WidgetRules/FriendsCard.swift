@@ -30,6 +30,12 @@ public struct FriendsCard: Sendable, Equatable {
   /// Said when there's nobody to show.
   public var empty: String?
 
+  public init(tiles: [Tile] = [], goToBed: GoToBed? = nil, empty: String? = nil) {
+    self.tiles = tiles
+    self.goToBed = goToBed
+    self.empty = empty
+  }
+
   public var voice: String {
     if let goToBed { return "\(goToBed.says). \(goToBed.line)" }
     return empty ?? tiles.map { "\($0.name). \($0.there)." }.joined(separator: " ")
