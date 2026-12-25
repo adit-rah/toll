@@ -87,6 +87,8 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Nothing written to them before now goes any more, not even what waits for the internet.
   var toDrop: [BoxAddress] = []
   var letters: [Letter] = []
+  /// Entries of the lists above that this version couldn't read, as they were. Nothing uses them.
+  var unread: [Unread]?
 
   enum Place: String, Codable, Sendable { case off, looking, elsewhere, here }
   /// What this person has asked for and is still to be done: they said yes to Friends here when there
@@ -166,5 +168,60 @@ public struct Circle: Codable, Sendable, Equatable {
     presents.removeAll {
       $0.receipt == nil && $0.night < tonight.adding(-1, in: calendar)
     }
+  }
+}
+
+// A field added from now on may be missing from a file, so it's read with `value(_:or:)`.
+extension Circle {
+  public init(from decoder: any Decoder) throws {
+    self.init()
+    let kept = try decoder.container(keyedBy: CodingKeys.self)
+    var unread: [Unread] = []
+    box = try kept.decodeIfPresent(BoxAddress.self, forKey: .box)
+    place = try kept.decode(Place.self, forKey: .place)
+    mustClose = try kept.value(.mustClose, or: false)
+    wish = (try? kept.value(.wish, or: .none)) ?? .none
+    extra = (try? kept.value(.extra, or: .none)) ?? .none
+    turnIns = (try? kept.value(.turnIns, or: TurnIns())) ?? TurnIns()
+    unanswered = (try? kept.value(.unanswered, or: [:])) ?? [:]
+    // Lost choices share nothing until they're made again.
+    settings =
+      (try? kept.value(.settings, or: FriendSettings()))
+      ?? FriendSettings(mayTellMe: false, sharesTimeZone: false)
+
+    hasLostLeft = (try? kept.value(.hasLostLeft, or: false)) ?? true
+    checksAll = (try? kept.value(.checksAll, or: false)) ?? true
+    left = try kept.each(.left, unread: &unread)
+    toRefuse = try kept.each(.toRefuse, unread: &unread)
+    toEnd = try kept.each(.toEnd, unread: &unread)
+    // One of them may be of someone who was taken down.
+    if !unread.isEmpty { checksAll = true }
+    people = try kept.each(.people, unread: &unread)
+    if !unread.isEmpty { hasLostLeft = true }
+
+    asked = try kept.each(.asked, unread: &unread)
+    answered = try kept.each(.answered, unread: &unread)
+    returning = try kept.each(.returning, unread: &unread)
+    presents = try kept.each(.presents, unread: &unread)
+    given = try kept.each(.given, unread: &unread)
+    opened = try kept.each(.opened, unread: &unread)
+    toDrop = try kept.each(.toDrop, unread: &unread)
+    letters = try kept.each(.letters, unread: &unread)
+
+    let before = try? kept.decodeIfPresent([Unread].self, forKey: .unread)
+    let all = (before ?? []) + unread
+    self.unread = all.isEmpty ? nil : all.suffix(Numbers.mostUnread)
+  }
+}
+
+extension Circle.Gift {
+  init(from decoder: any Decoder) throws {
+    let kept = try decoder.container(keyedBy: CodingKeys.self)
+    id = try kept.decode(String.self, forKey: .id)
+    friend = try kept.decode(UUID.self, forKey: .friend)
+    window = try kept.decode(WindowID.self, forKey: .window)
+    receipt = try kept.decodeIfPresent(Data.self, forKey: .receipt)
+    night = try kept.decode(Night.self, forKey: .night)
+    isPutAway = try kept.value(.isPutAway, or: false)
   }
 }

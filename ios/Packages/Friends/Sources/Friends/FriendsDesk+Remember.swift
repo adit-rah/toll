@@ -2,7 +2,7 @@ import Foundation
 import Promises
 
 /// What comes along to someone's next iPhone about one friend, in their iCloud Keychain. Never a name,
-/// and no note: those stay on this phone.
+/// and no note: those stay on this phone. A field added from now on is optional.
 struct Remembered: Codable, Sendable, Equatable {
   var box: BoxAddress
   var theirPass: WritePass
@@ -46,11 +46,20 @@ struct Remembered: Codable, Sendable, Equatable {
     person.mayTellMe = mayTellMe
   }
 
-  /// The same for the same friend, so it's written only when something changed.
-  var data: Data? {
+  /// The same for the same friend, so it's written only when something changed. `old` is what's there:
+  /// another of their iPhones may have a newer version, and what that one added stays.
+  func data(over old: Data?) -> Data? {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
-    return try? encoder.encode(self)
+    let decoder = JSONDecoder()
+    guard let new = try? encoder.encode(self) else { return nil }
+    guard let old, let read = try? decoder.decode(Remembered.self, from: old),
+      let known = try? encoder.encode(read),
+      let all = try? Unread.write(
+        decoder.decode(Unread.self, from: new), over: decoder.decode(Unread.self, from: old),
+        known: decoder.decode(Unread.self, from: known))
+    else { return new }
+    return try? encoder.encode(all)
   }
 }
 
@@ -58,7 +67,8 @@ extension FriendsDesk {
   func remember() async {
     // Only someone who has been told of a pass has one that's allowed.
     for person in circle.people where person.told != nil && !person.isQuiet && !person.isGone {
-      guard let about = Remembered(person).data, about != person.remembered,
+      guard let about = Remembered(person).data(over: person.remembered),
+        about != person.remembered,
         (try? await letters.remember(about, for: person.myPass)) != nil
       else { continue }
       change {
