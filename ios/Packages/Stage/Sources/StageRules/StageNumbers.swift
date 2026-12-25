@@ -1,3 +1,5 @@
+import Promises
+
 /// Every number of the stage that can be adjusted. Sizes and gaps of the look live in `Look`.
 public enum StageNumbers {
   // How long each movement lasts, in seconds.
@@ -71,6 +73,11 @@ public enum StageNumbers {
   public static let bottomWithoutBar = 16.0
   /// What the margin may come down to on a page that's a little too tall.
   public static let leastBottomMargin = 8.0
+  /// The least size a word too wide for its place comes down to.
+  public static let leastForALongWord = TextSize.large
+  /// Letters from which a word is measured at the largest sizes, and a number at any size.
+  public static let longWord = 7
+  public static let longNumber = 11
   /// The first words start this far under the safe top.
   public static let topInset = 17.0
   public static let wayOutTop = 5.0
