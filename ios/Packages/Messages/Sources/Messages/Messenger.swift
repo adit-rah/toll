@@ -48,13 +48,13 @@ public final class Messenger: MessagePart {
 
   @discardableResult
   func change<T>(_ edit: (inout History) -> T) -> T {
-    let (result, after, changed) = kept.withLock { history in
+    // Saved before the next change can start, or an older one could be written last.
+    kept.withLock { history in
       let before = history
       let result = edit(&history)
-      return (result, history, history != before)
+      if history != before { saved(history) }
+      return result
     }
-    if changed { saved(after) }
-    return result
   }
 
   /// Settings, setup and the app's own visits.
