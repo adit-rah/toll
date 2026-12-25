@@ -34,8 +34,11 @@ extension Facts {
     if person.sleepyByDay {
       facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: now)
     }
-    let plan = StandInPlan(person)
-    facts[.healthAnswer] = Fact(plan.healthAnswer(), source: .told, asOf: now)
+    if person.situation.contains(.healthCaution) {
+      facts[.healthAnswer] = Fact(.careful, source: .told, asOf: now)
+    } else if person.isHealthClear {
+      facts[.healthAnswer] = Fact(.clear, source: .told, asOf: now)
+    }
     if person.weekendLater > 0 { facts.addMornings(person, at: now, source: source) }
     return facts
   }

@@ -26,9 +26,10 @@ public enum Moments {
     + [People.losesTrack, People.insomnia].flatMap { states($0) + newPhone($0) }
     + People.all.map { moment($0, 1, 14, .locked(Locked(since: at($0).addingTimeInterval(-600)))) }
     + People.all.flatMap(careful)
+    + [clear(People.losesTrack)]
 
   /// After yes, unsure or skip, which a page can't tell apart: an evening and a night. Every other
-  /// moment is never asked, which a page can't tell from no.
+  /// moment but `clear` is never asked.
   private static func careful(_ person: Person) -> [Pages.Moment] {
     var person = person
     person.situation.insert(.healthCaution)
@@ -36,6 +37,13 @@ public enum Moments {
     return [moment(person, 18, 20), moment(person, 1, 14, locked)].map {
       Pages.Moment("health-yes, \($0.name)", $0.now)
     }
+  }
+
+  /// After a clear no, in the morning: the only one where a page may offer a nap.
+  private static func clear(_ person: Person) -> Pages.Moment {
+    var person = person
+    person.isHealthClear = true
+    return Pages.Moment("health-no, \(person.id)", moment(person, 7, 5).now)
   }
 
   private static func day(_ person: Person) -> [Pages.Moment] {

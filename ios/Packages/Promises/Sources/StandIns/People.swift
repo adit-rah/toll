@@ -17,6 +17,8 @@ public struct Person: Sendable, Identifiable {
   public var needsAnAlarm = false
   /// Ticked "I fall asleep during the day" on the health question.
   public var sleepyByDay = false
+  /// They answered the health question with "None of these". Without it nobody knows they were asked.
+  public var isHealthClear = false
   public var timeZone = "America/Toronto"
   public var friends = 0
 

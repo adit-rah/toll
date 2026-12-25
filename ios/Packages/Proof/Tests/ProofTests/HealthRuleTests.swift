@@ -37,6 +37,24 @@ struct HealthRuleTests {
     #expect(said("Lock earlier?", moment(careful: false, offer: earlier)) == [])
   }
 
+  @Test func onlyTheFactOfAClearNoLetsAPageOfferIt() {
+    var now = moment(careful: false)
+    for (answer, isFine) in [(HealthAnswer.clear, true), (.notAsked, false), (.careful, false)] {
+      now.facts[.healthAnswer] = Fact(answer, source: .told, asOf: now.now)
+      #expect(said("Take a nap?", now).isEmpty == isFine)
+    }
+    var careful = moment(careful: true)
+    careful.facts[.healthAnswer] = Fact(.clear, source: .told, asOf: careful.now)
+    #expect(said("Take a nap?", careful) == [.healthOffer])
+  }
+
+  /// The warning is for everyone. An offer beside it is still caught.
+  @Test func theWarningAfterAShortNightIsNoOffer() {
+    let warning = "Driving after a bad night can be dangerous. Coffee and naps don’t replace sleep."
+    #expect(said(warning, moment(careful: true)) == [])
+    #expect(said(warning + " Take a nap?", moment(careful: true)) == [.healthOffer])
+  }
+
   @Test func aPageWrongOnlyInItsLargeTextIsCaught() {
     func page(_ words: Phrase) -> Page {
       Page(

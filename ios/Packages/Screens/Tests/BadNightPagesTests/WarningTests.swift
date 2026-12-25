@@ -26,6 +26,9 @@ func at(
   _ hour: Int, _ minute: Int = 0, _ person: Person = People.losesTrack, state: LockState? = nil,
   slept: Int? = nil, allowed: [SystemQuestion: Bool] = [:]
 ) -> Snapshot {
+  var person = person
+  // Everyone here has said "None of these", except those it was a yes for.
+  person.isHealthClear = true
   var now = Snapshot.standIn(person, at: TimeOfDay(hour, minute), state: state, allowed: allowed)
   if let slept {
     now.facts[.lastNightMinutes] = Fact(slept, source: .measured(nights: 1), asOf: now.now)
