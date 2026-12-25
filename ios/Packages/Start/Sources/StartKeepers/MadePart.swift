@@ -1,7 +1,9 @@
+import CantSleepPages
 import Foundation
 import Promises
 import SavedFiles
 import Start
+import Voice
 
 /// What a part may be made with.
 public struct PartContext {
@@ -9,10 +11,22 @@ public struct PartContext {
   /// closes.
   public let kept: URL?
   public let disk: any Disk
+  /// The one voice of a running app. Nil where nothing should speak, such as in a test.
+  public let speaker: MakeSpeaker?
+  /// iPhone's own list of contacts. Nil where there is none.
+  public let chooseContact: ChooseContact?
 
-  public init(kept: URL?, disk: any Disk = PhoneDisk()) {
+  public typealias MakeSpeaker = @MainActor (VoiceTopic) -> Speaker
+  public typealias ChooseContact = @MainActor () async -> SomeoneToCall?
+
+  public init(
+    kept: URL?, disk: any Disk = PhoneDisk(), speaker: MakeSpeaker? = nil,
+    chooseContact: ChooseContact? = nil
+  ) {
     self.kept = kept
     self.disk = disk
+    self.speaker = speaker
+    self.chooseContact = chooseContact
   }
 }
 

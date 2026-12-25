@@ -75,7 +75,11 @@ enum HelpPage {
       if case .notKept = notCalled, page == .notCalled { return keep(picked, on: page, &notCalled) }
       return page == .someoneToCall
         ? keep(picked, on: page, &notCalled) : call(picked, on: page, &notCalled, now)
-    case .failed(let step): return tell(.failed(step), on: page, &notCalled)
+    case .failed(let step):
+      switch step {
+      case .call, .text, .openLink: return tell(.failed(step), on: page, &notCalled)
+      default: return []
+      }
     case .tap("remove"): return callFirst(nil)
     default: return []
     }

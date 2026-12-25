@@ -38,18 +38,18 @@ public struct LockAsks: Sendable {
 
   init(_ asks: LockAsks) {
     let folder = Folders.onPhone(isApp: true)?.kept
-    let choices = NightChoices(kept: folder)
-    let help = HelpKeeper(choices)
-    // No alarm to be quiet before: the app doesn't set one yet.
-    let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
     developers = DeveloperKeeper()
     let own: [any HostedPart] = [
-      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+      SetupKeeper(kept: folder), HealthKeeper(kept: folder),
       LockFeelKeeper(), developers,
     ]
-    keepers = own + PartContext(kept: folder).found
+    // No alarm for the voice to be quiet before: the app doesn't set one yet.
+    let context = PartContext(
+      kept: folder, speaker: { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) },
+      chooseContact: { await ContactChoice.ask() })
+    keepers = own + context.found
     sends = Sends()
-    phone = AskingFromApp(help: help, asks: asks, sends: sends)
+    phone = AskingFromApp(asks: asks, sends: sends)
   }
 }
 
@@ -71,17 +71,12 @@ public struct LockAsks: Sendable {
 
 /// The phone, with the questions that answer with more than yes or no.
 private struct AskingFromApp: AskingPhone {
-  let help: HelpKeeper
   let asks: LockAsks
   let sends: Sends
   private let phone = PhoneAsking()
 
   func ask(_ question: SystemQuestion) async -> Bool? {
     switch question {
-    case .chooseContact:
-      let person = await ContactChoice.ask()
-      await help.pick(person)
-      return person != nil
     case .screenTime: return await asks.screenTime()
     case .chooseApps, .chooseAlwaysOpen:
       let ask = question == .chooseApps ? asks.chooseApps : asks.chooseAlwaysOpen

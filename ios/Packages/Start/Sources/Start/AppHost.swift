@@ -174,8 +174,8 @@ public final class AppHost {
   public func carryOut(fromOutside command: AppCommand) async -> LockAnswer? {
     take(await starter.start(at: clock(), in: calendar()))
     if case .lock(let asked) = command {
-      // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
-      while started.lock == nil, asked != .unlock(.urgent),
+      // Whoever wants out waits for nothing but the lock, and a way out not even for that.
+      while started.lock == nil, !asked.isWayOut,
         let more = await starter.rest(at: clock(), in: calendar())
       {
         take(more)
@@ -184,7 +184,7 @@ public final class AppHost {
       var answer: LockAnswer?
       if let lock = started.lock {
         answer = await lock.send(asked, at: now)
-      } else if asked == .unlock(.urgent) {
+      } else if asked.isWayOut {
         await starter.openEverything()
       }
       await started.messages?.messages.heard(command, at: now)
