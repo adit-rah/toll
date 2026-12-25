@@ -9,18 +9,18 @@ import StandIns
 /// calls, refuses and forgets timers, fills up, loses or spoils the file, and has its clock set.
 /// `@unchecked`: everything it holds is only touched inside `lock`.
 final class RealPhone: LockPart, @unchecked Sendable {
-  private let lock = NSLock()
+  let lock = NSLock()
   let phone: FakePhone
   let isBad: Bool
   /// A lock that's wrong in one way on purpose, to see the watch say so.
   private let broken: Broken?
-  private var dice: Dice
-  private var watch = RealWatch()
+  var dice: Dice
+  var watch = RealWatch()
   private let usualHours: UsualHours
   private var isSetUp = false
   /// Seconds nobody can change. The phone's clock is this far ahead of them.
-  private var real = 0.0
-  private var ahead = 0.0
+  var real = 0.0
+  var ahead = 0.0
   private var boots = 0
   private var late: [(at: Double, call: LockWake)] = []
   private var fullUntil = 0.0
@@ -44,10 +44,10 @@ final class RealPhone: LockPart, @unchecked Sendable {
 
   var faults: [RealFault] { lock.withLock { watch.faults } }
 
-  private func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &dice) < percent }
-  private func roll(_ below: Int) -> Int { Int.random(in: 0..<below, using: &dice) }
+  func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &dice) < percent }
+  func roll(_ below: Int) -> Int { Int.random(in: 0..<below, using: &dice) }
 
-  private func arrive(at now: Date) {
+  func arrive(at now: Date) {
     // The lives ask once before their first day, at no time at all.
     guard now.timeIntervalSinceReferenceDate > 0 else { return }
     real = max(real, now.timeIntervalSinceReferenceDate)
@@ -63,10 +63,10 @@ final class RealPhone: LockPart, @unchecked Sendable {
   }
 
   private var run: LockRun<FakePhone> { LockRun(phone, in: phone.calendar) }
-  private var wall: Date { Date(timeIntervalSinceReferenceDate: real + ahead) }
+  var wall: Date { Date(timeIntervalSinceReferenceDate: real + ahead) }
 
   @discardableResult
-  private func wake(_ wake: LockWake, _ ask: LockCommand? = nil) -> LockResult? {
+  func wake(_ wake: LockWake, _ ask: LockCommand? = nil) -> LockResult? {
     let shutBefore = phone.isShut()
     let couldRead = RealWatch.canRead(phone)
     let id = UUID(
@@ -89,7 +89,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
     return result
   }
 
-  private func seen() -> LockBook {
+  func seen() -> LockBook {
     switch phone.peek() {
     case .book(let book, _): book
     case .newer(let book, let mine): mine ?? book
@@ -98,7 +98,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
   }
 
   /// What iPhone has to say now that the phone is in use.
-  private func hear() {
+  func hear() {
     for _ in 0..<10 {
       let calls = phone.calls(at: wall)
       if calls.isEmpty { break }
@@ -251,9 +251,14 @@ final class RealPhone: LockPart, @unchecked Sendable {
         // iPhone calls nothing for this; without a look the file would go on saying "locked".
         wake(.app)
       case .opened:
-        hear()
-        wake(.app)
-        byDay()
+        // Now and then the app can't open, most often when that's what someone needs it for.
+        if phone is MadeUpIPhone, chance(phone.isShut() ? 25 : 3) {
+          cantOpen()
+        } else {
+          hear()
+          wake(.app)
+          byDay()
+        }
       case .woke: hear()
       }
     }

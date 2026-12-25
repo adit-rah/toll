@@ -21,6 +21,8 @@ struct RealWatch {
   private var byDayEnd = 0.0
   /// "It's urgent" keeps apps open until then, unless the person asks for them shut.
   private var openUntil: Double?
+  /// The night's "It's urgent" count a tap on the way out should leave, once the lock has looked.
+  private var owed: (since: Date, urgent: Int)?
   private var setSince = false
   private var restartedSince = false
   /// What this phone has done to the lock so far, so a fault says what it takes to happen.
@@ -44,17 +46,37 @@ struct RealWatch {
     told.append(what)
     if told.count > 16 { told.removeFirst() }
   }
+  /// The way out asks only iPhone. Without its timer nothing is left that says it was used: the next
+  /// look may lock again, and no record has it.
+  mutating func wayOut(
+    locksAgainIn seconds: Double?, isShut: Bool, real: Double, counting: (since: Date, urgent: Int)?
+  ) {
+    did("way out")
+    if isShut { fault("the way out left apps shut", "") }
+    promised = nil
+    openUntil = seconds.map { real + $0 }
+    owed = seconds == nil ? nil : counting
+  }
+
+  mutating func wayOutBegins() {
+    promised = nil
+    openUntil = nil
+  }
+
   mutating func clockSet() {
+    owed = nil
     openUntil = nil
     setSince = true
     done.insert("clock")
   }
   mutating func did(_ what: String) { done.insert(what) }
   mutating func restarted() {
+    owed = nil
     openUntil = nil
     restartedSince = true
   }
   mutating func lostTheFile() {
+    owed = nil
     done.insert("file")
     promised = nil
   }
@@ -87,6 +109,15 @@ struct RealWatch {
       var tooEarly = false
       if case .refused(.tooEarly, _) = result?.answer { tooEarly = true }
       if !tooEarly { fault("urgent or I'm up left apps shut", "\(phone.saved)") }
+    }
+    // The first look with everything to hand takes the way out in.
+    if let owed, let result, result.book != LockBook(), phone.canWrite, before.couldRead {
+      if let night = result.book.night, night.since == owed.since, let note = result.book.note,
+        note.urgent != owed.urgent
+      {
+        fault("urgent counted wrong after the way out", "\(note.urgent), not \(owed.urgent)")
+      }
+      self.owed = nil
     }
     switch ask {
     case .lockNow, .resume, .useUsualTonight, .lockAgain, .undo, .choose, .deleteEverything:
@@ -149,12 +180,14 @@ struct RealWatch {
     let hours = result?.book.night?.span ?? status.span
     var refused = false
     if case .refused = result?.answer { refused = true }
-    let persons: Bool =
-      switch ask {
-      case .imUp, .unlock(.urgent): true
-      case .undo, .deleteEverything, .endEarlyLock: !refused
-      default: false
-      }
+    // The way out's own minutes are the person's too, before any look has written them down.
+    let isWayOut = openUntil.map { real < $0 } ?? false
+    var persons = isWayOut
+    switch ask {
+    case .imUp, .unlock(.urgent): persons = true
+    case .undo, .deleteEverything, .endEarlyLock: persons = persons || !refused
+    default: break
+    }
     var isForAWhile = result?.book.unlock?.isOpen == true
     if case .unlocked = status.state { isForAWhile = true }
 
