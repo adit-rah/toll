@@ -14,6 +14,8 @@ import Promises
   /// "Delete everything". The files go by the list; this is what's held in memory. The files wait for
   /// it, though not for long.
   func forget() async
+  /// Comes back once nothing it began is still at work. The app may be put to sleep after this.
+  func settled() async
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
 }
@@ -21,10 +23,13 @@ import Promises
 public enum PartAnswer: Sendable, Equatable {
   case done
   case refused(LockAnswer.Refusal)
+  /// They've read how deleting everything ended, so it isn't told again.
+  case deletionRead
 }
 
 extension HostedPart {
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  public func settled() async {}
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.
@@ -48,6 +53,6 @@ extension Keeper {
 extension SystemQuestion {
   /// What the app can put to iPhone today.
   public static let answered: Set<SystemQuestion> = [
-    .notifications, .alarms, .systemSettings, .chooseContact,
+    .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery,
   ]
 }

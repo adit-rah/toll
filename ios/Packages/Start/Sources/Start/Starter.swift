@@ -65,6 +65,8 @@ public actor Starter {
     return await start(at: now, in: calendar)
   }
 
+  public func deletionRead(at now: Date) async { await phone.deletionRead(at: now) }
+
   /// The one way to delete while the app is open. The parts are let go first, so none of them writes
   /// back what's being erased, and the screens take the new ones. It waits a while for a start that's
   /// under way, and no longer: deleting opens apps, and nothing may hold that back.

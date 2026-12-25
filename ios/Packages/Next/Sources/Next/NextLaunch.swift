@@ -18,7 +18,8 @@ public enum NextLaunch {
   public static func resume(
     stopPlaces: @escaping @Sendable () async -> Bool,
     placeNames: @escaping @Sendable () async -> [String]?,
-    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks
+    stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
+    clock: @escaping @Sendable () -> Date
   ) {
     appParts = AppParts(asks)
     PhoneTestLaunch.resume()
@@ -29,7 +30,10 @@ public enum NextLaunch {
     Task {
       // Before the parts are read, so that "I'm up" on a ringing alarm waits for nothing.
       await ImUp.listen { await gotUp(at: $0) }
+      AlarmStopped.listen { await matchAlarms(clock) }
       await parts()
+      // Whatever woke the app. With a page on its way, that one's reading does it over.
+      await matchAlarms(clock)
     }
   }
 
@@ -50,6 +54,11 @@ public enum NextLaunch {
   /// "I'm up", tapped on the alarm. The alarm knows nothing of the lock: this is where they meet.
   private static func gotUp(at now: Date) async {
     await made(clock: { now })?.carryOut(fromOutside: .lock(.imUp))
+  }
+
+  /// The alarms, to where the phone is and what time it is now, with or without a page.
+  private static func matchAlarms(_ clock: @escaping @Sendable () -> Date) async {
+    await made(clock: clock)?.wake()
   }
 
   private static func made(clock: @escaping @Sendable () -> Date) -> AppHost? {

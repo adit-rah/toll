@@ -44,19 +44,23 @@ public struct LockAsks: Sendable {
     let folder = Folders.onPhone(isApp: true)?.kept
     let choices = NightChoices(kept: folder)
     let help = HelpKeeper(choices)
-    // No alarm to be quiet before: the app doesn't set one yet.
-    let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
-    developers = DeveloperKeeper()
-    let own: [any HostedPart] = [
-      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
-      LockFeelKeeper(), developers,
-    ]
     let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
       PhoneAlarms(
         words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
         onTint: (words.red, words.green, words.blue)))
-    keepers = own + PartContext(kept: folder, alarms: alarms).found
+    let found = PartContext(kept: folder, alarms: alarms).found
+    // The voice is quiet around an alarm.
+    let alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
+    let voice = VoiceKeeper(choices) { topic in
+      PhoneVoice.speaker(topic: topic, alarm: { [weak alarm] in alarm?.ring(near: $0) })
+    }
+    developers = DeveloperKeeper()
+    let own: [any HostedPart] = [
+      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+      LockFeelKeeper(), developers,
+    ]
+    keepers = own + found
     sends = Sends()
     phone = AskingFromApp(help: help, asks: asks, sends: sends)
   }

@@ -53,6 +53,7 @@
         tintColor: .init(red: tint.red, green: tint.green, blue: tint.blue))
       let configuration = AlarmManager.AlarmConfiguration.alarm(
         schedule: alarm.rings.schedule, attributes: attributes,
+        stopIntent: AlarmStopped(alarm: alarm.id.uuidString),
         secondaryIntent: ImUp(alarm: alarm.id.uuidString))
       return (try? await AlarmManager.shared.schedule(id: alarm.id, configuration: configuration))
         != nil

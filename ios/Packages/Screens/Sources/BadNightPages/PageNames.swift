@@ -9,4 +9,5 @@ extension PageID {
 
   // Drawn by other parts.
   static let healthSigns = PageID("health-signs")
+  static let widgetSteps = PageID("setup-widget-steps")
 }

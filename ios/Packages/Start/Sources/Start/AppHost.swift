@@ -56,6 +56,8 @@ public final class AppHost {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
     for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
     take(await starter.start(at: clock(), in: calendar()))
+    // Put on the Home Screen or taken off it while the app was away.
+    allowed[.widgetGallery] = await phone.ask(.widgetGallery)
   }
 
   /// Someone tries again, and is told only if it lasts again.
@@ -196,6 +198,16 @@ public final class AppHost {
     return nil
   }
 
+  /// The app was woken and may show no page. Every part sees how things stand, as it would for one. It
+  /// never refreshes, so whoever shows pages goes on hearing them.
+  public func wake() async {
+    take(await starter.start(at: clock(), in: calendar()))
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    guard !started.reading.contains(.plan) else { return }
+    _ = snapshot()
+    for part in keepers { await part.settled() }
+  }
+
   private func answer(_ question: SystemQuestion) async -> Bool? {
     for part in keepers {
       if let answer = await part.ask(question) { return answer }
@@ -210,6 +222,10 @@ public final class AppHost {
       guard let answer = await part.carryOut(command, at: now) else { continue }
       if case .refused(let why) = answer, let state = started.lock?.status(at: now).state {
         refusal = (why, now, state)
+      }
+      if answer == .deletionRead {
+        await starter.deletionRead(at: now)
+        started.deletion = nil
       }
       await started.messages?.messages.heard(command, at: now)
       return true
