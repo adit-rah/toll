@@ -78,8 +78,9 @@
     init(alarm: String) { self.alarm = alarm }
 
     public func perform() async throws -> some IntentResult {
-      if let id = UUID(uuidString: alarm) { try AlarmManager.shared.stop(id: id) }
+      // Said first: stopping fails when the alarm is already gone, and they're up all the same.
       Self.up.yield()
+      if let id = UUID(uuidString: alarm) { try? AlarmManager.shared.stop(id: id) }
       return .result()
     }
   }

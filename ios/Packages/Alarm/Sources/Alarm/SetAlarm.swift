@@ -6,6 +6,8 @@ public enum Rings: Hashable, Sendable {
   /// By the clock of wherever the phone is, so it follows them to another time zone. 1 is Sunday, as in
   /// `Calendar`.
   case weekly(Int, TimeOfDay)
+  /// Once, the next time it's this late, by the clock of wherever the phone is.
+  case next(TimeOfDay)
   case once(Date)
 }
 
@@ -26,6 +28,7 @@ public struct SetAlarm: Hashable, Sendable, Identifiable {
     let (day, minute): (UInt8, UInt32) =
       switch rings {
       case .weekly(let day, let time): (UInt8(truncatingIfNeeded: day), UInt32(time.minutes))
+      case .next(let time): (8, UInt32(time.minutes))
       case .once(let date):
         (0, UInt32(truncatingIfNeeded: Int(date.timeIntervalSince1970 / 60)))
       }

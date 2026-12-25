@@ -99,7 +99,7 @@ struct ChangeTests {
     kept.append(own.keepAlarm(AlarmCommand.once(friday, nil).sent ?? .open(.sleep), at: now))
     kept.append(own.keepAlarm(.evening(.nap(minutes: 20)), at: now))
     let all = AlarmChoices(
-      weekend: .init(8), once: .init(friday, nil), nap: moment(25, 13, 41))
+      weekend: .init(8), once: .init(friday, nil, chosen: now), nap: moment(25, 13, 41))
     #expect(own[.alarm] == all)
     kept.append(own.keepAlarm(.evening(.endNap), at: now))
     #expect(own[.alarm]?.nap == nil)

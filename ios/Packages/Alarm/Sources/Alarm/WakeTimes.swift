@@ -1,63 +1,55 @@
 import Foundation
 import Promises
 
-/// When someone wants to be woken, morning by morning. The plan's alarm line says it, and what they
-/// chose here for weekends or one morning comes before it.
+/// When someone wants to be woken, morning by morning. The one place that puts together the plan's
+/// times, an early start they agreed to, their own time for weekends, and one morning they changed.
 public struct WakeTimes {
   let snapshot: Snapshot
-  private let plan: Plan
+  let planned: [PlannedWake]
   private let choices: AlarmChoices
 
-  /// Nil with no plan to read, or one that hides its alarm for a reason of its own, such as a hard
-  /// time. Neither is the same as wanting no alarm: only they take it away.
+  /// Nil when nobody can tell. That isn't the same as wanting no alarm: only they take it away.
   public init?(_ snapshot: Snapshot) {
-    guard let plan = snapshot.plan else { return nil }
-    let hidden = plan.leftOut.first { $0.kind == .alarm }?.why
-    guard [nil, .theyRemovedIt, .notAsked].contains(hidden) else { return nil }
-    self.plan = plan
+    guard let planned = snapshot.facts.value(.plannedWakes, at: snapshot.now) ?? snapshot.fromLines
+    else { return nil }
+    self.planned = planned
     self.snapshot = snapshot
     choices = snapshot.own[.alarm] ?? AlarmChoices()
   }
 
-  private var calendar: Calendar { snapshot.calendar }
-  private var line: PlanLine? { plan.line(.alarm) }
+  var calendar: Calendar { snapshot.calendar }
 
-  public var weekdays: TimeOfDay? { line?.time }
-  public var weekends: TimeOfDay? {
-    let own = (plan.weekend ?? plan.lines).first { $0.kind == .alarm }
-    return own?.time.map { choices.weekend ?? $0 }
+  public var weekdays: TimeOfDay? { most(planned.filter { !isWeekend($0.night) }) }
+  public var weekends: TimeOfDay? { most(planned.filter { isWeekend($0.night) }) }
+
+  private func isWeekend(_ night: Night) -> Bool { night.isWeekend(in: calendar) }
+
+  private func most(_ nights: [PlannedWake]) -> TimeOfDay? {
+    nights.compactMap { usual(after: $0.night) }.mostCommon
   }
 
   /// The morning after a night, as on every other week.
   func usual(after night: Night) -> TimeOfDay? {
-    night.isWeekend(in: calendar) ? weekends : weekdays
+    guard let usual = planned.first(where: { $0.night == night })?.usual else { return nil }
+    return isWeekend(night) ? choices.weekend ?? usual : usual
   }
 
-  /// With what's different about that one morning. Of two changes the earlier wins, since ringing too
-  /// soon is the smaller mistake.
+  /// With what's different about that one morning. The newer of two choices about it wins, and an early
+  /// start never wakes anyone later than they'd have been.
   public func time(after night: Night) -> TimeOfDay? {
-    let tonight = changedTonight(night)
+    guard let usual = usual(after: night) else { return nil }
+    let early = planned.first { $0.night == night }?.early
     guard let once = choices.once, once.night == night else {
-      return tonight ?? usual(after: night)
+      return early.map { min($0.time, usual) } ?? usual
     }
-    guard let time = once.time, let tonight else { return once.time ?? tonight }
-    return min(time, tonight)
-  }
-
-  /// An early start, or anything else that moves this one night's alarm in the plan.
-  private func changedTonight(_ night: Night) -> TimeOfDay? {
-    guard let tonight = snapshot.tonight, tonight.night == night,
-      let moment = tonight.lines.first(where: { $0.line.kind == .alarm })
-    else { return nil }
-    let lines = night.isWeekend(in: calendar) ? plan.weekend ?? plan.lines : plan.lines
-    let planned = lines.first { $0.kind == .alarm }?.time
-    return moment.line.time == planned ? nil : moment.line.time
+    guard let early, once.chosen <= early.agreed else { return once.time }
+    return once.time.map { min($0, early.time) } ?? early.time
   }
 
   /// The morning, or for someone who sleeps by day the afternoon, that follows a night's lock. The
-  /// usual hours only say which day that is.
+  /// usual hours only say which day that is, so a night with no lock goes by the one before.
   func date(_ time: TimeOfDay, after night: Night) -> Date? {
-    guard let hours = snapshot.usual?.byWeekday[night.weekday(in: calendar)] else {
+    guard let hours = snapshot.usual?.nearest(to: night.weekday(in: calendar)) else {
       return night.date(at: time, in: calendar)
     }
     return night.span(lock: hours.lock, unlock: time, in: calendar)?.unlock
@@ -67,22 +59,39 @@ public struct WakeTimes {
     time(after: night).flatMap { date($0, after: night) }
   }
 
+  func usualRing(after night: Night) -> Date? {
+    usual(after: night).flatMap { date($0, after: night) }
+  }
+
   /// Last night's too, whose alarm may still be ahead of someone who sleeps by day.
-  var nights: [Night] {
-    (-1..<Numbers.nightsAhead).map { snapshot.night.adding($0, in: calendar) }
+  var nights: [Night] { planned.map(\.night) }
+
+  /// Seven, from the first whose alarm hasn't rung.
+  var ahead: [Night] {
+    let now = snapshot.now
+    let ahead = nights.filter { night in
+      if let ring = ring(after: night) { return ring > now }
+      return usualRing(after: night).map { $0 > now } ?? (night >= snapshot.night)
+    }
+    return Array(ahead.prefix(Numbers.mornings))
   }
 
   func isBigDay(_ night: Night) -> Bool {
     snapshot.facts.value(.bigDay, at: snapshot.now) == night
   }
 
-  /// Whether that ring is one morning's own, and not every week's.
-  public func isOnce(_ ring: Date) -> Bool {
-    nights.contains { self.ring(after: $0) == ring && time(after: $0) != usual(after: $0) }
-  }
-
   /// The end of a nap that's still going.
   public var nap: Date? { choices.nap.flatMap { $0 > snapshot.now ? $0 : nil } }
 
-  public var next: Date? { nights.compactMap(ring).filter { $0 > snapshot.now }.min() }
+  public var next: Date? { ahead.lazy.compactMap(ring).first }
+}
+
+extension Array where Element: Hashable {
+  /// The first of them when several are as common.
+  fileprivate var mostCommon: Element? {
+    let counts = Dictionary(map { ($0, 1) }, uniquingKeysWith: +)
+    return self.max { (counts[$0] ?? 0) < (counts[$1] ?? 0) }.flatMap { most in
+      first { counts[$0] == counts[most] }
+    }
+  }
 }

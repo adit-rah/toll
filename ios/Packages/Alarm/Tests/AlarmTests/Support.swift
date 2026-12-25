@@ -39,6 +39,14 @@ actor FakePhone: AlarmClock {
         guard date <= to else { continue }
         alarms[id] = nil
         if date > from { now.append(date) }
+      case .next(let time):
+        let parts = DateComponents(hour: time.hour, minute: time.minute)
+        guard
+          let next = calendar.nextDate(after: from, matching: parts, matchingPolicy: .nextTime),
+          next <= to
+        else { continue }
+        alarms[id] = nil
+        now.append(next)
       case .weekly(let day, let time):
         let parts = DateComponents(hour: time.hour, minute: time.minute, weekday: day)
         var last = from

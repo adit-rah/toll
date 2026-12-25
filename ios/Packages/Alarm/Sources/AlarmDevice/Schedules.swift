@@ -8,6 +8,8 @@
     var schedule: AlarmKit.Alarm.Schedule {
       switch self {
       case .once(let date): .fixed(date)
+      case .next(let time):
+        .relative(.init(time: .init(hour: time.hour, minute: time.minute), repeats: .never))
       case .weekly(let day, let time):
         .relative(
           .init(
@@ -21,6 +23,10 @@
       switch schedule {
       case .fixed(let date): self = .once(date)
       case .relative(let relative):
+        if case .never = relative.repeats {
+          self = .next(TimeOfDay(relative.time.hour, relative.time.minute))
+          return
+        }
         guard case .weekly(let days) = relative.repeats, days.count == 1, let first = days.first,
           let day = Weekday.allCases.first(where: { $0.locale == first })
         else { return nil }

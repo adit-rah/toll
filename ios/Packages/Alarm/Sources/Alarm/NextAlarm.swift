@@ -13,23 +13,26 @@ public enum NextAlarm: Sendable, Equatable {
 }
 
 extension Snapshot {
+  /// The first of `alarmMornings` with an alarm.
   public var nextAlarm: NextAlarm {
-    guard let times = WakeTimes(self) else {
+    guard let mornings = alarmMornings else {
       let held = allowed[.alarms] == false ? nil : facts.value(.alarmsHeld, at: now)
       return held?.rings.first { $0 > now }.map { .on($0) } ?? .unknown
     }
-    return times.next.map(standing) ?? .noAlarm
+    for morning in mornings {
+      switch morning.answer {
+      case .rings(let ring): return .on(ring)
+      case .none(.notAsked(let ring)): return .setYourOwn(ring, .notAsked)
+      case .none(.notAllowed(let ring)): return .setYourOwn(ring, .notAllowed)
+      case .none(.refused(let ring)): return .setYourOwn(ring, .notSet)
+      case .none(.neverChosen), .none(.takenOut), .none(.skipped): continue
+      }
+    }
+    return .noAlarm
   }
 
   /// Nil with no nap under way.
-  public var napAlarm: NextAlarm? { WakeTimes(self)?.nap.map(standing) }
-
-  private func standing(_ ring: Date) -> NextAlarm {
-    let held = facts.value(.alarmsHeld, at: now)
-    // Turned off since iPhone was last read.
-    if allowed[.alarms] == false { return .setYourOwn(ring, .notAllowed) }
-    if held?.rings.contains(ring) == true { return .on(ring) }
-    if allowed[.alarms] == nil, held == nil { return .setYourOwn(ring, .notAsked) }
-    return .setYourOwn(ring, held?.trouble ?? .notSet)
+  public var napAlarm: NextAlarm? {
+    WakeTimes(self)?.nap.map { nap in standing(nap).map { .setYourOwn(nap, $0) } ?? .on(nap) }
   }
 }

@@ -31,15 +31,14 @@ extension WakeTimes {
 
   /// Different from every other week, and not over yet.
   private func isChanged(_ night: Night) -> Bool {
-    let times = (usual(after: night), time(after: night))
-    guard times.0 != times.1 else { return false }
-    return [times.0, times.1].contains { time in
-      time.flatMap { date($0, after: night) }.map { $0 > snapshot.now } ?? false
+    guard usual(after: night) != time(after: night) else { return false }
+    return [usualRing(after: night), ring(after: night)].contains { ring in
+      ring.map { $0 > snapshot.now } ?? false
     }
   }
 
   private func usualWeekday(_ night: Night) -> Int? {
-    usual(after: night).flatMap { date($0, after: night) }.map(weekday)
+    usualRing(after: night).map(weekday)
   }
 
   private func weekday(_ date: Date) -> Int { snapshot.calendar.component(.weekday, from: date) }
@@ -48,22 +47,28 @@ extension WakeTimes {
     if SetAlarm.isNap(alarm.id) { return nil }
     return switch alarm.rings {
     case .weekly(let day, _): day
+    case .next(let time): snapshot.next(time).map(weekday)
     case .once(let date): weekday(date)
     case nil: nil
     }
   }
 
   private func weeksAfter(_ night: Night) -> [SetAlarm] {
-    (1...Numbers.weeksWithoutTheApp).compactMap { week in
+    let time = usual(after: night)
+    return (1...Numbers.weeksWithoutTheApp).compactMap { week in
       let night = night.adding(7 * week, in: snapshot.calendar)
-      return usual(after: night).flatMap { date($0, after: night) }.map {
-        once(.wake, $0, spare: true)
-      }
+      return time.flatMap { date($0, after: night) }.map { once(.wake, $0, spare: true) }
     }
   }
 
   private func once(_ kind: SetAlarm.Kind, _ date: Date, spare: Bool = false) -> SetAlarm {
-    SetAlarm(kind, .once(date), weekday: weekday(date), spare: spare)
+    SetAlarm(kind, rings(date), weekday: weekday(date), spare: spare)
+  }
+
+  /// By the clock of wherever the phone is, as soon as that can only mean this morning.
+  private func rings(_ date: Date) -> Rings {
+    let time = TimeOfDay(of: date, in: calendar)
+    return snapshot.next(time) == date ? .next(time) : .once(date)
   }
 
   private func isAhead(_ alarm: SetAlarm) -> Bool {
@@ -75,17 +80,19 @@ extension WakeTimes {
     (nights.compactMap(ring) + [nap].compactMap { $0 }).filter { $0 > snapshot.now }.sorted()
   }
 
-  /// The ones iPhone's own list covers.
+  /// The ones iPhone's own list covers, and any it still has that nobody wants.
   func covered(by held: [HeldAlarm]) -> [Date] {
     let ours = held.filter { SetAlarm.isOurs($0.id) && !$0.isRinging }
     let naps = Set(ours.filter { SetAlarm.isNap($0.id) }.compactMap(\.rings))
     let wakes = Set(ours.filter { !SetAlarm.isNap($0.id) }.compactMap(\.rings))
     let mornings = nights.compactMap { night -> Date? in
       guard let time = time(after: night), let date = date(time, after: night) else { return nil }
-      return wakes.contains(.weekly(weekday(date), time)) || wakes.contains(.once(date))
-        ? date : nil
+      let any: [Rings] = [.weekly(weekday(date), time), rings(date), .once(date)]
+      return any.contains(where: wakes.contains) ? date : nil
     }
     let nap = nap.flatMap { naps.contains(.once($0)) ? $0 : nil }
-    return (mornings + [nap].compactMap { $0 }).filter { $0 > snapshot.now }.sorted()
+    let left = snapshot.rings(in: held.filter { !SetAlarm.isNap($0.id) })
+    let all = Set(mornings + left + [nap].compactMap { $0 })
+    return all.filter { $0 > snapshot.now }.sorted()
   }
 }

@@ -27,10 +27,13 @@ public struct AlarmChoices: Codable, Sendable, Equatable {
     public let night: Night
     /// Nil is no alarm that morning.
     public let time: TimeOfDay?
+    /// So that the newer of two choices about one morning wins.
+    public let chosen: Date
 
-    public init(_ night: Night, _ time: TimeOfDay?) {
+    public init(_ night: Night, _ time: TimeOfDay?, chosen: Date = .distantPast) {
       self.night = night
       self.time = time
+      self.chosen = chosen
     }
   }
 }
@@ -58,10 +61,16 @@ extension OwnState {
     switch command {
     case .own(let own):
       switch own.read(as: AlarmCommand.self, for: AlarmCommand.part) {
-      case .weekends(let time): choices.weekend = time
-      case .once(let night, let time): choices.once = .init(night, time)
+      case .weekends(let time):
+        choices.weekend = time
+        choices.once = nil
+      case .once(let night, let time): choices.once = .init(night, time, chosen: now)
       case nil: return false
       }
+    // About every morning, so it's the newest word on those chosen before too.
+    case .plan(.setLine(.alarm, _, _)), .plan(.remove(.alarm)), .plan(.add(.alarm)):
+      choices.weekend = nil
+      choices.once = nil
     case .evening(.nap(let minutes)): choices.nap = AlarmChoices.napEnds(minutes, from: now)
     case .evening(.endNap): choices.nap = nil
     default: return false

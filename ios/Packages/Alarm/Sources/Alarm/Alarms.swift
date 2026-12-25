@@ -69,7 +69,20 @@ public actor Alarms: AlarmPart {
   }
 }
 
+extension TimeOfDay {
+  init(of date: Date, in calendar: Calendar) {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    self.init(parts.hour ?? 0, parts.minute ?? 0)
+  }
+}
+
 extension Snapshot {
+  func next(_ time: TimeOfDay) -> Date? {
+    calendar.nextDate(
+      after: now, matching: DateComponents(hour: time.hour, minute: time.minute),
+      matchingPolicy: .nextTime)
+  }
+
   /// When iPhone's own list rings next, read from the list alone.
   func rings(in held: [HeldAlarm]) -> [Date] {
     let ours = held.filter { SetAlarm.isOurs($0.id) && !$0.isRinging }
@@ -79,6 +92,7 @@ extension Snapshot {
       case .weekly(let day, let time):
         let parts = DateComponents(hour: time.hour, minute: time.minute, weekday: day)
         return calendar.nextDate(after: now, matching: parts, matchingPolicy: .nextTime)
+      case .next(let time): return next(time)
       case nil: return nil
       }
     }.sorted()
