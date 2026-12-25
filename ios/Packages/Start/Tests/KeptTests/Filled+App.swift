@@ -72,12 +72,12 @@ enum Made {
     state.event = .init(night: night, lastEnd: date, firstStart: later)
     state.tonight = .init(night: night, change: .lateEvent(lock: date))
     state.clocks = .init(night: night, minutes: 60)
+    state.unsure = [.awake]
     state.testRunning = true
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night
     state.forgotAt = date
-    state.unsure = [.health]
     return state
   }
 
