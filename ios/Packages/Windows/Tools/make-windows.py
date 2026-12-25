@@ -182,7 +182,8 @@ def rain():
         face = far("mix(mid,near,0.45)", z0 * 0.55 + z1 * 0.45)
         end = far("mix(mid,near,0.05)", z0)
         x = lambda v: side * (half + v)
-        room = {"fits": round(6 + 400 * (high - eye) / z0, 1)} if side < 0 else {}
+        # The right side gives way only in a widget, where words can reach across to it.
+        room = {"fits" if side < 0 else "fitsWidget": round(6 + 400 * (high - eye) / z0, 1)}
         quad = lambda points, paint, **more: shape(
             poly(*[p(*v) for v in points]), paint, open=True, **room, **more)
         if high + (2.6 if gable else 0) > nearer:  # the wall that faces us

@@ -10,6 +10,10 @@
 
   extension Box {
     var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
+
+    init(_ rect: CGRect) {
+      self.init(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
+    }
   }
 
   extension Outline {

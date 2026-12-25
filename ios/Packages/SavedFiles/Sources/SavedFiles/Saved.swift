@@ -112,17 +112,22 @@ public struct Saved: Sendable, Hashable, Identifiable {
   /// Files go in a backup unless they're kept out. The rest only when it says so.
   public var isInBackup: Bool { file.inBackup }
 
-  /// Whether a file with this name is this one, a copy of it kept aside, or half of a new one.
+  /// Whether a file with this name is this one, a copy of it kept aside, half of a new one, or
+  /// the mark of trying to read it.
   public func covers(fileNamed name: String) -> Bool {
     if self.name.covers(name) { return true }
     guard case .exact(let exact) = self.name else { return false }
-    return name == Aside.new(exact) || Aside.number(of: name, from: exact) != nil
+    return [Aside.new(exact), Aside.trying(exact)].contains(name)
+      || Aside.number(of: name, from: exact) != nil
   }
 }
 
-/// The names of what's written beside a file: the next one before it's whole, and what couldn't be read.
+/// The names of what's written beside a file: the next one before it's whole, what couldn't be read,
+/// and a mark while it's tried.
 enum Aside {
   static func new(_ name: String) -> String { name + ".new" }
+  /// The mark of an `Attempt`.
+  static func trying(_ name: String) -> String { name + ".trying" }
 
   static func name(_ name: String, _ number: Int) -> String {
     let (stem, end) = split(name)

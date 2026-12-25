@@ -124,4 +124,6 @@ enum Made {
     usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
+  static let upkeep = Upkeep.Note(
+    first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

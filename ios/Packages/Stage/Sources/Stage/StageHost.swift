@@ -32,11 +32,15 @@
     /// Where the words on the picture are, and where the land should begin, in its own points.
     public let words: [CGRect]
     public let horizon: Double?
+    /// Where the buttons on the picture are, in its own points.
+    public let buttons: [CGRect]
 
     public init(
       picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
-      thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil
+      thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
+      buttons: [CGRect] = []
     ) {
+      self.buttons = buttons
       self.thumbnail = thumbnail
       // Only Tonight's picture moves.
       span = SkySpan.of(snapshot, home: moves)

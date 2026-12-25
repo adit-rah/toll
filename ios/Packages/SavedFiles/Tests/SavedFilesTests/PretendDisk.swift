@@ -9,6 +9,8 @@ final class PretendDisk: Disk {
     var data: Data
     var opens = Saved.Opens.afterFirstUnlock
     var inBackup = true
+    /// When it was written or put aside.
+    var at = Date.distantPast
   }
   enum Trouble: Equatable {
     case none
@@ -24,6 +26,7 @@ final class PretendDisk: Disk {
   private struct State {
     var files: [String: File] = [:]
     var trouble = Trouble.none
+    var now = Date.distantPast
     var steps = 0
     /// Locked since a restart: only what opens always can be opened.
     var isLocked = false
@@ -43,6 +46,8 @@ final class PretendDisk: Disk {
   func put(_ text: String, at path: String) {
     state.withLock { $0.files[path] = File(data: Data(text.utf8)) }
   }
+  /// What was on it at another moment, such as when the app stopped.
+  func become(_ files: [String: File]) { state.withLock { $0.files = files } }
   /// From here on, counted from the next step.
   func set(_ trouble: Trouble) {
     state.withLock {
@@ -51,6 +56,8 @@ final class PretendDisk: Disk {
       $0.stopped = false
     }
   }
+  /// The time by the phone's clock.
+  func pass(to now: Date) { state.withLock { $0.now = now } }
   /// These can't be removed.
   func stick(_ paths: Set<String>) { state.withLock { $0.stuck = paths } }
   /// Nobody can tell what's in a folder.
@@ -100,11 +107,11 @@ final class PretendDisk: Disk {
   }
 
   func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
-    let file = File(data: data, opens: opens, inBackup: inBackup)
     try step(needsRoom: true) {
-      $0.files[url.path] = file
+      $0.files[url.path] = File(data: data, opens: opens, inBackup: inBackup, at: $0.now)
     } half: {
-      $0.files[url.path] = File(data: data.prefix(data.count / 2), opens: opens, inBackup: inBackup)
+      $0.files[url.path] = File(
+        data: data.prefix(data.count / 2), opens: opens, inBackup: inBackup, at: $0.now)
     }
   }
 
@@ -119,8 +126,11 @@ final class PretendDisk: Disk {
     try step { state in
       guard let file = state.files[url.path], state.files[other.path] == nil else { throw Failed() }
       state.files[other.path] = file
+      state.files[other.path]?.at = state.now
     }
   }
+
+  func changed(_ url: URL) -> Date? { state.withLock { $0.files[url.path]?.at } }
 
   func remove(_ url: URL) throws {
     try step { state in

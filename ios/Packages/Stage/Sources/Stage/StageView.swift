@@ -110,9 +110,10 @@
         send: { send($0) },
         scrolled: { touches += 1 },
         pull: { pull($0, ended: $1) },
-        window: { picture, moves, words in
+        window: { picture, moves, words, buttons in
           let backdrop = StageBackdrop(
-            picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words)
+            picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words,
+            buttons: buttons)
           return AnyView(window(backdrop))
         })
     }
@@ -134,7 +135,6 @@
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
         }
       }
-      .padding(.bottom, page.tab == nil ? Fit.bottomPadding(safeBottom: room.safeBottom) : 0)
       // A page that has just arrived takes no tap for a moment.
       .allowsHitTesting(!deaf)
       .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }
