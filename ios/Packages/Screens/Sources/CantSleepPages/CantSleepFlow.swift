@@ -37,7 +37,7 @@ public enum CantSleepFlow: Feature {
     case .outOfBed: awake(id, now, wayOut: .back)
     case .listen: listening(isPlaying(state, now))
     case .help: HelpPage.page(now)
-    case .notCalled: NotCalledPage.page(state.notCalled ?? .failed(.back), now)
+    case .notCalled: NotCalledPage.page(state.notCalled ?? .cantDial(SomeoneToCall(name: "Maximiliana Featherstonehaugh", number: "+44 (0)20 7946 0958")), now)
     case .whatTheVoiceNames: voiceNames(state, now)
     case .someoneToCall: HelpPage.someone(now)
     default: awake(id, now, wayOut: .close)
