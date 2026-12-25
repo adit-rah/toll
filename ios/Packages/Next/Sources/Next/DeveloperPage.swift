@@ -1,7 +1,9 @@
 import Foundation
 import Promises
+import SetupPages
 import Stage
 import SwiftUI
+import TryPages
 
 /// What to try in this build, what isn't there yet, and what the lock says right now.
 struct DeveloperPage: View {
@@ -35,6 +37,13 @@ struct DeveloperPage: View {
               Text("Should happen: \(happens)")
             }
           }
+        }
+        Section {
+          NavigationLink("See setup") {
+            PageTrial(Scenario(page: .setup), clock: tries.now)
+          }
+        } footer: {
+          Text("On made-up parts: it changes nothing on this iPhone.")
         }
         Section("Not built yet") { Text(notBuilt.joined(separator: ", ")) }
         Section("The lock right now") {
