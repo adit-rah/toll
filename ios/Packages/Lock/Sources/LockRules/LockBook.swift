@@ -40,6 +40,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   var appsReadable = true
   var seen: [PlaceSeen] = []
   var clock: ClockAnchor?
+  /// The time zone it last looked in.
+  var zone: String?
 
   var note: NightNote?
   /// The newest nights. Older ones are kept elsewhere, so this file stays small.
@@ -66,6 +68,10 @@ public struct LockBook: Codable, Equatable, Sendable {
     // Something is locked and this can't say what: whatever iPhone holds shut stays shut.
     return canLock ? .shut : .leave
   }
+
+  /// Apps are open for a while, and nothing is set to lock them again. Whoever shows it has to say so:
+  /// they lock when the phone next asks.
+  public var hasNoTimerToLock: Bool { unlock.map { $0.isOpen && $0.hasNoTimer } ?? false }
 
   public enum Shield: String, Codable, Sendable { case shut, open, leave }
 
@@ -150,6 +156,9 @@ struct Unlock: Codable, Equatable, Sendable {
   /// A program really unlocked the apps. Until then they're still shut, whatever the time.
   var isOpen = false
   var isCounted = false
+  /// iPhone refused the timer that locks again. "It's urgent" opens all the same, and any look at the
+  /// lock after its time locks.
+  var hasNoTimer = false
   /// This ends a lock that was started early, and nothing locks again before the usual time.
   var endsEarlyLock = false
 }

@@ -38,10 +38,12 @@ extension LockBook {
       self.unlock = nil
       return
     }
-    guard limits.mayUnlock else {
+    if !limits.mayUnlock, unlock.kind != .urgent {
       self.unlock = nil
       return
     }
+    unlock.hasNoTimer = !limits.mayUnlock
+    self.unlock = unlock
     guard !unlock.isOpen else { return }
     if unlock.endsEarlyLock {
       endEarlyLock()

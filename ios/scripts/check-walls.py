@@ -20,7 +20,7 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"SwiftUI", "Promises", "StandIns"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
-    "Lock/LockRules": {"Foundation", "Promises"},
+    "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
     "Lock/Lock": {"Foundation", "Synchronization"},
     "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
                          "FamilyControls", "OSLog"},

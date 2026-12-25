@@ -15,15 +15,30 @@ final class FakePhone: LockPhone {
   }
   enum Saved { case nothing, book, newer, unreadable, nowhere }
 
-  var calendar: Calendar
+  var calendar: Calendar { didSet { answers = [:] } }
   var now = Date.distantPast
-  var data: Data?
+  /// What's on the disk. Kept as it was handed over too, because reading JSON a million times is most
+  /// of a long run.
+  var data: Data? {
+    get {
+      if kept.data == nil, let book = kept.book { kept.data = try? JSONEncoder().encode(book) }
+      return kept.data
+    }
+    set { kept = (nil, newValue) }
+  }
+  private var kept: (book: LockBook?, data: Data?) = (nil, nil)
+  /// Every one of this many reads goes through the disk.
+  var readsFromDisk = 1
+  private var reads = 0
   var saved = Saved.nothing
   var spare: LockSpare?
+  /// The file this version keeps beside a newer one's.
+  var mine: LockBook?
   var hadOne = false
   var timers: [String: Set] = [:]
   var shield = LockBook.Shield.open
-  var access = Access.allowed
+  /// iPhone lifts every lock when this goes, and holds none without it.
+  var access = Access.allowed { didSet { if access != .allowed { shield = .open } } }
   var appsReadable = true
   var places: [UUID: Bool] = [:]
   var ticks: Ticks?
@@ -39,6 +54,20 @@ final class FakePhone: LockPhone {
   var log: [String] = []
 
   init(_ calendar: Calendar) { self.calendar = calendar }
+
+  /// Another phone in the same state, to try two things from one moment.
+  init(copying other: FakePhone) {
+    calendar = other.calendar
+    now = other.now
+    kept = other.kept
+    saved = other.saved
+    spare = other.spare
+    timers = other.timers
+    shield = other.shield
+    ticks = other.ticks
+    answers = other.answers
+    readsFromDisk = other.readsFromDisk
+  }
 
   private func isAlive() -> Bool {
     guard let left = steps else { return true }
@@ -60,19 +89,27 @@ final class FakePhone: LockPhone {
     case .unreadable: return .unreadable(spare)
     case .nothing: return .none(spare, hadOne: hadOne)
     case .book, .newer:
+      reads += 1
+      if let book = kept.book, reads % readsFromDisk != 0 {
+        return saved == .newer ? .newer(book, mine: mine) : .book(book, lost: [])
+      }
       let lost = LockBook.Lost()
       let decoder = JSONDecoder()
       if let key = LockBook.lost { decoder.userInfo[key] = lost }
       guard let data, let book = try? decoder.decode(LockBook.self, from: data) else {
         return .unreadable(spare)
       }
-      return saved == .newer ? .newer(book) : .book(book, lost: lost.parts)
+      return saved == .newer ? .newer(book, mine: mine) : .book(book, lost: lost.parts)
     }
   }
 
-  func write(_ book: LockBook, spare: LockSpare) -> Bool {
-    guard isAlive(), canWrite, let data = try? JSONEncoder().encode(book) else { return false }
-    self.data = data
+  func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
+    guard isAlive(), canWrite else { return false }
+    if beside {
+      mine = book
+      return true
+    }
+    kept = (book, nil)
     self.spare = spare
     saved = .book
     return true
@@ -98,7 +135,7 @@ final class FakePhone: LockPhone {
 
   func set(_ shield: LockBook.Shield, _ apps: AppChoice) {
     guard isAlive(), shield != .leave else { return }
-    self.shield = shield
+    self.shield = access == .allowed ? shield : .open
   }
   func isShut() -> Bool { shield == .shut }
 
@@ -107,11 +144,34 @@ final class FakePhone: LockPhone {
       access: access, appsReadable: appsReadable, places: places, ticks: ticks, phone: id)
   }
 
+  /// When each timer's hours that hold a moment began, and until when that's the answer. Asking the
+  /// calendar every time is most of a long run.
+  private var answers: [String: (began: Date?, from: Date, until: Date)] = [:]
+
+  private func began(_ timer: LockTimer, at now: Date) -> Date? {
+    if let known = answers[timer.name], known.from <= now, now < known.until { return known.began }
+    let on = timer.current(at: now, in: calendar)
+    var until = on?.unlock
+    if on == nil {
+      switch timer.hours {
+      case .once(let span): until = span.lock > now ? span.lock : .distantFuture
+      case .daily(let from, let to):
+        let night = Night(containing: now, in: calendar)
+        until =
+          [-1, 0, 1].compactMap {
+            night.adding($0, in: calendar).span(lock: from, unlock: to, in: calendar)?.lock
+          }.first { $0 > now }
+      }
+    }
+    answers[timer.name] = (on?.lock, on?.lock ?? now, until ?? now)
+    return on?.lock
+  }
+
   /// What iPhone would call the lock for, with the phone in use at `now`.
   func calls(at now: Date) -> [LockWake] {
     var calls: [LockWake] = []
     for (name, one) in timers.sorted(by: { $0.key < $1.key }) {
-      if let began = one.timer.began(at: now, in: calendar) {
+      if let began = began(one.timer, at: now) {
         if one.began != began {
           calls.append(.timer(name, isStart: true))
           timers[name]?.began = began

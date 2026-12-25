@@ -41,9 +41,12 @@ public enum LockNumbers {
   /// The check after an unlock time: how long it runs, and its own second look.
   static let checkMinutes = 300
   static let endCheck: TimeInterval = 7200
+  static let retry: TimeInterval = 300
   static let middayFrom = 12 * 60 + 1
   static let middayMinutes = 359
 
+  /// A timer's call this long before its moment is for that moment.
+  static let justBefore: TimeInterval = 2
   /// A clock this far from the time the lock counted by itself was set by someone.
   static let clockMoved: TimeInterval = 60
   static let faultsKept = 60

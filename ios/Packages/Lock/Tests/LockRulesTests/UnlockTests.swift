@@ -36,7 +36,10 @@ struct UnlockTests {
     #expect(lived.isShut && lived.status.unlocksLeft == 3)
     lived.use(to: lived.now + 60)
     #expect(!lived.isShut && lived.status.unlocksLeft == 2)
-    lived.use(to: lived.now + 300)
+    // Counted from when apps opened, not from when it was asked for.
+    lived.use(to: lived.now + 299)
+    #expect(!lived.isShut)
+    lived.use(to: lived.now + 1)
     #expect(lived.isShut)
   }
 

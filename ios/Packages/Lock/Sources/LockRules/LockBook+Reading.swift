@@ -1,19 +1,21 @@
 import Foundation
 import Promises
+import Synchronization
 
 /// Read part by part: one that can't be read is left out and counted, and the rest still works.
 extension LockBook {
   enum CodingKeys: String, CodingKey, CaseIterable {
     case usual, rules, apps, daytime, places, tonight, pause, unlock, skippedToday, night, daytimeOn
     case later, laterApps, counted, ended, setUpAt, freeUntil, pauseEnded, access, appsReadable
-    case seen, clock, note, nights, recorded, timers, faults, phone
+    case seen, clock, zone, note, nights, recorded, timers, faults, phone
   }
 
   /// The parts that were there and couldn't be read, when a `Lost` is given in `userInfo`.
-  public final class Lost {
-    public private(set) var parts: [String] = []
+  public final class Lost: Sendable {
+    private let kept = Mutex<[String]>([])
     public init() {}
-    func add(_ part: String) { parts.append(part) }
+    public var parts: [String] { kept.withLock { $0 } }
+    func add(_ part: String) { kept.withLock { $0.append(part) } }
   }
 
   public static let lost = CodingUserInfoKey(rawValue: "lost")
@@ -61,6 +63,7 @@ extension LockBook {
     appsReadable = one(.appsReadable) ?? true
     seen = many(.seen)
     clock = one(.clock)
+    zone = one(.zone)
     note = one(.note)
     nights = many(.nights)
     recorded = one(.recorded)

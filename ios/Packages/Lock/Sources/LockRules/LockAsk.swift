@@ -12,6 +12,21 @@ public enum LockAsk: Equatable, Sendable {
   /// After "Undo" is gone and before the usual lock time: apps unlock after the wait, and nothing is
   /// counted.
   case endEarlyLock
+
+  /// It changes more than tonight.
+  var lasts: Bool {
+    switch self {
+    case .choose, .refresh: true
+    case .endEarlyLock: false
+    case .command(let command):
+      switch command {
+      case .setUsual, .setRules, .saveDaytime, .deleteDaytime, .savePlace, .deletePlace,
+        .deleteEverything:
+        true
+      default: false
+      }
+    }
+  }
 }
 
 extension LockBook {
@@ -86,7 +101,7 @@ extension LockBook {
       return nil
     }
     if kind == .fiveMinutes, unlocksLeft(at: now, in: calendar) == 0 { return .noUnlocksLeft }
-    guard limits.mayUnlock else { return .timerRefused }
+    guard limits.mayUnlock || kind == .urgent else { return .timerRefused }
     let opens = kind == .urgent ? now : now + LockNumbers.wait
     unlock = Unlock(id: id, kind: kind, opens: opens, locksAgain: opens + LockNumbers.unlocked)
     return nil

@@ -13,16 +13,30 @@ public struct LockTimer: Codable, Equatable, Sendable {
   /// A second look this many minutes after it starts, in case the first never came.
   public var secondLook: Int?
 
-  /// When it last began, at `now`. Nil when now is outside it.
-  func began(at now: Date, in calendar: Calendar) -> Date? {
+  /// Its hours that hold `now`.
+  func current(at now: Date, in calendar: Calendar) -> Span? {
     switch hours {
-    case .once(let span): return span.contains(now) ? span.lock : nil
+    case .once(let span): return span.contains(now) ? span : nil
     case .daily(let from, let to):
       let night = Night(containing: now, in: calendar)
-      return [night.adding(-1, in: calendar), night, night.adding(1, in: calendar)]
-        .compactMap { $0.span(lock: from, unlock: to, in: calendar) }
-        .first { $0.contains(now) }?.lock
+      return [0, -1, 1].lazy
+        .compactMap { night.adding($0, in: calendar).span(lock: from, unlock: to, in: calendar) }
+        .first { $0.contains(now) }
     }
+  }
+  func began(at now: Date, in calendar: Calendar) -> Date? {
+    current(at: now, in: calendar)?.lock
+  }
+
+  /// iPhone's clock and ours can be a second apart. A call that comes just before the moment it was set
+  /// for is for that moment, or nothing would look again until much later.
+  func meant(at now: Date, in calendar: Calendar) -> Date {
+    let soon = now + LockNumbers.justBefore
+    let here = current(at: now, in: calendar)
+    let next = current(at: soon, in: calendar)
+    let look = here.flatMap { on in secondLook.map { on.lock + Double($0) * 60 } }
+    return [next?.lock, here?.unlock, look].compactMap { $0 }.first { now < $0 && $0 <= soon }
+      ?? now
   }
 
   /// Whether it wakes the lock once `end` has passed.
@@ -72,6 +86,13 @@ struct TimerBook: Codable, Equatable, Sendable {
   var doubts: [String: Date] = [:]
 
   func isRunning(_ name: String) -> Bool { running.contains { $0.timer.name == name } }
+
+  func meant(by wake: LockWake, at now: Date, in calendar: Calendar) -> Date {
+    guard case .timer(let name, _) = wake,
+      let one = running.first(where: { $0.timer.name == name })
+    else { return now }
+    return one.timer.meant(at: now, in: calendar)
+  }
 
   mutating func hear(_ wake: LockWake, at now: Date) {
     guard case .timer(let name, _) = wake else { return }

@@ -8,8 +8,9 @@ public protocol LockPhone {
   func began(_ wake: LockWake, at now: Date) -> Bool
   func ended()
   func read() -> LockRead
-  /// False when it couldn't be saved.
-  func write(_ book: LockBook, spare: LockSpare) -> Bool
+  /// False when it couldn't be saved. `beside` is for a file of this version's own, next to the one a
+  /// newer version wrote.
+  func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool
   func runningTimers() -> [String]
   /// False when iPhone refused it. One with a name that's running takes its place.
   func start(_ timer: LockTimer) -> Bool
@@ -22,8 +23,9 @@ public protocol LockPhone {
 
 public enum LockRead {
   case book(LockBook, lost: [String])
-  /// Written by a newer version of the app: read as well as it can be, and never written over.
-  case newer(LockBook)
+  /// Written by a newer version of the app: read as well as it can be, and never written over. `mine` is
+  /// what this version kept beside it.
+  case newer(LockBook, mine: LockBook?)
   /// Nothing is there. `hadOne` when something says there was.
   case none(LockSpare?, hadOne: Bool)
   /// It's there and can't be read now, such as before the phone is first unlocked after a restart.
@@ -65,7 +67,11 @@ public struct LockRun<Phone: LockPhone> {
     case .nowhere: return nil
     case .unreadable(let spare):
       // It can only unlock, and only once the time is over.
-      if isOver(spare, wake, at: now) { phone.set(.open, AppChoice()) }
+      if isOver(spare, wake, at: now) {
+        phone.set(.open, AppChoice())
+      } else {
+        lookAgainSoon(at: now)
+      }
       return nil
     case .none(let spare, let hadOne):
       guard wake == .app else {
@@ -79,13 +85,23 @@ public struct LockRun<Phone: LockPhone> {
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
       if wasCutOff { book.note(.wakeCutOff, at: now) }
       return run(book, wake, ask, id, at: now)
-    case .newer(let book):
-      // "It's urgent" always works. Anything else would be forgotten.
-      let mayDo = ask == .command(.unlock(.urgent))
-      guard ask != nil, !mayDo else { return run(book, wake, ask, id, at: now, saves: false) }
-      var result = run(book, wake, nil, id, at: now, saves: false)
+    case .newer(let theirs, let mine):
+      let book = mine.map { $0.choosing(as: theirs) } ?? theirs
+      guard let ask, ask.lasts else { return run(book, wake, ask, id, at: now, beside: true) }
+      // It belongs in the file this one can't write.
+      var result = run(book, wake, nil, id, at: now, beside: true)
       result.answer = .refused(.readOnly, result.book.status(at: now, in: calendar))
       return result
+    }
+  }
+
+  /// This call won't come twice, and it couldn't be answered.
+  private func lookAgainSoon(at now: Date) {
+    let running = phone.runningTimers()
+    let timer = LockBook.retry(at: now, in: calendar)
+    guard running.count < LockNumbers.timers, !running.contains(timer.name) else { return }
+    if phone.start(timer) {
+      phone.stop(running.filter { $0.hasPrefix(LockBook.retryName) })
     }
   }
 
@@ -98,12 +114,14 @@ public struct LockRun<Phone: LockPhone> {
 
   private func run(
     _ original: LockBook, _ wake: LockWake, _ ask: LockAsk?, _ id: UUID, at now: Date,
-    saves: Bool = true
+    beside: Bool = false
   ) -> LockResult {
     var before = original
     let there = Set(phone.runningTimers())
     before.timers.running.removeAll { !there.contains($0.timer.name) }
     before.take(phone.reading(for: before), at: now)
+    before.follow(to: calendar)
+    let now = before.timers.meant(by: wake, at: now, in: calendar)
     before.timers.hear(wake, at: now)
     let missed = before.timers.missed(at: now, in: calendar)
     for name in missed { before.note(.wakeMissed, at: now, name) }
@@ -126,7 +144,10 @@ public struct LockRun<Phone: LockPhone> {
         limits = stricter
         continue
       }
-      return finish(book, before, ask, done, there, at: now, saves: saves)
+      var without = before
+      without.settle(at: now, in: calendar, wake, limits)
+      return finish(
+        book, before, ask, done, there, at: now, beside: beside, otherwise: without.shield)
     }
   }
 
@@ -140,7 +161,9 @@ public struct LockRun<Phone: LockPhone> {
     }
     let daytimes = book.daytimeOn.filter { !before.isOn($0.id) }
     if !daytimes.allSatisfy({ book.isFreed($0.span, in: calendar) }) { new.mayLockDaytimes = false }
-    if !book.unlockIsSafe(at: now, in: calendar) { new.mayUnlock = false }
+    if book.unlock?.hasNoTimer != true, !book.unlockIsSafe(at: now, in: calendar) {
+      new.mayUnlock = false
+    }
     return new == limits ? nil : new
   }
 
@@ -159,7 +182,7 @@ public struct LockRun<Phone: LockPhone> {
     spare += there.subtracting(names).subtracting(book.timers.running.map(\.timer.name)).sorted()
 
     for timer in wanted where !refused.contains(timer.name) {
-      let isRunning = book.timers.isRunning(timer.name)
+      let isRunning = book.timers.running.contains { $0.timer == timer }
       let isFresh = book.timers.running.contains { $0.timer.name == timer.name && $0.since == now }
       if isRunning, !again || isFresh { continue }
       if !isRunning, count >= LockNumbers.timers, let old = spare.popLast() {
@@ -179,11 +202,12 @@ public struct LockRun<Phone: LockPhone> {
     book.timers.refused = refused.sorted()
   }
 
-  /// The shield first, so what's written down never says more than was done.
+  /// Shut first and written down after, so nothing says "locked" before it is. Opening for a while is
+  /// the other way round, for the same reason.
   private func finish(
     _ book: LockBook, _ before: LockBook, _ ask: LockAsk?,
     _ done: LockBook.Done?, _ there: Set<String>, at now: Date,
-    saves: Bool
+    beside: Bool, otherwise: LockBook.Shield
   ) -> LockResult {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
@@ -192,15 +216,21 @@ public struct LockRun<Phone: LockPhone> {
     if isDeleted { book.access = before.access }
     book.timers.running.removeAll { !wanted.contains($0.timer.name) }
 
-    phone.set(book.shield, book.apps)
-    let isSaved = saves && phone.write(book, spare: LockSpare(until: book.lastUnlock))
+    let opensForAWhile = book.unlock?.isOpen == true
+    if !opensForAWhile { phone.set(book.shield, book.apps) }
+    let isSaved = phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside)
+    // Forgotten at the next look, so it's undone now. "It's urgent" opens whatever happens.
+    let isForgotten = ask != nil && !isSaved && ask != .command(.unlock(.urgent))
+    if opensForAWhile || isForgotten {
+      phone.set(isForgotten ? otherwise : book.shield, book.apps)
+    }
     if !old.isEmpty { phone.stop(old) }
 
     let status = book.status(at: now, in: calendar)
     let answer = done.map { done -> LockAnswer in
       switch done {
       case .refused(let refusal): .refused(refusal, status)
-      case _ where saves && !isSaved: .refused(.readOnly, status)
+      case _ where isForgotten: .refused(.readOnly, status)
       case .now: .done(status)
       case .fromMorning: .fromMorning(status)
       }

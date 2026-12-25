@@ -53,13 +53,20 @@ public struct Ticks: Codable, Equatable, Sendable {
 
 struct ClockAnchor: Codable, Equatable, Sendable {
   var at: Date
-  var ticks: Ticks
+  var ticks: Ticks?
 
-  /// How far the clock was moved since. Nil when it wasn't, or when a restart hides it.
-  func moved(at now: Date, _ ticks: Ticks) -> TimeInterval? {
-    guard ticks.boot == self.ticks.boot else { return nil }
-    let by = now.timeIntervalSince(at) - (ticks.seconds - self.ticks.seconds)
-    return abs(by) > LockNumbers.clockMoved ? by : nil
+  enum Moved: Equatable {
+    case by(TimeInterval)
+    /// It went back, and a restart hides how far.
+    case unknown
+  }
+
+  func moved(at now: Date, _ ticks: Ticks?) -> Moved? {
+    if let ticks, let was = self.ticks, ticks.boot == was.boot {
+      let by = now.timeIntervalSince(at) - (ticks.seconds - was.seconds)
+      return abs(by) > LockNumbers.clockMoved ? .by(by) : nil
+    }
+    return now < at - LockNumbers.clockMoved ? .unknown : nil
   }
 }
 
@@ -76,13 +83,33 @@ extension LockBook {
       seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
     }
     seen.removeAll { place in !places.contains { $0.id == place.id } }
-    if let ticks = reading.ticks {
-      if let by = clock?.moved(at: now, ticks) { shift(by: by, at: now) }
-      clock = ClockAnchor(at: now, ticks: ticks)
-    }
     // From before the clock was set back. Kept, it would call tonight over.
     if let ended, ended.at > now { self.ended = nil }
+    switch clock?.moved(at: now, reading.ticks) {
+    case .by(let seconds): shift(by: seconds, at: now)
+    case .unknown: openForGood(at: now)
+    case nil: break
+    }
+    clock = ClockAnchor(at: now, ticks: reading.ticks)
     if let free = freeUntil, free > now { freeUntil = nil }
+  }
+
+  /// What was chosen for a night that hasn't begun moves with the phone, as the usual times do: 10:40
+  /// pm is 10:40 pm where they land.
+  mutating func follow(to calendar: Calendar) {
+    let new = calendar.timeZone
+    defer { zone = new.identifier }
+    guard let zone, zone != new.identifier, let old = TimeZone(identifier: zone), let tonight,
+      night?.night != tonight.night
+    else { return }
+    func moved(_ date: Date) -> Date {
+      date + Double(old.secondsFromGMT(for: date) - new.secondsFromGMT(for: date))
+    }
+    let span = tonight.span
+    self.tonight?.span = Span(lock: moved(span.lock), unlock: moved(span.unlock))
+    if let was = tonight.before?.span {
+      self.tonight?.before?.span = Span(lock: moved(was.lock), unlock: moved(was.unlock))
+    }
   }
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.
@@ -104,6 +131,17 @@ extension LockBook {
     }
     unlock?.opens += seconds
     unlock?.locksAgain += seconds
+  }
+
+  /// Nobody can tell how much of these locks is left, and none may run longer than it said.
+  private mutating func openForGood(at now: Date) {
+    guard isAnythingOn else { return }
+    note(.clockMoved, at: now)
+    if let on = night { ended = Ended(night: on.night, at: now) }
+    for on in daytimeOn { skippedToday.append(SkippedToday(id: on.id, until: now)) }
+    night = nil
+    daytimeOn = []
+    unlock = nil
   }
 
   /// A lock that ran on another phone says nothing about this one, and neither do its apps.

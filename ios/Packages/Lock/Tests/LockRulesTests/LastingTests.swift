@@ -173,7 +173,7 @@ struct LastingTests {
     lived.phone.places = [:]
     try lived.pickUp(8, 8)
 
-    // Nothing heard for over a day: it locks, as on any night.
+    // Nothing heard for over a day, or never: it locks, as on any night.
     try lived.go(9, 0, 30)
     lived.hear()
     #expect(lived.isShut)
@@ -181,6 +181,16 @@ struct LastingTests {
     try lived.go(9, 22)
     lived.phone.places = [home.id: false]
     #expect(lived.send(.lockNow(from: .app))?.refusal == nil)
+    #expect(lived.isShut)
+  }
+
+  @Test func aHomeNobodyHeardFromLocks() throws {
+    let lived = try Lived.setUp()
+    lived.send(
+      .savePlace(
+        SavedPlace(id: UUID(), name: "", latitude: 1, longitude: 1, meters: 9, isHome: true)))
+    lived.send(.setRules(NightRules(onlyAtHome: true)))
+    lived.use(to: try lived.date(7, 23, 10))
     #expect(lived.isShut)
   }
 
@@ -201,6 +211,20 @@ struct LastingTests {
     #expect(!lived.isShut)
     lived.use(to: try lived.date(8, 23, 10))
     #expect(lived.isShut)
+  }
+
+  @Test func aChosenNightMovesWithThePhone() throws {
+    let lived = try Lived.setUp()
+    lived.send(
+      .tonight(Span(lock: try lived.date(7, 23, 40), unlock: try lived.date(8, 6, 20))))
+    lived.calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    lived.ask(nil)
+    #expect(lived.status.span?.lock == (try lived.date(7, 23, 40)))
+    lived.use(to: try lived.date(7, 23, 39))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(7, 23, 40))
+    #expect(lived.isShut)
+    #expect(lived.broken() == nil)
   }
 
   @Test func theSameEveningTwice() throws {
@@ -231,6 +255,57 @@ struct LastingTests {
     lived.phone.ticks?.seconds += 60
     lived.now += 60
     lived.ask(nil)
+    #expect(!lived.isShut)
+  }
+
+  /// iPhone's own timers follow the clock that was set. One of ours is set for the real end.
+  @Test func aClockSetBackStillWakesAtTheRealEnd() throws {
+    let lived = try Lived.setUp()
+    lived.use(to: try lived.date(8, 1))
+    lived.phone.ticks = Ticks(boot: "a", seconds: 0)
+    lived.ask(nil)
+    lived.now -= 5 * 3600
+    lived.ask(nil)
+    #expect(lived.isShut)
+    lived.phone.ticks = nil
+    lived.use(to: try lived.date(8, 1, 59))
+    #expect(lived.isShut)
+    lived.use(to: try lived.date(8, 2))
+    #expect(!lived.isShut)
+  }
+
+  /// The phone restarts and its clock is earlier than it was. Nobody can tell how long is left.
+  @Test func aRestartWithAnEarlierClockOpens() throws {
+    let lived = try Lived.setUp()
+    lived.use(to: try lived.date(8, 1))
+    lived.phone.ticks = Ticks(boot: "a", seconds: 0)
+    lived.ask(nil)
+    lived.phone.ticks = Ticks(boot: "b", seconds: 0)
+    try lived.go(7, 23, 30)
+    lived.ask(nil)
+    #expect(!lived.isShut && lived.book.faults.last?.kind == .clockMoved)
+    lived.use(to: try lived.date(8, 7))
+    #expect(!lived.isShut)
+    lived.phone.ticks = nil
+    lived.use(to: try lived.date(8, 23, 10))
+    #expect(lived.isShut)
+  }
+
+  /// Its hours, its place in the week and the time zone all go while it's on: it still ends when it
+  /// said, by a timer.
+  @Test func aLockOutlastsItsReason() throws {
+    let lived = try Lived.setUp()
+    lived.send(.saveDaytime(daytime(.init(9), .init(12))))
+    lived.use(to: try lived.date(8, 9, 30))
+    let end = try lived.date(8, 12)
+    lived.send(.saveDaytime(daytime(.init(15), .init(18))))
+    lived.send(.setUsual(UsualHours(every: .init(lock: .init(4), unlock: .init(8)))))
+    lived.calendar.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+    lived.ask(nil)
+    #expect(lived.broken() == nil && lived.isShut)
+    #expect(lived.phone.timers.values.contains { $0.timer.frees(end, in: lived.calendar) })
+    lived.skip(to: end + 60)
+    lived.hear()
     #expect(!lived.isShut)
   }
 

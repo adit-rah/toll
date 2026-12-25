@@ -42,6 +42,17 @@ extension LockBook {
     }
   }
 
+  /// This one, with everything someone chose for good taken from another.
+  func choosing(as other: LockBook) -> LockBook {
+    var book = self
+    book.usual = other.usual
+    book.rules = other.rules
+    book.apps = other.apps
+    book.daytime = other.daytime
+    book.places = other.places
+    return book
+  }
+
   mutating func applyLater(at now: Date, aLockEnded: Bool) {
     let asked = later
     later = asked.filter { waits($0) }

@@ -38,6 +38,14 @@ extension LockBook {
     return Array(all.prefix(LockNumbers.timers))
   }
 
+  static let retryName = "retry."
+  /// For when nothing could be read: in a few minutes, or at the first use of the phone after that.
+  static func retry(at now: Date, in calendar: Calendar) -> LockTimer {
+    let at = now + LockNumbers.retry
+    return LockBook().once(
+      "retry", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
+  }
+
   /// The night's own hours, at most 3 kinds.
   var nightPatterns: [UsualHours.Hours] { usual?.patterns ?? [] }
   var daytimePatterns: [DaytimeLock.Hours] {
@@ -94,8 +102,8 @@ extension LockBook {
     daily(kind, end.adding(1), end.adding(1 + LockNumbers.checkMinutes))
   }
 
-  /// The name holds the local time, so a flight or a clock that was set makes it a new timer. An
-  /// unlock's holds its id too: stopping the last one's can't stop this one's.
+  /// The name holds the local time and how far that is from Greenwich, so after a flight, or with a
+  /// clock that was set, it's a new timer. An unlock's holds its id too: stopping the last one's can't stop this one's.
   private func once(_ kind: String, _ span: Span, in calendar: Calendar, _ secondLook: Int? = nil)
     -> LockTimer
   {
@@ -104,8 +112,10 @@ extension LockBook {
       return [parts.day, parts.hour, parts.minute, parts.second].map { "\($0 ?? 0)" }
         .joined(separator: ".")
     }
+    let zone = calendar.timeZone.secondsFromGMT(for: span.lock) / 60
     return LockTimer(
-      name: "\(kind).\(ends.joined(separator: "-"))", hours: .once(span), secondLook: secondLook)
+      name: "\(kind).\(ends.joined(separator: "-")).\(zone)", hours: .once(span),
+      secondLook: secondLook)
   }
 }
 

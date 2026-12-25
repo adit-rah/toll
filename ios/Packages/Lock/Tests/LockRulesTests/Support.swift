@@ -13,6 +13,11 @@ final class Lived {
     set { phone.calendar = newValue }
   }
 
+  init(copying other: Lived) {
+    phone = FakePhone(copying: other.phone)
+    now = other.now
+  }
+
   init(_ zone: String = "America/Toronto", _ calendar: Calendar.Identifier = .gregorian) {
     var calendar = Calendar(identifier: calendar)
     calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
@@ -84,9 +89,17 @@ final class Lived {
 
   var book: LockBook {
     switch phone.read() {
-    case .book(let book, _), .newer(let book): book
+    case .book(let book, _): book
+    case .newer(let book, let mine): mine ?? book
     default: LockBook()
     }
+  }
+  /// Changes the saved file by hand.
+  func edit(_ change: (inout [String: Any]) -> Void) throws {
+    let data = try #require(phone.data)
+    var all = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    change(&all)
+    phone.data = try JSONSerialization.data(withJSONObject: all)
   }
   var status: LockStatus { book.status(at: now, in: calendar) }
   var isShut: Bool { phone.shield == .shut }
