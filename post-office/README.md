@@ -169,9 +169,9 @@ only what's on that iPhone goes, `closeBox` throws `movedAway`, and the screen s
 the iPhone that holds it. "Delete everything" there deletes only what's on that iPhone. The other
 iPhones are told it's off only once the server has closed it.
 
-A box deleted without internet is closed later with `finishClosingBox`, which asks only to close what
-was being closed, so a box set up since keeps its notes. After the server has erased it by itself,
-`forgetClosingBox` throws its keys away without asking.
+`closeBox` always asks the server, and keys go only when it says the box is closed or gone. Without
+internet, `finishClosingBox` asks later, only about what was being closed, so a box set up since keeps
+its notes.
 
 Limits, each with a test that marks it:
 

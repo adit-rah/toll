@@ -20,12 +20,12 @@ private func eraseAllButClosing(_ safes: [any Safe]) throws {
   }
 }
 
-private func keyItems(_ safe: MemorySafe) -> [String] {
+func keyItems(_ safe: MemorySafe) -> [String] {
   safe.names(startingWith: "post.keys.")
 }
 
 /// A server this phone may not reach, and what reached it.
-private final class Unplugged: Wire {
+final class Unplugged: Wire {
   private let inside: any Wire
   private let state = Mutex((on: true, paths: [String]()))
   init(_ inside: any Wire) { self.inside = inside }
@@ -44,7 +44,7 @@ private final class Unplugged: Wire {
 }
 
 /// A box with a friend, deleted without internet.
-private func deletedOffline(_ server: Reached, _ wire: Unplugged) async throws -> (
+func deletedOffline(_ server: Reached, _ wire: Unplugged) async throws -> (
   HeldPhone, Clock, BoxAddress
 ) {
   let clock = Clock(server.now)
@@ -181,7 +181,7 @@ func afterNinetyEightDaysItIsClosedOrForgotten(isOnline: Bool) async throws {
 }
 
 /// The server, with the app stopped before and after each request.
-private struct Cuttable: Wire {
+struct Cuttable: Wire {
   let inside: Unplugged
   let power: Power
   func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
