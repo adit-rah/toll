@@ -3,10 +3,15 @@ import Promises
 extension Moment {
   func questions() -> [PlanQuestion] {
     var ask: [PlanQuestion] = waitsOnHealth ? [.health] : []
+    // Asked again, since what they said is gone.
+    for question in state.unsure.compactMap(\.question).sorted(by: { $0.rawValue < $1.rawValue })
+    where !ask.contains(question) { ask.append(question) }
     let answers = state.answers
     let lockOnly = !situation.intersection(Lines.lockOnly.union(Lines.quiet)).isEmpty
     let lock = (weeknight ?? proposed?.byWeekday[1])?.lock
-    if lock?.isInDay == true, answers.sleepsInDay == nil { ask.append(.sleepsInDay) }
+    if lock?.isInDay == true, answers.sleepsInDay == nil, !ask.contains(.sleepsInDay) {
+      ask.append(.sleepsInDay)
+    }
     if times == nil, hours == nil { ask.append(.times) }
     if lockOnly || state.testRunning { return ask }
     let thinks = answers.keepsUp.contains(.cantStopThinking)

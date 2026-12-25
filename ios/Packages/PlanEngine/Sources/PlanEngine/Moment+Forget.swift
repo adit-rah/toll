@@ -25,8 +25,10 @@ extension Moment {
     } else if fact == FactKey<HealthAnswer>.healthAnswer.id {
       // Asked again before anything it would allow.
       state.answers.health = nil
+      state.unsure.remove(.health)
     } else if fact == FactKey<Bool>.fallsAsleepInDay.id {
       state.answers.sleepyByDay = nil
+      state.unsure.remove(.sleepyByDay)
     }
   }
 

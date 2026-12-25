@@ -51,9 +51,9 @@ public final class Planner: PlanPart {
         state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked,
         careful: !kept.readable)
       let out = body(&moment)
-      if moment.state != kept.state {
+      if moment.state != kept.state || kept.isUnsaved {
         kept.state = moment.state
-        if kept.writable, let data = kept.state.encoded { store.write(data) }
+        if kept.writable { kept.isUnsaved = !store.write(PlanContents(kept.state)) }
       }
       return out
     }
@@ -90,6 +90,7 @@ public final class Planner: PlanPart {
     records: [NightRecord], read: [CleanNight]
   ) {
     let night = Night(containing: now, in: calendar)
+    state.takeSafeValues(on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
     if let held = state.zone, held != zone { state.zoneChanged = night }
     state.zone = zone
@@ -164,7 +165,7 @@ public final class Planner: PlanPart {
   public func healthAnswer() -> HealthAnswer {
     kept.withLock {
       again(&$0)
-      if !$0.readable { return .careful }
+      if !$0.readable || $0.state.unsure.contains(.health) { return .careful }
       return $0.state.answers.healthAnswer
     }
   }

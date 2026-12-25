@@ -38,6 +38,9 @@ struct State: Codable, Sendable, Equatable {
   var since: Night?
   /// The night whose sleep, and any before it, is no longer spoken of.
   var forgotLast: Night?
+  /// What the file held and couldn't be read (`Unsure`). Kept, so it doesn't look like "not asked" once
+  /// the file is written again.
+  var unsure: Set<Unsure> = []
 
   struct Typed: Codable, Sendable, Equatable {
     var week: Usual.Times
@@ -175,6 +178,7 @@ extension State {
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
+    unsure = try get(.unsure, [])
   }
 
   /// The situations holding on a night.

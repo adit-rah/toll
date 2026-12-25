@@ -193,11 +193,15 @@ extension Moment {
     var answered = false
     if situation.contains(.justTheLock) {
       state.answers.justTheLock = on
+      state.unsure.remove(.justTheLock)
       answered = true
     }
     if situation.contains(.healthCaution) {
       // Taking it off never answers a health check nobody was asked.
-      if on || state.answers.health == true { state.answers.health = on }
+      if on || state.answers.health == true {
+        state.answers.health = on
+        state.unsure.remove(.health)
+      }
       answered = true
     }
     if situation.contains(.troubleSleeping) {
@@ -207,12 +211,14 @@ extension Moment {
         state.answers.keepsUp.remove(.troubleSleeping)
         state.answers.troubleOften = false
       }
+      state.unsure.subtract([.keepsUp, .troubleOften])
       answered = true
     }
     let dated = situation.subtracting([
       .justTheLock, .healthCaution, .troubleSleeping, .veryShortNight,
     ])
     if !dated.isEmpty {
+      state.unsure.remove(.situations)
       let open = state.situations.firstIndex { $0.raw == dated.rawValue && $0.to == nil }
       if on, open == nil {
         state.situations.append(.init(raw: dated.rawValue, from: night, to: nil))
@@ -232,6 +238,7 @@ extension Moment {
   mutating func hear(_ question: PlanQuestion, _ values: [String]) {
     let value = values.first
     let yes = value.flatMap { ["yes": true, "no": false][$0] }
+    if let known = Unsure(answeredBy: question) { state.unsure.remove(known) }
     switch question {
     case .keepsUp: state.answers.keepsUp = Set(values.compactMap(KeepsUp.init(rawValue:)))
     case .troubleHowOften: state.answers.troubleOften = value == "often"

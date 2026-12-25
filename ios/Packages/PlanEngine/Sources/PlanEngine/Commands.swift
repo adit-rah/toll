@@ -42,6 +42,7 @@ extension Planner {
         if weekend { typed.weekend = times } else { typed.week = times }
         $0.state.typed = typed
         $0.state.lockTimes = nil
+        $0.state.unsure.subtract([.typed, .lockTimes])
       }
       return await agreeAndNote(at: now)
     case .lockTimes(let hours): return await use(hours, at: now)
@@ -55,6 +56,7 @@ extension Planner {
         fresh.days = $0.state.days
         fresh.history = $0.state.history
         fresh.situations = $0.state.situations
+        fresh.unsure = $0.state.unsure.filter { $0.question != nil }
         fresh.since = $0.state.since
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
@@ -77,6 +79,7 @@ extension Planner {
     let before: State = read(at: now) {
       let before = $0.state
       $0.state.lockTimes = hours
+      $0.state.unsure.subtract([.typed, .lockTimes])
       return before
     }
     let answer = await agreeAndNote(at: now)
