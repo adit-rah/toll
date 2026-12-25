@@ -3,6 +3,7 @@ import Promises
 import StartKeepers
 import Testing
 
+@testable import Evening
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -27,6 +28,7 @@ struct NothingForgottenTests {
       "start.json": [Filled(true, format: Format())],
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "evening.json": [Filled(Made.evening, new: EveningKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],

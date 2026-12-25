@@ -1,0 +1,66 @@
+{
+  "schema" : 1,
+  "value" : {
+    "answered" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "neverAsk" : true,
+    "past" : [
+      {
+        "added" : 15,
+        "ended" : 800003600.25,
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      }
+    ],
+    "spent" : [
+      {
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "well" : true
+      }
+    ],
+    "tonight" : {
+      "added" : 30,
+      "ended" : 800000000.25,
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      }
+    },
+    "usual" : [
+      {
+        "since" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "week" : {
+          "from" : {
+            "minutes" : 1305
+          },
+          "to" : {
+            "minutes" : 390
+          }
+        },
+        "weekend" : {
+          "from" : {
+            "minutes" : 1305
+          },
+          "to" : {
+            "minutes" : 390
+          }
+        }
+      }
+    ]
+  }
+}

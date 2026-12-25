@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 
+@testable import Evening
 @testable import Messages
 @testable import PlanEngine
 @testable import SavedFiles
@@ -32,6 +33,21 @@ enum Made {
   static let record = NightRecord(
     night: night, planned: span, start: .late(minutes: 12), end: .late(minutes: 3), unlocks: 2,
     urgent: 1, version: 7, from: .widget, unlockedAt: [later], firstUse: date, whyNotDue: .away)
+
+  static var evening: EveningKept {
+    var kept = EveningKept()
+    kept.tonight = .init(night: night, added: 30, ended: date)
+    kept.answered = night
+    kept.spent = [.init(night: night, well: true)]
+    kept.neverAsk = true
+    kept.usual = [
+      .init(
+        since: night, week: .init(from: time, to: morning),
+        weekend: .init(from: time, to: morning))
+    ]
+    kept.past = [.init(night: night, added: 15, ended: later)]
+    return kept
+  }
 
   static var state: State {
     var state = State()

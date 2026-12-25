@@ -23,6 +23,7 @@ let package = Package(
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
     // For a test: it writes and reads a filled-in value of everything that's kept.
+    .package(path: "../Evening"),
     .package(path: "../Friends"),
     .package(path: "../PostOffice"),
     .package(path: "../Screens"),
@@ -84,6 +85,7 @@ let package = Package(
       dependencies: [
         "StartKeepers", promises, saved,
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "Evening", package: "Evening"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockRules", package: "Lock"),
