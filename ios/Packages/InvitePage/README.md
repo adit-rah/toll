@@ -7,7 +7,8 @@ page reads it. **It isn't put anywhere.**
 
 ```sh
 swift test
-swift run invite-page <folder> <https address to get the app> <TeamID.bundle.id>
+INVITE_PAGE_OUT=<folder> INVITE_PAGE_STORE=<https address to get the app> \
+  INVITE_PAGE_APP=<TeamID.bundle.id> swift test --filter writeThePage
 ```
 
 The host has to serve `a/b/c.html` at `/a/b/c`, `404.html` for anything else, and the headers in

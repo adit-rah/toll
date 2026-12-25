@@ -55,7 +55,14 @@ private func tap(
   let link = try #require(link)
   var state = Invite.State(name: "  Noor ")
   let here = FriendsNow(place: .here)
-  #expect(tap("make", on: .invite, here, &state) == [.send(.friends(.invite("Noor")))])
+  // A link shows a window, so the first one makes theirs.
+  let look = WindowLook(window: .rooftops, shape: .panes, frame: .white)
+  #expect(
+    tap("make", on: .invite, here, &state)
+      == [.send(.friends(.setLook(look))), .send(.friends(.invite("Noor")))])
+  state.name = "Noor"
+  let looked = FriendsNow(place: .here, settings: FriendSettings(look: look))
+  #expect(tap("make", on: .invite, looked, &state) == [.send(.friends(.invite("Noor")))])
   let made = FriendsNow(
     place: .here, invited: [.init(id: "1", name: "Noor", link: link, hasEnded: false)],
     newLink: .link(link))
