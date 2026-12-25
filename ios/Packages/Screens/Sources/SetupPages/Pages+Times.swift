@@ -2,9 +2,11 @@ import Promises
 import Words
 
 extension Setup {
-  static var sleepTimes: Page {
+  static var sleepTimes: Page { whenDoYouSleep(.sleepTimes, step: 2) }
+
+  private static func whenDoYouSleep(_ id: PageID, step number: Int) -> Page {
     Page(
-      .sleepTimes, .above, wayOut: .back, step: step(2), title: words.whenDoYouSleep,
+      id, .above, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
       lead: words.healthFillsIn, main: PageButton("health", words.useHealth, .main),
       others: [PageButton("type", words.enterTimes, .outline)])
   }
@@ -12,13 +14,13 @@ extension Setup {
   static func foundTimes(_ state: State, _ now: Snapshot) -> Page {
     guard !state.leavesSleepAlone, let found = found(now), let plan = now.plan,
       let lock = LockTimes(plan)
-    else { return nothingFound(.foundTimes, step: 4) }
+    else { return nothingFound(.foundTimes, step: 4, state, now) }
     var title = words.usuallySleep
     var lead = words.fromHealth(nights: 0)
     switch plan.from {
     case .sleep(let nights): lead = words.fromHealth(nights: nights)
     case .steps: (title, lead) = (words.probablySleep, words.fromSteps)
-    case .typed: return nothingFound(.foundTimes, step: 4)
+    case .typed: return nothingFound(.foundTimes, step: 4, state, now)
     }
     return Page(
       .foundTimes, .list, wayOut: .back, step: step(4), title: title, lead: lead,
@@ -27,10 +29,20 @@ extension Setup {
       others: [PageButton("change", shared.changeTheTimes, .outline)])
   }
 
-  /// There were times a moment ago, or a link opened this without any.
-  static func nothingFound(_ id: PageID, step number: Int) -> Page {
-    Page(
-      id, .list, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
+  /// There were times a moment ago, or a link opened this without any. It asks as the first time, and
+  /// about Apple Health only if they haven't answered that. Whoever sets the lock's own times is asked
+  /// for those, and never about their sleep.
+  static func nothingFound(_ id: PageID, step number: Int, _ state: State, _ now: Snapshot) -> Page
+  {
+    if state.choosesLock {
+      return Page(
+        id, .list, wayOut: .back, step: step(number), title: words.whenToLock,
+        main: PageButton("times", shared.continueOn, .main))
+    }
+    if now.allowed[.health] == nil { return whenDoYouSleep(id, step: number) }
+    return Page(
+      id, .above, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
+      lead: words.roughIsFine,
       main: PageButton("type", words.enterTimes, .main))
   }
 

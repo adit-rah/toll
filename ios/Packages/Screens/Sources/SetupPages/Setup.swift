@@ -99,7 +99,7 @@ public enum Setup: Feature {
     case .whichApps: whichApps
     case .noAccess: noAccess
     case .firstPlan: firstPlan(state, now)
-    case .pastLock: pastLock(now)
+    case .pastLock: pastLock(state, now)
     case .firstWindow: firstWindow(state, now)
     case .widget: widget
     case .widgetSteps: widgetSteps(now)

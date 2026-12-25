@@ -56,11 +56,7 @@ extension Setup {
   static func firstPlan(_ state: State, _ now: Snapshot) -> Page {
     if !hears(now), let times = LockTimes(now) { return onlyTheLock(times, now) }
     guard let plan = now.plan, let times = LockTimes(now) else {
-      return state.choosesLock
-        ? Page(
-          .firstPlan, .list, wayOut: .back, step: step(6), title: words.whenToLock,
-          main: PageButton("times", shared.continueOn, .main))
-        : nothingFound(.firstPlan, step: 6)
+      return nothingFound(.firstPlan, step: 6, state, now)
     }
     let around = around(plan, state, times)
     let list: [Part] = around.isEmpty ? [] : [.heading(words.aroundIt), .rows(around)]
@@ -118,8 +114,8 @@ extension Setup {
     }
   }
 
-  static func pastLock(_ now: Snapshot) -> Page {
-    guard let times = LockTimes(now) else { return nothingFound(.pastLock, step: 6) }
+  static func pastLock(_ state: State, _ now: Snapshot) -> Page {
+    guard let times = LockTimes(now) else { return nothingFound(.pastLock, step: 6, state, now) }
     guard canLock(now), let on = times.on(now), let next = times.next(now) else {
       let start = canLock(now) ? words.startTonight : words.startWithoutLocking
       return Page(

@@ -106,7 +106,8 @@
 
     private func context(_ page: Page, _ room: Room) -> Context {
       Context(
-        light: .of(page, now), text: room.text, width: room.between, now: now,
+        light: .of(page, now), text: room.text, width: room.between, screen: room.screen,
+        now: now,
         send: { send($0) },
         scrolled: { touches += 1 },
         pull: { pull($0, ended: $1) },
