@@ -1,30 +1,42 @@
 import Foundation
 import Promises
 
-/// One tap, one command. What someone does while the last thing is still being carried out is dropped,
-/// so nothing is sent twice.
+/// One tap, one command: nothing is sent twice while the first is under way. A command that hangs
+/// never holds the rest, because what someone needs next may be urgent.
 public struct Underway: Sendable {
-  private var running: [PageInput] = []
+  private var running: [(token: Int, input: PageInput, since: Date)] = []
+  private var last = 0
   public init() {}
 
-  /// False when it has to be dropped.
-  public mutating func start(_ input: PageInput) -> Bool {
+  /// Nil when it has to be dropped. Otherwise the token to finish it with.
+  public mutating func start(_ input: PageInput, at now: Date) -> Int? {
+    func younger(than seconds: Double, _ since: Date) -> Bool {
+      now.timeIntervalSince(since) < seconds
+    }
+    let repeated = running.contains {
+      $0.input == input && younger(than: StageNumbers.sameTapWaits, $0.since)
+    }
+    let crowded = running.contains {
+      $0.input.decides && younger(than: StageNumbers.otherTapWaits, $0.since)
+    }
     switch input {
     // Typing, a wheel and iPhone's own answers are never dropped: the last one is the one meant.
     case .type, .time, .day, .answered, .leftAlone: break
     case .step, .toggle:
-      if running.contains(input) { return false }
-    // A button, a choice or a drag waits for whichever of them came first.
+      if repeated { return nil }
+    // A button, a choice or a drag also gives whichever of them came just before a moment.
     case .tap, .choose, .move:
-      if running.contains(where: \.decides) { return false }
+      if repeated || crowded { return nil }
     }
-    running.append(input)
-    return true
+    last += 1
+    running.append((last, input, now))
+    return last
   }
 
-  public mutating func finish(_ input: PageInput) {
-    if let index = running.firstIndex(of: input) { running.remove(at: index) }
-  }
+  public mutating func finish(_ token: Int) { running.removeAll { $0.token == token } }
+
+  /// On another page nothing from the one before holds anything back.
+  public mutating func forget() { running = [] }
 }
 
 extension PageInput {

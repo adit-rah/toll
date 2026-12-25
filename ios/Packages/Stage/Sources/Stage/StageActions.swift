@@ -11,19 +11,29 @@
       if input != .leftAlone { touches += 1 }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
-      guard underway.start(input) else { return }
-      guard let steps = journey?.tap(input, fresh) else {
-        underway.finish(input)
-        return
-      }
+      guard let token = underway.start(input, at: Date()),
+        let steps = journey?.tap(input, fresh)
+      else { return }
       Task {
-        for step in steps { await run(step) }
-        underway.finish(input)
+        var mine = turn
+        for step in steps {
+          // Someone has gone elsewhere since. A late step mustn't pull them back.
+          guard turn == mine else { break }
+          switch step {
+          case .go, .back, .close:
+            run(step)
+            mine = turn
+          case .fade: run(step)
+          case .send, .ask, .call, .text, .openLink, .share:
+            if let answer = await host.carryOut(step), turn == mine { send(answer) }
+          }
+        }
+        underway.finish(token)
         refresh()
       }
     }
 
-    private func run(_ step: PageStep) async {
+    private func run(_ step: PageStep) {
       switch step {
       case .go(let page):
         refresh()
@@ -31,8 +41,7 @@
       case .back: leave()
       case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
       case .fade: withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
-      case .send, .ask, .call, .text, .openLink, .share:
-        if let answer = await host.carryOut(step) { send(answer) }
+      case .send, .ask, .call, .text, .openLink, .share: break
       }
     }
 
@@ -72,8 +81,12 @@
         afterLock: moment.lock.isNight)
       motion = Movement.between(before, after, cause).motion(settings)
       goingBack = back
-      // A tap meant for the page before must not land on this one.
-      if before.id != after.id { deaf = true }
+      if before.id != after.id {
+        // A tap meant for the page before must not land on this one.
+        deaf = true
+        underway.forget()
+        turn += 1
+      }
       // The page on its way out has to hear how it leaves before it goes.
       Task {
         withAnimation(motion.animation) {

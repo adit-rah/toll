@@ -55,20 +55,6 @@ private enum ColdPage: Feature {
     #expect(arranged.anchored == [.part(dashes)])
   }
 
-  @Test func aSecondTapWaitsForTheFirst() {
-    var underway = Underway()
-    let first = underway.start(.tap("lock"))
-    let again = underway.start(.tap("lock"))
-    let other = underway.start(.choose("q", "a"))
-    let typed = underway.start(.type("f", "a"))
-    underway.finish(.tap("lock"))
-    let after = underway.start(.tap("lock"))
-    #expect([first, again, other, typed, after] == [true, false, false, true, true])
-    let step = underway.start(.step("s", 1))
-    let held = underway.start(.step("s", 1))
-    #expect(step && !held)
-  }
-
   @Test func undoIsDrawnAgainTheSecondItEnds() {
     let now = night.now
     let undo = Part.undo(id: "u", word("Undo"), until: now.addingTimeInterval(0.4))

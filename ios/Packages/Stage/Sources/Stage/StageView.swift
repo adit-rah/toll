@@ -30,6 +30,8 @@
     @State var touches = 0
     @State var locks = 0
     @State var underway = Underway()
+    /// Counts the pages someone has moved between.
+    @State var turn = 0
     /// Measured from the page on show, so the window can keep its light and land clear of it.
     @State private var sky = SkyFrames()
 

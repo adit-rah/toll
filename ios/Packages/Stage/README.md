@@ -39,6 +39,6 @@ The words come from a words file, never from the page. The button's `id` is what
 
 ## What the stage does by itself
 
-After the lock it dims, holds still, makes buttons bigger, moves what can be tapped within reach and fades to black when left alone. Some parts don't belong there: `HalfAsleep.faults` says which, and the check over every feature's pages runs it.
+After the lock it dims, holds still, makes buttons bigger, moves what can be tapped within reach and fades to black when left alone. Some parts don't belong there, and the check over every feature's pages (`Proof`) says which.
 
 To put a feature on the stage, add it to the app's list of pages. `StageRules` builds and is tested on Linux. `Stage` only draws.
