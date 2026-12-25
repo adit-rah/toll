@@ -26,7 +26,9 @@ struct SafetyCheckTests {
   @Test func justTheLockKeepsOnlyTheLockAndItsProblems() {
     for topic in Message.Topic.allCases {
       #expect(
-        passes(topic, .justTheLock) == [.lockTime, .lockFault, .driving].contains(topic), "\(topic)"
+        passes(topic, .justTheLock)
+          == [.lockTime, .lockFault, .driving, .theyAsked].contains(topic),
+        "\(topic)"
       )
     }
     #expect(check.check(message([.lockTime, .reminder]), for: .justTheLock, at: now) != nil)
@@ -37,7 +39,9 @@ struct SafetyCheckTests {
   }
 
   @Test func troubleSleepingSeesNoSleepTimesNapsComparisonsOrEarlierNights() {
-    let gone: Set<Message.Topic> = [.sleepTimes, .sleepLength, .nap, .comparison, .earlierLock]
+    let gone: Set<Message.Topic> = [
+      .sleepTimes, .sleepLength, .nap, .comparison, .earlierLock, .test,
+    ]
     for topic in Message.Topic.allCases {
       #expect(passes(topic, .troubleSleeping) == !gone.contains(topic), "\(topic)")
     }
@@ -62,7 +66,7 @@ struct SafetyCheckTests {
   }
 
   @Test func otherChangesInTheirLifeHoldSuggestionsAndTests() {
-    for situation: Situation in [.ill, .away, .shifts, .somethingBig, .ramadan] {
+    for situation: Situation in [.ill, .away, .somethingBig, .ramadan] {
       #expect(!passes(.suggestion, situation))
       #expect(!passes(.test, situation))
       #expect(passes(.reminder, situation))
