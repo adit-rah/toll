@@ -37,6 +37,8 @@ public enum Setup: Feature {
     var agreedToTimes = false
     /// What "Start" asked the lock for, and what it had. Nil when that was no change.
     var change: Change?
+    /// How to add the widget, opened by another page long after setup.
+    var isOnItsOwn = false
 
     /// No page may say when they sleep.
     var leavesSleepAlone: Bool { hasTrouble || kept.justTheLock }
@@ -77,7 +79,9 @@ public enum Setup: Feature {
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
-    start(now, isAgain: isAgain(page, now))
+    var state = start(now, isAgain: isAgain(page, now))
+    state.isOnItsOwn = page == .widgetSteps && state.kept.finished
+    return state
   }
 
   private static func start(_ now: Snapshot, isAgain: Bool) -> State {
@@ -92,7 +96,9 @@ public enum Setup: Feature {
   /// What the plan knows of them, for pages that were opened before it could be read.
   private static func heard(_ state: State, _ now: Snapshot) -> State {
     guard state.isUnheard, hears(now) else { return state }
-    return start(now, isAgain: state.isAgain && !state.kept.finished)
+    var heard = start(now, isAgain: state.isAgain && !state.kept.finished)
+    heard.isOnItsOwn = state.isOnItsOwn
+    return heard
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
@@ -120,7 +126,7 @@ public enum Setup: Feature {
     case .started: started(state, now)
     case .firstWindow: firstWindow(state, now)
     case .widget: widget
-    case .widgetSteps: widgetSteps(now)
+    case .widgetSteps: widgetSteps(state, now)
     case .justTheLock: justTheLock(now)
     default: hello(state.isAgain ? .close : nil)
     }

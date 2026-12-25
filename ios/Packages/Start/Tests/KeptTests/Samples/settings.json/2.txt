@@ -1,0 +1,39 @@
+Promises.HomeOrder.Part can be daytimeLock
+Promises.HomeOrder.Part can be lastNight
+Promises.HomeOrder.Part can be tasks
+Promises.HomeOrder.Part can be test
+Promises.HomeOrder.Part can be thisWeek
+schema: whole number
+value.daytime[].from.minutes: whole number
+value.daytime[].id: text
+value.daytime[].name: text
+value.daytime[].on: yes or no
+value.daytime[].place: text
+value.daytime[].to.minutes: whole number
+value.daytime[].weekdays[]: whole number
+value.hidden[]: text
+value.order[]: text
+value.phone: text
+value.rules.onlyAtHome: yes or no
+value.rules.unlocksAWeek: whole number
+value.usual.byWeekday.1.byHand: yes or no
+value.usual.byWeekday.1.lock.minutes: whole number
+value.usual.byWeekday.1.unlock.minutes: whole number
+value.usual.byWeekday.2.byHand: yes or no
+value.usual.byWeekday.2.lock.minutes: whole number
+value.usual.byWeekday.2.unlock.minutes: whole number
+value.usual.byWeekday.3.byHand: yes or no
+value.usual.byWeekday.3.lock.minutes: whole number
+value.usual.byWeekday.3.unlock.minutes: whole number
+value.usual.byWeekday.4.byHand: yes or no
+value.usual.byWeekday.4.lock.minutes: whole number
+value.usual.byWeekday.4.unlock.minutes: whole number
+value.usual.byWeekday.5.byHand: yes or no
+value.usual.byWeekday.5.lock.minutes: whole number
+value.usual.byWeekday.5.unlock.minutes: whole number
+value.usual.byWeekday.6.byHand: yes or no
+value.usual.byWeekday.6.lock.minutes: whole number
+value.usual.byWeekday.6.unlock.minutes: whole number
+value.usual.byWeekday.7.byHand: yes or no
+value.usual.byWeekday.7.lock.minutes: whole number
+value.usual.byWeekday.7.unlock.minutes: whole number

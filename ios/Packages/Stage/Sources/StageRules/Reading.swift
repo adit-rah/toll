@@ -22,7 +22,7 @@ public enum Reading {
     let asksIPhone = steps.contains {
       switch $0 {
       case .ask, .call, .text, .openLink, .share: true
-      case .send, .go, .back, .close, .fade: false
+      case .send, .go, .back, .close, .fade, .listen, .stopListening: false
       }
     }
     guard page.saysItself, input != .leftAlone, !asksIPhone else { return nil }

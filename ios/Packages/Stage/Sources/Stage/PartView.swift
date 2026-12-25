@@ -15,7 +15,7 @@
       case .buttons(let buttons):
         ButtonStack(buttons: buttons, context: context)
       case .part(let part):
-        PartView(part: part, context: context)
+        PartView(part: part, context: context).keepsDrags(part.keepsDrags)
       }
     }
   }
