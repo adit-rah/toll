@@ -94,7 +94,6 @@ final class Lived {
     switch phone.read() {
     case .book(let book, _): book
     case .newer(let book, let mine): mine ?? book
-    case .old(let old): LockBook(old, at: now, in: calendar)
     default: LockBook()
     }
   }
@@ -106,7 +105,7 @@ final class Lived {
     phone.data = try JSONSerialization.data(withJSONObject: all)
   }
   var status: LockStatus { book.status(at: now, in: calendar) }
-  var isShut: Bool { phone.isShut() }
+  var isShut: Bool { phone.isShut() || phone.oldShut }
 }
 
 extension LockAnswer {

@@ -85,9 +85,12 @@ extension LockBook {
     }
   }
 
-  /// Something that wakes the lock at the end of this span is running.
-  func isFreed(_ span: Span, in calendar: Calendar) -> Bool {
-    timers.running.contains { $0.timer.frees(span.unlock, in: calendar) }
+  /// Something that wakes the lock at the end of this span is running, and still will be after this
+  /// look: what isn't wanted any more is about to be stopped.
+  func isFreed(_ span: Span, at now: Date, in calendar: Calendar) -> Bool {
+    wantedTimers(at: now, in: calendar).contains {
+      $0.frees(span.unlock, in: calendar) && timers.isRunning($0.name)
+    }
   }
 
   private func daily(_ kind: String, _ from: TimeOfDay, _ to: TimeOfDay, secondLook: Int? = nil)

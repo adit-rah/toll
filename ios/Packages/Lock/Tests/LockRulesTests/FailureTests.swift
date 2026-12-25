@@ -34,7 +34,20 @@ struct FailureTests {
     #expect(lived.book.nights.last?.start == .late(minutes: 10))
   }
 
-  /// Each timer refused in turn, on every kind of night.
+  /// Tonight already had its own times, and its timer goes when they change. It can't be what unlocks.
+  @Test func aTimerAboutToBeStoppedUnlocksNothing() throws {
+    let lived = try Lived.setUp()
+    let tonight = Span(lock: try lived.date(7, 23, 40), unlock: try lived.date(8, 5))
+    lived.phone.refuses = { $0.name.hasPrefix("end.") }
+    #expect(lived.send(.tonight(tonight))?.refusal == nil)
+    lived.phone.refuses = { _ in true }
+    lived.use(to: try lived.date(7, 22))
+    #expect(lived.send(.lockNow(from: .app))?.refusal == .timerRefused)
+    #expect(!lived.isShut && lived.broken() == nil)
+    lived.use(to: tonight.lock)
+    #expect(lived.isShut && lived.broken() == nil)
+  }
+
   /// The clock is set back, so the timers iPhone has are for the wrong moment, and it takes no other.
   @Test func aLockThatNothingWouldEndOpens() throws {
     let lived = try Lived.setUp()
@@ -54,6 +67,7 @@ struct FailureTests {
     #expect(lived.isShut)
   }
 
+  /// Each timer refused in turn, on every kind of night.
   @Test func neverOpenWithoutATimerThatLocks() throws {
     let kinds = ["end", "check", "relock", "tonight", "night", "wait", "midday"]
     for kind in kinds {

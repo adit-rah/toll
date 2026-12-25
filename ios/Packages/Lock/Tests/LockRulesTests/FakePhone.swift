@@ -13,7 +13,7 @@ final class FakePhone: LockPhone {
     var began: Date?
     var looked: Date?
   }
-  enum Saved { case nothing, old, book, newer, unreadable, nowhere }
+  enum Saved { case nothing, earlier, book, newer, unreadable, nowhere }
 
   var calendar: Calendar { didSet { answers = [:] } }
   var now = Date.distantPast
@@ -34,18 +34,11 @@ final class FakePhone: LockPhone {
   var spare: LockSpare?
   /// The file this version keeps beside a newer one's.
   var mine: LockBook?
-  /// What the lock before this one left: its file, and whether it holds apps shut.
-  var oldFile: Data?
-  var oldShut = false { didSet { note(was: oldValue || shield == .shut) } }
-  var oldWasEnded = false
-  /// Every time apps opened, once a test has asked to watch.
-  private(set) var opened: [Date] = []
-  private var isWatched = false
-  func watch() { (isWatched, opened) = (true, []) }
-  private func note(was: Bool) { if isWatched, was, !isShut() { opened.append(now) } }
+  /// Whether the lock before this one still holds apps shut.
+  var oldShut = false
   var hadOne = false
   var timers: [String: Set] = [:]
-  var shield = LockBook.Shield.open { didSet { note(was: oldValue == .shut || oldShut) } }
+  var shield = LockBook.Shield.open
   var shut: [AppChoice] = []
   /// iPhone lifts every lock when this goes, and holds none without it.
   var access = Access.allowed {
@@ -75,7 +68,6 @@ final class FakePhone: LockPhone {
     kept = other.kept
     saved = other.saved
     spare = other.spare
-    oldFile = other.oldFile
     oldShut = other.oldShut
     timers = other.timers
     shield = other.shield
@@ -104,10 +96,7 @@ final class FakePhone: LockPhone {
     case .nowhere: return .nowhere
     case .unreadable: return .unreadable(spare)
     case .nothing: return .none(spare, hadOne: hadOne)
-    case .old:
-      guard var old = oldFile.flatMap({ OldLock($0) }) else { return .none(nil, hadOne: false) }
-      old.wasEnded = oldWasEnded
-      return .old(old)
+    case .earlier: return .earlier
     case .book, .newer:
       reads += 1
       if let book = kept.book, reads % readsFromDisk != 0 {
@@ -157,9 +146,8 @@ final class FakePhone: LockPhone {
     guard isAlive(), shield != .leave else { return }
     shut = access == .allowed ? apps : []
     self.shield = access == .allowed ? shield : .open
-    if shield == .open { oldShut = false }
   }
-  func isShut() -> Bool { shield == .shut || oldShut }
+  func isShut() -> Bool { shield == .shut }
   func liftOld() { if isAlive() { oldShut = false } }
 
   func reading(for book: LockBook) -> LockReading {

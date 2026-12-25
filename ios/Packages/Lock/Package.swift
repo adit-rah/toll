@@ -19,8 +19,7 @@ let package = Package(
     .target(name: "LockRules", dependencies: ["Promises"]),
     .testTarget(
       name: "LockRulesTests",
-      dependencies: ["LockRules", "Promises", .product(name: "StandIns", package: "Promises")],
-      resources: [.copy("OldFiles")]),
+      dependencies: ["LockRules", "Promises", .product(name: "StandIns", package: "Promises")]),
     .target(name: "Lock"),
     .target(name: "LockOnPhone", dependencies: ["Lock"]),
     .testTarget(name: "LockTests", dependencies: ["Lock"]),

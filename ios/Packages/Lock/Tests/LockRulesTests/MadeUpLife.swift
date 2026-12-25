@@ -26,27 +26,6 @@ struct MadeUpLife {
   let stops: Int
   private let home = SavedPlace(
     id: UUID(), name: "", latitude: 0, longitude: 0, meters: 1, isHome: true)
-  struct Tally {
-    var lives = 0
-    var nights = 0
-    var locked = 0
-    var unlocks = 0
-    var looks = 0
-    var stopped = 0
-    var refused = 0
-    var most = 0
-
-    mutating func add(_ other: Tally) {
-      lives += other.lives
-      nights += other.nights
-      locked += other.locked
-      unlocks += other.unlocks
-      looks += other.looks
-      stopped += other.stopped
-      refused += other.refused
-      most = max(most, other.most)
-    }
-  }
   private(set) var tally = Tally(lives: 1)
 
   private enum Told {
@@ -84,20 +63,31 @@ struct MadeUpLife {
     // A third had the lock before this one, and the new version arrives at some moment of their day.
     if number % 3 == 1 {
       lived.now += Double(Int.random(in: 0..<1440, using: &self.dice)) * 60
-      let old = OldPhone(
-        bed: person.asleep.rounded(to: 10), wake: person.awake,
-        before: 15 * Int.random(in: 0...4, using: &self.dice), after: 0,
-        days: Int.random(in: 0...8, using: &self.dice))
-      try old.leave(on: lived, setUp: lived.now - 9 * 86_400)
-      if let end = lived.book.night?.span.unlock {
-        promised = end.timeIntervalSince(lived.now)
-      }
+      try begin(paused: chance(20))
       return
     }
     lived.ask(.choose(AppChoice(data: Data([1]), count: 5)))
     lived.send(.savePlace(home))
     lived.send(.setUsual(hours(moved: 0)))
     if chance(20) { lived.send(.setRules(NightRules(unlocksAWeek: 3, onlyAtHome: true))) }
+  }
+
+  private mutating func begin(paused: Bool) throws {
+    let hours = hours(moved: 0)
+    var start = LockStart(.init(usual: hours, apps: AppChoice(data: Data([1]), count: 5)))
+    let night = Night(containing: lived.now, in: lived.calendar)
+    for night in [night, night.adding(-1, in: lived.calendar)] {
+      let own = hours.byWeekday[night.weekday(in: lived.calendar)]
+      let span = own.flatMap { night.span(lock: $0.lock, unlock: $0.unlock, in: lived.calendar) }
+      if let span, span.contains(lived.now), span.seconds <= LockNumbers.longest {
+        start.night = .init(night: night, span: span)
+        promised = span.unlock.timeIntervalSince(lived.now)
+      }
+    }
+    if paused { start.paused = .init(from: lived.now, until: nil) }
+    lived.phone.saved = .earlier
+    lived.run.begin(with: start, id: UUID(), at: lived.now)
+    wrong = lived.broken()
   }
 
   private mutating func chance(_ percent: Int) -> Bool {
@@ -210,6 +200,8 @@ struct MadeUpLife {
         if case .look(.endEarlyLock, _, _, _, _, _, _) = $0 { true } else { false }
       }
       if let ask, Self.mayEnd.contains(ask), answer?.refusal == nil { return nil }
+      // The clock was set, and iPhone took no timer for the end it now has, so it opened.
+      if lived.book.timers.refused.contains(where: { $0.hasPrefix("end.") }) { return nil }
       return isEnding ? nil : "ended \(was - realSeconds) seconds early"
     }
     return nil
@@ -270,14 +262,12 @@ struct MadeUpLife {
       lived.phone.ticks = Ticks(boot: "\(realSeconds)", seconds: 0)
       story.append(.happened("restarts"))
       // Until it's unlocked once, no file can be read.
-      let saved = lived.phone.saved
-      if chance(50) {
-        if saved == .old { lived.phone.spare = LockSpare(until: lived.book.lastUnlock) }
+      if lived.phone.saved == .book, chance(50) {
         lived.phone.saved = .unreadable
         for call in lived.phone.calls(at: lived.now) {
           lived.run.wake(call, id: UUID(), at: lived.now)
         }
-        lived.phone.saved = saved
+        lived.phone.saved = .book
       }
     case 2:
       let by = Double(Int.random(in: -600...600, using: &dice)) * 60
