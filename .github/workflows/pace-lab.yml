@@ -1,17 +1,22 @@
 name: pace-lab
 
-# Throwaway: do runs wait their turn in one concurrency group, oldest first? Never merged.
+# Throwaway: a newer picture run replaces a waiting one, a push that asks for none doesn't. Never merged.
 on:
   push:
-    branches: [claude/pace-lab]
+    branches: [claude/pace-lab, claude/pace-lab-2]
 
 permissions: {}
 
+concurrency:
+  group: trial-${{ (contains(github.event.head_commit.message, '[render]') || contains(github.event.head_commit.message, '[render ')) && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  turn:
+  render:
+    if: contains(github.event.head_commit.message, '[render]')
     runs-on: ubuntu-24.04
     concurrency:
-      group: pace-trial
+      group: pace-trial-lane
       queue: max
     steps:
-      - run: sleep 60
+      - run: sleep 90
