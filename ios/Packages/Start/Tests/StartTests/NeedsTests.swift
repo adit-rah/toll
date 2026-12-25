@@ -59,7 +59,7 @@ private final class Silent: Mouth {
     phone.seat = .standIn
     let host = AppHost(
       Starter(PretendStart(phone)), phone: Silently(), keepers: keepers() + [Developers()],
-      sky: .toronto, clock: { .distantPast }, calendar: { .current })
+      sky: .toronto, clock: { .distantPast }, calendar: { .current }, trouble: AllIsWell())
     await host.refresh()
     var dropped: Set<String> = []
     for command in walked.commands {
@@ -86,6 +86,14 @@ private final class Developers: Keeper {
   func carryOut(_ command: OwnCommand) {}
   func write(into own: inout OwnState) {}
   func forget() {}
+}
+
+/// The app always has this part, and it's the host that hands it what was said.
+private struct AllIsWell: TroublePart {
+  func snag() -> Snag? { nil }
+  func toTell(at now: Date, in calendar: Calendar, isNight: Bool) -> Snag.What? { nil }
+  func heard(at now: Date) async {}
+  func look() async {}
 }
 
 struct Silently: AskingPhone {
