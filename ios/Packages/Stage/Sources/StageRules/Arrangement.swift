@@ -59,7 +59,7 @@ public enum Block: Sendable, Equatable {
 }
 
 extension Part {
-  fileprivate var isChosenFrom: Bool {
+  var isChosenFrom: Bool {
     switch self {
     case .choices: true
     case .rows(let rows), .group(_, let rows):
@@ -96,6 +96,8 @@ public struct Arrangement: Sendable, Equatable {
   public var leadLast: Bool
   /// People choose from a list here, so the buttons stay put only while all of it is in sight.
   public var choosing: Bool
+  /// The answers that move down, by day, on a phone so tall that the first is out of reach.
+  public var answers: Answers?
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
     -> Arrangement
@@ -164,7 +166,8 @@ public struct Arrangement: Sendable, Equatable {
       top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
       centered: light == .awake, corner: corner, atTop: light == .awake && page.layout == .list,
       leadLast: text.isAccessibility && light == .awake && page.layout == .list
-        && page.main == nil && !page.others.isEmpty, choosing: choosing)
+        && page.main == nil && !page.others.isEmpty, choosing: choosing,
+      answers: .in(top, under: page.lead != nil ? .text : page.title != nil ? .title : nil, text))
   }
 
   static func joined(_ parts: [Part]) -> [Block] {

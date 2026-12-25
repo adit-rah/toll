@@ -74,6 +74,8 @@ let package = Package(
         .product(name: "Promises", package: "Promises"),
         .product(name: "Proof", package: "Proof"),
       ]),
-    .testTarget(name: "AllPagesTests", dependencies: ["AllPages"] + pages + testing),
+    .testTarget(
+      name: "AllPagesTests",
+      dependencies: ["AllPages", .product(name: "StageRules", package: "Stage")] + pages + testing),
   ]
 )
