@@ -155,6 +155,8 @@ struct Writer {
     // It writes through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    // Reads which scene a render wants next.
+    "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
