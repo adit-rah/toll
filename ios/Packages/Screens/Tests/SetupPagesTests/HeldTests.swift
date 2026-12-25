@@ -45,12 +45,14 @@ import Words
     let plan = phone.drawn
     let promised = Clock.nights(plan)
     try #require(promised.count == 7, "\(plan.says) \(at)")
-    for said in named {
-      for evening in said.evenings {
-        #expect(promised[evening]?.lock == said.lock, "\(said.page): \(said.words) \(at)")
-        #expect(said.unlock == nil || promised[evening]?.unlock == said.unlock, at)
+    // Checked all at once: a check for each evening of each sentence took most of the test's time.
+    let broken = named.filter { said in
+      said.evenings.contains {
+        promised[$0]?.lock != said.lock
+          || (said.unlock ?? promised[$0]?.unlock) != promised[$0]?.unlock
       }
     }
+    #expect(broken.isEmpty, "\(broken.map { "\($0.page): \($0.words)" }) \(at)")
     // Nobody has agreed to anything yet.
     let end = phone.now + 8 * 86_400
     #expect(phone.lock.shut(until: end).isEmpty, at)
