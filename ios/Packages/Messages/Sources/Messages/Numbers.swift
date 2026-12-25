@@ -39,6 +39,9 @@ enum Numbers {
   static let cantSleepBeforeAlarmMinutes = 90
   static let goOutsideUntilMinutes = 10
   static let morningUntilHour = 11
+  static let warningHours = 5
+  static let warningWithoutTimesHour = 5
+  static let clockSlackDays = 10
   static let coffeeLineFromHour = 11
   static let shortNightMinutes = 300
   /// Short of this on weeknights, nobody is told to take less sleep at the weekend.

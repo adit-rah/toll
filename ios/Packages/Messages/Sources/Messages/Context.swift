@@ -38,8 +38,11 @@ public struct Context: Sendable {
   /// The window beside a friend's note. Never lit, so it says nothing about who is up.
   var friendWindow: FriendWindow? {
     friend.map {
+      // The hour by their own clock, if they share it.
+      var theirs = calendar
+      theirs.timeZone = $0.timeZone.flatMap(TimeZone.init(identifier:)) ?? calendar.timeZone
       let hour: FriendWindow.Hour =
-        switch time(now).hour {
+        switch theirs.component(.hour, from: now) {
         case 6..<10: .morning
         case 10..<17: .day
         case 17..<22: .evening
@@ -175,6 +178,24 @@ public struct Context: Sendable {
   /// This morning's wake-up: the alarm if there is one, else when apps unlock.
   var wake: Date? {
     moment(.alarm)?.at ?? moment(.unlock)?.at ?? usualSpan(of: snapshot.night)?.unlock
+  }
+
+  /// The last wake-up that has happened, whatever the hour they sleep.
+  var lastWake: Date? {
+    let night = snapshot.night
+    let wakes = [
+      moment(.alarm)?.at, usualSpan(of: night.adding(-1, in: calendar))?.unlock,
+      usualSpan(of: night)?.unlock,
+    ]
+    return wakes.compactMap { $0 }.filter { $0 <= now }.max()
+  }
+
+  /// The hours after waking: until noon, and never less than a few hours for a late riser.
+  var afterWaking: DateInterval? {
+    guard let wake = lastWake ?? on(day, Numbers.warningWithoutTimesHour) else { return nil }
+    let noon = on(Self.date(of: wake, calendar), 12) ?? wake
+    let few = wake.addingTimeInterval(Double(Numbers.warningHours) * 3600)
+    return during(wake, max(noon, few))
   }
 
   /// Whether they've already answered this one today.

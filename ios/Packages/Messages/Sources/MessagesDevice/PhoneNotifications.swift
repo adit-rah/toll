@@ -50,6 +50,14 @@
       centre.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
+    public func delivered() async -> [String] {
+      await centre.deliveredNotifications().map(\.request.identifier)
+    }
+
+    public func removeDelivered(_ identifiers: [String]) async {
+      centre.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+
     /// The buttons shown when a notification is held. Others' categories are kept.
     private func category(for message: Message) async -> String {
       let id = Planned.prefix + message.id

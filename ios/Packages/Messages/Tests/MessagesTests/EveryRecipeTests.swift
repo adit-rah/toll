@@ -58,7 +58,12 @@ struct EveryRecipeTests {
     var list = [context(base), context(late), context(noTasks), context(coffeeUnknown)]
     var notLeaving = base
     notLeaving.facts[.leavesHome] = nil
+    var sleepy = base
+    sleepy.facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: base.now)
+    var unasked = base
+    unasked.facts[.healthAnswered] = nil
     list += [context(notLeaving), context(rich(time, night, slept: 250))]
+    list += [context(sleepy), context(unasked)]
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }
     list += [
@@ -139,7 +144,8 @@ struct EveryRecipeTests {
   @Test func everyRecipeHasAnOffSwitch() {
     // The lock's own state and faults are what someone relies on. iPhone's settings silence them.
     let onlyiPhone: Set = [
-      "cannot-lock-line", "skipped", "paused", "away", "cant-sleep", "just-locked", "locked",
+      "cannot-lock-line", "sleepy-by-day", "skipped", "paused", "away", "cant-sleep", "just-locked",
+      "locked",
       "unlocked", "short-night", "last-hour", "lock-time", "cannot-lock", "not-checked",
       "locked-late",
     ]
@@ -187,7 +193,7 @@ struct EveryRecipeTests {
       let now = each.context.now
       if let kept = check.check(each.message, for: .justTheLock, at: now) {
         #expect(
-          kept.message.topics.isSubset(of: [.lockTime, .lockFault, .reminder]),
+          kept.message.topics.isSubset(of: [.lockTime, .lockFault, .reminder, .driving]),
           "\(each.recipe.id)")
       }
       for situation: Situation in [.justTheLock, .troubleSleeping, .newBaby] {

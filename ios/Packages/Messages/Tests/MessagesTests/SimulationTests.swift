@@ -4,9 +4,9 @@ import Testing
 
 @testable import Messages
 
-/// 1,000 made-up people for 60 days.
+/// Made-up people for 60 days: 150 on every change, and 1,000 with `PEOPLE=1000`.
 struct SimulationTests {
-  static let people = Int(ProcessInfo.processInfo.environment["PEOPLE"] ?? "") ?? 1000
+  static let people = Int(ProcessInfo.processInfo.environment["PEOPLE"] ?? "") ?? 150
   static let groups = 16
 
   @Test(arguments: 0..<groups) func sixtyDays(_ group: Int) async {

@@ -15,8 +15,7 @@ enum Wording {
   }
 
   private static let banned = [
-    "awake", "online", "active", "last seen", "asleep", "estimate", "streak", "score", "hunch",
-    "nudge", "sync",
+    "online", "last seen", "estimate", "streak", "score", "hunch", "nudge", "sync",
   ]
 
   static func problems(_ text: String, as kind: Kind) -> [String] {

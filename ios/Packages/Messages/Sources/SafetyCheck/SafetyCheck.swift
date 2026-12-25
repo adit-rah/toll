@@ -20,20 +20,24 @@ public struct SafetyCheck: SafetyChecking {
       return ApprovedMessage(warning(from: message, with: situation))
     }
     guard Self.allows(message.topics, situation) else { return nil }
+    if situation.contains(.healthCaution), message.topics.contains(.getUp) {
+      return ApprovedMessage(withoutDetail(message))
+    }
     return ApprovedMessage(message)
   }
 
   static func allows(_ topics: Set<Message.Topic>, _ situation: Situation) -> Bool {
     if situation.contains(.justTheLock) {
       let lock: Set<Message.Topic> = [.lockTime, .lockFault]
-      if topics.isDisjoint(with: lock) || !topics.isSubset(of: lock.union([.reminder])) {
-        return false
-      }
+      // The driving warning is for everyone.
+      let ofTheLock = !topics.isDisjoint(with: lock) && topics.isSubset(of: lock.union([.reminder]))
+      if !ofTheLock, topics != [.driving] { return false }
     }
     return topics.isDisjoint(with: removed(for: situation))
   }
 
-  static func removed(for situation: Situation) -> Set<Message.Topic> {
+  /// What a situation takes away. "Just the lock" also keeps nothing but the lock.
+  public static func removed(for situation: Situation) -> Set<Message.Topic> {
     var removed: Set<Message.Topic> = []
     let sleep: Set<Message.Topic> = [.sleepTimes, .sleepLength]
     if situation.contains(.troubleSleeping) {
@@ -44,13 +48,21 @@ public struct SafetyCheck: SafetyChecking {
     }
     if situation.contains(.hardTime) { removed.formUnion([.suggestion, .question, .reminder]) }
     if situation.contains(.healthCaution) {
-      removed.formUnion([.test, .planChange, .earlierLock])
+      removed.formUnion([.test, .planChange, .earlierLock, .nap])
     }
     let holding: [Situation] = [.ill, .away, .shifts, .somethingBig, .ramadan, .hardTime, .newBaby]
     if holding.contains(where: situation.contains) {
       removed.formUnion([.suggestion, .test, .planChange, .earlierLock])
     }
     return removed
+  }
+
+  /// "Can't sleep?" stays, without what it says to do.
+  private func withoutDetail(_ message: Message) -> Message {
+    Message(
+      id: message.id, rank: message.rank, title: message.title, buttons: message.buttons,
+      shows: message.shows, topics: message.topics.subtracting([.getUp]), opens: message.opens,
+      from: message.from)
   }
 
   private func warning(from message: Message, with situation: Situation) -> Message {

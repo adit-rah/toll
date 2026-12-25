@@ -40,7 +40,8 @@ extension Recipe {
 
   /// Listed before "locked" and ranked with it: it takes that line's place for someone awake.
   static let cantSleep = Recipe(
-    "cant-sleep", [.line], rank: .locked, about: [.health], off: .onlyiPhone, picture: .dimmed,
+    "cant-sleep", [.line], rank: .locked, about: [.health, .getUp], off: .onlyiPhone,
+    picture: .dimmed,
     shows: { context in
       guard context.lock.isLocked, let span = context.lock.span else { return nil }
       let early = context.moment(.alarm)?.at ?? span.unlock

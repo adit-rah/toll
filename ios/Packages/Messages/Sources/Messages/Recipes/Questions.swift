@@ -5,7 +5,8 @@ extension Recipe {
   /// The queue: an early start, a late event, the clock change, Friday's alarm, the weekly review,
   /// then questions about the plan.
   static let questions = [
-    earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine, coffeeQuestion,
+    healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
+    coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
     weekendsOffer, weekdayOffer, goBackOffer, howSlept, freeTimeSpent,
   ]
@@ -15,7 +16,7 @@ extension Recipe {
     needs: [Need] = [], opens: PageID = .tonight,
     shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
-    buttons: @escaping @Sendable (Context) -> [Message.Button]
+    buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
   ) -> Recipe {
     Recipe(
       id, [.question], rank: .question, about: topics.union([.question]), off: off,
@@ -23,26 +24,29 @@ extension Recipe {
       buttons: buttons)
   }
 
-  /// A setup question the plan asks until it's answered. The answers are on the page it opens.
+  /// A setup question the plan asks until it's answered. A tap opens the page with the answers.
   private static func setup(
-    _ id: String, unless known: @escaping @Sendable (Context) -> Bool,
+    _ id: String, about topics: Set<Message.Topic> = [],
+    unless known: @escaping @Sendable (Context) -> Bool,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?
   ) -> Recipe {
     ask(
-      id, about: [.suggestion], off: .questionsAboutYourTime, opens: PageID(id),
-      shows: { $0.snapshot.plan == nil || known($0) ? nil : $0.forNow }, words: words,
-      buttons: {
-        [.open($0.words.answer, id), .say($0.words.notNow, .answer(message: id, .notNow))]
-      }
-    )
+      id, about: topics.union([.suggestion]), off: .questionsAboutYourTime, opens: PageID(id),
+      shows: { $0.snapshot.plan == nil || known($0) ? nil : $0.forNow }, words: words)
   }
+
+  /// Asked once, in place of the first earlier lock, nap or test that would have been offered.
+  static let healthCheck = ask(
+    "ask-health", about: [.health], off: .suggestedTimes, opens: PageID("health-check"),
+    shows: { $0.fact(.healthAnswered) == true ? nil : $0.forNow },
+    words: { ($0.words.healthQuestion, $0.words.healthDetail) })
 
   static let coffeeQuestion = setup(
     "ask-coffee", unless: { $0.fact(.drinksCoffeeLate) != nil },
     words: { ($0.words.coffeeQuestion, $0.words.changesPlan) })
 
   static let wakesQuestion = setup(
-    "ask-wakes", unless: { $0.snapshot.plan?.line(.alarm) != nil },
+    "ask-wakes", about: [.sleepTimes], unless: { $0.snapshot.plan?.line(.alarm) != nil },
     words: { ($0.words.wakesQuestion, nil) })
 
   static let outsideQuestion = setup(
@@ -68,15 +72,14 @@ extension Recipe {
       else { return nil }
       return context.during(context.on(context.day, 17), min(lock, latest))
     },
-    words: { ($0.words.timeTomorrow, $0.words.saturday) },
-    buttons: { [.open($0.words.answer, "ask-saturday")] })
+    words: { ($0.words.timeTomorrow, $0.words.saturday) })
 
   static let howSlept = ask(
     "how-slept", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 1,
     shows: { context in
       guard let slept = context.fact(.lastNightMinutes), slept < Numbers.shortNightMinutes
       else { return nil }
-      return context.during(context.wake, context.on(context.day, 12))
+      return context.during(context.lastWake, context.on(context.day, 12))
     },
     words: { ($0.words.howSleptQuestion, nil) },
     buttons: {
@@ -90,7 +93,7 @@ extension Recipe {
     "free-time-spent", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 3,
     needs: [.planLine(.freeTime)],
     shows: { context in
-      context.during(context.wake, context.on(context.day, 12))
+      context.during(context.lastWake, context.on(context.day, 12))
     },
     words: { ($0.words.freeTimeQuestion, nil) },
     buttons: {
@@ -106,6 +109,5 @@ extension Recipe {
       guard context.weekday == 1, context.enoughNightsForReview else { return nil }
       return context.during(context.wake, context.on(context.day, Numbers.dayCardUntilHour))
     },
-    words: { ($0.words.reviewReadyLine, nil) },
-    buttons: { [.open($0.words.ok, "review")] })
+    words: { ($0.words.reviewReadyLine, nil) })
 }

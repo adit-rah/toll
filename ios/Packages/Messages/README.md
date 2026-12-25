@@ -38,18 +38,46 @@ extension Recipe {
 - A fact nobody fills yet is declared in `Facts.swift`; a message that needs it stays quiet.
 - A new topic of concern is a case in `Promises` and a row in `SafetyCheck`.
 
+## Who sees what
+
+A message is removed when one of its topics is in its reader's row.
+
+<!-- made from the code -->
+| Situation | Topics removed |
+| --- | --- |
+| justTheLock | all but lockTime, lockFault and driving |
+| troubleSleeping | comparison, earlierLock, nap, sleepLength, sleepTimes |
+| healthCaution | earlierLock, nap, planChange, test; getUp loses its second line |
+| newBaby | earlierLock, planChange, question, reminder, sleepLength, sleepTimes, suggestion, test |
+| hardTime | earlierLock, planChange, question, reminder, suggestion, test |
+| ill | earlierLock, planChange, suggestion, test |
+| away | earlierLock, planChange, suggestion, test |
+| shifts | earlierLock, planChange, suggestion, test |
+| somethingBig | earlierLock, planChange, suggestion, test |
+| ramadan | earlierLock, planChange, suggestion, test |
+| veryShortNight | none: sleepLength gets the driving warning first |
+<!-- end -->
+
+Before the health question is answered, what a "yes" removes from a message about an earlier lock, a
+nap, a test or getting up is removed too.
+
 ## Checks
 
 `EveryRecipeTests` runs on everything in `Recipe.all`: a recipe fails if it never fires there, so add
 whatever world it needs. It checks the wording (`Tests/MessagesTests/WordingRules.swift` is the one
 place a fuller wording check goes), truth an hour late, the off switch, nothing at night and what the
-safety check removes. `SimulationTests` runs 1,000 made-up people for 60 days; `PEOPLE=50` in the
-environment makes it quick.
+safety check removes. `TopicTests` checks each sentence has the topic for what it says, and keeps
+`Tests/MessagesTests/Situations.txt`, every message against every situation: a new message changes
+it, so read the change before committing. `SimulationTests` runs 150 made-up people for 60 days, and
+1,000 with `PEOPLE=1000`, which is for a nightly run.
 
 ## For whoever calls this
 
 - Call `Postbox.replan(snapshot)` after anything changes: a lock, a setting, a health answer. It
   cancels what no longer passes.
-- `Messenger.shown` when a card or question comes on screen, `answered` for what they did.
+- `Messenger.shown` when a card, a question or a gift comes on screen, `answered` for what they did,
+  `.yes` also for a card they tapped or followed. An untouched card shows less.
+- `Messenger.note(for:)` is a friend's note to draw in the app, including one that made no
+  notification.
 - `History` is saved by the caller through `save:`, in `History.file`.
-- `WakeAlarm.plan(for:)` then `WakeAlarm.set(_:on:)`. A nil plan means leave the alarms as they are.
+- `WakeAlarm.update(clock, for: snapshot)` after anything changes.

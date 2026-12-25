@@ -32,9 +32,9 @@ extension Recipe {
     })
 
   static let turnIn = friend(
-    "turn-in", off: .friendNotes, about: [.question],
+    "turn-in", off: .friendNotes,
     shows: { context in
-      guard case .turnIn(_, let time) = context.event else { return nil }
+      guard case .turnIn(_, let time) = context.event, !context.isNight else { return nil }
       return context.span(context.now, context.snapshot.night.date(at: time, in: context.calendar))
     },
     words: { context in
@@ -49,19 +49,25 @@ extension Recipe {
       ]
     })
 
-  /// By day only, from 9 in the morning until an hour before the lock. It waits for that.
+  /// By day only, from 9 in the morning, or from their unlock if that's later, until an hour before
+  /// the lock. It waits for that.
   static let gift = friend(
     "gift", off: .friendNotes, about: [.windows],
     shows: { context in
       guard case .gave = context.event else { return nil }
       for offset in 0...2 {
-        let day = context.today.adding(offset, in: context.calendar)
-        guard var from = context.on(day, Numbers.giftFromHour) else { continue }
+        let day = context.day.adding(offset, in: context.calendar)
+        guard let nine = context.on(day, Numbers.giftFromHour),
+          let from = context.byDay(max(nine, context.now))
+        else { continue }
+        // The next lock after that moment, which for a late riser is tomorrow's.
+        let evening = Context.date(of: from, context.calendar)
+        let locks = (-1...1).compactMap {
+          context.lockSpan(of: evening.adding($0, in: context.calendar))?.lock
+        }
         let lock =
-          context.lockSpan(of: day)?.lock ?? context.on(day, Numbers.nightFromHour) ?? from
+          locks.first { $0 > from } ?? context.on(evening, Numbers.nightFromHour) ?? from
         let until = lock.addingTimeInterval(-Double(Numbers.giftBeforeLockMinutes) * 60)
-        from = max(from, context.now)
-        if context.isNight(from) { continue }
         if from < until { return DateInterval(start: from, end: until) }
       }
       return nil

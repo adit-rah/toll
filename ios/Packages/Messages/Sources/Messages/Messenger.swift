@@ -58,12 +58,18 @@ public final class Messenger: MessagePart {
       let at = max(context.now, message.shows.start)
       if at == context.now ? context.isNight : context.isNight(at) { return nil }
     }
-    return safety.check(message, for: context.situation, at: context.now)
+    var situation = context.situation
+    // Until the health question is answered, what a "yes" would stop is held back.
+    if context.fact(.healthAnswered) != true, !message.topics.isDisjoint(with: Self.needsHealth) {
+      situation.insert(.healthCaution)
+    }
+    return safety.check(message, for: situation, at: context.now)
   }
 
-  private static let neverAtNight: Set<Message.Topic> = [
+  static let neverAtNight: Set<Message.Topic> = [
     .question, .suggestion, .windows, .test, .planChange, .earlierLock,
   ]
+  static let needsHealth: Set<Message.Topic> = [.earlierLock, .nap, .test, .getUp]
 
   func recipe(for id: Message.ID) -> Recipe? {
     recipes.first { id == $0.id || id.hasPrefix("\($0.id).") }
@@ -100,10 +106,28 @@ public final class Messenger: MessagePart {
   /// A card or a question came on screen. It's the only one today.
   public func shown(_ id: Message.ID, at now: Date) {
     let day = Context.date(of: now, calendar())
+    // A friend's note takes no card's place, and a gift that has been seen stops waiting.
+    if recipe(for: id)?.surfaces.contains(.friend) == true {
+      return change { $0.gifts.removeAll { "gift.\($0.friend.id.uuidString)" == id } }
+    }
+    settleCard(before: day)
     change {
       guard $0.today?.id != id || $0.today?.day != day else { return }
       $0.today = .init(day: day, id: id)
       $0.record(shown: id, at: now)
+    }
+  }
+
+  /// A card shown on an earlier day and never touched counts as ignored, so it shows less.
+  func settleCard(before day: Night) {
+    guard let today = history.today, today.day < day, today.settled != true,
+      recipe(for: today.id)?.surfaces.contains(.card) == true
+    else { return }
+    change {
+      $0.today?.settled = true
+      let kind = $0.kinds[today.id]
+      if let answered = kind?.answeredAt, answered >= kind?.lastShown ?? answered { return }
+      $0.record(.ignored, to: today.id, at: kind?.lastShown ?? .distantPast, calendar: calendar())
     }
   }
 

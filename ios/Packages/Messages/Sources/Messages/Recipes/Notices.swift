@@ -21,7 +21,8 @@ extension Recipe {
     "not-checked", [.notification], rank: .broken, about: [.lockFault], off: .onlyiPhone,
     slot: .uncounted,
     shows: { context in
-      guard context.fault == nil, context.snapshot.usual != nil,
+      // Nothing to check on a day that won't lock, such as during a pause.
+      guard context.fault == nil, context.lockSpan(of: context.day) != nil,
         context.day == context.today.adding(Numbers.checkAfterDays, in: context.calendar),
         let noon = context.on(context.day, 12)
       else { return nil }

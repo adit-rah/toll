@@ -44,25 +44,38 @@ public struct History: Codable, Sendable, Equatable {
   public var friendSound = true
   /// The lock fault they've already been told about.
   public var faultTold = false
+  /// Gifts that haven't been shown yet.
+  public var gifts: [Gift] = []
+
+  public struct Gift: Codable, Sendable, Equatable {
+    public var friend: Friend
+    public var window: String
+    /// When its notification is due. Once that passes it has been shown.
+    public var at: Date?
+  }
 
   public struct Today: Codable, Sendable, Equatable {
     public var day: Night
     public var id: String
+    /// Whether going untouched has been counted.
+    public var settled: Bool?
   }
 
   public init() {}
 
   private enum Keys: String, CodingKey {
     case started, kinds, sent, today, answeredQuestions, skipsInARow, questionsQuietUntil
-    case quietUntil, off, askYes, usualOpen, friendSound, faultTold
+    case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts
   }
 
   public init(from decoder: any Decoder) throws {
     let box = try decoder.container(keyedBy: Keys.self)
     func read<T: Decodable>(_ key: Keys) -> T? { try? box.decodeIfPresent(T.self, forKey: key) }
     started = read(.started)
-    kinds = read(.kinds) ?? [:]
-    sent = read(.sent) ?? []
+    // One entry that can't be read loses only itself.
+    kinds = (read(.kinds) as [String: Readable<Kind>]? ?? [:]).compactMapValues(\.value)
+    sent = (read(.sent) as [Readable<Sent>]? ?? []).compactMap(\.value)
+    gifts = (read(.gifts) as [Readable<Gift>]? ?? []).compactMap(\.value)
     today = read(.today)
     answeredQuestions = read(.answeredQuestions) ?? []
     skipsInARow = read(.skipsInARow) ?? 0
@@ -74,4 +87,10 @@ public struct History: Codable, Sendable, Equatable {
     friendSound = read(.friendSound) ?? true
     faultTold = read(.faultTold) ?? false
   }
+}
+
+/// Reads as nil instead of failing the list it's in.
+private struct Readable<Value: Decodable>: Decodable {
+  let value: Value?
+  init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
 }

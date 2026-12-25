@@ -40,9 +40,26 @@ struct Picker {
         || history.allows(
           recipe.id, everyDays: recipe.everyDays, at: context.now, calendar: context.calendar),
       let message = messenger.approved(recipe, context),
-      message.message.shows.start <= context.now, context.now < message.message.shows.end
+      message.message.shows.start <= context.now, context.now < message.message.shows.end,
+      recipe.id != Recipe.healthCheck.id || somethingWaitsForHealth(context)
     else { return nil }
     return message
+  }
+
+  /// Whether a card or a question would be on screen now if the health question were answered.
+  private func somethingWaitsForHealth(_ context: Context) -> Bool {
+    var answered = context
+    answered.snapshot.facts[.healthAnswered] = Fact(true, source: .told, asOf: context.now)
+    return messenger.recipes.contains { recipe in
+      guard recipe.surfaces.contains(.card) || recipe.surfaces.contains(.question),
+        !recipe.topics.isDisjoint(with: Messenger.needsHealth),
+        context.history.allows(
+          recipe.id, everyDays: recipe.everyDays, at: context.now, calendar: context.calendar),
+        messenger.approved(recipe, context) == nil,
+        let message = messenger.approved(recipe, answered)?.message
+      else { return false }
+      return message.shows.start <= context.now && context.now < message.shows.end
+    }
   }
 
   /// Safety, then whether it's possible, then whether it's worth interrupting for. No dice, so the

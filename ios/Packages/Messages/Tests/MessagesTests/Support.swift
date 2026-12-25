@@ -36,7 +36,7 @@ func span(_ hours: UsualHours, _ night: Night, _ calendar: Calendar) -> Span? {
 func phone(
   _ person: Person, at now: Date, state: LockState? = nil, lock: TimeOfDay = .init(23, 10),
   wake: TimeOfDay = .init(7), slept: Int? = 433, offer: PlanChange? = nil,
-  situation: Situation = []
+  situation: Situation = [], healthAnswered: Bool = true
 ) -> Snapshot {
   let calendar = person.calendar
   let hours = UsualHours(every: .init(lock: lock, unlock: wake))
@@ -63,6 +63,7 @@ func phone(
   fact(.weekendLaterMinutes, 120)
   fact(.weeknightSleepMinutes, 440)
   fact(.nightsKnown, 28)
+  if healthAnswered { fact(.healthAnswered, true) }
   if let slept { fact(.lastNightMinutes, slept) }
   let nights = (1...14).reversed().map {
     NightRecord(
@@ -107,6 +108,9 @@ actor FakeCentre: NotificationCentre {
   var allowed = true
 
   func isAllowed() -> Bool { allowed }
+  var shown: Set<String> = []
+  func delivered() -> [String] { shown.sorted() }
+  func removeDelivered(_ identifiers: [String]) { shown.subtract(identifiers) }
   func add(_ planned: Planned) -> Bool {
     waiting[planned.identifier] = planned
     return true
@@ -121,7 +125,10 @@ actor FakeCentre: NotificationCentre {
   /// What has come due, taken off the list.
   func deliver(until now: Date) -> [Planned] {
     let due = waiting.values.filter { $0.at <= now }.sorted { $0.at < $1.at }
-    for each in due { waiting[each.identifier] = nil }
+    for each in due {
+      waiting[each.identifier] = nil
+      shown.insert(each.identifier)
+    }
     return due
   }
 }

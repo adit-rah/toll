@@ -7,6 +7,9 @@ public protocol NotificationCentre: Sendable {
   func add(_ planned: Planned) async -> Bool
   func pending() async -> [String]
   func remove(_ identifiers: [String]) async
+  /// Those already shown that are still listed.
+  func delivered() async -> [String]
+  func removeDelivered(_ identifiers: [String]) async
 }
 
 /// The only part that sends a notification. It counts them, and removes only what it made.
@@ -41,12 +44,7 @@ public actor Postbox: Outbox {
       return .quietWeek
     }
     // Never two at the same moment.
-    var at = planned.at
-    while history.sent.contains(where: {
-      abs($0.at.timeIntervalSince(at)) < Numbers.friendApartSeconds
-    }) {
-      at += Numbers.friendApartSeconds
-    }
+    let at = history.clear(of: planned.at, from: planned.at)
     let id = planned.message.message.id
     guard
       history.hasRoom(for: slot, id: id, at: at, calendar: last?.calendar ?? messenger.calendar())
@@ -62,15 +60,37 @@ public actor Postbox: Outbox {
     messenger.change {
       $0.sent.append(
         .init(id: id, at: at, slot: slot, asks: planned.asks, answered: false, settled: false))
+      if let gift = $0.gifts.firstIndex(where: {
+        "gift.\($0.friend.id.uuidString)" == id && $0.at == nil
+      }) {
+        $0.gifts[gift].at = at
+      }
     }
     return .planned
   }
 
+  /// "In 10 minutes" stops being true at the lock, so it's taken off the list.
+  private func expire(at now: Date) async {
+    let prefix = "\(Planned.prefix)\(Recipe.lockReminder.id)."
+    let over = Double(Numbers.reminderBeforeLockMinutes) * 60
+    let stale = await centre.delivered().filter { id in
+      guard id.hasPrefix(prefix), let at = Self.time(of: id) else { return false }
+      return at.addingTimeInterval(over) <= now
+    }
+    await centre.removeDelivered(stale)
+  }
+
+  /// Read from the identifier, which ends in it.
+  private static func time(of identifier: String) -> Date? {
+    identifier.split(separator: ".").last.flatMap { Double($0) }.map {
+      Date(timeIntervalSince1970: $0)
+    }
+  }
+
   private func movedIntoNight(_ identifier: String, _ snapshot: Snapshot) -> Bool {
     guard !identifier.hasPrefix("\(Planned.prefix)go-to-bed."),
-      let seconds = identifier.split(separator: ".").last.flatMap({ Double($0) })
+      let at = Self.time(of: identifier)
     else { return false }
-    let at = Date(timeIntervalSince1970: seconds)
     return at > snapshot.now && messenger.context(snapshot).isNight(at)
   }
 
@@ -95,17 +115,21 @@ public actor Postbox: Outbox {
     let wanted = Set(planned.map(\.identifier))
     let waiting = await centre.pending().filter { $0.hasPrefix(Planned.prefix) }
     // A friend's note that's waiting for the morning isn't part of the plan, so it stays.
-    let friends = messenger.recipes.filter { $0.surfaces.contains(.friend) }.map {
-      "\(Planned.prefix)\($0.id)."
-    }
+    // Gifts are part of the plan.
+    let friends = messenger.recipes.filter {
+      $0.surfaces.contains(.friend) && $0.id != Recipe.gift.id
+    }.map { "\(Planned.prefix)\($0.id)." }
     let gone = waiting.filter { id in
       if wanted.contains(id) { return false }
+      // One whose time has come is going out, and taking it back now could lose it.
+      if let at = Self.time(of: id), at <= snapshot.now { return false }
       let fromFriend = friends.contains { id.hasPrefix($0) }
       return !fromFriend || !snapshot.situation.isDisjoint(with: .justTheLock)
         // Travel can move a waiting gift or invitation into the night.
         || movedIntoNight(id, snapshot)
     }
     await centre.remove(gone)
+    await expire(at: snapshot.now)
     for each in planned where !waiting.contains(each.identifier) { _ = await centre.add(each) }
   }
 }

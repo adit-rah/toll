@@ -1,20 +1,30 @@
 import Foundation
 import Promises
+import SafetyCheck
 
 extension Recipe {
   static let morning = [goOutside, youSlept, lastCoffeeLine]
 
-  /// A night under 5 hours. The safety check puts the driving warning in front of the number.
+  /// A night under 5 hours. The safety check puts the driving warning in front of the number. Ranked
+  /// with the faults, so nothing about the lock hides it.
   static let drivingWarning = Recipe(
-    "short-night", [.line], rank: .waking, about: [.sleepLength], off: .onlyiPhone,
+    "short-night", [.line], rank: .broken, about: [.sleepLength], off: .onlyiPhone,
     shows: { context in
       guard let slept = context.fact(.lastNightMinutes), slept < Numbers.shortNightMinutes
       else { return nil }
-      return context.during(context.wake, context.on(context.day, 12))
+      return context.afterWaking
     },
     words: { context in
       context.fact(.lastNightMinutes).map { (context.words.youSlept($0), nil) }
     })
+
+  /// For someone who says they fall asleep in the day, however they slept.
+  static let sleepyByDay = Recipe(
+    "sleepy-by-day", [.line], rank: .broken, about: [.driving], off: .onlyiPhone,
+    shows: { context in
+      context.fact(.fallsAsleepInDay) == true ? context.afterWaking : nil
+    },
+    words: { _ in (SafetyCheck.drivingWarning.text, nil) })
 
   static let goOutside = Recipe(
     "go-outside", [.line], rank: .waking, about: [.reminder], off: .planLines,
@@ -39,7 +49,7 @@ extension Recipe {
     shows: { context in
       guard let slept = context.fact(.lastNightMinutes), slept >= Numbers.shortNightMinutes
       else { return nil }
-      return context.during(context.wake, context.on(context.day, Numbers.morningUntilHour))
+      return context.during(context.lastWake, context.on(context.day, Numbers.morningUntilHour))
     },
     words: { context in
       context.fact(.lastNightMinutes).map { (context.words.youSlept($0), nil) }

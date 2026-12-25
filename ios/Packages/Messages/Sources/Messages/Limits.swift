@@ -48,6 +48,7 @@ extension History {
 
   /// Counts what went unanswered, starts a quiet week after three in a row, and forgets old lines.
   mutating func settle(at now: Date, calendar: Calendar) {
+    forgive(now, calendar: calendar)
     for line in sent where line.at <= now {
       let last = kinds[line.id]?.lastShown ?? .distantPast
       if line.at > last { kinds[line.id, default: .init()].lastShown = line.at }
@@ -60,11 +61,38 @@ extension History {
       let asked = sent.filter { $0.asks && $0.settled }.sorted { $0.at < $1.at }
       let run = asked.reversed().prefix { !$0.answered }.count
       if run > 0, run % Numbers.unansweredBeforeQuiet == 0 {
-        quietUntil = calendar.date(byAdding: .day, value: Numbers.quietDays, to: sent[index].at)
+        // To the end of the seventh day, so next week's one is inside it.
+        quietUntil = calendar.date(
+          byAdding: .day, value: Numbers.quietDays + 1,
+          to: calendar.startOfDay(for: sent[index].at))
       }
     }
     let old = now.addingTimeInterval(-Double(Numbers.forgetDays) * 86_400)
     sent.removeAll { $0.at < old }
+  }
+
+  /// A clock that was once set far ahead leaves dates in the future. None may keep it quiet for
+  /// longer than it would have from now.
+  mutating func forgive(_ now: Date, calendar: Calendar) {
+    func later(_ days: Int) -> Date { now.addingTimeInterval(Double(days) * 86_400) }
+    let slack = later(Numbers.clockSlackDays)
+    if let until = quietUntil, until > slack { quietUntil = nil }
+    if let until = questionsQuietUntil, until > later(Numbers.questionQuietDays + 1) {
+      questionsQuietUntil = nil
+    }
+    for (id, kind) in kinds {
+      if let shown = kind.lastShown, shown > slack { kinds[id]?.lastShown = now }
+      if let until = kind.noUntil, until > later(Numbers.noRemovesDays + 1) {
+        kinds[id]?.noUntil = later(Numbers.noRemovesDays)
+      }
+      if let answered = kind.answeredAt, answered > slack { kinds[id]?.answeredAt = nil }
+    }
+    sent.removeAll { $0.at > slack }
+    for index in gifts.indices where gifts[index].at ?? now > slack { gifts[index].at = nil }
+    let today = Context.date(of: now, calendar)
+    if let shown = self.today?.day, shown > today.adding(1, in: calendar) { self.today = nil }
+    if let started, started > today { self.started = today }
+    if let yes = askYes, yes > slack { askYes = now }
   }
 
   /// Whether one more counted notification fits at that moment.
@@ -90,5 +118,16 @@ extension History {
           : Night(containing: $0.at, in: calendar) == Night(containing: at, in: calendar)
       }
     }
+  }
+}
+
+extension History {
+  /// The moment, or the first after it that no other message has. Never before now.
+  func clear(of moment: Date, from now: Date) -> Date {
+    var at = moment
+    while sent.contains(where: { abs($0.at.timeIntervalSince(at)) < Numbers.friendApartSeconds }) {
+      at += Numbers.friendApartSeconds
+    }
+    return max(at, now)
   }
 }

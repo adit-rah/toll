@@ -29,9 +29,11 @@ extension Messenger {
     change {
       $0.settle(at: now, calendar: calendar)
       // What hasn't gone yet is decided again. A fault is told once until it's mended.
-      $0.sent.removeAll { $0.at > now && $0.slot != .friend }
+      $0.gifts.removeAll { $0.at.map { $0 <= now } == true }
+      $0.sent.removeAll { $0.at > now && ($0.slot != .friend || $0.id.hasPrefix("gift.")) }
       if !broken { $0.faultTold = false }
     }
+    settleCard(before: Context.date(of: now, calendar))
     var context = context(snapshot)
     let today = context.day
     var candidates: [(Int, Date, Recipe, ApprovedMessage)] = []
@@ -63,13 +65,14 @@ extension Messenger {
       if !history.allows(recipe.id, everyDays: recipe.everyDays, at: at, calendar: calendar) {
         continue
       }
-      // Never two at once, a friend's included.
+      // Two of the app's own are kept apart. A friend's note never costs one its place.
       let near = history.sent.contains {
-        abs($0.at.timeIntervalSince(at)) < Numbers.apartMinutes * 60
+        $0.slot != .friend && abs($0.at.timeIntervalSince(at)) < Numbers.apartMinutes * 60
       }
       if near || planned.contains(where: { $0.message.message.id == recipe.id && $0.at == at }) {
         continue
       }
+      let at = history.clear(of: at, from: now)
       let night = context.isNight(at)
       planned.append(
         Planned(
@@ -84,15 +87,54 @@ extension Messenger {
       // is cancelled was never shown.
       if recipe.everyDays != nil { history.kinds[recipe.id, default: .init()].lastShown = at }
     }
+    planGifts(context, &history, &planned)
     change {
       $0.sent = history.sent
       $0.faultTold = history.faultTold
+      $0.gifts = history.gifts
     }
     return planned.sorted { $0.at < $1.at }
   }
 
-  /// A friend's note, when it may be shown. Nil for one that shows nothing.
+  /// Gifts that are still waiting, each at the first daytime with room for it.
+  private func planGifts(_ start: Context, _ history: inout History, _ planned: inout [Planned]) {
+    var context = start
+    let today = Context.date(of: context.now, context.calendar)
+    for index in history.gifts.indices {
+      let gift = history.gifts[index]
+      context.event = .gave(gift.friend, window: gift.window)
+      history.gifts[index].at = nil
+      for offset in 0..<Numbers.nightsAhead {
+        context.day = today.adding(offset, in: context.calendar)
+        guard let message = approved(Recipe.gift, context) else { continue }
+        let at = history.clear(of: message.message.shows.start, from: context.now)
+        let id = message.message.id
+        guard history.hasRoom(for: .friend, id: id, at: at, calendar: context.calendar)
+        else { continue }
+        planned.append(
+          Planned(
+            message: message, at: at, sound: false, passive: false, slot: .friend, asks: false))
+        history.sent.append(
+          .init(id: id, at: at, slot: .friend, asks: false, answered: false, settled: false))
+        history.gifts[index].at = at
+        break
+      }
+    }
+  }
+
+  /// A friend's note as a notification, when there may be one. Nil for one that shows nothing now.
+  /// A gift is remembered until it has been shown.
   public func notification(for event: FriendEvent, _ snapshot: Snapshot) -> Planned? {
+    if case .gave(let friend, let window) = event {
+      change {
+        if !$0.gifts.contains(where: { $0.friend.id == friend.id && $0.window == window }) {
+          $0.gifts.append(.init(friend: friend, window: window))
+        }
+      }
+    } else if !snapshot.situation.isDisjoint(with: [.newBaby, .hardTime]) {
+      // It waits in the app for a day they open it, and the friend isn't told.
+      return nil
+    }
     let context = context(snapshot, event: event)
     for recipe in recipes where recipe.surfaces.contains(.friend) {
       guard let message = approved(recipe, context) else { continue }
@@ -103,5 +145,13 @@ extension Messenger {
         message: message, at: at, sound: sound, passive: night, slot: .friend, asks: false)
     }
     return nil
+  }
+
+  /// A friend's note for the app to show when it's opened. Nil at night.
+  public func note(for event: FriendEvent, _ snapshot: Snapshot) -> ApprovedMessage? {
+    let context = context(snapshot, event: event)
+    guard !context.isNight else { return nil }
+    return recipes.lazy.filter { $0.surfaces.contains(.friend) }
+      .compactMap { self.approved($0, context) }.first
   }
 }

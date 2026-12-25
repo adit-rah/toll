@@ -100,7 +100,10 @@ struct Words: Sendable {
   var freeTimeQuestion: String { "Was last night’s free time well spent?" }
   var yes: String { "Yes" }
   var no: String { "No" }
-  var answer: String { "Answer" }
+  var healthQuestion: String { "Do any of these apply to you?" }
+  var healthDetail: String {
+    "Changing sleep habits can be risky with some conditions. Your answer stays on your iPhone."
+  }
   var reviewReadyLine: String { "Your weekly review is ready" }
 
   // MARK: Plan offers
@@ -129,6 +132,9 @@ struct Words: Sendable {
   func goBack(_ at: String) -> String { "Go back to \(at)" }
   func goBackQuestion(_ at: String) -> String { "Go back to locking at \(at)?" }
 
+  func lockedEarlier(asleep: String) -> String {
+    "Your apps have locked earlier for 2 weeks. You still fall asleep around \(asleep)."
+  }
   func somethingAt(_ at: String) -> String {
     "You have something at \(at) tomorrow. Apps unlock when your alarm rings."
   }

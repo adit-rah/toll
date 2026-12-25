@@ -32,12 +32,16 @@ extension Recipe {
   }
 
   static let earlyStartOffer = offer(
-    "offer-early-start", lasting: false,
+    "offer-early-start", [.earlierLock, .sleepTimes], lasting: false,
     words: { context, change in
       guard case .earlyStart(let span) = change else { return nil }
+      // After midnight that morning is today's, and the sentence would say "tomorrow".
+      let evening = context.hour >= 12 && context.hour < Numbers.sayTomorrowUntilHour
       return (
         context.words.earlyStart(context.clock(span.lock), context.clock(span.unlock)),
-        context.fact(.firstStartTomorrow).map { context.words.somethingAt(Words.time($0)) }
+        evening
+          ? context.fact(.firstStartTomorrow).map { context.words.somethingAt(Words.time($0)) }
+          : nil
       )
     },
     labels: { context, _ in (context.words.yesTonight, context.words.keepUsual) })
@@ -57,7 +61,7 @@ extension Recipe {
     })
 
   static let clocksOffer = offer(
-    "offer-clocks", lasting: false,
+    "offer-clocks", [.earlierLock, .sleepTimes], lasting: false,
     words: { context, change in
       guard case .clocksChange = change else { return nil }
       return (context.words.clocksForward, context.words.stepsDetail)
@@ -114,10 +118,13 @@ extension Recipe {
     })
 
   static let goBackOffer = offer(
-    "offer-go-back", lasting: true,
+    "offer-go-back", [.earlierLock, .sleepTimes], lasting: true,
     words: { context, change in
       guard case .goBack(let lock) = change else { return nil }
-      return (context.words.goBackQuestion(Words.time(lock)), nil)
+      return (
+        context.words.goBackQuestion(Words.time(lock)),
+        context.fact(.asleep).map { context.words.lockedEarlier(asleep: Words.time($0)) }
+      )
     },
     labels: { context, change in
       guard case .goBack(let lock) = change, let usual = context.usualLock else { return nil }
