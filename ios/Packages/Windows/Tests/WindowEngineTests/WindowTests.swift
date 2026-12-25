@@ -96,3 +96,9 @@ private let cabin = """
     #expect(all.allSatisfy { $0.paint == .solid(.white) })
   }
 }
+
+@Test(arguments: Nights.windows)
+func everyWindowFileIsSound(window: WindowID) throws {
+  let data = try #require(WindowSpec.file(window.rawValue))
+  #expect(WindowSpec.faults(in: data) == [])
+}

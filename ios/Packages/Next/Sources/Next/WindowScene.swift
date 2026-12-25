@@ -4,7 +4,8 @@ import SwiftUI
 import WindowDrawing
 import WindowEngine
 
-/// `new-window-<window>-<time>`, `new-window-widgets` and `new-window-friends`: windows on a fixed
+/// `new-window-<window>-<time>`, `new-window-widgets`, `new-window-more` (the widgets of the six
+/// windows that are sold) and `new-window-friends`: windows on a fixed
 /// night in December, with the horizon and the room for words that the screens will give them.
 struct WindowScene: View {
   private let name: [String]
@@ -21,6 +22,8 @@ struct WindowScene: View {
     switch name[1] {
     // Dark, so the one-color shapes, which are white, can be seen.
     case "widgets": widgets.preferredColorScheme(.dark)
+    case "more":
+      pairs(["lake", "rain", "train", "snow", "wing", "orbit"]).preferredColorScheme(.dark)
     case "friends": friends.preferredColorScheme(.dark)
     default: page
     }
@@ -61,22 +64,28 @@ struct WindowScene: View {
 
   @ViewBuilder private var widgets: some View {
     VStack(spacing: 16) {
-      ForEach(["roofs", "sea", "plain"], id: \.self) { window in
-        if let facts = Self.facts(WindowID(rawValue: window), TimeOfDay(20, 30)) {
-          HStack(spacing: 16) {
-            WindowView(facts, style: .widget, runs: false)
-              .frame(width: 158, height: 158)
-              .clipShape(.rect(cornerRadius: 24))
-            WindowView(facts, style: .oneColor, runs: false)
-              .frame(width: 158, height: 158)
-              .clipShape(.rect(cornerRadius: 24))
-          }
-        }
-      }
+      pairs(["roofs", "sea", "plain"])
       if let facts = Self.facts(.rooftops, TimeOfDay(23, 40)) {
         WindowView(facts, style: .widget, runs: false)
           .frame(width: 338, height: 158)
           .clipShape(.rect(cornerRadius: 24))
+      }
+    }
+  }
+
+  /// Each window's small widget, in color and in one color.
+  private func pairs(_ windows: [String]) -> some View {
+    VStack(spacing: 8) {
+      ForEach(windows, id: \.self) { window in
+        if let facts = Self.facts(WindowID(rawValue: window), TimeOfDay(20, 30)) {
+          HStack(spacing: 16) {
+            ForEach([Placement.Style.widget, .oneColor], id: \.self) { style in
+              WindowView(facts, style: style, runs: false)
+                .frame(width: 110, height: 110)
+                .clipShape(.rect(cornerRadius: 18))
+            }
+          }
+        }
       }
     }
   }

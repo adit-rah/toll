@@ -54,12 +54,18 @@ extension Offers {
         lock: usual.lock.addingTimeInterval(move), unlock: usual.unlock.addingTimeInterval(move))
       let change = PlanChange.earlyStart(span)
       if moment.now < span.lock, !TimeOfDay(of: span.lock, in: moment.calendar).isInDay,
-        !declined(change.name)
+        !declined(change.name), ringsAfter(span.unlock, on: night, moment)
       {
         out.append(offer(change, for: night, ends: span.lock))
       }
     }
     return out
+  }
+
+  /// "Wake at 6:30 am?" isn't true for someone whose alarm already rings by then.
+  private static func ringsAfter(_ wake: Date, on night: Night, _ moment: Moment) -> Bool {
+    let time = TimeOfDay(of: wake, in: moment.calendar)
+    return moment.alarm(on: night).map { time.minutes(to: $0) > 0 } ?? true
   }
 
   /// Minutes the clocks jump forward during a Saturday night, 0 if they don't.

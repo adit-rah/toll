@@ -2,7 +2,7 @@ import Foundation
 import Promises
 
 extension Moment {
-  private var shownHours: UsualHours? { hours ?? proposed }
+  var shownHours: UsualHours? { hours ?? proposed }
 
   func lineInput(_ hours: UsualHours.Hours, weekend: Bool) -> LineInput {
     let times = weekend ? weekendTimes ?? self.times : self.times
@@ -147,6 +147,7 @@ extension Moment {
     facts[.healthAnswer] = Fact(
       careful ? .careful : state.answers.healthAnswer, source: .told, asOf: now)
     facts[.recentWakeUps] = wakeUps(hidden: hidden)
+    facts[.plannedWakes] = plannedWakes()
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)

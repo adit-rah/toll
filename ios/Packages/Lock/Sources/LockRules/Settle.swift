@@ -42,7 +42,7 @@ extension LockBook {
     endPause(at: now)
     startNight(at: now, in: calendar, wake, limits)
     startDaytimes(at: now, in: calendar, limits)
-    if !isHolding { unlock = nil }
+    if !isHolding, unlock?.isOpen != true { unlock = nil }
     hearFirstLook(at: now, wake)
     counted = thisWeek(counted, at: now, in: calendar)
     countedByDay = thisWeek(countedByDay, at: now, in: calendar)
@@ -54,7 +54,9 @@ extension LockBook {
   private mutating func moveUnlock(at now: Date, in calendar: Calendar, _ limits: Limits) {
     guard var unlock, now >= unlock.opens else { return }
     // Put down during the wait, the phone never opened anything, so nothing is counted.
-    guard now < unlock.locksAgain, let last = lastUnlock, now < last else {
+    let isStillLocked = lastUnlock.map { now < $0 } ?? false
+    let willLock = !unlock.endsEarlyLock && endAfterUnlock(in: calendar) != nil
+    guard now < unlock.locksAgain, unlock.isOpen || isStillLocked || willLock else {
       self.unlock = nil
       return
     }
@@ -70,8 +72,7 @@ extension LockBook {
       return
     }
     unlock.isOpen = true
-    let staysOpen = unlock.locksAgain >= last
-    if unlock.kind == .fiveMinutes, !staysOpen {
+    if unlock.kind == .fiveMinutes, willLock {
       unlock.isCounted = true
       if night == nil {
         countedByDay.append(unlock.opens)
@@ -89,7 +90,7 @@ extension LockBook {
 
   /// Back to how tonight was before the tap.
   mutating func endEarlyLock() {
-    unlock = nil
+    if unlock?.isOpen != true { unlock = nil }
     night = nil
     note = nil
     tonight = tonight.flatMap { was in

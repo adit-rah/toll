@@ -122,6 +122,8 @@ extension LockBook {
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.
   private mutating func shift(by seconds: TimeInterval, at now: Date) {
+    unlock?.opens += seconds
+    unlock?.locksAgain += seconds
     guard isAnythingOn else { return }
     note(.clockMoved, at: now, "\(Int(seconds))")
     if var on = night {
@@ -137,13 +139,14 @@ extension LockBook {
     for index in daytimeOn.indices {
       daytimeOn[index].span = daytimeOn[index].span.moved(by: seconds)
     }
-    unlock?.opens += seconds
-    unlock?.locksAgain += seconds
   }
 
   /// Nobody can tell how much of these locks is left, and none may run longer than it said.
   private mutating func openForGood(at now: Date) {
-    guard isAnythingOn else { return }
+    guard isAnythingOn else {
+      unlock = nil
+      return
+    }
     note(.clockMoved, at: now)
     if let on = night { ended = Ended(night: on.night, at: now) }
     for on in daytimeOn { skippedToday.append(SkippedToday(id: on.id, until: now)) }
