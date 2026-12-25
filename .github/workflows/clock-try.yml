@@ -5,9 +5,20 @@ on:
     branches: ["claude/crash-038-clock-try"]
 permissions:
   contents: read
-  actions: read
 jobs:
+  build:
+    concurrency:
+      group: mac-side-1
+      queue: max
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp -R probe "$RUNNER_TEMP/" && sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u "$RUNNER_TEMP/probe/look.py" build now
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: app.tar.gz, retention-days: 2 }
   pages:
+    needs: build
     concurrency:
       group: mac-side-1
       queue: max
@@ -16,23 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: { name: app, run-id: '51841822099', github-token: '${{ github.token }}' }
+        with: { name: app }
       - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u probe/look.py pages
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots-pages, path: shots, retention-days: 3 }
-  others:
-    needs: pages
-    concurrency:
-      group: mac-side-1
-      queue: max
-    runs-on: macos-26
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with: { name: app, run-id: '51841822099', github-token: '${{ github.token }}' }
-      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && python3 -u probe/look.py others
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots-others, path: shots, retention-days: 3 }

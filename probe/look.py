@@ -46,7 +46,10 @@ def run(name, app, *arguments, seconds, every=5, picture=False, opens=40):
     looks = round(seconds / every)
     said = pathlib.Path(app["data"]) / "tmp/probe.txt"
     said.unlink(missing_ok=True)
-    pid = re.search(r": (\d+)", sim("launch", UDID, app["id"], *arguments, "-every", every, "-looks", looks, limit=opens) or "")
+    launch = ("launch", "--terminate-running-process", UDID, app["id"], *arguments, "-every", every, "-looks", looks)
+    pid = re.search(r": (\d+)", sim(*launch, limit=opens) or sim(*launch, limit=60) or "")
+    if not pid:
+        return print(f"  {name}: never launched", flush=True)
     began, more, used, text = time.time(), "", [], ""
     while time.time() - began < seconds + 8 and "end" not in text:
         time.sleep(0.2)
@@ -55,9 +58,11 @@ def run(name, app, *arguments, seconds, every=5, picture=False, opens=40):
             used.append(cpu(pid[1]))
         if picture and not more and time.time() - began > 8:
             more = moves(name)
-    sim("terminate", UDID, app["id"], limit=20)
+    sim("terminate", UDID, app["id"], limit=60)
     looked = [line for line in text.splitlines() if "beats" in line]
     print(f"  {name}{more}\n    " + ("\n    ".join(looked) if len(looked) < 4 else f"beats {[l.split(': ')[1].split(' beats')[0] for l in looked]}"
+          + f"\n    outer clock {[int(re.search(r'outer (.d+)'.replace('.d', chr(92) + 'd'), l)[1]) for l in looked]}"
+          + f"\n    inner clock {[int(re.search(r'inner (.d+)'.replace('.d', chr(92) + 'd'), l)[1]) for l in looked]}"
           + ("  reduced" if "reduced" in text else "")) + f"\n    cpu s in all {used}", flush=True)
     return bool(looked)
 
@@ -101,7 +106,8 @@ def build(which):
 def pages(app):
     tonight, evening = ("-TollDemo", "new-page-tonight"), ("-lock", "10800")
     yield "tonight-rain", (*tonight, "-window", "rain", *evening), 90, False
-    yield "reduced-tonight-rain", (*tonight, "-window", "rain", *evening), 90, True
+    yield "tonight-sea", (*tonight, "-window", "sea", *evening), 90, False
+    yield "tonight-roofs", (*tonight, "-window", "roofs", *evening), 60, False
 
 
 def others(app):

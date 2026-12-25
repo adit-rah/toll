@@ -13,6 +13,20 @@ def change(path, *pairs):
 
 
 packages = "ios/Packages/"
+TALLY = """  public enum WindowTally {
+    nonisolated(unsafe) public static var light = 0
+    nonisolated(unsafe) public static var living = 0
+    static func drawnLight<V>(_ view: V) -> V {
+      light += 1
+      return view
+    }
+    static func drawnLiving<V>(_ view: V) -> V {
+      living += 1
+      return view
+    }
+  }
+
+"""
 root = packages + "TollFeatures/Sources/TollFeatures/App/RootView.swift"
 if sys.argv[1] == "earlier":
     pathlib.Path(packages + "TollFeatures/Sources/TollFeatures/App/Probe.swift").write_text((here / "Probe.swift").read_text())
@@ -22,7 +36,19 @@ if sys.argv[1] == "earlier":
            ("TimelineView(.everyMinute) { _ in", "ProbeClock(Probe.inner, 1) { _ in"),
            ("    TollChrome.apply()\n", "    TollChrome.apply()\n    Probe.start\n"))
 else:
-    pathlib.Path(packages + "Next/Sources/Next/Probe.swift").write_text((here / "Probe.swift").read_text())
+    # Here the two counts are the window's own clocks: the one for the light, and the one for what moves.
+    file = packages + "Next/Sources/Next/Probe.swift"
+    pathlib.Path(file).write_text((here / "Probe.swift").read_text())
+    change(file,
+           ("import UIKit\n", "import UIKit\nimport WindowDrawing\n"),
+           ("nonisolated(unsafe) public static var redraws = [0, 0]", "static var redraws: [Int] { [WindowTally.light, WindowTally.living] }"),
+           ("public static func add(_ slot: Int) { redraws[slot] += 1 }", "static func add(_ slot: Int) {}"))
+    window = packages + "Windows/Sources/WindowDrawing/WindowView.swift"
+    change(window,
+           ("            frame(at: timeline.date, size: space.size)", "            WindowTally.drawnLight(frame(at: timeline.date, size: space.size))"),
+           ("            canvas(timeline.date)", "            WindowTally.drawnLiving(canvas(timeline.date))"))
+    text = pathlib.Path(window).read_text()
+    pathlib.Path(window).write_text(text.replace("  /// A window at full screen", TALLY + "  /// A window at full screen", 1))
     change(root,
            ("  public init(lock: AnyView) { self.lock = lock }", "  public init(lock: AnyView) {\n    self.lock = lock\n    Probe.start\n  }"),
            ("    if let render = NextRoot", '    if CommandLine.arguments.contains("-lockpage") {\n      lock\n    } else if let render = NextRoot'))
