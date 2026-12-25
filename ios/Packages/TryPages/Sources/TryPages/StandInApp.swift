@@ -108,6 +108,10 @@ import StandIns
           day, NightRecord(night: day, planned: span, start: .onTime, end: .onTime, version: 1))
       }
       let free = [95, 40, 30, 90, 105, 45, 35, 30, 25, 40, 45, 60, 35, 50]
+      snapshot.facts[.lastReview] = Fact(review.adding(-7, in: calendar), source: .told, asOf: now)
+      if person.id == "steps-only" {
+        snapshot.facts[.sleepTracked] = Fact(false, source: .told, asOf: now)
+      }
       snapshot.freeNights = (-14..<0).map {
         FreeNight(review.adding($0, in: calendar), minutes: free[$0 + 14])
       }
