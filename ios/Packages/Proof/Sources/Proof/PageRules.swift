@@ -138,7 +138,9 @@ private func clocks(_ page: Page, _ now: Snapshot) -> [String] {
   return phrases(page).filter { text in
     let lower = text.lowercased()
     if lower.contains("midnight"), !isAllowed(12, 0, 0) { return true }
-    if lower.contains(/\bnoon\b/), !isAllowed(12, 0, 12) { return true }
+    if lower.contains("noon"), lower.contains(/\bnoon\b/), !isAllowed(12, 0, 12) { return true }
+    // A time has a digit, and most sentences have none.
+    guard lower.contains(where: \.isNumber) else { return false }
     return lower.matches(of: /(\d{1,2})(?::(\d{2})|(?=\s*[ap]\.?m\b))(\s*[ap]\.?m)?/).contains {
       let half = $0.3.map { $0.contains("p") ? 12 : 0 }
       return !isAllowed(Int($0.1) ?? -1, $0.2.flatMap { Int($0) } ?? 0, half)

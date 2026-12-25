@@ -16,7 +16,16 @@ private func hadClearNo(_ now: Snapshot) -> Bool {
 /// Said to everyone after a very short night. It names a nap to warn about one.
 private let warning = "coffee and naps don’t replace sleep."
 
+/// Whether any word an offer is told by is in it at all. Asked first, because a pattern is read anew
+/// each time it's used, a walk reads every phrase of every page, and most hold none of these.
+private func mayOffer(_ text: String) -> Bool {
+  let text = text.lowercased()
+  return text.contains("nap") || text.contains("earlier") || text.contains("test")
+    || text.contains("get up for a while")
+}
+
 private func offered(_ text: String, careful: Bool) -> Bool {
+  guard mayOffer(text) else { return false }
   let text = text.lowercased().replacingOccurrences(of: warning, with: "")
   // Most words offer nothing, and a walk reads a great many.
   guard ["nap", "earlier", "test", "get up"].contains(where: text.contains) else { return false }
@@ -26,7 +35,7 @@ private func offered(_ text: String, careful: Bool) -> Bool {
 
 /// Someone with trouble sleeping is never offered a nap, whatever they said to the health question.
 private func isNapForTroubleSleeping(_ text: String, _ now: Snapshot) -> Bool {
-  now.situation.contains(.troubleSleeping)
+  now.situation.contains(.troubleSleeping) && mayOffer(text)
     && text.lowercased().replacingOccurrences(of: warning, with: "").contains(/\bnaps?\b/)
 }
 
@@ -87,6 +96,7 @@ private func canOffer(_ value: Any) -> [String] {
 func healthWords(_ page: Page, _ now: Snapshot) -> [String] {
   let careful = isCareful(now.situation)
   return canOffer(page).filter {
+    guard mayOffer($0) else { return false }
     let said = judged($0, careful: careful)
     return isNapForTroubleSleeping(said, now)
       || !hadClearNo(now) && offered(said, careful: careful)

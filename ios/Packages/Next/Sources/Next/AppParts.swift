@@ -1,6 +1,9 @@
+import Alarm
+import AlarmDevice
 import CantSleepPages
 import ContactsUI
 import Foundation
+import Look
 import Promises
 import SavedFiles
 import SavedFilesDevice
@@ -10,6 +13,7 @@ import StartKeepers
 import UIKit
 import Voice
 import VoiceDevice
+import Words
 
 /// What only the app can ask iPhone, since it alone loads the lock.
 public struct LockAsks: Sendable {
@@ -31,7 +35,7 @@ public struct LockAsks: Sendable {
 
 /// What the pages need from the app: who keeps what they're told, and what asks iPhone.
 @MainActor struct AppParts {
-  let keepers: [any Keeper]
+  let keepers: [any HostedPart]
   let phone: any AskingPhone
   let sends: Sends
   let developers: DeveloperKeeper
@@ -40,14 +44,23 @@ public struct LockAsks: Sendable {
     let folder = Folders.onPhone(isApp: true)?.kept
     let choices = NightChoices(kept: folder)
     let help = HelpKeeper(choices)
-    // No alarm to be quiet before: the app doesn't set one yet.
-    let voice = VoiceKeeper(choices) { PhoneVoice.speaker(topic: $0, alarm: { _ in nil }) }
+    let (fill, words) = (Colors.mainButton, Colors.onMainButton)
+    let alarms = Alarms(
+      PhoneAlarms(
+        words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
+        onTint: (words.red, words.green, words.blue)))
+    let found = PartContext(kept: folder, alarms: alarms).found
+    // The voice is quiet around an alarm.
+    let alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
+    let voice = VoiceKeeper(choices) { topic in
+      PhoneVoice.speaker(topic: topic, alarm: { [weak alarm] in alarm?.ring(near: $0) })
+    }
     developers = DeveloperKeeper()
-    keepers =
-      [
-        help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
-        LockFeelKeeper(), developers,
-      ] + ForNow.all
+    let own: [any HostedPart] = [
+      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+      LockFeelKeeper(), developers,
+    ]
+    keepers = own + found
     sends = Sends()
     phone = AskingFromApp(help: help, asks: asks, sends: sends)
   }
