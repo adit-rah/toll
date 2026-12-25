@@ -284,6 +284,12 @@ capture() {
         [ -z "$step" ] && continue
         case $step in
           wait\ *) sleep "${step#wait }" ;;
+          # Closes the app and opens it again, with what it saved.
+          relaunch)
+            xcrun simctl terminate "$UDID" "$BUNDLE" >>"$dir/launch.txt" 2>&1 || true
+            xcrun simctl launch "$UDID" "$BUNDLE" -TollDemo "$scenario" >>"$dir/launch.txt" 2>&1 || true
+            settle >/dev/null
+            ;;
           *) act "$dir" "$(resolve "$step")"; settle >/dev/null ;;
         esac
       done
