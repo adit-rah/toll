@@ -8,6 +8,8 @@ import StartDevice
 
 // The app's root is the one place that may load both the lock and the start, so they're joined here.
 
+// Both are this app's own, and neither package may load the other.
+// swift-format-ignore: AvoidRetroactiveConformances
 extension LockHere: @retroactive StartingLock {
   public func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     await begin(with: LockStart(start, nights: nights), at: now)
