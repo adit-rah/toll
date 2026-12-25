@@ -25,7 +25,7 @@ MAY_IMPORT = {
     # Every feature's pages. No SwiftUI: the stage draws them.
     "Screens": {"Foundation", "Promises", "Words"},
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
-    "Screens/ScreenCheck": {"Foundation", "Promises", "StandIns", "StageRules"},
+    "Screens/ScreenCheck": {"Promises", "Proof"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},

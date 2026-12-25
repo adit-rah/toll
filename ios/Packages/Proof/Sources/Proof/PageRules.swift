@@ -19,6 +19,11 @@ public enum PageRule: String, Sendable, CaseIterable {
   case noClocks = "night-no-time-but-lock-and-unlock"
   case nothingSwaps = "night-nothing-swaps-places"
   case nothingNew = "night-no-questions-results-offers"
+  case noWork = "night-nothing-that-asks-for-work"
+  case fewChoices = "night-at-most-3-choices-and-one-answer"
+  case noSwitches = "night-no-switches"
+  case fewButtons = "night-at-most-4-buttons-under-the-main-one"
+  case noWhitePage = "night-no-white-page"
 }
 
 public struct PageFault: Sendable, CustomStringConvertible {
@@ -29,79 +34,21 @@ public struct PageFault: Sendable, CustomStringConvertible {
   public var description: String { "\(rule.rawValue): \(page.rawValue): \(what)" }
 }
 
-/// Everything on a page someone can tap, in the order it's drawn.
-func inputs(of page: Page, _ now: Snapshot) -> [PageInput] {
-  var found: [PageInput] = [page.corner, page.main].compactMap { $0 }.filter(\.enabled).map {
-    .tap($0.id)
-  }
-  found += page.others.filter(\.enabled).map { .tap($0.id) }
-  for part in page.parts {
+/// Buttons that belong to the parts and not to the page.
+private func partButtons(_ page: Page) -> [PageButton] {
+  page.parts.compactMap { part in
     switch part {
-    case .bigTime(_, _, _, _, let opens): found += opens.map { [.tap($0)] } ?? []
-    case .card(let card): found += card.opens.map { [.tap($0)] } ?? []
-    case .rows(let rows), .group(_, let rows):
-      for row in rows {
-        switch row.end {
-        case .toggle(let on): found.append(.toggle(row.id, !on))
-        case .nothing: break
-        case .opens, .tick, .apps, .button: found.append(.tap(row.id))
-        }
-        if case .handle = row.mark {
-          found += [.move(row.id, to: 0), .move(row.id, to: rows.count - 1)]
-        }
-      }
-    case .choices(let id, let choices, _, _): found += choices.map { .choose(id, $0.id) }
-    case .windows(let id, let windows, _, _): found += windows.map { .choose(id, $0.id.rawValue) }
-    case .friendWindows(let tiles): found += tiles.map { .tap($0.id.uuidString) }
-    case .steppers(let steppers):
-      for stepper in steppers where stepper.steps {
-        found += [.step(stepper.id, -1), .step(stepper.id, 1)]
-      }
-    case .field(let id, _, _, _): found.append(.type(id, "Call mum"))
-    case .undo(let id, _, let until): if until > now.now { found.append(.tap(id)) }
-    case .dragToLock(let id, _, _): found.append(.tap(id))
-    case .button(let button): if button.enabled { found.append(.tap(button.id)) }
-    case .segments(let id, let choices, _): found += choices.map { .choose(id, $0.id) }
-    case .warning(_, _, let action):
-      if let action, action.enabled { found.append(.tap(action.id)) }
-    case .timePicker(let id, _, let value): found.append(.time(id, value.adding(5)))
-    case .dayPicker(let id, _, let value, _):
-      found.append(.day(id, value.addingTimeInterval(24 * 60 * 60)))
-    case .shapes(let id, let choices, _): found += choices.map { .choose(id, $0.id) }
-    case .frameColors(let id, let colors, _):
-      found += colors.map { .choose(id, $0.frame.rawValue) }
-    case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .framed, .widget,
-      .preview, .dayBar, .listening, .progress, .steps, .bullets, .linkPreview:
-      break
+    case .button(let button): button
+    case .warning(_, _, let action): action
+    default: nil
     }
   }
-  return found
-}
-
-/// The ids of the page's controls from top to bottom.
-func controls(of page: Page, _ now: Snapshot) -> [String] {
-  var seen: [String] = []
-  for input in inputs(of: page, now) {
-    let id =
-      switch input {
-      case .tap(let id), .toggle(let id, _), .step(let id, _), .type(let id, _), .move(let id, _),
-        .time(let id, _), .day(let id, _):
-        id
-      case .choose(let id, let choice): "\(id)/\(choice)"
-      case .leftAlone, .answered: ""
-      }
-    if seen.last != id { seen.append(id) }
-  }
-  return seen
 }
 
 /// Faults that can be seen in one drawing of one page.
 func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
   var faults: [(PageRule, String)] = []
-  let belonging = page.parts.compactMap { part -> PageButton? in
-    if case .button(let button) = part { button } else { nil }
-  }
-  let filled = (page.others + belonging).filter { $0.kind == .main }
+  let filled = (page.others + partButtons(page)).filter { $0.kind == .main }
   if page.light == .awakeAtNight {
     if page.main != nil || !filled.isEmpty {
       faults.append((.oneMainButton, "a filled button on a page for someone awake at night"))
@@ -114,8 +61,13 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
     }
     if page.others.count > 2 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
   }
-  let ids = controls(of: page, now)
-  if Set(ids).count != ids.count { faults.append((.uniqueControlIDs, "\(ids)")) }
+  if let main = page.main, main.kind != .main, main.kind != .delete {
+    faults.append((.oneMainButton, "the main button isn't a filled one: \(main.id)"))
+  }
+  let controls = page.controls(at: now.now)
+  if Set(controls).count != controls.count {
+    faults.append((.uniqueControlIDs, "two things answer to one name: \(controls)"))
+  }
   let bigTime = page.parts.contains { if case .bigTime = $0 { true } else { false } }
   if (page.title?.text ?? "").isEmpty, !(page.layout == .home && bigTime) {
     faults.append((.title, "no title"))
@@ -127,37 +79,64 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
 private func lookAtNight(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
   var faults: [(PageRule, String)] = []
   if page.corner != nil { faults.append((.lowerHalf, "a button beside the title")) }
+  if page.light == .paper { faults.append((.noWhitePage, "drawn as paper")) }
+  if page.main == nil, page.wayOut == nil, page.tab == nil {
+    faults.append((.wayOut, "no way to leave it alone"))
+  }
+  var choices = 0
   for part in page.parts {
     switch part {
     case .steppers, .field: faults.append((.lowerHalf, "a stepper or a field"))
     case .bigTime(_, _, _, _, .some): faults.append((.lowerHalf, "the big time can be tapped"))
     case .chart, .dayBar, .windows, .widget:
       faults.append((.nothingNew, "a chart, a shop or a widget"))
+    case .timeBar, .segments, .timePicker, .dayPicker, .listening, .progress, .shapes,
+      .frameColors, .linkPreview:
+      faults.append((.noWork, "a part that asks for work or shows something new"))
+    case .choices(_, let some, _, let many):
+      choices += some.count
+      if many { faults.append((.fewChoices, "a question with several answers")) }
+    case .rows(let rows), .group(_, let rows):
+      if rows.contains(where: { if case .toggle = $0.end { true } else { false } }) {
+        faults.append((.noSwitches, "a switch"))
+      }
     default: break
     }
   }
-  for button in [page.corner, page.main].compactMap({ $0 }) + page.others
-  where button.kind == .delete {
+  if choices > Numbers.mostChoicesAtNight { faults.append((.fewChoices, "\(choices) choices")) }
+  let buttons = page.others + partButtons(page)
+  if buttons.count > Numbers.mostButtonsAtNight {
+    faults.append((.fewButtons, "\(buttons.map(\.id))"))
+  }
+  for button in [page.corner, page.main].compactMap({ $0 }) + buttons where button.kind == .delete {
     faults.append((.noCostlyTap, "\(button.id) deletes"))
   }
+  return faults + clocks(page, now).map { (.noClocks, "\"\($0)\"") }
+}
+
+/// Sentences that say a time to work out. "For 5 minutes", never "until 1:21 am": the lock's own two
+/// times are the only ones allowed. The widget is the one place that says a time, because iPhone may
+/// draw it late, and its words aren't looked at.
+private func clocks(_ page: Page, _ now: Snapshot) -> [String] {
   let allowed = [now.lock.span?.lock, now.lock.span?.unlock].compactMap { date in
     date.map { now.calendar.dateComponents([.hour, .minute], from: $0) }
   }
-  // The widget is the one place a time is said, because iPhone may draw it late.
-  for text in phrases(page) {
-    for match in text.matches(of: /(\d{1,2})(?::(\d{2})|(?=\s*[ap]m\b))(\s*[ap]m)?/) {
-      let said = Int(match.1) ?? -1
-      let minute = match.2.flatMap { Int($0) } ?? 0
-      let half = match.3.map { $0.contains("p") ? 12 : 0 }
-      let matches = allowed.contains { time in
-        guard let hour = time.hour, time.minute == minute else { return false }
-        if let half { return hour == said % 12 + half }
-        return hour % 12 == said % 12
-      }
-      if !matches { faults.append((.noClocks, "\"\(text)\"")) }
+  func isAllowed(_ said: Int, _ minute: Int, _ half: Int?) -> Bool {
+    allowed.contains { time in
+      guard let hour = time.hour, time.minute == minute else { return false }
+      if let half { return hour == said % 12 + half }
+      return hour % 12 == said % 12
     }
   }
-  return faults
+  return phrases(page).filter { text in
+    let lower = text.lowercased()
+    if lower.contains("midnight"), !isAllowed(12, 0, 0) { return true }
+    if lower.contains(/\bnoon\b/), !isAllowed(12, 0, 12) { return true }
+    return lower.matches(of: /(\d{1,2})(?::(\d{2})|(?=\s*[ap]\.?m\b))(\s*[ap]\.?m)?/).contains {
+      let half = $0.3.map { $0.contains("p") ? 12 : 0 }
+      return !isAllowed(Int($0.1) ?? -1, $0.2.flatMap { Int($0) } ?? 0, half)
+    }
+  }
 }
 
 /// Every sentence the page can show or say, wherever it sits.
