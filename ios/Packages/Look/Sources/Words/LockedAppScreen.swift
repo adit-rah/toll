@@ -2,8 +2,8 @@ import Foundation
 import Promises
 
 /// The words on the screen iPhone draws over a locked app. The program that gives them to iPhone may be
-/// able to read nothing: `status` is then nil, and what's left is true of any locked app. This file
-/// needs `Promises` alone, so that program can hold it.
+/// able to read nothing: `status` is then nil, and what's left is true of any locked app. It's here and
+/// not with the pages, because that program loads none of them.
 public struct LockedAppScreen: Sendable, Equatable {
   public let title: String
   public let detail: String
