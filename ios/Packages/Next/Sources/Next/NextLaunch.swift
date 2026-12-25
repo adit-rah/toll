@@ -1,3 +1,4 @@
+import AlarmDevice
 import Foundation
 import PhoneTestDevice
 import SavedFilesDevice
@@ -25,7 +26,11 @@ public enum NextLaunch {
     let phone = PhoneStart(places: places, lock: lock)
     self.phone = phone
     starter = Starter(phone)
-    Task { await parts() }
+    Task {
+      // Before the parts are read, so that "I'm up" on a ringing alarm waits for nothing.
+      await ImUp.listen { await gotUp(at: $0) }
+      await parts()
+    }
   }
 
   /// Work on the saved files that can wait until the first page has been there for a while.
@@ -37,14 +42,23 @@ public enum NextLaunch {
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
+    guard let host = made(clock: clock), let parts = appParts else { return nil }
+    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
+    return (host, parts.developers)
+  }
+
+  /// "I'm up", tapped on the alarm. The alarm knows nothing of the lock: this is where they meet.
+  private static func gotUp(at now: Date) async {
+    await made(clock: { now })?.carryOut(fromOutside: .lock(.imUp))
+  }
+
+  private static func made(clock: @escaping @Sendable () -> Date) -> AppHost? {
     guard let starter, let parts = appParts else { return nil }
     let phone = phone
-    let host = AppHost(
+    return AppHost(
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health)
-    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
-    return (host, parts.developers)
   }
 
   /// The phone test's way to the lock and to deleting: the same ones the screens use.
