@@ -18,6 +18,8 @@ private let warning = "coffee and naps don’t replace sleep."
 
 private func offered(_ text: String, careful: Bool) -> Bool {
   let text = text.lowercased().replacingOccurrences(of: warning, with: "")
+  // Most words offer nothing, and a walk reads a great many.
+  guard ["nap", "earlier", "test", "get up"].contains(where: text.contains) else { return false }
   return text.contains(/\bnaps?\b|\bearlier\b|\btests?\b/)
     || careful && text.contains("get up for a while")
 }
