@@ -52,7 +52,10 @@ struct BreakerTests {
   /// A ring that names no zone, read the day they land in Tokyo.
   @Test func aFlightDoesNotMoveTheNightsAlreadySlept() {
     let samples = nights { [asleep(at($0, 23), at($0 + 1, 7), from: "ring", device: .other)] }
-    let landed = read(samples, now: at(29, 18, zone: "Asia/Tokyo"), zone: "Asia/Tokyo")
+    let now = at(29, 18, zone: "Asia/Tokyo")
+    var phone = stayed(toronto, until: at(28, 12))
+    phone.saw("Asia/Tokyo", at: now)
+    let landed = Nights.read(samples, phone: phone, now: now)
     #expect(usual(landed, zone: "Asia/Tokyo").0 == TimeOfDay(23))
   }
 

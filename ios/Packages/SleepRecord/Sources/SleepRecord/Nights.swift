@@ -6,33 +6,41 @@ import Promises
 /// A night that isn't here is unknown, never a night without sleep. Everything is worked out again
 /// from the whole list each time, so a stretch added or deleted days later is simply there or gone.
 public enum Nights {
-  /// At most one a night, oldest first. `zone` is for stretches that don't say where they were.
-  public static func read(_ samples: [SleepSample], zone: String, now: Date) -> [SleepDay] {
+  /// At most one a night, oldest first, and only nights whose two ends are sure. `phone` says
+  /// where the iPhone was, for stretches that don't say where they were.
+  public static func read(_ samples: [SleepSample], phone: ZoneLog, now: Date) -> [SleepDay] {
     let usable = samples.filter {
-      $0.kind == .asleep && $0.end > $0.start && $0.end <= now
+      $0.kind != .awake && $0.end > $0.start && $0.end <= now
         && $0.end.timeIntervalSince($0.start) <= Numbers.longestStretch
     }
-    let byWriter = Dictionary(grouping: usable) { Writer(source: $0.source, typed: $0.typed) }
     var calendars: [String: Calendar] = [:]
     func calendar(_ name: String) -> Calendar {
       if let made = calendars[name] { return made }
       var made = Calendar(identifier: .gregorian)
-      made.timeZone = TimeZone(identifier: name) ?? TimeZone(identifier: zone) ?? .gmt
+      made.timeZone = TimeZone(identifier: name) ?? .gmt
       calendars[name] = made
       return made
     }
-    let sleeps = byWriter.values.flatMap { joined($0, zone: zone) }.filter {
-      isNight($0, in: calendar($0.zone))
+    // A sleep nobody can place on a clock isn't read at all.
+    let placed = usable.filter { $0.kind == .asleep }.compactMap { sample -> SleepSample? in
+      var sample = sample
+      if sample.zone.flatMap(TimeZone.init(identifier:)) == nil {
+        sample.zone = phone.zone(at: sample.start)
+      }
+      return sample.zone == nil ? nil : sample
     }
+    let byWriter = Dictionary(grouping: placed) { Writer(source: $0.source, typed: $0.typed) }
+    let all = byWriter.values.flatMap { joined($0, calendar: calendar) }
     var nights: [Night: Sleep] = [:]
-    for sleep in once(sleeps) {
+    for sleep in once(all.filter { isNight($0, in: calendar($0.zone)) }) {
       let night = Night(containing: sleep.start, in: calendar(sleep.zone))
       if let held = nights[night], held.length >= sleep.length { continue }
       nights[night] = sleep
     }
-    return nights.values.sorted { $0.start < $1.start }.map {
-      SleepDay(asleep: $0.start, wake: $0.end, zone: calendar($0.zone).timeZone.identifier)
-    }
+    return Sureness.sure(
+      nights.values.sorted { $0.start < $1.start }, others: all,
+      beds: usable.filter { $0.kind == .inBed }, calendar: calendar
+    ).map { SleepDay(asleep: $0.start, wake: $0.end, zone: $0.zone) }
   }
 
   private struct Writer: Hashable {
@@ -40,27 +48,12 @@ public enum Nights {
     let typed: Bool
   }
 
-  private struct Sleep {
-    var start: Date
-    var end: Date
-    let zone: String
-    let source: String
-    let typed: Bool
-    var watch: Bool
-    var length: TimeInterval { end.timeIntervalSince(start) }
-
-    mutating func take(_ other: Sleep) {
-      end = max(end, other.end)
-      watch = watch || other.watch
-    }
-  }
-
   /// One writer's stretches, joined into the sleeps they are.
-  private static func joined(_ samples: [SleepSample], zone: String) -> [Sleep] {
+  private static func joined(_ samples: [SleepSample], calendar: (String) -> Calendar) -> [Sleep] {
     var close: [Sleep] = []
     for sample in samples.sorted(by: { ($0.start, $0.end) < ($1.start, $1.end) }) {
       let next = Sleep(
-        start: sample.start, end: sample.end, zone: sample.zone ?? zone, source: sample.source,
+        start: sample.start, end: sample.end, zone: sample.zone ?? "", source: sample.source,
         typed: sample.typed, watch: sample.device == .watch)
       if let last = close.last, next.start.timeIntervalSince(last.end) <= Numbers.joinAlways {
         close[close.count - 1].take(next)
@@ -70,8 +63,8 @@ public enum Nights {
     }
     var whole: [Sleep] = []
     for next in close {
-      if let last = whole.last, next.start.timeIntervalSince(last.end) <= Numbers.joinHalves,
-        last.length >= Numbers.half, next.length >= Numbers.half
+      if let last = whole.last, next.start.timeIntervalSince(last.end) <= Numbers.joinBroken,
+        last.length >= Numbers.half, belongs(next, to: last, calendar: calendar(last.zone))
       {
         whole[whole.count - 1].take(next)
       } else {
@@ -79,6 +72,11 @@ public enum Nights {
       }
     }
     return whole
+  }
+
+  private static func belongs(_ next: Sleep, to night: Sleep, calendar: Calendar) -> Bool {
+    calendar.component(.hour, from: next.start) < 12
+      || Numbers.byDay.contains(calendar.component(.hour, from: night.start))
   }
 
   private static func isNight(_ sleep: Sleep, in calendar: Calendar) -> Bool {
@@ -119,5 +117,21 @@ public enum Nights {
       return watch
     }
     return most
+  }
+}
+
+/// One sleep as one writer saw it.
+struct Sleep {
+  var start: Date
+  var end: Date
+  let zone: String
+  let source: String
+  let typed: Bool
+  var watch: Bool
+  var length: TimeInterval { end.timeIntervalSince(start) }
+
+  mutating func take(_ other: Sleep) {
+    end = max(end, other.end)
+    watch = watch || other.watch
   }
 }
