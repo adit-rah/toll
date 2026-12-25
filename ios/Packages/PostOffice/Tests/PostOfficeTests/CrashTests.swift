@@ -43,12 +43,16 @@ private final class FakeOffice: Wire {
     if path == "/collect" {
       struct Asked: Decodable { let have: [String] }
       let have = Set(try JSONDecoder().decode(Asked.self, from: body).have)
-      let notes = waiting.withLock { waiting in
+      let (notes, more) = waiting.withLock { waiting in
         waiting.removeAll { have.contains(Digest.of($0)) }
-        return Array(waiting.prefix(atOnce))
+        return (Array(waiting.prefix(atOnce)), waiting.count > atOnce)
       }
       let strings = notes.map { $0.base64EncodedString() }
-      answer = Answer(status: 200, body: try JSONEncoder().encode(["notes": strings]))
+      struct Said: Encodable {
+        let notes: [String]
+        let more: Bool
+      }
+      answer = Answer(status: 200, body: try JSONEncoder().encode(Said(notes: strings, more: more)))
     }
     try power.step()  // done there, lost on the way back
     return answer

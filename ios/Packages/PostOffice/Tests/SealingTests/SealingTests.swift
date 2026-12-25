@@ -8,12 +8,17 @@ let noon = Date(timeIntervalSince1970: 1_800_000_000)
 let night = Night(year: 2027, month: 1, day: 15)
 let look = WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue)
 
+// As the app makes them: anything of another shape is refused.
+private let number = randomBytes(16).urlSafe
+private let secret = randomBytes(16).urlSafe
+private let anyPass = WritePass(secret: randomBytes(32).urlSafe)
+
 private func hello(from keys: PhoneKeys) throws -> NoteContent {
   .hello(
     .init(
-      box: BoxAddress(number: "box", publicKey: try keys.publicKey()),
-      pass: WritePass(secret: "pass"), look: look, timeZone: "America/Toronto",
-      answering: "secret"))
+      box: BoxAddress(number: number, publicKey: try keys.publicKey()),
+      pass: anyPass, look: look, timeZone: "America/Toronto",
+      answering: secret))
 }
 
 let everyKind: [NoteContent] =
@@ -63,13 +68,13 @@ private struct Pair {
   // Only as the answer to a link that's out, and only from the first to answer it.
   #expect(inbox.take(honest, friends: [], at: noon) == nil)
   inbox = Inbox()
-  #expect(inbox.take(honest, friends: [], invited: ["secret"], at: noon) != nil)
+  #expect(inbox.take(honest, friends: [], invited: [secret], at: noon) != nil)
   let other = PhoneKeys()
   let second = try Sealer(pair.sam).open(
     Sealer(other).seal(try hello(from: other), to: pair.sam.publicKey(), at: noon)[0])
-  #expect(inbox.take(second, friends: [], invited: ["secret"], at: noon) == nil)
+  #expect(inbox.take(second, friends: [], invited: [secret], at: noon) == nil)
   let borrowed = try Sealer(pair.sam).open(pair.send(try hello(from: PhoneKeys()))[0])
-  #expect(inbox.take(borrowed, friends: [], invited: ["secret"], at: noon) == nil)
+  #expect(inbox.take(borrowed, friends: [], invited: [secret], at: noon) == nil)
 }
 
 @Test func someoneWhoIsNotAFriendIsNotHeard() throws {
@@ -179,7 +184,7 @@ func anyChangeOnTheWayIsRefused(at index: Int) throws {
   let invitation = Invitation(
     look: look,
     box: BoxAddress(number: randomBytes(16).urlSafe, publicKey: try PhoneKeys().publicKey()),
-    pass: WritePass(secret: randomBytes(32).urlSafe), timeZone: "America/Toronto", answer: "secret")
+    pass: WritePass(secret: randomBytes(32).urlSafe), timeZone: "America/Toronto", answer: secret)
   let link = try invitation.link(from: try #require(URL(string: "https://example.com/w")))
   #expect(Invitation(link: link) == invitation)
   let text = link.absoluteString
@@ -210,7 +215,7 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
   let pair = Pair()
   var inbox = Inbox()
   for note in try pair.send(try hello(from: pair.adit)) + pair.send(.timeZone("Europe/Paris")) {
-    inbox.take(try Sealer(pair.sam).open(note), friends: [], invited: ["secret"], at: noon)
+    inbox.take(try Sealer(pair.sam).open(note), friends: [], invited: [secret], at: noon)
   }
   #expect(inbox.unread.count == 2)
 }
@@ -219,13 +224,13 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
 /// nothing a person typed may ever leave a phone, what they call a friend least of all.
 @Test func nothingSentHasRoomForWordsAPersonTyped() throws {
   let keys = PhoneKeys()
-  let box = BoxAddress(number: "number", publicKey: try keys.publicKey())
-  let pass = WritePass(secret: "pass")
+  let box = BoxAddress(number: number, publicKey: try keys.publicKey())
+  let pass = anyPass
   let samples: [NoteContent] =
     everyKind + [
-      .hello(.init(box: box, pass: pass, look: look, timeZone: "Europe/Paris", answering: "secret"))
+      .hello(.init(box: box, pass: pass, look: look, timeZone: "Europe/Paris", answering: secret))
     ]
-  let invitation = Invitation(look: look, box: box, pass: pass, timeZone: nil, answer: "secret")
+  let invitation = Invitation(look: look, box: box, pass: pass, timeZone: nil, answer: secret)
 
   let found = samples.reduce(into: places(invitation, "link")) { $0.formUnion(places($1, "note")) }
   #expect(
@@ -254,7 +259,7 @@ func aBrokenLinkIsNoInvitation(text: String) throws {
     #expect(throws: SealingError.notPlain) { _ = try Sealer.encode(content) }
   }
   let base = try #require(URL(string: "https://example.com/w"))
-  let bad = Invitation(look: look, box: box, pass: pass, timeZone: typed, answer: "secret")
+  let bad = Invitation(look: look, box: box, pass: pass, timeZone: typed, answer: secret)
   #expect(Invitation(link: try bad.link(from: base)) == nil)
   // What's written after the hash is those, and no more.
   let fragment = try #require(try invitation.link(from: base).fragment())

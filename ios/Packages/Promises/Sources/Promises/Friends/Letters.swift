@@ -4,11 +4,14 @@ import Foundation
 /// until the friends part has it. Nothing is asked of the server between midnight and 5:00 am by this
 /// phone's clock, except to close the box.
 public protocol LettersPart: Sendable {
-  /// Makes this phone's box, or says where to deliver now. Nothing talks to a server before this.
+  /// The person is using friends on this phone: makes a box if there's none, and takes it over from
+  /// their other iPhones, which then fetch and send nothing. Nothing talks to a server before this.
+  /// `send`, `invite`, `allow` and `refuse` take over too. On a new iPhone, call it only once iCloud
+  /// has had time to bring the old keys.
   func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress
   /// Friends is off: erases the box and everything waiting. At any hour.
   func closeBox() async throws(PostError)
-  /// Apple's second address, for widget refreshes. It does nothing until there's a box.
+  /// Apple's second address, for widget refreshes. Kept until this phone holds a box.
   func deliverWidgets(to token: Data) async throws(PostError)
   /// Makes a link to send to someone. Its pass and its own one-time secret are kept here, so that the
   /// hello answering it is believed. Cancel `pass` with `refuse` after the first answer, or in 7 days.
@@ -104,9 +107,8 @@ public enum LetterSent: Sendable, Equatable {
   case gone
   /// It's kept, and goes when it may and the server can be reached.
   case waiting
-  /// It will never go: its time passed, or the friend's phone takes nothing from this one. Which of
-  /// these it was isn't said, and a screen may not show the difference, or the moment it happened:
-  /// either would say something about the friend.
+  /// It will never go: its time passed, or friends is off. `gone` says only that the server has it:
+  /// whether the friend still takes anything from this phone is never said.
   case not
 }
 

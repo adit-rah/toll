@@ -74,17 +74,23 @@ private func becomeFriendsAndWrite(
   let heard = try await sam.read(friends: [aditBox.publicKey])
   #expect(heard.map(\.content) == [back])
   try await sam.done(Set(heard.map(\.id)))
-  // The link is dead, and nothing says why.
-  #expect(try await sam.send(answer, to: aditBox, pass: linkPass, notAfter: now + 86400) == .not)
+  // The link is dead, and its holder can't tell.
+  #expect(try await sam.send(answer, to: aditBox, pass: linkPass, notAfter: now + 86400) == .gone)
+  #expect(try await adit.read(friends: [samBox.publicKey]).isEmpty)
 
   // Every kind, each way. A day holds 30 for a pair's direction.
   let kinds = everyKind(night, at: now + 3600)
-  for (from, to, sender, box, pass) in [
-    (sam, adit, samBox, aditBox, aditPass), (adit, sam, aditBox, samBox, samPass),
-  ] {
-    for content in kinds {
-      let sent = try await from.send(content, to: box, pass: pass, notAfter: now + 86400)
-      #expect(sent == .gone, "\(content)")
+  var passes = [linkPass, aditPass, samPass]
+  for (from, to, sender, box) in [(sam, adit, samBox, aditBox), (adit, sam, aditBox, samBox)] {
+    // A pass takes only so many in an hour, so every few of them go by their own.
+    for few in stride(from: 0, to: kinds.count, by: 5).map({ kinds.dropFirst($0).prefix(5) }) {
+      let pass = WritePass(secret: randomBytes(32).urlSafe)
+      try await to.allow(pass)
+      passes.append(pass)
+      for content in few {
+        let sent = try await from.send(content, to: box, pass: pass, notAfter: now + 86400)
+        #expect(sent == .gone, "\(content)")
+      }
     }
     let got = try await to.read(friends: [sender.publicKey])
     #expect(got.count == kinds.count)
@@ -94,7 +100,7 @@ private func becomeFriendsAndWrite(
     try await to.done(Set(got.map(\.id)))
     #expect(try await to.read(friends: [sender.publicKey]).isEmpty)
   }
-  return Story(aditBox: aditBox, samBox: samBox, passes: [linkPass, aditPass, samPass])
+  return Story(aditBox: aditBox, samBox: samBox, passes: passes)
 }
 
 @Test(.enabled(if: local != nil)) func twoPhonesExchangeEveryKindOfNoteThroughTheServer()
@@ -116,9 +122,7 @@ private func becomeFriendsAndWrite(
   // Turning Friends off erases the box.
   try await adit.post.closeBox()
   let again = SealedNote(bytes: randomBytes(SealedNote.length), shows: false)
-  await #expect(throws: PostError.boxGone) {
-    try await sam.post.leave(again, in: story.aditBox, pass: story.passes[1])
-  }
+  try await sam.post.leave(again, in: story.aditBox, pass: story.passes[1])
   let after = try await everything(url)
   let kept = try #require(after["now"] as? [String: [[String: Any]]])
   // Gone from every table. What Adit had sent is still Sam's mail, and names nobody.

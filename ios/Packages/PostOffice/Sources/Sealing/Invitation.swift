@@ -35,7 +35,9 @@ extension Invitation {
       let data = Data(urlSafe: fragment),
       let hidden = try? JSONDecoder().decode(Private.self, from: data),
       let key = Data(urlSafe: hidden.k), key.count == 32,
-      Plain.window(path[path.startIndex]), Plain.zone(hidden.z)
+      Plain.window(path[path.startIndex]), Plain.zone(hidden.z),
+      Plain.box(BoxAddress(number: hidden.b, publicKey: key)),
+      Plain.pass(WritePass(secret: hidden.p)), Plain.answer(hidden.s)
     else { return nil }
     self.init(
       look: WindowLook(

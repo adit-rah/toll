@@ -27,21 +27,26 @@ extension Post {
       return []
     }
     var inbox = try loadInbox()
+    guard try holds(state) else { return inbox.unread }
     do {
-      try await tell(beforeCollecting: true)
+      try await tell()
       let invited = Set(state.invitations.keys)
       let sealer = Sealer(state.keys)
       for _ in 0..<Numbers.mostBatches {
-        let notes = try await fetch(have: inbox.toErase)
+        let (notes, more) = try await fetch(have: inbox.toErase)
         inbox.toErase = []
         for note in notes {
+          let hash = Digest.of(note)
           if let opened = try? sealer.open(SealedNote(bytes: note, shows: false)) {
-            inbox.take(opened, friends: friends, invited: invited, at: now())
+            inbox.take(opened, friends: friends, invited: invited, hash: hash, at: now())
+          } else {
+            inbox.toErase.append(hash)
           }
-          inbox.toErase.append(Digest.of(note))
         }
+        // Pieces still waiting for the rest stay at the server, unless they're in the way of more.
+        if inbox.toErase.isEmpty, more { inbox.toErase = notes.map { Digest.of($0) } }
         try save(inbox)
-        if notes.isEmpty { break }
+        if inbox.toErase.isEmpty { break }
       }
     } catch {
       // What was saved before is still handed over, and in the night that's all there is.

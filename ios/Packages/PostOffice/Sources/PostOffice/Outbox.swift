@@ -20,7 +20,10 @@ struct Outbox: Codable, Sendable {
   }
   var letters: [Letter] = []
   var failingSince: Date?
-  var written: UInt64 = 0
+  /// The last number given to what was written to each friend.
+  var written: [String: UInt64] = [:]
+  /// The hour each note left, by pass, for a day.
+  var left: [String: [Int]] = [:]
 }
 
 extension Post {
@@ -32,7 +35,7 @@ extension Post {
   public func send(
     _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
   ) async throws(PostError) -> LetterSent {
-    guard let state = try load(), !state.closing else { return .not }
+    guard try await use() else { return .not }
     let whole: Data
     let parts: Int
     do {
@@ -50,14 +53,21 @@ extension Post {
     return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
   }
 
+  /// Sending is using friends here. False if friends is off.
+  private func use() async throws(PostError) -> Bool {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    guard var state = try load(), !state.closing else { return false }
+    try takeOver(&state)
+    // What can't be told now is told later.
+    _ = try? await tell()
+    return true
+  }
+
   private func queue(_ letter: Outbox.Letter) async throws(PostError) {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()
-    // Starts high on a new phone, so what it writes still counts as later than what the old one did.
-    outbox.written = outbox.written == 0 ? UInt64(clamping: today) * 100_000 : outbox.written + 1
-    var letter = letter
-    letter.order = outbox.written
     outbox.letters.append(letter)
     try save(outbox)
   }
@@ -80,10 +90,25 @@ extension Post {
           try forget()
           return dropped
         }
-        guard mayGoNow else { break letters }
+        // Another of this person's iPhones holds the box now: this one sends nothing.
+        guard try holds(state), mayGoNow else { break letters }
+        // The server drops what's over its limits without a word, so it's held back here.
+        let hour = Int((now.timeIntervalSince1970 + ahead) / 3600)
+        let lately = (outbox.left[letter.pass.secret] ?? []).filter { $0 >= hour - 24 }
+        guard lately.count < Numbers.notesADay,
+          lately.filter({ $0 >= hour - 1 }).count < Numbers.notesAnHour
+        else { continue letters }
         do {
           // The same bytes again while they're good, so the server knows them. A day-old seal is
           // made again, or the friend's phone would refuse what arrives.
+          if letter.order == 0 {
+            // Counted for each friend alone, from today's start at least, so that what another of
+            // this person's iPhones writes later counts as later.
+            let friend = letter.box.publicKey.urlSafe
+            letter.order = max(
+              (outbox.written[friend] ?? 0) + 1, UInt64(clamping: today) * 100_000)
+            outbox.written[friend] = letter.order
+          }
           if letter.sealed == nil || today > letter.sealedOn + 1 {
             letter.sealed = try? Sealer(state.keys).piece(
               letter.gone, of: letter.content, id: letter.id, order: letter.order,
@@ -94,6 +119,7 @@ extension Post {
           guard let sealed = letter.sealed else { throw PostError.notANote }
           let note = SealedNote(bytes: sealed, shows: letter.shows && letter.gone == 0)
           try await post(note, in: letter.box, pass: letter.pass, fromOutbox: true)
+          outbox.left[letter.pass.secret] = lately + [hour]
           letter.gone += 1
           letter.sealed = nil
           outbox.failingSince = nil
@@ -105,9 +131,6 @@ extension Post {
           break letters
         } catch PostError.notSaved {
           break letters
-        } catch PostError.tooMany {
-          // Tomorrow, if it's still worth sending then.
-          continue letters
         } catch {
           dropped.insert(letter.id)
           letter.gone = letter.parts

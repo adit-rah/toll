@@ -11,56 +11,63 @@ extension Post {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     guard var state = try load(), !state.closing else { throw .boxGone }
+    try takeOver(&state)
     try edit(&state)
     try save(state)
     try await tell()
   }
 
-  /// Says what the server hasn't heard, if anything. Another of this person's iPhones may have said
-  /// something newer, and then this one writes nothing; before collecting, that isn't a failure.
-  func tell(beforeCollecting: Bool = false) async throws(PostError) {
-    guard var state = try load(), !state.closing, !state.news.isEmpty else { return }
-    var fields: [String: Any] = [
-      "key": try ownerKey(of: state).urlSafe, "version": state.version,
-    ]
-    if state.news.contains(.passes) {
-      fields["passes"] = state.passes.map { Digest.of($0.secret) }
-    }
-    if state.news.contains(.alert) { fields["alert"] = state.alert?.hex }
-    if state.news.contains(.widget) { fields["widget"] = state.widget?.hex }
-    do {
-      let older = beforeCollecting ? 409 : nil
-      guard try await signed("/open", state, fields, shrug: older) != nil else { return }
-    } catch .boxGone {
-      // Part of it isn't enough to make the box again, and only a long absence is a reason to.
-      guard !state.news.contains(.passes), today - state.heard >= Numbers.longAwayDays else {
-        throw .boxGone
+  /// Says what the server hasn't heard, if anything. If the box has changed since this phone last
+  /// knew it, the server says what's there, and what's still to be said is said again on top, once.
+  func tell() async throws(PostError) {
+    for _ in 0..<2 {
+      guard var state = try load(), !state.closing, try holds(state) else { return }
+      var mine = try device()
+      guard state.version == 0 || !state.pending.isEmpty || mine.untold else { return }
+      var fields: [String: Any] = [
+        "key": try ownerKey(of: state).urlSafe, "version": state.version,
+      ]
+      if state.version == 0 || !state.pending.isEmpty { fields["passes"] = state.allowed }
+      fields["alert"] = mine.alert?.hex
+      fields["widget"] = mine.widget?.hex
+      let reply: Answer
+      do {
+        reply = try await signed("/open", state, fields, also: [409])
+      } catch .boxGone where fields["passes"] == nil {
+        // Erased, and addresses alone don't make a box.
+        state.version = 0
+        try save(state)
+        continue
       }
-      return try await reopen()
+      if reply.status == 409 {
+        struct There: Decodable {
+          let version: Int
+          let passes: [String]
+        }
+        guard let there = try? JSONDecoder().decode(There.self, from: reply.body),
+          there.version > 0, there.version < 1_000_000_000,
+          there.passes.count <= Numbers.mostPasses
+        else { throw .offline }
+        state.version = there.version
+        state.passes = there.passes
+        try save(state)
+        continue
+      }
+      state.passes = state.allowed
+      state.pending = []
+      state.version += 1
+      try save(state)
+      mine.untold = false
+      try save(mine)
+      return
     }
-    state.news = []
-    state.heard = today
-    try save(state)
+    throw .offline
   }
 
-  func reopen() async throws(PostError) {
-    guard var state = try load() else { return }
-    state.changed(.passes, .alert, .widget)
-    try save(state)
-    try await tell()
-  }
-
-  /// Once a week is near enough, and spares the other iPhones the news.
-  func heardToday() throws(PostError) {
-    guard var state = try load(), today - state.heard >= 7 else { return }
-    state.heard = today
-    try save(state)
-  }
-
-  /// Nil if the answer was the status the caller said it can live with.
+  /// Statuses in `also` come back to the caller; any other refusal is thrown.
   @discardableResult
-  func signed(_ path: String, _ state: BoxState, _ fields: [String: Any], shrug: Int? = nil)
-    async throws(PostError) -> Data?
+  func signed(_ path: String, _ state: BoxState, _ fields: [String: Any], also: Set<Int> = [])
+    async throws(PostError) -> Answer
   {
     let number: String
     do { number = try state.number } catch { throw .offline }
@@ -85,7 +92,8 @@ extension Post {
         ahead = stale.now - now().timeIntervalSince1970
         continue
       }
-      return reply.status == shrug ? nil : try read(reply)
+      if !also.contains(reply.status) { _ = try read(reply) }
+      return reply
     }
     throw .offline
   }
@@ -133,7 +141,6 @@ extension Post {
     case 404 where code == "boxGone": throw .boxGone
     case 410 where code == "closed": throw .boxGone
     case 429: throw .tooMany
-    // 409 too: another of this person's iPhones has said something newer. Nothing is written here.
     default: throw .offline
     }
   }
@@ -144,16 +151,6 @@ extension Post {
       throw .notANote
     }
     return data
-  }
-
-  // MARK: kept on the phone. What can't be read now is tried later, and never written over.
-
-  func load() throws(PostError) -> BoxState? {
-    do { return try keys.load(BoxState.self, Self.boxName) } catch { throw .offline }
-  }
-
-  func save(_ state: BoxState) throws(PostError) {
-    do { try keys.save(state, Self.boxName) } catch { throw .notSaved }
   }
 
   func address(of state: BoxState) throws(PostError) -> BoxAddress {

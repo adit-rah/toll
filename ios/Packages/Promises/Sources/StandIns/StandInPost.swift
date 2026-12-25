@@ -41,9 +41,8 @@ public actor StandInPostOffice {
   {
     try up()
     guard note.bytes.count == SealedNote.length else { throw .notANote }
-    guard let held = boxes[box] else { throw .boxGone }
-    guard held.passes.contains(pass) else { throw .refused }
-    boxes[box]?.notes.append(note)
+    // Like the server: whether it's kept is never said.
+    if boxes[box]?.passes.contains(pass) == true { boxes[box]?.notes.append(note) }
   }
   fileprivate func collect(_ box: BoxAddress) throws(PostError) -> [SealedNote] {
     try up()

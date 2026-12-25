@@ -78,10 +78,12 @@ test("a slow copy of an earlier /open doesn't bring back a cancelled pass", asyn
   await first();
   server.clock.now += 5;
   await say([])();
-  assert.equal((await noor.leave(box, pass)).status, 403);
+  await noor.leave(box, pass);
+  assert.equal(server.dump().notes!.length, 0);
   // The phone gave up on `first` after 10 seconds and sent it again. The first try lands now.
   await first();
-  assert.equal((await noor.leave(box, pass)).status, 403, "the cancelled pass works again");
+  await noor.leave(box, pass);
+  assert.equal(server.dump().notes!.length, 0, "the cancelled pass works again");
 });
 
 test("a slow copy of an earlier /open doesn't open a closed box again", async () => {
@@ -191,22 +193,16 @@ test("a note sent again after its answer was lost notifies once, though it was c
 
 // MARK: what's kept, and odd input
 
-test("nothing kept says in what order boxes were last opened", async () => {
+test("nothing kept says in what order boxes were opened or passes were made", async () => {
   const server = office();
-  const rows = async (table: string) => {
-    try {
-      const all = await server.env.DB.prepare(`SELECT rowid AS at, * FROM ${table} ORDER BY rowid`).all<{ box: string }>();
-      return all.results.map((row) => row.box);
-    } catch {
-      return []; // No hidden row number, no order.
-    }
-  };
-  const others = Array.from({ length: 20 }, () => phone(server));
-  for (const one of others) await one.open([hash(random(32))]);
-  const oldest = others[0]!;
-  await oldest.open([hash(random(32))]);
-  const order = await rows("passes");
-  assert.notEqual(order.at(-1), oldest.box, "SQLite's rowid puts whoever opened last at the end");
+  const sam = phone(server);
+  const passes = Array.from({ length: 20 }, () => hash(random(32)));
+  await sam.open(passes);
+  const [row] = server.dump().boxes as { passes: string }[];
+  assert.deepEqual(JSON.parse(row!.passes), [...passes].sort());
+  for (const table of ["boxes", "counts", "notes", "sent", "closed"]) {
+    await assert.rejects(async () => server.env.DB.prepare(`SELECT rowid FROM ${table}`).all(), /rowid/, table);
+  }
 });
 
 test("a huge request isn't read to its end", async () => {

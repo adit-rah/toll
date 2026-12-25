@@ -3,6 +3,7 @@ import Foundation
 /// Carries sealed notes. The only part that talks to a server, and it can't open what it carries.
 public protocol PostPart: Sendable {
   func openBox(deliverTo token: Data?) async throws(PostError) -> BoxAddress
+  /// Says nothing about the other phone: a note it doesn't take is dropped, and nothing is thrown.
   func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   /// Hands over what's waiting and erases it there.
   func collect() async throws(PostError) -> [SealedNote]

@@ -19,6 +19,8 @@ export interface Env {
   APPLE_TEAM_ID?: string;
   APPLE_TOPIC?: string;
   APPLE_HOST?: string;
+  /** For tests: how many boxes there may be. */
+  MOST_BOXES?: string;
 }
 
 export interface Context {

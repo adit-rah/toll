@@ -29,8 +29,8 @@ import Testing
   #expect(server.asked.allSatisfy { $0.signature != nil && !$0.fields.contains(pass.secret) })
   #expect(server.asked[1].fields.contains(Digest.of(pass.secret)))
   #expect(server.asked[0].fields.contains("\"alert\":\"ab01\""))
-  // Only what changed is said, so a phone that's behind repeats nothing older.
-  #expect(!server.asked[1].fields.contains("alert"))
+  // This phone's addresses go with every change, so a box made again has them.
+  #expect(server.asked[1].fields.contains("\"alert\":\"ab01\""))
   // The key friends seal to is never sent.
   #expect(server.asked.allSatisfy { !$0.fields.contains(address.publicKey.urlSafe) })
   // Opening again with nothing new keeps the box and says nothing.
@@ -162,15 +162,19 @@ private struct Locked: Safe {
   #expect(Set(fields?.keys.map { $0 } ?? []) == ["box", "pass", "note", "shows"])
 }
 
-@Test func aPhoneThatIsBehindWritesNothingAndStillCollects() async throws {
+@Test func aPhoneThatIsBehindSaysItsOneChangeAgainOnWhatIsThere() async throws {
   let server = Stub()
   let phone = Phone(server)
   _ = try await phone.post.openBox(deliverTo: nil)
-  server.always(.status(409, #"{"error":"old"}"#))
-  await #expect(throws: PostError.offline) { try await phone.post.allow(pass) }
-  let kept = phone.keys.read(Post.boxName)
-  server.reply(.status(409, #"{"error":"old"}"#), .status(204))
-  #expect(try await phone.post.read(friends: []).isEmpty)
-  #expect(server.paths.suffix(2) == ["/open", "/collect"])
-  #expect(phone.keys.read(Post.boxName) == kept)
+  let theirs = Digest.of("another")
+  server.reply(.status(409, #"{"error":"old","version":7,"passes":["\#(theirs)"]}"#))
+  try await phone.post.allow(pass)
+  #expect(server.asked.last?.fields.contains(theirs) == true)
+  #expect(server.asked.last?.fields.contains(Digest.of(pass.secret)) == true)
+  #expect(server.asked.last?.fields.contains("\"version\":7") == true)
+  // Once only: a box that keeps changing is tried again later.
+  server.always(.status(409, #"{"error":"old","version":9,"passes":[]}"#))
+  let before = server.paths.count
+  await #expect(throws: PostError.offline) { try await phone.post.refuse(pass) }
+  #expect(server.paths.count == before + 2)
 }

@@ -137,7 +137,7 @@ public actor StandInLetters: LettersPart {
       } catch .offline {
         failing = failing ?? moment
         break
-      } catch .tooMany, .notNow {
+      } catch .notNow {
         continue
       } catch {
         dropped.insert(letter.id)

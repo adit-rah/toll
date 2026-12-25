@@ -43,12 +43,16 @@ private final class Server: Wire {
       case "/open":
         if box == nil, asked.passes == nil { return gone }
         let version = asked.version ?? 0
-        if let box, version <= box.version {
-          let same = version == box.version && (asked.passes ?? box.passes) == box.passes
-          return Answer(status: same ? 204 : 409, body: Data(#"{"error":"old"}"#.utf8))
+        if let box, version != box.version {
+          struct There: Encodable {
+            let version: Int
+            let passes: [String]
+          }
+          let there = There(version: box.version, passes: box.passes)
+          return Answer(status: 409, body: try JSONEncoder().encode(there))
         }
         var said = box ?? Box()
-        said.version = version
+        said.version = version + 1
         said.passes = asked.passes ?? said.passes
         said.alert = asked.alert ?? said.alert
         said.widget = asked.widget ?? said.widget

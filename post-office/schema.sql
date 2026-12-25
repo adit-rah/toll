@@ -7,15 +7,16 @@ CREATE TABLE IF NOT EXISTS boxes (
   alert   TEXT,               -- where Apple delivers a notification
   widget  TEXT,               -- where Apple delivers a widget refresh
   passes  TEXT NOT NULL,      -- hashes of the write passes, as a JSON list
-  version INTEGER NOT NULL,   -- rises each time the owner says something: an old copy is refused
-  week    INTEGER NOT NULL    -- when the owner last came by
+  version INTEGER NOT NULL,   -- one more with each change: a change to an older one is refused
+  week    INTEGER NOT NULL,   -- when the owner last came by
+  bare    INTEGER             -- the day its last pass went, while it has none
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS counts (
   box  TEXT NOT NULL,
   pass TEXT NOT NULL,
-  day  INTEGER NOT NULL,
+  hour INTEGER NOT NULL,      -- kept a day, for the two limits on each pass
   n    INTEGER NOT NULL,
-  PRIMARY KEY (box, pass, day)
+  PRIMARY KEY (box, pass, hour)
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS notes (
   box     TEXT NOT NULL,

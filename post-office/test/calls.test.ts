@@ -34,15 +34,17 @@ test("nobody erases another box's notes, and only so many come at once", async (
   await noor.leave(sam.box, toSam, sealed);
   await noor.collect([sealed]);
   assert.equal(server.dump().notes!.length, 1);
-  const more = [random(32), random(32), random(32)];
+  const more = Array.from({ length: 8 }, () => random(32));
   await sam.open([toSam, ...more].map(hash));
   const all = [sealed];
   for (const pass of more) {
-    for (let n = 0; n < 30; n++) {
+    for (let n = 0; n < 12; n++) {
       all.push(note());
       await noor.leave(sam.box, pass, all.at(-1)!);
     }
   }
+  const answer = await (await sam.signed("/collect", { have: [] })).json();
+  assert.equal((answer as { more: boolean }).more, true);
   const first = (await sam.collect()) as string[];
   assert.deepEqual(first, all.slice(0, 90));
   assert.deepEqual(await sam.collect(first), all.slice(90));
@@ -51,13 +53,16 @@ test("nobody erases another box's notes, and only so many come at once", async (
   assert.equal((await sam.signed("/collect", { have: ["short"] })).status, 400);
 });
 
-test("without a pass, or with a cancelled one, a note is refused", async () => {
-  const { sam, noor, toSam, toNoor, hash } = await friends();
-  assert.equal((await noor.leave(sam.box, random(32))).status, 403);
-  assert.equal((await noor.leave(sam.box, toNoor)).status, 403);
-  assert.equal((await noor.leave(sam.box, hash(toSam))).status, 403, "the stored hash is no pass");
+test("without a pass, or with a cancelled one, a note is dropped and the sender hears nothing of it", async () => {
+  const { server, sam, noor, toSam, toNoor, hash } = await friends();
+  const leave = async (pass: string) => (await noor.leave(sam.box, pass)).status;
+  assert.equal(await leave(random(32)), 204);
+  assert.equal(await leave(toNoor), 204);
+  assert.equal(await leave(hash(toSam)), 204, "the stored hash is no pass");
   await sam.open([]);
-  assert.equal((await noor.leave(sam.box, toSam)).status, 403);
+  assert.equal(await leave(toSam), 204);
+  assert.deepEqual(server.dump().notes, []);
+  assert.deepEqual(server.pushes, []);
 });
 
 test("only the owner opens, empties or closes a box", async () => {
@@ -88,13 +93,23 @@ test("a signed call is no use later, or for another call", async () => {
   assert.equal((await sam.post("/close", body, signature)).status, 403);
 });
 
-test("30 notes a day for each pass, and the next day again", async () => {
+test("12 notes an hour and 20 a day for each pass, with no fresh start at midnight", async () => {
   const { server, sam, noor, toSam } = await friends();
-  for (let n = 0; n < 30; n++) assert.equal((await noor.leave(sam.box, toSam)).status, 204);
-  assert.equal((await noor.leave(sam.box, toSam)).status, 429);
-  assert.equal((await noor.leave(sam.box, toSam)).status, 429);
-  server.clock.now += 86400;
-  assert.equal((await noor.leave(sam.box, toSam)).status, 204);
+  server.clock.now = 1_800_000_000 - (1_800_000_000 % 86400) + 86400 - 60;
+  const send = async (times: number) => {
+    for (let n = 0; n < times; n++) assert.equal((await noor.leave(sam.box, toSam, note(), true)).status, 204);
+    return server.pushes.length;
+  };
+  assert.equal(await send(30), 12);
+  server.clock.now += 120;
+  assert.equal(await send(30), 12, "midnight starts nothing again");
+  server.clock.now += 2 * 3600;
+  assert.equal(await send(30), 20);
+  server.clock.now += 20 * 3600;
+  assert.equal(await send(30), 20);
+  // A day and an hour after the first twelve, there's room for twelve again.
+  server.clock.now += 3 * 3600;
+  assert.equal(await send(30), 32);
 });
 
 test("the same note sent again is kept once and pushed once", async () => {
@@ -159,6 +174,37 @@ test("a box nobody opens for 90 days is erased, and no sooner", async () => {
   assert.equal(await sam.collect(), 404);
 });
 
+test("a box nobody has a pass for goes after 7 days", async () => {
+  const { server, sam, noor, toSam, hash } = await friends();
+  await noor.open([]);
+  server.clock.now += 6 * 86400;
+  await server.sweepNow();
+  assert.equal(server.dump().boxes!.length, 2);
+  server.clock.now += 86400;
+  await server.sweepNow();
+  assert.deepEqual(server.dump().boxes!.map((box) => (box as { number: string }).number), [sam.box]);
+  assert.equal((server.dump().boxes![0] as { passes: string }).passes, JSON.stringify([hash(toSam)]));
+});
+
+test("new boxes are limited by address and by total size, and open ones carry on", async () => {
+  const server = office();
+  const from = (address: string, one = phone(server)) => {
+    const send = server.send;
+    server.send = (request) => (request.headers.set("cf-connecting-ip", address), send(request));
+    return one.open().finally(() => (server.send = send));
+  };
+  const first = phone(server);
+  assert.equal((await from("192.0.2.1", first)).status, 204);
+  for (let n = 1; n < 10; n++) assert.equal((await from("192.0.2.1")).status, 204);
+  assert.equal((await from("192.0.2.1")).status, 429);
+  assert.equal((await from("192.0.2.2")).status, 204);
+  assert.equal((await from("192.0.2.1", first)).status, 204, "a box that's open isn't new");
+  assert.ok(!JSON.stringify(server.dump()).includes("192.0.2"));
+  server.env.MOST_BOXES = String(server.dump().boxes!.length);
+  assert.equal((await from("192.0.2.3")).status, 429);
+  assert.equal((await first.open()).status, 204);
+});
+
 test("closing a box erases everything about it", async () => {
   const { server, sam, noor, toSam, toNoor } = await friends();
   await noor.leave(sam.box, toSam);
@@ -166,7 +212,7 @@ test("closing a box erases everything about it", async () => {
   assert.equal((await sam.close()).status, 204);
   const left = JSON.stringify(server.dump());
   for (const mine of [sam.box, sam.key, sam.alert, sam.widget]) assert.ok(!left.includes(mine));
-  assert.equal((await noor.leave(sam.box, toSam)).status, 404);
+  assert.equal((await noor.leave(sam.box, toSam)).status, 204, "the sender can't tell it closed");
   assert.equal((await sam.close()).status, 204, "closing twice is fine");
   // What Sam had sent stays with Noor: it's Noor's mail.
   assert.equal(((await noor.collect()) as string[]).length, 1);
@@ -218,13 +264,15 @@ test("no other call, and nothing answers a browser", async () => {
   }
 });
 
-test("an /open that is older, or says something else under the same number, changes nothing", async () => {
-  const { server, sam } = await friends();
-  await sam.signed("/open", { key: sam.key, version: 5, passes: [] });
+test("an /open for a box that has changed since does nothing and says what's there", async () => {
+  const { server, sam, toSam, hash } = await friends();
+  const [one, two] = [random(32), random(32)];
+  assert.equal((await sam.signed("/open", { key: sam.key, version: 2, passes: [hash(toSam), one] })).status, 204);
   const before = server.dump();
-  const again = async (fields: object) => (await sam.signed("/open", { key: sam.key, ...fields })).status;
-  assert.equal(await again({ version: 5, passes: [] }), 204);
-  assert.equal(await again({ version: 5, passes: [random(32)] }), 409);
-  assert.equal(await again({ version: 4, passes: [] }), 409);
+  for (const version of [0, 2, 4]) {
+    const response = await sam.signed("/open", { key: sam.key, version, passes: [two] });
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error: "old", version: 3, passes: [hash(toSam), one].sort() });
+  }
   assert.deepEqual(server.dump(), before);
 });

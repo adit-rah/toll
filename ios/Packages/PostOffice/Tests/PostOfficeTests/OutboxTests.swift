@@ -148,13 +148,21 @@ func openingTheAppInTheNightLeavesNoTraceButClosingGoesAtOnce(at night: Date) as
   #expect(try await phone.post.failingSince() == nil)
 }
 
-@Test func aNoteNobodyWillTakeIsDroppedAndOneOverTheLimitIsKept() async throws {
+/// The server drops what's over its limits without a word, so none is handed to it.
+@Test func whatIsOverTheLimitsWaitsOnThePhone() async throws {
   let (server, phone) = try await ready()
-  server.reply(.status(403))
-  let refused = try await phone.post.send(
-    .takeDown, to: somebody, pass: pass, notAfter: noon + 86400)
-  #expect(refused == .not)
-  server.reply(.status(429))
-  let many = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: noon + 86400)
-  #expect(many == .waiting)
+  let send = {
+    try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: noon + 4 * 86400)
+  }
+  for _ in 0..<Numbers.notesAnHour { #expect(try await send() == .gone) }
+  #expect(try await send() == .waiting)
+  phone.clock.now = noon + 2 * 3600
+  // The one that waited goes with the next.
+  for _ in 0..<(Numbers.notesADay - Numbers.notesAnHour - 1) { #expect(try await send() == .gone) }
+  #expect(try await send() == .waiting)
+  #expect(leaves(server) == Numbers.notesADay)
+  // A day and a bit later, what waited goes.
+  phone.clock.now = noon + 30 * 3600
+  try await phone.post.flush()
+  #expect(leaves(server) == Numbers.notesADay + 1)
 }

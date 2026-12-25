@@ -19,22 +19,32 @@ Each is a `POST` with a JSON body, so no box number is ever in an address.
 
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
-| `/open` | `box`, `key`, `version`, `alert`, `widget`, `passes` (hashes), `stamp` | Yes | Makes a box, or says something new about it. `passes`, when given, is the whole list: one left out is cancelled |
-| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone |
-| `/collect` | `box`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90 |
+| `/open` | `box`, `key`, `version`, `alert`, `widget`, `passes` (hashes), `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out is cancelled |
+| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Answers 204 either way |
+| `/collect` | `box`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, and says if there's more |
 | `/close` | `box`, `key`, `stamp` | Yes | Erases everything about the box, and remembers for 90 days that it was closed |
 
 The signature (Ed25519, in a `signature` header) covers the path, a new line and the body. A stamp more
 than 5 minutes off is refused with the server's time, and the phone tries again with it.
 
 A box's number is a hash of its owner's signing key, so no one else can ever claim it, erased or not.
-`version` rises with each thing the owner says, and an old or repeated one is refused, so a late copy of
-a call, or a second iPhone that's behind, brings back no cancelled pass and no closed box. The exact words
-of the latest call, heard twice, are answered yes and change nothing.
 
-Limits: every note is 1,024 bytes; a note ends within 48 hours; 30 notes a day for each pass; 40 passes
-a box; a box its owner hasn't come by in 90 days (up to 98) is erased. A request over 8 KB isn't read to
-its end.
+`version` names the box as the phone last knew it. If it has changed since, nothing changes, and the
+answer (409) gives the version and pass hashes that are there; the phone says its change again on top,
+once. So a late copy of a call, or a phone with an old list, brings back no cancelled pass and no
+closed box.
+
+**One iPhone holds the box:** the one last used for friends. The others fetch and send nothing until
+they're used.
+
+Limits:
+
+- Every note is 1,024 bytes and ends within 48 hours.
+- Each pass brings 12 notes in any hour and 20 in any day (rolling, by whole hours).
+- A box takes 40 passes. With none it's erased after 7 days, and unvisited after 90 days (up to 98).
+- New boxes: 10 an hour from one network address, counted in the Worker's memory and never written
+  down, and none past 200,000 in all. Open boxes carry on.
+- A request over 8 KB isn't read to its end.
 
 ## What someone with all of the server could learn
 
@@ -52,12 +62,14 @@ at most. `have` names notes by a hash of their sealed bytes.
 **From the database, as it is at one moment:**
 
 1. For each box: its number, the owner's signing key, the two addresses Apple gave, the week the owner
-   last came by, and how many times the owner has said something new (the version).
-2. How many passes a box has: roughly how many friends and unanswered invitations.
+   last came by, how many times it has changed (the version), and, if it has no pass, since which day.
+2. How many passes a box has: roughly how many friends and unanswered invitations. Their hashes are kept
+   in the order of the hashes, not of their making.
 3. Waiting notes: which box, the order they came in among that box's, and the end of each to the nearest
    6 hours. No sender, no pass, no kind.
 4. A hash of every note left in the last 48 hours, collected or not, with its box. So how many each box got.
-5. For each pass used today: how many notes it brought. So, how often one unnamed friend writes to a box.
+5. For each pass used in the last day: how many notes it brought in each hour. So, how often and at what
+   hours one unnamed friend writes to a box. If one pass was used, the box's recent notes are its.
 6. A hash of each closed box's number, and the week. Someone who already has a number can learn it closed.
 
 Nothing in it says which box belongs to the person writing.
@@ -67,7 +79,7 @@ the paid plan, which is the one to be used (7 on the free one). So "erased" mean
 someone with the account. In that window they can see:
 
 7. When each note arrived and was erased, to the second, so when a box's owner opens the app (never
-   between midnight and 5:00 am their time: the phone asks nothing then).
+   between midnight and 5:00 am their time: the phone asks nothing then, except closing).
 8. Closed boxes and collected notes (still sealed).
 9. New friendships, probably: a new box appears, a note reaches another box, and both boxes' passes
    change within a minute or so. This links two numbers.
@@ -75,15 +87,17 @@ someone with the account. In that window they can see:
 **By watching requests as they happen** (changing the code, or Cloudflare itself):
 
 10. The network address of each phone, and so **who talks to whom**: the address that leaves a note for
-   one box is the address that collects another. The box number isn't sent with a note, but this finds
-   it. It also shows roughly where someone is.
+   one box is the address that collects another. The sender's box number isn't sent with a note, but
+   this finds it. It also shows roughly where someone is.
 11. The exact time of every note, and whether it asks for a notification. Only "Go to bed", turning in
    together and a gift do, so those three can be told from the rest.
 12. A gift is several notes at once, because Apple's receipt doesn't fit in one. It can be picked out.
-13. Passes as they're used. Holding one lets someone leave notes for that box, up to 30 a day. The
-    phone drops them: it can't be made to believe a note no friend sealed.
+13. Passes as they're used. Holding one lets someone leave notes for that box, within its limits. The
+    phone drops them, since it can't be made to believe a note no friend sealed, but a notification
+    still shows.
 
-**Apple** learns each phone's address, when it's pushed to, which kind of push, and sees the sealed note.
+**Apple** learns each phone's address, when it's pushed to, which kind of push, and for a notification sees the sealed note. For a widget refresh Apple gets
+only the note's hash.
 
 **Outside this code,** Cloudflare counts requests and keeps network addresses in its own dashboards
 whatever the Worker does.
@@ -99,12 +113,10 @@ hides network addresses (Oblivious HTTP), which is a second server.
   says nothing. A test fails if a `console.` appears.
 - No analytics and no third-party code.
 - Times are no finer than needed. There's no delivered, seen or online.
-- `/leave` answers the same, and counts the same, whether its owner is asleep, awake or has just
-  collected: a note sent again is known by the hash kept for 48 hours, not by whether it's still waiting.
-  Apple is asked after the answer has gone, so its speed isn't in it. The answer does change when the
-  owner cancels the pass or closes the box, which is the point of doing either.
-- Each notification carries the note's hash as Apple's collapse id, so a repeat shows once. Apple already
-  has the note.
+- `/leave` answers 204 to every well-made note: kept, over a limit, on a cancelled pass, or for a box
+  that's closed or erased. A sender never learns that they were removed, or when their friend came by.
+  How long the answer takes can still differ by a few milliseconds. Apple is asked after it's gone.
+- Each push carries the note's hash as Apple's collapse id, so a repeat shows once.
 
 ## The night
 
@@ -116,14 +128,22 @@ on top can forget. The server doesn't check, since it would need each phone's ti
 ## Other things to know
 
 - "Erased" means from the database in use. Its history keeps it for the days above, still sealed.
-- "30 a day for a pair" is 30 each way: the server doesn't know which two passes make a pair.
+- The limits are each way: the server doesn't know which two passes make a pair. The phone holds back
+  what would be over them.
 - Closing a box leaves the notes its owner had already sent: they're in friends' boxes, unsigned.
-- Anyone can open boxes. Before it goes live, give it a rate limit at Cloudflare.
+- Anyone can open boxes. The brake above is per Worker and forgets, so give it a rate limit at
+  Cloudflare too.
+- The hourly sweep erases old boxes 500 to a transaction, well inside
+  [D1's limits](https://developers.cloudflare.com/d1/platform/limits/): 10,000 queries a run on the paid
+  plan, 30 seconds a query, 10 GB a database, 30 days of history. Prices:
+  [Workers](https://developers.cloudflare.com/workers/platform/pricing/) (from $5 a month, 10 million
+  requests) and [D1](https://developers.cloudflare.com/d1/platform/pricing/) (50 million rows written and
+  5 GB included). Read on 25 December 2026.
 
 ## The invitation page
 
 An invitation link carries the window's look in its path, and after the `#` the box number, the sealing
-key, a one-time pass and a one-time secret. A browser doesn't send that part to the server. The page a
+key, a pass that works until it's cancelled, a one-time secret and the time zone, if shared. A browser doesn't send that part to the server. The page a
 link opens draws the window from the path, so **it needs no script at all**, and should be served with a
 `Content-Security-Policy` that lets none run (`default-src 'none'`, plus its own styles and pictures).
 Whoever controls the page, its host or its domain could still add one, read the keys, or swap them for
@@ -132,7 +152,7 @@ their own and sit between two friends. It isn't built here.
 ## Before it goes live
 
 Only on a decision to do it. The account is a paid one, so the database keeps 30 days of history.
-Run from this folder, on your own computer. Secrets are typed by you and never written in a file here.
+Run from this folder, on your own computer. The secret is read from your copy of the key file and is never written in a file here.
 
 ```sh
 npm ci && npm run check && npm test

@@ -16,7 +16,10 @@ extension NoteContent {
   /// text, and text could otherwise be anything.
   var isPlain: Bool {
     switch self {
-    case .hello(let hello): Plain.window(hello.look.window.rawValue) && Plain.zone(hello.timeZone)
+    case .hello(let hello):
+      Plain.window(hello.look.window.rawValue) && Plain.zone(hello.timeZone)
+        && Plain.box(hello.box) && Plain.pass(hello.pass)
+        && hello.answering.map(Plain.answer) != false
     case .window(let look): Plain.window(look.window.rawValue)
     case .lend(let window, _), .gift(let window, _): Plain.window(window.rawValue)
     case .timeZone(let zone): Plain.zone(zone)
@@ -25,7 +28,16 @@ extension NoteContent {
   }
 }
 
+/// The shapes of what the app and the iPhone make. Nothing else is taken, so nothing typed is.
 enum Plain {
+  static func box(_ box: BoxAddress) -> Bool { bytes(box.number, 16) && box.publicKey.count == 32 }
+  static func pass(_ pass: WritePass) -> Bool { bytes(pass.secret, 32) }
+  static func answer(_ secret: String) -> Bool { bytes(secret, 16) }
+
+  private static func bytes(_ text: String, _ count: Int) -> Bool {
+    text.utf8.count == (count * 8 + 5) / 6 && Data(urlSafe: text)?.count == count
+  }
+
   static func window(_ id: String) -> Bool {
     (1...40).contains(id.count)
       && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }

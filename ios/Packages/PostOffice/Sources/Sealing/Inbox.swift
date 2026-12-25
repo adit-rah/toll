@@ -17,6 +17,8 @@ public struct Inbox: Codable, Sendable, Equatable {
     var runsOut: Int
     var parts: Int
     var have: [Int: Data] = [:]
+    /// The pieces' own hashes, told to the server only once the whole is saved.
+    var hashes: Set<String> = []
   }
 
   private struct Held: Codable, Sendable, Equatable {
@@ -35,11 +37,15 @@ public struct Inbox: Codable, Sendable, Equatable {
 
   /// `friends` are the public keys of friends, and `invited` the secrets of links waiting for an
   /// answer. Anyone else is heard only when their hello carries one of those, and what they send after
-  /// it is kept too: the friends part may not have taken the hello in yet.
+  /// it is kept too: the friends part may not have taken the hello in yet. `hash` names the note as
+  /// the server does, and lands in `toErase` unless it's a piece of something not yet whole.
   @discardableResult
   public mutating func take(
-    _ note: Opened, friends: Set<Data>, invited: Set<String> = [], at now: Date
+    _ note: Opened, friends: Set<Data>, invited: Set<String> = [], hash: String? = nil,
+    at now: Date
   ) -> Received? {
+    var erase = hash.map { [$0] } ?? []
+    defer { toErase += erase }
     let today = Sealer.day(now)
     pieces = pieces.filter { $0.value.runsOut >= today }
     held.removeAll { $0.until < today }
@@ -57,8 +63,13 @@ public struct Inbox: Codable, Sendable, Equatable {
       guard known else { return nil }
       var got = pieces[name] ?? Pieces(runsOut: note.runsOut, parts: note.parts)
       got.have[note.part] = note.data
+      if let hash { got.hashes.insert(hash) }
       pieces[name] = got
-      guard got.have.count == got.parts else { return nil }
+      guard got.have.count == got.parts else {
+        erase = []
+        return nil
+      }
+      erase = Array(got.hashes)
       whole = (0..<got.parts).reduce(into: Data()) { $0.append(got.have[$1] ?? Data()) }
       pieces[name] = nil
     }

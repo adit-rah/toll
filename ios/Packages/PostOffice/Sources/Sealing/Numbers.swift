@@ -17,8 +17,10 @@ public enum Numbers {
   /// an answer, so there's always room for real friends.
   public static let mostPasses = 40
   public static let mostInvitations = 20
-  /// Days without reaching the server after which a missing box is taken to be erased, not closed.
-  public static let longAwayDays = 90
+  /// Notes one pass may bring in any hour and any day, as the server counts (`notesAnHour`,
+  /// `notesADay`). Over them it drops a note and says nothing.
+  public static let notesAnHour = 12
+  public static let notesADay = 20
   /// Nothing leaves this phone for a friend from the start of the first hour until the start of the
   /// second, by its own clock: a note arriving then would say its sender was awake.
   public static let quietFrom = 0
