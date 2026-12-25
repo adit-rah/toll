@@ -1,5 +1,6 @@
 import Alarm
 import Foundation
+import FriendsDevice
 import Keeping
 import Promises
 import StartKeepers
@@ -7,7 +8,6 @@ import Testing
 import Trouble
 
 @testable import BadNightPages
-
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -19,6 +19,7 @@ import Trouble
 @testable import Sealing
 @testable import SetupPages
 @testable import SleepRecord
+@testable import StartDevice
 @testable import SundayPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
@@ -31,7 +32,7 @@ struct NothingForgottenTests {
       "plan.json": [
         Filled(
           PlanContents(Made.state), new: PlanContents(), starts: [State()],
-          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+          format: .plan, inside: "state")
       ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "told.json": [Filled(Made.told, new: Told(), format: Format(new: Told()))],
@@ -60,7 +61,7 @@ struct NothingForgottenTests {
       "lock-spare.json": [Filled(LockSpare(until: Made.date))],
       "friends.json": [
         Filled(
-          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: Format())
+          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: .friendsList)
       ],
       "post.box": [Filled(Made.boxState)],
       "post.keys.": [Filled(Made.madeKeys)],
@@ -171,6 +172,18 @@ struct NothingForgottenTests {
         "Forgetful.kept is still 0", "Forgetful.lost is still nil", "Forgetful.on is still true",
       ])
     #expect(Filled(Holder(all: [:])).faults().faults == ["Holder.all is still empty"])
+  }
+
+  private struct Versioned: Codable {
+    var schema = 1
+    var on = false
+  }
+
+  @Test func aMadeUpVersionIsFound() {
+    #expect(
+      Filled(Versioned(schema: 9, on: true), new: Versioned()).faults().faults
+        == ["Versioned.schema is made up"])
+    #expect(Filled(Versioned(on: true), new: Versioned()).faults().faults == [])
   }
 
   @Test func anExceptionThatIsKeptAfterAllIsFound() {
