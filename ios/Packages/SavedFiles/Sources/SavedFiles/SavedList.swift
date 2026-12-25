@@ -18,6 +18,11 @@ extension Saved {
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
       kept: .days(60)), .kept)
+  public static let nights = Saved(
+    SavedFile(
+      "all-nights.json",
+      holds: "Every night: when apps locked and unlocked, and how often you unlocked them",
+      writer: .app, kept: .untilDeleted), .kept)
   /// So a new iPhone starts with the same times. The only new file in a backup.
   public static let settings = Saved(
     SavedFile(
@@ -41,7 +46,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, settings, erasing, eraseReady, whichPhone,
+    plan, messages, nights, settings, erasing, eraseReady, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
