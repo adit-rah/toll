@@ -53,7 +53,7 @@ import Testing
     let page = sheet(.goodnight, now)
     #expect(page.title?.text == "Goodnight.")
     #expect(page.lead?.text.plain == "Apps locked until 7:00 am.")
-    #expect(page.others.map(\.label.text) == ["Tap anywhere to close"])
+    #expect(page.wayOut == .anywhere(Phrase("Tap anywhere to close")))
     let until = now.now.addingTimeInterval(10)
     #expect(page.parts == [.undo(id: "undo", Phrase("Undo"), until: until)])
     var state = State()

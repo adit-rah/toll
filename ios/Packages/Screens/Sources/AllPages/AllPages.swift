@@ -1,4 +1,5 @@
 import HomePages
+import LockSettingsPages
 import Promises
 import StageRules
 
@@ -8,6 +9,7 @@ public enum AllPages {
   public static let features: [any Feature.Type] = [
     Home.self,
     TonightSheets.self,
+    LockSettings.self,
   ]
 
   public static var list: FeatureList {

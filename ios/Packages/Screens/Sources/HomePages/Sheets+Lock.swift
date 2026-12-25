@@ -56,15 +56,14 @@ extension TonightSheets {
   }
 
   static func goodnight(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
-    let close = PageButton("close", words.tapToClose)
+    let close = Page.WayOut.anywhere(words.tapToClose)
     guard now.lock.isLocked, let span = now.lock.span else {
       // Nothing may say "locked" until the lock does.
       let why = now.facts.value(.lockRefused, at: now.now).map(words.refusal)
       let lead: Phrase =
         if case .unlocked = now.lock.state { words.appsAreUnlocked } else { words.arentLocked }
       return Page(
-        .goodnight, .whole, wayOut: .close, title: words.notLocked, lead: why ?? lead,
-        others: [close])
+        .goodnight, .whole, wayOut: close, title: words.notLocked, lead: why ?? lead)
     }
     var parts: [Part] = []
     if case .locked(let locked) = now.lock.state, let until = locked.undoUntil, until > now.now,
@@ -73,8 +72,8 @@ extension TonightSheets {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
     return Page(
-      .goodnight, .whole, wayOut: .close, title: words.goodnight,
-      lead: words.lockedUntil(now.clock(span.unlock)), parts: parts, others: [close])
+      .goodnight, .whole, wayOut: close, title: words.goodnight,
+      lead: words.lockedUntil(now.clock(span.unlock)), parts: parts)
   }
 
   static func endEarly(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {

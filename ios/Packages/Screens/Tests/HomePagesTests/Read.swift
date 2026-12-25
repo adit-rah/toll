@@ -36,7 +36,8 @@ extension Page {
   var texts: [String] {
     parts.compactMap {
       switch $0 {
-      case .words(let p), .note(let p), .warning(let p), .heading(let p): p.text.plain
+      case .words(let p), .note(let p), .heading(let p): p.text.plain
+      case .warning(let p, _, _): p.text.plain
       case .countdown(let p, _): p.text.plain
       default: nil
       }

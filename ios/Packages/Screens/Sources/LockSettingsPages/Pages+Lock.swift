@@ -1,0 +1,110 @@
+import Foundation
+import Promises
+import Words
+
+/// The list of locks, and the night lock. During a lock neither gives a time but the lock's own.
+extension LockSettings {
+  private static func clock(_ time: TimeOfDay) -> String { Format.time(time) }
+
+  private static func weekendLine(_ usual: UsualHours, _ words: LockSettingsWords) -> String? {
+    guard let week = hours(.weeknights, usual), let end = hours(.weekend, usual), week != end
+    else { return nil }
+    let later = (end.lock.minutes - week.lock.minutes + 1440) % 1440
+    let same = (end.unlock.minutes - week.unlock.minutes + 1440) % 1440 == later
+    guard same, later > 0, later <= 12 * 60 else {
+      return words.otherWeekend(Format.range(end.lock, end.unlock))
+    }
+    return words.later(Format.length(minutes: later).text)
+  }
+
+  static func lockedApps(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
+    let night = now.lock.isNight
+    var detail: String?
+    if !night, let usual = now.usual, let week = hours(.weeknights, usual) {
+      let range = Format.range(week.lock, week.unlock)
+      detail = weekendLine(usual, words).map { "\(range). \($0)" } ?? range
+    }
+    var parts: [Part] = [
+      .card(
+        Card(
+          title: words.night, detail: detail.map { Phrase($0) }, opens: "night",
+          apps: min(now.lock.apps, Numbers.appSquares)))
+    ]
+    parts += now.daytime.map { lock in
+      let when =
+        night
+        ? nil
+        : Phrase("\(Format.range(lock.from, lock.to)), \(days(lock.weekdays, now, words))")
+      return .card(Card(title: Phrase(lock.name), detail: when, opens: daytimeID(lock)))
+    }
+    if !night { parts.append(.button(PageButton("add", words.addAnother, .outline))) }
+    parts.append(.note(words.callsAlwaysWork))
+    return Page(.lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts)
+  }
+
+  static func daytimeID(_ lock: DaytimeLock) -> String { "daytime-\(lock.id.uuidString)" }
+
+  private static func days(_ set: Set<Int>, _ now: Snapshot, _ words: LockSettingsWords) -> String {
+    if set == [2, 3, 4, 5, 6] { return words.weekdays.text }
+    let names = now.calendar.shortStandaloneWeekdaySymbols
+    return set.sorted().filter { (1...7).contains($0) }.map { names[$0 - 1] }
+      .joined(separator: ", ")
+  }
+
+  static func nightLock(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
+    let night = now.lock.isNight
+    let week = hours(.weeknights, now.usual)
+    var lead: Phrase?
+    if night, let span = now.lock.span {
+      lead = words.lockedUntil(now.clockText(span.unlock))
+    } else if let week {
+      lead = words.locks(now.lock.apps, from: clock(week.lock), to: clock(week.unlock))
+    }
+    var times: [Row] = [
+      Row(
+        "lock", words.lock, end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
+      Row(
+        "unlock", words.unlock, end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
+    ]
+    times.append(Row("weekend", words.weekend, end: .opens(night ? nil : weekendValue(now, words))))
+    var parts: [Part] = [.rows(times)]
+    if case .newTimes = now.lock.waiting { parts.append(.note(words.startTomorrow)) }
+
+    let limit = now.rules.unlocksAWeek
+    let more = now.lock.apps - Numbers.appSquares
+    parts.append(.heading(words.apps))
+    parts.append(
+      .appNames(
+        shown: min(now.lock.apps, Numbers.appSquares),
+        more: more > 0 ? words.andMore(more) : nil))
+    parts.append(.button(PageButton("choose-apps", words.shared.chooseApps, .outline)))
+    if night { parts.append(.note(words.appsStartTomorrow)) }
+    parts.append(
+      .rows([
+        Row("always-open", words.alwaysOpen),
+        Row(
+          "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
+        Row("reminder", words.shared.reminder),
+        Row("home", words.onlyAtHome, end: .opens(now.rules.onlyAtHome ? words.on : words.off)),
+        Row("other-ways", words.otherWays),
+      ]))
+    parts.append(.note(limit.map(words.urgentAlways) ?? words.urgentAlwaysWorks))
+    return Page(.nightLock, .list, wayOut: .back, title: words.nightLock, lead: lead, parts: parts)
+  }
+
+  private static func weekendValue(_ now: Snapshot, _ words: LockSettingsWords) -> Phrase? {
+    guard let week = hours(.weeknights, now.usual), let end = hours(.weekend, now.usual) else {
+      return nil
+    }
+    if week == end { return words.same }
+    let later = (end.lock.minutes - week.lock.minutes + 1440) % 1440
+    let same = (end.unlock.minutes - week.unlock.minutes + 1440) % 1440 == later
+    return same && later > 0 && later <= 12 * 60
+      ? words.hourLater(Format.length(minutes: later).text)
+      : Phrase(Format.range(end.lock, end.unlock))
+  }
+}
+
+extension Snapshot {
+  func clockText(_ date: Date) -> String { Format.time(date, in: calendar) }
+}

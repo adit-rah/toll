@@ -1,0 +1,25 @@
+import Foundation
+import Words
+
+/// Every sentence, in every form it takes, so a test can read them all.
+extension LockSettingsWords {
+  public var lines: [Line] {
+    let at = "12:05\u{a0}am"
+    let headlines = [lockedApps, nightLock, whenToLock, weekendTimes, sleepInDay, howMany]
+    let buttons = [addAnother, weekendDiffers, earlier, laterButton]
+    let texts = [
+      callsAlwaysWork, later("1\u{a0}hour").phrase, otherWeekend(at).phrase,
+      locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
+      appsStartTomorrow, changeTomorrow, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
+      nowAsks(at), longest, startsTomorrow, changeAfterUnlock, wouldLock(at, to: at),
+      urgentIsFree, unlocksAfterUnlock, neverLock,
+    ]
+    let labels = [
+      night, weekdays, lock, unlock, weekend, same, hourLater("1\u{a0}hour"), apps, andMore(2),
+      alwaysOpen, unlocksAllowed, aWeek(3), noLimit, onlyAtHome, on, off, otherWays,
+      beforeSleep, atATime, staysTheSame,
+    ]
+    return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
+      + texts.map { Line($0, .text) } + labels.map { Line($0, .label) }
+  }
+}
