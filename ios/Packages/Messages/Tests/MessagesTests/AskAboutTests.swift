@@ -56,9 +56,13 @@ struct AskAboutTests {
     #expect(asks(messenger, now(14)))
   }
 
+  /// Their apps lock at 11:10 pm and unlock at 7:00 am. Night is that, whatever the clock says.
   @Test func neverAtNight() async {
     let messenger = await asker(yes: 9)
-    #expect(!asks(messenger, now(16, 23)) && !asks(messenger, now(17, 3)))
+    var locked = phone(People.losesTrack, at: date(16, 23).addingTimeInterval(11 * 60))
+    locked.plan = nil
+    #expect(asks(messenger, now(16, 23)) && !asks(messenger, locked))
+    #expect(!asks(messenger, now(17, 3)) && asks(messenger, now(17, 8)))
   }
 
   @Test func neverAfterABadNight() async {

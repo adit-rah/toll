@@ -18,12 +18,12 @@ struct TellUsWords: WordBook {
   let writeHere = Phrase("Write it here")
 
   // After setup.
-  var inAWeek: Phrase { Phrase("Can we ask you about \(name) in a week?") }
+  var inAWeek: Phrase { Phrase("Can we ask about \(name) in a week?") }
   let threeQuestions = Phrase("Three short questions, then you choose what we get.")
   let askMe = Phrase("Yes, ask me")
 
   // A week later.
-  var stillLocking: Phrase { Phrase("Is \(name) still locking your apps at night?") }
+  var stillLocking: Phrase { Phrase("Is \(name) still locking your apps?") }
   let sometimes = Phrase("Sometimes")
   let oneChange = Phrase("What’s one thing you’d change?")
   let mayWeTalk = Phrase("Can we talk to you about it?")

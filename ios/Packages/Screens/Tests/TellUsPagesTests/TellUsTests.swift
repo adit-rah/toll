@@ -110,7 +110,7 @@ struct Someone {
     someone.does(.choose("talk", "yes"))
     #expect(
       someone.rows.dropFirst() == [
-        "Is \(AppName.current) still locking your apps at night?: Sometimes",
+        "Is \(AppName.current) still locking your apps?: Sometimes",
         "What’s one thing you’d change?: Louder alarms", "Can we talk to you about it?: Yes",
         "App version: 1.0.39 (42)", "iOS version: 26.5",
       ])
