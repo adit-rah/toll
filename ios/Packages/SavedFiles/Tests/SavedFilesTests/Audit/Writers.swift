@@ -73,6 +73,10 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
+    Writer(
+      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
+      ["kept/messages.json", "shared/start.json"]),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
@@ -128,7 +132,6 @@ struct Writer {
 
   static let waiting = [
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
-    Waiting(until: .words("Messenger("), writes: ["kept/messages.json"]),
     Waiting(
       until: .folder("Packages/Lock/Sources/LockDevice"),
       writes: lockFiles.union(lockWithiPhone)),
@@ -150,6 +153,7 @@ struct Writer {
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
     features + "App/AppDelegate.swift", features + "App/AppModel+Upgrades.swift",
