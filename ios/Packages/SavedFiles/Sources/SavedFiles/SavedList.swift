@@ -110,6 +110,7 @@ extension Saved {
     synced("post.box", "Which box is yours, and which iPhone opens it"),
     synced("post.keys.", "The keys to your box", many: true),
     synced("post.off.", "That a box was closed", many: true),
+    synced("post.closing.", "That a box is being closed", many: true),
     synced("post.friend.", "That a friend may write to you", many: true),
     synced("post.link.", "An invitation you sent", many: true),
     synced(

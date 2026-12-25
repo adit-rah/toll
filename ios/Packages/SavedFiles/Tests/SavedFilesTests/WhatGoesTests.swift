@@ -12,7 +12,7 @@ struct WhatGoesTests {
   /// What the iPhone that holds the box can't do without.
   private var box: [KeychainName] {
     [
-      "post.box", "post.keys.1", "post.off.0", "post.friend.1.a",
+      "post.box", "post.keys.1", "post.off.0", "post.closing.a.0", "post.friend.1.a",
       "post.link.1.b", "post.removed.1.c",
     ].map { post($0) }
   }
@@ -36,7 +36,7 @@ struct WhatGoesTests {
 
   /// iCloud brings the items in any order, so a friend can be here before the keys are.
   @Test func whatCameBeforeItsKeysStays() {
-    let early = [post("post.friend.1.a"), post("post.removed.1.c")]
+    let early = [post("post.friend.1.a"), post("post.removed.1.c"), post("post.closing.a.1")]
     #expect(Saved.goes(from: early, keepingBox: false).isEmpty)
     #expect(Saved.goes(from: early + [post("post.newer")], keepingBox: false).isEmpty)
   }
