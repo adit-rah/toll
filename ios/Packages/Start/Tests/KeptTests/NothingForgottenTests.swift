@@ -1,5 +1,6 @@
 import Alarm
 import Foundation
+import FriendsDevice
 import Promises
 import StartKeepers
 import Testing
@@ -54,7 +55,7 @@ struct NothingForgottenTests {
       "lock-spare.json": [Filled(LockSpare(until: Made.date))],
       "friends.json": [
         Filled(
-          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: Format())
+          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: .friendsList)
       ],
       "post.box": [Filled(Made.boxState)],
       "post.keys.": [Filled(Made.madeKeys)],
