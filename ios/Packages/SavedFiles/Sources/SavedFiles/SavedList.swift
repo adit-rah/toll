@@ -74,17 +74,18 @@ extension Saved {
       "phone.mark", holds: "A random word that says this is still the same iPhone", writer: .app,
       kept: .untilDeleted), .keychain)
 
-  static let app = [
-    plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    upkeep, whichPhone,
-    Saved(
-      SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
-      .alarms, .unnamed),
-    Saved(
-      SavedFile(
-        "message.", holds: "Notifications to come, and those still on the screen",
-        writer: .messages, kept: .whileTrue), .notifications, .starting("message.")),
-  ] + found
+  static let app =
+    [
+      plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
+      upkeep, whichPhone,
+      Saved(
+        SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
+        .alarms, .unnamed),
+      Saved(
+        SavedFile(
+          "message.", holds: "Notifications to come, and those still on the screen",
+          writer: .messages, kept: .whileTrue), .notifications, .starting("message.")),
+    ] + found
 
   // MARK: The lock
 
