@@ -44,6 +44,8 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Stage` | Drawing a page: layouts, parts, movement | Know which feature it is drawing |
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
+| `Trials` | The 10-day tests: whose turn a day is, and the nights side by side | Say which change was better |
+| `TheDay` | A gap in the calendar someone picked, and where the day went | Read more of an event than when it starts and ends |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |

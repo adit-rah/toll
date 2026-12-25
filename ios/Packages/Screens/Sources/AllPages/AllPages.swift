@@ -1,3 +1,4 @@
+import DayPages
 import HomePages
 import LockSettingsPages
 import PlanPages
@@ -11,6 +12,7 @@ import TrialPages
 public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
+    YourDay.self,
     Home.self,
     TonightSheets.self,
     LockSettings.self,
