@@ -21,10 +21,10 @@ extension YourDay {
     // Their no is an answer, so this isn't asked again.
     case .answered(.calendar, false): return own(.pick(.none)) + [.close]
     case .choose("calendar", let id):
-      state.ticked = id
+      state.ticked = ticked(state, now) == id ? "" : id
       return []
     case .tap("picked"):
-      guard let ticked = state.ticked ?? now.own.day?.work?.id else { return [] }
+      guard let ticked = ticked(state, now) else { return [] }
       state.ticked = nil
       return own(.pick(ticked == none ? .none : .calendar(ticked))) + own(.looked)
         + (page == .whereTodayWent ? [] : [.go(.whereTodayWent)])

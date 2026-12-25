@@ -75,7 +75,7 @@ public enum YourDay: Feature {
   private static func which(_ id: PageID, _ state: State, _ now: Snapshot) -> Page? {
     guard let day = now.own.day, now.allowed[.calendar] != false else { return nil }
     let asked = now.allowed[.calendar] == true
-    let ticked = state.ticked ?? day.work?.id
+    let ticked = ticked(state, now)
     let choices =
       day.calendars.map { Choice($0.id, Phrase($0.name)) }
       + [Choice(none, shared.noneOfThese)]
@@ -90,6 +90,12 @@ public enum YourDay: Feature {
         ? PageButton("picked", shared.done, .main, enabled: ticked != nil)
         : PageButton("ask", shared.continueOn, .main),
       others: [PageButton("no-calendar", shared.notNow)])
+  }
+
+  /// What's ticked: the last tap, or the calendar picked before. Empty once they've taken the tick off.
+  static func ticked(_ state: State, _ now: Snapshot) -> String? {
+    let ticked = state.ticked ?? now.own.day?.work?.id
+    return ticked == "" ? nil : ticked
   }
 
   // MARK: Where it went

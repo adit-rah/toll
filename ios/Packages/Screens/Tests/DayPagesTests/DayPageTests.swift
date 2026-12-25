@@ -103,6 +103,10 @@ private struct Living {
     #expect(life.drawn.main?.enabled == false)
     life.put(.choose("calendar", "w"))
     #expect(life.drawn.main?.enabled == true)
+    // A second tap takes the tick off.
+    life.put(.choose("calendar", "w"))
+    #expect(life.drawn.main?.enabled == false)
+    life.put(.choose("calendar", "w"))
     life.put(.tap("picked"))
     #expect(life.drawn.title?.text == "Where today went")
     #expect(life.rows.map(\.name.text) == ["Work", "Free time", "Everything else"])
