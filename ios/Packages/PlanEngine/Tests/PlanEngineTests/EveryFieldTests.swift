@@ -67,6 +67,7 @@ import Testing
     s.tonight = .init(night: night, change: .lateEvent(lock: date))
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
+    s.forgotAt = date
     return s
   }
 

@@ -56,6 +56,7 @@ extension Planner {
         fresh.history = $0.state.history
         fresh.situations = $0.state.situations
         fresh.since = $0.state.since
+        fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
         fresh.started = $0.night
