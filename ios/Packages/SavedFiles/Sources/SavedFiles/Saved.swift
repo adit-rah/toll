@@ -9,6 +9,8 @@ public struct Saved: Sendable, Hashable, Identifiable {
   public let name: Name
   public let opens: Opens
   public let age: Age
+  /// Why "Delete everything" leaves it. Nil for all that goes.
+  public let outlasts: String?
 
   public var id: String { "\(place.rawValue)/\(file.id)" }
 
@@ -82,13 +84,14 @@ public struct Saved: Sendable, Hashable, Identifiable {
 
   init(
     _ file: SavedFile, _ place: Place, _ name: Name? = nil, opens: Opens = .afterFirstUnlock,
-    age: Age = .now
+    age: Age = .now, outlasts: String? = nil
   ) {
     self.file = file
     self.place = place
     self.name = name ?? .exact(file.id)
     self.opens = opens
     self.age = age
+    self.outlasts = outlasts
   }
 
   /// Files go in a backup unless they're kept out. The rest only when it says so.

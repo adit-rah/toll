@@ -5,9 +5,6 @@ import Foundation
 /// Nothing made after it is ever erased: as long as the note on the disk says "everything", the result
 /// says nobody can start again.
 public struct DeleteEverything: Sendable {
-  /// The server erases a box nobody opens after 90 days, at most 8 days later.
-  static let boxLasts: TimeInterval = 98 * 86_400
-
   private let note: SavedStore<EraseNote>
   private let ready: SavedStore<EraseNote>
   private let phone: any ErasingPhone
@@ -44,15 +41,13 @@ public struct DeleteEverything: Sendable {
       getReady()
       return nil
     }
-    let asked = begun.asked ?? now
     guard begun.isOnlyBox else {
-      return await all(EraseNote(asked: asked, left: Erased.allCases), isNoted: true)
+      return await all(EraseNote(asked: begun.asked ?? now, left: Erased.allCases), isNoted: true)
     }
     getReady()
-    var isGone = await phone.finishClosingBox()
-    if !isGone, now.timeIntervalSince(asked) > Self.boxLasts {
-      isGone = await phone.forgetClosingBox()
-    }
+    // However long it takes: a box may be opened by another iPhone all that time, and once it's gone the
+    // server says so.
+    let isGone = await phone.finishClosingBox()
     // This note can only ever close the old box, whether or not it goes now.
     if isGone { note.delete() }
     return EraseResult(left: isGone ? [] : [.box], isNoteSafe: true)

@@ -118,10 +118,13 @@ struct Writer {
     enum Until {
       case folder(String)
       case words(String)
+      /// The name itself, typed by another part.
+      case name(String)
     }
   }
 
   static let waiting = [
+    Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .words("Messenger("), writes: ["kept/messages.json"]),
     Waiting(
       until: .folder("Packages/Lock/Sources/LockDevice"),

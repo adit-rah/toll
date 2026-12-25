@@ -62,35 +62,32 @@
       return texts
     }
 
-    /// Erases every item, whoever wrote it, here and in iCloud Keychain. What closing the box takes can
-    /// stay until it's closed.
+    /// Erases every item, whoever wrote it, here and in iCloud Keychain, but what `Saved.goes` leaves.
     public func erase(keepingBox: Bool) -> Bool {
-      func ours() -> [[String: Any]]? {
-        all()?.filter { item in
-          !(keepingBox
-            && Saved.closesBox(
-              service: item[kSecAttrService as String] as? String,
-              account: item[kSecAttrAccount as String] as? String))
-        }
-      }
-      for item in ours() ?? [] { SecItemDelete(Self.query(for: item) as CFDictionary) }
-      return ours()?.isEmpty == true
+      erase { Saved.goes(from: $0, keepingBox: keepingBox) }
     }
 
-    /// Once a box that waited to be closed is.
-    public func forgetClosedBox() -> Bool {
+    /// Once the server has answered about a box that waited to be closed. `isUsed` is Friends being here
+    /// again.
+    public func forgetClosedBox(isUsed: Bool) -> Bool {
+      erase { Saved.goesOnceClosed(from: $0, isUsed: isUsed) }
+    }
+
+    private func erase(_ goes: ([KeychainName]) -> Set<KeychainName>) -> Bool {
       func left() -> [[String: Any]]? {
-        guard
-          let items = all()?.filter({
-            $0[kSecAttrService as String] as? String == Saved.postService
-          })
-        else { return nil }
-        let name: ([String: Any]) -> String? = { $0[kSecAttrAccount as String] as? String }
-        let old = Set(Saved.leftOfAClosedBox(items.compactMap(name)))
-        return items.filter { name($0).map(old.contains) ?? false }
+        guard let items = all() else { return nil }
+        let names = goes(items.map(Self.name(of:)))
+        return items.filter { names.contains(Self.name(of: $0)) }
       }
       for item in left() ?? [] { SecItemDelete(Self.query(for: item) as CFDictionary) }
       return left()?.isEmpty == true
+    }
+
+    private static func name(of item: [String: Any]) -> KeychainName {
+      KeychainName(
+        service: item[kSecAttrService as String] as? String,
+        account: item[kSecAttrAccount as String] as? String,
+        isSynced: (item[kSecAttrSynchronizable as String] as? NSNumber)?.boolValue == true)
     }
 
     private func all() -> [[String: Any]]? {

@@ -1,65 +1,142 @@
 import Foundation
 import PostOffice
 import Promises
-import Synchronization
 import Testing
 
 @testable import SavedFiles
 
-/// The real post office, with nothing left in the Keychain but what deleting keeps.
+/// "Delete everything" with the real post office, on an iPhone whose Friends is here or on another one.
 struct BoxTests {
-  private final class Server: Wire {
-    struct Offline: Error {}
-    let state = Mutex((isOnline: true, asked: [String]()))
+  enum Box: CaseIterable {
+    case here
+    /// Another iPhone took it, and iCloud has said so.
+    case elsewhere
+    /// The same, and iCloud hasn't.
+    case elsewhereUntold
+    /// The server erased it by itself.
+    case gone
+    /// The same, after another iPhone took it.
+    case goneElsewhere
 
-    func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
-      let isOnline = state.withLock { state in
-        if state.isOnline { state.asked.append(path) }
-        return state.isOnline
-      }
-      guard isOnline else { throw Offline() }
-      return path == "/collect"
-        ? Answer(status: 200, body: Data(#"{"notes":[]}"#.utf8)) : Answer(status: 204, body: Data())
-    }
+    var isAnothers: Bool { self == .elsewhere || self == .elsewhereUntold }
   }
 
-  /// Or forgotten, when the internet never came back and the server has erased it by itself.
-  @Test(arguments: [true, false])
-  func aBoxDeletedOfflineIsClosedLater(isBackOnline: Bool) async throws {
-    let server = Server()
-    let (keys, kept) = (MemorySafe(), MemorySafe())
-    let links = try #require(URL(string: "https://example.invalid/w"))
-    let now = Date(timeIntervalSince1970: 1_800_032_400)
-    func post() -> Post {
-      Post(wire: server, keys: keys, kept: kept, links: links, now: { now }, pause: { _ in })
-    }
-    let before = post()
-    _ = try await before.openBox(deliverTo: nil, after: .startFresh)
-    server.state.withLock { $0 = (false, []) }
-    await #expect(throws: PostError.self) { try await before.closeBox() }
+  private static let pass = WritePass(secret: "a friend's")
+  private static let gift = "window-gift.hills"
 
-    for safe in [keys, kept] {
-      for name in safe.names(startingWith: "") {
-        #expect(Saved.friends.contains { $0.name.covers(name) }, "\(name) isn't on the list")
-        if !Saved.closesBox(service: Saved.postService, account: name) {
-          safe.write(nil, to: name)
-        }
+  /// The phone that deletes, the other one, and what the box had in iCloud before.
+  private func phones(_ box: Box) async throws -> (RealPhone, RealPhone, MemorySafe) {
+    let (server, iCloud) = (BoxServer(), MemorySafe())
+    let phone = RealPhone(server, iCloud)
+    let other = RealPhone(server, iCloud)
+    _ = try await phone.post().openBox(deliverTo: Data([1]), after: .startFresh)
+    try await phone.post().allow(Self.pass)
+    let before = iCloud.read("post.box")
+    if box != .here, box != .gone {
+      _ = try await other.post().openBox(deliverTo: Data([2]), after: .startFresh)
+    }
+    if box == .elsewhereUntold { iCloud.write(before, to: "post.box") }
+    if box == .gone || box == .goneElsewhere { server.eraseOld() }
+    iCloud.write(Data("receipt".utf8), to: Self.gift)
+    return (phone, other, iCloud)
+  }
+
+  private func contents(_ safe: MemorySafe) -> [String: Data] {
+    Dictionary(
+      uniqueKeysWithValues: safe.names(startingWith: "").compactMap { name in
+        safe.read(name).map { (name, $0) }
+      })
+  }
+
+  /// The same end, however it got there.
+  private func check(
+    _ box: Box, _ phone: RealPhone, _ other: RealPhone, _ before: [String: Data], _ note: Comment
+  ) async throws {
+    let after = contents(phone.iCloud)
+    #expect(after[Self.gift] == before[Self.gift], note)
+    #expect(contents(phone.kept).isEmpty, note)
+    #expect(phone.disk.files["/shared/erasing.json"] == nil, note)
+    guard box.isAnothers else {
+      #expect(after.keys.sorted() == [Self.gift] && phone.server.boxes.isEmpty, note)
+      return
+    }
+    #expect(after == before, note)
+    // The other iPhone goes on as if nothing had happened.
+    #expect(phone.server.boxes.count == 1, note)
+    if box == .elsewhereUntold {
+      _ = try await other.post().openBox(deliverTo: Data([2]), after: .startFresh)
+    }
+    #expect(try await other.post().friendsHere() == .here, note)
+    #expect(try await !other.post().isCancelled(Self.pass), note)
+    try await other.post().allow(WritePass(secret: "another friend's"))
+  }
+
+  @Test(arguments: Box.allCases)
+  func onlyAClosedBoxLeavesICloud(_ box: Box) async throws {
+    let (phone, other, iCloud) = try await phones(box)
+    let before = contents(iCloud)
+    let result = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+    #expect(result?.isDone == true)
+    try await check(box, phone, other, before, "\(box)")
+  }
+
+  /// Nobody knows who holds it, so all of it stays and nothing of anyone's is lost.
+  @Test(arguments: Box.allCases)
+  func offlineItWaitsForTheAnswer(_ box: Box) async throws {
+    let (phone, other, iCloud) = try await phones(box)
+    let before = contents(iCloud)
+    phone.server.connect(false)
+    let result = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+    #expect(result?.left == [.box] && result?.canStartAgain == true)
+    for days in [1.0, 400] {
+      let later = DeleteTests.now + days * 86_400
+      #expect(await phone.open(nil) { await $0.goOn(at: later) }?.left == [.box])
+    }
+    #expect(contents(iCloud).filter { before[$0.key] != nil } == before)
+    #expect(phone.kept.names(startingWith: "") == ["post.device"])
+    phone.server.connect(true)
+    #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }?.isDone == true)
+    try await check(box, phone, other, before, "\(box)")
+  }
+
+  /// Killed at any step, asking or answered, and once more on the way back.
+  @Test(arguments: Box.allCases, [true, false])
+  func killedAnywhereItEndsTheSame(_ box: Box, isOnline: Bool) async throws {
+    var first = 0
+    var wasKilled = true
+    while wasKilled {
+      first += 1
+      for second in [nil, 1 + first * 5 % 13] {
+        let (phone, other, iCloud) = try await phones(box)
+        let before = contents(iCloud)
+        phone.server.connect(isOnline)
+        _ = await phone.open(first) { await $0.start(at: DeleteTests.now) }
+        wasKilled = phone.life.isOver
+        _ = await phone.open(second) { await $0.goOn(at: DeleteTests.now) }
+        phone.server.connect(true)
+        _ = await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }
+        #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) } == nil)
+        let note: Comment = "\(box), killed after \(first) and \(second.map(String.init) ?? "-")"
+        try await check(box, phone, other, before, note)
       }
     }
-    #expect(await !post().finishClosingBox())
-    if isBackOnline {
-      server.state.withLock { $0.isOnline = true }
-      #expect(await post().finishClosingBox())
-    } else {
-      #expect(await post().forgetClosingBox())
-    }
-    #expect(server.state.withLock { $0.asked } == (isBackOnline ? ["/close"] : []))
-    #expect(keys.names(startingWith: "post.keys.").isEmpty && keys.read("post.box") == nil)
+    #expect(first > 5)
+  }
 
-    // Then nothing of the old box has a reason to stay, unless a new one uses it.
-    let names = (keys.names(startingWith: "") + kept.names(startingWith: "")).sorted()
-    #expect(!names.isEmpty && Saved.leftOfAClosedBox(names) == names)
-    #expect(Saved.leftOfAClosedBox(names + ["post.box"]).isEmpty)
-    #expect(Saved.leftOfAClosedBox(names + ["post.keys.2"]).isEmpty)
+  /// Someone starts Friends again here before the old box is closed. The new one is left alone.
+  @Test func aNewBoxKeepsItsKeys() async throws {
+    let (phone, _, iCloud) = try await phones(.here)
+    phone.server.connect(false)
+    _ = await phone.open(nil) { await $0.start(at: DeleteTests.now) }
+    phone.server.connect(true)
+    let old = phone.server.boxes
+    let new = try await phone.post().openBox(deliverTo: nil, after: .startFresh)
+    try await phone.post().allow(Self.pass)
+    let device = phone.kept.read("post.device")
+    #expect(await phone.open(nil) { await $0.goOn(at: DeleteTests.now) }?.isDone == true)
+    #expect(phone.server.boxes == [new.number] && !old.contains(new.number))
+    #expect(iCloud.names(startingWith: "post.keys.") == ["post.keys." + new.number])
+    #expect(device != nil && phone.kept.read("post.device") == device)
+    #expect(try await phone.post().friendsHere() == .here)
   }
 }

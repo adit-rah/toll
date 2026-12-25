@@ -2,7 +2,7 @@ import Promises
 
 /// Everything the app keeps on the phone, in the Keychain and with iPhone.
 extension Saved {
-  public static let all = app + lock + friends + phoneTest + earlier
+  public static let all = app + lock + friends + windows + phoneTest + earlier
 
   public static func owner(ofFileNamed name: String, in place: Place) -> Saved? {
     all.first { $0.place == place && $0.covers(fileNamed: name) }
@@ -100,25 +100,27 @@ extension Saved {
   /// The post office's word for its items in the Keychain.
   public static let postService = "post"
 
-  /// What closing a box takes: its keys, that it's closing, and this iPhone's own mark to sign with.
-  /// Nothing of a friend's is in them.
-  static let closesBox = [
+  static let postDevice = "post.device"
+
+  /// What stays until the server has answered: closed, gone, or that another iPhone holds the box. That
+  /// one needs all of it but this iPhone's own key.
+  static let waitsForBox = [
     synced("post.box", "Which box is yours, and which iPhone opens it"),
     synced("post.keys.", "The keys to your box", many: true),
     synced("post.off.", "That a box was closed", many: true),
     synced("post.closing.", "That a box is being closed", many: true),
+    synced("post.friend.", "That a friend may write to you", many: true),
+    synced("post.link.", "An invitation you sent", many: true),
+    synced(
+      "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),
     Saved(
       SavedFile(
-        "post.device", holds: "This iPhone's own key to the box", writer: .friends,
+        postDevice, holds: "This iPhone's own key to the box", writer: .friends,
         kept: .untilDeleted), .keychain),
   ]
 
   static let friends =
-    closesBox + [
-      synced("post.friend.", "A friend's name and where their box is", many: true),
-      synced("post.link.", "An invitation you sent", many: true),
-      synced(
-        "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),
+    waitsForBox + [
       Saved(
         SavedFile(
           "post.outbox", holds: "Sealed notes waiting to be sent", writer: .friends,
@@ -133,22 +135,26 @@ extension Saved {
           writer: .friends, kept: .days(98)), .server, .unnamed),
     ]
 
-  /// Whether an item stays until the box is closed, by the two names the Keychain has for it.
-  public static func closesBox(service: String?, account: String?) -> Bool {
-    guard service == postService, let account else { return false }
-    return closesBox.contains { $0.name.covers(account) }
-  }
-
-  /// Which of the post office's items nothing needs once no box is closing: all that was kept for it,
-  /// unless there's a new box, which has the same names.
-  public static func leftOfAClosedBox(_ accounts: [String]) -> [String] {
-    let hasBox = accounts.contains { $0 == "post.box" || $0.hasPrefix("post.keys.") }
-    return hasBox ? [] : accounts.filter { closesBox(service: postService, account: $0) }
-  }
-
   private static func synced(_ name: String, _ holds: String, many: Bool = false) -> Saved {
     Saved(
       SavedFile(name, holds: holds, writer: .friends, kept: .untilDeleted), .iCloudKeychain,
       many ? .starting(name) : nil)
   }
+
+  // MARK: Windows
+
+  /// The word for gifts in the Keychain.
+  public static let giftService = "gifts"
+
+  static let windows = [
+    Saved(
+      SavedFile(
+        "window-gift.",
+        holds: "Apple's receipt for a window you were given. Not who gave it, nor when you used it",
+        writer: .windows, kept: .always), .iCloudKeychain, .starting("window-gift."),
+      outlasts: "It's yours to keep, and Apple can't give it back")
+  ]
+
+  /// What "Delete everything" leaves, each with its reason.
+  public static let outlasting = all.filter { $0.outlasts != nil }
 }

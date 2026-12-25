@@ -11,17 +11,17 @@
   /// Erases what's on this phone and with iPhone. The app hands in what only one part may do: the
   /// lock's own command, the places it watches and the box.
   public struct EraseOnPhone: ErasingPhone {
-    /// The post office's side.
+    /// The post office's side. `isUsed` is Friends being on this iPhone now.
     public struct Box: Sendable {
-      let close, finish, forget: @Sendable () async -> Bool
+      let close, finish, isUsed: @Sendable () async -> Bool
 
       public init(
         close: @escaping @Sendable () async -> Bool, finish: @escaping @Sendable () async -> Bool,
-        forget: @escaping @Sendable () async -> Bool
+        isUsed: @escaping @Sendable () async -> Bool
       ) {
         self.close = close
         self.finish = finish
-        self.forget = forget
+        self.isUsed = isUsed
       }
     }
 
@@ -90,12 +90,9 @@
 
     public func closeBox() async -> Bool { await box?.close() ?? true }
     public func finishClosingBox() async -> Bool {
-      guard await box?.finish() ?? true else { return false }
-      return Keychain().forgetClosedBox()
-    }
-    public func forgetClosingBox() async -> Bool {
-      guard await box?.forget() ?? true else { return false }
-      return Keychain().forgetClosedBox()
+      guard let box else { return true }
+      guard await box.finish() else { return false }
+      return Keychain().forgetClosedBox(isUsed: await box.isUsed())
     }
 
     private static func cancelAlarms() -> Bool {

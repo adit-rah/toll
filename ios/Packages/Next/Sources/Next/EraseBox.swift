@@ -11,11 +11,14 @@ extension EraseOnPhone.Box {
           try await post.closeBox()
           return true
         } catch {
-          // Another iPhone has taken it over, so there's nothing to close from here.
+          // Another iPhone holds it, so nothing is left to close from here.
           return error == .movedAway
         }
       },
       finish: { await post.finishClosingBox() },
-      forget: { await post.forgetClosingBox() })
+      isUsed: {
+        // Not known counts as used: its key can't be made again.
+        do throws(PostError) { return try await post.friendsHere() == .here } catch { return true }
+      })
   }
 }

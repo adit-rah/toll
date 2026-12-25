@@ -7,7 +7,12 @@ import Synchronization
 final class PretendPhone: ErasingPhone {
   struct Kept {
     var left = Set(Erased.allCases)
+    /// What the box has in iCloud.
     var boxKeys = true
+    /// This iPhone's own key to it.
+    var ownKey = true
+    /// The server says another iPhone has it.
+    var isElsewhere = false
     var isOnline = true
     /// These fail until they're taken out.
     var stuck: Set<Erased> = []
@@ -54,7 +59,7 @@ final class PretendPhone: ErasingPhone {
         kept.isLocked = true
         kept.locksAgain = false
       }
-      if what == .keychain, !keepingBox { kept.boxKeys = false }
+      if what == .keychain, !keepingBox { kept.ownKey = false }
       kept.left.remove(what)
       return true
     }
@@ -83,13 +88,9 @@ final class PretendPhone: ErasingPhone {
   }
 
   func finishClosingBox() async -> Bool {
-    step("finishClosingBox") { $0.closing ? Self.close(&$0) : true }
-  }
-
-  func forgetClosingBox() async -> Bool {
-    step("forgetClosingBox") { kept in
-      kept.closing = false
-      kept.boxKeys = false
+    step("finishClosingBox") { kept in
+      guard !kept.closing || Self.close(&kept) else { return false }
+      kept.ownKey = false
       return true
     }
   }
@@ -98,7 +99,7 @@ final class PretendPhone: ErasingPhone {
     // Without its keys nobody can close it.
     guard kept.isOnline, kept.boxKeys else { return false }
     kept.closing = false
-    kept.boxKeys = false
+    kept.boxKeys = kept.isElsewhere
     kept.left.remove(.box)
     return true
   }
@@ -119,5 +120,4 @@ struct BusyPhone: ErasingPhone {
   }
   func closeBox() async -> Bool { await phone.closeBox() }
   func finishClosingBox() async -> Bool { await phone.finishClosingBox() }
-  func forgetClosingBox() async -> Bool { await phone.forgetClosingBox() }
 }
