@@ -99,7 +99,15 @@ extension Moment {
       // The one that goes with this morning, a little before the unlock or after it.
       case .alarm, .goOutside:
         at = Clock.date(time, after: unlock.addingTimeInterval(-12 * 3600), in: calendar)
-      default: at = Clock.date(time, before: lock, in: calendar)
+      default:
+        // One they set that the lock has since moved in front of stays that evening, rather than
+        // going to the evening before.
+        let passed =
+          line.byHand
+          && lock < unlock
+          && night.date(at: time, in: calendar).map { $0 > lock && $0 < unlock } == true
+        at =
+          passed ? night.date(at: time, in: calendar) : Clock.date(time, before: lock, in: calendar)
       }
       guard let at else { return nil }
       let ends = line.ends.flatMap { Clock.date($0, after: at, in: calendar) }
@@ -147,12 +155,73 @@ extension Moment {
     facts[.healthAnswer] = Fact(
       careful ? .careful : state.answers.healthAnswer, source: .told, asOf: now)
     facts[.recentWakeUps] = wakeUps(hidden: hidden)
+    sleepFacts(&facts)
+    weeklyFacts(&facts)
     facts[.plannedWakes] = plannedWakes()
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)
     }
     return facts
+  }
+
+  private func weeklyFacts(_ facts: inout Facts) {
+    let stopped: Bool? =
+      state.answers.awakeStops == true ? true : saidAwakeLately ? false : nil
+    facts[.earlierStopped] = stopped.map { Fact($0, source: .told, asOf: now) }
+    facts[.wantsMoreSleep] = state.answers.wantsMore.map {
+      Fact($0, source: .told, asOf: now)
+    }
+    reviewFacts(&facts)
+    if state.moves.earlier > 0 {
+      facts[.lockMoved] = Fact(
+        LockMoved(minutes: state.moves.earlier, weeks: weeksSinceFirstStep), source: .told,
+        asOf: now)
+    }
+  }
+
+  private func reviewFacts(_ facts: inout Facts) {
+    let last = state.waits.reviewed
+    facts[.lastReview] = last.map { Fact($0, source: .told, asOf: now) }
+    facts[.reviewsMonthly] = state.answers.monthlyReviews.map {
+      Fact($0, source: .told, asOf: now)
+    }
+    guard let review = Review.sunday(at: now, in: calendar) else { return }
+    let skipped = Reviews.skipped(
+      last: last, records: records, review: review, calendar: calendar)
+    let due = Reviews.isDue(
+      review: review, last: last, skipped: skipped,
+      choseMonthly: state.answers.monthlyReviews == true)
+    facts[.reviewDue] = Fact(due, source: .told, asOf: now)
+  }
+
+  /// Weeks since the first earlier step that still stands, at least 1.
+  var weeksSinceFirstStep: Int {
+    let steps = state.history.reversed().prefix { event in
+      if case .changed(.goBack) = event.what { return false }
+      return true
+    }
+    let first = steps.reversed().first {
+      if case .changed(.earlier) = $0.what { return true }
+      return false
+    }
+    return first.map { max(1, Int(now.timeIntervalSince($0.at) / (7 * 86_400))) } ?? 1
+  }
+
+  private func sleepFacts(_ facts: inout Facts) {
+    guard situation.intersection(Lines.noSleepTimes).isEmpty else { return }
+    let tracked = Days.once(read, before: now).filter { sleep in
+      sleep.from == .sleep && state.since.map { sleep.night >= $0 } != false
+    }
+    let found = tracked.filter {
+      state.forgotLast != $0.night
+        && Clock.nights(from: $0.night, to: night) <= Numbers.wakeUpsShown
+    }.suffix(Numbers.wakeUpsShown).map { SleepStart($0.night, $0.asleep) }
+    facts[.sleepTracked] = Fact(!tracked.isEmpty, source: .told, asOf: now)
+    if !found.isEmpty {
+      facts[.recentSleepStarts] = Fact(
+        found, source: .measured(nights: found.count), asOf: now)
+    }
   }
 
   /// When they got up lately, from a sleep tracker only. A night that isn't known is left out.

@@ -10,11 +10,12 @@ import Testing
   static let notYet: Set<String> = [
     "facts-from",
     "free-time",
+    "help-with-sleep",
     "how-sleep-works",
     "night-lock",
-    "not-working",
     "setup",
     "setup-times",
+    "something-changed",
   ]
 
   @Test func noTwoFeaturesDrawTheSamePage() {

@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Plan", "Question"]
+let features: [String] = ["Plan", "Question", "Sunday"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -14,13 +14,15 @@ let pages: [Target.Dependency] = [
 ]
 // What one feature loads beyond the rest, and what only its tests do.
 let more: [String: [Target.Dependency]] = [
-  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")]
+  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
 ]
 let moreForTests: [String: [Target.Dependency]] = [
   "Plan": [
     .product(name: "PlanEngine", package: "PlanEngine"),
     .product(name: "LockRules", package: "Lock"),
   ],
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
   "Question": [
     .product(name: "PlanEngine", package: "PlanEngine"),
     .product(name: "Messages", package: "Messages"),
