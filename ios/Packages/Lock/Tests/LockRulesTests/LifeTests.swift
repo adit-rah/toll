@@ -19,6 +19,7 @@ struct LifeTests {
   static let nights = 60
   static let groups = 20
   /// Lives that once found a fault. They're lived every time, however many others are.
+  static let keptPhones = [20, 165, 285, 585, 597, 789, 969]
   static let kept = [28, 49, 55, 85, 182, 605, 861, 903]
 
   @Test(arguments: 0..<groups)
@@ -53,7 +54,10 @@ struct LifeTests {
     let phones = Self.environment["PHONES"].flatMap { Int($0) } ?? 6
     var tally = MadeUpLife.Tally()
     let some = stride(from: Self.from + group, to: phones, by: 6).map { $0 + 7 }
-    for number in some {
+    let more = Self.keptPhones.filter {
+      Self.from == 0 && $0 >= phones + 7 && $0 % 6 == group
+    }
+    for number in some + more {
       var life = try MadeUpLife(number, onIPhone: true)
       try life.live(nights: Self.nights)
       if let wrong = life.wrong {
@@ -64,6 +68,27 @@ struct LifeTests {
     }
     print("LIVES phones \(some.count)")
     #expect(tally.lives == 0 || (tally.locked > tally.lives * 10 && tally.most <= 20), "\(tally)")
+    print("made-up lives:", tally)
+  }
+
+  /// Lives of 5 days with a night in the middle that has an hour twice, or lacks one, wherever they fly.
+  /// `CLOCKS=1000` for more.
+  @Test(arguments: 0..<6)
+  func theClocksChange(group: Int) throws {
+    let lives = Self.environment["CLOCKS"].flatMap { Int($0) } ?? 60
+    var tally = MadeUpLife.Tally()
+    let some = Array(stride(from: Self.from + group, to: lives, by: 6))
+    for number in some {
+      var life = try MadeUpLife(number, onIPhone: true, clocksChange: true)
+      try life.live(nights: 5)
+      if let wrong = life.wrong {
+        Issue.record("person \(number): \(wrong)\n\(life.told)")
+        print("FAILED clocks \(number): \(wrong)\n\(life.told)\nEND")
+      }
+      tally.add(life.tally)
+    }
+    print("LIVES clocks \(some.count)")
+    #expect(tally.lives == 0 || (tally.locked > tally.lives && tally.most <= 20), "\(tally)")
     print("made-up lives:", tally)
   }
 

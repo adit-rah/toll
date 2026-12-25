@@ -21,7 +21,7 @@ extension LockBook {
     var all = ends.prefix(3).map { endTimer($0, in: calendar) }
     all += nights.map { check("check", after: $0.1) }
     all += relock(in: calendar)
-    if let one { all.append(once("tonight", one, in: calendar, LockNumbers.secondLook)) }
+    if let one { all.append(once("tonight", one, in: calendar, LockNumbers.secondLook, at: now)) }
     all += patterns.prefix(nights.count)
     if let unlock, !unlock.isOpen {
       let span = Span(lock: unlock.opens, unlock: unlock.opens + LockNumbers.shortest)
@@ -53,7 +53,8 @@ extension LockBook {
   }
   /// For when nothing could be read: in a few minutes, or at the first use of the phone after that.
   static func retry(at now: Date, in calendar: Calendar) -> LockTimer {
-    let at = now + LockNumbers.retry
+    // One that began in the past would call at once, and again, for an hour.
+    let at = calendar.timeZone.saidOnce(from: now + LockNumbers.retry, by: LockNumbers.shortest)
     return LockBook().once(
       "retry", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
   }
@@ -67,12 +68,14 @@ extension LockBook {
   }
 
   /// Tonight's lock, when no usual one says the same: chosen for tonight, cut short by a pause, or
-  /// begun in another time zone.
+  /// begun in another time zone. Also when the clock says its lock time twice, because the night's own
+  /// timer may mean the second.
   private func theOneChanged(at now: Date, in calendar: Calendar) -> Span? {
     let due =
       night.map { Due(night: $0.night, span: $0.span) } ?? due(at: now, in: calendar)
       ?? next(after: now, in: calendar)
-    guard let due, due.span != usualSpan(due.night, in: calendar),
+    guard let due,
+      due.span != usualSpan(due.night, in: calendar) || calendar.timeZone.saysTwice(due.span.lock),
       due.span.seconds >= LockNumbers.shortest
     else { return nil }
     return due.span
@@ -120,9 +123,11 @@ extension LockBook {
 
   /// The name holds the local time and how far that is from Greenwich, so after a flight, or with a
   /// clock that was set, it's a new timer. An unlock's holds its id too: stopping the last one's can't stop this one's.
-  private func once(_ kind: String, _ span: Span, in calendar: Calendar, _ secondLook: Int? = nil)
-    -> LockTimer
-  {
+  private func once(
+    _ kind: String, _ span: Span, in calendar: Calendar, _ secondLook: Int? = nil,
+    at now: Date = .distantPast
+  ) -> LockTimer {
+    let (span, look) = span.saidOnce(in: calendar.timeZone, at: now)
     let ends = [span.lock, span.unlock].map { date in
       let parts = calendar.dateComponents([.day, .hour, .minute, .second], from: date)
       return [parts.day, parts.hour, parts.minute, parts.second].map { "\($0 ?? 0)" }
@@ -131,7 +136,7 @@ extension LockBook {
     let zone = calendar.timeZone.secondsFromGMT(for: span.lock) / 60
     return LockTimer(
       name: "\(kind).\(ends.joined(separator: "-")).\(zone)", hours: .once(span),
-      secondLook: secondLook)
+      secondLook: look ?? secondLook)
   }
 }
 

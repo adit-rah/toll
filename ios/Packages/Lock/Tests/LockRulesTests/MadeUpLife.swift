@@ -13,6 +13,8 @@ struct MadeUpLife {
 
   static let mayEnd: [LockCommand] = [.imUp, .undo(from: .app), .endEarlyLock]
 
+  /// Set for a life around a night the clocks change.
+  let around: AroundAChange?
   let person: Person
   let lived: Lived
   var dice: Dice
@@ -51,7 +53,8 @@ struct MadeUpLife {
   var promised: Double?
   var realSeconds = 0.0
 
-  init(_ number: Int, onIPhone: Bool = Lived.onIPhone) throws {
+  init(_ number: Int, onIPhone: Bool = Lived.onIPhone, clocksChange: Bool = false) throws {
+    around = clocksChange ? AroundAChange(number) : nil
     var dice = Dice(seed: UInt64(number))
     disk = Dice(seed: UInt64(number) &* 977 &+ 3)
     self.number = number
@@ -65,6 +68,7 @@ struct MadeUpLife {
       person.timeZone, number % 50 == 7 ? .buddhist : .gregorian, onIPhone: onIPhone)
     lived.phone.readsFromDisk = 50
     try lived.go(1 + number % 28, 15, month: 1 + number % 12)
+    if let around { try around.begin(lived) }
     lived.phone.ticks = Ticks(boot: "0", seconds: 0)
     self.dice = dice
     lived.ids = Dice(seed: UInt64(number) &* 31 &+ 7)
@@ -94,6 +98,7 @@ struct MadeUpLife {
 
   func hours(moved minutes: Int) -> UsualHours {
     let lock = person.asleep.adding(-30 + minutes).rounded(to: 10)
+    if let near = around?.hours(lock: lock, unlock: person.awake, moved: minutes) { return near }
     return UsualHours(
       weeknights: .init(lock: lock, unlock: person.awake),
       weekend: .init(
@@ -108,7 +113,7 @@ struct MadeUpLife {
       let gap = Double(
         long ? .random(in: 200...1300, using: &dice) : Int.random(in: 1...300, using: &dice))
       pass(gap * 60 + Double(Int.random(in: 0..<60, using: &dice)))
-      if chance(2) { somethingHappens() }
+      if chance(around == nil ? 2 : 8) { somethingHappens() }
       theDiskFails()
       if lived.phone.access == .off, chance(20) {
         lived.phone.access = .allowed

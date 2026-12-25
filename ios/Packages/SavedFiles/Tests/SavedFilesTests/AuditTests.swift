@@ -83,9 +83,21 @@ struct AuditTests {
     audit.sources.append(
       try Scan.source("Packages/Next/Sources/Next/A.swift", "let m = Messenger(history: h)\n"))
     #expect(audit.faults() == ["nothing writes kept/messages.json"])
-    audit.sources.append(
-      try Scan.source("Packages/Lock/Sources/LockDevice/A.swift", "let a = 1\n"))
-    #expect(audit.faults().contains("nothing writes kept/lock.json"))
+  }
+
+  /// The lock is here, so nothing waits for it.
+  @Test(arguments: [
+    ("SharedFolder.swift", "kept/lock.json"), ("AppleScreenTime.swift", "timers/night."),
+  ])
+  func theLocksWriterIsDemanded(_ file: String, _ name: String) throws {
+    var audit = try Self.audit()
+    let path = "Packages/Lock/Sources/LockDevice/\(file)"
+    #expect(audit.sources.contains { $0.path == path })
+    audit.sources.removeAll { $0.path == path }
+    #expect(audit.faults().contains("nothing writes \(name)"))
+    // Nor with the whole part gone.
+    audit.sources.removeAll { $0.path.hasPrefix("Packages/Lock/Sources/LockDevice/") }
+    #expect(audit.faults().contains("nothing writes \(name)"))
   }
 
   @Test func aCommentOrASentenceIsNoWrite() throws {

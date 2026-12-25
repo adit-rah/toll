@@ -21,7 +21,12 @@ public enum StageNumbers {
   public static let clearSkyUnderWords = 180.0
   public static let groundFade = 48.0
 
-  /// A button that has just arrived ignores taps for this long.
+  /// A page that's standing still is drawn again this often.
+  public static let redraw = 20.0
+  /// Over a friend's daytime window at night.
+  public static let nightShade = 0.6
+
+  /// A page that has just arrived ignores taps for this long.
   public static let deafOnArrival = 0.3
   /// Past this many points, letting go locks.
   public static let dragToLock = 80.0

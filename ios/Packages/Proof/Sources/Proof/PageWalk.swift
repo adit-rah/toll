@@ -1,6 +1,5 @@
 import Foundation
 import Promises
-import StandIns
 
 public enum Pages {
   /// One moment to draw pages at. `night` tells the same moment on another night apart from this one.
@@ -16,149 +15,74 @@ public enum Pages {
     }
   }
 
-  /// Morning to small hours, the lock's other states, and the same night hour over 30 nights.
-  public static var moments: [Moment] {
-    var moments: [Moment] = []
-    let people = [People.losesTrack, People.nightOwl, People.shiftWorker, People.insomnia]
-    for person in people {
-      let hours = [(7, 30), (12, 0), (18, 20), (22, 50), (23, 45), (2, 30), (6, 30)]
-      for (hour, minute) in hours {
-        moments.append(
-          Moment("\(person.id) \(hour):\(minute)", .standIn(person, at: .init(hour, minute))))
-      }
-    }
-    let soon = Snapshot.standIn(at: .init(2, 30)).now.addingTimeInterval(300)
-    let states: [LockState] = [
-      .notSetUp(.apps), .broken(.accessOff), .open, .skipped, .paused(.ill, until: nil), .away,
-      .due,
-      .overdue(since: soon), .waiting(opens: soon), .unlocked(.fiveMinutes, locksAgain: soon),
-      .unlocked(.urgent, locksAgain: soon),
-    ]
-    for state in states {
-      moments.append(Moment("2:30, \(state)", .standIn(at: .init(2, 30), state: state)))
-    }
-    let first = Night(year: 2026, month: 12, day: 1)
-    for n in 0..<Numbers.nightsCompared {
-      let night = first.adding(n, in: People.losesTrack.calendar)
-      moments.append(
-        Moment("same hour", night: n + 1, .standIn(at: .init(2, 30), night: night)))
-    }
-    return moments
+  public static let moments: [Moment] =
+    Moments.named + numbered(Moments.nights)
+
+  static func numbered(_ nights: [Snapshot]) -> [Moment] {
+    nights.enumerated().map { Moment("same hour, night \($0 + 1)", night: $0 + 1, $1) }
   }
 
   /// Walks every feature from every page and state a tap can reach, at each moment.
   public static func check(_ features: [any Feature.Type], at moments: [Moment] = moments)
     -> [PageFault]
   {
-    var faults: [PageFault] = []
-    var seen: Set<String> = []
-    func add(_ rule: PageRule, _ page: PageID, _ what: String) {
-      guard seen.insert("\(rule.rawValue) \(page.rawValue)").inserted else { return }
-      faults.append(PageFault(rule: rule, page: page, what: what))
-    }
+    var walked = Walked()
     var drawn: [PageID] = []
     for feature in features {
       for page in feature.pages {
-        if drawn.contains(page) { add(.uniquePageIDs, page, "two features draw it") }
+        if drawn.contains(page) { walked.add(.uniquePageIDs, page, "two features draw it") }
         drawn.append(page)
       }
     }
-    let known = Set(drawn + [.tonight, .sleep, .friends, .settings])
-    /// The order of controls on a night page, by page, state and the path that led there.
-    var order: [String: [String]] = [:]
+    walked.known = Set(drawn + [.tonight, .sleep, .friends, .settings])
     for moment in moments {
-      for feature in features {
-        walk(feature, moment, known, &order, add)
-      }
+      for feature in features { walk(feature, moment, &walked) }
     }
-    return faults
+    return walked.faults
   }
+}
 
-  private static func walk<F: Feature>(
-    _ feature: F.Type, _ moment: Moment, _ known: Set<PageID>, _ order: inout [String: [String]],
-    _ add: (PageRule, PageID, String) -> Void
-  ) {
-    let now = moment.now
-    var queue = F.pages.map { (page: $0, state: F.start($0, now), path: "") }
-    var visited: [PageID: [F.State]] = [:]
-    for item in queue { visited[item.page, default: []].append(item.state) }
-    var leadsTo: [PageID: Set<PageID>] = [:]
-    var canLeave: Set<PageID> = []
+/// What a walk has found so far: the first moment a rule breaks on a page is enough.
+struct Walked {
+  var faults: [PageFault] = []
+  private var seen: Set<String> = []
+  /// Pages that exist. Nil when one feature is walked alone, and what it opens is listed instead.
+  var known: Set<PageID>?
+  var opens: Set<PageID> = []
+  var pages = 0
+  /// The order of controls on a night page, by page and the path that led there.
+  var order: [String: [String]] = [:]
 
-    func visit(_ page: PageID, _ state: F.State, _ path: String) {
-      let states = visited[page, default: []]
-      guard states.count < Numbers.statesKeptPerPage, !states.contains(state) else { return }
-      visited[page, default: []].append(state)
-      queue.append((page, state, path))
-    }
+  mutating func add(_ rule: PageRule, _ page: PageID, _ what: @autoclosure () -> String) {
+    guard seen.insert("\(rule.rawValue) \(page.rawValue)").inserted else { return }
+    faults.append(PageFault(rule: rule, page: page, what: what()))
+  }
+}
 
+private func walk<F: Feature>(_ feature: F.Type, _ moment: Pages.Moment, _ walked: inout Walked) {
+  var walk = FeatureWalk<F>(moment: moment)
+  walk.run(&walked)
+}
+
+private struct FeatureWalk<F: Feature> {
+  let moment: Pages.Moment
+  private var now: Snapshot { moment.now }
+  private var queue: [(page: PageID, state: F.State, path: [PageInput])] = []
+  private var visited: [PageID: [F.State]] = [:]
+  private var leadsTo: [PageID: Set<PageID>] = [:]
+  private var canLeave: Set<PageID> = []
+
+  init(moment: Pages.Moment) { self.moment = moment }
+
+  mutating func run(_ walked: inout Walked) {
+    for page in F.pages { visit(page, F.start(page, now), []) }
     var next = 0
     while next < queue.count {
       let (id, state, path) = queue[next]
       next += 1
-      let page = F.page(id, state, now)
-      let here = "at \(moment.name)\(path)"
-      if page.id != id { add(.uniquePageIDs, id, "draws itself as \(page.id.rawValue)") }
-      for (rule, what) in look(page, now) { add(rule, id, "\(what), \(here)") }
-      var out = page.wayOut != nil || page.tab != nil
-      if out { canLeave.insert(id) }
-      if moment.night > 0 {
-        let key = "\(id.rawValue)\(path)"
-        let ids = controls(of: page, now)
-        if let before = order[key], before != ids {
-          add(.nothingSwaps, id, "\(before) became \(ids) on another night")
-        }
-        order[key] = ids
-      }
-
-      var taps = inputs(of: page, now) + [.leftAlone]
-      var tapped = 0
-      while tapped < taps.count {
-        let input = taps[tapped]
-        tapped += 1
-        var after = state
-        let steps = F.tap(input, on: id, &after, now)
-        let step = "\(path), \(input)"
-        for effect in steps {
-          switch effect {
-          case .go(let target):
-            if !known.contains(target) {
-              add(.leadsSomewhere, id, "\(input) goes to \(target.rawValue), which nothing draws")
-            } else if F.pages.contains(target) {
-              leadsTo[id, default: []].insert(target)
-              visit(target, after, step)
-              if target != id, input != .leftAlone { out = true }
-            } else {
-              canLeave.insert(id)
-              out = true
-            }
-          case .back, .close:
-            canLeave.insert(id)
-            out = true
-          case .ask(let question):
-            if now.lock.isNight { add(.nothingNew, id, "\(input) asks for \(question), \(here)") }
-            if case .answered = input { break }
-            taps += [.answered(question, true), .answered(question, false)]
-          case .send(let command):
-            if now.lock.isNight, isCostly(command) {
-              add(.noCostlyTap, id, "\(input) sends \(command), \(here)")
-            }
-          case .call, .text, .openLink, .share, .fade: break
-          }
-        }
-        if now.lock.isNight, input == .leftAlone, steps != [.fade] || after != state {
-          add(.doingNothing, id, "left alone, it does \(steps), \(here)")
-        }
-        let button = ([page.corner, page.main].compactMap { $0 } + page.others).contains {
-          input == .tap($0.id)
-        }
-        if button, steps.isEmpty, after == state {
-          add(.leadsSomewhere, id, "\(input) does nothing, \(here)")
-        }
-        if after != state { visit(id, after, step) }
-      }
-      if !out { add(.wayOut, id, "no cross, no arrow, no tab, no button that leaves, \(here)") }
+      draw(id, state, path, &walked)
     }
+    walked.pages += queue.count
 
     var grew = true
     while grew {
@@ -170,7 +94,133 @@ public enum Pages {
       }
     }
     for page in visited.keys where !canLeave.contains(page) {
-      add(.noDeadEnd, page, "no chain of taps gets out, at \(moment.name)")
+      walked.add(.noDeadEnd, page, "no chain of taps gets out, at \(moment.name)")
     }
+  }
+
+  private mutating func visit(_ page: PageID, _ state: F.State, _ path: [PageInput]) {
+    let states = visited[page, default: []]
+    guard states.count < Numbers.statesKeptPerPage, !states.contains(state) else { return }
+    visited[page, default: []].append(state)
+    queue.append((page, state, path))
+  }
+
+  private func here(_ path: [PageInput]) -> String {
+    "at \(moment.name)" + path.map { ", \($0)" }.joined()
+  }
+
+  private mutating func draw(
+    _ id: PageID, _ state: F.State, _ path: [PageInput], _ walked: inout Walked
+  ) {
+    let page = F.page(id, state, now)
+    if page.id != id { walked.add(.uniquePageIDs, id, "draws itself as \(page.id.rawValue)") }
+    for (rule, what) in look(page, now) { walked.add(rule, id, "\(what), \(here(path))") }
+    var out = page.wayOut != nil || page.tab != nil
+    if out { canLeave.insert(id) }
+    if moment.night > 0 {
+      let key = "\(id.rawValue) \(path)"
+      let controls = page.controls(at: now.now)
+      if let before = walked.order[key], before != controls {
+        walked.add(.nothingSwaps, id, "\(before) became \(controls) on another night")
+      }
+      walked.order[key] = controls
+    }
+    let buttons = ([page.corner, page.main].compactMap { $0 } + page.others).map(\.id)
+    for input in page.taps(at: now.now) + [.leftAlone] {
+      if tap(input, on: id, state, path, buttons, &walked) { out = true }
+    }
+    if !out {
+      walked.add(.wayOut, id, "no cross, no arrow, no tab, no button that leaves, \(here(path))")
+    }
+  }
+
+  /// True when it gets someone off this page.
+  private mutating func tap(
+    _ input: PageInput, on id: PageID, _ state: F.State, _ path: [PageInput], _ buttons: [String],
+    _ walked: inout Walked
+  ) -> Bool {
+    var after = state
+    let steps = F.tap(input, on: id, &after, now)
+    var out = false
+    var shown = id
+    for step in steps {
+      switch step {
+      case .go(let target):
+        if F.pages.contains(target) {
+          leadsTo[id, default: []].insert(target)
+          visit(target, after, path + [input])
+          shown = target
+          if target != id, input != .leftAlone { out = true }
+          continue
+        }
+        if let known = walked.known, !known.contains(target) {
+          walked.add(
+            .leadsSomewhere, id, "\(input) goes to \(target.rawValue), which nothing draws")
+        } else {
+          walked.opens.insert(target)
+          canLeave.insert(id)
+          out = true
+        }
+      case .back, .close:
+        canLeave.insert(id)
+        out = true
+      case .ask(let question):
+        if now.lock.isNight {
+          walked.add(.nothingNew, id, "\(input) asks for \(question), \(here(path))")
+        }
+        if case .answered = input { break }
+        for answer in [true, false] {
+          let answered = PageInput.answered(question, answer)
+          if tap(answered, on: shown, after, path + [input], [], &walked) { out = true }
+        }
+      case .send(let command):
+        if case .open(let page) = command { walked.opens.insert(page) }
+        if now.lock.isNight, isCostly(command) {
+          walked.add(.noCostlyTap, id, "\(input) sends \(command), \(here(path))")
+        }
+      case .call, .text, .openLink, .share, .fade: break
+      }
+    }
+    if now.lock.isNight, input == .leftAlone, steps != [.fade] || after != state {
+      walked.add(.doingNothing, id, "left alone, it does \(steps), \(here(path))")
+    }
+    if steps.isEmpty, after == state, mustDoSomething(input, buttons) {
+      walked.add(.leadsSomewhere, id, "nothing happens on \(input), \(here(path))")
+    }
+    if after != state { visit(id, after, path + [input]) }
+    return out
+  }
+
+  private func mustDoSomething(_ input: PageInput, _ buttons: [String]) -> Bool {
+    switch input {
+    // Refused by iPhone, left alone, emptied, or a time at its limit: staying put is an answer.
+    case .answered, .leftAlone, .type, .step: false
+    case .tap, .toggle, .choose, .move, .time, .day: true
+    }
+  }
+}
+
+/// Taps everything on every page of one feature, at every moment, and says what's wrong. What a page
+/// should say is for the feature's own tests: this finds what no page may do.
+public struct Robot<F: Feature> {
+  public let faults: Set<String>
+  /// Pages of other features this one opens.
+  public let opens: Set<PageID>
+  /// How many pages and states were drawn.
+  public let pages: Int
+
+  public init(
+    _ feature: F.Type, at moments: [Snapshot] = Moments.all, nights: [Snapshot] = Moments.nights
+  ) {
+    var walked = Walked()
+    for now in moments {
+      let time = now.calendar.dateComponents([.hour, .minute], from: now.now)
+      let name = "\(time.hour ?? 0):\(time.minute ?? 0), \(now.lock.state)"
+      walk(feature, Pages.Moment(name, now), &walked)
+    }
+    for night in Pages.numbered(nights) { walk(feature, night, &walked) }
+    faults = Set(walked.faults.map(\.description))
+    opens = walked.opens
+    pages = walked.pages
   }
 }

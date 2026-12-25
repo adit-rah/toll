@@ -1,0 +1,132 @@
+#if canImport(SwiftUI)
+  import Foundation
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  /// What a tap does, how one page gives way to the next, and what the clock changes.
+  extension StageView {
+    func send(_ input: PageInput) {
+      if input != .leftAlone { touches += 1 }
+      // Read now, not when the page was drawn.
+      let fresh = host.snapshot()
+      guard underway.start(input) else { return }
+      guard let steps = journey?.tap(input, fresh) else {
+        underway.finish(input)
+        return
+      }
+      Task {
+        for step in steps { await run(step) }
+        underway.finish(input)
+        refresh()
+      }
+    }
+
+    private func run(_ step: PageStep) async {
+      switch step {
+      case .go(let page):
+        refresh()
+        move(MoveCause(tab: journey?.tab)) { $0.go(page, now) }
+      case .back: leave()
+      case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
+      case .fade: withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
+      case .send, .ask, .call, .text, .openLink, .share:
+        if let answer = await host.carryOut(step) { send(answer) }
+      }
+    }
+
+    func leave() {
+      move(MoveCause(tab: journey?.tab), back: true) {
+        if case .back = page?.wayOut { $0.back() } else { $0.close() }
+      }
+    }
+
+    func show(_ tab: Page.Tab) {
+      move(MoveCause()) { $0.show(tab, now) }
+    }
+
+    func pull(_ drag: CGSize, ended: Bool) {
+      let lock = LockDrag(drag.height, across: drag.width)
+      touches += 1
+      if !ended {
+        pulled = lock.points
+        return
+      }
+      for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks { send(.tap(id)) }
+      withAnimation(.smooth(duration: StageNumbers.fade)) { pulled = 0 }
+    }
+
+    /// Picks the movement from the two pages and why, then makes the change.
+    func move(
+      _ cause: MoveCause, back: Bool = false, to fresh: Snapshot? = nil,
+      _ change: (inout Journey) -> Void
+    ) {
+      guard let before = page, var next = journey else { return }
+      change(&next)
+      let moment = fresh ?? now
+      guard let after = next.page(moment) else { return }
+      let changed = before.id != after.id || fresh != nil
+      let settings = MoveSettings(
+        reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+        afterLock: moment.lock.isNight)
+      motion = Movement.between(before, after, cause).motion(settings)
+      goingBack = back
+      // A tap meant for the page before must not land on this one.
+      if before.id != after.id { deaf = true }
+      // The page on its way out has to hear how it leaves before it goes.
+      Task {
+        withAnimation(motion.animation) {
+          journey = next
+          now = moment
+          if changed { visit += 1 }
+        }
+        if deaf {
+          let arrived = visit
+          try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+          if arrived == visit { deaf = false }
+        }
+      }
+    }
+
+    // MARK: - Time
+
+    func refresh() {
+      let fresh = host.snapshot()
+      let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
+      let morning = now.lock.isNight && !fresh.lock.isNight
+      if lockHappened { locks += 1 }
+      if lockHappened || morning {
+        let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
+        move(cause, to: fresh) { _ in }
+      } else {
+        now = fresh
+      }
+    }
+
+    /// Back from another app, at whatever hour it is by now.
+    func cameBack() {
+      refresh()
+      touches += 1
+      if host.snapshot().lock.isNight { host.dimScreen() }
+    }
+
+    func keepTime() async {
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(Wake.after(page, now.now)))
+        if !Task.isCancelled { refresh() }
+      }
+    }
+
+    /// Left alone, a page is told. After the lock it also fades to black, and nothing changes.
+    func waitAlone() async {
+      try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
+      if Task.isCancelled { return }
+      send(.leftAlone)
+      // Black over a page would leave VoiceOver reading what nobody can see.
+      if light.isNight, !voiceOver {
+        withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
+      }
+    }
+  }
+#endif

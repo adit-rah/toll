@@ -23,6 +23,9 @@ final class MadeUpIPhone: FakePhone {
     return PhoneLock(self, saved == .nowhere ? nil : self, in: calendar, known)
   }
 
+  /// Which of two times by that name it takes. Apple doesn't say.
+  var meansTheSecond = false
+
   override func copy() -> FakePhone { MadeUpIPhone(copying: self) }
 
   override init(_ calendar: Calendar) { super.init(calendar) }
@@ -32,6 +35,7 @@ final class MadeUpIPhone: FakePhone {
     files = other.files
     shields = other.shields
     hours = other.hours
+    meansTheSecond = other.meansTheSecond
   }
 
   // MARK: What tests set and read
@@ -144,9 +148,14 @@ final class MadeUpIPhone: FakePhone {
     }
     var gregorian = Calendar(identifier: .gregorian)
     gregorian.timeZone = calendar.timeZone
-    let span = Span(
-      lock: gregorian.date(from: hours.start) ?? .distantPast,
-      unlock: gregorian.date(from: hours.end) ?? .distantPast)
+    let zone = gregorian.timeZone
+    func moment(_ parts: DateComponents) -> Date {
+      let first = gregorian.date(from: parts) ?? .distantPast
+      guard meansTheSecond, zone.saysTwice(first) else { return first }
+      let back = zone.secondsFromGMT(for: first) - zone.secondsFromGMT(for: first + 3 * 3600)
+      return first + Double(back)
+    }
+    let span = Span(lock: moment(hours.start), unlock: moment(hours.end))
     return LockTimer(
       name: name, hours: .once(span),
       secondLook: hours.warning.map { Int(span.seconds / 60) - $0 })

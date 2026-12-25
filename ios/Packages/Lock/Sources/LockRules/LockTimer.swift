@@ -47,8 +47,9 @@ public struct LockTimer: Codable, Equatable, Sendable {
   /// Whether it wakes the lock once `end` has passed.
   func frees(_ end: Date, in calendar: Calendar) -> Bool {
     switch hours {
-    case .once(let span): return span.unlock == end || span.lock == end
+    case .once(let span): return span.unlock == end || span.lock == end || look == end
     case .daily(let from, let to):
+      if calendar.timeZone.saysTwice(end) { return false }
       let time = TimeOfDay(end, in: calendar)
       return time == to || time?.adding(1) == from
     }
@@ -57,9 +58,15 @@ public struct LockTimer: Codable, Equatable, Sendable {
   /// Whether it wakes the lock at this moment, however long the phone lies unused after it.
   func starts(at date: Date, in calendar: Calendar) -> Bool {
     switch hours {
-    case .once(let span): span.lock == date
-    case .daily(let from, _): TimeOfDay(date, in: calendar) == from
+    case .once(let span): span.lock == date || look == date
+    case .daily(let from, _):
+      !calendar.timeZone.saysTwice(date) && TimeOfDay(date, in: calendar) == from
     }
+  }
+  /// The moment of the second look, for a timer that runs once.
+  private var look: Date? {
+    guard case .once(let span) = hours else { return nil }
+    return secondLook.map { span.lock + Double($0) * 60 }
   }
 }
 
