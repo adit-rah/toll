@@ -53,7 +53,6 @@ struct KnownWords: WordBook {
   func times(_ count: Int) -> Phrase { Format.count(count, "time").phrase }
   let twelveWeeks = Phrase("Your first 12 weeks")
   let illNights = Phrase("Nights you were ill")
-  let goesWithEverything = Phrase("This goes when you delete everything.")
   let tomorrow = Phrase("Tomorrow starts")
   let outside = Phrase("You went outside today")
   let test = Phrase("10-day test")
@@ -159,7 +158,6 @@ struct KnownWords: WordBook {
     return [workedOut, gone].map { Line($0, .headline) }
       + [
         staysHere, noTimesAtNight, deleteLater, healthDeleted, steady, goesTogether,
-        goesWithEverything,
         skyIsOnlyThePicture,
       ]
       .map { Line($0, .text) }

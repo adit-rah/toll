@@ -138,7 +138,7 @@ import Testing
       fact(.recentWakeUps, [WakeUp(night, time)]), fact(.sleepTracked, true),
       fact(.recentSleepStarts, [SleepStart(night, TimeOfDay(0, 40))]), fact(.wantsMoreSleep, true),
       fact(.opensCurtains, true),
-      fact(.twelveWeeks, TwelveWeeks(.shorter, before: 420, after: 400)),
+      fact(.twelveWeeks, TwelveWeeks(.longer, before: 400, after: 420)),
       fact(.illNights, [night]),
       fact(.leaveOpen, LeaveOpenAsk(times: 5, weeks: 2, yes: .skipTonight)),
       fact(.fewerNights, FewerNightsAsk(weeks: 8, late: [6, 7], yes: .skipTonight)),
@@ -154,18 +154,18 @@ import Testing
       var state = WorkedOut.State()
       let row = page.rows.first { $0.id != "sky" }?.id ?? ""
       #expect(WorkedOut.tap(.tap(row), on: .workedOut, &state, now) == [.go(.known)])
-      if id == FactKey.illNights.id {
-        // The one the plan can't let go of alone, and its page says when it goes.
-        let page = WorkedOut.page(.known, state, now)
-        #expect(
-          !page.buttons.contains("Delete")
-            && page.texts.contains { $0.contains("when you delete everything") })
-        continue
-      }
       #expect(WorkedOut.page(.known, state, now).buttons.last == "Delete")
       let steps = WorkedOut.tap(.tap("delete"), on: .known, &state, now)
       #expect(steps.count > 1 && steps.last == .back, "\(id)")
     }
+  }
+
+  @Test func lessSleepAfterTwelveWeeksHasNoLine() {
+    var now = at(18, 20)
+    now.facts = Facts()
+    now.facts[.twelveWeeks] = Fact(
+      TwelveWeeks(.shorter, before: 420, after: 400), source: .measured(nights: 56), asOf: now.now)
+    #expect(WorkedOut.page(.workedOut, .init(), now).rows.map(\.id) == ["sky"])
   }
 
   @Test func whatWasLearnedAboutTheirNightsSaysWhatItIs() {

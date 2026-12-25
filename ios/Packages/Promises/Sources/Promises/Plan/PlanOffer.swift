@@ -61,6 +61,8 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   case lockTimes(UsualHours)
   /// Something it worked out, by the fact's name. It may learn it again.
   case forget(fact: String)
+  /// Takes one past night off the ones they were ill on.
+  case notIll(Night)
   case forgetEverything
   case startOver
 }

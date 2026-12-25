@@ -53,9 +53,6 @@ enum KnownRow: Hashable, Sendable {
     }
   }
 
-  /// The plan has no way yet to let go of these nights and nothing else.
-  var goesAlone: Bool { self != .illNights }
-
   var id: String {
     if case .answer(let question) = self { return "answer-\(question.rawValue)" }
     return "\(self)"
@@ -231,7 +228,7 @@ extension KnownRow {
         thing(words.ranLater, words.fromNights, now.weekdays($0.late), .none)
       }
     case .twelveWeeks:
-      return now.known(.twelveWeeks).map {
+      return now.known(.twelveWeeks)?.sayable.map {
         thing(words.twelveWeeks, words.fromNights, Format.length(minutes: $0.after), .none)
       }
     case .illNights:
