@@ -58,10 +58,11 @@ extension LockBook {
   mutating func applyLater(at now: Date, aLockEnded: Bool) {
     let asked = later
     later = asked.filter { waits($0) }
-    for command in asked where !waits(command) { apply(command) }
+    // Before a deletion that waited too: it takes the newest apps of its lock along.
     let apps = laterApps
     laterApps = apps.filter { of in of.id.map(isOn) ?? (isAnythingOn && !aLockEnded) }
     for of in apps where !laterApps.contains(of) { use(of.apps, for: of.id) }
+    for command in asked where !waits(command) { apply(command) }
   }
 
   mutating func use(_ apps: AppChoice, for id: UUID?) {
@@ -102,6 +103,8 @@ extension LockBook {
         bringBackApps(of: lock.id)
       }
     case .deleteDaytime(let id):
+      // Heard twice, the second one has nothing to put aside.
+      guard daytime.contains(where: { $0.id == id }) else { return }
       daytime.removeAll { $0.id == id }
       deletedApps = ownApps(of: id).map { DeletedApps(id: id, apps: $0) }
       daytimeApps.removeAll { $0.id == id }

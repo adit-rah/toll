@@ -103,8 +103,7 @@ extension LockBook {
     daytimeAppsGone = reading.daytimeAppsGone
     if reading.choicesAreVoid {
       appsVoid = appsVoid || apps.data != nil
-      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id))
-      deletedApps = nil
+      daytimeAppsVoid = Set(daytimeApps.compactMap(\.id) + [deletedApps?.id].compactMap { $0 })
     }
     for (id, isInside) in reading.places {
       seen.removeAll { $0.id == id }

@@ -54,7 +54,10 @@ extension LockBook {
 
   mutating func bringBackApps(of id: UUID) {
     guard let gone = deletedApps, gone.id == id else { return }
+    let isVoid = daytimeAppsVoid.contains(id)
     use(gone.apps, for: id)
+    // iPhone doesn't know them any better for having been away.
+    if isVoid { daytimeAppsVoid.insert(id) }
     deletedApps = nil
   }
 
@@ -65,6 +68,7 @@ extension LockBook {
       .date(at: .init(12), in: calendar)
     if let until = gone.until, until <= now {
       deletedApps = nil
+      daytimeAppsVoid.remove(gone.id)
     } else {
       deletedApps?.until = [gone.until, noon].compactMap { $0 }.min() ?? now
     }
