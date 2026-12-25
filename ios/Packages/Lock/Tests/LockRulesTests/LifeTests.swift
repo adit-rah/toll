@@ -49,14 +49,15 @@ struct LifeTests {
 
   /// The same lives on a phone that gives the lock what Apple gives it: files, shields, and timers by
   /// the clock on the wall. Reading files takes most of the time, so there are fewer: `PHONES=1000`.
-  @Test(arguments: 0..<6)
+  @Test(arguments: 0..<groups)
   func theSameOnAnIPhone(group: Int) throws {
     let phones = Self.environment["PHONES"].flatMap { Int($0) } ?? 6
     var tally = MadeUpLife.Tally()
-    let some = stride(from: Self.from + group, to: phones, by: 6).map { $0 + 7 }
-    let more = Self.keptPhones.filter {
-      Self.from == 0 && $0 >= phones + 7 && $0 % 6 == group
-    }
+    let some = stride(from: Self.from + group, to: phones, by: Self.groups).map { $0 + 7 }
+    // One to a group, after the 6 above: each takes long, and the slowest group is the wait.
+    let more = Self.keptPhones.enumerated().filter {
+      Self.from == 0 && $0.element >= phones + 7 && ($0.offset + 6) % Self.groups == group
+    }.map(\.element)
     for number in some + more {
       var life = try MadeUpLife(number, onIPhone: true)
       try life.live(nights: Self.nights)
@@ -73,11 +74,11 @@ struct LifeTests {
 
   /// Lives of 5 days with a night in the middle that has an hour twice, or lacks one, wherever they fly.
   /// `CLOCKS=1000` for more.
-  @Test(arguments: 0..<6)
+  @Test(arguments: 0..<groups)
   func theClocksChange(group: Int) throws {
     let lives = Self.environment["CLOCKS"].flatMap { Int($0) } ?? 60
     var tally = MadeUpLife.Tally()
-    let some = Array(stride(from: Self.from + group, to: lives, by: 6))
+    let some = Array(stride(from: Self.from + group, to: lives, by: Self.groups))
     for number in some {
       var life = try MadeUpLife(number, onIPhone: true, clocksChange: true)
       try life.live(nights: 5)
