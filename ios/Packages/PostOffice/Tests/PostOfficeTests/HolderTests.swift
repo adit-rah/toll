@@ -17,7 +17,7 @@ private let local = ProcessInfo.processInfo.environment["POST_OFFICE_URL"].flatM
   URL.init(string:))
 
 /// `ManyBoxes`, with the holder in front of it, as post-office/src has it.
-final class HolderRule: Wire {
+final class HolderRule: FakeServer {
   private struct State {
     var marks: [String: String] = [:]
     var cancelled: [String: Set<String>] = [:]
@@ -43,7 +43,7 @@ final class HolderRule: Wire {
     var spent: [String: Int]
   }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     if state.withLock({ $0.down }) { throw Offline() }
     let asked = try JSONDecoder().decode(Asked.self, from: body)
     if path != "/leave" {
@@ -67,7 +67,12 @@ final class HolderRule: Wire {
         return Answer(status: 200, body: try JSONEncoder().encode(all))
       }
     }
-    return try await boxes.post(path, body: body, signature: signature)
+    let answer = try await boxes.post(path, body: body, signature: signature)
+    // As the server does: a closed box has no holder.
+    if path == "/close", answer.status == 200 {
+      state.withLock { $0.marks[asked.box] = nil }
+    }
+    return answer
   }
 }
 

@@ -16,7 +16,7 @@ async function removed() {
   const passes = () => JSON.parse((server.dump().boxes as { passes: string }[])[0]!.passes) as string[];
   const delivered = async (from: string) => {
     const before = server.dump().notes!.length;
-    assert.equal((await noor.leave(sam.box, from, note())).status, 204);
+    assert.equal((await noor.leave(sam.box, from, note())).status, 200);
     return server.dump().notes!.length > before;
   };
   /** As the sweep does to a box nobody comes by. */
@@ -35,7 +35,9 @@ test("an old list that remakes an erased box doesn't bring them back", async () 
   await erased();
   const answer = await open(0, [pass, other]);
   assert.equal(answer.status, 200);
-  assert.deepEqual(await answer.json(), { cancelled: [hash(pass)] });
+  const { box, ...said } = (await answer.json()) as Record<string, unknown>;
+  assert.match(String(box), /^[A-Za-z0-9_-]{22}$/);
+  assert.deepEqual(said, { word: "ok", cancelled: [hash(pass)] });
   assert.deepEqual(passes(), [hash(other)]);
   assert.equal(await delivered(pass), false);
   assert.equal(await delivered(other), true);

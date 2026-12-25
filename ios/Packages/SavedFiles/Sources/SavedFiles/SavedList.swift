@@ -2,7 +2,7 @@ import Promises
 
 /// Everything the app keeps on the phone, in the Keychain and with iPhone.
 extension Saved {
-  public static let all = app + lock + friends + phoneTest + earlier
+  public static let all = app + lock + friends + windows + phoneTest + earlier
 
   public static func owner(ofFileNamed name: String, in place: Place) -> Saved? {
     all.first { $0.place == place && $0.covers(fileNamed: name) }
@@ -18,20 +18,32 @@ extension Saved {
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
       kept: .days(60)), .kept)
+  public static let nights = Saved(
+    SavedFile(
+      "all-nights.json",
+      holds: "Every night: when apps locked and unlocked, and how often you unlocked them",
+      writer: .app, kept: .untilDeleted), .kept)
   /// So a new iPhone starts with the same times. The only new file in a backup.
   public static let settings = Saved(
     SavedFile(
       "settings.json", holds: "Your usual lock times, the night's rules and daytime locks",
       writer: .app, kept: .untilDeleted, inBackup: true), .shared)
+  public static let startNote = Saved(
+    SavedFile(
+      "start.json",
+      holds: "That your earlier times and apps couldn't be read, until you've seen it",
+      writer: .app, kept: .whileTrue), .shared)
   public static let erasing = Saved(
     SavedFile(
       "erasing.json", holds: "That you deleted everything, and what's left to do", writer: .app,
-      kept: .whileTrue), .shared, opens: .always)
+      kept: .whileTrue), .shared, opens: .always,
+    goes: .later("It says what's left to do, or to tell you"))
   /// Made while there's room for it, so that on a full disk only its name has to change.
   static let eraseReady = Saved(
     SavedFile(
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
-      kept: .always), .shared, opens: .always)
+      kept: .always), .shared, opens: .always,
+    goes: .never("It's empty, and there so that deleting works on a full iPhone"))
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
@@ -39,7 +51,7 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, messages, settings, erasing, eraseReady, whichPhone,
+    plan, messages, nights, settings, startNote, erasing, eraseReady, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
@@ -100,25 +112,28 @@ extension Saved {
   /// The post office's word for its items in the Keychain.
   public static let postService = "post"
 
-  /// What closing a box takes: its keys, that it's closing, and this iPhone's own mark to sign with.
-  /// Nothing of a friend's is in them.
-  static let closesBox = [
+  static let postDevice = "post.device"
+
+  /// What stays for as long as a box may be open: until the server has said it's closed or gone.
+  static let waitsForBox = [
     synced("post.box", "Which box is yours, and which iPhone opens it"),
     synced("post.keys.", "The keys to your box", many: true),
     synced("post.off.", "That a box was closed", many: true),
     synced("post.closing.", "That a box is being closed", many: true),
+    synced("post.friend.", "That a friend may write to you", many: true),
+    synced("post.link.", "An invitation you sent", many: true),
+    synced(
+      "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),
     Saved(
       SavedFile(
-        "post.device", holds: "This iPhone's own key to the box", writer: .friends,
-        kept: .untilDeleted), .keychain),
+        postDevice, holds: "This iPhone's own key to the box, and which boxes you asked to close",
+        writer: .friends,
+        kept: .untilDeleted), .keychain,
+      goes: .later("It says which boxes to close, for as long as one may be open")),
   ]
 
   static let friends =
-    closesBox + [
-      synced("post.friend.", "A friend's name and where their box is", many: true),
-      synced("post.link.", "An invitation you sent", many: true),
-      synced(
-        "post.removed.", "A friend you removed, so an old note can't bring them back", many: true),
+    waitsForBox + [
       Saved(
         SavedFile(
           "post.outbox", holds: "Sealed notes waiting to be sent", writer: .friends,
@@ -133,22 +148,27 @@ extension Saved {
           writer: .friends, kept: .days(98)), .server, .unnamed),
     ]
 
-  /// Whether an item stays until the box is closed, by the two names the Keychain has for it.
-  public static func closesBox(service: String?, account: String?) -> Bool {
-    guard service == postService, let account else { return false }
-    return closesBox.contains { $0.name.covers(account) }
-  }
-
-  /// Which of the post office's items nothing needs once no box is closing: all that was kept for it,
-  /// unless there's a new box, which has the same names.
-  public static func leftOfAClosedBox(_ accounts: [String]) -> [String] {
-    let hasBox = accounts.contains { $0 == "post.box" || $0.hasPrefix("post.keys.") }
-    return hasBox ? [] : accounts.filter { closesBox(service: postService, account: $0) }
-  }
-
   private static func synced(_ name: String, _ holds: String, many: Bool = false) -> Saved {
     Saved(
       SavedFile(name, holds: holds, writer: .friends, kept: .untilDeleted), .iCloudKeychain,
-      many ? .starting(name) : nil)
+      many ? .starting(name) : nil,
+      goes: .later("Closing your box takes it, or Friends on another iPhone of yours needs it"))
   }
+
+  // MARK: Windows
+
+  /// The word for gifts in the Keychain.
+  public static let giftService = "gifts"
+
+  static let windows = [
+    Saved(
+      SavedFile(
+        "window-gift.",
+        holds: "Apple's receipt for a window you were given. Not who gave it, nor when you used it",
+        writer: .windows, kept: .always), .iCloudKeychain, .starting("window-gift."),
+      goes: .never("It's yours to keep, and Apple can't give it back"))
+  ]
+
+  /// What "Delete everything" never takes from someone, each with its reason.
+  public static let outlasting = windows
 }

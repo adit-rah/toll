@@ -18,7 +18,10 @@ extension LockBook {
   mutating func settle(
     at now: Date, in calendar: Calendar, _ wake: LockWake, _ limits: Limits = Limits()
   ) {
-    if setUpAt == nil, isSetUp, canLock { setUpAt = now }
+    if setUpAt == nil, isSetUp, canLock, pause?.isSettingUp != true {
+      setUpAt = now
+      letGoOfEverything(at: now, in: calendar)
+    }
     let locks = locksOn
     moveUnlock(at: now, in: calendar, limits)
     endWhatIsOver(at: now, wake)
@@ -30,7 +33,9 @@ extension LockBook {
       skippedToday += daytimeOn.map { SkippedToday(id: $0.id, until: now) }
       daytimeOn = []
     }
+    let wasDue = later.isEmpty || due(at: now, in: calendar) != nil
     applyLater(at: now, aLockEnded: locksOn < locks)
+    if !wasDue, let due = due(at: now, in: calendar) { letGo(due, at: now) }
     record(at: now, in: calendar)
     endPause(at: now)
     startNight(at: now, in: calendar, wake, limits)
@@ -98,6 +103,10 @@ extension LockBook {
       ended = Ended(night: on.night, at: min(now, on.span.unlock))
       let how = end(of: on.span, at: now, wake)
       note?.end = how
+    }
+    for on in daytimeOn where isOver(on.span, at: now) {
+      // New times start after this, and never in the middle.
+      skippedToday.append(SkippedToday(id: on.id, until: min(now, on.span.unlock)))
     }
     daytimeOn = daytimeOn.filter { !isOver($0.span, at: now) }
   }

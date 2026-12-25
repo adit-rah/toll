@@ -32,7 +32,10 @@ extension LockBook {
       // Twice, because the clock can change between the two.
       return at(at(date))
     }
-    func moved(_ span: Span) -> Span { Span(lock: moved(span.lock), unlock: moved(span.unlock)) }
+    // 14 hours in one place can be 15 where an hour comes twice.
+    func moved(_ span: Span) -> Span {
+      Span(lock: moved(span.lock), unlock: moved(span.unlock)).capped
+    }
 
     if let tonight, tonight.night != night?.night {
       self.tonight?.span = moved(tonight.span)

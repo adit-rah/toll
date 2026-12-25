@@ -11,9 +11,16 @@ public final class TollAppDelegate: NSObject, UIApplicationDelegate {
   ) -> Bool {
     // A refresh the earlier version asked iOS for has no one to run it now.
     BGTaskScheduler.shared.cancelAllTaskRequests()
-    // Nor anyone to hear about the places it watched.
-    Task { await PlaceMonitor.shared.stopWatching() }
-    NextLaunch.resume()
+    NextLaunch.resume(
+      stopPlaces: {
+        await PlaceMonitor.shared.stopWatching()
+        return true
+      },
+      placeNames: { await PlaceMonitor.shared.names() },
+      stopNamed: {
+        await PlaceMonitor.shared.stopWatching($0)
+        return true
+      })
     return true
   }
 

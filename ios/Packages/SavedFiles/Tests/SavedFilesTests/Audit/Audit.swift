@@ -97,6 +97,10 @@ struct Audit {
       switch wait.until {
       case .folder(let folder): return !sources.contains { $0.path.hasPrefix(folder + "/") }
       case .words(let words): return !sources.contains { $0.code.contains(words) }
+      case .name(let name):
+        return !sources.contains {
+          !$0.path.hasPrefix("Packages/SavedFiles/") && $0.code.contains("\"" + name)
+        }
       }
     }
   }

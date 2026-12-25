@@ -134,7 +134,7 @@ final class MadeUpIPhone: FakePhone {
   override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
   override func set(_ apps: [AppChoice]) { lock.set(apps) }
   override func isShut() -> Bool { lock.isShut() }
-  override func liftOld() { lock.liftOld() }
+  override func liftOld() -> Bool { lock.liftOld() }
   override func reading(for book: LockBook) -> LockReading { lock.reading(for: book) }
 
   /// What iPhone makes of these hours where the phone is now.
