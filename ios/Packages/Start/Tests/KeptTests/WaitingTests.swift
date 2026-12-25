@@ -81,8 +81,7 @@ struct WaitingTests {
     }
   }
 
-  /// "Delete everything" was stopped halfway. The next opening finishes it before anything is read, and
-  /// a change that waited goes with the rest.
+  /// "Delete everything" lets the parts go, and then erases. A change that waited goes with the rest.
   @Test func aDeletionTakesWhatWaited() throws {
     try inFolder { shared in
       let folders = Folders(shared: shared)
