@@ -20,11 +20,14 @@ MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"SwiftUI", "Promises", "StandIns"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
+    "Lock/Lock": {"Foundation", "Synchronization"},
+    "Lock/LockOnPhone": {"Foundation", "Lock", "Darwin", "Glibc", "DeviceActivity", "ManagedSettings",
+                         "FamilyControls", "OSLog"},
 }
 
 # What the app people have today loads, and so everything in a release. A piece is added here on the day
 # it's finished, so none slips in by being named in some Package.swift.
-IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
+IN_THE_APP = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel", "Lock"}
 
 NETWORK = re.compile(r"\b(URLSession|URLRequest|NWConnection|NWPathMonitor|CFNetwork|CKContainer|CKDatabase|WKWebView)\b"
                      r"|\bimport\s+(FoundationNetworking|Network|CloudKit|WebKit|MultipeerConnectivity)\b"
@@ -37,12 +40,16 @@ LOOK = re.compile(r"\bColor\b|\bUIColor\b|\.tint\(|\.font\(|\bFont\.|\bwithAnima
                   r"|\.foregroundStyle\(\.|\bRoundedRectangle\(")
 APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 
-# (what it catches, the pattern, who may do it)
+# The lock runs in extensions that load nothing else, so it keeps its own files, in one folder. Off iPhone
+# its clock reads which boot this is from a file.
+LOCK_FILES = {"Lock/Sources/Lock/Files/", "Lock/Sources/LockOnPhone/SystemClock.swift"}
+
+# (what it catches, the pattern, who may do it: a target, or a folder or file in one)
 WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
-    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look"}),
+    ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look", *LOCK_FILES}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
@@ -88,7 +95,8 @@ def faults(root):
                     if m[1] not in may:
                         found.append(f"{where}: {target.name} may not import {m[1]}")
                 for what, pattern, who in WALLS:
-                    if name in who or (pattern is CLOCK and ADAPTER.search(target.name)):
+                    if (name in who or where in who or any(w.endswith("/") and where.startswith(w) for w in who)
+                            or (pattern is CLOCK and ADAPTER.search(target.name))):
                         continue
                     for m in pattern.finditer(bare):
                         line = bare.count("\n", 0, m.start()) + 1
@@ -130,6 +138,19 @@ def test():
             got = faults(Path(folder))
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "ordinary code passes", "" if ok else got)
+            failed += not ok
+    for path, source, allowed in [("Lock/Files/A.swift", "let m = FileManager.default", True),
+                                  ("Lock/Engine/A.swift", "let m = FileManager.default", False),
+                                  ("Lock/Files/A.swift", "let now = Date()", False),
+                                  ("LockOnPhone/SystemClock.swift", "let now = Date()", True),
+                                  ("LockOnPhone/A.swift", "let m = FileManager.default", False)]:
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "Lock/Sources" / path
+            file.parent.mkdir(parents=True)
+            (Path(folder) / "Lock/Package.swift").touch()
+            file.write_text(source + "\n")
+            ok = (faults(Path(folder)) == []) == allowed
+            print("ok:" if ok else "FAILED:", f"Lock's {path} {'may' if allowed else 'may not'}: {source}")
             failed += not ok
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "New/Sources/New").mkdir(parents=True)
