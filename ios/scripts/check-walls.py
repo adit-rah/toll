@@ -34,6 +34,8 @@ MAY_IMPORT = {
                           "PlanEngine", "PlanEngineDevice", "Messages", "MessagesDevice",
                           "Synchronization", "AlarmKit", "UIKit", "UserNotifications"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
+    "SleepRecord/SleepRecord": {"Foundation", "Promises", "Synchronization"},
+    "SleepRecord/SleepRecordDevice": {"Foundation", "Promises", "SleepRecord", "HealthKit"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
