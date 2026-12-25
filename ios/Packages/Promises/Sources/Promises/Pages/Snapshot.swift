@@ -30,6 +30,8 @@ public struct Snapshot: Sendable {
   public var sky: SkyPlace
   public var friends: [Friend]
   public var myLook: WindowLook?
+  /// All that the Friends pages are given.
+  public var friendsNow: FriendsNow
   /// What iPhone has said yes to. A missing one hasn't been asked, or can't be known.
   public var allowed: [SystemQuestion: Bool]
   /// What single features keep for themselves: tests, the shop's shelf, the home screen's order.
@@ -48,7 +50,7 @@ public struct Snapshot: Sendable {
     sky: SkyPlace,
     friends: [Friend] = [], myLook: WindowLook? = nil, allowed: [SystemQuestion: Bool] = [:],
     own: OwnState = .init(), planState: PlanState? = nil, deletion: Deletion? = nil,
-    snag: Snag? = nil
+    friendsNow: FriendsNow = .init(), snag: Snag? = nil
   ) {
     self.now = now
     self.calendar = calendar
@@ -70,6 +72,7 @@ public struct Snapshot: Sendable {
     self.sky = sky
     self.friends = friends
     self.myLook = myLook
+    self.friendsNow = friendsNow
     self.allowed = allowed
     self.own = own
     self.deletion = deletion
