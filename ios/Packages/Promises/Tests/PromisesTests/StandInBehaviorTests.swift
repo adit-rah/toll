@@ -293,3 +293,28 @@ struct OwnTests {
     #expect(own[OwnKey<Int>("home.order")] == nil)
   }
 }
+
+struct WhatIsAskedForAndSaid {
+  @Test func aNoIsKeptAndNoAnswerMeansNotAsked() {
+    let phone = Snapshot.standIn(allowed: [.reminders: false])
+    #expect(phone.allowed[.reminders] == false)
+    #expect(phone.allowed[.speech] == nil)
+  }
+
+  @Test func theStandInMessagesAreQuietAfterSendFewer() async {
+    let messages = StandInMessages()
+    let phone = Snapshot.standIn()
+    #expect(messages.message(for: phone) != nil)
+    await messages.answered("lock-time", .fewer, at: phone.now)
+    #expect(messages.answers == [.fewer])
+    #expect(messages.message(for: phone) == nil)
+  }
+
+  @Test func sleepingInTheDayIsAFactOnlyWhenTicked() {
+    var person = People.losesTrack
+    let now = Snapshot.standIn().now
+    #expect(Facts.standIn(person, at: now).value(.fallsAsleepInDay, at: now) == nil)
+    person.sleepyByDay = true
+    #expect(Facts.standIn(person, at: now).value(.fallsAsleepInDay, at: now) == true)
+  }
+}
