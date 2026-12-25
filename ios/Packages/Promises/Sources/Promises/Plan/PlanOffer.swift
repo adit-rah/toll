@@ -70,4 +70,5 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   /// Don't wait for Monday after a full week.
   case dontWait
   case ramadan(Ramadan)
+  case shifts(Shifts)
 }

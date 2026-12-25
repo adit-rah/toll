@@ -37,6 +37,9 @@ extension Planner {
     case .set(.ramadan, false):
       await endRamadan(at: now)
       read(at: now) { $0.endHeld(.ramadan) }
+    case .set(.shifts, false):
+      await endShifts(at: now)
+      read(at: now) { $0.set(.shifts, false) }
     case .set(.somethingBig, false):
       read(at: now) {
         $0.endHeld(.somethingBig)
@@ -47,6 +50,7 @@ extension Planner {
     case .calendarWeek(let days): return calendarWeek(days, at: now)
     case .dontWait: return dontWait(at: now)
     case .ramadan(let times): return await fast(times, at: now)
+    case .shifts(let shifts): return await work(shifts, at: now)
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)
@@ -64,10 +68,12 @@ extension Planner {
       deleteCopies()
     case .forgetEverything:
       await endRamadan(at: now)
+      await endShifts(at: now)
       read(at: now) { $0.forgetEverything() }
       deleteCopies()
     case .startOver:
       await endRamadan(at: now)
+      await endShifts(at: now)
       read(at: now) {
         var fresh = State()
         fresh.answers = $0.state.answers

@@ -119,4 +119,40 @@ import Testing
     #expect(world.lock.usual() == before)
     #expect(!world.planner.situation(at: world.at(6, 13)).contains(.ramadan))
   }
+
+  private var shifts: Shifts {
+    Shifts(
+      byWeekday: [1: .off, 2: .night, 3: .night, 4: .off, 5: .day, 6: .day, 7: .off],
+      times: [
+        .day: .init(asleep: .init(22), awake: .init(6)),
+        .night: .init(asleep: .init(9), awake: .init(16)),
+        .off: .init(asleep: .init(0), awake: .init(8)),
+      ])
+  }
+
+  @Test func theLockFollowsEachDaysShiftAndGivesTheOldTimesBack() async throws {
+    let world = await world()
+    let before = try #require(world.lock.usual())
+    let asked = await world.planner.send(.shifts(shifts), at: world.at(2, 13))
+    #expect(asked == .done)
+    let hours = try #require(world.lock.usual())
+    #expect(hours.byWeekday[2]?.lock == TimeOfDay(8, 30))
+    #expect(hours.byWeekday[2]?.unlock == TimeOfDay(16))
+    #expect(hours.byWeekday[5]?.lock == TimeOfDay(21, 30))
+    #expect(world.planner.situation(at: world.at(3, 13)).contains(.shifts))
+    _ = await world.planner.send(.set(.shifts, false), at: world.at(5, 13))
+    #expect(world.lock.usual() == before)
+    #expect(world.planner.facts(at: world.at(5, 13)).value(.shifts, at: world.at(5, 13)) == nil)
+  }
+
+  @Test func shiftsEndedDuringRamadanComeOffWhenItDoes() async throws {
+    let world = await world()
+    let before = try #require(world.lock.usual())
+    _ = await world.planner.send(.shifts(shifts), at: world.at(2, 13))
+    _ = await world.planner.send(.ramadan(ramadan(world.night(4))), at: world.at(3, 13))
+    _ = await world.planner.send(.set(.shifts, false), at: world.at(5, 13))
+    #expect(world.lock.usual()?.byWeekday[1]?.lock == TimeOfDay(23, 30))
+    _ = await world.planner.send(.set(.ramadan, false), at: world.at(6, 13))
+    #expect(world.lock.usual() == before)
+  }
 }

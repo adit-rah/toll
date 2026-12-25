@@ -110,6 +110,7 @@ extension Moment {
         facts[.secondAlarm] = Fact(again, source: .told, asOf: now)
       }
     }
+    facts[.shifts] = state.working.map { Fact($0.shifts, source: .told, asOf: now) }
     if let fasting = state.ramadan {
       facts[.ramadan] = Fact(fasting.times, source: .told, asOf: now)
     }

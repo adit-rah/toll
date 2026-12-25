@@ -69,6 +69,11 @@ import Testing
     s.testRunning = true
     s.big = ComingUp(first: night, last: night)
     s.busy = .init(until: night, off: true)
+    s.working = .init(
+      shifts: Shifts(
+        byWeekday: [1: .night], times: [.night: .init(asleep: time, awake: time)],
+        askEachDay: true),
+      before: UsualHours(every: .init(lock: time, unlock: time)))
     s.ramadan = .init(
       times: Ramadan(
         first: night, suhoor: time, backToSleep: time, up: time, lock: time,
