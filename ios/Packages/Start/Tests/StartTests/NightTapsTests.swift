@@ -80,7 +80,7 @@ private final class Contacts: AskingPhone {
   @Test func callSomeoneIKnowAsksWhoAndCallsThem() async {
     let (host, contacts, _) = await app()
     await tap(.tap("person"), on: .help, host)
-    #expect(contacts.made == ["555-0142"])
+    #expect(contacts.made == ["5550142"])
   }
 
   @Test func playSpeaksAndSaysSo() async throws {

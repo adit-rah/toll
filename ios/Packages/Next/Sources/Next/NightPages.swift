@@ -45,7 +45,7 @@ private struct AskingWithContacts: AskingPhone {
 }
 
 /// iPhone's own list of contacts. It needs no permission: the app is told only who was tapped.
-@MainActor private final class ContactChoice: NSObject, CNContactPickerDelegate {
+@MainActor private final class ContactChoice: NSObject, @preconcurrency CNContactPickerDelegate {
   private var done: ((SomeoneToCall?) -> Void)?
   private static var current: ContactChoice?
 
