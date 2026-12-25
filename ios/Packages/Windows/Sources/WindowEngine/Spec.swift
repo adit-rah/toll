@@ -49,6 +49,8 @@ public struct WindowSpec: Decodable, Sendable {
     /// How many points it stands above the horizon. Where words come lower than that, everything
     /// above the horizon is pressed down to stay under them.
     var fits: Double?
+    /// The same, only in a widget or a card, where words can be as wide as the picture.
+    var fitsWidget: Double?
     /// A light that's on while more than this share of the lights are.
     var goesOut: Double?
     /// Fades away with the daylight.

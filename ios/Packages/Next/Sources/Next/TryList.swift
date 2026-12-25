@@ -32,7 +32,7 @@ struct TryList: View {
     NavigationStack {
       List {
         Section {
-          NavigationLink("Is my iPhone set up right?") { PhoneTestHome() }
+          NavigationLink("Is my iPhone set up right?") { PhoneTestHome(real: NextLaunch.testParts) }
         }
         Section {
           NavigationLink("Try the whole app") {

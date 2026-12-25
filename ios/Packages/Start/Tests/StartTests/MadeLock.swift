@@ -40,10 +40,15 @@ final class MadeLock: StartingLock {
   }
 
   private let iPhone = IPhone()
-  private let kept = Mutex((takes: Duration.zero, begins: [String]()))
+  /// Where its files are when not in memory.
+  private let folder: (any LockDisk)?
+  private let kept = Mutex((gate: Gate?.none, begins: [String]()))
   private let calendar: Calendar
 
-  init(_ calendar: Calendar) { self.calendar = calendar }
+  init(_ calendar: Calendar, in folder: URL? = nil) {
+    self.calendar = calendar
+    self.folder = folder.map { SharedFolder(at: $0) }
+  }
 
   var isShut: Bool { !iPhone.state.withLock { $0.shields }.isEmpty }
   /// Anything at all of the lock's on the phone.
@@ -51,7 +56,8 @@ final class MadeLock: StartingLock {
     iPhone.state.withLock { Array($0.files.keys) + Array($0.timers) + Array($0.shields) }
   }
   var begins: [String] { kept.withLock { $0.begins } }
-  func beginsSlowly(_ takes: Duration) { kept.withLock { $0.takes = takes } }
+  /// The next begins stay under way until the gate is opened.
+  func holdsBegins(at gate: Gate) { kept.withLock { $0.gate = gate } }
   /// Its file is gone, and iPhone still has a copy of what matters most.
   func loseTheBook() { iPhone.state.withLock { $0.files[LockFiles.book] = nil } }
 
@@ -59,15 +65,15 @@ final class MadeLock: StartingLock {
     var known = PhoneLock.Known()
     known.phone = "this"
     known.access = .allowed
-    return LockRun(PhoneLock(iPhone, iPhone, in: calendar, known), in: calendar)
+    return LockRun(PhoneLock(iPhone, folder ?? iPhone, in: calendar, known), in: calendar)
   }
-  private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: calendar, .init()) }
+  private var lock: PhoneLock { PhoneLock(iPhone, folder ?? iPhone, in: calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
 
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     kept.withLock { $0.begins.append("begin") }
-    try? await Task.sleep(for: kept.withLock { $0.takes })
+    await kept.withLock { $0.gate }?.wait()
     let apps = AppChoice(data: Data([1]), count: 1)
     _ = run.begin(
       with: LockStart(usual: nil, apps: apps, nights: nights), id: UUID(), at: now)

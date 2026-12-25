@@ -30,7 +30,8 @@ struct Phone: Equatable, Sendable {
   var hasMessages = true
   var hasFriends = true
   /// How late these two answer.
-  var planTakes = Duration.zero
+  /// The plan isn't read until this is opened.
+  var planWaits: Gate?
   var friendsTakes = Duration.zero
   var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
@@ -175,7 +176,7 @@ final class PretendStart: StartingPhone {
   }
 
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
-    try? await Task.sleep(for: phone.planTakes)
+    await phone.planWaits?.wait()
     let phone = ask(keeps ? "plan" : "made-up plan")
     return phone.hasPlan ? PretendPlan(file: phone.planFile) : nil
   }

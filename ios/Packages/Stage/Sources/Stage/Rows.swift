@@ -10,12 +10,13 @@
     let context: Context
 
     var body: some View {
-      VStack(spacing: 0) {
+      let timed = rows.contains { $0.time != nil }
+      return VStack(spacing: 0) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           if index > 0 {
             context.palette.rowLine.color.frame(height: Metrics.Row.line)
           }
-          RowView(row: row, index: index, count: rows.count, context: context)
+          RowView(row: row, index: index, count: rows.count, timed: timed, context: context)
         }
       }
     }
@@ -25,6 +26,8 @@
     let row: Promises.Row
     let index: Int
     let count: Int
+    /// Some row beside this one has a time, so they all keep the column for it.
+    var timed = false
     let context: Context
     @ScaledMetric(relativeTo: .body) private var timeWidth = 84.0
     @State private var dragged = 0.0
@@ -85,6 +88,8 @@
           if let time = row.time {
             Say(time, row.strong ? .name : .body, tabular: true)
               .frame(width: timeWidth, alignment: .leading)
+          } else if timed {
+            Color.clear.frame(width: timeWidth, height: 1)
           }
           ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
@@ -161,7 +166,7 @@
     @ViewBuilder private var mark: some View {
       switch row.mark {
       case .window(let window):
-        context.window(.friend(window), false, [])
+        context.window(.friend(window), false, [], [])
           .frame(width: 56, height: 64 * 1.1)
           .accessibilityHidden(true)
       case .slice(let kind):

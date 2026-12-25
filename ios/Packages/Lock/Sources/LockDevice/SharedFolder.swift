@@ -12,10 +12,13 @@ struct SharedFolder: LockDisk {
   init?() {
     #if canImport(Darwin)
       let named = Bundle.main.object(forInfoDictionaryKey: "TollAppGroup") as? String
-      guard
-        let shared = FileManager.default.containerURL(
-          forSecurityApplicationGroupIdentifier: named ?? "group.com.advan.toll")
-      else { return nil }
+      var shared = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: named ?? "group.com.advan.toll")
+      // The same stand-in as the app's other files use, on a simulator only.
+      #if targetEnvironment(simulator)
+        shared = shared ?? URL.applicationSupportDirectory.appending(path: "simulator-group")
+      #endif
+      guard let shared else { return nil }
       self.shared = shared
     #else
       return nil

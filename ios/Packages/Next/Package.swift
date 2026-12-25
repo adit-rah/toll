@@ -60,6 +60,9 @@ let package = Package(
         .product(name: "MessagesDevice", package: "Messages"),
         .product(name: "SleepRecord", package: "SleepRecord"),
         .product(name: "SleepRecordDevice", package: "SleepRecord"),
-      ])
+        "NextDevice",
+      ]),
+    // What a render needs of iPhone: a file it's told by, and a log line.
+    .target(name: "NextDevice"),
   ]
 )

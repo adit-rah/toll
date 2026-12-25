@@ -9,6 +9,8 @@ public protocol Disk: Sendable {
   func move(_ url: URL, over other: URL) throws
   /// A second copy. It never replaces a file.
   func copy(_ url: URL, to other: URL) throws
+  /// When a file was last written, or put beside another by `copy`. Nil when it can't be told.
+  func changed(_ url: URL) -> Date?
   /// Something that's already gone is fine.
   func remove(_ url: URL) throws
   /// Everything in a folder. Empty when there's no folder, and nil when it can't be told.
@@ -82,6 +84,13 @@ public struct PhoneDisk: Disk {
     do { try FileManager.default.linkItem(at: url, to: other) } catch {
       try FileManager.default.copyItem(at: url, to: other)
     }
+    // From now on, and not from when it was first written.
+    utimes(other.path, nil)
+  }
+
+  public func changed(_ url: URL) -> Date? {
+    let about = try? FileManager.default.attributesOfItem(atPath: url.path)
+    return about?[.modificationDate] as? Date
   }
 
   public func remove(_ url: URL) throws {
