@@ -1,0 +1,1297 @@
+{
+  "schema" : 1,
+  "value" : {
+    "access" : "allowed",
+    "apps" : {
+      "count" : 6,
+      "data" : "AQ=="
+    },
+    "appsReadable" : true,
+    "appsVoid" : false,
+    "clock" : {
+      "at" : 824943600
+    },
+    "counted" : [],
+    "countedByDay" : [],
+    "daytime" : [],
+    "daytimeApps" : [],
+    "daytimeAppsGone" : [],
+    "daytimeAppsVoid" : [],
+    "daytimeOn" : [],
+    "ended" : {
+      "at" : 824907600,
+      "night" : {
+        "day" : 20,
+        "month" : 2,
+        "year" : 2027
+      }
+    },
+    "faults" : [],
+    "later" : [],
+    "laterApps" : [],
+    "night" : {
+      "early" : true,
+      "from" : "app",
+      "isAway" : false,
+      "night" : {
+        "day" : 21,
+        "month" : 2,
+        "year" : 2027
+      },
+      "since" : 824943600,
+      "span" : {
+        "lock" : 824943600,
+        "unlock" : 824990400
+      },
+      "undoUntil" : 824943610
+    },
+    "nights" : [
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 12,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 821506200,
+          "unlock" : 821534400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 13,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 821592600,
+          "unlock" : 821620800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 14,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 821679000,
+          "unlock" : 821707200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 15,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 821769000,
+          "unlock" : 821797200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 16,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 821855400,
+          "unlock" : 821883600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 17,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 821938200,
+          "unlock" : 821966400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 18,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822024600,
+          "unlock" : 822052800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 19,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822111000,
+          "unlock" : 822139200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 20,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822197400,
+          "unlock" : 822225600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 21,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822283800,
+          "unlock" : 822312000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 22,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822373800,
+          "unlock" : 822402000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 23,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822460200,
+          "unlock" : 822488400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 24,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822543000,
+          "unlock" : 822571200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 25,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822629400,
+          "unlock" : 822657600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 26,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822715800,
+          "unlock" : 822744000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 27,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822802200,
+          "unlock" : 822830400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 28,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822888600,
+          "unlock" : 822916800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 29,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 822978600,
+          "unlock" : 823006800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 30,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823065000,
+          "unlock" : 823093200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 31,
+          "month" : 1,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823147800,
+          "unlock" : 823176000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 1,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823234200,
+          "unlock" : 823262400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 2,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823320600,
+          "unlock" : 823348800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 3,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823407000,
+          "unlock" : 823435200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 4,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823493400,
+          "unlock" : 823521600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 5,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823583400,
+          "unlock" : 823611600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 6,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823669800,
+          "unlock" : 823698000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 7,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823752600,
+          "unlock" : 823780800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 8,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823839000,
+          "unlock" : 823867200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 9,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 823925400,
+          "unlock" : 823953600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 10,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824011800,
+          "unlock" : 824040000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 11,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824098200,
+          "unlock" : 824126400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 12,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824188200,
+          "unlock" : 824216400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 13,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824274600,
+          "unlock" : 824302800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 14,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824357400,
+          "unlock" : 824385600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 15,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824443800,
+          "unlock" : 824472000
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 16,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824530200,
+          "unlock" : 824558400
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 17,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824616600,
+          "unlock" : 824644800
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 18,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824703000,
+          "unlock" : 824731200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 19,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824793000,
+          "unlock" : 824821200
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      },
+      {
+        "end" : {
+          "onTime" : {}
+        },
+        "night" : {
+          "day" : 20,
+          "month" : 2,
+          "year" : 2027
+        },
+        "planned" : {
+          "lock" : 824879400,
+          "unlock" : 824907600
+        },
+        "start" : {
+          "onTime" : {}
+        },
+        "unlockedAt" : [],
+        "unlocks" : 0,
+        "urgent" : 0,
+        "version" : 2
+      }
+    ],
+    "note" : {
+      "blocked" : false,
+      "from" : "app",
+      "lockedAt" : 824943600,
+      "night" : {
+        "day" : 21,
+        "month" : 2,
+        "year" : 2027
+      },
+      "planned" : {
+        "lock" : 824962200,
+        "unlock" : 824990400
+      },
+      "start" : {
+        "early" : {
+          "minutes" : 310
+        }
+      },
+      "unlockedAt" : [],
+      "unlocks" : 0,
+      "urgent" : 0
+    },
+    "past" : {
+      "choices" : [],
+      "ended" : [
+        {
+          "at" : 823262400,
+          "night" : {
+            "day" : 1,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823348800,
+          "night" : {
+            "day" : 2,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823435200,
+          "night" : {
+            "day" : 3,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823521600,
+          "night" : {
+            "day" : 4,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823611600,
+          "night" : {
+            "day" : 5,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823698000,
+          "night" : {
+            "day" : 6,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823780800,
+          "night" : {
+            "day" : 7,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823867200,
+          "night" : {
+            "day" : 8,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 823953600,
+          "night" : {
+            "day" : 9,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824040000,
+          "night" : {
+            "day" : 10,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824126400,
+          "night" : {
+            "day" : 11,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824216400,
+          "night" : {
+            "day" : 12,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824302800,
+          "night" : {
+            "day" : 13,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824385600,
+          "night" : {
+            "day" : 14,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824472000,
+          "night" : {
+            "day" : 15,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824558400,
+          "night" : {
+            "day" : 16,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824644800,
+          "night" : {
+            "day" : 17,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824731200,
+          "night" : {
+            "day" : 18,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824821200,
+          "night" : {
+            "day" : 19,
+            "month" : 2,
+            "year" : 2027
+          }
+        },
+        {
+          "at" : 824907600,
+          "night" : {
+            "day" : 20,
+            "month" : 2,
+            "year" : 2027
+          }
+        }
+      ],
+      "pauses" : []
+    },
+    "phone" : "this",
+    "places" : [],
+    "recorded" : {
+      "day" : 20,
+      "month" : 2,
+      "year" : 2027
+    },
+    "rules" : {
+      "onlyAtHome" : false,
+      "unlocksAWeek" : 3
+    },
+    "said" : [
+      {
+        "at" : 824943600,
+        "seconds" : -18000
+      },
+      {
+        "at" : 824990400,
+        "seconds" : -18000
+      }
+    ],
+    "seen" : [],
+    "setUpAt" : 820972800,
+    "skippedToday" : [],
+    "timers" : {
+      "doubts" : {},
+      "refused" : [],
+      "running" : [
+        {
+          "heard" : 824925660,
+          "since" : 820972800,
+          "timer" : {
+            "hours" : {
+              "daily" : {
+                "from" : {
+                  "minutes" : 481
+                },
+                "to" : {
+                  "minutes" : 781
+                }
+              }
+            },
+            "name" : "check.0801-1301"
+          }
+        },
+        {
+          "heard" : 824922060,
+          "since" : 820972800,
+          "timer" : {
+            "hours" : {
+              "daily" : {
+                "from" : {
+                  "minutes" : 421
+                },
+                "to" : {
+                  "minutes" : 721
+                }
+              }
+            },
+            "name" : "check.0701-1201"
+          }
+        },
+        {
+          "heard" : 824907600,
+          "since" : 820972800,
+          "timer" : {
+            "hours" : {
+              "daily" : {
+                "from" : {
+                  "minutes" : 10
+                },
+                "to" : {
+                  "minutes" : 480
+                }
+              }
+            },
+            "name" : "night.0010-0800",
+            "secondLook" : 10
+          }
+        },
+        {
+          "heard" : 824904000,
+          "since" : 820972800,
+          "timer" : {
+            "hours" : {
+              "daily" : {
+                "from" : {
+                  "minutes" : 1390
+                },
+                "to" : {
+                  "minutes" : 420
+                }
+              }
+            },
+            "name" : "night.2310-0700",
+            "secondLook" : 10
+          }
+        },
+        {
+          "heard" : 824943600,
+          "since" : 820972800,
+          "timer" : {
+            "hours" : {
+              "daily" : {
+                "from" : {
+                  "minutes" : 721
+                },
+                "to" : {
+                  "minutes" : 1080
+                }
+              }
+            },
+            "name" : "midday"
+          }
+        },
+        {
+          "heard" : 824943600,
+          "since" : 824943600,
+          "timer" : {
+            "hours" : {
+              "once" : {
+                "_0" : {
+                  "lock" : 824943600,
+                  "unlock" : 824990400
+                }
+              }
+            },
+            "name" : "tonight.21.18.0.0-22.7.0.0.-300",
+            "secondLook" : 10
+          }
+        }
+      ]
+    },
+    "tonight" : {
+      "at" : 824943600,
+      "from" : "app",
+      "night" : {
+        "day" : 21,
+        "month" : 2,
+        "year" : 2027
+      },
+      "span" : {
+        "lock" : 824943600,
+        "unlock" : 824990400
+      },
+      "undoUntil" : 824943610,
+      "why" : {
+        "byHand" : {}
+      }
+    },
+    "usual" : {
+      "byWeekday" : {
+        "1" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 1390
+          },
+          "unlock" : {
+            "minutes" : 420
+          }
+        },
+        "2" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 1390
+          },
+          "unlock" : {
+            "minutes" : 420
+          }
+        },
+        "3" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 1390
+          },
+          "unlock" : {
+            "minutes" : 420
+          }
+        },
+        "4" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 1390
+          },
+          "unlock" : {
+            "minutes" : 420
+          }
+        },
+        "5" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 1390
+          },
+          "unlock" : {
+            "minutes" : 420
+          }
+        },
+        "6" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 10
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        },
+        "7" : {
+          "byHand" : false,
+          "lock" : {
+            "minutes" : 10
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        }
+      }
+    },
+    "zone" : "America/Toronto"
+  }
+}

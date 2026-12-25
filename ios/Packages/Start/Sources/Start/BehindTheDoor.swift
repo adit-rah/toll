@@ -129,6 +129,12 @@ final class DooredMessages: MessagePart {
     self.door = door
   }
 
+  func switchedOff() -> Set<String> {
+    guard door.enter() else { return [] }
+    defer { door.leave() }
+    return messages.switchedOff()
+  }
+
   func message(for snapshot: Snapshot) -> ApprovedMessage? {
     guard door.enter() else { return nil }
     defer { door.leave() }

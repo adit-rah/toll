@@ -127,6 +127,9 @@ public final class AppHost {
         answers.answer(command) { lock?.would(command, at: now) ?? .refused(.readOnly, status) }
       })
     for part in keepers { part.fill(&snapshot) }
+    if let off = started.messages?.messages.switchedOff(), !off.isEmpty {
+      snapshot.own[OwnKey<Set<String>>("settings.off")] = off
+    }
     if let refusal, shows(refusal, at: now, state: status.state) {
       snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
         refusal.why, source: .told, asOf: refusal.at,
@@ -267,6 +270,8 @@ public final class AppHost {
     case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
     // Only messages take an answer, and they hear every command below.
     case .answer: break
+    // Without messages there's nowhere to write it, and the switch must not move.
+    case .turn: taken = started.messages != nil
     case .open(let page): toOpen = page
     // "Try again" on a page: everything is read again.
     case .own(let asked) where asked == Self.tryAgain:

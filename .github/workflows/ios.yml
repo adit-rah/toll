@@ -9,7 +9,7 @@ name: ios
 # reports on the same commit. A fork's pull request gets no gate, so it can't merge by itself.
 on:
   push:
-    branches-ignore: ["renders/**", "claude/lives-**"]
+    branches-ignore: ["renders/**", "claude/lives-**", "claude/samples/**"]
   workflow_dispatch:
 
 concurrency:
@@ -153,6 +153,8 @@ jobs:
           GROUP: ${{ matrix.group }}
           FULL: ${{ needs.changes.outputs.full }}
           PROOF_QUICK: "1"
+          # A train writes the samples of saved files, so only what gets a gate has to have them.
+          SAMPLES_ARE_DUE: ${{ needs.changes.outputs.full == 'true' && '1' || '' }}
         run: |
           export SHARED_BUILD="$GITHUB_WORKSPACE/.shared-build"
           mine=$(.github/scripts/rules-group.sh "$GROUP")
