@@ -70,7 +70,7 @@ public enum Questions: Feature {
     }
     switch id {
     case .askCoffee: return unasked(.lastCoffee)
-    case .askWakes: return unasked(.alarm)
+    case .askWakes: return unasked(.alarm) && !now.situation.contains(.justTheLock)
     case .askOutside: return plan.line(.goOutside) != nil
     // These two say something has happened, so only the plan's asking shows them.
     case .askAsFar, .askKept:
