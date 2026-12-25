@@ -1,7 +1,10 @@
+import Alarm
 import Foundation
 import Promises
 import StartKeepers
 import Testing
+
+@testable import BadNightPages
 
 @testable import Friends
 @testable import HealthPages
@@ -13,6 +16,7 @@ import Testing
 @testable import SavedFiles
 @testable import Sealing
 @testable import SetupPages
+@testable import SleepRecord
 @testable import SundayPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
@@ -40,6 +44,9 @@ struct NothingForgottenTests {
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
+      "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
+      "zones.json": [Filled(Made.zones, new: ZoneLog())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],

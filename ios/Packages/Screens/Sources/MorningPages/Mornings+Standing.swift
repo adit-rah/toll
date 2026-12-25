@@ -10,10 +10,12 @@ extension Mornings {
     let ok = PageButton("done", shared.ok, .main)
     let other = PageButton("choose", words.chooseWakeUp)
     func page(
-      _ title: Phrase, _ lead: Phrase?, _ main: PageButton, _ others: [PageButton]
+      _ title: Phrase, _ lead: Phrase?, _ main: PageButton, _ others: [PageButton],
+      _ parts: [Part] = []
     ) -> Page {
       Page(
-        .alarmSet, .above, wayOut: .close, title: title, lead: lead, main: main, others: others)
+        .alarmSet, .above, wayOut: .close, title: title, lead: lead, parts: parts, main: main,
+        others: others)
     }
     func setYourOwn(_ time: TimeOfDay, _ why: AlarmsHeld.Trouble) -> Page {
       let title = words.setYourOwn(time)
@@ -32,12 +34,21 @@ extension Mornings {
       return setYourOwn(wanted.time, now.allowed[.alarms] == false ? .notAllowed : .notSet)
     }
     switch now.nextAlarm {
-    case .on(let ring): return page(words.alarmOn, schedule(ring, now), ok, [other])
+    case .on(let ring):
+      let note: [Part] = staysBehind(ring, state, now) ? [.note(words.openThere)] : []
+      return page(words.alarmOn, schedule(ring, now), ok, [other], note)
     case .setYourOwn(let ring, let why): return setYourOwn(now.clock(ring), why)
     case .noAlarm: return page(words.noAlarm, nil, ok, [other])
     // Nobody can say there's no alarm, or that there's one.
     case .unknown: return page(words.setYourOwn, nil, ok, [other])
     }
+  }
+
+  /// A changed morning more than a day ahead is set for a moment and not for an hour, so it doesn't
+  /// follow them to another time zone until the app has looked again.
+  private static func staysBehind(_ ring: Date, _ state: State, _ now: Snapshot) -> Bool {
+    guard case .once? = state.wanted else { return false }
+    return ring.timeIntervalSince(now.now) > 24 * 3600
   }
 
   private static func isTaken(_ wish: Wish, _ now: Snapshot) -> Bool {
