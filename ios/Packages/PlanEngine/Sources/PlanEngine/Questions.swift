@@ -2,7 +2,7 @@ import Promises
 
 extension Moment {
   func questions() -> [PlanQuestion] {
-    var ask: [PlanQuestion] = []
+    var ask: [PlanQuestion] = waitsOnHealth ? [.health] : []
     let answers = state.answers
     let lockOnly = !situation.intersection(Lines.lockOnly.union(Lines.quiet)).isEmpty
     let lock = (weeknight ?? proposed?.byWeekday[1])?.lock

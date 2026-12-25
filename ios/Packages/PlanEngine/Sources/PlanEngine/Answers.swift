@@ -17,12 +17,17 @@ struct Answers: Codable, Sendable, Equatable {
   var wantsMore: Bool?
   var enough: Bool?
 
+  var healthAnswer: HealthAnswer {
+    health.map { $0 ? .careful : .clear } ?? .notAsked
+  }
+
   /// The situations that follow from answers, apart from those that start and end.
   var situation: Situation {
     var out: Situation = []
     if keepsUp.contains(.troubleSleeping) || troubleOften == true { out.insert(.troubleSleeping) }
     if health == true { out.insert(.healthCaution) }
-    if justTheLock == true || troubleOften == true || health == true || under18 == true {
+    // A health "yes" stops changes to the plan and keeps its lines, so it isn't "just the lock".
+    if justTheLock == true || troubleOften == true || under18 == true {
       out.insert(.justTheLock)
     }
     return out

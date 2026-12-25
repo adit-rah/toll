@@ -141,6 +141,14 @@ public final class Planner: PlanPart {
 
   public func facts(at now: Date) -> Facts { read(at: now) { $0.facts() } }
 
+  public func healthAnswer() -> HealthAnswer {
+    kept.withLock {
+      again(&$0)
+      if !$0.readable { return .careful }
+      return $0.state.answers.healthAnswer
+    }
+  }
+
   /// "Go outside" reads "Open the curtains" for someone who can't get outside.
   public func opensCurtains() -> Bool {
     kept.withLock {

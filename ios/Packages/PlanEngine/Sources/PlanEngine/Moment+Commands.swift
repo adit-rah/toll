@@ -73,6 +73,10 @@ extension Moment {
           state.waits.declined[change.name] = saturday
         } else {
           state.waits.declined[change.name] = night
+          if case .lateEvent(let lock) = change {
+            let before = state.waits.lateNo.flatMap { $0.night == night ? $0.times : nil } ?? 0
+            state.waits.lateNo = .init(night: night, lock: lock, times: before + 1)
+          }
         }
       } else if case .clocksChange = change {
         state.clocks = .init(night: saturday, minutes: Offers.jump(during: saturday, in: calendar))
@@ -212,7 +216,7 @@ extension Moment {
     case .keepsUp: state.answers.keepsUp = Set(values.compactMap(KeepsUp.init(rawValue:)))
     case .troubleHowOften: state.answers.troubleOften = value == "often"
     case .justTheLock: state.answers.justTheLock = yes
-    case .health: state.answers.health = yes
+    case .health: state.answers.health = HealthAnswer(told: values) == .careful
     case .under18: state.answers.under18 = yes
     case .coffee: state.answers.coffee = value.flatMap(Coffee.init(rawValue:))
     case .wakes: state.answers.alarm = value.map { $0 == "alarm" }

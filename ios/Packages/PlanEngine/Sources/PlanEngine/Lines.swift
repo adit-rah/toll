@@ -66,7 +66,10 @@ enum Lines {
     func place(_ line: PlanLine) -> (Int, Int) {
       let time =
         line.time ?? input.unlock.adding(Numbers.outsideAfterWaking)
-      return (input.unlock.forward(to: time), order.firstIndex(of: line.kind) ?? 0)
+      // An alarm set a little before the unlock still belongs to the morning, ahead of it.
+      let morning = line.kind == .alarm || line.kind == .goOutside
+      let after = morning ? input.unlock.minutes(to: time) : input.unlock.forward(to: time)
+      return (after, order.firstIndex(of: line.kind) ?? 0)
     }
     return (lines.sorted { place($0) < place($1) }, out)
   }

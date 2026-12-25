@@ -73,8 +73,9 @@ extension Moment {
       switch line.kind {
       case .lock: at = lock
       case .unlock: at = unlock
+      // The one that goes with this morning, a little before the unlock or after it.
       case .alarm, .goOutside:
-        at = Clock.date(time, after: unlock.addingTimeInterval(-1), in: calendar)
+        at = Clock.date(time, after: unlock.addingTimeInterval(-12 * 3600), in: calendar)
       default: at = Clock.date(time, before: lock, in: calendar)
       }
       guard let at else { return nil }
@@ -103,7 +104,8 @@ extension Moment {
     var facts = Facts()
     let typed = state.typed != nil
     // Someone with trouble sleeping is never shown a sleep time, and nobody is on just the lock.
-    let hidden = !situation.intersection([.troubleSleeping, .justTheLock, .newBaby]).isEmpty
+    let hidden = !situation.intersection([.troubleSleeping, .justTheLock, .healthCaution, .newBaby])
+      .isEmpty
     let source: Source = typed ? .told : .measured(nights: usual.nights)
     let window = Usual.last(Numbers.window, of: nights, before: night)
     let week = window.filter { !$0.weekend }

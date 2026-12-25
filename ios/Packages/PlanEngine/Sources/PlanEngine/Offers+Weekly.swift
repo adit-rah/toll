@@ -142,9 +142,7 @@ extension Offers {
     let answers = moment.state.answers
     let moves = moment.state.moves
     let lock = week.lock.adding(-Numbers.step)
-    guard !moment.situation.contains(.troubleSleeping),
-      !AnswerRules.ruledOut(answers.keepsUp, lieAwake: answers.lieAwake).contains(.earlierNights),
-      answers.lieAwake != true, answers.sleepsInDay != true, answers.enough != true,
+    guard moment.mayLockEarlier, answers.enough != true,
       // Without a usual time there'd be nothing to check the step against.
       moment.times != nil, !moves.wentBack, review.goodWeek(before: review.night),
       !lock.isInDay, lock.forward(to: week.unlock) <= Numbers.longestLock

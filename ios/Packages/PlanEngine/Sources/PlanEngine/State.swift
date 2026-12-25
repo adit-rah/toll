@@ -28,6 +28,8 @@ struct State: Codable, Sendable, Equatable {
   var tonight: OneNight?
   var clocks: ClockSteps?
   var testRunning = false
+  /// The night the plan last sent the lock an earlier time.
+  var sentEarlier: Night?
   /// Nights before this one have been forgotten.
   var since: Night?
   /// The night whose sleep, and any before it, is no longer spoken of.
@@ -92,7 +94,15 @@ struct State: Codable, Sendable, Equatable {
     var steadyMornings = false
     /// A "no" to a question about one night, or one clock change, by what was asked.
     var declined: [String: Night] = [:]
+    /// The lock a late event would have had, when they said no, and how often tonight.
+    var lateNo: LateNo?
     var helping: Night?
+  }
+
+  struct LateNo: Codable, Sendable, Equatable {
+    var night: Night
+    var lock: Date
+    var times: Int
   }
 
   struct CalendarTimes: Codable, Sendable, Equatable {
@@ -138,6 +148,7 @@ extension State {
     tonight = try c.decodeIfPresent(OneNight.self, forKey: .tonight)
     clocks = try c.decodeIfPresent(ClockSteps.self, forKey: .clocks)
     testRunning = try get(.testRunning, false)
+    sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
   }
@@ -193,6 +204,7 @@ extension State.Waits {
     answered = try c.decodeIfPresent(Night.self, forKey: .answered)
     askedWeekend = try c.decodeIfPresent(Bool.self, forKey: .askedWeekend) ?? false
     steadyMornings = try c.decodeIfPresent(Bool.self, forKey: .steadyMornings) ?? false
+    lateNo = try c.decodeIfPresent(State.LateNo.self, forKey: .lateNo)
     declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
   }

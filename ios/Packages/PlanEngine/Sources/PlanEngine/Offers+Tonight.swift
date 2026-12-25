@@ -40,14 +40,15 @@ extension Offers {
       let lock = end.addingTimeInterval(Double(Numbers.lateAfter * 60))
       let later = lock.timeIntervalSince(usual.lock) / 60
       let change = PlanChange.lateEvent(lock: lock)
-      if later > 0, later <= Double(Numbers.lateMost), lock < usual.unlock, !declined(change.name) {
+      // After a "no", something that ends later that evening is asked about once more.
+      let said = moment.state.waits.lateNo.flatMap { $0.night == night ? $0 : nil }
+      let again = said.map { $0.times < 2 && lock > $0.lock } ?? true
+      if later > 0, later <= Double(Numbers.lateMost), lock < usual.unlock, again {
         out.append(offer(change, for: night, ends: usual.lock))
       }
     }
     // An early start means an earlier lock, which some are never asked.
-    if let start = times.firstStart, let minutes = minutesEarly(for: start, usual),
-      !moment.situation.contains(.troubleSleeping), moment.state.answers.sleepsInDay != true
-    {
+    if let start = times.firstStart, let minutes = minutesEarly(for: start, usual) {
       let move = Double(-60 * minutes)
       let span = Span(
         lock: usual.lock.addingTimeInterval(move), unlock: usual.unlock.addingTimeInterval(move))
@@ -82,13 +83,7 @@ extension Offers {
   }
 
   private static func clocks(_ moment: Moment) -> PlanOffer? {
-    let answers = moment.state.answers
-    // An earlier lock, so never for someone who lies awake or sleeps by day.
-    guard !moment.situation.contains(.troubleSleeping), answers.lieAwake != true,
-      answers.sleepsInDay != true,
-      !AnswerRules.ruledOut(answers.keepsUp, lieAwake: answers.lieAwake).contains(.earlierNights),
-      let hours = moment.hours
-    else { return nil }
+    guard let hours = moment.hours else { return nil }
     let calendar = moment.calendar
     let weekday = moment.night.weekday(in: calendar)
     let saturday = moment.night.adding(7 - weekday, in: calendar)

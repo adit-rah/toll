@@ -5,6 +5,13 @@ extension Planner {
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     // Before anything reads it: these two are the person asking for it to go.
     if command == .startOver || command == .forgetEverything, deleteUnreadable() { return .done }
+    let answer = await run(command, at: now)
+    // Whatever they just said may mean something agreed earlier no longer should happen.
+    await takeBack(at: now)
+    return answer
+  }
+
+  private func run(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     guard writable else { return .notApplied(.readOnly) }
     switch command {
     case .answer(let id, let yes): return await answer(id, yes: yes, at: now)
@@ -87,6 +94,7 @@ extension Planner {
       return .notApplied(refusal)
     }
     guard yes else { return .done }
+    if case .earlyStart = offer.change { read(at: now) { $0.state.sentEarlier = $0.night } }
     let lost: PlanLineKind? = read(at: now) { $0.lineAfterLock() }
     if case .oneWeekday = offer.change { return .done }
     return lost.map { .needsANewTime($0) } ?? .done
@@ -159,7 +167,29 @@ extension Planner {
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
   public func settle(at now: Date) async {
+    await takeBack(at: now)
     let span: Span? = read(at: now) { $0.clockStepTonight() }
-    if let span { _ = await lock.send(.tonight(span), at: now) }
+    guard let span, await apply([.tonight(span)], at: now) == nil else { return }
+    read(at: now) { $0.state.sentEarlier = $0.night }
+  }
+
+  /// Drops agreed earlier locks that no longer pass: the clock steps still to come, and tonight's.
+  private func takeBack(at now: Date) async {
+    let span = lock.status(at: now).span
+    let undo: Bool = read(at: now) { moment in
+      guard !moment.mayLockEarlier || !moment.state.answers.healthAnswer.mayOfferEarlierNapOrTest
+      else { return false }
+      let sent = moment.state.sentEarlier == moment.night
+      moment.state.clocks = nil
+      moment.state.sentEarlier = nil
+      if let change = moment.state.tonight?.change, moment.locksEarlier(change) {
+        moment.state.tonight = nil
+      }
+      // Only if tonight is still earlier than usual: a later time of their own stays.
+      let usual = Offers.usualSpan(moment.night, moment)
+      guard sent, let usual else { return false }
+      return span.map { $0.lock < usual.lock } ?? true
+    }
+    if undo { _ = await lock.send(.useUsualTonight, at: now) }
   }
 }

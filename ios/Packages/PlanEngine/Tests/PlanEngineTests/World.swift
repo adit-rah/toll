@@ -48,6 +48,10 @@ final class FakeLock: LockPart {
 final class FakeStore: PlanStore {
   private let kept: Mutex<PlanStored>
   init(_ stored: PlanStored = .nothing) { kept = Mutex(stored) }
+  /// Someone who has answered "none of these" to the health question, as most tests need.
+  static func answered() -> FakeStore {
+    FakeStore(.data(Data(#"{"answers":{"health":false}}"#.utf8)))
+  }
   func read() -> PlanStored { kept.withLock { $0 } }
   func write(_ data: Data) { kept.withLock { $0 = .data(data) } }
   func delete() { kept.withLock { $0 = .nothing } }
@@ -63,7 +67,7 @@ struct World {
   let first: Night
 
   init(
-    zone: String = "America/Toronto", lock: FakeLock = FakeLock(), store: FakeStore = FakeStore(),
+    zone: String = "America/Toronto", lock: FakeLock = FakeLock(), store: FakeStore = .answered(),
     first: Night = Night(year: 2027, month: 1, day: 3)
   ) {
     var calendar = Calendar(identifier: .gregorian)

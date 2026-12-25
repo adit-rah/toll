@@ -56,6 +56,8 @@ struct OfferContext {
   var weeks = 2
   var wantsMore = false
   var alarm = false
+  /// Set only when they've given the alarm a time of its own.
+  var alarmAt: TimeOfDay?
   var weekendLater = 0
   var eventEnd: TimeOfDay?
   var eventStart: TimeOfDay?
@@ -68,8 +70,10 @@ extension PlanWords {
     "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
   ]
 
-  private static func about(_ minutes: Int) -> String {
-    let hours = max(1, (minutes + 30) / 60)
+  /// Said only when it rounds to at least an hour.
+  private static func about(_ minutes: Int) -> String? {
+    guard minutes >= 45 else { return nil }
+    let hours = (minutes + 30) / 60
     return hours == 1 ? "1 hour" : "\(hours) hours"
   }
 
@@ -111,18 +115,22 @@ extension PlanWords {
     case .weekends(let lock, _):
       return words(
         "Lock later on Friday and Saturday?",
-        "You sleep about \(about(context.weekendLater)) later on those nights.",
+        about(context.weekendLater).map { "You sleep about \($0) later on those nights." },
         "Lock at \(time(lock))")
     case .steadyMornings(let wake, let weekendWake):
-      let detail =
-        context.wakesLater >= 30
-        ? "You wake up about \(about(context.wakesLater)) later on weekends." : nil
+      let detail = about(context.wakesLater).map { "You wake up about \($0) later on weekends." }
       return words(
         "When would you like to wake up?", detail,
         "\(time(wake)), or \(time(weekendWake)) on weekends", Phrase("Keep it like this"))
     case .earlyStart(let span):
       var detail = context.eventStart.map { "You have something at \(time($0)) tomorrow." }
-      if context.alarm { detail = detail.map { $0 + " Apps unlock when your alarm rings." } }
+      // Only true if the alarm rings when the apps open.
+      if context.alarm,
+        context.alarmAt.map({ $0 == TimeOfDay(of: span.unlock, in: context.calendar) })
+          != false
+      {
+        detail = detail.map { $0 + " Apps unlock when your alarm rings." }
+      }
       return words(
         "Lock at \(at(span.lock)) and wake at \(at(span.unlock))?", detail, "Yes, for tonight",
         Phrase("Keep my usual times"))

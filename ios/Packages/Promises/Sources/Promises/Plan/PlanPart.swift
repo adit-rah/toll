@@ -16,6 +16,8 @@ public protocol PlanPart: Sendable {
   func questions(at now: Date) -> [PlanQuestion]
   /// What the plan has worked out, for other parts to read.
   func facts(at now: Date) -> Facts
+  /// Where the health question stands.
+  func healthAnswer() -> HealthAnswer
   func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords
   /// "Go outside" reads "Open the curtains" for someone who can't get outside.
   func opensCurtains() -> Bool

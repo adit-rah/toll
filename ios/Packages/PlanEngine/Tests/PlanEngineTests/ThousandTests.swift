@@ -172,7 +172,9 @@ struct AThousandPeople {
     await withTaskGroup(of: Void.self) { group in
       for lane in 0..<4 {
         group.addTask {
-          for number in stride(from: lane, to: 1000, by: 4) { _ = await live(number) }
+          // About 100 on a branch; PEOPLE=1000 runs them all.
+          let people = Int(ProcessInfo.processInfo.environment["PEOPLE"] ?? "") ?? 100
+          for number in stride(from: lane, to: people, by: 4) { _ = await live(number) }
         }
       }
     }

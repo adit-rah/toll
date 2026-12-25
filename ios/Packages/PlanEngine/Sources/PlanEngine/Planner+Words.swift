@@ -13,7 +13,8 @@ extension Moment {
     let lock = (weeknight ?? proposed?.byWeekday[1])?.lock ?? TimeOfDay(23)
     var context = OfferContext(name: name, lock: lock, calendar: calendar)
     context.wantsMore = state.answers.wantsMore == true
-    context.alarm = state.answers.alarm == true
+    context.alarm = state.answers.alarm == true && !state.removed.contains(.alarm)
+    context.alarmAt = state.own[PlanLineKind.alarm.rawValue]?.time
     if mayUseSleepTimes { context.asleep = asleep(over: Numbers.shortWindow) }
     if let week = usual.week, let weekend = usual.weekend {
       context.weekendLater = week.asleep.minutes(to: weekend.asleep)

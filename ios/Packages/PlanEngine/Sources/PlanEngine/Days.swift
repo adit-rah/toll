@@ -19,13 +19,15 @@ enum Days {
   /// Nothing here depends on the time it's asked, so it's worked out once for each set of nights.
   static func read(_ days: [SleepDay]) -> [CleanNight] {
     let ordered = days.sorted { ($0.asleep, $0.wake, $0.zone) < ($1.asleep, $1.wake, $1.zone) }
+    // Making a calendar costs more than everything else here, so each zone has one.
+    var calendars: [String: Calendar] = [:]
     return ordered.compactMap { day in
       let minutes = day.wake.timeIntervalSince(day.asleep) / 60
       guard minutes >= Double(Numbers.shortestNight), minutes <= Double(Numbers.longestNight),
-        let zone = TimeZone(identifier: day.zone)
+        let calendar = calendars[day.zone] ?? counting(in: day.zone)
       else { return nil }
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = zone
+      calendars[day.zone] = calendar
+      let zone = calendar.timeZone
       let night = Night(containing: day.asleep, in: calendar)
       return CleanNight(
         night: night, asleep: TimeOfDay(of: day.asleep, in: calendar),
@@ -38,16 +40,31 @@ enum Days {
   /// Two readings of one night count once: sleep beats steps, then the longer one. Only nights that
   /// have ended by `now`.
   static func once(_ read: [CleanNight], before now: Date) -> [CleanNight] {
-    var best: [Night: CleanNight] = [:]
+    var out: [CleanNight] = []
+    out.reserveCapacity(read.count)
+    // Read in the order they began, so two of one night are nearly always next to each other.
     for night in read where night.day.wake <= now {
-      if let held = best[night.night], !beats(night, held) { continue }
-      best[night.night] = night
+      var at = out.count
+      while at > 0, out[at - 1].night > night.night { at -= 1 }
+      if at > 0, out[at - 1].night == night.night {
+        if beats(night, out[at - 1]) { out[at - 1] = night }
+      } else {
+        out.insert(night, at: at)
+      }
     }
-    return best.values.sorted { $0.night < $1.night }
+    return out
   }
 
   static func clean(_ days: [SleepDay], before now: Date) -> [CleanNight] {
     once(read(days), before: now)
+  }
+
+  private static func counting(in zone: String) -> Calendar? {
+    TimeZone(identifier: zone).map {
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = $0
+      return calendar
+    }
   }
 
   private static func beats(_ a: CleanNight, _ b: CleanNight) -> Bool {

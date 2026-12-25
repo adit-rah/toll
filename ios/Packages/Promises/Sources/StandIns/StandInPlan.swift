@@ -65,6 +65,9 @@ public struct StandInPlan: PlanPart {
     OfferWords(
       title: Phrase("Change your plan?"), detail: nil, accept: Phrase("Yes"), keep: Phrase("No"))
   }
+  public func healthAnswer() -> HealthAnswer {
+    person.situation.contains(.healthCaution) ? .careful : .clear
+  }
   public func opensCurtains() -> Bool { false }
   public func read(nights: [SleepDay], at now: Date) {}
   public func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {}
