@@ -51,7 +51,9 @@ public enum Moments {
       .broken(.accessOff), .broken(.appsGone), .broken(.timersRefused), .broken(.filesUnusable),
       .open, .skipped, .paused(.ill, until: nil), .paused(.away, until: soon), .away, .due,
       .locked(Locked(since: then)), .locked(Locked(since: then, early: true, undoUntil: soon)),
-      .locked(Locked(since: then, morning: true)), .overdue(since: then), .waiting(opens: soon),
+      .locked(Locked(since: then, morning: true)), .overdue(since: then),
+      // The lock waits a minute, so this is never longer.
+      .waiting(opens: now.addingTimeInterval(38)),
       .unlocked(.fiveMinutes, locksAgain: soon), .unlocked(.urgent, locksAgain: soon),
     ]
     return states.map { moment(person, 1, 14, $0) }
