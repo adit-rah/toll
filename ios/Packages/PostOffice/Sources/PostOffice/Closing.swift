@@ -45,17 +45,18 @@ extension Post {
     if isElsewhere || isKnown { throw .movedAway }
   }
 
-  /// Every box there's any sign of, here or in iCloud, but those the server has said are closed.
+  /// Every box there's any sign of, here or in iCloud, but those the server has said are closed and
+  /// nothing is left of. One whose forgetting was stopped half way is seen until it's finished.
   public func boxesSeen() throws(PostError) -> Set<String> {
-    var numbers = try named()
-    numbers.formUnion(try madeKeys().keys)
-    if let state = try stored() { numbers.insert(try number(of: state)) }
+    var left = try named()
+    left.formUnion(try madeKeys().keys)
+    if let state = try stored() { left.insert(try number(of: state)) }
     let mine = try knownDevice()
-    numbers.formUnion([mine?.number, mine?.moved].compactMap(\.self))
-    numbers.formUnion(mine?.closing?.keys.map { $0 } ?? [])
-    var open: Set<String> = []
-    for number in numbers where try !isMarkedOff(number) { open.insert(number) }
-    return open
+    left.formUnion(mine?.closing?.keys.map { $0 } ?? [])
+    for number in [mine?.number, mine?.moved].compactMap(\.self) where try !isMarkedOff(number) {
+      left.insert(number)
+    }
+    return left
   }
 
   /// Closes these, for deleting everything, and says where each has got to.
@@ -106,6 +107,7 @@ extension Post {
       if try isMarkedOff(number) {
         try stopClosing(number)
         try eraseStored(number)
+        try forgetBox(number)
         return .closed
       }
       guard let keys = try keysTo(number) else {
@@ -179,6 +181,9 @@ extension Post {
     var numbers = try boxesSeen()
     if let moved = try knownDevice()?.moved { numbers.remove(moved) }
     if let state = try stored() { numbers.remove(try number(of: state)) }
-    return numbers.subtracting(try madeKeys().keys)
+    numbers.subtract(try madeKeys().keys)
+    var unseen: Set<String> = []
+    for number in numbers where try !isMarkedOff(number) { unseen.insert(number) }
+    return unseen
   }
 }
