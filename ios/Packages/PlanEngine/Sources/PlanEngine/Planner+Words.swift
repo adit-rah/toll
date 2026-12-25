@@ -29,16 +29,7 @@ extension Moment {
       }
     }
     context.eventStart = early.map { TimeOfDay(of: $0, in: calendar) }
-    let steps = state.history.reversed().prefix { event in
-      if case .changed(.goBack) = event.what { return false }
-      return true
-    }
-    if let first = steps.reversed().first(where: {
-      if case .changed(.earlier) = $0.what { return true }
-      return false
-    }) {
-      context.weeks = max(1, Int(now.timeIntervalSince(first.at) / (7 * 86_400)))
-    }
+    if state.moves.earlier > 0 { context.weeks = weeksSinceFirstStep }
     return context
   }
 
