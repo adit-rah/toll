@@ -82,7 +82,7 @@ echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
 echo "ok: a finished app passes"
 mkdir -p ios/Monitor ios/ShieldAction
-for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestTap.swift; do
+for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestLeft.swift; do
   echo 'enum PhoneTestLeft {}' >"$left"
   refused "the phone test left in ${left%/*}" "PhoneTest isn't finished"
   rm "$left"

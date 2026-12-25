@@ -17,6 +17,7 @@
             .disabled(running)
           // Text, not a file, so it can be shared when nothing can be written.
           ShareLink("Share results", item: report)
+          Text("The file shows whether Health has data, not what's in it.")
         }
         Section {
           ForEach(SetupChecks.names, id: \.self) { name in
@@ -54,10 +55,7 @@
       for name in SetupChecks.names {
         let check = await SetupChecks.run(name, asking: asking)
         checks[name] = check
-        await Task.detached {
-          Journal.add(check.entry.kind, check.entry.fields)
-          if name == "groupMonitor" && check.answer == .yes { TestLock.monitorHeard() }
-        }.value
+        await Task.detached { Journal.add(check.entry.kind, check.entry.fields) }.value
         await gather()
       }
       model.reload()

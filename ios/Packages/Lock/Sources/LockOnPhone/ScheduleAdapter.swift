@@ -35,7 +35,7 @@
         switch Activity(name) {
         case .window, .sweep: wanted[name] == nil
         case .turn, .door, .hold: false
-        case .unknown: !OtherTimers.owns(name.rawValue)
+        case .unknown: true
         }
       }
       if !stale.isEmpty { center.stopMonitoring(stale) }

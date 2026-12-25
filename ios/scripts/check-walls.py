@@ -24,12 +24,9 @@ MAY_IMPORT = {
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
-    # A build to throw away: the pages that ask a real iPhone, and what its extensions load.
+    # A build to throw away: the pages that ask a real iPhone.
     "PhoneTest": {"Foundation", "PhoneTest"},
-    "PhoneTest/PhoneTestSharedDevice": {
-        "Foundation", "PhoneTest", "AppIntents", "DeviceActivity", "FamilyControls", "ManagedSettings", "WidgetKit", "os"},
-    "PhoneTest/PhoneTestWidgetDevice": {
-        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AppIntents", "SwiftUI", "WidgetKit"},
+    "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
     "PhoneTest/PhoneTestDevice": {
         "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
         "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},

@@ -9,15 +9,12 @@ let package = Package(
   products: [
     // The pages, for the app.
     .library(name: "PhoneTestDevice", targets: ["PhoneTestDevice"]),
-    // What the lock's extensions load. Kept small: the monitor has about 6 MB.
+    // The file of entries and facts about the phone.
     .library(name: "PhoneTestSharedDevice", targets: ["PhoneTestSharedDevice"]),
-    // The widget, for a widget extension.
-    .library(name: "PhoneTestWidgetDevice", targets: ["PhoneTestWidgetDevice"]),
   ],
   targets: [
     .target(name: "PhoneTest"),
     .target(name: "PhoneTestSharedDevice", dependencies: ["PhoneTest"]),
-    .target(name: "PhoneTestWidgetDevice", dependencies: ["PhoneTest", "PhoneTestSharedDevice"]),
     .target(
       name: "PhoneTestDevice",
       dependencies: ["PhoneTest", "PhoneTestSharedDevice"]),

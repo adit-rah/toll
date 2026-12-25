@@ -14,7 +14,6 @@ final class ShieldActionExtension: ShieldActionDelegate {
     action: ShieldAction, for application: ApplicationToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) {
-    if PhoneTestTap.took(application) { return completionHandler(.close) }
     completionHandler(Self.respond(to: action, app: application, category: nil, site: nil))
   }
 
@@ -29,7 +28,6 @@ final class ShieldActionExtension: ShieldActionDelegate {
     action: ShieldAction, for category: ActivityCategoryToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) {
-    if PhoneTestTap.took(category) { return completionHandler(.close) }
     completionHandler(Self.respond(to: action, app: nil, category: category, site: nil))
   }
 

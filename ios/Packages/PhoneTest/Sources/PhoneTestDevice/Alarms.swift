@@ -30,12 +30,6 @@
     }
   }
 
-  public struct PhoneTestIntents: AppIntentsPackage {
-    public static var includedPackages: [any AppIntentsPackage.Type] {
-      [PhoneTestSharedIntents.self]
-    }
-  }
-
   enum Alarms {
     static func set(_ dates: [Date]) async -> String {
       guard Bundle.main.object(forInfoDictionaryKey: "NSAlarmKitUsageDescription") != nil else {

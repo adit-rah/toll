@@ -23,7 +23,9 @@
     @State private var model = TestModel()
 
     public init(scene: String) {
-      question = Question(rawValue: String(scene.dropFirst("phone-test-".count)))
+      let asked = Question(rawValue: String(scene.dropFirst("phone-test-".count)))
+      // The questions that lock aren't in this build.
+      question = asked?.locks == true ? nil : asked
     }
 
     public var body: some View {
@@ -43,24 +45,21 @@
 
     var body: some View {
       List {
-        Section("Locks nothing") { rows(locks: false) }
-        Section("Locks apps, for 15 minutes at most") {
-          rows(locks: true)
-          Button("End all test locks") { model.endAll() }
-          if !model.said.isEmpty { Text(model.said) }
-        }
+        Section("Locks nothing") { rows }
         Section {
           if let file = model.file { ShareLink("Share results", item: file) }
         } footer: {
-          Text("A text file: the phone's model, its iOS version and what each test saw.")
+          Text(
+            "A text file: the phone's model, its iOS version and what each test saw. It shows whether "
+              + "Health has data, not what's in it.")
         }
       }
       .navigationTitle("Phone test")
       .task { await model.look() }
     }
 
-    private func rows(locks: Bool) -> some View {
-      ForEach(Question.allCases.filter { $0.locks == locks && $0 != .setup }) { question in
+    private var rows: some View {
+      ForEach(Question.allCases.filter { !$0.locks && $0 != .setup }) { question in
         NavigationLink {
           QuestionPage(question: question, model: model)
         } label: {
@@ -93,18 +92,15 @@
     }
   }
 
-  /// Call when the app starts, in the foreground or not: it ends a test lock that is over or has no
-  /// record, and hears the launches iPhone makes for a place.
+  /// Call when the app starts, in the foreground or not, to hear the launches iPhone makes for a
+  /// place. Nothing here waits: the app opens whatever the files hold.
   @MainActor
   public enum PhoneTestLaunch {
     public static func resume() {
-      // Never on the main thread: the app opens whatever Screen Time or the files do.
-      Task.detached { TestLock.look() }
       Task { await Places.shared.watch() }
     }
 
     static func cameBack() async {
-      await Task.detached { TestLock.look() }.value
       await Health.readIfBack()
       await Health.lookForDaylight()
     }
@@ -124,10 +120,7 @@
 
     func look() async {
       let fields = facts.fields
-      await Task.detached {
-        TestLock.look()
-        Journal.add("phone", fields)
-      }.value
+      await Task.detached { Journal.add("phone", fields) }.value
       await Health.readIfBack()
       await Health.lookForDaylight()
       await refresh()
@@ -155,12 +148,6 @@
         "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled ? "1" : "0",
       ]
       return Entry(at: Date(), kind: "phone", fields: fields)
-    }
-
-    func endAll() {
-      TestLock.endAll()
-      said = "All test locks are off."
-      reload()
     }
 
     /// Writes an answer down and says so.
