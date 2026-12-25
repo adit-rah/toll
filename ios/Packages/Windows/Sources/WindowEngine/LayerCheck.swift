@@ -38,6 +38,7 @@ extension SpecCheck {
     within(layer.mirror, 0...1, "mirror")
     within(layer.base, -600...600, "\(kind) base")
     within(layer.fits, 1...900, "fits")
+    within(layer.fitsWidget, 1...900, "fitsWidget")
     within(layer.goesOut, 0...1, "goesOut")
     within(layer.deep, 0...1, "deep")
     swing(layer.swing)

@@ -14,13 +14,14 @@
 
     @State private var width = 0.0
     @State private var words: [Int: CGRect] = [:]
+    @State private var pressed: [Int: CGRect] = [:]
 
     var body: some View {
       VStack(alignment: .leading, spacing: 2) {
         kept(0, Say(message.title, .heading))
         if let detail = message.detail { kept(1, Say(detail, .small)) }
         Spacer(minLength: 16)
-        buttons
+        buttonsRow
       }
       .foregroundStyle(Colors.text.color)
       .padding(Metrics.widgetMargin)
@@ -40,7 +41,9 @@
     }
 
     private var window: AnyView {
-      context.window(nil, false, words.keys.sorted().compactMap { words[$0] })
+      context.window(
+        nil, false, words.keys.sorted().compactMap { words[$0] },
+        pressed.keys.sorted().compactMap { pressed[$0] })
     }
 
     /// Words stop before the light, and the window is told where they are.
@@ -63,7 +66,7 @@
         ? Metrics.Light.centerOnTheRainyStreet : StageNumbers.lightOnCard
     }
 
-    @ViewBuilder private var buttons: some View {
+    @ViewBuilder private var buttonsRow: some View {
       if !message.buttons.isEmpty {
         let layout =
           context.text.isAccessibility
@@ -80,6 +83,11 @@
                 } else {
                   Outline(color: Colors.text.opacity(0.33).color, corner: 12)
                 }
+              }
+              .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named(Self.space))
+              } action: {
+                pressed[index] = $0
               }
           }
         }

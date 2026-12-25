@@ -113,6 +113,8 @@ struct Writer {
     Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
+    // Keeps which start of the phone it last saw, through the journal.
+    Writer(test + "PhoneTestDevice/Reading.swift", 1, []),
     Writer(test + "PhoneTestDevice/Places.swift", 1, ["places/phonetest"]),
     // Copies a link for a test, and asks for alarms from the file above.
     Writer(test + "PhoneTestDevice/OpenButtons.swift", 3, []),
@@ -160,6 +162,8 @@ struct Writer {
     "Monitor/DeviceActivityMonitorExtension.swift",
     "Packages/Lock/Sources/LockOnPhone/Names.swift",
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
+    // Ask iPhone which timers and shields there are.
+    test + "PhoneTestDevice/RealTests.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
     // It writes through each file's own store, which has a line above.
