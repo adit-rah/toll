@@ -26,15 +26,20 @@ public struct PhoneLock: LockPhone {
   let files: LockFiles?
   let calendar: Calendar
   let known: Known
+  let clock: (() -> Date)?
 
   public init(
-    _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known
+    _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
+    clock: (() -> Date)? = nil
   ) {
+    self.clock = clock
     self.screenTime = screenTime
     files = disk.map(LockFiles.init)
     self.calendar = calendar
     self.known = known
   }
+
+  public func clock(since began: Date) -> Date { clock?() ?? began }
 
   // MARK: Files
 
@@ -53,6 +58,10 @@ public struct PhoneLock: LockPhone {
     files?.write(book, spare: spare, beside: beside) ?? false
   }
   public func forget() -> Bool { files?.forget() ?? false }
+  public func setAside() -> String? { files?.setAside() }
+  public func putBack(_ aside: String) { files?.putBack(aside) }
+  public func removeAnswer() { files?.disk.remove(LockFiles.answer) }
+  public func leave(_ answer: WidgetAnswer) { files?.leave(answer) }
 
   // MARK: Timers
 
@@ -77,9 +86,10 @@ public struct PhoneLock: LockPhone {
   public func isShut() -> Bool {
     (0..<LockNumbers.shields).contains { screenTime.isShut(Self.shield($0)) }
   }
+  public func isOldShut() -> Bool { OldNames.shields.contains { screenTime.isShut($0) } }
   @discardableResult
   public func liftOld() -> Bool {
-    let wasShut = OldNames.shields.contains { screenTime.isShut($0) }
+    let wasShut = isOldShut()
     for name in OldNames.shields { screenTime.open(name) }
     return wasShut
   }

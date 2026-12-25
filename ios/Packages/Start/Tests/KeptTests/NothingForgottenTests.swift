@@ -46,7 +46,7 @@ struct NothingForgottenTests {
       "post.link.": [Filled(Made.link)],
       "post.removed.": [Filled(Made.removal)],
       "post.device": [Filled(Made.device)],
-      "post.outbox": [Filled(Made.outbox, new: Outbox())],
+      "post.outbox": [Filled(Made.outbox, new: PostOffice.Outbox())],
       "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
     ]
   }
@@ -66,6 +66,11 @@ struct NothingForgottenTests {
     "lock.aside-": "A lock file as it was found",
     "window-gift.": "Apple's receipt, as Apple wrote it",
   ]
+
+  /// Written again at every wake or opening, changed or not. The widget says less when it can't read
+  /// one, so one from an earlier version costs nothing. Nothing writes the day yet: whoever does has to
+  /// write it at every opening, or give it a sample.
+  private static let writtenAgain: Set = ["widget-answer.json", "widget-day.json"]
 
   /// On the list before anything writes them. The code that opens one names its row, and that ends the
   /// wait.
@@ -95,7 +100,8 @@ struct NothingForgottenTests {
     for saved in kept {
       let name = saved.file.id
       #expect(
-        filled[name] != nil || Self.hasNoFields[name] != nil || Self.isWaiting(name, in: code),
+        filled[name] != nil || Self.hasNoFields[name] != nil || Self.writtenAgain.contains(name)
+          || Self.isWaiting(name, in: code),
         "\(name) needs a filled-in value")
     }
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
@@ -117,7 +123,7 @@ struct NothingForgottenTests {
     let own = code.flatMap(\.readThemselves)
     #expect(own.count > 6)
     // Each holds one value, or nothing when it can't be read.
-    let wrappers: Set = ["Maybe", "Readable"]
+    let wrappers: Set = ["Maybe", "Readable", "Entry", "Lossy"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
     for name in Set(own).subtracting(wrappers).subtracting(around)

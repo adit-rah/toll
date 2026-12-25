@@ -23,6 +23,10 @@ private final class PlainPhone: LockPhone {
     (book, spare) = (nil, nil)
     return true
   }
+  func setAside() -> String? { nil }
+  func putBack(_ aside: String) {}
+  func removeAnswer() {}
+  func leave(_ answer: WidgetAnswer) {}
   func runningTimers() -> [String] { Array(timers) }
   func start(_ timer: LockTimer) -> Bool {
     timers.insert(timer.name)
@@ -61,6 +65,9 @@ final class RealLock: LockPart, @unchecked Sendable {
     let real = phone.withLock { LockRun($0, in: calendar).status(at: now) }
     guard let state = pretended.withLock({ $0 }) else { return real }
     return LockStatus(state, span: real.span, apps: 6, unlocksLeft: 3, version: 1)
+  }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    phone.withLock { LockRun($0, in: calendar).would(command, id: UUID(), at: now) }
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     let answer = phone.withLock {

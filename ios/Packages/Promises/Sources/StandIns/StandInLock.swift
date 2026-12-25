@@ -25,6 +25,10 @@ public final class StandInLock: LockPart {
     var hours: UsualHours
     var rules = NightRules()
     var daytime: [DaytimeLock] = []
+    var daytimeApps: [UUID: Int] = [:]
+    var deletedApps: (id: UUID, count: Int, until: Date)?
+    /// Until midnight.
+    var skipped: [UUID: Date] = [:]
     var places: [SavedPlace] = []
     var records: [NightRecord]
     /// New hours saved during a lock, and when they start.
@@ -191,7 +195,39 @@ public final class StandInLock: LockPart {
       unlocksLeft: left(kept, at: now), version: 0, tonight: changed, waiting: waiting,
       hasNoTimerToLock: kept.unlocks.last.map {
         $0.hasNoTimer && $0.opens <= now && now < $0.closes
-      } ?? false)
+      } ?? false,
+      daytimeApps: Dictionary(
+        kept.daytime.map { ($0.id, kept.daytimeApps[$0.id] ?? kept.apps) },
+        uniquingKeysWith: { $1 }),
+      skippedToday: Set(kept.daytime.map(\.id)).filter {
+        kept.skipped[$0].map { now < $0 } == true
+      },
+      next: kept.pretend == nil ? self.next(kept, at: now) : nil)
+  }
+
+  /// The night after the one that's on, or the one to come.
+  private func next(_ kept: Kept, at now: Date) -> NextLock? {
+    var kept = kept
+    var from = now
+    if let ending = kept.ending {
+      from = ending.at
+      settle(&kept, at: from)
+    } else if let on = lock(kept, at: now), on.span.contains(now) {
+      from = on.span.unlock
+      kept.ended = max(kept.ended, from)
+      startWhatWaited(&kept)
+    }
+    let open = kept.unlocks.last.flatMap { now < $0.closes ? $0.closes : nil }
+    for _ in 0..<10 {
+      guard let found = lock(kept, at: from), found.span.lock < now + 8 * 86_400 else { return nil }
+      let starts = max(found.span.lock, from, open ?? now)
+      if found.span.unlock.timeIntervalSince(starts) >= 900 {
+        return NextLock(starts: starts, ends: found.span.unlock)
+      }
+      from = found.span.unlock
+      kept.ended = max(kept.ended, from)
+    }
+    return nil
   }
 
   private func state(_ kept: Kept, _ next: (night: Night, span: Span)?, at now: Date) -> LockState {
@@ -249,20 +285,27 @@ public final class StandInLock: LockPart {
   // MARK: What a command does
 
   public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    kept.withLock { kept in
-      settle(&kept, at: now)
-      let wasOn = lock(kept, at: now)?.span.contains(now) == true
-      let refusal = carryOut(command, &kept, at: now)
-      switch command {
-      case .lockNow, .resume, .useUsualTonight: break
-      default: if !wasOn { letGo(&kept, at: now) }
-      }
-      let after = status(kept, at: now)
-      if let refusal { return .refused(refusal, after) }
-      var waits = after.waiting != nil
-      if case .choose = command { waits = waits || kept.nextApps != nil }
-      return waits ? .fromMorning(after) : .done(after)
+    kept.withLock { answer(command, &$0, at: now) }
+  }
+  /// The same, on a copy.
+  public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    var kept = kept.withLock { $0 }
+    return answer(command, &kept, at: now)
+  }
+
+  private func answer(_ command: LockCommand, _ kept: inout Kept, at now: Date) -> LockAnswer {
+    settle(&kept, at: now)
+    let wasOn = lock(kept, at: now)?.span.contains(now) == true
+    let refusal = carryOut(command, &kept, at: now)
+    switch command {
+    case .lockNow, .resume, .useUsualTonight: break
+    default: if !wasOn { letGo(&kept, at: now) }
     }
+    let after = status(kept, at: now)
+    if let refusal { return .refused(refusal, after) }
+    var waits = after.waiting != nil
+    if case .choose = command { waits = waits || kept.nextApps != nil }
+    return waits ? .fromMorning(after) : .done(after)
   }
 
   private func carryOut(_ command: LockCommand, _ kept: inout Kept, at now: Date)
@@ -276,7 +319,10 @@ public final class StandInLock: LockPart {
     case .endEarlyLock: return endEarly(&kept, next, at: now)
     case .choose(let apps, let id):
       // Daytime locks don't lock here, so only the night's apps show.
-      guard id == nil else { break }
+      if let id {
+        kept.daytimeApps[id] = apps.count
+        return nil
+      }
       if isOn, let next {
         kept.nextApps = (apps.count, next.span.unlock)
       } else {
@@ -300,20 +346,20 @@ public final class StandInLock: LockPart {
             // Not in the last minutes, when it would have opened anyway.
             counted: willLock(kept, after: next, at: opens + 300)))
       } else {
-        dropWaiting(&kept, at: now)
-        kept.unlocks.append(
-          .init(
-            kind: kind, opens: now, closes: now.addingTimeInterval(300), counted: false,
-            hasNoTimer: kept.refusesTimers))
+        openNow(&kept, for: 300, at: now)
+      }
+    case .unlockForHelp:
+      if isOn || willLock(kept, after: nil, at: now + 3600) {
+        kept.ending = nil
+        openNow(&kept, for: 3600, at: now)
       }
     case .keepLocked:
       kept.ending = nil
       dropWaiting(&kept, at: now)
     case .lockAgain:
-      guard isOn else { return .notLocked }
-      guard let open = kept.unlocks.last, open.opens <= now, now < open.closes else {
-        return .alreadyLocked
-      }
+      guard let open = kept.unlocks.last, open.opens <= now, now < open.closes,
+        isOn || willLock(kept, after: nil, at: open.closes)
+      else { return isOn ? .alreadyLocked : .notLocked }
       kept.unlocks[kept.unlocks.count - 1] = .init(
         kind: open.kind, opens: open.opens, closes: now,
         counted: open.counted && now.timeIntervalSince(open.opens) > 120)
@@ -353,8 +399,20 @@ public final class StandInLock: LockPart {
       guard isLongEnough(lock.from, lock.to) else { return .tooShort }
       kept.daytime.removeAll { $0.id == lock.id }
       kept.daytime.append(lock)
-    case .deleteDaytime(let id): kept.daytime.removeAll { $0.id == id }
-    case .skipDaytimeToday: break
+      if let gone = kept.deletedApps, gone.id == lock.id, now < gone.until {
+        kept.daytimeApps[lock.id] = gone.count
+        kept.deletedApps = nil
+      }
+    case .deleteDaytime(let id):
+      let noon = Night(containing: now, in: calendar).adding(1, in: calendar)
+        .date(at: .init(12), in: calendar)
+      kept.deletedApps = kept.daytimeApps[id].map { (id, $0, noon ?? now) }
+      kept.daytimeApps[id] = nil
+      kept.daytime.removeAll { $0.id == id }
+    case .skipDaytimeToday(let id):
+      kept.skipped[id] = calendar.date(
+        byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+    case .unskipDaytime(let id): kept.skipped[id] = nil
     case .savePlace(let place):
       kept.places.removeAll { $0.id == place.id }
       kept.places.append(place)
@@ -392,6 +450,16 @@ public final class StandInLock: LockPart {
     for night in (-1...1).map({ tonight.adding($0, in: calendar) }) {
       if let span = usualSpan(kept, night), span.lock <= now { kept.begun[night] = span }
     }
+  }
+
+  /// The longer end wins.
+  private func openNow(_ kept: inout Kept, for seconds: TimeInterval, at now: Date) {
+    dropWaiting(&kept, at: now)
+    let closes = now + seconds
+    if let open = kept.unlocks.last, closes < open.closes { return }
+    kept.unlocks.append(
+      .init(
+        kind: .urgent, opens: now, closes: closes, counted: false, hasNoTimer: kept.refusesTimers))
   }
 
   private func dropWaiting(_ kept: inout Kept, at now: Date) {

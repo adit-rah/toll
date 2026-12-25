@@ -13,6 +13,8 @@ final class MadeUpIPhone: FakePhone {
   /// iPhone sometimes answers a program it just woke with an empty list.
   var hidesTimers = false
   var isExtension = false
+  /// The widget's file can be neither taken away nor written.
+  var keepsAnswer = false
 
   var lock: PhoneLock {
     var known = PhoneLock.Known()
@@ -90,6 +92,12 @@ final class MadeUpIPhone: FakePhone {
     }
     set {}
   }
+  override var answer: WidgetAnswer? {
+    get {
+      files[LockFiles.answer].flatMap { try? JSONDecoder().decode(WidgetAnswer.self, from: $0) }
+    }
+    set {}
+  }
   override var hadOne: Bool {
     get { files[LockFiles.spare] != nil }
     set { if newValue, files[LockFiles.spare] == nil { files[LockFiles.spare] = Data() } }
@@ -130,6 +138,11 @@ final class MadeUpIPhone: FakePhone {
     lock.write(book, spare: spare, beside: beside)
   }
   override func forget() -> Bool { lock.forget() }
+  override func setAside() -> String? { lock.setAside() }
+  override func putBack(_ aside: String) { lock.putBack(aside) }
+  override func isOldShut() -> Bool { lock.isOldShut() }
+  override func removeAnswer() { lock.removeAnswer() }
+  override func leave(_ answer: WidgetAnswer) { lock.leave(answer) }
   override func runningTimers() -> [String] { lock.runningTimers() }
   override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
   override func set(_ apps: [AppChoice]) { lock.set(apps) }
@@ -206,15 +219,23 @@ extension MadeUpIPhone: LockDisk {
     return files[name].map(OnDisk.data) ?? .nothing
   }
   func put(_ data: Data, at name: String) -> Bool {
-    guard isAlive(), canWrite else { return false }
+    guard isAlive(), canWrite, !(keepsAnswer && name == LockFiles.answer) else { return false }
     files[name] = data
     if name == LockFiles.book, saved != .book { saved = .book }
     return true
   }
   func remove(_ name: String) {
-    guard isAlive() else { return }
+    guard isAlive(), !(keepsAnswer && name == LockFiles.answer) else { return }
     files[name] = nil
     if name == LockFiles.book { saved = .nothing }
+  }
+  func move(_ name: String, to other: String) -> Bool {
+    guard isAlive(), let data = files[name] else { return false }
+    files[other] = data
+    remove(name)
+    // Only one that can't be opened is ever put aside, and moving it doesn't change that.
+    if other == LockFiles.book { saved = .unreadable }
+    return true
   }
   func hasEarlierLock() -> Bool { saved == .earlier }
 }

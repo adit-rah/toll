@@ -22,7 +22,7 @@ struct Person: Codable, Sendable, Equatable {
     var count: Int
   }
   /// What they've written to replace something, by the order they wrote it in.
-  enum Subject: String, Codable, Sendable { case box, look, timeZone, goesOutAt }
+  enum Subject: String, Codable, Sendable { case box, look, timeZone, goesOutAt, reads }
 
   /// Never sent, and not in iCloud either.
   var name = ""
@@ -49,6 +49,8 @@ struct Person: Codable, Sendable, Equatable {
   /// As it was last put in iCloud.
   var remembered: Data?
   var since: Night
+  /// Came back after the list was lost, and nobody has said yet whether they stay.
+  var mustCheck = false
   var isPinned = false
   var isQuiet = false
   var mayTellMe = true
@@ -65,6 +67,9 @@ struct Person: Codable, Sendable, Equatable {
   /// What this phone has sent them tonight, so the same thing goes once.
   var sent: [Said] = []
   var swaps: [Swaps] = []
+  /// The `NoteContent.reads` of their version, by the newest thing they wrote. Nil is 1. A kind of note
+  /// that needs more is never written to them.
+  var reads: Int?
   private var orders: [String: UInt64] = [:]
 
   init(
@@ -143,5 +148,63 @@ struct Person: Codable, Sendable, Equatable {
     } else {
       swaps.append(Swaps(night: tonight, count: 1))
     }
+  }
+}
+
+extension Seen {
+  init(from decoder: any Decoder) throws {
+    let kept = try decoder.container(keyedBy: CodingKeys.self)
+    timeZone = try kept.decodeIfPresent(String.self, forKey: .timeZone)
+    goesOutAt = try kept.decodeIfPresent(TimeOfDay.self, forKey: .goesOutAt)
+    if let look = try? kept.decode(WindowLook.self, forKey: .look) {
+      self.look = look
+      return
+    }
+    // A newer version draws it in a way this one can't. The window itself is still theirs.
+    let look = try kept.nestedContainer(keyedBy: LookKeys.self, forKey: .look)
+    self.look = WindowLook(
+      window: try look.decode(WindowID.self, forKey: .window),
+      shape: (try? look.decode(WindowLook.Shape.self, forKey: .shape)) ?? .panes,
+      frame: (try? look.decode(WindowLook.Frame.self, forKey: .frame)) ?? .white)
+  }
+
+  private enum LookKeys: String, CodingKey { case window, shape, frame }
+}
+
+// A field added from now on may be missing from a file, so it's read with `value(_:or:)`. One that's
+// there and can't be read loses this friend's entry: a guess could undo that they were left quiet.
+extension Person {
+  init(from decoder: any Decoder) throws {
+    let kept = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      name: try kept.value(.name, or: ""),
+      box: try kept.decode(BoxAddress.self, forKey: .box),
+      theirPass: try kept.decode(WritePass.self, forKey: .theirPass),
+      myPass: try kept.decode(WritePass.self, forKey: .myPass),
+      isSure: try kept.decode(Bool.self, forKey: .isSure),
+      seen: try kept.decode(Seen.self, forKey: .seen),
+      since: try kept.decode(Night.self, forKey: .since))
+    owesHello = try kept.value(.owesHello, or: false)
+    next = try kept.decodeIfPresent(Seen.self, forKey: .next)
+    changesOn = try kept.decodeIfPresent(Night.self, forKey: .changesOn)
+    isGone = try kept.value(.isGone, or: false)
+    told = try kept.decodeIfPresent(Seen.self, forKey: .told)
+    remembered = try kept.decodeIfPresent(Data.self, forKey: .remembered)
+    mustCheck = try kept.value(.mustCheck, or: false)
+    isPinned = try kept.value(.isPinned, or: false)
+    isQuiet = try kept.value(.isQuiet, or: false)
+    mayTellMe = try kept.value(.mayTellMe, or: true)
+    isNew = try kept.value(.isNew, or: false)
+    bringsWindowOn = try kept.decodeIfPresent(Night.self, forKey: .bringsWindowOn)
+    goodnight = try kept.decodeIfPresent(Night.self, forKey: .goodnight)
+    goToBed = try kept.decodeIfPresent(Night.self, forKey: .goToBed)
+    goToBedIsDone = try kept.value(.goToBedIsDone, or: false)
+    reads = try kept.decodeIfPresent(Int.self, forKey: .reads)
+    orders = try kept.value(.orders, or: [:])
+    // Gone in a night or two anyway.
+    var unread: [String: [Unread]] = [:]
+    notes = try kept.each(.notes, unread: &unread)
+    sent = try kept.each(.sent, unread: &unread)
+    swaps = try kept.each(.swaps, unread: &unread)
   }
 }

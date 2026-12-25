@@ -9,6 +9,14 @@ Friends.Circle.Wish can be look
 Friends.Circle.Wish can be none
 Friends.Circle.Wish can be startFresh
 Friends.Circle.Wish can be useMine
+Friends.Unread can be fields([String: Unread])
+Friends.Unread can be flag(Bool)
+Friends.Unread can be large(UInt64)
+Friends.Unread can be list([Unread])
+Friends.Unread can be nothing
+Friends.Unread can be number(Double)
+Friends.Unread can be text(String)
+Friends.Unread can be whole(Int64)
 Promises.Goodnight can be byItself
 Promises.Goodnight can be never
 Promises.Goodnight can be whenITap
@@ -18,8 +26,9 @@ Promises.Note can be goodMorning
 Promises.Note can be goodnight
 Promises.Note can be sleepIn
 Promises.Note can be talkTomorrow
-Promises.NoteContent can be gift(WindowID, receipt: Data)
+Promises.NoteContent can be gift(WindowID, receipt: Data, again: Bool)
 Promises.NoteContent can be goesOutAt(TimeOfDay?)
+Promises.NoteContent can be gotGift(Data)
 Promises.NoteContent can be hello(Hello)
 Promises.NoteContent can be lend(WindowID, night: Night)
 Promises.NoteContent can be said(Note, night: Night)
@@ -60,7 +69,14 @@ value.asked[].name: text
 value.asked[].pass.secret: text
 value.box.number: text
 value.box.publicKey: text
+value.checksAll: yes or no
 value.extra: text
+value.given[].again: number
+value.given[].friend: text
+value.given[].receipt: text
+value.given[].wait: whole number
+value.given[].window: text
+value.hasLostLeft: yes or no
 value.left[]: text
 value.letters[].box.number: text
 value.letters[].box.publicKey: text
@@ -93,6 +109,7 @@ value.people[].isPinned: yes or no
 value.people[].isQuiet: yes or no
 value.people[].isSure: yes or no
 value.people[].mayTellMe: yes or no
+value.people[].mustCheck: yes or no
 value.people[].myPass.secret: text
 value.people[].name: text
 value.people[].next.goesOutAt.minutes: whole number
@@ -108,6 +125,7 @@ value.people[].notes[].order: whole number
 value.people[].notes[].zone: text
 value.people[].orders.look: whole number
 value.people[].owesHello: yes or no
+value.people[].reads: whole number
 value.people[].remembered: text
 value.people[].seen.goesOutAt.minutes: whole number
 value.people[].seen.look.frame: text
@@ -136,6 +154,7 @@ value.people[].told.timeZone: text
 value.place: text
 value.presents[].friend: text
 value.presents[].id: text
+value.presents[].isPutAway: yes or no
 value.presents[].night.day: whole number
 value.presents[].night.month: whole number
 value.presents[].night.year: whole number
@@ -185,4 +204,5 @@ value.turnIns.theirs[].night.day: whole number
 value.turnIns.theirs[].night.month: whole number
 value.turnIns.theirs[].night.year: whole number
 value.unanswered.one: text
+value.unread.letters[].later: whole number
 value.wish: text

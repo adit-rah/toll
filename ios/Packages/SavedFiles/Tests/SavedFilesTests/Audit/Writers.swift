@@ -73,14 +73,17 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
       ["kept/messages.json", "shared/start.json"]),
-    Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
+    // Hands iPhone the widget to draw ahead. It writes no file.
+    Writer(
+      "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
     // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
@@ -91,6 +94,8 @@ struct Writer {
       ours + "SavedFiles/AnswersFile.swift", 1,
       ["kept/setup.json", "kept/health.json", "kept/night.json"]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
+    Writer(
+      "Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift", 1, ["kept/zones.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
@@ -100,7 +105,7 @@ struct Writer {
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
     Writer(
       "Packages/PostOffice/Sources/PostOfficeDevice/KeychainSafe.swift", 2, friends),
-    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 2, lockFiles),
+    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 3, lockFiles),
     Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
@@ -136,6 +141,7 @@ struct Writer {
   }
 
   static let waiting = [
+    Waiting(until: .words(".widgetDay"), writes: ["kept/widget-day.json"]),
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(

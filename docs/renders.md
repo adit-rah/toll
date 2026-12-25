@@ -33,6 +33,7 @@ Runs wait their turn: pictures and experiments take 2 of the 5 Macs at most. A n
 | `new-page-<id>` | Any page a feature draws, over stand-ins. After the id, any of a person (`night-owl`), an hour (`0114`), a lock state (`locked`, `new`; all in `Scenario.State`) and how things stand with friends (`joining`, `hung`; all in `Scenario.FriendsState`), each behind a `+`, such as `new-page-tonight+night-owl+0114+locked` |
 | `new-page-<id>+none-left` | Locked, with no 5-minute unlocks left this week |
 | `new-page-<id>+health-yes` · `+health-unsure` · `+health-skip` | Someone who gave that answer to the health question. All three count as yes. With none of them, nobody has asked |
+| `new-page-<id>` | Any page a feature draws, over stand-ins. After the id, any of a person (`night-owl`), an hour (`0114`), a lock state (`locked`, `new`; all in `Scenario.State`) and how things stand with friends (`joining`, `hung`, `busy`; all in `Scenario.FriendsState`), each behind a `+`, such as `new-page-tonight+night-owl+0114+locked` |
 | `new-type` | The tight type styles, two lines each |
 | `new-window-<window>-<time>` | One window (`roofs`, `sea`, `plain`) at a time such as `2030` |
 | `new-window-widgets` · `new-window-friends` | Windows at widget sizes, and as friends see them |
