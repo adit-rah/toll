@@ -23,8 +23,8 @@ let package = Package(
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
-    // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../Friends"),
+    // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../PostOffice"),
     .package(path: "../Screens"),
     .package(path: "../SleepRecord"),
@@ -59,6 +59,7 @@ let package = Package(
         "Start", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
+        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Messages", package: "Messages"),

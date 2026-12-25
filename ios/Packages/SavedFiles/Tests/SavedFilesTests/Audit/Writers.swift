@@ -111,6 +111,9 @@ struct Writer {
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
     Writer("Packages/Friends/Sources/FriendsDevice/FriendsFile.swift", 1, ["kept/friends.json"]),
+    Writer(
+      "Packages/Friends/Sources/FriendsDevice/FriendsWidgetFile.swift", 1,
+      ["kept/friends-widget.json"]),
     // These only clear.
     Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 1, []),
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
@@ -153,7 +156,6 @@ struct Writer {
 
   static let waiting = [
     Waiting(until: .words(".widgetDay"), writes: ["kept/widget-day.json"]),
-    Waiting(until: .words(".friendsWidget"), writes: ["kept/friends-widget.json"]),
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(

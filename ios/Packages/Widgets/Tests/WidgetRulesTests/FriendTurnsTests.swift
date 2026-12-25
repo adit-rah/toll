@@ -113,7 +113,11 @@ func everyoneShowsEveryDay(places: Int, pinned: Set<Int>) {
     FriendsWidgetNote(now, noteUntil: until, goToBedUntil: until))
   let entry = try #require(note.friends.first)
   #expect(entry.saidGoodnight == nil && entry.note == nil && entry.goToBedUntil == nil)
-  for place in [FriendsNow.Place.off, .unread, .looking, .elsewhere] {
+  for place in [FriendsNow.Place.off, .unread, .elsewhere] {
     #expect(FriendsWidgetNote(.init(place: place), noteUntil: [:], goToBedUntil: [:]) == nil)
   }
+  // The page goes on showing them while iCloud is asked where they are.
+  var looking = now
+  looking.place = .looking
+  #expect(FriendsWidgetNote(looking, noteUntil: until, goToBedUntil: until) == note)
 }

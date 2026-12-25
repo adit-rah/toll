@@ -61,6 +61,19 @@ enum Hours {
       && (hour >= 12 || Numbers.quietHours.contains(hour))
   }
 
+  /// The moment from which `shows` says no.
+  static func ends(_ note: Note, about night: Night, from zone: String?, _ mine: Calendar) -> Date?
+  {
+    let there = there(zone, mine)
+    let hour = TimeOfDay(note == .goodMorning ? 0 : 12)
+    return night.adding(1, in: there).date(at: hour, in: there)
+  }
+
+  /// The moment from which `showsGoToBed` says no.
+  static func goToBedEnds(taken night: Night, _ calendar: Calendar) -> Date? {
+    night.date(at: TimeOfDay(Numbers.quietHours.upperBound), in: calendar)
+  }
+
   static func nextMidnight(_ now: Date, _ calendar: Calendar) -> Date {
     calendar.dateInterval(of: .day, for: now)?.end ?? now
   }

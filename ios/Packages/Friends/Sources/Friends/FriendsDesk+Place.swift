@@ -174,9 +174,16 @@ extension FriendsDesk {
 
   /// Everything of friends goes from here at once. The server hears as soon as it can be reached.
   func turnOff() async -> Bool {
+    held.withLock {
+      clearShelf(before: Circle(), &$0)
+      if $0.shelved.mustDraw { shelf?.drawAgain() }
+    }
     var isTold = true
     do throws(PostError) { try await letters.closeBox() } catch {
-      if error == .notSaved { return false }
+      if error == .notSaved {
+        held.withLock { fillShelf(&$0) }
+        return false
+      }
       // One that another iPhone holds is closed there.
       isTold = error == .movedAway || error == .boxGone
     }
@@ -188,8 +195,10 @@ extension FriendsDesk {
       empty.extra = held.circle.extra
       empty.keepGifts(of: held.circle)
       empty.mustClose = !isTold
+      clearShelf(before: empty, &held)
+      defer { fillShelf(&held) }
       guard store.write(empty) else { return false }
-      held = Held(circle: empty)
+      held = Held(circle: empty, shelved: held.shelved)
       return true
     }
   }

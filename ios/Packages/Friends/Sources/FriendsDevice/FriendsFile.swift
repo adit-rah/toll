@@ -44,7 +44,8 @@ extension FriendsDesk {
   public static func onPhone(kept: URL, letters: any LettersPart) -> FriendsDesk? {
     FriendsFile(kept: kept).map {
       FriendsDesk(
-        store: $0, letters: letters, calendar: { .autoupdatingCurrent }, newPass: WritePass.new)
+        store: $0, letters: letters, shelf: FriendsWidgetFile(kept: kept),
+        calendar: { .autoupdatingCurrent }, newPass: WritePass.new)
     }
   }
 }

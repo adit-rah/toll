@@ -1,6 +1,7 @@
 #if os(iOS)
   import EarlierFiles
   import Foundation
+  import FriendsDevice
   import Messages
   import MessagesDevice
   import PlanEngine
@@ -52,7 +53,12 @@
     }
 
     public func deleteEverything(at now: Date) async -> EraseResult? {
-      await deletion(at: now)?.start(at: now)
+      // The rest may wait on the network, and names shouldn't stand on the Home Screen meanwhile.
+      if let shelf = folders.map({ FriendsWidgetFile(kept: $0.kept) }) {
+        _ = shelf.clear()
+        shelf.drawAgain()
+      }
+      return await deletion(at: now)?.start(at: now)
     }
 
     public func deletionRead(at now: Date) async { await deletion(at: now)?.understood() }

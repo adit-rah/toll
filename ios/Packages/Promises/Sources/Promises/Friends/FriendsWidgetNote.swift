@@ -8,6 +8,8 @@ public struct FriendsWidgetNote: Codable, Sendable, Equatable {
   public static let form = 1
   public static let name = "friends-widget.json"
   public static let file = "kept/" + name
+  /// What iPhone knows the widget by.
+  public static let widget = "friends"
 
   public struct Entry: Codable, Sendable, Equatable, Identifiable {
     public let id: UUID
@@ -53,10 +55,11 @@ public struct FriendsWidgetNote: Codable, Sendable, Equatable {
   /// In the person's order, as the app has them.
   public let friends: [Entry]
 
-  /// Nil unless friends are on this iPhone and readable. Someone gone quiet keeps their window,
+  /// Nil unless friends are on this iPhone and readable, or their place is still being looked for,
+  /// when the page shows them too. Someone gone quiet keeps their window,
   /// following the clock: taking it away would tell whoever saw both phones.
   public init?(_ now: FriendsNow, noteUntil: [UUID: Date], goToBedUntil: [UUID: Date]) {
-    guard now.place == .here else { return nil }
+    guard now.place == .here || now.place == .looking else { return nil }
     form = Self.form
     friends = now.friends.map { friend in
       let quiet = friend.isQuiet
