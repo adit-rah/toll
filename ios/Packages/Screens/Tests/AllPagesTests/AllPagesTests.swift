@@ -17,19 +17,25 @@ import Testing
     #expect(Set(pages).count == pages.count)
   }
 
-  /// Every feature in the app, whether or not its own tests thought of it.
-  @Test func nothingIsWrongOnAnyPageAndEveryDoorOpens() {
-    var opens: Set<PageID> = []
-    for feature in AllPages.features {
-      let (faults, doors) = walk(feature)
-      #expect(faults == [], "\(feature)")
-      opens.formUnion(doors)
+  /// Every feature in the app, whether or not its own tests thought of it. Side by side, since there
+  /// will be many.
+  @Test func nothingIsWrongOnAnyPageAndEveryDoorOpens() async {
+    let opens = await withTaskGroup(of: Set<PageID>.self) { group in
+      for feature in AllPages.features {
+        group.addTask {
+          let (faults, doors) = Self.walk(feature)
+          #expect(faults == [], "\(feature)")
+          return doors
+        }
+      }
+      return await group.reduce(into: Set<PageID>()) { $0.formUnion($1) }
     }
     let built = Set(AllPages.features.flatMap { $0.pages })
     #expect(Set(opens.subtracting(built).map(\.rawValue)) == Self.notYet)
   }
 
-  private func walk<F: Feature>(_ feature: F.Type) -> (faults: [String], opens: Set<PageID>) {
+  private static func walk<F: Feature>(_ feature: F.Type) -> (faults: [String], opens: Set<PageID>)
+  {
     let robot = Robot(feature)
     return (robot.faults.sorted(), robot.opens)
   }

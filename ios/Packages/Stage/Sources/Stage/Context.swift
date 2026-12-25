@@ -12,6 +12,10 @@
     let width: CGFloat
     let now: Snapshot
     let send: (PageInput) -> Void
+    /// The page was scrolled, which is someone reading.
+    let scrolled: () -> Void
+    /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
+    let pull: (CGSize, Bool) -> Void
     /// The window, for the parts that show one.
     let window: (Page.Picture?, Bool) -> AnyView
 

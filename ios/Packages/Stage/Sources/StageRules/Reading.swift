@@ -130,7 +130,7 @@ public enum Reading {
     if let step = page.step { said.append(Spoken(step.voice)) }
     if let title = page.title { said.append(Spoken(title.voice, [.header])) }
     if let lead = page.lead { said.append(Spoken(lead.voice)) }
-    if let corner = page.corner { said += buttons([corner]) }
+    if let corner = arrangement.corner { said += buttons([corner]) }
     for block in arrangement.top + arrangement.anchored {
       switch block {
       case .part(let one): said += part(one)
