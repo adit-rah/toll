@@ -34,7 +34,8 @@ extension FriendPages {
     return Page(
       .friends, .list, title: words.shared.friends, lead: lead,
       corner: PageButton("invite", words.invite), parts: parts + notSaved(now),
-      main: looking?.main, others: looking.map { [$0.other] } ?? [], tab: .friends)
+      main: looking?.main, others: looking.map { [$0.other] } ?? [], tab: .friends,
+      over: FriendsDoor.over(now))
   }
 
   static func tiles(_ now: Snapshot) -> [FriendTile] {

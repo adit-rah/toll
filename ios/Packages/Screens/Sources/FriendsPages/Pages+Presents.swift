@@ -82,7 +82,8 @@ extension FriendPages {
     return Page(
       .givenToYou, .whole, wayOut: .close,
       title: words.gaveYou(who, words.shared.windowName(gift.window)), lead: words.yoursToKeep,
-      main: PageButton("hang-gift", words.hangIt, .main),
+      // It can't go up before it counts as theirs, a moment after it comes.
+      main: PageButton("hang-gift", words.hangIt, .main, enabled: now.owns(gift.window)),
       others: [PageButton("save-gift", words.saveForLater, .outline)],
       picture: .window(gift.window, at: now.hourShown))
   }
