@@ -254,6 +254,7 @@ extension Moment {
       // Lying awake longer is the same report, whichever way it was asked.
       if value == "longer" { heardAwake(true) }
     case .awakeLonger: if let yes { heardAwake(yes) }
+    case .afternoons: state.answers.saidAfternoons = true
     case .reviewed: state.waits.reviewed = Review.sunday(at: now, in: calendar)
     case .helping, .keptEightWeeks:
       if value == "monthly" { state.answers.monthlyReviews = true }

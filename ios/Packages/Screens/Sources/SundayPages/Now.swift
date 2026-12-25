@@ -1,6 +1,7 @@
 import Foundation
 import PlanEngine
 import Promises
+import Words
 
 /// What Sunday's pages read from one moment.
 struct Looking {
@@ -24,6 +25,35 @@ struct Looking {
         now.past, wakes: now.facts.value(.recentWakeUps, at: now.now) ?? [],
         usualWake: now.facts.value(.awake, at: now.now), review: $0, calendar: now.calendar)
     }
+  }
+
+  var asksAfternoons: Bool { now.facts.value(.asksAfternoons, at: now.now) == true }
+
+  /// Week 12's answer, when there is one to say. Less sleep is not said here.
+  var twelveWeeks: TwelveWeeks? {
+    now.facts.value(.twelveWeeks, at: now.now).flatMap { $0.change == .shorter ? nil : $0 }
+  }
+
+  var fourWeeks: Month {
+    stretch(Month.fourWeeks(before: now.night, calendar: now.calendar))
+  }
+
+  /// The last month that is over, if enough of it was written down.
+  var month: Month? {
+    let month = stretch(Month.last(before: now.night, calendar: now.calendar))
+    return month.isEnough ? month : nil
+  }
+
+  var monthName: String? {
+    Month.last(before: now.night, calendar: now.calendar).first.map {
+      Format.month(now.date(of: $0), in: now.calendar)
+    }
+  }
+
+  private func stretch(_ nights: [Night]) -> Month {
+    Month(
+      now.past, nights: nights, ill: now.facts.value(.illNights, at: now.now) ?? [],
+      calendar: now.calendar)
   }
 
   var planChanged: Bool {

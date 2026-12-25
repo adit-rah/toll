@@ -122,7 +122,16 @@ enum ReviewPages {
       title: looking.kept.keptPlan == night
         ? words.staysTheSame : words.locksAt(Format.time(lock), tonight: looking.fromTonight),
       lead: words.nextReview(Format.monthDay(next, in: now.calendar)),
-      main: PageButton("close", words.shared.close, .main))
+      main: PageButton("close", words.shared.close, .main),
+      others: monthJustEnded(looking, words))
+  }
+
+  /// On the first Sunday of a month, the one that ended.
+  private static func monthJustEnded(_ looking: Looking, _ words: SundayWords) -> [PageButton] {
+    guard let night = looking.night, night.day <= 7, looking.month != nil,
+      let name = looking.monthName
+    else { return [] }
+    return [PageButton("month", words.summary(name))]
   }
 
   static func nothing(_ id: PageID, _ words: SundayWords) -> Page {
