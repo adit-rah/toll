@@ -25,7 +25,9 @@ extension Recipe {
       guard case .goToBed = context.event else { return nil }
       return context.forNow
     },
-    words: { context in context.friend.map { ($0.name, context.words.goToBed) } },
+    words: { context in
+      context.friend.map { (context.words.called($0.name), context.words.goToBed) }
+    },
     buttons: { context in
       guard let id = context.friend?.id else { return [] }
       return [
@@ -42,7 +44,10 @@ extension Recipe {
     },
     words: { context in
       guard case .turnIn(let friend, let time) = context.event else { return nil }
-      return (context.words.turnIn(friend.name), context.words.tonightOnly(Words.time(time)))
+      return (
+        context.words.turnIn(context.words.called(friend.name)),
+        context.words.tonightOnly(Words.time(time))
+      )
     },
     buttons: { context in
       guard let id = context.friend?.id else { return [] }
@@ -77,6 +82,6 @@ extension Recipe {
     },
     words: { context in
       guard case .gave(let friend, let window) = context.event else { return nil }
-      return (context.words.gave(friend.name), context.words.yours(window))
+      return (context.words.gave(context.words.called(friend.name)), context.words.yours(window))
     })
 }
