@@ -91,6 +91,8 @@ struct Writer {
       ours + "SavedFiles/AnswersFile.swift", 1,
       ["kept/setup.json", "kept/health.json", "kept/night.json"]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
+    Writer(
+      "Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift", 1, ["kept/zones.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),

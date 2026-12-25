@@ -33,7 +33,8 @@ struct PlanTests {
   private func plan(_ person: Person, nights count: Int) async -> (Planner, Date) {
     let now = at(29, 18, zone: person.timeZone)
     let sleep = MadeUpSleep(
-      Nights.read(samples(person, count: count), zone: person.timeZone, now: now))
+      Nights.read(
+        samples(person, count: count), phone: stayed(person.timeZone, until: now), now: now))
     let planner = Planner(store: Held(), lock: StandInLock(person), calendar: { person.calendar })
     if let nights = await sleep.nights(at: now) { planner.read(nights: nights, at: now) }
     return (planner, now)
