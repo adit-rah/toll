@@ -38,22 +38,32 @@ struct Palette {
 
   static let skyStops = [0, 0.42, 0.78, 1]
 
+  static let names: Set = [
+    "far", "mid", "near", "sky0", "sky1", "sky2", "sky3", "lit", "air", "snow", "white", "black",
+  ]
+
+  /// What's between the commas of a "mix(…)", leaving inner mixes whole.
+  static func parts(of mix: Substring) -> [Substring] {
+    let inner = mix.dropFirst(4).dropLast()
+    var parts: [Substring] = []
+    var depth = 0
+    var start = inner.startIndex
+    for i in inner.indices {
+      if inner[i] == "(" { depth += 1 }
+      if inner[i] == ")" { depth -= 1 }
+      if inner[i] == ",", depth == 0 {
+        parts.append(inner[start..<i])
+        start = inner.index(after: i)
+      }
+    }
+    parts.append(inner[start...])
+    return parts
+  }
+
   /// "near", "#000000", or "mix(near,sky3,0.4)".
   func named(_ text: Substring) -> Tint {
     if text.hasPrefix("mix("), text.hasSuffix(")") {
-      var depth = 0
-      var parts: [Substring] = []
-      let inner = text.dropFirst(4).dropLast()
-      var start = inner.startIndex
-      for i in inner.indices {
-        if inner[i] == "(" { depth += 1 }
-        if inner[i] == ")" { depth -= 1 }
-        if inner[i] == ",", depth == 0 {
-          parts.append(inner[start..<i])
-          start = inner.index(after: i)
-        }
-      }
-      parts.append(inner[start...])
+      let parts = Palette.parts(of: text)
       guard parts.count == 3 else { return .black }
       return named(parts[0]).mixed(named(parts[1]), Double(parts[2]) ?? 0)
     }

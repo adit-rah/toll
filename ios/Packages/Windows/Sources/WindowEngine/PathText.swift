@@ -11,11 +11,22 @@ struct PathText {
   let bottom: Double
   let scale: Double
 
-  func steps(_ text: String) -> [Step] {
+  /// Empty when the text can't be read to its end.
+  func steps(_ text: String) -> [Step] { read(text) ?? [] }
+
+  /// Nil for a word that isn't a command or a number, or a command with numbers missing.
+  func read(_ text: String) -> [Step]? {
     var words = text.split(separator: " ").map(String.init)[...]
     var out: [Step] = []
     var at = Point(0, 0)
-    func number() -> Double { words.popFirst().flatMap(Double.init) ?? 0 }
+    var broken = false
+    func number() -> Double {
+      guard let value = words.popFirst().flatMap(Double.init), value.isFinite else {
+        broken = true
+        return 0
+      }
+      return value
+    }
     func across() -> Double { number() * width + number() * scale }
     func down() -> Double {
       if words.first == "b" {
@@ -54,9 +65,9 @@ struct PathText {
             Point(end.x + (q.x - end.x) * 2 / 3, end.y + (q.y - end.y) * 2 / 3), end))
         at = end
       case "Z": out.append(.close)
-      default: return out
+      default: return nil
       }
     }
-    return out
+    return broken ? nil : out
   }
 }

@@ -19,7 +19,7 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 MAY_IMPORT = {
     "Promises": {"Foundation"},
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "WindowDrawing", "WindowEngine"},
-    "Windows/WindowEngine": {"Foundation", "Promises"},
+    "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
 }

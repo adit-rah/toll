@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import Synchronization
 
 /// A window, as its file describes it. Colors are "#rrggbb" or a name the engine knows; points are
 /// three words, see `PathText`.
@@ -86,27 +87,33 @@ public struct WindowSpec: Decodable, Sendable {
   /// The newest kind of window this engine draws.
   public static let engineVersion = 1
 
-  /// Nil when the file can't be read or asks for a newer engine.
+  /// Nil for a file with anything wrong in it; `faults` says what.
   public static func read(_ data: Data) -> WindowSpec? {
-    guard let spec = try? JSONDecoder().decode(WindowSpec.self, from: data),
-      spec.engine <= engineVersion,
-      ["eve", "late", "lock", "day", "dawn"].allSatisfy({
-        spec.sky[$0]?.count == 4 && spec.land[$0]?.count == 3
-      })
-    else { return nil }
-    return spec
+    guard faults(in: data).isEmpty else { return nil }
+    return try? JSONDecoder().decode(WindowSpec.self, from: data)
   }
 
-  /// The window with this id from inside the package. A missing or damaged one is Rooftops.
+  /// The window with this id from inside the package. A missing or damaged one is Plain sky.
   public static func named(_ id: WindowID) -> WindowSpec {
-    load(id.rawValue) ?? load(WindowID.rooftops.rawValue) ?? .bare
+    load(id.rawValue) ?? load(WindowID.plainSky.rawValue) ?? .bare
   }
+
+  static func file(_ name: String) -> Data? {
+    Bundle.module.url(forResource: name, withExtension: "json").flatMap {
+      try? Data(contentsOf: $0)
+    }
+  }
+
+  /// Each of the package's windows is read and checked once. Nil is remembered too.
+  private static let kept = Mutex<[String: WindowSpec?]>([:])
 
   private static func load(_ name: String) -> WindowSpec? {
-    guard let url = Bundle.module.url(forResource: name, withExtension: "json"),
-      let data = try? Data(contentsOf: url)
-    else { return nil }
-    return read(data)
+    kept.withLock { kept in
+      if let known = kept[name] { return known }
+      let spec = file(name).flatMap(read)
+      kept[name] = .some(spec)
+      return spec
+    }
   }
 
   /// Only if the package itself were broken: a sky and nothing else.

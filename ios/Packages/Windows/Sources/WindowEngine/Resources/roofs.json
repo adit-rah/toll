@@ -25,10 +25,10 @@
     {"kind": "windows", "on": "near", "seed": 8, "size": 4.6, "gaps": [8, 9], "below": 26, "mono": 1},
 
     {"kind": "shape", "when": ["tall"], "d": "M 0 -4 116 H 1 4 V b H 0 -4 Z"},
-    {"kind": "shape", "when": ["tall"], "d": "M .33 136 100 H 1 .33 136 100 V b H .33 136 Z"},
+    {"kind": "shape", "when": ["tall"], "d": "M .33 136 100 H 1 4 V b H .33 136 Z"},
     {"kind": "shape", "when": ["tall"], "d": "M .86 0 82 H .86 15 V 122 H .86 0 Z"},
     {"kind": "shape", "when": ["tall"], "d": "M .86 2.5 75 H .86 5.9 V 83 H .86 2.5 Z"},
-    {"kind": "shape", "when": ["tall"], "d": "M .86 9 75 H .86 12.4 V 83 H .86 9 Z"},
+    {"kind": "shape", "when": ["tall"], "d": "M .86 11 75 H .86 14.4 V 83 H .86 11 Z"},
     {"kind": "smoke", "when": ["tall"], "at": ".33 50.5 30", "paint": ["mix(sky2,white,0.55)"]},
     {"kind": "shape", "when": ["tall"], "d": "M .33 44 36 H .33 58 V 80 H .33 44 Z"},
     {"kind": "shape", "when": ["tall"], "d": "M .33 48 29 H .33 53 V 37 H .33 48 Z"},
