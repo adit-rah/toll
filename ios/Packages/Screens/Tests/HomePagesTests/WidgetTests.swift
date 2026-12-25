@@ -134,3 +134,22 @@ import Testing
     #expect(page.parts.contains(.countdown(Phrase("They lock again in"), until: soon)))
   }
 }
+
+/// Once apps unlock, "tonight" is the evening ahead, so its lines can be seen all morning.
+@Test(arguments: People.all)
+func fromTheUnlockToNoonTonightIsTheEveningAhead(person: Person) {
+  for minute in stride(from: 7 * 60, to: 12 * 60, by: 1) {
+    let now = Snapshot.standIn(person, at: TimeOfDay(minutes: minute))
+    guard let span = now.lock.span, span.lock > now.now, let tonight = now.tonight else { continue }
+    #expect(tonight.night == Night(containing: span.lock, in: now.calendar))
+    #expect(tonight.lines.filter { $0.line.kind == .lastCoffee }.allSatisfy { $0.at > now.now })
+  }
+}
+
+@Test func lastCoffeeIsThereAllMorning() {
+  for minute in 7 * 60..<12 * 60 {
+    let page = home(.standIn(People.losesTrack, at: TimeOfDay(minutes: minute)))
+    let listed = page.rowLines.contains("2:50 pm Last coffee")
+    #expect(listed || page.said == "Last coffee by 2:50 pm", "minute \(minute)")
+  }
+}

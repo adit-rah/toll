@@ -6,7 +6,7 @@ extension LockSettingsWords {
   public var lines: [Line] {
     let at = "12:05\u{a0}am"
     let headlines = [lockedApps, nightLock, whenToLock, weekendTimes, sleepInDay, howMany]
-    let buttons = [addAnother, weekendDiffers, earlier, laterButton]
+    let buttons = [addAnother, weekendDiffers]
     let texts = [
       callsAlwaysWork, later("1\u{a0}hour").phrase, otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
@@ -17,7 +17,7 @@ extension LockSettingsWords {
     let labels = [
       night, weekdays, lock, unlock, weekend, same, hourLater("1\u{a0}hour"), apps, andMore(2),
       alwaysOpen, unlocksAllowed, aWeek(3), noLimit, onlyAtHome, on, off, otherWays,
-      beforeSleep, atATime, staysTheSame,
+      beforeSleep, atATime, staysTheSame, lockTime, unlockTime, vibrate, self.note,
     ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + texts.map { Line($0, .text) } + labels.map { Line($0, .label) }

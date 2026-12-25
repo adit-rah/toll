@@ -26,7 +26,8 @@ import StandIns
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
-    lock = StandInLock(person)
+    lock = StandInLock(
+      person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
     friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
     begins =
@@ -36,12 +37,26 @@ import StandIns
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
   }
 
+  /// Last night, locked 14 minutes after its time.
+  private static func lateNight(_ person: Person, _ scenario: Scenario) -> [NightRecord] {
+    let night = Night(
+      containing: Snapshot.standIn(person, at: scenario.time).now, in: person.calendar)
+    let lock = person.asleep.adding(-30).rounded(to: 10)
+    guard let span = night.span(lock: lock, unlock: person.awake, in: person.calendar) else {
+      return []
+    }
+    return [
+      NightRecord(
+        night: night, planned: span, start: .late(minutes: 14), end: .onTime, version: 0)
+    ]
+  }
+
   private var now: Date { begins.addingTimeInterval(clock().timeIntervalSince(opened)) }
 
   public func snapshot() -> Snapshot {
     let now = now
     let calendar = person.calendar
-    let night = Night(containing: now, in: calendar)
+    let night = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       rules: lock.rules(), daytime: lock.daytime(), nights: lock.nights(), plan: plan.plan(at: now),

@@ -55,13 +55,11 @@ extension TonightWords {
   func later(_ minutes: Int) -> Phrase { "\(Format.minutes(minutes)) later".phrase }
   func appsLockAt(_ at: String) -> Phrase { "Apps lock at \(at)".phrase }
   var chooseATime: Phrase { "Choose a time".phrase }
-  var upToAnHour: Phrase { "Up to 1\u{a0}hour later".phrase }
+  var upToAnHour: Phrase { "Up to 2\u{a0}hours later".phrase }
   func noLockUntil(_ day: String, _ at: String) -> Phrase {
     "No lock until \(day) at \(at)".phrase
   }
-  var lockStepper: Phrase { "Lock".phrase }
-  var earlier: Phrase { "Lock earlier".phrase }
-  var laterButton: Phrase { "Lock later".phrase }
+  var lockTimeName: Phrase { "Lock".phrase }
 
   var skipQuestion: Phrase { "Skip tonight’s lock?".phrase }
   func stayUnlockedUntil(_ day: String, _ at: String) -> String {

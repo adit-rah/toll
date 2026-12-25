@@ -32,8 +32,14 @@ extension TonightSheets {
     return first <= last ? first...last : nil
   }
 
-  static func chosenTime(_ state: State, _ window: ClosedRange<Date>) -> Date {
-    min(max(state.later ?? window.lowerBound, window.lowerBound), window.upperBound)
+  /// The wheel's time on tonight, kept inside what's allowed.
+  static func chosenTime(_ state: State, _ window: ClosedRange<Date>, _ now: Snapshot) -> Date {
+    guard let wheel = state.later, let lock = now.lock.span?.lock else { return window.lowerBound }
+    let from = now.calendar.dateComponents([.hour, .minute], from: lock)
+    var minutes = (wheel.minutes - (from.hour ?? 0) * 60 - (from.minute ?? 0) + 1440) % 1440
+    if minutes > 720 { minutes -= 1440 }
+    let chosen = lock.addingTimeInterval(Double(minutes) * 60)
+    return min(max(chosen, window.lowerBound), window.upperBound)
   }
 
   private static func nextLock(_ now: Snapshot) -> (day: String, at: String)? {
@@ -66,13 +72,14 @@ extension TonightSheets {
     guard !now.lock.isNight, let window = laterWindow(now) else {
       return said(.lockLaterTime, words.laterQuestion, nil, words)
     }
-    let time = chosenTime(state, window)
-    let stepper = Stepper(
-      "time", words.lockStepper, Phrase(now.clock(time)), less: words.earlier,
-      more: words.laterButton)
+    let time = now.calendar.dateComponents(
+      [.hour, .minute], from: chosenTime(state, window, now))
+    let wheel = Part.timePicker(
+      id: "time", name: words.lockTimeName,
+      value: TimeOfDay(time.hour ?? 0, time.minute ?? 0))
     return Page(
       .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToAnHour,
-      parts: [.steppers([stepper])],
+      parts: [wheel],
       main: PageButton("save", words.shared.save, .main, enabled: !state.justSent(now)))
   }
 

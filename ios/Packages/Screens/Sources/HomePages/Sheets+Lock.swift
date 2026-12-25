@@ -59,7 +59,7 @@ extension TonightSheets {
     let close = Page.WayOut.anywhere(words.tapToClose)
     guard now.lock.isLocked, let span = now.lock.span else {
       // Nothing may say "locked" until the lock does.
-      let why = now.facts.value(.lockRefused, at: now.now).map(words.refusal)
+      let why = now.refusal.map(words.refusal)
       let lead: Phrase =
         if case .unlocked = now.lock.state { words.appsAreUnlocked } else { words.arentLocked }
       return Page(

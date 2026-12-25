@@ -136,7 +136,7 @@ struct Screen {
   }
 
   private mutating func refusal() {
-    if let why = now.facts.value(.lockRefused, at: now.now) {
+    if let why = now.refusal {
       parts.append(.note(words.refusal(why)))
     }
   }

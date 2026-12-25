@@ -109,27 +109,35 @@ import Testing
       ])
     #expect(
       choices.map { $0.detail?.text.plain ?? "" } == [
-        "Apps lock at 11:20 pm", "Apps lock at 11:40 pm", "Up to 1 hour later",
+        "Apps lock at 11:20 pm", "Apps lock at 11:40 pm", "Up to 2 hours later",
         "No lock until tomorrow at 11:10 pm",
       ])
   }
 
-  @Test func laterNeverGoesPastAnHourAfterTheUsualTime() async {
+  @Test func laterNeverGoesPastTwoHoursAfterTheUsualTime() async {
     let lock = StandInLock(People.losesTrack)
     _ = await lock.send(.lockLater(moment(23, 50)), at: moment(22, 0))
     let now = snapshot(lock, at(22, 0))
-    guard case .choices(_, let choices, _, _) = sheet(.lockLater, now).parts.first else {
-      Issue.record("no choices")
-      return
-    }
-    #expect(choices.map(\.id) == ["10", "choose", "skip"])
     var state = State()
-    _ = Self.tap(.step("time", 1), on: .lockLaterTime, &state, now)
-    _ = Self.tap(.step("time", 1), on: .lockLaterTime, &state, now)
-    _ = Self.tap(.step("time", 1), on: .lockLaterTime, &state, now)
+    #expect(Self.tap(.time("time", TimeOfDay(3, 0)), on: .lockLaterTime, &state, now) == [])
+    let wheel = sheet(.lockLaterTime, now, state).parts
+    #expect(
+      wheel == [.timePicker(id: "time", name: Phrase("Lock"), value: TimeOfDay(1, 10))])
     #expect(
       Self.tap(.tap("save"), on: .lockLaterTime, &state, now).first
-        == .send(.lock(.lockLater(moment(24, 0).addingTimeInterval(600)))))
+        == .send(.lock(.lockLater(moment(23, 10).addingTimeInterval(2 * 3600)))))
+  }
+
+  @Test func aRefusalGoesAwayByItselfAndNeverSitsOnANewerLock() {
+    let refused = TonightWords().refusal(.tooEarly).text.plain
+    var now = at(22, 30)
+    now.facts[.lockRefused] = Fact(.tooEarly, source: .told, asOf: now.now)
+    now.now = now.now.addingTimeInterval(61)
+    #expect(!home(now).texts.contains(refused))
+    var locked = at(23, 30, state: .locked(Locked(since: moment(23, 10))))
+    locked.facts[.lockRefused] = Fact(.tooEarly, source: .told, asOf: moment(23, 9))
+    locked.now = moment(23, 9).addingTimeInterval(30)
+    #expect(!home(locked).texts.contains(refused))
   }
 
   @Test func skippingIsThePictureAndAsksFirst() {

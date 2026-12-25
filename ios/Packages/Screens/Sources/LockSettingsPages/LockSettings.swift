@@ -61,16 +61,17 @@ public enum LockSettings: Feature {
       hours.byHand = true
       state.drafts[group] = hours
       return []
-    case .step(let id, let by):
+    case .time(let id, let time):
       var hours = draft(group, state, now)
-      let minutes = by * Numbers.timeStepMinutes
       if id == "lock" {
-        (hours.lock, hours.byHand) = (hours.lock.adding(minutes), true)
+        (hours.lock, hours.byHand) = (time, true)
       } else {
-        hours.unlock = hours.unlock.adding(minutes)
+        hours.unlock = time
       }
       state.drafts[group] = hours
       return []
+    case .toggle(let id, let on):
+      return LockFeel.step(id, on).map { [$0] } ?? []
     case .choose("unlocks", let count):
       state.unlocks = .some(Int(count))
       return []
@@ -103,7 +104,6 @@ extension PageID {
 }
 
 enum Numbers {
-  static let timeStepMinutes = 5
   static let longestLockMinutes = 14 * 60
   static let dayLockHours = 6..<18
   static let appSquares = 4

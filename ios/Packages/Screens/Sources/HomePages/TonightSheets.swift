@@ -12,8 +12,8 @@ public enum TonightSheets: Feature {
   public struct State: Equatable, Sendable {
     var sentAt: Date?
     var undone = false
-    /// The time being chosen on "Choose a time".
-    var later: Date?
+    /// Where the wheel on "Choose a time" came to rest.
+    var later: TimeOfDay?
 
     func justSent(_ now: Snapshot) -> Bool {
       sentAt.map { now.now.timeIntervalSince($0) < Numbers.resendSeconds } ?? false
@@ -57,15 +57,12 @@ public enum TonightSheets: Feature {
     case .choose(_, "skip"): return [.go(.skipTonight)]
     case .choose(_, let choice):
       return answer(choice, &state, now)
-    case .step("time", let by):
-      guard let window = laterWindow(now) else { return [] }
-      let next = chosenTime(state, window).addingTimeInterval(
-        Double(by * Numbers.timeStepMinutes) * 60)
-      state.later = min(max(next, window.lowerBound), window.upperBound)
+    case .time("time", let time):
+      state.later = time
       return []
     case .tap("save"):
       guard let window = laterWindow(now) else { return [.close] }
-      return once(.lockLater(chosenTime(state, window)), &state, now)
+      return once(.lockLater(chosenTime(state, window, now)), &state, now)
     case .tap("keep"):
       guard case .waiting = now.lock.state else { return [.close] }
       return once(.keepLocked, &state, now)

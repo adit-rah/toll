@@ -88,6 +88,8 @@ extension LockSettings {
         Row("home", words.onlyAtHome, end: .opens(now.rules.onlyAtHome ? words.on : words.off)),
         Row("other-ways", words.otherWays),
       ]))
+    // No switch is offered to someone half asleep.
+    if !night { parts.append(.rows(LockFeel.rows(now.own, words))) }
     parts.append(.note(limit.map(words.urgentAlways) ?? words.urgentAlwaysWorks))
     return Page(.nightLock, .list, wayOut: .back, title: words.nightLock, lead: lead, parts: parts)
   }
