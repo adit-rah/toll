@@ -12,6 +12,7 @@ public struct LockBook: Codable, Equatable, Sendable {
   package var daytime: [DaytimeLock] = []
   /// A daytime lock without its own here locks the night's.
   var daytimeApps: [AppsOf] = []
+  var deletedApps: DeletedApps?
   package var places: [SavedPlace] = []
 
   /// What's different about one night. There is only one, so the last choice wins.

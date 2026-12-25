@@ -25,6 +25,10 @@ public final class StandInLock: LockPart {
     var hours: UsualHours
     var rules = NightRules()
     var daytime: [DaytimeLock] = []
+    var daytimeApps: [UUID: Int] = [:]
+    var deletedApps: (id: UUID, count: Int, until: Date)?
+    /// Until midnight.
+    var skipped: [UUID: Date] = [:]
     var places: [SavedPlace] = []
     var records: [NightRecord]
     /// New hours saved during a lock, and when they start.
@@ -191,7 +195,14 @@ public final class StandInLock: LockPart {
       unlocksLeft: left(kept, at: now), version: 0, tonight: changed, waiting: waiting,
       hasNoTimerToLock: kept.unlocks.last.map {
         $0.hasNoTimer && $0.opens <= now && now < $0.closes
-      } ?? false, next: kept.pretend == nil ? self.next(kept, at: now) : nil)
+      } ?? false,
+      daytimeApps: Dictionary(
+        kept.daytime.map { ($0.id, kept.daytimeApps[$0.id] ?? kept.apps) },
+        uniquingKeysWith: { $1 }),
+      skippedToday: Set(kept.daytime.map(\.id)).filter {
+        kept.skipped[$0].map { now < $0 } == true
+      },
+      next: kept.pretend == nil ? self.next(kept, at: now) : nil)
   }
 
   /// The night after the one that's on, or the one to come.
@@ -308,7 +319,10 @@ public final class StandInLock: LockPart {
     case .endEarlyLock: return endEarly(&kept, next, at: now)
     case .choose(let apps, let id):
       // Daytime locks don't lock here, so only the night's apps show.
-      guard id == nil else { break }
+      if let id {
+        kept.daytimeApps[id] = apps.count
+        return nil
+      }
       if isOn, let next {
         kept.nextApps = (apps.count, next.span.unlock)
       } else {
@@ -385,8 +399,20 @@ public final class StandInLock: LockPart {
       guard isLongEnough(lock.from, lock.to) else { return .tooShort }
       kept.daytime.removeAll { $0.id == lock.id }
       kept.daytime.append(lock)
-    case .deleteDaytime(let id): kept.daytime.removeAll { $0.id == id }
-    case .skipDaytimeToday: break
+      if let gone = kept.deletedApps, gone.id == lock.id, now < gone.until {
+        kept.daytimeApps[lock.id] = gone.count
+        kept.deletedApps = nil
+      }
+    case .deleteDaytime(let id):
+      let noon = Night(containing: now, in: calendar).adding(1, in: calendar)
+        .date(at: .init(12), in: calendar)
+      kept.deletedApps = kept.daytimeApps[id].map { (id, $0, noon ?? now) }
+      kept.daytimeApps[id] = nil
+      kept.daytime.removeAll { $0.id == id }
+    case .skipDaytimeToday(let id):
+      kept.skipped[id] = calendar.date(
+        byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+    case .unskipDaytime(let id): kept.skipped[id] = nil
     case .savePlace(let place):
       kept.places.removeAll { $0.id == place.id }
       kept.places.append(place)

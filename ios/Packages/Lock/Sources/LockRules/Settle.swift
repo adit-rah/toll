@@ -47,6 +47,7 @@ extension LockBook {
     counted = thisWeek(counted, at: now, in: calendar)
     countedByDay = thisWeek(countedByDay, at: now, in: calendar)
     skippedToday = skippedToday.suffix(LockNumbers.pastKept)
+    forgetDeletedApps(at: now, in: calendar)
   }
 
   // MARK: The 5 minutes

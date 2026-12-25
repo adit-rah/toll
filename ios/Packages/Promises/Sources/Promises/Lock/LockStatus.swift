@@ -13,8 +13,14 @@ public struct LockStatus: Codable, Sendable, Equatable {
   public let version: Int
   /// What makes tonight different. Nil on a usual night.
   public let tonight: Changed?
-  /// Daytime locks that are on now.
+  /// Daytime locks that lock apps now. One that its place keeps away isn't among them.
   public let daytime: [DaytimeOn]
+  /// How many apps each daytime lock has: its own, or else the night's.
+  public let daytimeApps: [UUID: Int]
+  /// Daytime locks that someone skipped today. Not the ones whose hours are simply over.
+  public let skippedToday: Set<UUID>
+  /// Daytime locks with something saved while they were on, which starts when they end.
+  public let daytimeWaiting: Set<UUID>
   /// Something saved during the lock that starts when apps unlock: new times, or a pause.
   public let waiting: Waiting?
   /// Apps are open for a while and iPhone refused the timer that locks them again, as "It's urgent"
@@ -26,9 +32,13 @@ public struct LockStatus: Codable, Sendable, Equatable {
   public init(
     _ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int,
     tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil,
-    hasNoTimerToLock: Bool = false, next: NextLock? = nil
+    hasNoTimerToLock: Bool = false, daytimeApps: [UUID: Int] = [:], skippedToday: Set<UUID> = [],
+    daytimeWaiting: Set<UUID> = [], next: NextLock? = nil
   ) {
     self.next = next
+    self.daytimeApps = daytimeApps
+    self.skippedToday = skippedToday
+    self.daytimeWaiting = daytimeWaiting
     self.hasNoTimerToLock = hasNoTimerToLock
     self.tonight = tonight
     self.daytime = daytime

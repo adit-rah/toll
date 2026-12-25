@@ -78,12 +78,15 @@ extension LockBook {
   }
 
   mutating func apply(_ command: LockCommand, at now: Date, in calendar: Calendar) {
-    if case .skipDaytimeToday(let id) = command {
+    switch command {
+    case .skipDaytimeToday(let id):
       let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
       skippedToday.removeAll { $0.id == id }
       skippedToday.append(SkippedToday(id: id, until: tomorrow ?? now + 86_400, isAsked: true))
-    } else {
-      apply(command)
+    case .unskipDaytime(let id):
+      later.removeAll { $0 == .skipDaytimeToday(id) }
+      skippedToday.removeAll { $0.id == id && $0.isAsked == true }
+    default: apply(command)
     }
   }
 
@@ -96,9 +99,11 @@ extension LockBook {
         daytime[index] = lock
       } else {
         daytime.append(lock)
+        bringBackApps(of: lock.id)
       }
     case .deleteDaytime(let id):
       daytime.removeAll { $0.id == id }
+      deletedApps = ownApps(of: id).map { DeletedApps(id: id, apps: $0) }
       daytimeApps.removeAll { $0.id == id }
     case .savePlace(let place):
       if place.isHome { for index in places.indices { places[index].isHome = false } }
@@ -126,10 +131,10 @@ extension LockCommand {
     }
   }
 
-  private var daytimeID: UUID? {
+  var daytimeID: UUID? {
     switch self {
     case .saveDaytime(let lock): lock.id
-    case .deleteDaytime(let id): id
+    case .deleteDaytime(let id), .skipDaytimeToday(let id): id
     default: nil
     }
   }

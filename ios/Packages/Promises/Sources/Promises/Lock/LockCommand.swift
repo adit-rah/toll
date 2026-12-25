@@ -38,6 +38,10 @@ public enum LockCommand: Codable, Sendable, Equatable {
   case setRules(NightRules)
   case saveDaytime(DaytimeLock)
   case skipDaytimeToday(UUID)
+  /// Takes that back. During its hours it locks at once.
+  case unskipDaytime(UUID)
+  /// Its own apps are kept until the next noon or the next one deleted, whichever comes first:
+  /// `saveDaytime` with the same id brings them back.
   case deleteDaytime(UUID)
   case savePlace(SavedPlace)
   case deletePlace(UUID)
