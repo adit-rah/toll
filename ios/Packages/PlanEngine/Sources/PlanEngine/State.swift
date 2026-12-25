@@ -36,8 +36,16 @@ struct State: Codable, Sendable, Equatable {
   var sentEarlier: Night?
   /// Nights before this one have been forgotten.
   var since: Night?
+  var long: LongLook?
   /// The night whose sleep, and any before it, is no longer spoken of.
   var forgotLast: Night?
+  /// When they last deleted their nights. Sleep that had begun by then is never taken in again,
+  /// however often Apple Health offers it. A night alone can't say that: in the morning it is still
+  /// the night just slept.
+  var forgotAt: Date?
+  /// What the file held and couldn't be read (`Unsure`). Kept, so it doesn't look like "not asked" once
+  /// the file is written again.
+  var unsure: Set<Unsure> = []
 
   struct Typed: Codable, Sendable, Equatable {
     var week: Usual.Times
@@ -109,7 +117,16 @@ struct State: Codable, Sendable, Equatable {
     /// The lock a late event would have had, when they said no, and how often tonight.
     var lateNo: LateNo?
     var helping: Night?
+    /// The last two weeks' answers about lying awake and worry, oldest first.
+    var awake: [Awake]?
+    /// The last Sunday whose review was looked through.
+    var reviewed: Night?
     var unlockedAsked: Night?
+  }
+
+  struct Awake: Codable, Sendable, Equatable {
+    var review: Night
+    var yes: Bool
   }
 
   struct LateNo: Codable, Sendable, Equatable {
@@ -165,7 +182,10 @@ extension State {
     testRunning = try get(.testRunning, false)
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
+    long = try c.decodeIfPresent(LongLook.self, forKey: .long)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
+    forgotAt = try c.decodeIfPresent(Date.self, forKey: .forgotAt)
+    unsure = try get(.unsure, [])
   }
 
   /// The situations holding on a night.
@@ -175,6 +195,14 @@ extension State {
         out.formUnion(Situation(rawValue: held.raw))
       }
     }
+  }
+
+  /// The nights between two on which a situation held.
+  func nights(with wanted: Situation, from: Night, to: Night, _ calendar: Calendar) -> [Night] {
+    let held = situations.filter { Situation(rawValue: $0.raw).contains(wanted) }
+    guard !held.isEmpty else { return [] }
+    return (0..<max(0, Clock.nights(from: from, to: to))).map { from.adding($0, in: calendar) }
+      .filter { night in held.contains { $0.from <= night && ($0.to.map { night < $0 } ?? true) } }
   }
 
   /// Weeks that aren't counted in any result.
@@ -223,6 +251,8 @@ extension State.Waits {
     lateNo = try c.decodeIfPresent(State.LateNo.self, forKey: .lateNo)
     declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+    awake = try c.decodeIfPresent([State.Awake].self, forKey: .awake)
+    reviewed = try c.decodeIfPresent(Night.self, forKey: .reviewed)
     unlockedAsked = try c.decodeIfPresent(Night.self, forKey: .unlockedAsked)
   }
 }

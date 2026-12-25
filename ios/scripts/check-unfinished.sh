@@ -29,8 +29,8 @@ if [ "${1:-}" = "--source" ]; then
     fi
   done
   # Doors to pages nobody has built.
-  if [ -d ios/Packages/Screens ] && ! grep -q 'notYet: Set<String> = \[\]' ios/Packages/Screens/Tests/AllPagesTests/AllPagesTests.swift; then
-    echo "::error::some pages open one that isn't built, listed in AllPagesTests"; status=1
+  if grep -qs '^later ' ios/Packages/Screens/Features/*; then
+    echo "::error::some pages open one that isn't built, listed in Screens/Features"; status=1
   fi
   # The phone test's lines outside its package are compiled whatever the app loads.
   left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Widgets ios/Config \

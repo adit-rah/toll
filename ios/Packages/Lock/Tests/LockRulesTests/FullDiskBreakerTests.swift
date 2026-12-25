@@ -115,6 +115,26 @@ struct FullDiskBreakerTests {
     }
   }
 
+  /// It opened when a look couldn't be saved. Then there's room, and iPhone has forgotten every timer. A
+  /// timer's call that finds none changes nothing, and says so. The next look locks.
+  @Test func aLookThatChangesNothingSaysWhatThePhoneDoes() throws {
+    let lived = try Lived.setUp()
+    lived.use(to: try lived.date(8, 1))
+    #expect(lived.isShut)
+    lived.phone.canWrite = false
+    lived.send(.unlock(.urgent))
+    #expect(!lived.isShut)
+    lived.phone.canWrite = true
+    lived.phone.timers = [:]
+    lived.now += 1200
+    let result = lived.run.wake(
+      .timer("night.2310-0700", isStart: false), id: UUID(), at: lived.now)
+    #expect(!lived.isShut && result?.status.isLocked == false)
+    #expect(lived.phone.answer == nil)
+    lived.ask(nil)
+    #expect(lived.isShut && lived.broken() == nil)
+  }
+
   /// Access is taken away and nothing has looked since.
   @Test func withoutAccessAPageDoesntBlameTheFiles() throws {
     let lived = try Lived.setUp()

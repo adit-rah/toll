@@ -212,6 +212,7 @@ jobs:
       # Xcode Cloud has it, so a build that Xcode Cloud would refuse fails here first.
       - name: Build app and extensions
         run: |
+          ios/scripts/write-found.sh
           xcodebuild build -project ios/Toll.xcodeproj -scheme Toll \
             -destination 'generic/platform=iOS Simulator' \
             -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \

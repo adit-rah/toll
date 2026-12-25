@@ -40,6 +40,11 @@ enum Made {
       keepsUp: [.cantStopThinking], troubleOften: true, health: true, sleepyByDay: true,
       justTheLock: true, under18: true, coffee: .morning, alarm: true, outside: true, bedTime: time,
       lieAwake: true, sleepsInDay: true, easyStart: true, wantsMore: true, enough: true)
+    (state.answers.awakeStops, state.answers.monthlyReviews) = (true, true)
+    state.answers.saidAfternoons = true
+    state.long = LongLook(
+      nights: [.init(night: night, minutes: 400)],
+      found: TwelveWeeks(.longer, before: 400, after: 425), began: night, closed: true)
     let times = Usual.Times(asleep: time, awake: morning)
     state.typed = .init(week: times, weekend: times)
     state.lockTimes = usual
@@ -66,13 +71,17 @@ enum Made {
       handLock: time, lastChange: night, answered: night, askedWeekend: true, steadyMornings: true,
       declined: ["earlyStart": night], lateNo: .init(night: night, lock: date, times: 2),
       helping: night, unlockedAsked: night)
+    state.waits.awake = [.init(review: night, yes: true)]
+    state.waits.reviewed = night
     state.event = .init(night: night, lastEnd: date, firstStart: later)
     state.tonight = .init(night: night, change: .lateEvent(lock: date))
     state.clocks = .init(night: night, minutes: 60)
+    state.unsure = [.awake]
     state.testRunning = true
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night
+    state.forgotAt = date
     return state
   }
 

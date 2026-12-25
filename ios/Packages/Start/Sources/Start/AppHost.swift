@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SleepRecord
 
 /// What the pages run on: the started parts, read into one snapshot, and each step a page asks for
 /// taken to the part it belongs to. It decides nothing a part decides.
@@ -8,6 +9,8 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
+  private let keepers: [any Keeper]
+  private let sleep: (any SleepReading)?
   private let past: (Date, Calendar) -> [PastNight]
   private let clock: () -> Date
   private let calendar: () -> Calendar
@@ -17,17 +20,22 @@ public final class AppHost {
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
+  /// Something changed that no tap caused.
+  public var changed: () -> Void = {}
 
   /// How long the lock's "no" stays on screen.
   static let refusalLasts: TimeInterval = 60
 
   public init(
-    _ starter: Starter, phone: any AskingPhone, sky: SkyPlace,
+    _ starter: Starter, phone: any AskingPhone, keepers: [any Keeper], sky: SkyPlace,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
-    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] }
+    past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
+    sleep: (any SleepReading)? = nil
   ) {
     self.starter = starter
     self.phone = phone
+    self.keepers = keepers
+    self.sleep = sleep
     self.sky = sky
     self.past = past
     self.clock = clock
@@ -43,12 +51,24 @@ public final class AppHost {
 
   /// At launch and at every return to the front.
   public func refresh() async {
+    // Taken here and not at init, so that the host that's on screen is the one that hears.
+    for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
     take(await starter.start(at: clock(), in: calendar()))
   }
 
   /// Fills in whatever was still being read. Comes back when it's all in.
   public func fillIn() async {
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    await readSleep()
+  }
+
+  /// Hands the plan every night Health has now. Nothing when they can't be read.
+  public func readSleep() async {
+    guard let sleep, let plan = started.plan, let nights = await sleep.nights(at: clock()) else {
+      return
+    }
+    plan.read(nights: nights, at: clock())
+    changed()
   }
 
   private func take(_ new: Started) {
@@ -66,6 +86,8 @@ public final class AppHost {
         .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
     let lock = started.lock
     let plan = started.plan
+    var own = OwnState()
+    for keeper in keepers { keeper.write(into: &own) }
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: status, usual: lock?.usual(),
       rules: lock?.rules() ?? .init(), daytime: lock?.daytime() ?? [], nights: lock?.nights() ?? [],
@@ -75,7 +97,7 @@ public final class AppHost {
       planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
       facts: plan?.facts(at: now) ?? Facts(), sky: sky,
       friends: started.friends?.friends.friends(at: now) ?? [],
-      myLook: started.friends?.friends.myLook(), allowed: allowed,
+      myLook: started.friends?.friends.myLook(), allowed: allowed, own: own,
       planState: started.planState(at: now),
       deletion: started.deletion,
       friendsNow: started.friends?.friends.now(at: now) ?? .init())
@@ -104,14 +126,20 @@ public final class AppHost {
   public func carryOut(_ step: PageStep) async -> PageInput? {
     switch step {
     case .send(let command): await send(command)
+    // iPhone never says whether they said yes: the answer only means asked, and the nights read.
+    case .ask(.health) where sleep != nil:
+      await sleep?.ask()
+      await readSleep()
+      allowed[.health] = true
+      return .answered(.health, true)
     case .ask(let question):
       if let answer = await phone.ask(question) {
         allowed[question] = answer
         return .answered(question, answer)
       }
-    case .call(let number): await phone.call(number)
-    case .text(let number): await phone.text(number)
-    case .openLink(let link): await phone.open(link)
+    case .call(let number): return await phone.call(number) ? nil : .failed(step)
+    case .text(let number): return await phone.text(number) ? nil : .failed(step)
+    case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
     case .share(let shared): await phone.share(shared)
     // The stage turns its own pages.
     case .go, .back, .close, .fade: break
@@ -124,7 +152,10 @@ public final class AppHost {
     switch command {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
+      // Before the files go, so that nothing writes one again.
+      for keeper in keepers { keeper.forget() }
       started = await starter.deleteEverything(at: now, in: calendar())
+      return
     // With no lock to ask, the way out is still there.
     case .lock(.unlock(.urgent)) where started.lock == nil:
       await starter.openEverything()
@@ -139,13 +170,17 @@ public final class AppHost {
         refusal = (why, now, state)
       }
     case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
-    case .answer(let message, let answer):
-      await started.messages?.messages.answered(message, answer, at: now)
+    // Only messages take an answer, and they hear every command below.
+    case .answer: break
     case .open(let page): toOpen = page
     // Listed as standing in: no part takes these yet.
     // "Try again" on a page: everything is read again.
     case .own(let asked) where asked == Self.tryAgain: await refresh()
-    case .window, .evening, .own: break
+    case .own(let asked):
+      for keeper in keepers where keeper.part == asked.part { keeper.carryOut(asked) }
+    case .window, .evening: break
     }
+    // After it's carried out, so that nothing someone asked for waits on this.
+    await started.messages?.messages.heard(command, at: now)
   }
 }

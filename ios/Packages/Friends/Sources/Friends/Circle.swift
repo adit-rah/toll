@@ -39,6 +39,16 @@ public struct Circle: Codable, Sendable, Equatable {
     var window: WindowID
     var receipt: Data?
     var night: Night
+    /// A gift stays after that, for its receipt.
+    var isPutAway = false
+  }
+  /// A gift this person paid for, until their friend's phone has said that it has it.
+  struct Given: Codable, Sendable, Equatable {
+    var friend: UUID
+    var window: WindowID
+    var receipt: Data
+    var again: Date
+    var wait: Int
   }
   enum Extra: String, Codable, Sendable { case none, owed, chosen }
 
@@ -55,8 +65,15 @@ public struct Circle: Codable, Sendable, Equatable {
   var unanswered: [String: String] = [:]
   /// Keys of people taken down, or who took theirs down. They never come back by themselves.
   var left: [Data] = []
+  /// `left` isn't all of them: the list was lost, or this iPhone never had it. Whoever answers a link
+  /// is asked about first.
+  var hasLostLeft = false
+  /// The list broke. Everyone iCloud brings back waits for a yes.
+  var checksAll = false
   var turnIns = TurnIns()
   var presents: [Gift] = []
+  /// Nothing here is ever shown: that a gift hasn't arrived says something about a friend.
+  var given: [Given] = []
   /// Presents already here once, so one that comes again isn't there twice.
   var opened: [String] = []
   var extra = Extra.none
@@ -70,6 +87,9 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Nothing written to them before now goes any more, not even what waits for the internet.
   var toDrop: [BoxAddress] = []
   var letters: [Letter] = []
+  /// Entries of the lists above that this version couldn't read, as they were, by the list's name. A
+  /// later version tries them again.
+  var unread: [String: [Unread]]?
 
   enum Place: String, Codable, Sendable { case off, looking, elsewhere, here }
   /// What this person has asked for and is still to be done: they said yes to Friends here when there
@@ -83,8 +103,18 @@ public struct Circle: Codable, Sendable, Equatable {
   func index(_ id: UUID) -> Int? { people.firstIndex { $0.id == id } }
   func index(key: Data) -> Int? { people.firstIndex { $0.box.publicKey == key } }
 
+  var isChecking: Bool { people.contains(where: \.mustCheck) }
+
   /// Whose notes are heard.
   var keys: Set<Data> { Set(people.filter { !$0.isQuiet && !$0.isGone }.map(\.box.publicKey)) }
+
+  /// Friends whose entry can't be read. Their notes wait until it can, or until iCloud has brought them
+  /// back.
+  var waiting: Set<Data> {
+    struct Known: Decodable { var box: BoxAddress }
+    let keys = unread?["people"]?.compactMap { $0.read(Known.self)?.box.publicKey } ?? []
+    return Set(keys.filter { index(key: $0) == nil && !left.contains($0) })
+  }
 
   func isFull(on tonight: Night) -> Bool {
     people.count { !$0.isGone(on: tonight) } + asked.count { !$0.isOver } + returning.count
@@ -103,6 +133,13 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Removing anyone ends every link still waiting: they may hold one.
   mutating func endLinks() {
     for n in asked.indices { asked[n].isOver = true }
+  }
+
+  /// Friends may go, and what they paid for stays.
+  mutating func keepGifts(of old: Circle) {
+    presents = old.presents.filter { $0.receipt != nil }
+    for n in presents.indices { presents[n].isPutAway = true }
+    opened = presents.map(\.id)
   }
 
   mutating func remember(left key: Data) {
@@ -134,9 +171,103 @@ public struct Circle: Codable, Sendable, Equatable {
       answered.removeAll { $0.link.box == person.box }
     }
     people.removeAll { !$0.isSure && $0.since < lastAnswer }
+    let here = Set(people.map(\.id))
+    given.removeAll { !here.contains($0.friend) }
     turnIns.pass(now, tonight, calendar)
     presents.removeAll {
       $0.receipt == nil && $0.night < tonight.adding(-1, in: calendar)
     }
+  }
+}
+
+// A field added from now on may be missing from a file, so it's read with `value(_:or:)`.
+extension Circle {
+  public init(from decoder: any Decoder) throws {
+    self.init()
+    let kept = try decoder.container(keyedBy: CodingKeys.self)
+    box = try kept.decodeIfPresent(BoxAddress.self, forKey: .box)
+    place = try kept.decode(Place.self, forKey: .place)
+    mustClose = try kept.value(.mustClose, or: false)
+    wish = (try? kept.value(.wish, or: .none)) ?? .none
+    extra = (try? kept.value(.extra, or: .none)) ?? .none
+    turnIns = (try? kept.value(.turnIns, or: TurnIns())) ?? TurnIns()
+    unanswered = (try? kept.value(.unanswered, or: [:])) ?? [:]
+    // Lost choices share nothing until they're made again.
+    settings =
+      (try? kept.value(.settings, or: FriendSettings()))
+      ?? FriendSettings(mayTellMe: false, sharesTimeZone: false)
+
+    hasLostLeft = (try? kept.value(.hasLostLeft, or: false)) ?? true
+    checksAll = (try? kept.value(.checksAll, or: false)) ?? true
+    var unread: [String: [Unread]] = [:]
+    left = try kept.each(.left, unread: &unread)
+    toRefuse = try kept.each(.toRefuse, unread: &unread)
+    toEnd = try kept.each(.toEnd, unread: &unread)
+    // One of them may be of someone who was taken down.
+    if !unread.isEmpty { checksAll = true }
+    people = try kept.each(.people, unread: &unread)
+    if !unread.isEmpty { hasLostLeft = true }
+
+    asked = try kept.each(.asked, unread: &unread)
+    answered = try kept.each(.answered, unread: &unread)
+    returning = try kept.each(.returning, unread: &unread)
+    presents = try kept.each(.presents, unread: &unread)
+    given = try kept.each(.given, unread: &unread)
+    opened = try kept.each(.opened, unread: &unread)
+    toDrop = try kept.each(.toDrop, unread: &unread)
+    letters = try kept.each(.letters, unread: &unread)
+
+    let before = (try? kept.value(.unread, or: [String: [Unread]]())) ?? [:]
+    for (list, entries) in before {
+      let still = entries.filter { !takeBack($0, to: CodingKeys(stringValue: list)) }
+      unread[list] = Array((still + (unread[list] ?? [])).suffix(Numbers.mostUnread))
+    }
+    unread = unread.filter { !$0.value.isEmpty }
+    self.unread = unread.isEmpty ? nil : unread
+  }
+
+  /// An earlier version couldn't read it. False if this one can't either. A link stays away, since it
+  /// may have been ended meanwhile, and so does whatever was only for a night.
+  private mutating func takeBack(_ entry: Unread, to list: CodingKeys?) -> Bool {
+    switch list {
+    case .left: return Self.add(entry, to: &left)
+    case .toRefuse: return Self.add(entry, to: &toRefuse)
+    case .toEnd: return Self.add(entry, to: &toEnd)
+    case .people:
+      guard var person = entry.read(Person.self) else { return false }
+      if let n = index(key: person.box.publicKey) {
+        // iCloud has brought them back, without their name.
+        if people[n].name.isEmpty { people[n].name = person.name }
+      } else if !left.contains(person.box.publicKey), !person.isGone {
+        person.mustCheck = person.mustCheck || checksAll
+        people.append(person)
+      }
+      return true
+    case .presents:
+      guard let gift = entry.read(Gift.self) else { return false }
+      if gift.receipt != nil, !presents.contains(where: { $0.id == gift.id }) {
+        presents.append(gift)
+      }
+      return true
+    default: return false
+    }
+  }
+
+  private static func add<Value: Decodable>(_ entry: Unread, to list: inout [Value]) -> Bool {
+    guard let value = entry.read(Value.self) else { return false }
+    list.append(value)
+    return true
+  }
+}
+
+extension Circle.Gift {
+  init(from decoder: any Decoder) throws {
+    let kept = try decoder.container(keyedBy: CodingKeys.self)
+    id = try kept.decode(String.self, forKey: .id)
+    friend = try kept.decode(UUID.self, forKey: .friend)
+    window = try kept.decode(WindowID.self, forKey: .window)
+    receipt = try kept.decodeIfPresent(Data.self, forKey: .receipt)
+    night = try kept.decode(Night.self, forKey: .night)
+    isPutAway = try kept.value(.isPutAway, or: false)
   }
 }
