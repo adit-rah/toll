@@ -8,7 +8,7 @@ import PackageDescription
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
 let features: [String] = [
   "CantSleep", "Health", "Home", "Invite", "Locked", "LockSettings", "Plan", "Question", "Setup",
-  "Sunday", "Trouble",
+  "Sunday",
 ]
 
 let pages: [Target.Dependency] = [

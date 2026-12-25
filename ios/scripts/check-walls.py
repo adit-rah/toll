@@ -35,11 +35,6 @@ MAY_IMPORT = {
     "Screens/PlanPages": {"Foundation", "Promises", "Words", "PlanEngine"},
     "Screens/ScreenCheck": {"Promises", "Proof"},
     "Screens/SundayPages": {"Foundation", "Promises", "Words", "PlanEngine"},
-    # The first two run before anything else in the app, so they load nothing of it.
-    "Trouble/Opening": {"Foundation", "Synchronization"},
-    "Trouble/OpeningOnPhone": {"Foundation", "Darwin", "Opening"},
-    "Trouble/Trouble": {"Foundation", "Promises", "Synchronization"},
-    "Trouble/PlainPages": {"Foundation", "Observation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Trouble"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Start/Start": {"Foundation", "Promises", "EarlierFiles", "SavedFiles", "SleepRecord",
                     "Synchronization"},
