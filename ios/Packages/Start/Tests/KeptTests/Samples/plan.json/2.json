@@ -227,6 +227,96 @@
       }
     }
   },
+  "ramadan" : {
+    "before" : {
+      "byWeekday" : {
+        "1" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "2" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "3" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "4" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "5" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "6" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1385
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        },
+        "7" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1385
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        }
+      }
+    },
+    "onTheLock" : true,
+    "times" : {
+      "backToSleep" : {
+        "minutes" : 390
+      },
+      "first" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "lock" : {
+        "minutes" : 1305
+      },
+      "secondLockName" : "Back to sleep",
+      "suhoor" : {
+        "minutes" : 390
+      },
+      "up" : {
+        "minutes" : 390
+      }
+    }
+  },
   "removed" : [
     "lastCoffee"
   ],
@@ -373,6 +463,92 @@
       "day" : 9,
       "month" : 10,
       "year" : 2026
+    }
+  },
+  "working" : {
+    "before" : {
+      "byWeekday" : {
+        "1" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "2" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "3" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "4" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "5" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1305
+          },
+          "unlock" : {
+            "minutes" : 390
+          }
+        },
+        "6" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1385
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        },
+        "7" : {
+          "byHand" : true,
+          "lock" : {
+            "minutes" : 1385
+          },
+          "unlock" : {
+            "minutes" : 480
+          }
+        }
+      }
+    },
+    "shifts" : {
+      "askEachDay" : true,
+      "byWeekday" : {
+        "2" : "night"
+      },
+      "times" : [
+        "night",
+        {
+          "asleep" : {
+            "minutes" : 1305
+          },
+          "awake" : {
+            "minutes" : 390
+          }
+        }
+      ]
     }
   },
   "zone" : "Europe\/Paris",

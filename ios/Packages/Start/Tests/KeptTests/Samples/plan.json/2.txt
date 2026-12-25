@@ -81,6 +81,9 @@ Promises.PlanQuestion can be under18
 Promises.PlanQuestion can be unlockedOften
 Promises.PlanQuestion can be wakes
 Promises.PlanQuestion can be wantsMore
+Promises.Shifts.Kind can be day
+Promises.Shifts.Kind can be night
+Promises.Shifts.Kind can be off
 Promises.SleepDay.From can be sleep
 Promises.SleepDay.From can be steps
 added[]: text
@@ -179,6 +182,36 @@ moves.verdict.review.year: whole number
 moves.wentBack: yes or no
 own.dimLights.ends.minutes: whole number
 own.dimLights.time.minutes: whole number
+ramadan.before.byWeekday.1.byHand: yes or no
+ramadan.before.byWeekday.1.lock.minutes: whole number
+ramadan.before.byWeekday.1.unlock.minutes: whole number
+ramadan.before.byWeekday.2.byHand: yes or no
+ramadan.before.byWeekday.2.lock.minutes: whole number
+ramadan.before.byWeekday.2.unlock.minutes: whole number
+ramadan.before.byWeekday.3.byHand: yes or no
+ramadan.before.byWeekday.3.lock.minutes: whole number
+ramadan.before.byWeekday.3.unlock.minutes: whole number
+ramadan.before.byWeekday.4.byHand: yes or no
+ramadan.before.byWeekday.4.lock.minutes: whole number
+ramadan.before.byWeekday.4.unlock.minutes: whole number
+ramadan.before.byWeekday.5.byHand: yes or no
+ramadan.before.byWeekday.5.lock.minutes: whole number
+ramadan.before.byWeekday.5.unlock.minutes: whole number
+ramadan.before.byWeekday.6.byHand: yes or no
+ramadan.before.byWeekday.6.lock.minutes: whole number
+ramadan.before.byWeekday.6.unlock.minutes: whole number
+ramadan.before.byWeekday.7.byHand: yes or no
+ramadan.before.byWeekday.7.lock.minutes: whole number
+ramadan.before.byWeekday.7.unlock.minutes: whole number
+ramadan.onTheLock: yes or no
+ramadan.times.backToSleep.minutes: whole number
+ramadan.times.first.day: whole number
+ramadan.times.first.month: whole number
+ramadan.times.first.year: whole number
+ramadan.times.lock.minutes: whole number
+ramadan.times.secondLockName: text
+ramadan.times.suhoor.minutes: whole number
+ramadan.times.up.minutes: whole number
 removed[]: text
 schema: whole number
 sentEarlier.day: whole number
@@ -249,6 +282,32 @@ waits.unlockedAsked.year: whole number
 waits.wakeByHand.day: whole number
 waits.wakeByHand.month: whole number
 waits.wakeByHand.year: whole number
+working.before.byWeekday.1.byHand: yes or no
+working.before.byWeekday.1.lock.minutes: whole number
+working.before.byWeekday.1.unlock.minutes: whole number
+working.before.byWeekday.2.byHand: yes or no
+working.before.byWeekday.2.lock.minutes: whole number
+working.before.byWeekday.2.unlock.minutes: whole number
+working.before.byWeekday.3.byHand: yes or no
+working.before.byWeekday.3.lock.minutes: whole number
+working.before.byWeekday.3.unlock.minutes: whole number
+working.before.byWeekday.4.byHand: yes or no
+working.before.byWeekday.4.lock.minutes: whole number
+working.before.byWeekday.4.unlock.minutes: whole number
+working.before.byWeekday.5.byHand: yes or no
+working.before.byWeekday.5.lock.minutes: whole number
+working.before.byWeekday.5.unlock.minutes: whole number
+working.before.byWeekday.6.byHand: yes or no
+working.before.byWeekday.6.lock.minutes: whole number
+working.before.byWeekday.6.unlock.minutes: whole number
+working.before.byWeekday.7.byHand: yes or no
+working.before.byWeekday.7.lock.minutes: whole number
+working.before.byWeekday.7.unlock.minutes: whole number
+working.shifts.askEachDay: yes or no
+working.shifts.byWeekday.2: text
+working.shifts.times[].asleep.minutes: whole number
+working.shifts.times[].awake.minutes: whole number
+working.shifts.times[]: text
 zone: text
 zoneChanged.day: whole number
 zoneChanged.month: whole number
