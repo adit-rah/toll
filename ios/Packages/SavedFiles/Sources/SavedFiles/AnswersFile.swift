@@ -42,6 +42,10 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
     return store.write(value) == .saved
   }
 
+  /// Nothing is left of it, not in a copy set aside either.
+  @discardableResult
+  public func drop() -> Bool { store.delete() }
+
   /// For taking something away: nothing kept before is left, not in a copy set aside either.
   public func keepOnly(_ value: Value) -> Bool {
     store.delete() && store.write(value) == .saved

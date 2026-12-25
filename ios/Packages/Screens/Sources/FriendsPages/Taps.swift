@@ -33,7 +33,7 @@ extension FriendPages {
       return [.go(.oneFriend)]
     }
     switch id {
-    case "invite", "window", "retry", "fresh", "here", "choose", "later", "seen":
+    case "invite", "window", "retry", "fresh", "here":
       var door = Invite.start(.friends, now)
       return Invite.tap(.tap(id), on: .friends, &door, now)
     case "go-to-bed": return [.go(.goToBed)]
@@ -116,12 +116,13 @@ extension FriendPages {
       return (friends.lent.map { [.send(.friends(.doneWithPresent($0.id)))] } ?? []) + [.close]
     case "hang-gift":
       guard let gift = friends.gifts.first else { return [.close] }
+      guard now.owns(gift.window) else { return [] }
       return [
         .send(.window(.use(gift.window))), .send(.friends(.doneWithPresent(gift.id))), .close,
       ]
     case "save-gift":
       return (friends.gifts.first.map { [.send(.friends(.doneWithPresent($0.id)))] } ?? [])
-        + [.close]
+        + [.close, .go(.allWindows)]
     case "lend-it":
       guard let friend = current(state, now), let window = lending(state, now) else { return [] }
       state.note = nil
@@ -135,7 +136,7 @@ extension FriendPages {
     let friends = now.friendsNow
     switch id {
     case "lock":
-      guard let who = friends.goToBed.first, now.mayLockNow else { return [.close] }
+      guard let who = friends.goToBed.first, now.mayLockForAFriend else { return [.close] }
       state = State(who: who)
       return [
         .send(.lock(.lockNow(from: .friend))), .send(.friends(.doneWithGoToBed(who))),
@@ -174,9 +175,9 @@ extension FriendPages {
       guard let ask = friends.turnIns.first(where: { $0.stage == .theyAsk }) else {
         return [.close]
       }
-      let isYes = id == "yes" && now.mayTurnIn(at: ask.at)
-      return [.send(.friends(.answerTurnIn(with: ask.friend, yes: isYes)))]
-        + (isYes ? [.send(.lock(.turnIn(ask.at, with: ask.friend)))] : []) + [.close]
+      // A yes that can't be kept any more: the page now says why, and nobody is told no for them.
+      if id == "yes", !mayAcceptTurnIn(with: ask.friend, now) { return [] }
+      return answerTurnIn(with: ask.friend, yes: id == "yes", now) + [.close]
     default: return []
     }
   }

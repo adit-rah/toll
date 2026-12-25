@@ -13,10 +13,11 @@ extension FriendPages {
     }
     let title = words.saysGoToBed(friend.called)
     let picture = now.friendsNow.windows[friend.id].map { Page.Picture.friend($0) }
-    guard now.mayLockNow, let span = now.lock.span else {
+    guard now.mayLockForAFriend, let span = now.lock.span else {
+      let own = now.takesEarlierLocks ? nil : now.lockToCome.map { words.lockStays(now.clock($0)) }
       return Page(
         .goToBed, .whole, wayOut: .close, title: title,
-        lead: now.lock.isLocked ? words.alreadyLocked : words.cantLock,
+        lead: now.lock.isLocked ? words.alreadyLocked : own ?? words.cantLock,
         main: PageButton("not-yet", words.shared.close, .main), picture: picture)
     }
     return Page(
@@ -160,9 +161,8 @@ extension FriendPages {
 
   static func turnedIn(_ now: Snapshot) -> Page {
     let words = FriendWords()
-    let agreed = now.friendsNow.turnIns.first { $0.stage == .agreed }
-    guard now.lock.isLocked, let lock = now.lock.span?.lock, let agreed,
-      let friend = now.friend(agreed.friend), let theirs = now.friendsNow.windows[friend.id]
+    guard now.lock.isLocked, let lock = now.lock.span?.lock,
+      let friend = now.turnedInWith, let theirs = now.friendsNow.windows[friend.id]
     else { return sayGoodnightPlain(now) }
     return Page(
       .turnedIn, .whole, wayOut: .anywhere(words.tapToClose), title: words.goodnight,

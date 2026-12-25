@@ -17,6 +17,7 @@ import Testing
   }
 
   @Test func theAppsOwnPartsTakeItAndThePagesGoOnHearingThem() async {
+    _ = await everyTap.value
     let starter = Starter(PretendStart(Phone()))
     let part = Noting()
     let pages = host(starter, part)
@@ -31,6 +32,7 @@ import Testing
   }
 
   @Test func itIsCarriedOutBeforeAnyPageWasShown() async {
+    _ = await everyTap.value
     let part = Noting()
     await host(Starter(PretendStart(Phone())), part).carryOut(fromOutside: .evening(.iWentOutside))
     #expect(part.taken == [.evening(.iWentOutside)])
@@ -38,6 +40,7 @@ import Testing
 
   @Test(.timeLimit(.minutes(1)))
   func theLockIsAskedWhileThePlanIsStillBeingRead() async {
+    _ = await everyTap.value
     var phone = Phone()
     phone.seat = .standIn
     let gate = Gate()

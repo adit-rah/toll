@@ -58,10 +58,21 @@ import Testing
     #expect(tap(.tap("retry"), on: .friends, now) == [.send(.friends(.begin))])
   }
 
-  @Test func aWindowThatJustWentUpIsShownOnce() {
+  /// The tab under it is as it always is, so its cross leads somewhere.
+  @Test func aWindowThatJustWentUpOpensOverTheTab() {
     let now = at(18, 20) { $0.justHung = [id(0)] }
-    #expect(draw(.friends, now).title?.plain == "Sam hung a window.")
-    #expect(tap(.tap("seen"), on: .friends, now) == [.send(.friends(.sawHung(id(0))))])
+    let tab = draw(.friends, now)
+    #expect(tab.over == .hung && tab.tab == .friends && tab.said.contains("Sam"))
+    #expect(draw(.friends, at(18, 20)).over == nil)
+    let waiting = at(18, 20) {
+      $0.justHung = [id(0)]
+      $0.place = .looking
+    }
+    #expect(draw(.friends, waiting).over == .hung)
+    var night = now
+    night.lock = LockStatus(
+      locked(from: now.now), span: nil, apps: 6, unlocksLeft: 3, version: 1)
+    #expect(draw(.friends, night).over == nil)
   }
 
   @Test func atNightThereIsNothingToStart() {

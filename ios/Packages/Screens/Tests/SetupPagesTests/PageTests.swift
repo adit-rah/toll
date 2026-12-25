@@ -43,6 +43,19 @@ import Words
     #expect(steps.says.suffix(2) == ["Apps lock at", "11:10 pm"])
   }
 
+  /// Another page opens it long after setup, and then it isn't a step of anything.
+  @Test func howToAddTheWidgetIsAStepOnlyDuringSetup() {
+    var now = Snapshot.standIn(allowed: [.screenTime: true])
+    #expect(
+      Setup.page(.widgetSteps, Setup.start(.firstPlan, now), now).step?.text == "8 of 8")
+    var kept = SetupKept()
+    kept.finished = true
+    now.own[.setup] = kept
+    #expect(Setup.page(.widgetSteps, Setup.start(.widgetSteps, now), now).step == nil)
+    // Finished with the step before, and still in setup.
+    #expect(Setup.page(.widgetSteps, Setup.start(.widget, now), now).step?.text == "8 of 8")
+  }
+
   @Test func theLineAboutAgeIsUnderTheFirstButton() {
     #expect(Setup.hello().finePrint?.text == "By continuing, you confirm you’re 18 or older.")
   }
