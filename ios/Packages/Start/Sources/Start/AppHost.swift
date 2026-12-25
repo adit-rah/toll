@@ -137,9 +137,9 @@ public final class AppHost {
         allowed[question] = answer
         return .answered(question, answer)
       }
-    case .call(let number): await phone.call(number)
-    case .text(let number): await phone.text(number)
-    case .openLink(let link): await phone.open(link)
+    case .call(let number): return await phone.call(number) ? nil : .failed(step)
+    case .text(let number): return await phone.text(number) ? nil : .failed(step)
+    case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
     case .share(let shared): await phone.share(shared)
     // The stage turns its own pages.
     case .go, .back, .close, .fade: break

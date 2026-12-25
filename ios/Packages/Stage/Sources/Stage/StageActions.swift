@@ -32,6 +32,14 @@
         }
         underway.finish(token)
         refresh()
+        guard voiceOver else { return }
+        // A new page is only on show a moment after its step.
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if let page, let words = Reading.atOnce(page, after: input, steps) {
+          var said = AttributedString(words)
+          said.accessibilitySpeechAnnouncementPriority = .high
+          AccessibilityNotification.Announcement(said).post()
+        }
       }
     }
 

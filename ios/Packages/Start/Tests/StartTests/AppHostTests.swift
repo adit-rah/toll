@@ -34,9 +34,18 @@ private struct SaysYes: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? {
     question == .notifications ? true : nil
   }
-  func call(_ number: String) async {}
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
+  func share(_ shared: Shared) async {}
+}
+
+/// An iPad, or an iPhone that won't.
+private struct CallsNobody: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
   func share(_ shared: Shared) async {}
 }
 
@@ -110,6 +119,17 @@ private struct SaysYes: AskingPhone {
       clock: { .distantPast },
       calendar: { calendar }, past: { _, _ in [night] })
     #expect(host.snapshot().past == [night])
+  }
+
+  @Test func aPageHearsThatNobodyWasCalled() async throws {
+    let host = AppHost(
+      Starter(PretendStart()), phone: CallsNobody(), sky: .toronto, clock: { .distantPast },
+      calendar: { calendar })
+    let link = try #require(URL(string: "https://example.com"))
+    for step in [PageStep.call("911"), .text("988"), .openLink(link)] {
+      #expect(await host.carryOut(step) == .failed(step))
+    }
+    #expect(await self.host(PretendStart()).carryOut(.call("911")) == nil)
   }
 
   @Test func urgentOpensEverythingWithNoLockToAsk() async {

@@ -82,8 +82,8 @@ private let calendar = Calendar(identifier: .gregorian)
 
 private struct Deaf: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
-  func call(_ number: String) async {}
-  func text(_ number: String) async {}
-  func open(_ link: URL) async {}
+  func call(_ number: String) async -> Bool { true }
+  func text(_ number: String) async -> Bool { true }
+  func open(_ link: URL) async -> Bool { true }
   func share(_ shared: Shared) async {}
 }

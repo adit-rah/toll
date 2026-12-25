@@ -34,6 +34,17 @@ struct HelpNumber: Equatable {
     all.first { $0.service == service && $0.place == place }?.number
   }
 
+  /// As people write it: "9-1-1", "1-867-979-1111". Any other number as it is.
+  static func shown(_ number: String) -> String {
+    let digits = number.drop { $0 == "+" }
+    if number.count == 3 { return number.map(String.init).joined(separator: "-") }
+    guard number.hasPrefix("+1"), digits.count == 11, digits.allSatisfy(\.isNumber) else {
+      return number
+    }
+    let parts = [digits.prefix(1), digits.dropFirst().prefix(3), digits.dropFirst(4).prefix(3)]
+    return (parts + [digits.suffix(4)]).map(String.init).joined(separator: "-")
+  }
+
   /// Where "Find a helpline" goes.
   static let helplines = URL(string: "https://findahelpline.com")
 }
