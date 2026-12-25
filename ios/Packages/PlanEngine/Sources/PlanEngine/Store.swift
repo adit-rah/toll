@@ -5,6 +5,8 @@ import Promises
 public protocol PlanStore: Sendable {
   func read() -> PlanStored
   func write(_ data: Data)
+  /// Only for someone who asks to start over or forget everything.
+  func delete()
 }
 
 public enum PlanStored: Sendable, Equatable {

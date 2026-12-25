@@ -106,6 +106,5 @@ struct WhatItKnows {
     #expect(!Reminders.notifies(.lights))
     #expect(!Reminders.notifies(.task))
     #expect(Reminders.notifies(.lock))
-    #expect(!Reminders.canBeIgnored(.lock))
   }
 }

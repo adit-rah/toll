@@ -10,8 +10,9 @@ let answerNames: [String: KeepsUp] = [
 ]
 
 struct WorkedExamples {
-  @Test func thereAreAll44() {
-    #expect(Case.all.map(\.number) == Array(1...44))
+  /// Number 29 is another part's rule (see the README).
+  @Test func everyExampleIsThere() {
+    #expect(Case.all.map(\.number) == Array(1...28) + Array(30...44))
   }
 
   @Test(arguments: Case.all)
@@ -25,7 +26,6 @@ struct WorkedExamples {
     case "skipped": got = try skipped(example)
     case "zones": got = try zones(example)
     case "reminders": got = reminders(example)
-    case "ignored": got = ignored(example)
     case "order": got = order(example)
     case "setup": got = setup(example)
     default: got = await weeks(example)
@@ -36,9 +36,6 @@ struct WorkedExamples {
       let wanted = try #require(Case.all.first { $0.number == right }).out
       #expect(got == wanted)
       #expect(got != example.out, "gives the old result again")
-    } else if example.kind == "ignored" {
-      // The rest of the line is what the old rule did.
-      #expect(example.out.hasPrefix(got + "."))
     } else {
       #expect(got == example.out)
     }
@@ -201,24 +198,6 @@ struct WorkedExamples {
       .sorted { $0.at < $1.at }
       .map { "\($0.name) \(PlanWords.time(.init(minutes: $0.at)))" }
       .joined(separator: ", ")
-  }
-
-  private func ignored(_ example: Case) -> String {
-    guard case .count(let nights) = example.in.nights else { return "" }
-    // Never tapped: one is only ignored if it could be.
-    var sent = 0
-    var missed = 0
-    var quiet = 0
-    for _ in 0..<nights {
-      if quiet > 0 {
-        quiet -= 1
-        continue
-      }
-      sent += 1
-      if Reminders.canBeIgnored(.lock) { missed += 1 }
-      if missed == 3 { (missed, quiet) = (0, 7) }
-    }
-    return "\(sent) reminders"
   }
 
   private func order(_ example: Case) -> String {

@@ -54,6 +54,16 @@ public final class Planner: PlanPart {
     }
   }
 
+  /// Deletes a file that can't be read, without reading or saving over it. True if there was one.
+  func deleteUnreadable() -> Bool {
+    kept.withLock {
+      guard !$0.readable else { return false }
+      store.delete()
+      $0 = Loaded()
+      return true
+    }
+  }
+
   /// A file that couldn't be read is tried again every time until it can.
   private func again(_ kept: inout Loaded) {
     guard !kept.readable else { return }

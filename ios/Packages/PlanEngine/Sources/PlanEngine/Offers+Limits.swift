@@ -2,15 +2,16 @@ import Foundation
 import Promises
 
 extension Moment {
-  /// The one check every offer passes. A yes must change something, never lock more than 6 hours
-  /// before the usual time or for over 14, and never leave less time locked than they usually sleep
-  /// (7 hours, if they sleep less), unless the night was already that short.
+  /// The one check every offer passes. A yes must change something and never lock more than 6 hours
+  /// before the usual time or for over 14. A change that lasts never leaves less time locked than they
+  /// usually sleep (7 hours, if they sleep less), unless the night was already that short.
   func allows(_ change: PlanChange) -> Bool {
     switch change {
     case .earlyStart(let span): return allows(tonight: span)
     case .lateEvent(let lock):
       guard let usual = Offers.usualSpan(night, self) else { return false }
-      return allows(tonight: Span(lock: lock, unlock: usual.unlock))
+      // The event happens whether or not the lock moves, and it's for this night alone.
+      return allows(tonight: Span(lock: lock, unlock: usual.unlock), mayShorten: true)
     case .clocksChange: return clockStepsFit
     default:
       guard let old = hours, case .setUsual(let new) = commands(for: change).first else {
@@ -40,10 +41,9 @@ extension Moment {
     return max(Numbers.enoughLocked, usual.map { $0.asleep.forward(to: $0.awake) } ?? 0)
   }
 
-  private func allows(tonight span: Span) -> Bool {
+  private func allows(tonight span: Span, mayShorten: Bool = false) -> Bool {
     guard let usual = Offers.usualSpan(night, self), span != usual else { return false }
-    let enough =
-      span.minutes >= floor(weekday: night.weekday(in: calendar)) || span.minutes >= usual.minutes
+    let enough = mayShorten || span.minutes >= usual.minutes
     return enough && span.minutes <= Numbers.longestLock
       && usual.lock.timeIntervalSince(span.lock) <= Double(Numbers.mostBeforeUsual * 60)
   }

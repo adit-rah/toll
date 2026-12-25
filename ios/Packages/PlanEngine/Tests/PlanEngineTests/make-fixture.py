@@ -131,6 +131,8 @@ space["case"] = case
 exec(compile(tail[tail.index("\ndef plan("):], "cases", "exec"), space)
 
 assert len(rows) == len(NAMES) == 44, len(rows)
+# Number 29 is about which reminders count as ignored, which another part covers.
+rows = [r for r in rows if r["number"] != 29]
 out = Path(__file__).resolve().parent / "Fixtures" / "cases.json"
 out.write_text("[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n]\n")
 print(len(rows), "cases written")

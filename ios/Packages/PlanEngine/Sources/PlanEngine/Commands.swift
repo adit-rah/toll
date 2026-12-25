@@ -3,6 +3,8 @@ import Promises
 
 extension Planner {
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
+    // Before anything reads it: these two are the person asking for it to go.
+    if command == .startOver || command == .forgetEverything, deleteUnreadable() { return .done }
     guard writable else { return .notApplied(.readOnly) }
     switch command {
     case .answer(let id, let yes): return await answer(id, yes: yes, at: now)

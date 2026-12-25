@@ -22,6 +22,8 @@ public struct PlanFile: PlanStore {
       try? data.write(to: url, options: .atomic)
     #endif
   }
+
+  public func delete() { try? FileManager.default.removeItem(at: url) }
 }
 
 extension Planner {

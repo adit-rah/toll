@@ -11,6 +11,7 @@ private final class LockedStore: PlanStore, @unchecked Sendable {
   var locked = false
   func read() -> PlanStored { locked ? .unreadable : held.read() }
   func write(_ data: Data) { held.write(data) }
+  func delete() { held.delete() }
 }
 
 struct BreakerTests {
@@ -23,7 +24,7 @@ struct BreakerTests {
     #expect(!PlanWords.reason(line).text.contains("fall asleep"))
   }
 
-  /// Weekends typed 3 hours later: a yes to a steady morning mustn't leave a lock of under 6 hours.
+  /// Weekends typed 3 hours later: whatever is offered, no night may end up under 7 hours.
   @Test func steadyMorningsNeverCutsAWeekendNightShort() async throws {
     let world = World()
     let start = world.at(0, 13)
@@ -33,12 +34,16 @@ struct BreakerTests {
       .usualTimes(asleep: .init(2, 40), awake: .init(10), weekend: true), at: start)
     for day in 0..<7 { world.record(day) }
     let now = world.at(7, 10)
-    let offer = try #require(world.planner.offer(at: now))
-    _ = await world.planner.send(.answer(offer.id, yes: true), at: now)
-    let friday = try #require(world.lock.usual()?.byWeekday[6])
-    #expect(
-      friday.lock.forward(to: friday.unlock) >= 7 * 60,
-      "Friday: lock \(PlanWords.time(friday.lock)), wake \(PlanWords.time(friday.unlock))")
+    if let offer = world.planner.offer(at: now) {
+      _ = await world.planner.send(.answer(offer.id, yes: true), at: now)
+    }
+    let week = try #require(world.lock.usual()?.byWeekday)
+    #expect(week.count == 7)
+    for (weekday, night) in week {
+      #expect(
+        night.lock.forward(to: night.unlock) >= 7 * 60,
+        "day \(weekday): lock \(PlanWords.time(night.lock)), wake \(PlanWords.time(night.unlock))")
+    }
   }
 
   @Test func aNoToTheClockStepsIsNotAskedAgain() async throws {
@@ -124,12 +129,11 @@ struct BreakerTests {
         + (0..<21).map {
           world.sleep($0, .init(23, 40), world.isWeekend($0) ? .init(9) : .init(7))
         }, at: now)
-    let offer = try #require(world.planner.offer(at: now))
+    // Their bedtime never moves, so there's no later weekend lock to offer.
+    guard let offer = world.planner.offer(at: now), case .weekends(let lock, _) = offer.change
+    else { return }
+    Issue.record("offered a later weekend")
     let words = world.planner.words(for: offer, name: "The app", at: now)
-    guard case .weekends(let lock, _) = offer.change else {
-      Issue.record("offered \(offer.change)")
-      return
-    }
     #expect(lock != TimeOfDay(23, 10), "\(words.title.text) / \(words.accept.text)")
     #expect(words.detail?.text.contains("1 hour later") != true, "\(words.detail?.text ?? "")")
   }

@@ -50,6 +50,7 @@ final class FakeStore: PlanStore {
   init(_ stored: PlanStored = .nothing) { kept = Mutex(stored) }
   func read() -> PlanStored { kept.withLock { $0 } }
   func write(_ data: Data) { kept.withLock { $0 = .data(data) } }
+  func delete() { kept.withLock { $0 = .nothing } }
 }
 
 /// One made-up person's phone: a calendar, a file, a lock and the plan.

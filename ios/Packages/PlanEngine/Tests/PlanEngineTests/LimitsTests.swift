@@ -12,14 +12,6 @@ struct KeptFromHarm {
       .usualTimes(asleep: asleep, awake: wake, weekend: false), at: world.at(0, 13))
   }
 
-  /// Someone who sleeps 7 hours 20 isn't offered a later lock that would leave 7.
-  @Test func aLateEventNeverShortensANightBelowWhatTheySleep() async {
-    let world = World()
-    await typed(.init(23, 40), .init(7), in: world)
-    world.planner.calendarTimes(lastEnd: world.at(2, 23, 30), firstStart: nil, at: world.at(2, 18))
-    #expect(world.planner.offer(at: world.at(2, 18)) == nil)
-  }
-
   @Test func aLateEventAlsoNamesTheEarlyStart() async throws {
     let world = World(lock: FakeLock(usual))
     let now = world.at(2, 18)
