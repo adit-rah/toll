@@ -1,0 +1,105 @@
+import Promises
+
+/// One feature, running, with its state kept out of sight.
+struct Flow: Sendable {
+  let pages: [PageID]
+  var state: any Sendable & Equatable
+  private let draw: @Sendable (PageID, any Sendable, Snapshot) -> Page?
+  private let handle:
+    @Sendable (PageInput, PageID, inout any Sendable & Equatable, Snapshot) -> [PageStep]
+
+  init<F: Feature>(_ feature: F.Type, at page: PageID, _ now: Snapshot) {
+    pages = F.pages
+    state = F.start(page, now)
+    draw = { id, state, now in (state as? F.State).map { F.page(id, $0, now) } }
+    handle = { input, id, held, now in
+      guard var state = held as? F.State else { return [] }
+      let steps = F.tap(input, on: id, &state, now)
+      held = state
+      return steps
+    }
+  }
+
+  func page(_ id: PageID, _ now: Snapshot) -> Page? { draw(id, state, now) }
+
+  mutating func tap(_ input: PageInput, on id: PageID, _ now: Snapshot) -> [PageStep] {
+    handle(input, id, &state, now)
+  }
+}
+
+/// Every feature the app has, so a page can be found by its name.
+public struct FeatureList: Sendable {
+  private let makers: [(pages: [PageID], make: @Sendable (PageID, Snapshot) -> Flow)]
+
+  public init() { makers = [] }
+
+  private init(_ makers: [(pages: [PageID], make: @Sendable (PageID, Snapshot) -> Flow)]) {
+    self.makers = makers
+  }
+
+  public func adding<F: Feature>(_ feature: F.Type) -> FeatureList {
+    let make: @Sendable (PageID, Snapshot) -> Flow = { Flow(F.self, at: $0, $1) }
+    return FeatureList(makers + [(F.pages, make)])
+  }
+
+  func flow(at page: PageID, _ now: Snapshot) -> Flow? {
+    makers.first { $0.pages.contains(page) }?.make(page, now)
+  }
+}
+
+/// Where someone is: the flows they're in, one opened from another, and the pages of each.
+public struct Journey: Sendable {
+  private let features: FeatureList
+  private var flows: [(flow: Flow, pages: [PageID])] = []
+
+  public init?(_ features: FeatureList, at page: PageID, _ now: Snapshot) {
+    self.features = features
+    guard let flow = features.flow(at: page, now) else { return nil }
+    flows = [(flow, [page])]
+  }
+
+  public var pageID: PageID { flows.last?.pages.last ?? .tonight }
+
+  /// The tab whose stack this is, so lists inside it slide.
+  public var tab: Page.Tab? {
+    flows.first?.pages.first.flatMap { Page.Tab(rawValue: $0.rawValue) }
+  }
+
+  public func page(_ now: Snapshot) -> Page? { flows.last?.flow.page(pageID, now) }
+
+  public mutating func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
+    guard let top = flows.indices.last else { return [] }
+    return flows[top].flow.tap(input, on: pageID, now)
+  }
+
+  /// A page of the same flow keeps its state. Another feature's page starts its own, on top. A page
+  /// nobody draws changes nothing.
+  public mutating func go(_ page: PageID, _ now: Snapshot) {
+    guard let top = flows.indices.last else { return }
+    if flows[top].flow.pages.contains(page) {
+      flows[top].pages.append(page)
+    } else if let flow = features.flow(at: page, now) {
+      flows.append((flow, [page]))
+    }
+  }
+
+  public mutating func back() {
+    guard let top = flows.indices.last else { return }
+    if flows[top].pages.count > 1 {
+      flows[top].pages.removeLast()
+    } else {
+      close()
+    }
+  }
+
+  /// Out of this flow, to where it was opened from. The first one has nowhere to go.
+  public mutating func close() {
+    if flows.count > 1 { flows.removeLast() }
+  }
+
+  /// A tab starts its own stack.
+  public mutating func show(_ tab: Page.Tab, _ now: Snapshot) {
+    let page = PageID(tab.rawValue)
+    if let flow = features.flow(at: page, now) { flows = [(flow, [page])] }
+  }
+}

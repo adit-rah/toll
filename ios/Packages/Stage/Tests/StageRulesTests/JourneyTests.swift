@@ -1,0 +1,70 @@
+import Promises
+import Testing
+
+@testable import StageRules
+
+private enum Setup: Feature {
+  static let pages = [PageID("one"), PageID("two")]
+  static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
+  static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
+    Page(id, .list, title: word("\(state)"))
+  }
+  static func tap(_ input: PageInput, on page: PageID, _ state: inout Int, _ now: Snapshot)
+    -> [PageStep]
+  {
+    state += 1
+    return [.go(PageID("two"))]
+  }
+}
+
+private enum Home: Feature {
+  static let pages = [PageID.tonight, PageID.settings]
+  static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
+  static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page { Page(id, .home) }
+  static func tap(_ input: PageInput, on page: PageID, _ state: inout Int, _ now: Snapshot)
+    -> [PageStep]
+  {
+    []
+  }
+}
+
+@Suite struct JourneyTests {
+  let now = moment(21)
+  let features = FeatureList().adding(Home.self).adding(Setup.self)
+
+  @Test func aFlowKeepsItsStateFromPageToPage() throws {
+    var journey = try #require(Journey(features, at: PageID("one"), now))
+    #expect(journey.tap(.tap("x"), now) == [.go(PageID("two"))])
+    journey.go(PageID("two"), now)
+    #expect(journey.page(now)?.title == word("1"))
+    journey.back()
+    #expect(journey.pageID == PageID("one"))
+    #expect(journey.page(now)?.title == word("1"))
+  }
+
+  @Test func closeLeavesTheFlowForWhereItWasOpenedFrom() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    #expect(journey.tab == .tonight)
+    journey.go(PageID("one"), now)
+    journey.go(PageID("two"), now)
+    journey.close()
+    #expect(journey.pageID == .tonight)
+    journey.close()
+    journey.back()
+    #expect(journey.pageID == .tonight)
+  }
+
+  @Test func aTabStartsItsOwnStackAndAMissingPageChangesNothing() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    journey.go(PageID("nobody"), now)
+    #expect(journey.pageID == .tonight)
+    journey.go(PageID("one"), now)
+    journey.show(.settings, now)
+    #expect(journey.pageID == .settings)
+    #expect(journey.tab == .settings)
+    journey.back()
+    #expect(journey.pageID == .settings)
+    let missing = Journey(features, at: PageID("nobody"), now)
+    if case .some = missing { Issue.record("started on a page nobody draws") }
+  }
+}
