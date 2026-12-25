@@ -43,7 +43,7 @@ struct TryList: View {
         Section {
           ForEach(pages, id: \.value) { name, scene in
             NavigationLink(name) {
-              PagesDemo(scene: scene).toolbarVisibility(.hidden, for: .navigationBar)
+              PagesDemo(scene: scene)
             }
           }
         } header: {
