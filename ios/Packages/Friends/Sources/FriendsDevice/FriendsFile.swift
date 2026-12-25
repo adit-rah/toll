@@ -8,9 +8,10 @@ public struct FriendsFile: CircleStore {
   private let store: SavedStore<Friends.Circle>
 
   public init?(kept: URL, disk: any Disk = PhoneDisk()) {
-    guard let store = SavedStore<Friends.Circle>(.friendsList, in: kept, disk: disk) else {
-      return nil
-    }
+    guard
+      let store = SavedStore<Friends.Circle>(
+        .friendsList, in: kept, format: .friendsList, disk: disk)
+    else { return nil }
     self.store = store
   }
 
@@ -25,6 +26,11 @@ public struct FriendsFile: CircleStore {
   }
 
   public func write(_ circle: Friends.Circle) -> Bool { store.write(circle) == .saved }
+}
+
+extension Format where Value == Friends.Circle {
+  /// 2: a gift says when it's sent again. An earlier one never says so, and reads as its first time.
+  public static var friendsList: Self { Format(schema: 2, steps: [1: { $0 }]) }
 }
 
 extension WritePass {
