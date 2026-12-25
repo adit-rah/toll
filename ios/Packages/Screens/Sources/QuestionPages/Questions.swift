@@ -60,10 +60,15 @@ public enum Questions: Feature {
   private static func mayAsk(_ id: PageID, _ now: Snapshot) -> Bool {
     guard !now.lock.isNight, let plan = now.plan else { return false }
     let careful = now.situation.contains(.healthCaution)
-    let out = { (kind: PlanLineKind) in plan.leftOut.first { $0.kind == kind }?.why }
+    // Not there, and not because something else keeps it out.
+    let unasked = { (kind: PlanLineKind) in
+      plan.line(kind) == nil
+        && plan.leftOut.first { $0.kind == kind }.map(\.why) ?? .notAsked
+          == .notAsked
+    }
     switch id {
-    case .askCoffee: return out(.lastCoffee) == .notAsked
-    case .askWakes: return out(.alarm) == .notAsked
+    case .askCoffee: return unasked(.lastCoffee)
+    case .askWakes: return unasked(.alarm)
     case .askOutside: return plan.line(.goOutside) != nil
     case .askAsFar, .askKept:
       return !careful && now.situation.isDisjoint(with: [.justTheLock, .troubleSleeping])
