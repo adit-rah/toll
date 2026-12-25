@@ -37,10 +37,6 @@ public struct RenderWalk<Scene: View>: View {
         order = next
         await Self.still()
         log.notice("drawn \(next.number, privacy: .public) \(String(words[1]), privacy: .public)")
-        // Said again in a file: the renderer can read that the moment it's written.
-        try? next.number.write(
-          to: file.deletingLastPathComponent().appending(path: "walk-drawn"), atomically: true,
-          encoding: .utf8)
       }
       try? await Task.sleep(for: .milliseconds(100))
     }

@@ -353,7 +353,7 @@ walk() {
   mkdir -p "$WALK_DIR"
   printf '%s %s' "$WALKED" "$(trim "$line")" >"$WALK_DIR/walk-next"
   deadline=$((SECONDS + wait))
-  until [ "$(cat "$WALK_DIR/walk-drawn" 2>/dev/null)" = "$WALKED" ]; do
+  until grep -q "drawn $WALKED " "$APPLOG"; do
     if [ "$SECONDS" -ge "$deadline" ]; then
       echo "$variant/$(slug "$line"): never drawn in the walk" >&2
       rm -rf "$dir"
@@ -369,14 +369,16 @@ walk() {
     return 1
   fi
   cp "$OUT/.walk.txt" "$dir/launch.txt"
-  # The first tree after a launch can take a while to fill.
+  # The first tree after a launch can take a while to fill. A window alone is a drawing with nothing
+  # to read, so it isn't waited for.
   deadline=$((SECONDS + SETTLE))
+  case $line in new-window-*) deadline=$SECONDS ;; esac
   while :; do
     axe describe-ui --udid "$UDID" >"$dir/ui.json" 2>/dev/null || true
     if labelled <"$dir/ui.json" || [ "$SECONDS" -ge "$deadline" ]; then break; fi
     sleep 0.5
   done
-  if ! labelled <"$dir/ui.json"; then
+  if ! labelled <"$dir/ui.json" && [[ $line != new-window-* ]]; then
     touch "$dir/unread"
     probe "$dir"
   fi
