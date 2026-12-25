@@ -19,7 +19,8 @@
         try DeviceActivityCenter().startMonitoring(DeviceActivityName(name), during: schedule)
         return true
       } catch {
-        log.error("\(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        let kind = name.prefix { $0 != "." }
+        log.error("\(kind, privacy: .public): \(error.localizedDescription, privacy: .public)")
         return false
       }
     }

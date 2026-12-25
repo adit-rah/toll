@@ -75,9 +75,23 @@ extension Saved {
       "phone.mark", holds: "A random word that says this is still the same iPhone", writer: .app,
       kept: .untilDeleted), .keychain)
 
+  /// What the Home Screen's widget reads in place of the plan's file and the lock's.
+  public static let widgetDay = Saved(
+    SavedFile(
+      "widget-day.json", holds: "The next week's lines and times, for the widget", writer: .app,
+      kept: .whileTrue), .kept)
+  public static let widgetAnswer = Saved(
+    SavedFile(
+      "widget-answer.json", holds: "Whether apps are locked, and until when, for the widget",
+      writer: .lock, kept: .whileTrue), .kept, opens: .always)
+  static let widgetDrawing = Saved(
+    SavedFile(
+      "evening", holds: "The widget's pictures of the hours to come, which iPhone holds",
+      writer: .app, kept: .whileTrue), .widget)
+
   static let app = [
     plan, messages, nights, setup, health, night, friendsList, settings, startNote, erasing,
-    eraseReady, upkeep, whichPhone,
+    eraseReady, upkeep, whichPhone, widgetDay, widgetDrawing,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
@@ -114,7 +128,7 @@ extension Saved {
   /// How the lock's own timers begin.
   public static let lockTimers = [
     "night.", "day.", "check.", "daycheck.", "end.", "tonight.", "relock.", "wait.", "midday",
-    "retry.",
+    "retry.", "wayout.",
   ]
   /// What holds its apps shut: `lock`, `lock.1` and on. iPhone can't say which there are, so clearing
   /// them goes through every number the lock may use. iPhone allows 50 names in all.
@@ -122,7 +136,7 @@ extension Saved {
 
   static let lock =
     [
-      lockBook, lockSpare, lockBeside, lockLooking, lockAside,
+      lockBook, lockSpare, lockBeside, lockLooking, widgetAnswer, lockAside,
       Saved(
         SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
         .shields, .starting("lock"), opens: .always),

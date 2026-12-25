@@ -24,6 +24,8 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | calls | A call and a message arrive in a locked chat app | 4 | ios/ | | | | | |
 | alarms | 20 nights on two locked iPhones, no alarm late | 17 | ios/ | | | | | |
 | widget-refresh | A button on the locked app, 20 times: the widget changes within 5 minutes | 21 | ios/ | | | | | |
+| widget-closed | With the app closed, 20 taps on a widget button: each does it, and the first says how long it took | 21 | ios/ | | | | | |
+| rain | The rain window left open on a nightstand for an evening: battery used, and how warm; its widget draws | 34 | ios/Packages/Windows/ | | | | | |
 | memory | The monitor stays under its memory limit when it asks for a refresh | 4 | ios/ | | | | | |
 | drawing | Every widget size, tinted and in StandBy, on the oldest iPhone supported | 32 | ios/ | | | | | |
 | friend-note | 50 notes and 50 goodnights to a still phone: 9 in 10 arrive or redraw within 5 minutes | 36 | ios/ | | | | | |

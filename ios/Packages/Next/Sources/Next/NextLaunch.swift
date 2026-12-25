@@ -1,10 +1,13 @@
 import Foundation
 import PhoneTestDevice
+import Promises
 import SavedFilesDevice
 import SleepRecordDevice
 import StandIns
 import Start
 import StartDevice
+import WidgetRules
+import WidgetsDevice
 
 /// What the new app does as it starts, before anything is on screen.
 @MainActor
@@ -25,6 +28,8 @@ public enum NextLaunch {
     let phone = PhoneStart(places: places, lock: lock)
     self.phone = phone
     starter = Starter(phone)
+    // A widget's button starts the app behind and waits for this.
+    WidgetButtons.handle { command, now in await carryOut(command, at: now) }
     Task { await parts() }
   }
 
@@ -34,14 +39,34 @@ public enum NextLaunch {
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
+    guard let made = made(clock: clock), let parts = appParts else { return nil }
+    let host = made.0
+    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
+    return made
+  }
+
+  /// A host that takes nothing over from the one the pages are on.
+  private static func made(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
     guard let starter, let parts = appParts else { return nil }
     let phone = phone
     let host = AppHost(
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health)
-    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     return (host, parts.developers)
+  }
+
+  /// A widget's button, through the same doors as the app's own. The lock is asked as soon as the
+  /// start has it, whatever else is still being read.
+  private static func carryOut(_ command: AppCommand, at now: Date) async -> Tapper.Done {
+    if case .lock(let asked) = command, let lock = await parts()?.lock {
+      let answer = await lock.send(asked, at: now)
+      return Tapper.Done(answer: answer, status: answer.status)
+    }
+    guard let (host, _) = made(clock: { now }) else { return Tapper.Done() }
+    await host.refresh()
+    _ = await host.carryOut(.send(command))
+    return Tapper.Done(status: await parts()?.lock?.status(at: now))
   }
 
   /// The phone test's way to the lock and to deleting: the same ones the screens use.

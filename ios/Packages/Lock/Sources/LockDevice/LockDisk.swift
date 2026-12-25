@@ -6,6 +6,8 @@ public protocol LockDisk {
   /// The whole new file or none of it.
   func put(_ data: Data, at name: String) -> Bool
   func remove(_ name: String)
+  /// Takes the other's place. It needn't be readable. False when it's still where it was.
+  func move(_ name: String, to other: String) -> Bool
   /// The lock before this one left its file.
   func hasEarlierLock() -> Bool
 }

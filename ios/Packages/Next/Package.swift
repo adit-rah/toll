@@ -23,6 +23,7 @@ let package = Package(
     .package(path: "../Windows"),
     .package(path: "../Messages"),
     .package(path: "../PostOffice"),
+    .package(path: "../Widgets"),
   ],
   targets: [
     .target(
@@ -60,6 +61,9 @@ let package = Package(
         .product(name: "MessagesDevice", package: "Messages"),
         .product(name: "SleepRecord", package: "SleepRecord"),
         .product(name: "SleepRecordDevice", package: "SleepRecord"),
+        .product(name: "WidgetRules", package: "Widgets"),
+        .product(name: "WidgetViews", package: "Widgets"),
+        .product(name: "WidgetsDevice", package: "Widgets"),
         "NextDevice",
       ]),
     // What a render needs of iPhone: a file it's told by, and a log line.

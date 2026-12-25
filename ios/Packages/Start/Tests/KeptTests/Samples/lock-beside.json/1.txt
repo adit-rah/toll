@@ -47,6 +47,8 @@ Promises.LockCommand can be tonight(Span)
 Promises.LockCommand can be turnIn(Date, with: UUID)
 Promises.LockCommand can be undo(from: Doorway)
 Promises.LockCommand can be unlock(UnlockKind)
+Promises.LockCommand can be unlockForHelp
+Promises.LockCommand can be unskipDaytime(UUID)
 Promises.LockCommand can be useUsualTonight
 Promises.NightRecord.End can be cantTell
 Promises.NightRecord.End can be imUp
@@ -100,6 +102,11 @@ daytime[].on: yes or no
 daytime[].place: text
 daytime[].to.minutes: whole number
 daytime[].weekdays[]: whole number
+deletedApps.apps.count: whole number
+deletedApps.apps.data: text
+deletedApps.apps.keptOpen: text
+deletedApps.id: text
+deletedApps.until: number
 ended.at: number
 ended.night.day: whole number
 ended.night.month: whole number
@@ -257,4 +264,5 @@ usual.byWeekday.6.unlock.minutes: whole number
 usual.byWeekday.7.byHand: yes or no
 usual.byWeekday.7.lock.minutes: whole number
 usual.byWeekday.7.unlock.minutes: whole number
+wayOuts[]: number
 zone: text
