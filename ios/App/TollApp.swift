@@ -2,14 +2,22 @@ import LockInApp
 import SwiftUI
 import TollFeatures
 
-@main
+/// Before anything of the app is made: whatever stops it after this was noted.
+@main enum Main {
+  @MainActor static func main() {
+    Launch.begin()
+    TollApp.main()
+  }
+}
+
 struct TollApp: App {
   @UIApplicationDelegateAdaptor(TollAppDelegate.self) private var delegate
-  private let lock = LockHere.app(phone: nil)
+  /// Made when a page first asks for it, which the bare page never does.
+  private static let lock = LockHere.app(phone: nil)
 
   var body: some Scene {
     WindowGroup {
-      RootView(lock: AnyView(LockPage(lock: lock)))
+      RootView { AnyView(LockPage(lock: Self.lock)) }
     }
   }
 }

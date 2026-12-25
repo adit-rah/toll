@@ -178,11 +178,30 @@ extension Moment {
       Fact($0, source: .told, asOf: now)
     }
     reviewFacts(&facts)
+    lookingBackFacts(&facts)
     if state.moves.earlier > 0 {
       facts[.lockMoved] = Fact(
         LockMoved(minutes: state.moves.earlier, weeks: weeksSinceFirstStep), source: .told,
         asOf: now)
     }
+  }
+
+  private func lookingBackFacts(_ facts: inout Facts) {
+    if let started = state.started {
+      let gone = Clock.nights(from: started, to: night)
+      let unwell = situation.intersection([.ill, .newBaby])
+      let due = gone >= Numbers.window && state.answers.saidAfternoons != true && unwell.isEmpty
+      facts[.asksAfternoons] = Fact(due, source: .told, asOf: now)
+      let long = state.long
+      let ago = long?.began.map { Clock.nights(from: $0, to: night) } ?? gone
+      if ago < Numbers.longDays + Numbers.longShown, state.typed == nil,
+        situation.intersection(Lines.noSleepTimes).isEmpty
+      {
+        facts[.twelveWeeks] = state.long?.found.map { Fact($0, source: .told, asOf: now) }
+      }
+    }
+    let ill = state.nights(with: .ill, from: night.adding(-62, in: calendar), to: night, calendar)
+    if !ill.isEmpty { facts[.illNights] = Fact(ill, source: .told, asOf: now) }
   }
 
   private func reviewFacts(_ facts: inout Facts) {

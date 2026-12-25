@@ -130,16 +130,17 @@ private func tap(
   let hung = FriendsNow(
     place: .here, friends: [sam], windows: [sam.id: theirs], justHung: [sam.id],
     mayChooseWindow: true)
-  for id in [PageID.friends, .hung, .joining] {
+  for id in [PageID.hung, .joining] {
     #expect(page(id, hung).title?.text == "Friend 1 hung a window.")
+    #expect(page(id, hung).wayOut == .close && page(id, hung).tab == nil)
   }
   var state = Invite.State()
   let saw = PageStep.send(.friends(.sawHung(sam.id)))
   #expect(tap("choose", on: .hung, hung, &state) == [saw, .go(.freeWindow)])
-  #expect(tap("later", on: .friends, hung, &state) == [saw])
+  #expect(tap("later", on: .hung, hung, &state) == [saw, .close])
   var again = hung
   again.mayChooseWindow = false
-  #expect(page(.friends, again).main?.label.text == "Done")
+  #expect(page(.hung, again).main?.label.text == "Done")
 }
 
 @Test func theOtherPhoneAndTheLongLookAreSaid() {
@@ -152,15 +153,6 @@ private func tap(
   let looking = page(.friends, FriendsNow(place: .looking))
   #expect(looking.lead?.text.hasPrefix("Still looking for your friends.") == true)
   #expect(looking.others.map(\.label.text) == ["Start fresh"])
-}
-
-@Test func theTabWithoutTheInternetSaysSoAndKeepsTheWindows() {
-  let off = FriendsNow(
-    place: .here, friends: [sam], windows: [sam.id: theirs], isOffline: true)
-  let page = page(.friends, off)
-  #expect(page.lead == InviteWords().offline)
-  #expect(page.corner?.label.text == "Invite")
-  #expect(FriendsDoor.page(snapshot(off)) == nil)
 }
 
 @Test func theirWindowChangesOnlyWithDone() {

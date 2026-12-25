@@ -43,12 +43,15 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Windows` | Drawing a window at a moment | Work out a time |
 | `Stage` | Drawing a page: layouts, parts, movement | Know which feature it is drawing |
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
+| `SleepRecord` | Reading sleep from Apple Health as nights, leaving out any whose ends aren't sure. `SleepRecordDevice` alone loads HealthKit, and `SavedFiles` to keep which time zones the phone has been in; the rules load `Foundation`, `Promises` and `Synchronization` | Write to Health, keep or send what it reads, work out usual times. Nights the plan already has stay until "Delete everything", also after Health is turned off |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
+| `Alarm` | Which alarms iPhone should hold, and whether it does | Read the lock. Say one is on before iPhone lists it |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
+| `Trouble` | What the app does when it breaks itself: the note about how it opened, and the bare page after two openings that never got there | Start or load any other part; send anything by itself |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |
 
 - **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. What each may import is in its package’s `Walls` file, and a package without one fails.
@@ -61,6 +64,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
 - **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
+- **The app's first line notes that someone is opening it,** before anything else is made or read (`Launch` in `TollFeatures`). Once the first page has stayed 5 seconds, with the main thread answering on time all along, the note says so. After two openings in a row that never got there, the next draws a page from `TroublePages` with iPhone's own type, starts nothing and changes nothing. Work added to the app's start goes after that line.
 - **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 
 `TollCore`, `TollData` and `SleepModel`, described in the rest of this page, are what's left of the earlier app; its screens are deleted. `TollFeatures` is only the root that opens `Next` and joins the lock to the app's start. `SleepModel` is loaded by `TollCore`'s tests alone. Nothing runs the earlier lock: the first time the new one is woken on a phone that had it, it unlocks what that locked and stops its timers by name. Each package goes when the part that replaces it lands.

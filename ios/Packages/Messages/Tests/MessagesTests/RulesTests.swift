@@ -80,7 +80,6 @@ struct RulesTests {
     #expect(quiet.message(for: snapshot)?.message.title.text == "Apps lock at 11:10 pm")
     #expect(quiet.question(for: snapshot) == nil)
     #expect(quiet.card(for: snapshot) == nil)
-    #expect(WakeAlarm.plan(for: snapshot) == nil)
   }
 
   @Test func oneCardOrQuestionADayAndTheCardStaysAllDay() throws {
@@ -157,50 +156,5 @@ struct RulesTests {
     #expect(history.skipsInARow == 2)
     #expect(history.kinds.isEmpty)
     #expect(history.off == [.cards])
-  }
-}
-
-struct AlarmTests {
-  actor Clock: AlarmClock {
-    var set: [UUID: Date] = [:]
-    var others = UUID()
-    func waiting() -> [UUID] { Array(set.keys) + [others] }
-    func schedule(_ alarm: WakeAlarm) -> Bool {
-      set[alarm.id] = alarm.at
-      return true
-    }
-    func cancel(_ id: UUID) { set[id] = nil }
-  }
-
-  @Test func aWeekOfMorningsSetTwiceIsStillAWeek() async throws {
-    let alarms = try #require(WakeAlarm.plan(for: rich(.init(18))))
-    #expect(alarms.count == 8)
-    let clock = Clock()
-    #expect(await WakeAlarm.set(alarms, on: clock))
-    #expect(await WakeAlarm.set(alarms, on: clock))
-    #expect(await clock.set.count == 8)
-    #expect(await WakeAlarm.set([], on: clock))
-    #expect(await clock.set.isEmpty)
-  }
-
-  @Test func someoneWhoSleepsByDayWakesThatAfternoon() throws {
-    let calendar = People.losesTrack.calendar
-    let night = Night(year: 2026, month: 12, day: 23)
-    let snapshot = phone(
-      People.losesTrack, at: night.date(at: .init(18), in: calendar) ?? .distantPast,
-      lock: .init(8, 30), wake: .init(16))
-    let alarms = try #require(WakeAlarm.plan(for: snapshot))
-    for alarm in alarms {
-      #expect(calendar.component(.hour, from: alarm.at) == 16)
-      #expect(alarm.at > snapshot.now)
-    }
-    let gaps = zip(alarms, alarms.dropFirst()).map { $1.at.timeIntervalSince($0.at) }
-    #expect(gaps.allSatisfy { $0 == 86_400 })
-  }
-
-  @Test func aSkippedNightKeepsItsAlarm() throws {
-    let usual = try #require(WakeAlarm.plan(for: rich(.init(18))))
-    let skipped = try #require(WakeAlarm.plan(for: rich(.init(18), state: .skipped)))
-    #expect(usual.map(\.at) == skipped.map(\.at))
   }
 }
