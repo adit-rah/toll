@@ -165,11 +165,13 @@ extension Post {
         continue
       case .moved:
         var mine = try device()
-        // Closing an old box says nothing about where the one in use is.
+        // Closing another box says nothing about where the one last used here is, only about that one.
         if path != "/close" || mine.number == nil || mine.number == number {
           mine.moved = number
-          try save(mine)
+        } else {
+          mine.others = (mine.others ?? []).union([number])
         }
+        try save(mine)
         throw .movedAway
       case .closed:
         // Closed, here or from another of this person's iPhones: off for all of them.

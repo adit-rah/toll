@@ -15,6 +15,7 @@ extension Post {
     _ = try await tell(take: true)
     mine = try device()
     mine.moved = nil
+    mine.others?.remove(try number(of: state))
     try save(mine)
     _ = try await tell()
   }

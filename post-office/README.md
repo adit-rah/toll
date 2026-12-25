@@ -198,6 +198,9 @@ Limits, each with a test that marks it:
 - An iPhone that hasn't heard it was moved from says Here until the server next answers it. If it
   writes its copy of the box last, the new one can say Held elsewhere; **Use Friends on this iPhone?**
   puts it right.
+- Rare, and no test marks it: a move here from the other iPhone is cut off, so this one's **Use Friends
+  on this iPhone?** can succeed without asking the server, which has the box on the other one. **Delete
+  everything** on the other one then closes it.
 - If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
 - An answer the old iPhone had taken and not finished with when Friends moved doesn't come to the new
   one. It comes back only if Friends moves back.
