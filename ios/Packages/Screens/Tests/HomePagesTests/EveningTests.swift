@@ -47,8 +47,8 @@ struct HomeEveningTests {
 
   @Test func lastNightsTasksShowInTheMorningAndNotBefore() {
     #expect(ticks(Home.page(.tonight, .init(), snapshot(at: TimeOfDay(22, 50)))).isEmpty)
-    var morning = snapshot(at: TimeOfDay(8))
-    morning.now = morning.calendar.date(byAdding: .day, value: 1, to: morning.now) ?? morning.now
+    // The morning of the same night: nights run noon to noon.
+    let morning = snapshot(at: TimeOfDay(8))
     #expect(ticks(Home.page(.tonight, .init(), morning)) == ["Post the form"])
   }
 }
