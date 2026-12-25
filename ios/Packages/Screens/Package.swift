@@ -6,11 +6,22 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = []
+let features: [String] = ["Plan", "Question"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
   .product(name: "Words", package: "Look"),
+]
+// What one feature loads beyond the rest, and what only its tests do.
+let more: [String: [Target.Dependency]] = [
+  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")]
+]
+let moreForTests: [String: [Target.Dependency]] = [
+  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Question": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "Messages", package: "Messages"),
+  ],
 ]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
@@ -23,15 +34,19 @@ let package = Package(
   products: [.library(name: "AllPages", targets: ["AllPages"])],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../Messages"),
+    .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../Stage"),
   ],
   targets: features.flatMap { name -> [Target] in
     [
-      .target(name: "\(name)Pages", dependencies: pages),
+      .target(name: "\(name)Pages", dependencies: pages + (more[name] ?? [])),
       .testTarget(
-        name: "\(name)PagesTests", dependencies: [.byName(name: "\(name)Pages")] + pages + testing),
+        name: "\(name)PagesTests",
+        dependencies: [.byName(name: "\(name)Pages")] + pages + testing
+          + (moreForTests[name] ?? [])),
     ]
   } + [
     .target(

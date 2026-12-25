@@ -1,0 +1,74 @@
+import Foundation
+import Promises
+import StandIns
+import Testing
+
+@testable import PlanPages
+
+/// The person in the pictures.
+private func pictured() async -> Phone {
+  var person = People.losesTrack
+  person.weekendLater = 60
+  let phone = await Phone(person)
+  phone.allowed = [.alarms: true]
+  phone.at(3, 13)
+  return phone
+}
+
+@Suite struct PictureTests {
+  @Test func yourPlanReadsAsDrawn() async {
+    let phone = await pictured()
+    let page = phone.drawn
+    #expect(page.title?.text == "Your plan")
+    #expect(page.lead?.text.plain == "Next: last coffee by 2:50 pm")
+    #expect(
+      page.rowLines.prefix(7) == [
+        "7:00 am | Wake up | Alarm on. 8:00 am on weekends",
+        "7:30 am | Go outside | Shown on your Home Screen",
+        "2:50 pm | Last coffee | Shown on your Home Screen",
+        "9:30 pm | Free time | Until 10:30 pm",
+        "10:40 pm | Dim the lights | 30 minutes before the lock",
+        "11:00 pm | Reminder | You lose track of time",
+        "11:10 pm | 6 apps lock | Dusk does this for you",
+      ])
+    #expect(page.rowLines.contains("11:40 pm | Bed when you’re sleepy | Often around this time"))
+    #expect(page.others.map(\.label.text) == ["Something isn’t working"])
+    #expect(page.picture == .window(.rooftops, at: TimeOfDay(14, 50)))
+  }
+
+  @Test func whyCoffeeReadsAsDrawn() async {
+    let phone = await pictured()
+    phone.open(.why(.lastCoffee))
+    let page = phone.drawn
+    #expect(page.title?.text.plain == "Why 2:50 pm?")
+    #expect(
+      page.lead?.text.plain
+        == "In 24 studies, coffee kept cutting into sleep for about 9 hours on average. How much you drink matters too."
+    )
+    #expect(page.texts == ["What Dusk used", "How sure we are: fair."])
+    #expect(
+      page.rowLines == [
+        "11:40 pm | When you usually fall asleep | From 25 nights in Apple Health",
+        "Most days | Coffee after lunch | You told Dusk",
+      ])
+    #expect(
+      page.buttons == ["Change this time", "Take it out of my plan", "Where this comes from"])
+  }
+
+  @Test func theFirstNightIsOnTheListAsDrawn() async {
+    let phone = await pictured()
+    phone.open(.planSoFar)
+    #expect(phone.drawn.title?.text == "Your plan so far")
+    #expect(phone.drawn.rowLines.last == "First night | January 3. Lock at 11:10 pm")
+  }
+
+  @Test func alarmOnIsSaidOnlyWhenItMayRing() async {
+    let phone = await pictured()
+    phone.allowed = [:]
+    #expect(phone.drawn.rowLines.first == "7:00 am | Wake up | 8:00 am on weekends")
+    phone.allowed = [.alarms: false]
+    #expect(
+      phone.drawn.rowLines.first
+        == "7:00 am | Wake up | Set your own alarm for 7:00 am. 8:00 am on weekends")
+  }
+}
