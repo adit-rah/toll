@@ -59,7 +59,7 @@ private struct TroubledLock: LockPart {
     var state = CantSleepFlow.start(.help, host.snapshot())
     let steps = CantSleepFlow.tap(.tap("emergency"), on: .help, &state, host.snapshot())
     // Apps are asked open first.
-    #expect(steps.first == .send(.lock(.unlock(.urgent))))
+    #expect(steps.first == .send(.lock(.unlockForHelp)))
     let began = ContinuousClock.now
     for index in steps.indices {
       _ = await WaysOut.carryOut(steps, at: index) { await host.carryOut($0) }
