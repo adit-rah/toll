@@ -50,7 +50,9 @@ extension Moment {
 
   /// One yes holds earlier nights back until they say no. No time ends it, since someone whose
   /// reviews come once a month may not be asked again for weeks.
-  var saidAwakeLately: Bool { state.waits.awake?.last?.yes == true }
+  var saidAwakeLately: Bool {
+    state.waits.awake?.last?.yes == true || state.unsure.contains(.awake)
+  }
 
   private var healthClear: Bool { state.answers.healthAnswer.mayOfferEarlierNapOrTest }
 

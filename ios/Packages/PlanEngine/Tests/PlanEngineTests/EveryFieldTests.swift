@@ -68,6 +68,7 @@ import Testing
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
     s.forgotAt = date
+    s.unsure = [.health]
     return s
   }
 

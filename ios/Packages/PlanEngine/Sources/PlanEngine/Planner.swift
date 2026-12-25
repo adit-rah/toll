@@ -51,9 +51,9 @@ public final class Planner: PlanPart {
         state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked,
         careful: !kept.readable)
       let out = body(&moment)
-      if moment.state != kept.state {
+      if moment.state != kept.state || kept.isUnsaved {
         kept.state = moment.state
-        if kept.writable, let data = kept.state.encoded { store.write(data) }
+        if kept.writable { kept.isUnsaved = !store.write(PlanContents(kept.state)) }
       }
       return out
     }
@@ -66,6 +66,8 @@ public final class Planner: PlanPart {
       return $0.writable
     }
   }
+
+  func deleteCopies() { store.deleteCopies() }
 
   /// Deletes a file that can't be read, without reading or saving over it. True if there was one.
   func deleteUnreadable() -> Bool {
@@ -90,6 +92,7 @@ public final class Planner: PlanPart {
     records: [NightRecord], read: [CleanNight]
   ) {
     let night = Night(containing: now, in: calendar)
+    state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
     if let held = state.zone, held != zone { state.zoneChanged = night }
     state.zone = zone
@@ -164,7 +167,7 @@ public final class Planner: PlanPart {
   public func healthAnswer() -> HealthAnswer {
     kept.withLock {
       again(&$0)
-      if !$0.readable { return .careful }
+      if !$0.readable || $0.state.unsure.contains(.health) { return .careful }
       return $0.state.answers.healthAnswer
     }
   }
