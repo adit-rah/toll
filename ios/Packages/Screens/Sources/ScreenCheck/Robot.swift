@@ -94,7 +94,7 @@ extension PageInput {
     case .answered, .leftAlone, .type: false
     // A time at its limit stays there.
     case .step: false
-    case .tap, .toggle, .choose, .move: true
+    case .tap, .toggle, .choose, .move, .time, .day: true
     }
   }
 }
