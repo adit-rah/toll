@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The sleep model's insight on screen (#189, #182): Your sleep states it, sooner or later, with

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Each block's own pauses (D136), as said: the sheet's and the editor's words, How it works, a

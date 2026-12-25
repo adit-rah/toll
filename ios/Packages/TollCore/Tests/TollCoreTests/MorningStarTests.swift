@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The first morning's star, and a landmark morning's, show on last night's row (D155), arriving

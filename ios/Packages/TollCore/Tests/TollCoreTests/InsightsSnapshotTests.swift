@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sleep's ranges (the audit): read from every ended night, the night log's included, so

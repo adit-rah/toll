@@ -93,7 +93,7 @@ public enum TimingRules {
       next.start.timeIntervalSince(now) >= TimeInterval(config.timing.chooseBeforeMinutes * 60)
     else { return nil }
     let night = NightRecordLine.key(next.key, calendar: calendar)
-    let turn = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+    let turn = UnlockSupply.week(containing: now, calendar: calendar, config: config.lock)
     guard Timing.week(NightRecordLine.key(turn, calendar: calendar)) == Timing.week(night) else {
       return nil
     }

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D130: last night was due and didn't lock, and nothing the person did says why. Tonight says so,

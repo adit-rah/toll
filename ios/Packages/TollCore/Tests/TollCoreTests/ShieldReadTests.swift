@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #218: the block screen read no block while a Study block was on. The block screen can't wait on
@@ -38,15 +39,5 @@ struct ShieldReadTests {
     #expect(text.title == "Locked until \(Copy.time(date(2026, 12, 7, 17), in: london))")
     #expect(text.subtitle == "This app is locked during Study. 3 of 3 pauses left this week.")
     #expect(text.kind == .study)
-  }
-
-  @Test func aFileThatsThereButCantBeOpenedIsStillUnreadable() throws {
-    var store = DuskStore(
-      url: FileManager.default.temporaryDirectory.appending(
-        path: "shield-\(UUID().uuidString)", directoryHint: .isDirectory))
-    // A folder where the file should be: there, but no data comes out of it.
-    try FileManager.default.createDirectory(at: store.url, withIntermediateDirectories: true)
-    store.coordinatedRead = { _ in .unreadable }
-    #expect(store.loadIfReadable() == nil)
   }
 }

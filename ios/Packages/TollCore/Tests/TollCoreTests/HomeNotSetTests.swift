@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D68: onboarding sets no home. The night runs on its hours anywhere until home is set from Tonight's

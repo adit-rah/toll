@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Pulling past the top (D154): the space above the sky has depth, far stars slower than near ones

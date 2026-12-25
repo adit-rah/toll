@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Tonight's quiet sky (D144): a day sky by day, Your sky's night otherwise, and background stars

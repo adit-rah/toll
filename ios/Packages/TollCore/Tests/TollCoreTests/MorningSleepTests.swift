@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Last night's card leads with sleep when Health has it (#88), and the morning after the first

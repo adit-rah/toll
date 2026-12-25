@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D123: Dawn's offer in Tonight's band and its answer, Start dawn and last night's line on

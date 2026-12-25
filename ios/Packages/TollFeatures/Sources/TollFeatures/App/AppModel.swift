@@ -140,7 +140,7 @@ public final class AppModel {
     // The launch's wake just did this, and handed iOS its plan (D158).
     let repeated = LaunchWake.repeats(
       secondsSinceLaunch: launchWoke.map { Self.seconds(ContinuousClock.now - $0.at) },
-      launchRead: launchWoke?.read == true, config: config)
+      launchRead: launchWoke?.read == true, config: config.lock)
     launchWoke = nil
     if !repeated {
       // Opening the app always hands iOS a fresh plan (#104).

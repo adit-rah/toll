@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D151's schema 13: nights saved before it, filed on their evenings, are moved to the days their

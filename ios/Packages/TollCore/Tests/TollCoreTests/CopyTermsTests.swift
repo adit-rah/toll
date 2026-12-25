@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D65, D68, D70: plain words only. Dusk-only terms ("door", "unlock"), the night's old names

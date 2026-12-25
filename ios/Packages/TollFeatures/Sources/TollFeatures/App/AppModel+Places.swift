@@ -39,8 +39,8 @@ extension AppModel {
   func refillPlaces() async {
     let reading = await PlaceMonitor.shared.current()
     guard reading.fresh, reading.generation >= placesRenewal else { return }
-    for (cause, command) in PlaceRefill.commands(reading.records, state: state) {
-      send(cause, [command])
+    for (cause, action) in PlaceRefill.commands(reading.records, state: state) {
+      send(cause, [.lock(action)])
     }
   }
 

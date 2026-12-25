@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The morning Monthly lapses is the free nights' end again (D163): one thing at a time. Lapsed,

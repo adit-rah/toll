@@ -168,7 +168,7 @@ struct SettingsView: View {
     .sheet(isPresented: $explaining) {
       HowItWorks(
         config: model.config,
-        nightPauses: model.state.sleepBlock?.pauseRule(model.config).weekly)
+        nightPauses: model.state.sleepBlock?.pauseRule(model.config.lock).weekly)
     }
     .sheet(isPresented: $helping) { HelpSheet.sleepHelp }
     .sheet(isPresented: $showingOpen) { StaysOpenSheet(open: StaysOpen(state: model.state)) }

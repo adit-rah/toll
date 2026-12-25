@@ -8,12 +8,17 @@ let package = Package(
     .library(name: "TollCore", targets: ["TollCore"]),
     .library(name: "TollScreenTime", targets: ["TollScreenTime"]),
   ],
-  // Tests only: the night record must decode as the sleep model reads it (#51). The app's TollCore
-  // doesn't link it.
-  dependencies: [.package(path: "../SleepModel")],
+  dependencies: [
+    .package(path: "../Lock"),
+    // Tests only: the night record must decode as the sleep model reads it (#51). The app's TollCore
+    // doesn't link it.
+    .package(path: "../SleepModel"),
+  ],
   targets: [
-    .target(name: "TollCore"),
-    .target(name: "TollScreenTime", dependencies: ["TollCore"]),
+    .target(name: "TollCore", dependencies: ["Lock"]),
+    .target(
+      name: "TollScreenTime",
+      dependencies: ["TollCore", "Lock", .product(name: "LockOnPhone", package: "Lock")]),
     .testTarget(
       name: "TollCoreTests",
       dependencies: ["TollCore", .product(name: "SleepModel", package: "SleepModel")],

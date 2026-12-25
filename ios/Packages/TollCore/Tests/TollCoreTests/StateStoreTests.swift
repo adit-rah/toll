@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #140 risks 1 and 2 at the file: the writer never writes over what it couldn't read, keeps the

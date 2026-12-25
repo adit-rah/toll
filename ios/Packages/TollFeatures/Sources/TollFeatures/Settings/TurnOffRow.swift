@@ -106,7 +106,7 @@ struct TurnOffSheet: View {
   private func detail(_ option: DuskOff.Length, now: Date) -> String {
     guard
       let until = TurnOffRules.until(
-        option, model.state, now: now, calendar: .current, config: model.config)
+        option, model.state, now: now, calendar: .current, config: model.config.lock)
     else { return Copy.TurnOff.untilOnDetail }
     return Copy.TurnOff.backOn(until, now: now)
   }

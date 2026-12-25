@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Every format the state file has had, as the build of its day wrote it (`Fixtures/state`), reads
@@ -143,15 +144,15 @@ struct StateFixtureTests {
     if Self.since(name, "v7") {
       // Chosen, and the night whose heads-up came (D132).
       #expect(state.headsUp == true)
-      #expect(state.runtime.headsUpNight == date(2026, 11, 16, 0))
-      #expect(state.runtime.nextHeadsUp == Self.full().runtime.nextHeadsUp)
+      #expect(state.headsUpNight == date(2026, 11, 16, 0))
+      #expect(state.nextHeadsUp == Self.full().nextHeadsUp)
     } else if name == "v1" {
       // From before any heads-up: never chosen.
       #expect(state.headsUp == false)
     } else {
       // On by default then: settled against iOS's answer when the app next reads it.
       #expect(state.headsUp == nil)
-      #expect(state.runtime.nextHeadsUp == nil)
+      #expect(state.nextHeadsUp == nil)
     }
     if Self.since(name, "v11") {
       // Dusk turned off from Settings and back on (D141), the night the free nights skipped, and
@@ -287,7 +288,7 @@ struct StateFixtureTests {
       run: DawnRun(
         night: date(2026, 11, 16, 0), started: date(2026, 11, 16, 23), stop: .closed,
         stoppedAt: date(2026, 11, 17, 2, 14)))
-    state.runtime.headsUpNight = date(2026, 11, 16, 0)
+    state.headsUpNight = date(2026, 11, 16, 0)
     state.runtime.clockJump = ClockJump(
       from: ClockAnchor(bootID: "boot", offset: 0), to: date(2026, 11, 18, 8))
     state.trial.skipped = ["2026-11-16"]

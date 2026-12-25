@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D133: the price waits for the day, and a block whose apps can't be read back says so.

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #140 risk 1, each trigger: one value this build can't read loses that value, never the person.

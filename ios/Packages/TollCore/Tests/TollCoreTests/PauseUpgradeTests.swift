@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Schema 8 to 9 (D136): the shared pool becomes the night's, and a pause under way at the upgrade

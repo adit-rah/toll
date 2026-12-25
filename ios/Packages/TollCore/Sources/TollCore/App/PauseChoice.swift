@@ -27,9 +27,9 @@ public struct PauseChoice: Equatable, Sendable {
   public var othersStay: Bool
 
   public init(state: DuskState, now: Date, calendar: Calendar, config: TollConfig = .defaults) {
-    let on = state.activeBlocks.filter { $0.pauseRule(config).allowed }
+    let on = state.activeBlocks.filter { $0.pauseRule(config.lock).allowed }
     options = (on.filter(\.isSleep) + on.filter { !$0.isSleep }).map { block in
-      let rule = block.pauseRule(config)
+      let rule = block.pauseRule(config.lock)
       return Option(
         id: block.id, kind: block.kind, name: block.name, isNight: block.isSleep,
         supply: HomeSnapshot.Supply(
@@ -38,7 +38,7 @@ public struct PauseChoice: Equatable, Sendable {
     }
     let pick =
       state.door.flatMap { state.charged($0) }
-      ?? DoorRules.target(state, asked: state.doorAskedFor, config: config)?.id
+      ?? DoorRules.target(state, asked: state.doorAskedFor, config: config.lock)?.id
     chosen = options.first { $0.id == pick } ?? (state.door == nil ? options.first : nil)
     // Under way, the pause's own block; one from before D136 has none and lifts them all.
     let paused: BlockID? = if let door = state.door { door.block } else { chosen?.id }

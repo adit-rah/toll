@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #144: the night is the buffer before sleep, sleep, and the buffer after. Both buffers grow by
