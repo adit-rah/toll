@@ -41,7 +41,7 @@ final class MadeLock: StartingLock {
 
   private let iPhone = IPhone()
   /// Where its files are when not in memory.
-  private let folder: (any LockDisk)?
+  private let folder: SharedFolder?
   private let kept = Mutex((gate: Gate?.none, begins: [String]()))
   private let calendar: Calendar
 
@@ -61,13 +61,17 @@ final class MadeLock: StartingLock {
   /// Its file is gone, and iPhone still has a copy of what matters most.
   func loseTheBook() { iPhone.state.withLock { $0.files[LockFiles.book] = nil } }
 
+  private var disk: any LockDisk {
+    if let folder { return folder }
+    return iPhone
+  }
   private var run: LockRun<PhoneLock> {
     var known = PhoneLock.Known()
     known.phone = "this"
     known.access = .allowed
-    return LockRun(PhoneLock(iPhone, folder ?? iPhone, in: calendar, known), in: calendar)
+    return LockRun(PhoneLock(iPhone, disk, in: calendar, known), in: calendar)
   }
-  private var lock: PhoneLock { PhoneLock(iPhone, folder ?? iPhone, in: calendar, .init()) }
+  private var lock: PhoneLock { PhoneLock(iPhone, disk, in: calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
 

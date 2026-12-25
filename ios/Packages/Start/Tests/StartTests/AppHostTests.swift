@@ -123,7 +123,8 @@ private struct CallsNobody: AskingPhone {
 
   @Test func aPageHearsThatNobodyWasCalled() async throws {
     let host = AppHost(
-      Starter(PretendStart()), phone: CallsNobody(), sky: .toronto, clock: { .distantPast },
+      Starter(PretendStart()), phone: CallsNobody(), keepers: [], sky: .toronto,
+      clock: { .distantPast },
       calendar: { calendar })
     let link = try #require(URL(string: "https://example.com"))
     for step in [PageStep.call("911"), .text("988"), .openLink(link)] {
