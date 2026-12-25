@@ -207,7 +207,7 @@ struct EveryRecipeTests {
   @Test func noLineSaysAFriendIsAwake() {
     for each in Self.seen where each.recipe.topics.contains(.friends) {
       let text = "\(each.message.title.text) \(each.message.detail?.text ?? "")".lowercased()
-      for word in ["awake", "online", "last seen", "seen", "asleep", "still up", "ago"] {
+      for word in ["awake", "online", "active", "last seen", "seen", "asleep", "still up", "ago"] {
         #expect(!text.contains(word))
       }
     }
