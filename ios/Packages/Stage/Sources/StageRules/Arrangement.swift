@@ -59,7 +59,7 @@ public enum Block: Sendable, Equatable {
 }
 
 extension Part {
-  fileprivate var isChosenFrom: Bool {
+  var isChosenFrom: Bool {
     switch self {
     case .choices: true
     case .rows(let rows), .group(_, let rows):
@@ -96,6 +96,8 @@ public struct Arrangement: Sendable, Equatable {
   public var leadLast: Bool
   /// People choose from a list here, so the buttons stay put only while all of it is in sight.
   public var choosing: Bool
+  /// The answers that move down, by day, on a phone so tall that the first is out of reach.
+  public var answers: Answers?
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 342)
     -> Arrangement
@@ -123,6 +125,12 @@ public struct Arrangement: Sendable, Equatable {
       } else if blocks.last?.isProgress == true {
         (top, anchored) = (Array(blocks.dropLast()), Array(blocks.suffix(1)))
       }
+    }
+
+    // A heading goes where what it heads goes.
+    while !anchored.isEmpty, let last = top.last, last.kind == .heading {
+      anchored.insert(last, at: 0)
+      top.removeLast()
     }
 
     var corner = page.corner
@@ -164,7 +172,8 @@ public struct Arrangement: Sendable, Equatable {
       top: top, anchored: anchored, pinned: pinned, sideBySide: sideBySide,
       centered: light == .awake, corner: corner, atTop: light == .awake && page.layout == .list,
       leadLast: text.isAccessibility && light == .awake && page.layout == .list
-        && page.main == nil && !page.others.isEmpty, choosing: choosing)
+        && page.main == nil && !page.others.isEmpty, choosing: choosing,
+      answers: .in(top, under: page.lead != nil ? .text : page.title != nil ? .title : nil, text))
   }
 
   static func joined(_ parts: [Part]) -> [Block] {
@@ -195,8 +204,9 @@ extension Card {
 }
 
 extension LightLevel {
-  /// After the lock a choice does something at once, so it gets an arrow.
-  public func choicesOpen(chosen: Set<String>, many: Bool) -> Bool {
-    isNight && !many && chosen.isEmpty
+  /// After the lock a choice does something at once, so it gets an arrow. Not under a picture:
+  /// a question asked there is asked by day too, where its answers have none.
+  public func choicesOpen(chosen: Set<String>, many: Bool, on layout: Page.Layout = .list) -> Bool {
+    isNight && !many && chosen.isEmpty && layout != .above
   }
 }
