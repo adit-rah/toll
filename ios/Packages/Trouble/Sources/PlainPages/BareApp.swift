@@ -28,8 +28,10 @@ import Trouble
   private var mayNotLock = false
   /// Whether iPhone has had its time to say. Until then only the title is drawn, so nothing moves.
   public private(set) var hasLooked = false
-  /// The button that's at work.
-  public private(set) var busy: String?
+  /// The buttons that are at work. The others stay free: help can't wait for "It's urgent".
+  public private(set) var busy: Set<String> = []
+  private var opening: Task<Void, Never>?
+  private var openings = 0
 
   /// `features` has the bare page and help, and `again` starts the app as ever.
   public init(
@@ -48,18 +50,20 @@ import Trouble
 
   /// At the start, whenever someone comes back, and now and then while the page is there.
   public func look() async {
+    let before = openings
     let locked = await urgent.areAppsLocked()
+    hasLooked = true
+    // Apps are being opened, or were since: what was seen before that is old.
+    guard opening == nil, before == openings else { return }
     isLocked = locked
     if locked != false { mayNotLock = false }
-    hasLooked = true
   }
 
   public var page: Page? { journey?.page(snapshot).map(withoutQuestions) }
 
   public func tap(_ button: String) async {
-    guard busy == nil else { return }
-    busy = button
-    defer { busy = nil }
+    guard busy.insert(button).inserted else { return }
+    defer { busy.remove(button) }
     await carryOut(.tap(button))
   }
 
@@ -72,12 +76,15 @@ import Trouble
       case .send(.lock(.unlock(.urgent))):
         if steps[(index + 1)...].contains(where: \.leavesTheApp) {
           // Nothing stands between someone and a call.
-          let opening = Task { await openApps() }
+          let opening = openApps()
           _ = await atMost(Self.callWaits, waiting: { await opening.value })
         } else {
-          await openApps()
+          await openApps().value
         }
-      case .send(.own(let command)) where command == Self.again: tryAgain()
+      case .send(.own(let command)) where command == Self.again:
+        // The app's own lock isn't started beside one that's still opening apps.
+        await opening?.value
+        tryAgain()
       case .go(let page): journey?.go(page, snapshot)
       case .back: journey?.back()
       case .close: journey?.close()
@@ -92,12 +99,20 @@ import Trouble
 
   private static let again = try? OwnCommand("app", "tryAgain")
 
-  private func openApps() async {
-    switch await urgent.open(at: clock()) {
-    case .unlocked: (isLocked, mayNotLock) = (false, false)
-    case .mayNotLock: (isLocked, mayNotLock) = (false, true)
-    case .cantTell: (isLocked, mayNotLock) = (nil, false)
+  /// Asked again while it's at it, it's the same one.
+  private func openApps() -> Task<Void, Never> {
+    if let opening { return opening }
+    openings += 1
+    let new = Task {
+      switch await urgent.open(at: clock()) {
+      case .unlocked: (isLocked, mayNotLock) = (false, false)
+      case .mayNotLock: (isLocked, mayNotLock) = (false, true)
+      case .cantTell: (isLocked, mayNotLock) = (nil, false)
+      }
+      opening = nil
     }
+    opening = new
+    return new
   }
 
   private func dial(_ scheme: String, _ number: String) {

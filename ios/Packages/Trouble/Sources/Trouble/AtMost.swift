@@ -2,10 +2,12 @@ import Foundation
 import Synchronization
 
 /// What `work` gives, or nil once it has had `seconds`. The work goes on, and what it gives then is
-/// dropped. It has a thread of its own: something stuck must not take one that others wait for.
-package func atMost<T: Sendable>(_ seconds: TimeInterval, _ work: @escaping @Sendable () -> T) async
-  -> T?
-{
+/// dropped. It has a thread of its own: something stuck must not take one that others wait for. And it
+/// goes on where it was called, so for a page that's never one of the few that may all be stuck.
+package func atMost<T: Sendable>(
+  _ seconds: TimeInterval, isolation: isolated (any Actor)? = #isolation,
+  _ work: @escaping @Sendable () -> T
+) async -> T? {
   await first(within: seconds) { answer in
     let thread = Thread { answer(work()) }
     thread.qualityOfService = .userInitiated
@@ -14,7 +16,8 @@ package func atMost<T: Sendable>(_ seconds: TimeInterval, _ work: @escaping @Sen
 }
 
 package func atMost<T: Sendable>(
-  _ seconds: TimeInterval, waiting work: @escaping @Sendable () async -> T
+  _ seconds: TimeInterval, isolation: isolated (any Actor)? = #isolation,
+  waiting work: @escaping @Sendable () async -> T
 ) async -> T? {
   await first(within: seconds) { answer in
     Task.detached(priority: .userInitiated) { answer(await work()) }
@@ -22,7 +25,8 @@ package func atMost<T: Sendable>(
 }
 
 private func first<T: Sendable>(
-  within seconds: TimeInterval, _ begin: (@escaping @Sendable (T?) -> Void) -> Void
+  within seconds: TimeInterval, isolation: isolated (any Actor)? = #isolation,
+  _ begin: (@escaping @Sendable (T?) -> Void) -> Void
 ) async -> T? {
   await withCheckedContinuation { (waiting: CheckedContinuation<T?, Never>) in
     let once = Once(waiting)

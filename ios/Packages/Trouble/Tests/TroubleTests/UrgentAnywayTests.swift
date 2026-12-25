@@ -17,6 +17,8 @@ final class PretendDoor: BareDoor {
     var lockHangs = false
     var takesTimer = true
     var iPhoneHangs = false
+    /// How long iPhone takes to be sure that it refuses the timer.
+    var refusalTakes: TimeInterval = 0
   }
   let way: Mutex<Way>
   let calls = Mutex<[String]>([])
@@ -35,7 +37,8 @@ final class PretendDoor: BareDoor {
   }
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended? {
     let way = call("lock")
-    if way.lockHangs { hang() }
+    // Without holding on to a thread that the other tests need.
+    if way.lockHangs { try? await Task.sleep(for: .seconds(2)) }
     if way.lockOpens { self.way.withLock { $0.isLocked = false } }
     return way.lockSays
   }
@@ -43,16 +46,19 @@ final class PretendDoor: BareDoor {
     let way = call("anyway")
     if way.iPhoneHangs { hang() }
     self.way.withLock { $0.isLocked = false }
+    if !way.takesTimer { Thread.sleep(forTimeInterval: way.refusalTakes) }
     return way.takesTimer ? now.addingTimeInterval(300) : nil
   }
   var isLocked: Bool { way.withLock { $0.isLocked } }
   var asked: [String] { calls.withLock { $0 } }
 }
 
-@Suite struct UrgentAnywayTests {
+/// Where the page is, which is where it's asked from.
+@MainActor @Suite struct UrgentAnywayTests {
   private func open(_ way: PretendDoor.Way) async -> (UrgentAnyway.Ended, PretendDoor) {
     let door = PretendDoor(way)
-    let ended = await UrgentAnyway(door, lockHas: 0.2, iPhoneHas: 0.2).open(at: now)
+    let ended = await UrgentAnyway(door, lockHas: 0.2, iPhoneHas: 0.2, openingHas: 0.4).open(
+      at: now)
     return (ended, door)
   }
 
@@ -79,6 +85,13 @@ final class PretendDoor: BareDoor {
     refused.takesTimer = false
     let (without, open) = await open(refused)
     #expect(without == .mayNotLock && !open.isLocked)
+  }
+
+  /// iPhone needs 3 seconds to refuse, and what it then says has to be heard.
+  @Test func aSlowRefusalIsStillTold() async {
+    let door = PretendDoor(
+      .init(lockSays: nil, lockOpens: false, takesTimer: false, refusalTakes: 3))
+    #expect(await UrgentAnyway(door).open(at: now) == .mayNotLock)
   }
 
   /// Nothing was locked, so nothing is opened or counted a second time.

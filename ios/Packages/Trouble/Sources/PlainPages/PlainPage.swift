@@ -72,8 +72,8 @@
       } label: {
         // The words keep their place while the button is at work.
         Text(one.label.text).frame(maxWidth: one.kind == .link ? nil : .infinity)
-          .opacity(app.busy == one.id ? 0 : 1)
-          .overlay { if app.busy == one.id { ProgressView() } }
+          .opacity(app.busy.contains(one.id) ? 0 : 1)
+          .overlay { if app.busy.contains(one.id) { ProgressView() } }
       }
       .accessibilityLabel(one.label.voice).controlSize(.large).disabled(!one.enabled)
       switch one.kind {

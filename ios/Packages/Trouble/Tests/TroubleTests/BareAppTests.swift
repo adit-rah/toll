@@ -109,6 +109,37 @@ private enum Help: Feature {
     #expect(app.page?.id == .bare)
   }
 
+  /// "It's urgent" may take seconds. Help and a call don't wait for it, and apps are opened once.
+  @Test func helpIsFreeWhileAppsAreBeingOpened() async {
+    let door = PretendDoor(.init(lockHangs: true))
+    /// Whether apps were still locked when the app was started again.
+    var wereLocked: [Bool] = []
+    let app = app(door) { wereLocked.append(door.isLocked) }
+    let urgent = Task { await app.tap("urgent") }
+    while !app.busy.contains("urgent") { await Task.yield() }
+    await app.tap("help")
+    #expect(app.page?.id == .help)
+    let took = await ContinuousClock().measure { await app.tap("call") }
+    #expect(phone.opened.count == 1 && took < .seconds(1.5))
+    app.goBack()
+    await app.tap("again")
+    #expect(wereLocked == [false])
+    await urgent.value
+    #expect(door.asked.filter { $0 == "lock" }.count == 1)
+  }
+
+  /// A look from before "It's urgent" says "locked" too late to be believed.
+  @Test func anOldLookIsNotBelieved() async {
+    let door = PretendDoor(.init(lockHangs: true))
+    let app = app(door)
+    let urgent = Task { await app.tap("urgent") }
+    while !app.busy.contains("urgent") { await Task.yield() }
+    await app.look()
+    #expect(app.hasLooked && app.page?.title?.text == "broken")
+    await urgent.value
+    #expect(app.page?.title?.text == "open")
+  }
+
   @Test func sharingAndTryingAgainReachTheirOwners() async {
     var tried = 0
     let app = app(PretendDoor()) { tried += 1 }
