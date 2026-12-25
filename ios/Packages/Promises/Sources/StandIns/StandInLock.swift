@@ -290,7 +290,22 @@ public final class StandInLock: LockPart {
   /// The same, on a copy.
   public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     var kept = kept.withLock { $0 }
+    if kept.pretend != nil, locksNow(command, kept, at: now) {
+      // A state put there by hand has no history to carry out from, so the clock answers.
+      kept.pretend = .locked(Locked(since: now))
+      return .done(status(kept, at: now))
+    }
     return answer(command, &kept, at: now)
+  }
+
+  private func locksNow(_ command: LockCommand, _ kept: Kept, at now: Date) -> Bool {
+    // Only the button each of these states offers.
+    let fits =
+      switch (command, kept.pretend) {
+      case (.lockNow, .due), (.useUsualTonight, .skipped), (.resume, .paused): true
+      default: false
+      }
+    return fits && lock(kept, at: now)?.span.contains(now) == true
   }
 
   private func answer(_ command: LockCommand, _ kept: inout Kept, at now: Date) -> LockAnswer {

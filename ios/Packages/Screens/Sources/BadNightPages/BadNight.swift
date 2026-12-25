@@ -162,8 +162,9 @@ public enum BadNight: Feature {
       return RoughDay(
         night: same?.night ?? lastNight(now), onHomeScreen: true, said: same?.said ?? now.now
       ).sent()
-        + [.ask(.widgetGallery)]
-    case .answered(.widgetGallery, _), .tap("no-thanks"), .tap("skip-nap"), .tap("done"):
+        // With nothing to show it on yet, they're shown how to add one.
+        + [now.allowed[.widgetGallery] == true ? .close : .go(.widgetSteps)]
+    case .tap("no-thanks"), .tap("skip-nap"), .tap("done"):
       return [.close]
     case .tap("start"): return startNap(&state, now)
     case .answered(.alarms, let yes): return answered(yes, &state, now)
