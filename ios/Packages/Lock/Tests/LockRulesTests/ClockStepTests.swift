@@ -29,7 +29,7 @@ struct ClockStepTests {
   }
 
   /// `STEPS=2000` for more.
-  @Test(arguments: 0..<(LifeTests.environment["STEPS"].flatMap { Int($0) } ?? 100))
+  @Test(arguments: 0..<(LifeTests.environment["STEPS"].flatMap { Int($0) } ?? 1500))
   func whatTheyChoseHolds(seed: Int) throws {
     var dice = Dice(seed: UInt64(seed) &+ 4000)
     let lived = try Lived.setUp()
