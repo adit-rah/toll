@@ -7,13 +7,15 @@ import Testing
 
 struct RealLockTests {
   /// Runs lives on the real lock and returns, by kind, the seeds it broke in and the shortest story.
-  static func run(_ seeds: Range<Int>, isBad: Bool, days: Int = 60) async -> [String] {
+  static func run(_ seeds: Range<Int>, isBad: Bool, days: Int = 60, broken: Broken? = nil)
+    async -> [String]
+  {
     let atOnce = ProcessInfo.processInfo.activeProcessorCount
     let found = await withTaskGroup(of: [(Int, RealFault)].self) { group in
       var all: [(Int, RealFault)] = []
       for (place, seed) in seeds.enumerated() {
         if place >= atOnce, let done = await group.next() { all += done }
-        group.addTask { await one(seed, isBad: isBad, days: days) }
+        group.addTask { await one(seed, isBad: isBad, days: days, broken: broken) }
       }
       for await done in group { all += done }
       return all
@@ -26,10 +28,12 @@ struct RealLockTests {
     }
   }
 
-  private static func one(_ seed: Int, isBad: Bool, days: Int) async -> [(Int, RealFault)] {
+  private static func one(_ seed: Int, isBad: Bool, days: Int, broken: Broken?) async
+    -> [(Int, RealFault)]
+  {
     let made = Mutex<RealPhone?>(nil)
     let rules = await Lives.run(Life(number: seed), days: days) { person, _ in
-      let phone = RealPhone(person, seed: seed, isBad: isBad)
+      let phone = RealPhone(person, seed: seed, isBad: isBad, broken: broken)
       made.withLock { $0 = phone }
       return RealRig(phone, person)
     }

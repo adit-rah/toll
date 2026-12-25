@@ -12,6 +12,8 @@ final class RealPhone: LockPart, @unchecked Sendable {
   private let lock = NSLock()
   let phone: FakePhone
   let isBad: Bool
+  /// A lock that's wrong in one way on purpose, to see the watch say so.
+  private let broken: Broken?
   private var dice: Dice
   private var watch = RealWatch()
   private let usualHours: UsualHours
@@ -24,8 +26,9 @@ final class RealPhone: LockPart, @unchecked Sendable {
   private var fullUntil = 0.0
   private var refusingUntil = 0.0
 
-  init(_ person: Person, seed: Int, isBad: Bool) {
+  init(_ person: Person, seed: Int, isBad: Bool, broken: Broken? = nil) {
     self.isBad = isBad
+    self.broken = broken
     dice = Dice(seed: UInt64(seed) &* 131 &+ 5)
     phone = FakePhone(person.calendar)
     phone.readsFromDisk = 50
@@ -65,7 +68,8 @@ final class RealPhone: LockPart, @unchecked Sendable {
     let couldRead = RealWatch.canRead(phone)
     let id = UUID(
       uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
-    let result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
+    var result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
+    broken?.spoil(&result, phone, run, ask, at: wall)
     let asked = ask.map { "\($0)".prefix(90) } ?? ""
     let status = result?.status ?? run.status(at: wall)
     var answered = "\(status.state)"
@@ -208,4 +212,39 @@ final class RealPhone: LockPart, @unchecked Sendable {
   func rules() -> NightRules { lock.withLock { seen().rules } }
   func daytime() -> [DaytimeLock] { lock.withLock { seen().daytime } }
   func places() -> [SavedPlace] { lock.withLock { seen().places } }
+}
+
+enum Broken: CaseIterable, Sendable {
+  /// Lets go of a lock and says its files can't be used, with nothing wrong with them.
+  case opensBlamingTheFiles
+  case opensSayingNothing
+  /// Says there's a fault when there's none.
+  case criesWolf
+  /// Never says there's a fault.
+  case staysQuiet
+
+  func spoil(
+    _ result: inout LockResult?, _ phone: FakePhone, _ run: LockRun<FakePhone>,
+    _ ask: LockCommand?, at now: Date
+  ) {
+    guard let status = result?.status else { return }
+    func saying(_ state: LockState) -> LockStatus {
+      LockStatus(
+        state, span: status.span, apps: status.apps, unlocksLeft: status.unlocksLeft,
+        version: status.version)
+    }
+    switch self {
+    case .opensBlamingTheFiles where ask == nil && phone.isShut():
+      phone.set([])
+      result?.status = saying(.broken(.filesUnusable))
+    case .opensSayingNothing where ask == nil && phone.isShut():
+      phone.set([])
+      result?.status = saying(.open)
+    case .criesWolf where !phone.isShut():
+      result?.status = saying(.broken(.timersRefused))
+    case .staysQuiet:
+      if case .broken = status.state { result?.status = saying(.open) }
+    default: break
+    }
+  }
 }
