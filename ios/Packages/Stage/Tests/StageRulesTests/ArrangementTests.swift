@@ -25,6 +25,13 @@ import Testing
     #expect(under.anchored.isEmpty)
   }
 
+  @Test func aTabsRowsFollowWhatsAboveThem() {
+    let parts: [Part] = [.note(word("n")), .rows([Row("reviews", word("r"))])]
+    let tab = Arrangement.of(page(.list, parts: parts, tab: .sleep), .lists, .large)
+    #expect(tab.anchored.isEmpty)
+    #expect(tab.top.map(\.kind) == [.note, .list])
+  }
+
   @Test func homeHangsFromTheTabs() {
     let time = Part.bigTime(
       above: word("Apps lock at"), value: word("11:10 pm"), below: nil, locked: false, opens: nil)

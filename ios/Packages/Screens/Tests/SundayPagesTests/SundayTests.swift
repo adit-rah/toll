@@ -145,6 +145,15 @@ import Words
     let phone = await Phone(tracker: nil)
     phone.wrote(0..<7)
     #expect(tab(phone).contains("Dusk can’t see when you sleep."))
+    // The note sits in its card, and the last rows follow it.
+    let kinds = phone.drawn.parts.map {
+      switch $0 {
+      case .rows: "rows"
+      case .card: "card"
+      default: "other"
+      }
+    }
+    #expect(kinds == ["rows", "card", "rows"])
   }
 
   @Test func keepingThePlanAsItIsIsNotCountedAsAChange() async {

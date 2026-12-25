@@ -58,7 +58,7 @@ enum SleepPages {
   private static func sleep(_ looking: Looking, _ words: SundayWords) -> [Part] {
     let now = looking.now
     if now.facts.value(.sleepTracked, at: now.now) == false {
-      return [.words(words.cantSee), .note(words.needsWatch)]
+      return [.card(Card(title: words.cantSee, detail: words.needsWatch))]
     }
     let week = (-7..<0).map { now.night.adding($0, in: now.calendar) }
     let starts = (now.facts.value(.recentSleepStarts, at: now.now) ?? []).filter {

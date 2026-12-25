@@ -112,7 +112,9 @@ public struct Arrangement: Sendable, Equatable {
       let split = blocks.prefix { $0.isWords }.count
       (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
     case .above, .list:
-      let bareQuestion = page.layout == .list && page.main == nil && page.others.isEmpty
+      // A tab's own page asks nothing: its rows follow what's above them.
+      let bareQuestion =
+        page.layout == .list && page.tab == nil && page.main == nil && page.others.isEmpty
       if light.isNight {
         // Everything from the first thing that can be tapped, so a line under it can't hold it up.
         let split = blocks.firstIndex { $0.isTappable } ?? blocks.endIndex
