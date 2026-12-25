@@ -185,7 +185,7 @@ private final class ShutDisk: Disk {
     let now = try now()
     let nobody = SettingsPart(PartContext(kept: nil))
     #expect(try await send(.turn(.cards, on: false), to: nobody, now) == nil)
-    #expect(try await send(.understood, to: nobody, now) == nil)
+    #expect(try await send(.understood, to: nobody, now) == .deletionRead)
     #expect(try await send(.copyNights(true), to: nobody, now) == nil)
     let seen = shown(nobody, now)
     let page = Switches.page(.notifications, Switches.start(.notifications, seen), seen)
@@ -195,18 +195,14 @@ private final class ShutDisk: Disk {
       })
 
     var off: Set<String> = []
-    var wasRead = false
     let app = SettingsPart(
       PartContext(kept: nil),
       hands: .init(
         switches: (
           { off }, { off = $1 ? off.subtracting([$0.rawValue]) : off.union([$0.rawValue]) }
-        ),
-        understood: { wasRead = true }))
+        )))
     #expect(try await send(.turn(.cards, on: false), to: app, now) == .done)
     #expect(shown(app, now).own[.switchedOff] == ["cards"])
-    #expect(try await send(.understood, to: app, now) == .done)
-    #expect(wasRead)
   }
 
   @Test func deletingEverythingLeavesNothingInMemory() async throws {

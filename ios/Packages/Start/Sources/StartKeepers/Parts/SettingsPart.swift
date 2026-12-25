@@ -7,14 +7,12 @@ import Start
 /// What the settings pages ask for that no other part does: the home screen's order, the day someone is
 /// back, their city, and what they said, each to be seen, corrected and deleted.
 @MainActor public final class SettingsPart: Keeper, MadePart {
-  /// What only the app can do for these pages. With a nil one nothing is promised: its command fails,
-  /// and its switches aren't shown.
+  /// What only the app can do for these pages. Without `switches` nothing is promised: the command
+  /// fails, and they aren't shown.
   public struct Hands {
     public var notYet: Set<NotYet>
     /// The switches that are off, by name, and the way to turn one.
     public var switches: (off: () -> Set<String>, turn: (MessageSwitch, _ on: Bool) -> Void)?
-    /// They've read how deleting ended.
-    public var understood: (() -> Void)?
 
     /// Home doesn't read the order yet, and nothing sets an alarm.
     public static let notYetToday: Set<NotYet> = [
@@ -29,12 +27,10 @@ import Start
 
     public init(
       notYet: Set<NotYet> = notYetToday,
-      switches: (off: () -> Set<String>, turn: (MessageSwitch, _ on: Bool) -> Void)? = nil,
-      understood: (() -> Void)? = nil
+      switches: (off: () -> Set<String>, turn: (MessageSwitch, _ on: Bool) -> Void)? = nil
     ) {
       self.notYet = notYet
       self.switches = switches
-      self.understood = understood
     }
   }
 
@@ -112,9 +108,8 @@ import Start
     case .turn(let which, let on):
       guard let switches = hands.switches else { return nil }
       switches.turn(which, on)
-    case .understood:
-      guard let understood = hands.understood else { return nil }
-      understood()
+    // They've read how deleting ended. The start remembers it.
+    case .understood: return .deletionRead
     // Nothing writes their nights there yet.
     case .copyNights: return nil
     }
