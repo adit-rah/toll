@@ -26,7 +26,7 @@ MAY_IMPORT = {
     "Screens/AllPages": {"Promises", "StageRules", "SCREENS"},
     "Screens/HomePages": {"Foundation", "Promises", "Words", "SafetyCheck"},
     "Screens/LockSettingsPages": {"Foundation", "Promises", "Words", "HomePages"},
-    "Screens/ScreenCheck": {"Foundation", "Promises", "StandIns", "StageRules"},
+    "Screens/ScreenCheck": {"Promises", "Proof"},
     "TryPages": {"Foundation", "Promises", "StandIns"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},

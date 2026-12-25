@@ -124,7 +124,7 @@ extension Screen {
   mutating func lockTime(below: Phrase? = nil) {
     guard let span = now.lock.span else {
       headline(words.noTimes, words.nothingLocks, words.chooseWhen)
-      parts.append(.button(button("times", words.setTimes)))
+      main = button("times", words.setTimes)
       return
     }
     let night = Night(containing: span.lock, in: now.calendar)

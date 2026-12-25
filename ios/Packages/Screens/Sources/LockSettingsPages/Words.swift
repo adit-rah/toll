@@ -32,8 +32,7 @@ public struct LockSettingsWords: WordBook {
     "Apps locked until \(at). Changes start tomorrow.".phrase
   }
   var startTomorrow: Phrase { "New times start tomorrow.".phrase }
-  var appsStartTomorrow: Phrase { "A change to your apps starts tomorrow.".phrase }
-  var changeTomorrow: Phrase { "A change here starts tomorrow.".phrase }
+  var appsAfterUnlock: Phrase { "You can change which apps lock after they unlock.".phrase }
   var lock: Phrase { "Lock".phrase }
   var unlock: Phrase { "Unlock".phrase }
   var weekend: Phrase { "Friday and Saturday".phrase }
@@ -68,7 +67,6 @@ public struct LockSettingsWords: WordBook {
   var unlockTime: Phrase { "Unlock time".phrase }
   var weekendDiffers: Phrase { "Friday and Saturday are different".phrase }
   var longest: Phrase { "A lock can be 14 hours at most.".phrase }
-  var startsTomorrow: Phrase { "Starts tomorrow.".phrase }
   var changeAfterUnlock: Phrase { "You can change the times after apps unlock.".phrase }
   var sleepInDay: Phrase { "Do you usually sleep in the day?".phrase }
   func wouldLock(_ lock: String, to unlock: String) -> Phrase {

@@ -32,14 +32,13 @@ extension TonightSheets {
     return first <= last ? first...last : nil
   }
 
-  /// The wheel's time on tonight, kept inside what's allowed.
+  /// The wheel's time, on tonight. It may be outside what's allowed, and then nothing is saved.
   static func chosenTime(_ state: State, _ window: ClosedRange<Date>, _ now: Snapshot) -> Date {
     guard let wheel = state.later, let lock = now.lock.span?.lock else { return window.lowerBound }
     let from = now.calendar.dateComponents([.hour, .minute], from: lock)
     var minutes = (wheel.minutes - (from.hour ?? 0) * 60 - (from.minute ?? 0) + 1440) % 1440
     if minutes > 720 { minutes -= 1440 }
-    let chosen = lock.addingTimeInterval(Double(minutes) * 60)
-    return min(max(chosen, window.lowerBound), window.upperBound)
+    return lock.addingTimeInterval(Double(minutes) * 60)
   }
 
   private static func nextLock(_ now: Snapshot) -> (day: String, at: String)? {
@@ -61,7 +60,8 @@ extension TonightSheets {
       choices.append(Choice("choose", words.chooseATime, detail: words.upToAnHour))
     }
     let until = night ? nil : nextLock(now).map { words.noLockUntil($0.day, $0.at) }
-    choices.append(Choice("skip", words.shared.skipTonight, detail: until))
+    // Skipping can't be taken back, so it isn't offered once the lock time has passed.
+    if !night { choices.append(Choice("skip", words.shared.skipTonight, detail: until)) }
     return Page(
       .lockLater, .above, wayOut: .close, title: words.laterQuestion,
       parts: [.choices(id: "later", choices, chosen: [], many: false)])
@@ -72,27 +72,29 @@ extension TonightSheets {
     guard !now.lock.isNight, let window = laterWindow(now) else {
       return said(.lockLaterTime, words.laterQuestion, nil, words)
     }
-    let time = now.calendar.dateComponents(
-      [.hour, .minute], from: chosenTime(state, window, now))
-    let wheel = Part.timePicker(
-      id: "time", name: words.lockTimeName,
-      value: TimeOfDay(time.hour ?? 0, time.minute ?? 0))
+    let chosen = chosenTime(state, window, now)
+    let time = now.calendar.dateComponents([.hour, .minute], from: chosen)
+    var parts: [Part] = [
+      .timePicker(
+        id: "time", name: words.lockTimeName,
+        value: state.later ?? TimeOfDay(time.hour ?? 0, time.minute ?? 0))
+    ]
+    if chosen > window.upperBound { parts.append(.note(words.refusal(.tooMuchLater))) }
+    if chosen < window.lowerBound { parts.append(.note(words.refusal(.tooLate))) }
+    let enabled = window.contains(chosen) && !state.justSent(now)
     return Page(
       .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToAnHour,
-      parts: [wheel],
-      main: PageButton("save", words.shared.save, .main, enabled: !state.justSent(now)))
+      parts: parts, main: PageButton("save", words.shared.save, .main, enabled: enabled))
   }
 
   static func skip(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.skipTonight, now, words) { return no }
-    var lead: Phrase?
-    if !now.lock.isNight {
-      var said = nextLock(now).map { words.stayUnlockedUntil($0.day, $0.at) }
-      if let alarm = now.moment(.alarm), alarm.at > now.now, let first = said {
-        said = "\(first) \(words.alarmRings(now.clock(alarm.at)))"
-      }
-      lead = said.map { Phrase($0) }
+    if now.lock.isNight { return said(.skipTonight, words.skipBeforeLockTime, nil, words) }
+    var said = nextLock(now).map { words.stayUnlockedUntil($0.day, $0.at) }
+    if let alarm = now.moment(.alarm), alarm.at > now.now, let first = said {
+      said = "\(first) \(words.alarmRings(now.clock(alarm.at)))"
     }
+    let lead = said.map { Phrase($0) }
     return Page(
       .skipTonight, .above, wayOut: .close, title: words.skipQuestion, lead: lead,
       main: PageButton(

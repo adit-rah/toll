@@ -93,14 +93,16 @@ import Words
     #expect(Self.tap(.tap("save"), on: .lockTimes, &state, now) == [])
   }
 
-  @Test func duringALockTimesSayTheyStartTomorrow() {
+  @Test func duringALockNothingIsChangedAndWhatWasSavedStartsTomorrow() {
     let now = Self.locked()
-    #expect(Self.page(.lockTimes, now).parts.isEmpty)
-    #expect(Self.page(.nightLock, now).lead?.text.hasSuffix("Changes start tomorrow.") == true)
     var state = State()
     state.drafts[.weeknights] = .init(lock: TimeOfDay(22, 0), unlock: TimeOfDay(7, 0))
-    #expect(Self.page(.lockTimes, now, state).lead?.text == "Starts tomorrow.")
-    #expect(Self.page(.lockTimes, now, state).main?.id == "save")
+    for page in [PageID.lockTimes, .sleepDayTimes, .alwaysOpen] {
+      #expect(Self.page(page, now, state).main == nil)
+    }
+    #expect(Self.page(.lockTimes, now).lead?.text == "You can change the times after apps unlock.")
+    #expect(Self.page(.nightLock, now).lead?.text.hasSuffix("Changes start tomorrow.") == true)
+    #expect(Self.tap(.leftAlone, on: .nightLock, &state, now) == [.fade])
   }
 
   @Test func unlocksCantBeRaisedFromInsideALock() {

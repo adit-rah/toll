@@ -23,11 +23,11 @@ extension Screen {
       trouble(words.accessIsOff, words.wontLock(now.lock.apps), fix: ("access", words.turnOnAccess))
     case .apps:
       headline(words.noApps, words.nothingLocks)
-      parts.append(.button(button("apps", shared.chooseApps)))
+      main = button("apps", shared.chooseApps)
       comingUp(locking: false)
     case .times:
       headline(words.noTimes, words.nothingLocks, words.chooseWhen)
-      parts.append(.button(button("times", words.setTimes)))
+      main = button("times", words.setTimes)
       comingUp(locking: false)
     }
   }
@@ -36,7 +36,7 @@ extension Screen {
     _ above: Phrase, _ below: Phrase, fix: (id: String, label: Phrase)
   ) {
     headline(above, words.lockingIsOff, below)
-    parts.append(.button(button(fix.id, fix.label)))
+    main = button(fix.id, fix.label)
     comingUp(locking: false)
   }
 

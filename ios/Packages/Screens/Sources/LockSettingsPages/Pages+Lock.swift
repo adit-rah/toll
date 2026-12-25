@@ -77,8 +77,11 @@ extension LockSettings {
       .appNames(
         shown: min(now.lock.apps, Numbers.appSquares),
         more: more > 0 ? words.andMore(more) : nil))
-    parts.append(.button(PageButton("choose-apps", words.shared.chooseApps, .outline)))
-    if night { parts.append(.note(words.appsStartTomorrow)) }
+    if night {
+      parts.append(.note(words.appsAfterUnlock))
+    } else {
+      parts.append(.button(PageButton("choose-apps", words.shared.chooseApps, .outline)))
+    }
     parts.append(
       .rows([
         Row("always-open", words.alwaysOpen),

@@ -10,6 +10,8 @@ public struct Scenario: Equatable, Sendable {
   public var time = TimeOfDay(18, 20)
   /// Nil is whatever the lock would be at that hour.
   public var state: State?
+  /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
+  public var slept: Int?
 
   public init(page: PageID) { self.page = page }
 
@@ -20,7 +22,9 @@ public struct Scenario: Equatable, Sendable {
     guard first.hasPrefix("page-"), first.count > 5 else { return nil }
     self.init(page: PageID(String(first.dropFirst(5))))
     for word in words {
-      if People.all.contains(where: { $0.id == word }) {
+      if let minutes = ["slept": 433, "short": 250][word] {
+        slept = minutes
+      } else if People.all.contains(where: { $0.id == word }) {
         person = word
       } else if let time = Self.time(word) {
         self.time = time

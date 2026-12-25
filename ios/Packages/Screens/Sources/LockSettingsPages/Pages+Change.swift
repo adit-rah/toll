@@ -10,14 +10,10 @@ extension LockSettings {
     let id: PageID = group == .weekend ? .weekendTimes : .lockTimes
     let title = group == .weekend ? words.weekendTimes : words.whenToLock
     let new = draft(group, state, now)
-    let changed = state.drafts[group] != nil && new != hours(group, now.usual)
     let save = PageButton("save", words.shared.save, .main)
-    // Half asleep is no time to set times. What was already changed can still be saved.
+    // New times can't be taken back before morning, so none are saved after the lock time.
     if now.lock.isNight {
-      return Page(
-        id, .list, wayOut: .back, title: title,
-        lead: changed ? words.startsTomorrow : words.changeAfterUnlock,
-        main: changed ? save : nil)
+      return Page(id, .list, wayOut: .back, title: title, lead: words.changeAfterUnlock)
     }
     var parts: [Part] = []
     if group == .weeknights, let planned = plannedLock(now) {
@@ -46,13 +42,16 @@ extension LockSettings {
   }
 
   static func sleepInDay(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
+    if now.lock.isNight {
+      return Page(
+        .sleepDayTimes, .list, wayOut: .back, title: words.sleepInDay,
+        lead: words.changeAfterUnlock)
+    }
     let new = draft(state.asking, state, now)
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
-    let lead =
-      now.lock.isNight
-      ? words.startsTomorrow : words.wouldLock(Format.time(new.lock), to: Format.time(new.unlock))
     return Page(
-      .sleepDayTimes, .list, wayOut: .back, title: words.sleepInDay, lead: lead,
+      .sleepDayTimes, .list, wayOut: .back, title: words.sleepInDay,
+      lead: words.wouldLock(Format.time(new.lock), to: Format.time(new.unlock)),
       parts: [.choices(id: "day", choices, chosen: [], many: false)])
   }
 
@@ -91,9 +90,10 @@ extension LockSettings {
   }
 
   static func alwaysOpen(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
-    Page(
+    let night = now.lock.isNight
+    return Page(
       .alwaysOpen, .list, wayOut: .back, title: words.alwaysOpen, lead: words.neverLock,
-      parts: now.lock.isNight ? [.note(words.changeTomorrow)] : [],
-      main: PageButton("choose-open", words.shared.chooseApps, .main))
+      parts: night ? [.note(words.unlocksAfterUnlock)] : [],
+      main: night ? nil : PageButton("choose-open", words.shared.chooseApps, .main))
   }
 }

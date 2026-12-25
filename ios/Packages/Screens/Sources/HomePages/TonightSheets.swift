@@ -62,11 +62,15 @@ public enum TonightSheets: Feature {
       return []
     case .tap("save"):
       guard let window = laterWindow(now) else { return [.close] }
-      return once(.lockLater(chosenTime(state, window, now)), &state, now)
+      let chosen = chosenTime(state, window, now)
+      guard window.contains(chosen) else { return [] }
+      return once(.lockLater(chosen), &state, now)
     case .tap("keep"):
       guard case .waiting = now.lock.state else { return [.close] }
       return once(.keepLocked, &state, now)
-    case .leftAlone: return page == .goodnight ? [.close] : []
+    case .leftAlone:
+      if now.lock.isNight { return [.fade] }
+      return page == .goodnight ? [.close] : []
     default: return []
     }
   }
