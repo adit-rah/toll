@@ -6,7 +6,8 @@ public struct NightsFile: Sendable {
   private let store: SavedStore<AllNights>
 
   public init?(kept: URL, disk: any Disk = PhoneDisk()) {
-    guard let store = SavedStore<AllNights>(.nights, in: kept, disk: disk) else { return nil }
+    let format = Format(new: AllNights(), sense: { $0.leaveOutTheImpossible() })
+    guard let store = SavedStore(.nights, in: kept, format: format, disk: disk) else { return nil }
     self.store = store
   }
 
@@ -38,7 +39,7 @@ public struct NightsFile: Sendable {
   /// Nil when it can't be read now. That isn't "no nights".
   public func read() -> AllNights? {
     switch store.read() {
-    case .value(let all): all
+    case .value(let all), .part(let all, _): all
     case .nothing: AllNights()
     case .shut, .newer, .unreadable: nil
     }

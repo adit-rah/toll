@@ -1,4 +1,6 @@
 import BadNightPages
+import HomePages
+import LockSettingsPages
 import MorningPages
 import Promises
 import StageRules
@@ -8,6 +10,9 @@ public enum AllPages {
   /// One line a feature, in order of the alphabet.
   public static let features: [any Feature.Type] = [
     BadNight.self,
+    Home.self,
+    TonightSheets.self,
+    LockSettings.self,
     Mornings.self,
   ]
 

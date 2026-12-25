@@ -144,8 +144,9 @@
           }
         }
         Spacer(minLength: 0)
-        if card.isOneLine {
+        if card.showsArrow {
           Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+            .accessibilityHidden(true)
         }
       }
       .multilineTextAlignment(.leading)

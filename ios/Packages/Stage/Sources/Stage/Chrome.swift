@@ -31,7 +31,7 @@
           Text((way == .back ? shared.back : shared.close).text)
         }
         // With its arrow, not after the room a thumb needs around it.
-        if let step { Say(step, .small).padding(.leading, -StageNumbers.stepPull) }
+        if let step { Say(step, .small).padding(.leading, -Fit.stepPull(way)) }
         Spacer(minLength: 0)
         if let corner {
           PageButtonView(button: corner, context: context, flush: true)

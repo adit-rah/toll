@@ -77,6 +77,8 @@ import Testing
   @Test func aCardOfOneLineThatOpensIsSmall() {
     #expect(Card(title: word("Your weekly review is ready"), opens: "review").isOneLine)
     #expect(!Card(title: word("Tomorrow"), detail: word("Email"), opens: "t").isOneLine)
+    #expect(Card(title: word("Tomorrow"), detail: word("Email"), opens: "t").showsArrow)
+    #expect(!Card(title: word("Tomorrow")).showsArrow)
   }
 
   @Test func choicesGetAnArrowOnlyWhenTheyActAtOnce() {
