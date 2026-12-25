@@ -89,6 +89,7 @@ struct Writer {
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1, ["kept/setup.json", "kept/health.json"]),
+    Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
@@ -150,6 +151,9 @@ struct Writer {
     "Packages/Lock/Sources/LockOnPhone/Names.swift",
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
+    ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
+    // It writes through each file's own store, which has a line above.
+    ours + "SavedFiles/Jobs/TodaysShape.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",

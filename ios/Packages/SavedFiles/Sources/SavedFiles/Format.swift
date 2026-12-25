@@ -42,17 +42,23 @@ public struct Format<Value: Codable & Sendable>: Sendable {
     return try encoder.encode(Written(schema: schema, value: value))
   }
 
-  func decode(_ data: Data) -> Read {
-    // Nearly always it's this, and then the file is gone through once.
+  /// What nearly every file is: today's and whole, or not for this version to read. It's gone through
+  /// once. Nil when there's more to it, and that's for `rest`.
+  func quick(_ data: Data) -> Read? {
     if let whole = try? JSONDecoder().decode(Written<Value>.self, from: data),
       whole.schema == schema
     {
       return sensible(whole.value, FileState())
     }
-    guard let head = try? JSONDecoder().decode(FileHead.self, from: data) else {
-      return .unreadable
-    }
-    if head.schema > schema { return .newer }
+    guard let head = FileHead(data) else { return .unreadable }
+    return head.schema > schema ? .newer : nil
+  }
+
+  func isWhole(_ data: Data) -> Bool { quick(data) != nil }
+
+  /// A file in an older shape, or with something broken in it.
+  func rest(_ data: Data) -> Read {
+    guard let head = FileHead(data) else { return .unreadable }
     var bare = data
     if head.schema < schema {
       guard let moved = moved(data, head) else { return .unreadable }
@@ -106,6 +112,12 @@ private struct FileHead: Decodable {
   let isWrapped: Bool
 
   enum Keys: String, CodingKey { case schema, value }
+
+  init?(_ data: Data) {
+    guard let head = try? JSONDecoder().decode(Self.self, from: data) else { return nil }
+    self = head
+  }
+
   init(from decoder: any Decoder) throws {
     let box = try decoder.container(keyedBy: Keys.self)
     schema = (try? box.decode(Int.self, forKey: .schema)) ?? 1

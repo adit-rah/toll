@@ -55,7 +55,7 @@ public struct AllNights: Codable, Sendable, Equatable {
 }
 
 extension NightRecord {
-  fileprivate var canBeTrue: Bool {
+  var canBeTrue: Bool {
     let moments = unlockedAt + [planned?.lock, planned?.unlock, firstUse].compactMap(\.self)
     let lasts = planned.map { $0.unlock.timeIntervalSince($0.lock) } ?? 0
     return Numbers.years.contains(night.year) && (1...12).contains(night.month)
