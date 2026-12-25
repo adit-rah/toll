@@ -26,6 +26,48 @@ public enum Moments {
     + [People.losesTrack, People.insomnia].flatMap { states($0) + newPhone($0) }
     + People.all.map { moment($0, 1, 14, .locked(Locked(since: at($0).addingTimeInterval(-600)))) }
     + People.all.flatMap(careful)
+    + lockMoments
+
+  /// Every state a lock can be in, in the evening, the night and the morning. Each state and hour
+  /// gets one person, in turn. `PROOF_ALL` gives each of them all twelve, as the nightly run does.
+  private static var lockMoments: [Pages.Moment] {
+    let all = ProcessInfo.processInfo.environment["PROOF_ALL"] == "1"
+    let hours = [(18, 20), (1, 14), (7, 5)]
+    var found: [Pages.Moment] = []
+    for (place, state) in lockStates.enumerated() {
+      for (turn, time) in hours.enumerated() {
+        let some =
+          all ? People.all : [People.all[(place * hours.count + turn) % People.all.count]]
+        found += some.map { locked($0, time.0, time.1, state) }
+      }
+    }
+    return found
+  }
+
+  private static let lockStates: [@Sendable (Date) -> LockState] = [
+    { _ in .notSetUp(.access) }, { _ in .notSetUp(.apps) }, { _ in .notSetUp(.times) },
+    { _ in .broken(.accessOff) }, { _ in .broken(.appsGone) }, { _ in .broken(.timersRefused) },
+    { _ in .broken(.filesUnusable) }, { _ in .open }, { _ in .skipped },
+    { _ in .paused(.chosen, until: nil) },
+    { .paused(.away, until: $0.addingTimeInterval(3 * 86_400)) }, { _ in .away }, { _ in .due },
+    { .locked(Locked(since: $0.addingTimeInterval(-600))) },
+    { .overdue(since: $0.addingTimeInterval(-600)) },
+    { .waiting(opens: $0.addingTimeInterval(30)) },
+    { .unlocked(.fiveMinutes, locksAgain: $0.addingTimeInterval(300)) },
+    { .unlocked(.urgent, locksAgain: $0.addingTimeInterval(900)) },
+  ]
+
+  private static func locked(
+    _ person: Person, _ hour: Int, _ minute: Int, _ state: (Date) -> LockState
+  ) -> Pages.Moment {
+    let time = TimeOfDay(hour, minute)
+    let at = Snapshot.standIn(person, at: time).now
+    let made = state(at)
+    var now = Snapshot.standIn(person, at: time, state: made)
+    // What a phone with nothing chosen, or no times, has to go by.
+    if made == .notSetUp(.times) || made == .notSetUp(.access) { now.usual = nil }
+    return Pages.Moment("\(person.id) \(hour):\(minute), \(made)", now)
+  }
 
   /// After yes, unsure or skip, which a page can't tell apart: an evening and a night. Every other
   /// moment is never asked, which a page can't tell from no.
