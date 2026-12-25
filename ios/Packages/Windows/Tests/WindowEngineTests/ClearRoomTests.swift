@@ -60,6 +60,25 @@ extension Element {
   }
 }
 
+@Test func theLightEndsAboveTheShadeUnderTheButtons() throws {
+  let room = rooms[1]
+  var seen = 0
+  for facts in moments {
+    let picture = WindowEngine().draw(
+      facts,
+      Placement(
+        width: room.width, height: room.height, style: .widget, words: room.words,
+        buttons: room.buttons))
+    let fade = try #require(ClearRoom.groundTop(room.buttons)) - Tuning.groundRise
+    for element in picture.below + picture.above where element.role == .light {
+      seen += 1
+      let bounds = element.outline.bounds
+      #expect(bounds.y + bounds.height <= fade, "\(facts.window.rawValue) \(facts.now)")
+    }
+  }
+  #expect(seen > 0)
+}
+
 @Test func noLitThingStandsWhereWordsOrButtonsGo() {
   var wrong: [String] = []
   for facts in moments {

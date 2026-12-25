@@ -55,6 +55,9 @@ let package = Package(
         .product(name: "WidgetRules", package: "Widgets"),
         .product(name: "WidgetViews", package: "Widgets"),
         .product(name: "WidgetsDevice", package: "Widgets"),
-      ])
+        "NextDevice",
+      ]),
+    // What a render needs of iPhone: a file it's told by, and a log line.
+    .target(name: "NextDevice"),
   ]
 )

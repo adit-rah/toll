@@ -21,7 +21,8 @@ MAY_IMPORT = {
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
              "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
              "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
-             "UIKit", "Messages", "WidgetRules", "WidgetViews", "WidgetsDevice"},
+             "UIKit", "NextDevice", "Messages", "WidgetRules", "WidgetViews", "WidgetsDevice"},
+    "Next/NextDevice": {"Foundation", "SwiftUI", "UIKit", "OSLog"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -54,8 +55,8 @@ MAY_IMPORT = {
     "PhoneTest": {"Foundation", "PhoneTest"},
     "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
     "PhoneTest/PhoneTestDevice": {
-        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
-        "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "Promises", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
+        "DeviceActivity", "HealthKit", "ManagedSettings", "Security", "SwiftUI", "UIKit", "UserNotifications"},
     # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
     "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
     "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
@@ -117,7 +118,8 @@ WALLS = [
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Widgets/WidgetsDevice", "Windows/WindowEngine",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
-                                           "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
+                                           "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
+                                           "Next/NextDevice"}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage", "Widgets/WidgetViews"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.

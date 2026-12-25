@@ -29,6 +29,28 @@ struct TimeTests {
     #expect(night.adding(1, in: calendar) == Night(year: 2027, month: 1, day: 1))
   }
 
+  /// Nights are counted without `Calendar`, and come out the same: every day of 60 years, and what only
+  /// a damaged file would hold.
+  @Test func nightsAreCountedAsCalendarCounts() throws {
+    var noon = try at(1999, 12, 31, 12)
+    var night = Night(year: 1999, month: 12, day: 31)
+    for _ in 0..<22_000 {
+      let next = try #require(calendar.date(byAdding: .day, value: 1, to: noon))
+      let parts = calendar.dateComponents([.year, .month, .day, .weekday], from: next)
+      let after = night.adding(1, in: calendar)
+      #expect(after == Night(year: parts.year!, month: parts.month!, day: parts.day!))
+      #expect(
+        after.weekday(in: calendar) == parts.weekday && after.adding(-1, in: calendar) == night)
+      (noon, night) = (next, after)
+    }
+    #expect(night.adding(-22_000, in: calendar) == Night(year: 1999, month: 12, day: 31))
+    let tooFar = Night(year: 2026, month: 2, day: 30)
+    #expect(tooFar.adding(1, in: calendar) == Night(year: 2026, month: 3, day: 3))
+    for damaged in [Night(year: .max, month: .max, day: .max), .init(year: 0, month: -9, day: 99)] {
+      _ = (damaged.adding(1, in: calendar), damaged.weekday(in: calendar))
+    }
+  }
+
   /// Every night of two years, in every person's time zone: noon to noon has no gap and no overlap,
   /// and a time that the clocks skip still has a moment.
   @Test(arguments: ["America/Toronto", "Australia/Lord_Howe", "Asia/Kolkata", "Europe/London"])

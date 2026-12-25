@@ -69,6 +69,8 @@ jobs:
     container: swift:6.3-noble
     strategy:
       fail-fast: false
+      # GitHub runs only so many jobs of the repo at once: others must not wait on all of these.
+      max-parallel: 5
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:

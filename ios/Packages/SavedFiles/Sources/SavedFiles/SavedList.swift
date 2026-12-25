@@ -61,6 +61,10 @@ extension Saved {
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
     goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+  static let upkeep = Saved(
+    SavedFile(
+      "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Tells one iPhone from the next after a restore. It's random and says nothing else.
   public static let whichPhone = Saved(
     SavedFile(
@@ -83,7 +87,7 @@ extension Saved {
 
   static let app = [
     plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    whichPhone, widgetDay, widgetAnswer, widgetDrawing,
+    upkeep, whichPhone, widgetDay, widgetAnswer, widgetDrawing,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

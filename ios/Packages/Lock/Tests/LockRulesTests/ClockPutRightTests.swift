@@ -119,6 +119,47 @@ struct ClockPutRightTests {
     #expect(lived.isShut)
   }
 
+  enum Used: CaseIterable { case skip, later, pause, skipDaytime, letGo }
+
+  /// Chosen before the clock ran ahead, and used up there. It's put right before the lock it was about.
+  @Test(arguments: Used.allCases, [1, 5]) func whatWasUsedUpComesBack(used: Used, ahead: Int) throws
+  {
+    let lived = try Lived.setUp()
+    lived.send(.saveDaytime(Self.study))
+    if used == .letGo {
+      lived.use(to: try lived.date(7, 22))
+      lived.send(.setUsual(UsualHours(every: .init(lock: .init(21), unlock: .init(7)))))
+    }
+    switch used {
+    case .skip: lived.send(.skipTonight)
+    case .later: lived.send(.lockLater(try lived.date(8, 0, 40)))
+    case .pause: lived.send(.pause(.chosen, until: try lived.date(8, 9)))
+    case .skipDaytime: lived.send(.skipDaytimeToday(Self.study.id))
+    case .letGo: break
+    }
+    let real = lived.now
+    lived.now += Double(ahead) * 86_400
+    lived.ask(nil)
+    lived.use(to: lived.now + 86_400)
+    lived.now = real + 600
+    lived.ask(nil)
+    #expect(!lived.isShut && lived.broken() == nil)
+    if used == .skipDaytime {
+      lived.use(to: try lived.date(7, 15, 30))
+      #expect(!lived.isShut)
+    }
+    lived.use(to: try lived.date(8, 0, 30))
+    #expect(lived.isShut == (used == .skipDaytime))
+    lived.use(to: try lived.date(8, 1))
+    #expect(lived.isShut == (used == .skipDaytime || used == .later))
+    lived.use(to: try lived.date(9, 1))
+    #expect(lived.isShut && lived.broken() == nil)
+    let why = lived.book.nights.first { $0.night == .dec(7) }?.whyNotDue
+    #expect(
+      why
+        == (used == .skip ? .skipped : used == .pause ? .paused : used == .letGo ? .notSetUp : nil))
+  }
+
   /// The unlocks they used there are used, and next week has all of them.
   @Test func usedUnlocksComeBackNextWeek() throws {
     let lived = try Lived.setUp()

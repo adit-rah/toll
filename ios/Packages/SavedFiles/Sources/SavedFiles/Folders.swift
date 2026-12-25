@@ -48,6 +48,17 @@ public struct Folders: Sendable {
     }
   }
 
+  /// For "Try again": files that stopped the app are read once more.
+  public func tryAgain(disk: any Disk = PhoneDisk()) {
+    for place in [Saved.Place.shared, .kept] {
+      guard let folder = folder(for: place) else { continue }
+      for name in disk.names(in: folder) ?? [] where name.hasSuffix(Aside.trying("")) {
+        guard Saved.owner(ofFileNamed: name, in: place)?.age == .now else { continue }
+        try? disk.remove(folder.appendingPathComponent(name))
+      }
+    }
+  }
+
   /// Empties every folder, and makes the kept one again so that whatever is written next is covered.
   /// The note that deleting isn't over stays until it is. True when nothing is left.
   public func erase(disk: any Disk = PhoneDisk()) -> Bool {

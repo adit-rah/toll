@@ -14,7 +14,11 @@
           ForEach(missing, id: \.self) { Text("This build has no \($0.name), so this can't run.") }
         }
         Section {
-          if question != .setup { OpenButtons(question: question, model: model) }
+          if question.usesRealLock {
+            RealButtons(question: question, model: model)
+          } else if question != .setup {
+            OpenButtons(question: question, model: model)
+          }
           if !model.said.isEmpty { Text(model.said) }
         }
         Section("So far") {
