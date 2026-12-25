@@ -7,6 +7,8 @@
 #   what-changed.sh             from the current branch (GITHUB_REF_NAME in a workflow)
 #   what-changed.sh --loaded    the packages the app loads
 #   what-changed.sh --released  exit 0 if the app someone would get differs from the newest release's
+#   what-changed.sh --preview   exit 0 if the second app differs from the newest `next-*` tag
+#   what-changed.sh --preview-paths  what the second app is made of (docs/preview-app.md)
 set -eu
 
 newest_tag() { git describe --tags --abbrev=0 --match 'v[0-9]*' "$1" 2>/dev/null || true; }
@@ -25,8 +27,8 @@ finished() {
        !inside { print }
        inside { open += gsub(/\[/, "[") - gsub(/\]/, "]"); if (/=/) begun = 1; if (begun && open <= 0) { inside = begun = open = 0 } }' "$1"
 }
-loaded() {
-  todo=$(sed -n 's|.*relativePath = Packages/\([A-Za-z0-9_-]*\)/*;.*|\1|p' ios/Toll.xcodeproj/project.pbxproj 2>/dev/null)
+loaded() { # of a project, by default the app's
+  todo=$(sed -n 's|.*relativePath = [./]*Packages/\([A-Za-z0-9_-]*\)/*;.*|\1|p' "${1:-ios/Toll.xcodeproj/project.pbxproj}" 2>/dev/null)
   seen=""
   while [ -n "$todo" ]; do
     next=""
@@ -40,11 +42,28 @@ loaded() {
   echo $seen
 }
 
-if [ "${1:-}" = "--loaded" ]; then loaded; exit; fi
+preview_paths() {
+  echo ios/Preview
+  for package in $(loaded ios/Preview/Preview.xcodeproj/project.pbxproj); do
+    echo "ios/Packages/$package" ":!ios/Packages/$package/Tests"
+  done
+}
+
+if [ "${1:-}" = "--loaded" ]; then loaded ${2:+"$2"}; exit; fi
+
+if [ "${1:-}" = "--preview-paths" ]; then preview_paths; exit; fi
+
+if [ "${1:-}" = "--preview" ]; then
+  # The names are dates, so the last one sorted is the newest.
+  base=$(git tag -l 'next-*' --merged HEAD | sort | tail -1)
+  set -f
+  changed "$base" $(preview_paths) && exit 0
+  exit 1
+fi
 
 if [ "${1:-}" = "--released" ]; then
   base=$(newest_tag HEAD)
-  changed "$base" ios ':!ios/Packages' ':!ios/scripts' && exit 0
+  changed "$base" ios ':!ios/Packages' ':!ios/scripts' ':!ios/Preview' && exit 0
   for package in $(loaded); do
     changed "$base" "ios/Packages/$package" ":!ios/Packages/$package/Tests" && exit 0
   done

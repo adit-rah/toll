@@ -32,6 +32,7 @@ jobs:
         run: |
           .github/scripts/test-what-changed.sh
           python3 .github/scripts/test_xcode_cloud.py
+          python3 .github/scripts/test_preview.py
 
   model:
     needs: changes
@@ -52,6 +53,10 @@ jobs:
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+      - name: The second app shares nothing with today's
+        run: |
+          python3 ios/scripts/check-preview.py --test
+          python3 ios/scripts/check-preview.py
       - name: Tests
         run: ios/scripts/test-rules.sh
 
@@ -69,7 +74,7 @@ jobs:
           xcodebuild -version
       - name: swift-format
         run: |
-          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Report
+          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Report ios/Preview/App
           # Today's app has a few old warnings, and goes. The new parts start with none.
           for package in ios/Packages/*/; do
             case ${package%/} in */Toll*|*/SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
@@ -126,8 +131,28 @@ jobs:
           grep -E "(error|warning): " build.log | grep "/ios/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
-
-  gate:
+          # That build is a planted mistake: unfinished pieces in today's app. The check must see them.
+          app=build/unfinished/Build/Products/Debug-iphonesimulator/Toll.app
+          if said=$(ios/scripts/check-unfinished.sh "$app"); then echo "::error::the check missed Next"; exit 1; fi
+          grep -q "Next isn't finished" <<<"$said"
+      # The second app (docs/preview-app.md): it builds, holds the new parts, and none of today's code.
+      - name: The second app
+        run: |
+          xcodebuild build -project ios/Preview/Preview.xcodeproj -scheme Preview \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/preview \
+            -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 && status=0 || status=$?
+          grep -E "(error|warning): " build.log | grep "/ios/" | sort -u | head -200 || true
+          tail -5 build.log
+          [ "$status" = 0 ] || exit "$status"
+          app=build/preview/Build/Products/Debug-iphonesimulator/Preview.app
+          [ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.advan.toll.next ]
+          symbols=$(find "$app" -type f \( -name Preview -o -name '*.dylib' \) -exec nm {} + 2>/dev/null)
+          grep -q '\$s4Next' <<<"$symbols" || { echo "::error::Next isn't in the second app"; exit 1; }
+          if grep -qE '\$s(8TollCore|8TollData|6TollUI|12TollFeatures)' <<<"$symbols"; then
+            echo "::error::today's code is in the second app"; exit 1
+          fi
+          [ ! -e "$app/PlugIns" ] && [ ! -e "$app/Extensions" ]
     needs: [changes, model, rules, build]
     if: always()
     runs-on: ubuntu-latest
