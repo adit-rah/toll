@@ -76,30 +76,44 @@ extension Post {
 
   // MARK: off
 
-  /// Off everywhere, or being turned off from this iPhone and the server not yet told.
+  /// Off everywhere, or being turned off from this iPhone and the server not yet told. That it's
+  /// closing is written twice: where the other iPhones' Keychain can't take it away, and beside the keys.
   func isOff(_ number: String) throws(PostError) -> Bool {
-    let mine = try closingName(number)
-    do { return try keys.read(Self.offName + number) != nil || keys.read(mine) != nil } catch {
-      throw .offline
-    }
+    if try isMarkedOff(number) { return true }
+    if try knownDevice()?.closing?[number] != nil { return true }
+    guard let mine = try closingName(number) else { return false }
+    do { return try keys.read(mine) != nil } catch { throw .offline }
+  }
+
+  /// Off everywhere, on the server's word.
+  func isMarkedOff(_ number: String) throws(PostError) -> Bool {
+    do { return try keys.read(Self.offName + number) != nil } catch { throw .offline }
   }
 
   /// Named for this iPhone, so it means nothing on another that iCloud brings it to.
-  private func closingName(_ number: String) throws(PostError) -> String {
-    Self.closingName + (try device().id) + "." + number
-  }
-
-  /// The boxes this iPhone is closing.
-  func closing() throws(PostError) -> Set<String> {
-    Set(try names(try closingName("")))
+  private func closingName(_ number: String) throws(PostError) -> String? {
+    try knownDevice().map { Self.closingName + $0.id + "." + number }
   }
 
   func startClosing(_ number: String) throws(PostError) {
-    try put(true, closingName(number))
+    var mine = try device()
+    try put(true, Self.closingName + mine.id + "." + number)
+    guard mine.closing?[number] == nil else { return }
+    var closing = mine.closing ?? [:]
+    closing[number] = now().timeIntervalSince1970
+    mine.closing = closing
+    try save(mine)
   }
 
   func stopClosing(_ number: String) throws(PostError) {
-    try erase(closingName(number))
+    if let name = try closingName(number) { try erase(name) }
+    guard var mine = try knownDevice(), mine.closing?[number] != nil else { return }
+    mine.closing?[number] = nil
+    try save(mine)
+  }
+
+  func endClosing() throws(PostError) {
+    for number in try knownDevice()?.closing?.keys.map({ $0 }) ?? [] { try stopClosing(number) }
   }
 
   func isOff(_ state: BoxState) throws(PostError) -> Bool { try isOff(number(of: state)) }

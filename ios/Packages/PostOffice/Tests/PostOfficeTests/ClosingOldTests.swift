@@ -102,7 +102,6 @@ func deletedOffline(_ server: Reached, _ wire: Unplugged) async throws -> (
 @Test func aPhoneWithNothingKeptWritesNothing() async throws {
   let phone = HeldPhone(HolderRule(), Clock(noon))
   #expect(await phone.post.finishClosingBox())
-  #expect(await phone.post.forgetClosingBox())
   #expect(phone.keys.names(startingWith: "").isEmpty)
   #expect(phone.kept.names(startingWith: "").isEmpty)
 }
@@ -127,7 +126,7 @@ func deletedOffline(_ server: Reached, _ wire: Unplugged) async throws -> (
 }
 
 @Test(arguments: [true, false])
-func afterNinetyEightDaysItIsClosedOrForgotten(isOnline: Bool) async throws {
+func afterNinetyEightDaysItIsStillClosedOnlyOnTheServersWord(isOnline: Bool) async throws {
   let wire = Unplugged(HolderRule())
   let (phone, clock, _) = try await deletedOffline(
     Reached(wire: wire, calendar: toronto, now: noon), wire)
@@ -137,29 +136,10 @@ func afterNinetyEightDaysItIsClosedOrForgotten(isOnline: Bool) async throws {
     #expect(await phone.post.finishClosingBox())
   } else {
     #expect(await !phone.post.finishClosingBox())
-    #expect(await phone.post.forgetClosingBox())
   }
   #expect(wire.paths == (isOnline ? ["/close"] : []))
-  #expect(keyItems(phone.keys).isEmpty)
-  #expect(phone.keys.read("post.box") == nil)
-  #expect(phone.keys.names(startingWith: "post.closing.").isEmpty)
-}
-
-@Test func forgettingTheOldBoxLeavesANewOne() async throws {
-  let server = HolderRule()
-  let wire = Unplugged(server)
-  let (phone, clock, _) = try await deletedOffline(
-    Reached(wire: server, calendar: toronto, now: noon), wire)
-  clock.now = noon + 99 * 86_400
-  let other = HeldPhone(server, clock)
-  let box = try await other.open()
-  try await other.post.allow(heldPass())
-  carry(other, to: phone)
-  let friends = phone.keys.names(startingWith: "post.friend.")
-  #expect(await phone.post.forgetClosingBox())
-  #expect(keyItems(phone.keys) == ["post.keys." + box.number])
-  #expect(phone.keys.names(startingWith: "post.friend.") == friends)
-  #expect(try await phone.post.box() == box)
+  #expect(keyItems(phone.keys).isEmpty == isOnline)
+  #expect((phone.keys.read("post.box") == nil) == isOnline)
 }
 
 @Test func aBoxAnotherPhoneHasTakenIsLeftToIt() async throws {
@@ -192,8 +172,7 @@ struct Cuttable: Wire {
   }
 }
 
-@Test(arguments: [true, false])
-func stoppedAtEveryStepTheOldBoxGoesAndTheNewOneStays(isForgotten: Bool) async throws {
+@Test func stoppedAtEveryStepTheOldBoxGoesAndTheNewOneStays() async throws {
   for stopAt in 0..<40 {
     let power = Power()
     let server = HolderRule()
@@ -224,20 +203,20 @@ func stoppedAtEveryStepTheOldBoxGoesAndTheNewOneStays(isForgotten: Bool) async t
       try keys.write(other.keys.read(name), to: name)
     }
 
-    if isForgotten { clock.now = noon + 99 * 86_400 } else { wire.plug(true) }
+    wire.plug(true)
     wire.forget()
     // Stopped again while closing, then left to finish.
     power.cut(after: stopAt)
     for _ in 0..<2 {
       let post = app()
-      _ = isForgotten ? await post.forgetClosingBox() : await post.finishClosingBox()
+      _ = await post.finishClosingBox()
       power.restore()
     }
 
     #expect(keyItems(keys.inside) == ["post.keys." + box.number], "\(stopAt)")
     #expect(try await app().box() == box, "\(stopAt)")
     #expect(server.boxes.box(box.number) != nil, "\(stopAt)")
-    #expect((server.boxes.box(old.number) == nil) != isForgotten, "\(stopAt)")
+    #expect(server.boxes.box(old.number) == nil, "\(stopAt)")
     #expect(wire.paths.allSatisfy { $0 == "/close" }, "\(stopAt)")
   }
 }

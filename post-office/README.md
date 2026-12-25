@@ -20,7 +20,7 @@ Each is a `POST` with a JSON body, so no box number is ever in an address.
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
 | `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again |
-| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Answers 204 either way |
+| `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Says `ok` either way |
 | `/collect` | `box`, `key`, `holder`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, says if there's more, and gives the box's pass hashes and version |
 | `/close` | `box`, `key`, `holder`, `take`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
 
@@ -37,12 +37,30 @@ closed box.
 
 **One iPhone acts for a person**, and the server keeps which. `holder` is a random mark that iPhone
 made for this box alone; no friend ever sees it. A signed call with any other mark changes nothing and
-is handed nothing: it's answered 409 `elsewhere`, and only once the signature is right. Moving is
+is handed nothing: it's answered `moved`, and only once the signature is right. Moving is
 something a person does ("Use Friends on this iPhone?"): `/open` with `take` gives the box its new
 holder, drops the old iPhone's addresses, and answers with the box's passes, the people's passes that
 are cancelled, and apart from those the links' passes that are.
 What the server says is gone is gone, however old that iPhone's copy is. A pass it has never heard of
 stays. Every waiting link ends. `take` on `/close` is for starting fresh: it closes the older box.
+
+**An answer counts only in the server's words.** Each is JSON with a `word` and the `box` that was asked
+about. The phone acts only when both, and the status, are right; anything else, from whoever sent it,
+is as if nothing came back: nothing changes, and it's asked again later.
+
+| `word` | Status | Means |
+| --- | --- | --- |
+| `ok` | 200 | Done |
+| `closed` | 200 to `/close`, 410 otherwise | The box is closed |
+| `gone` | 404 | There's no such box |
+| `moved` | 409 | Another iPhone holds it |
+| `changed` | 409 | It has changed since the phone last knew it |
+| `stale` | 401 | The stamp is off; `now` says the server's time |
+| `refused` | 403 | The signature is wrong. It says nothing about the box |
+| `tooMany` | 429 | Over a limit |
+| `notANote` | 400 | The call is malformed |
+
+Asking to close is no visit: a box that can't be closed still goes after 90 days nobody opens it.
 
 `/leave` is signed by nobody, so the server can't know which of someone's iPhones sent a note. The
 phone asks first, unless the server answered it within the last minute.
@@ -145,7 +163,7 @@ hides network addresses (Oblivious HTTP), which is a second server.
   says nothing. A test fails if a `console.` appears.
 - No analytics and no third-party code.
 - Times are no finer than needed. There's no delivered, seen or online.
-- `/leave` answers 204 to every well-made note: kept, over a limit, on a cancelled pass, or for a box
+- `/leave` answers `ok` to every well-made note: kept, over a limit, on a cancelled pass, or for a box
   that's closed or erased. A sender never learns that they were removed, or when their friend came by.
   Each takes the same trips to the database. How long the answer takes can still differ a little.
   Apple is asked after the answer has gone.
@@ -170,8 +188,9 @@ the iPhone that holds it. "Delete everything" there deletes only what's on that 
 iPhones are told it's off only once the server has closed it.
 
 `closeBox` always asks the server, and keys go only when it says the box is closed or gone. Without
-internet, `finishClosingBox` asks later, only about what was being closed, so a box set up since keeps
-its notes.
+internet, `goOnClosingBox` asks later, only about what was being closed, and says where it has got to:
+closed, held elsewhere, waiting, or without the keys to ask. Setting Friends up here again ends it.
+`closeBox(takingOver: true)` closes a box another iPhone holds, and only when someone asks for that.
 
 Limits, each with a test that marks it:
 

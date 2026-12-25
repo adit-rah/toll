@@ -11,7 +11,7 @@ import Testing
 
 /// `ManyBoxes` behind the server's rule for who holds a box. It can lose its answer to a move, or keep
 /// an answer back until told.
-private final class Holders: Wire {
+private final class Holders: FakeServer {
   private struct State {
     var marks: [String: String] = [:]
     var cancelled: [String: Set<String>] = [:]
@@ -43,7 +43,7 @@ private final class Holders: Wire {
     var spent: [String: Int]
   }
 
-  func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
+  func answers(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let asked = try JSONDecoder().decode(Asked.self, from: body)
     guard path != "/leave" else {
       return try await boxes.post(path, body: body, signature: signature)

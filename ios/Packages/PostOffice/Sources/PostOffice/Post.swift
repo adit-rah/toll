@@ -16,6 +16,8 @@ public actor Post: PostPart, LettersPart {
   let now: @Sendable () -> Date
   let calendar: @Sendable () -> Calendar
   let pause: @Sendable (Int) async -> Void
+  /// Boxes the server wouldn't take a signature for. Not asked to close again until asked for.
+  var unsigned: Set<String> = []
   /// How far the server's clock is from this phone's, learned when it says so.
   var ahead = 0.0
   /// When the server last let this iPhone act for the box.
@@ -50,7 +52,12 @@ public actor Post: PostPart, LettersPart {
     defer { leaveTurn(.owner) }
     var state = try load()
     if let old = state, try isOff(old) {
-      do throws(PostError) { try await finishClosing() } catch .movedAway {}
+      do throws(PostError) {
+        try await finishClosing()
+      } catch .movedAway {
+        // Another iPhone has it: taking it from there is for the person to say again, knowing that.
+        if let old = state, try !isOff(old) { throw .movedAway }
+      }
       state = try load()
       if let left = state, try isOff(left) { state = nil }
     }
@@ -60,7 +67,7 @@ public actor Post: PostPart, LettersPart {
       mine.untold = true
       try save(mine)
     }
-    guard var box = state else {
+    guard let box = state else {
       // Making keys while theirs are on the way would leave them with two boxes.
       guard waited.found else { throw .looking }
       let made = PhoneKeys()
@@ -70,6 +77,7 @@ public actor Post: PostPart, LettersPart {
       try save(mine)
       try save(box)
       _ = try await tell()
+      try endClosing()
       return try address(of: box)
     }
     let here = try holds(box)
@@ -77,11 +85,13 @@ public actor Post: PostPart, LettersPart {
       do throws(PostError) {
         _ = try await tell()
       } catch .movedAway {
-        try await move(&box)
+        try await move(box)
       }
     } else {
-      try await move(&box)
+      try await move(box)
     }
+    // Set up here again: what was waiting to be closed stays as it is.
+    try endClosing()
     return try address(of: box)
   }
 
@@ -187,7 +197,9 @@ public actor Post: PostPart, LettersPart {
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
     ])
-    _ = try read(try await ask("/leave", body, signature: nil, needsBox: fromOutbox))
+    let reply = try await ask(
+      "/leave", body, about: box.number, signature: nil, needsBox: fromOutbox)
+    guard reply.word == .ok else { throw reply.word.error }
   }
 
   /// The bare post office: hands over what's waiting and erases it there. The friends part uses
@@ -235,7 +247,8 @@ public actor Post: PostPart, LettersPart {
       data = try await signed("/collect", state, ["key": ownerKey.urlSafe, "have": have]).body
     } catch .boxGone {
       // Erased after long away, or with no pass: made again. One that was closed stays closed, and
-      // the server says so.
+      // nothing of it is written again.
+      guard try !isOff(state) else { return nil }
       state.version = 0
       try save(state)
       _ = try await tell()

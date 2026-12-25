@@ -27,9 +27,26 @@ final class BoxServer: Wire {
   func eraseOld() { state.withLock { $0.boxes = [:] } }
   var boxes: Set<String> { state.withLock { Set($0.boxes.keys) } }
 
+  /// What the server says: the status, and in the body the word and the box asked about.
   func post(_ path: String, body: Data, signature: String?) async throws -> Answer {
     let asked = try JSONDecoder().decode(Asked.self, from: body)
-    return try state.withLock { state in
+    let answer = try short(path, asked)
+    var said = (try? JSONSerialization.jsonObject(with: answer.body)) as? [String: Any] ?? [:]
+    said["box"] = asked.box
+    said["word"] =
+      switch answer.status {
+      case 409: "moved"
+      case 410: "closed"
+      case 404: "gone"
+      default: path == "/close" ? "closed" : "ok"
+      }
+    return Answer(
+      status: answer.status == 204 ? 200 : answer.status,
+      body: try JSONSerialization.data(withJSONObject: said))
+  }
+
+  private func short(_ path: String, _ asked: Asked) throws -> Answer {
+    try state.withLock { state in
       guard state.isOnline else { throw Offline() }
       let box = state.boxes[asked.box]
       if let box, box.holder != asked.holder, asked.take != true {

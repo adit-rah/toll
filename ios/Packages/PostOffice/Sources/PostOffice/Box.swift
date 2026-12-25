@@ -38,6 +38,8 @@ struct Device: Codable, Sendable {
   var number: String?
   /// The box the server said another iPhone holds.
   var moved: String?
+  /// The boxes this iPhone is closing, and since when. Here, so it outlasts what iCloud carries.
+  var closing: [String: Double]?
 
   /// What tells the server which iPhone is asking: a different one for every box, and never sent to
   /// a friend.
@@ -59,10 +61,10 @@ extension Post {
     var live: [(number: String, box: MadeKeys)] = []
     for (number, box) in try madeKeys() where try !isOff(number) { live.append((number, box)) }
     guard !live.isEmpty else { return stored }
-    let mine = try device()
+    let mine = try knownDevice()
     let newest = live.max {
-      ($0.box.made, $0.number == mine.number ? 1 : 0, $0.number)
-        < ($1.box.made, $1.number == mine.number ? 1 : 0, $1.number)
+      ($0.box.made, $0.number == mine?.number ? 1 : 0, $0.number)
+        < ($1.box.made, $1.number == mine?.number ? 1 : 0, $1.number)
     }
     guard let newest else { return stored }
     if let stored, (try? stored.number) == newest.number { return stored }
@@ -84,6 +86,20 @@ extension Post {
 
   func save(_ device: Device) throws(PostError) {
     do { try kept.save(device, Self.deviceName) } catch { throw .notSaved }
+  }
+
+  /// What's there, without making one.
+  func knownDevice() throws(PostError) -> Device? {
+    do { return try kept.load(Device.self, Self.deviceName) } catch { throw .offline }
+  }
+
+  /// This iPhone's mark goes unless the box in use is its own.
+  func forgetDevice() throws(PostError) {
+    guard let mine = try knownDevice() else { return }
+    if let state = try load(), try !isOff(state), try holds(state), state.holder == mine.id {
+      return
+    }
+    do { try kept.write(nil, to: Self.deviceName) } catch { throw .notSaved }
   }
 
   func holds(_ state: BoxState) throws(PostError) -> Bool {
