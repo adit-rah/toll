@@ -1,0 +1,41 @@
+name: compile
+
+# A branch that asks for it, with [mac] in its head commit's message, has the app compiled. It's apart
+# from `ios` so this run can be cancelled and done on another Mac while the rules carry on, and either
+# says how it went in a commit status named `compile`. Trains and main compile in `ios`, under its gate.
+on:
+  push:
+    branches-ignore: ["main", "claude/train-**", "renders/**", "claude/lives-**"]
+
+# A newer push that asks replaces the older one. One that doesn't cancels nothing.
+concurrency:
+  group: compile-${{ contains(github.event.head_commit.message, '[mac]') && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  statuses: write
+
+jobs:
+  compile:
+    if: contains(github.event.head_commit.message, '[mac]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Compile and check the app
+        env:
+          POST: "1"
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: ios/scripts/compile-app.sh
+      # A render of this commit takes this instead of compiling it again.
+      - name: Pack the app for renders
+        run: tar -C "$(dirname "$(ios/scripts/compile-app.sh app)")" -czf app.tar.gz Toll.app
+      - uses: actions/upload-artifact@v4
+        with: { name: "app-${{ github.sha }}", path: app.tar.gz, retention-days: 2 }

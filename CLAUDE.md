@@ -14,7 +14,7 @@ Read `docs/now.md` first: one page on what's true today. It wins over every othe
 ## Commands
 - Swift rules, Linux or Mac: `ios/scripts/test-rules.sh [Package …]`, and `ios/scripts/check-walls.py` for what a part may load. Format: `swift format --in-place --recursive ios/`.
 - Sleep model: `cd datascience && uv sync --frozen && uv run pytest`. After changing it: `uv run python -m export`, then `ios/scripts/sync-model.sh`.
-- SwiftUI doesn't compile on Linux. Every push runs the rules on Linux. The Macs build `main`, `claude/train-…`, and a push whose head commit says `[mac]`, which only compiles the app.
+- SwiftUI doesn't compile on Linux. Every push runs the rules on Linux. The Macs build `main`, `claude/train-…`, and compile a branch when its head commit says `[mac]` (the commit status `compile` says how it went).
 - Seeing a screen: the `render` skill, `docs/renders.md`. Render only the screens you changed.
 
 ## How a change gets in

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Every job on a Mac is the app's own build, or waits in one of the two `mac-side` lines, so pictures and
+# Every job on a Mac is the app's own build or compile, which are short or what a merge waits for, or waits in one of the two `mac-side` lines, so pictures and
 # experiments can't take every Mac from a train. A new workflow with a Mac job has to say which it is.
 #
 #   test-mac-lanes.sh [workflow folder]    with no folder, also tests itself
@@ -9,7 +9,7 @@ set -eu
 loose() {
   awk -v file="${1##*/}" '
     function close_job() {
-      if (job != "" && mac && !(file == "ios.yml" && job == "build") && !(lane && waits)) print file ": " job
+      if (job != "" && mac && !(file == "ios.yml" && job == "build") && !(file == "compile.yml" && job == "compile") && !(lane && waits)) print file ": " job
       job = ""; mac = 0; lane = 0; waits = 0
     }
     /^[^ #]/ { close_job(); jobs = ($0 ~ /^jobs:/) }
