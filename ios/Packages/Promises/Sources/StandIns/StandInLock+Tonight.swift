@@ -35,12 +35,20 @@ extension StandInLock {
     case .tonight(let span):
       guard span.lock > now else { return .tooLate }
       guard span.minutes <= 14 * 60 else { return .tooLong }
-      kept.nights[night] = Tonight(span: span, why: .planned)
+      kept.nights[self.night(of: span, kept)] = Tonight(span: span, why: .planned)
     case .skipTonight: kept.nights[night] = Tonight(span: usual, why: .skipped)
     case .useUsualTonight: kept.nights[night] = nil
     default: break
     }
     return nil
+  }
+
+  /// The night a planned lock is for: the one whose usual lock it overlaps.
+  private func night(of span: Span, _ kept: Kept) -> Night {
+    let night = Night(containing: span.lock, in: calendar)
+    return [night, night.adding(-1, in: calendar), night.adding(1, in: calendar)].first {
+      usualSpan(kept, $0).map { $0.lock < span.unlock && span.lock < $0.unlock } ?? false
+    } ?? night
   }
 
   /// At most 6 hours early, and never a lock of over 14 hours.
