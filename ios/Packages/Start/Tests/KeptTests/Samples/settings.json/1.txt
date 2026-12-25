@@ -1,8 +1,3 @@
-Promises.HomeOrder.Part can be daytimeLock
-Promises.HomeOrder.Part can be lastNight
-Promises.HomeOrder.Part can be tasks
-Promises.HomeOrder.Part can be test
-Promises.HomeOrder.Part can be thisWeek
 schema: whole number
 value.daytime[].from.minutes: whole number
 value.daytime[].id: text
@@ -11,8 +6,6 @@ value.daytime[].on: yes or no
 value.daytime[].place: text
 value.daytime[].to.minutes: whole number
 value.daytime[].weekdays[]: whole number
-value.hidden[]: text
-value.order[]: text
 value.phone: text
 value.rules.onlyAtHome: yes or no
 value.rules.unlocksAWeek: whole number

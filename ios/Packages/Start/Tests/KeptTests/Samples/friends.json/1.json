@@ -42,18 +42,7 @@
       "number" : "a box",
       "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
     },
-    "checksAll" : true,
     "extra" : "chosen",
-    "given" : [
-      {
-        "again" : 800000000.25,
-        "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
-        "receipt" : "AQID",
-        "wait" : 6,
-        "window" : "sea"
-      }
-    ],
-    "hasLostLeft" : true,
     "left" : [
       "AQID"
     ],
@@ -116,7 +105,6 @@
         "isQuiet" : true,
         "isSure" : true,
         "mayTellMe" : false,
-        "mustCheck" : true,
         "myPass" : {
           "secret" : "a pass"
         },
@@ -148,7 +136,6 @@
           "look" : 8
         },
         "owesHello" : true,
-        "reads" : 2,
         "remembered" : "AQID",
         "seen" : {
           "goesOutAt" : {
@@ -209,7 +196,6 @@
       {
         "friend" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
         "id" : "one",
-        "isPutAway" : true,
         "night" : {
           "day" : 9,
           "month" : 10,
@@ -326,13 +312,6 @@
     },
     "unanswered" : {
       "one" : "Quill"
-    },
-    "unread" : {
-      "letters" : [
-        {
-          "later" : 5
-        }
-      ]
     },
     "wish" : "useMine"
   }
