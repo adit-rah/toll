@@ -61,6 +61,11 @@ jobs:
           .github/scripts/test-rules-group.sh
           .github/scripts/test-mac-lanes.sh
           python3 .github/scripts/test_xcode_cloud.py
+      # Here, since it needs the release tags.
+      - name: Released samples of saved files are as they were
+        run: |
+          ios/scripts/check-samples.sh --test
+          ios/scripts/check-samples.sh
 
   model:
     needs: changes
