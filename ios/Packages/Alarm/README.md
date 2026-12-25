@@ -23,6 +23,8 @@ what iPhone holds.
 - `nextAlarm` is what a page may say in one line. `.setYourOwn` means it tells them to set one.
 - Call `ImUp.listen` first thing at launch, with what sends the lock its own "I'm up". The alarm stops
   once that's written down.
+- Call `AlarmStopped.listen` there too, with what runs `update` again. iPhone's own Stop wakes the app
+  without opening it.
 - For "Delete everything", call `Alarms.deleteAll(at:)` before the files go.
 
 ## How it stays set
@@ -34,7 +36,10 @@ and the 12 weeks after, and it's put back the next time `update` runs. With the 
 than that, that day of the week has no alarm.
 
 A single alarm within a day is set by the clock, so it follows someone on a flight. One further ahead is
-a fixed moment, because a clock time could mean the wrong day.
+a fixed moment, because a clock time could mean the wrong day. The weeks after a changed morning are
+fixed moments too: iPhone has no repeating alarm that starts later. So after a flight they ring by the
+old clock until `update` has run, which any stopped alarm, "I'm up" or opening does. The page says so
+when a changed morning is over a day ahead.
 
 ## Which choice wins
 

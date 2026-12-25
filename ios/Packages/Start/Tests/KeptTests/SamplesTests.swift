@@ -36,7 +36,9 @@ struct SamplesTests {
       if was == today { continue }
       if let released = Self.released {
         let number = newest?.number ?? 1
-        let isReleased = released.contains { $0.hasSuffix("/Samples/\(name)/\(number).txt") }
+        // A Keychain item's name goes on after the point, and its folder's doesn't.
+        let folder = name.hasSuffix(".") ? String(name.dropLast()) : name
+        let isReleased = released.contains { $0.hasSuffix("/Samples/\(folder)/\(number).txt") }
         try Sample(name: name, number: isReleased ? number + 1 : number)
           .write(today, isFile ? filled.first?.written() : nil)
         continue
@@ -70,7 +72,7 @@ struct SamplesTests {
     for name in try NothingForgottenTests.filled().keys where !Self.isInKeychain(name) {
       let samples = Sample.all(name)
       for (old, new) in zip(samples, samples.dropFirst()) {
-        let gone = try old.shape().subtracting(new.shape())
+        let gone = try old.shapeInside().subtracting(new.shapeInside())
         guard !gone.isEmpty, case .number(let was) = try old.file()?["schema"],
           case .number(let now) = try new.file()?["schema"]
         else { continue }
@@ -92,7 +94,9 @@ struct SamplesTests {
       for sample in Sample.all(name) {
         let file = try #require(try sample.file())
         let whole = try #require(try one.read(file)).fields
-        for (at, tree) in file.broken() where at.count > 1 {
+        // Older ones have nothing around what they hold.
+        let depth = file["value"] == nil ? 0 : 1
+        for (at, tree) in file.broken() where at.count > depth && at != ["schema"] {
           let place = "\(name) \(sample.number), \(at.joined(separator: "."))"
           let read = try #require(try one.read(tree), "\(place) cost the whole file")
           if Self.leavesOutByItself.contains(name) {
@@ -101,7 +105,7 @@ struct SamplesTests {
             #expect(!read.lost.isEmpty, "\(place) is gone, and nobody hears of it")
           }
           // Anything else is as it was.
-          let entry = ".\(at[1])"
+          let entry = ".\(at[depth])"
           func rest(_ fields: [String: String]) -> [String: String] {
             fields.filter { $0.key != entry && !$0.key.hasPrefix(entry + ".") }
           }
@@ -109,6 +113,28 @@ struct SamplesTests {
         }
       }
       #expect(!isHeard, "\(name) says what it lost now, so it needn't be excused")
+    }
+  }
+
+  /// A sample from a version that doesn't exist yet would test how a newer file is left alone, and
+  /// nothing about what's on anyone's phone.
+  @Test func everySampleHasAVersionTheCodeWrites() throws {
+    for (name, filled) in try NothingForgottenTests.filled() where !Self.isInKeychain(name) {
+      let today = try #require(filled.first).written()
+      for sample in Sample.all(name) {
+        let file = try #require(try sample.file())
+        for (was, now) in [
+          (file["schema"], today["schema"]),
+          (file["value"]?["schema"], today["value"]?["schema"] ?? today["schema"]),
+        ] {
+          guard case .number(let was) = was else { continue }
+          guard case .number(let now) = now else {
+            Issue.record("\(name) has no version now, and \(sample.number) has")
+            continue
+          }
+          #expect(was <= now, "\(name) \(sample.number)")
+        }
+      }
     }
   }
 
