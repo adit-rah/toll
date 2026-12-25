@@ -28,7 +28,8 @@ extension Part {
     case .group(_, let rows): rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
     case .bigTime(_, _, _, _, let opens): opens.map { [.tap($0)] } ?? []
     case .rows(let rows): rows.enumerated().flatMap { $1.taps(at: $0, of: rows.count) }
-    case .choices(let id, let choices, _, _): choices.map { .choose(id, $0.id) }
+    case .choices(let id, let choices, let chosen, let many):
+      choices.filter { many || !chosen.contains($0.id) }.map { .choose(id, $0.id) }
     // Choosing what's already chosen changes nothing, and shouldn't.
     case .segments(let id, let choices, let chosen):
       choices.filter { $0.id != chosen }.map { .choose(id, $0.id) }

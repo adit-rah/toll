@@ -46,12 +46,8 @@ public struct LockedAppScreen: Sendable, Equatable {
     switch status.state {
     case .overdue:
       return LockedAppScreen(
-        title: "\(name) should be unlocked", detail: "Tap “Unlock my apps”.", main: .unlock,
+        title: "\(name) should be unlocked", detail: "You can unlock it here.", main: .unlock,
         second: nil, menu: [])
-    case .waiting:
-      return LockedAppScreen(
-        title: title, detail: "It unlocks within 1 minute.", main: .keepLocked, second: .unlock,
-        menu: [.urgent, .cantSleep])
     case .locked(let locked):
       guard let unlock = status.span?.unlock, unlock > now, status.apps > 0 else { return any }
       let until =
@@ -65,7 +61,9 @@ public struct LockedAppScreen: Sendable, Equatable {
         detail: justEnded || isLarge ? until : "\(until)\n\(calls)", main: .keepLocked,
         second: locked.morning ? .imUp : .unlock,
         menu: locked.morning ? [] : [.urgent] + five + help)
-    case .notSetUp, .broken, .open, .skipped, .paused, .away, .due, .unlocked: return any
+    case .notSetUp, .broken, .open, .skipped, .paused, .away, .due, .waiting, .unlocked:
+      // iPhone may draw this late, when a wait is long over, so it promises nothing.
+      return any
     }
   }
 }

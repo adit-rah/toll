@@ -26,7 +26,7 @@ struct LockedWords: WordBook {
   let cantStart = Phrase("A 5\u{2011}minute unlock can’t start now. “It’s urgent” still works.")
 
   let shouldBeUnlocked = Phrase("Your apps should be unlocked by now.")
-  let ifOneIsLocked = Phrase("If one is still locked, tap “Unlock my apps”.")
+  let ifOneIsLocked = Phrase("If one is still locked, you can unlock it here.")
 
   /// The number changes each second, so VoiceOver gets a sentence that stays true.
   func unlockIn(seconds: Int) -> Phrase {

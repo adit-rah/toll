@@ -96,7 +96,7 @@ public enum LockedFlow: Feature {
     return Page(
       id, .above, title: words.unlockIn(seconds: seconds),
       lead: isForFive ? words.thenFiveMinutes : nil, main: keep,
-      others: [PageButton("urgent", shared.itsUrgent)] + help(id))
+      others: [PageButton("urgent", shared.itsUrgent)] + help(id), everySecond: true)
   }
 
   /// Nothing should be locked. Someone who came here because an app is still has a way in.
@@ -138,10 +138,13 @@ public enum LockedFlow: Feature {
     case .choose("need", "awake"): return [.go(.cantSleep)]
     case .tap("help"): return [.go(.help)]
     case .tap("keep"):
+      state.asked = nil
       // Only a wait has something to call off.
       if case .waiting = now.lock.state { return [.send(.lock(.keepLocked)), .close] }
       return [.close]
-    case .tap("lock"): return [.send(.lock(.lockAgain)), .close]
+    case .tap("lock"):
+      state.asked = nil
+      return [.send(.lock(.lockAgain)), .close]
     case .tap("close"): return [.close]
     default: return []
     }
