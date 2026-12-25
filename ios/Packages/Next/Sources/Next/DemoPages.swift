@@ -28,7 +28,7 @@ enum DemoPages: Feature {
 
   static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     switch DemoScene(rawValue: id.rawValue) ?? .parts {
-    case .home: home(id)
+    case .home, .day: home(id)
     case .locked: locked(id)
     case .question: question(id)
     case .keeps: keeps(id, state)

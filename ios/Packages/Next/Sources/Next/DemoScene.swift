@@ -6,7 +6,7 @@ import StandIns
 /// The pages a render can ask for, and the moment each is at.
 enum DemoScene: String, CaseIterable {
   case parts, parts2, parts3, parts4, parts5
-  case home, locked, question, keeps, plan, yourplan, friends, cantsleep, unlock, settings
+  case home, day, locked, question, keeps, plan, yourplan, friends, cantsleep, unlock, settings
 
   var moment: Snapshot {
     switch self {
@@ -14,6 +14,7 @@ enum DemoScene: String, CaseIterable {
       .standIn(
         at: TimeOfDay(1, 14),
         state: .locked(Locked(since: Date(timeIntervalSince1970: 0))))
+    case .day: .standIn(at: TimeOfDay(9, 0))
     default: .standIn(at: TimeOfDay(18, 20))
     }
   }
