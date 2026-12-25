@@ -7,8 +7,9 @@
 #   SCENARIOS  one per line: `<scenario>` or `<scenario>: <axe step>; <axe step>…`
 #              (default: every scenario in ALL below). `motion <scenario>: <steps>` also films the
 #              steps into motion.mp4, and `wait <seconds>` is a step there (docs/renders.md, "Motion").
-#   VARIANTS   any of light dark ax5 dark-ax5 xxxl, space-separated (default: light).
-#              xxxl is the largest size below the accessibility sizes.
+#   VARIANTS   any of light dark ax5 dark-ax5 xxxl bold, space-separated (default: light).
+#              xxxl is the largest size below the accessibility sizes. bold has iPhone's Bold Text on,
+#              and joins the others, as in bold-ax5.
 #   UDID       the simulator to use (default: render-device.sh picks and boots one)
 #   XCODEBUILD_ARGS  extra xcodebuild arguments (CI passes its package cache)
 #   BUILD_ONLY=1     build and stop
@@ -400,6 +401,9 @@ for variant in $VARIANTS; do
   esac
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl ui "$UDID" content_size "$size"
+  # simctl has no switch for Bold Text; this is the setting's own key, read when the app launches.
+  case $variant in *bold*) bold=true ;; *) bold=false ;; esac
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool "$bold"
   # The walk first: a launch of its own removes the app.
   while IFS= read -r line; do
     line=$(trim "$line")
