@@ -23,7 +23,9 @@ struct BoxTests {
     }
   }
 
-  @Test func aBoxDeletedOfflineIsClosedLater() async throws {
+  /// Or forgotten, when the internet never came back and the server has erased it by itself.
+  @Test(arguments: [true, false])
+  func aBoxDeletedOfflineIsClosedLater(isBackOnline: Bool) async throws {
     let server = Server()
     let (keys, kept) = (MemorySafe(), MemorySafe())
     let links = try #require(URL(string: "https://example.invalid/w"))
@@ -44,9 +46,14 @@ struct BoxTests {
         }
       }
     }
-    server.state.withLock { $0.isOnline = true }
-    await #expect(throws: PostError.boxGone) { _ = try await post().collect() }
-    #expect(server.state.withLock { $0.asked } == ["/close"])
+    #expect(await !post().finishClosingBox())
+    if isBackOnline {
+      server.state.withLock { $0.isOnline = true }
+      #expect(await post().finishClosingBox())
+    } else {
+      #expect(await post().forgetClosingBox())
+    }
+    #expect(server.state.withLock { $0.asked } == (isBackOnline ? ["/close"] : []))
     #expect(keys.names(startingWith: "post.keys.").isEmpty && keys.read("post.box") == nil)
 
     // Then nothing of the old box has a reason to stay, unless a new one uses it.

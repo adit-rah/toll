@@ -44,9 +44,7 @@ struct WayOutTests {
     let lived = try locked(trouble)
     #expect(lived.isShut && lived.status.isLocked)
     lived.ask(nil)
-    // With a full disk nothing says when to open them, so they're opened at the first look.
-    #expect(lived.isShut == (trouble != .fullDisk) && lived.status.isLocked == lived.isShut)
-    #expect(lived.isShut || lived.status.state == .broken(.filesUnusable))
+    #expect(lived.isShut && lived.status.isLocked)
     for command in [LockCommand.skipTonight, .unlock(.fiveMinutes), .lockAgain, .resume] {
       let answer = try #require(lived.send(command))
       #expect(answer.status.isLocked == lived.isShut, "\(command)")
@@ -109,6 +107,25 @@ struct WayOutTests {
     #expect(!lived.isShut)
   }
 
+  /// The disk fills up overnight. The lock is written down and its timer is set, so it stays.
+  @Test func aFullDiskDuringALock() throws {
+    let lived = try locked(.fullDisk)
+    #expect(lived.send(.unlock(.fiveMinutes))?.refusal == .readOnly)
+    lived.use(to: try lived.date(8, 6, 59))
+    #expect(lived.isShut && lived.status.isLocked && lived.broken() == nil)
+    lived.use(to: try lived.date(8, 7))
+    #expect(!lived.isShut && !lived.status.isLocked)
+  }
+
+  /// The same, and then iPhone forgets every timer and takes no new one.
+  @Test func aFullDiskAndNoTimers() throws {
+    let lived = try locked(.fullDisk)
+    lived.phone.timers = [:]
+    lived.phone.refuses = { _ in true }
+    lived.ask(nil)
+    #expect(!lived.isShut && !lived.status.isLocked)
+  }
+
   /// Seeds 37 and 301: the disk is full, and then the clock is set. The file can't be put right.
   @Test(arguments: [3.6, -8.5])
   func aFullDiskAndAnotherTime(hours: Double) throws {
@@ -142,6 +159,7 @@ struct WayOutTests {
   @Test func whenThereIsRoomAgainEverythingAgrees() throws {
     let lived = try locked(.fullDisk)
     lived.send(.unlock(.urgent))
+    for _ in 0..<3 { lived.ask(nil) }
     lived.use(to: lived.now + 300)
     #expect(!lived.isShut)
     lived.phone.canWrite = true

@@ -100,8 +100,6 @@ struct SubscriptionReviewTests {
     run(&s, date(2026, 12, 11, 9))
     #expect(!s.trial.entitled)
     #expect(s.trial.subscription?.lapse(config) == until)
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 12, 11, 9), calendar: london)
-    #expect(home.hero == .off(.monthly(today: false)))
     #expect(
       SubscriptionNotice.notices(
         s, permission: .allowed, now: date(2026, 12, 1, 9), calendar: london
@@ -118,8 +116,6 @@ struct SubscriptionReviewTests {
     #expect(s.runtime.active[sleep] != nil)
     #expect(s.trial.subscription?.status == .expired)
     run(&s, date(2026, 12, 17, 9))
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 12, 17, 9), calendar: london)
-    #expect(home.hero == .off(.monthly(today: true)), "found at 1 am: this morning")
   }
 
   /// A day before the grace runs out, while it renews and nothing newer was heard: one notice,

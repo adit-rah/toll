@@ -1,0 +1,50 @@
+#if canImport(SwiftUI)
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  /// What the app does for the stage. The stage moves between pages itself; everything that reaches
+  /// past the screen is asked for here.
+  @MainActor public protocol StageHost: AnyObject {
+    /// The moment, read again whenever the page may have changed.
+    func snapshot() -> Snapshot
+    /// Sends a command, asks iPhone, calls, texts, opens or shares. What it returns goes back to the
+    /// page, such as iPhone's answer.
+    func carryOut(_ step: PageStep) async -> PageInput?
+    /// After the lock: the screen as low as it goes. iPhone puts it back once the phone is locked.
+    func dimScreen()
+  }
+
+  /// What the picture behind a page, or in a part of it, is asked to draw.
+  public struct StageBackdrop: Sendable {
+    /// Nil is the person's own window, as it looks now.
+    public let picture: Page.Picture?
+    public let snapshot: Snapshot
+    /// Points the light has been dragged down.
+    public let pulled: Double
+    /// Whether the small thing in the window may move here.
+    public let moves: Bool
+
+    /// A part's own small picture, not the page's.
+    public let thumbnail: Bool
+    /// The night to draw it for.
+    public let span: Span?
+    /// Where the words on the picture are, and where the land should begin, in its own points.
+    public let words: [CGRect]
+    public let horizon: Double?
+
+    public init(
+      picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
+      thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil
+    ) {
+      self.thumbnail = thumbnail
+      span = SkySpan.of(snapshot)
+      self.words = words
+      self.horizon = horizon
+      self.picture = picture
+      self.snapshot = snapshot
+      self.pulled = pulled
+      self.moves = moves
+    }
+  }
+#endif

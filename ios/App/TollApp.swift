@@ -10,7 +10,7 @@ struct TollApp: App {
 
   var body: some Scene {
     WindowGroup {
-      RootView(model: delegate.model, lock: AnyView(LockPage(lock: lock)))
+      RootView(lock: AnyView(LockPage(lock: lock)))
     }
     .onChange(of: phase, initial: true) { _, phase in
       if phase == .active { Task { await lock.look() } }

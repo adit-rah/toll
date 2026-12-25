@@ -40,16 +40,6 @@ struct PausesPerBlockTests {
     #expect(s.isPaused(late) && !s.isPaused(sleep))
     #expect(left(s, late, now) == 2)
     #expect(left(s, sleep, now) == 3)
-    let home = HomeSnapshot(state: s, log: [], now: now, calendar: london)
-    guard case .blocked = home.hero else {
-      Issue.record("The night stays locked: \(home.hero)")
-      return
-    }
-    #expect(home.otherBlock?.text.hasPrefix("Late paused until 11:11") == true)
-    #expect(home.otherBlock?.action == .lockAgain)
-    #expect(home.otherBlock?.paused == true)
-    #expect(home.otherBlock?.supply?.left == 2)
-    #expect(home.unlocksLeft == 3)
   }
 
   @Test func pausingTheNightLeavesLateLocked() {
@@ -57,15 +47,7 @@ struct PausesPerBlockTests {
     paused(&s, sleep, at: date(2026, 11, 17, 23))
     let now = date(2026, 11, 17, 23, 2)
     #expect(run(&s, now).shield.stores == [nil, Data([3])])
-    let home = HomeSnapshot(state: s, log: [], now: now, calendar: london)
-    guard case .paused = home.hero else {
-      Issue.record("The night's own pause: \(home.hero)")
-      return
-    }
     // One at a time (D-7): Late shows its count and no Pause while the night's is open.
-    #expect(home.otherBlock?.text.hasPrefix("Late on until 11:30") == true)
-    #expect(home.otherBlock?.action == nil)
-    #expect(home.otherBlock?.supply?.left == 3)
     #expect(apply(.startDoor(late), &s, now) == .door(.alreadyOpen))
   }
 
@@ -73,17 +55,11 @@ struct PausesPerBlockTests {
   @Test func thePauseIsForTheBlockItWasAskedFor() {
     var s = overlapping()
     #expect(apply(.askDoor(date(2026, 11, 17, 23), block: late), &s, date(2026, 11, 17, 23)) == nil)
-    let choice = PauseChoice(state: s, now: date(2026, 11, 17, 23), calendar: london)
-    #expect(choice.options.map(\.id) == [sleep, late])
-    #expect(choice.chosen?.id == late)
-    #expect(choice.offersChoice(s))
     #expect(apply(.startDoor(), &s, date(2026, 11, 17, 23)) == nil)
     #expect(s.door?.block == late)
     #expect(s.doorAskedFor == nil)
     // Asked for nothing, the night first.
     var night = overlapping()
-    #expect(
-      PauseChoice(state: night, now: date(2026, 11, 17, 23), calendar: london).chosen?.id == sleep)
     #expect(apply(.startDoor(), &night, date(2026, 11, 17, 23)) == nil)
     #expect(night.door?.block == sleep)
   }
@@ -98,11 +74,6 @@ struct PausesPerBlockTests {
     #expect(!text.offersDoor)
     #expect(text.unlocksMax == 0)
     #expect(text.subtitle == "This app is locked for the night. No pauses for this block.")
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23), calendar: london)
-    #expect(home.supply.max == 0)
-    #expect(home.unlocksLeft == 0)
-    let choice = PauseChoice(state: s, now: date(2026, 11, 17, 23), calendar: london)
-    #expect(choice.options.map(\.id) == [late])
     // Asked for nothing, the block that allows them.
     #expect(apply(.startDoor(), &s, date(2026, 11, 17, 23)) == nil)
     #expect(s.door?.block == late)
@@ -127,10 +98,7 @@ struct PausesPerBlockTests {
     run(&s, date(2026, 11, 17, 11, 2), .doorStart)
     run(&s, date(2026, 11, 17, 11, 17), .doorEnd)
     #expect(apply(.startDoor(), &s, date(2026, 11, 17, 12)) == .door(.noneLeft))
-    let home = HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 12), calendar: london)
-    #expect(home.otherBlock?.supply?.left == 0)
     // At 0, Pause is absent, not dimmed.
-    #expect(home.otherBlock?.action == nil)
     #expect(s.nightSupply.spent == 0)
     // Each block's week turns at Monday noon.
     #expect(left(s, BlockID("study"), date(2026, 11, 23, 12)) == 2)
@@ -143,9 +111,6 @@ struct PausesPerBlockTests {
     #expect(apply(.startDoor(sleep), &s, date(2026, 11, 17, 23)) == nil)
     #expect(s.door?.waitEndsAt == date(2026, 11, 17, 23, 1))
     #expect(s.door?.minutes == 10)
-    #expect(
-      HomeSnapshot(state: s, log: [], now: date(2026, 11, 17, 23), calendar: london)
-        .supply.max == 5)
   }
 
   /// Saving fits the numbers to the config's ranges and choices; the night keeps only its count.
@@ -206,10 +171,6 @@ struct PausesPerBlockTests {
     step(date(2026, 11, 17, 23, 11), .doorEnd)
     step(date(2026, 11, 18, 7, 1), .windowEnd)
     #expect(log.contains { $0.door == .open && $0.doorBlock == late })
-    let stretches = Morning.stretches(
-      log, sleep: try #require(s.sleepBlock), until: date(2026, 11, 18, 7))
-    #expect(stretches.count == 1)
-    #expect(stretches.allSatisfy { !$0.paused })
     let facts = NightFacts.ended(
       log: log, sleep: try #require(s.sleepBlock), since: date(2026, 11, 16, 12),
       now: date(2026, 11, 18, 12), calendar: london)

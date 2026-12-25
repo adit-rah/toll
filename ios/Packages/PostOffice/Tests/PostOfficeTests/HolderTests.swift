@@ -17,7 +17,7 @@ private let local = ProcessInfo.processInfo.environment["POST_OFFICE_URL"].flatM
   URL.init(string:))
 
 /// `ManyBoxes`, with the holder in front of it, as post-office/src has it.
-private final class Holders: Wire {
+final class HolderRule: Wire {
   private struct State {
     var marks: [String: String] = [:]
     var cancelled: [String: Set<String>] = [:]
@@ -71,10 +71,10 @@ private final class Holders: Wire {
   }
 }
 
-private func newPass() -> WritePass { WritePass(secret: randomBytes(32).urlSafe) }
-private let look = WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue)
+func heldPass() -> WritePass { WritePass(secret: randomBytes(32).urlSafe) }
+let heldLook = WindowLook(window: WindowID(rawValue: "hills"), shape: .arch, frame: .blue)
 
-private struct IPhone {
+struct HeldPhone {
   let keys = MemorySafe()
   let kept = MemorySafe()
   let clock: Clock
@@ -93,22 +93,22 @@ private struct IPhone {
 }
 
 /// What iCloud brings, all of it or the items whose names start so.
-private func bring(_ from: IPhone, to other: IPhone, only prefix: String = "") {
+func carry(_ from: HeldPhone, to other: HeldPhone, only prefix: String = "") {
   for name in from.keys.names(startingWith: prefix) {
     other.keys.write(from.keys.read(name), to: name)
   }
 }
 
-private func friend(
-  _ name: PhoneKeys, writes box: BoxAddress, _ pass: WritePass, on server: Server, at now: Date
+func writeAsFriend(
+  _ name: PhoneKeys, writes box: BoxAddress, _ pass: WritePass, on server: Reached, at now: Date
 ) async throws {
-  let post = IPhone(server.wire, Clock(now), server.calendar).post
+  let post = HeldPhone(server.wire, Clock(now), server.calendar).post
   for note in try Sealer(name).seal(.takeDown, to: box.publicKey, at: now) {
     try await post.leave(note, in: box, pass: pass)
   }
 }
 
-private struct Server {
+struct Reached {
   let wire: any Wire
   let calendar: Calendar
   let now: Date
@@ -116,28 +116,28 @@ private struct Server {
 
 /// The stand-in at noon in Toronto, and the real server's code if it's running, by the real time and
 /// with a clock that reads noon.
-private func servers() throws -> [Server] {
-  var all = [Server(wire: Holders(), calendar: toronto, now: noon)]
+func reached() throws -> [Reached] {
+  var all = [Reached(wire: HolderRule(), calendar: toronto, now: noon)]
   if let local {
     let now = Date()
     var day = Calendar(identifier: .gregorian)
     day.timeZone = try #require(
       TimeZone(secondsFromGMT: (12 - Int(now.timeIntervalSince1970 / 3600) % 24) * 3600))
-    all.append(Server(wire: URLSessionWire(base: local), calendar: day, now: now))
+    all.append(Reached(wire: URLSessionWire(base: local), calendar: day, now: now))
   }
   return all
 }
 
 @Test func theOldIPhoneSaysItHasMovedAndDoesNothing() async throws {
-  for server in try servers() {
+  for server in try reached() {
     let clock = Clock(server.now)
     let (old, new) = (
-      IPhone(server.wire, clock, server.calendar), IPhone(server.wire, clock, server.calendar)
+      HeldPhone(server.wire, clock, server.calendar), HeldPhone(server.wire, clock, server.calendar)
     )
     let box = try await old.open()
-    let pass = newPass()
+    let pass = heldPass()
     try await old.post.allow(pass)
-    bring(old, to: new)
+    carry(old, to: new)
     #expect(try await new.post.friendsHere() == .elsewhere)
     _ = try await new.open()
     #expect(try await new.post.friendsHere() == .here)
@@ -146,11 +146,11 @@ private func servers() throws -> [Server] {
     #expect(try await old.post.read(friends: []).isEmpty)
     #expect(try await old.post.friendsHere() == .elsewhere)
     let items = old.keys.names(startingWith: "")
-    await #expect(throws: PostError.movedAway) { try await old.post.allow(newPass()) }
+    await #expect(throws: PostError.movedAway) { try await old.post.allow(heldPass()) }
     await #expect(throws: PostError.movedAway) { try await old.post.refuse(pass) }
     await #expect(throws: PostError.movedAway) { try await old.post.closeBox() }
     await #expect(throws: PostError.movedAway) {
-      _ = try await old.post.invite(look: look, timeZone: nil)
+      _ = try await old.post.invite(look: heldLook, timeZone: nil)
     }
     let sent = try await old.post.send(
       .takeDown, to: box, pass: pass, notAfter: clock.now + 3600)
@@ -168,15 +168,15 @@ private func servers() throws -> [Server] {
 }
 
 @Test func theServersWordOnWhoIsGoneBeatsAnOldCopy() async throws {
-  for server in try servers() {
+  for server in try reached() {
     let clock = Clock(server.now)
     let (old, new) = (
-      IPhone(server.wire, clock, server.calendar), IPhone(server.wire, clock, server.calendar)
+      HeldPhone(server.wire, clock, server.calendar), HeldPhone(server.wire, clock, server.calendar)
     )
     let box = try await old.open()
-    let (feared, later) = (newPass(), newPass())
+    let (feared, later) = (heldPass(), heldPass())
     try await old.post.allow(feared)
-    bring(old, to: new)
+    carry(old, to: new)
     // After the copy: one removed, one added.
     try await old.post.refuse(feared)
     try await old.post.allow(later)
@@ -184,21 +184,21 @@ private func servers() throws -> [Server] {
     #expect(try await new.post.isCancelled(feared))
     let sam = PhoneKeys()
     let friends: Set<Data> = [try sam.publicKey()]
-    try await friend(sam, writes: box, feared, on: server, at: clock.now)
+    try await writeAsFriend(sam, writes: box, feared, on: server, at: clock.now)
     #expect(try await new.post.read(friends: friends).isEmpty)
     // Unknown to the copy, and kept.
-    try await friend(sam, writes: box, later, on: server, at: clock.now)
+    try await writeAsFriend(sam, writes: box, later, on: server, at: clock.now)
     #expect(try await new.post.read(friends: friends).count == 1)
     try await new.post.closeBox()
   }
 }
 
 @Test func aMoveThatDidNotReachTheServerLeavesItWhereItWas() async throws {
-  let server = Holders()
+  let server = HolderRule()
   let clock = Clock()
-  let (old, new) = (IPhone(server, clock), IPhone(server, clock))
+  let (old, new) = (HeldPhone(server, clock), HeldPhone(server, clock))
   _ = try await old.open()
-  bring(old, to: new)
+  carry(old, to: new)
   server.goDown(true)
   await #expect(throws: PostError.offline) { _ = try await new.open() }
   server.goDown(false)
@@ -206,17 +206,17 @@ private func servers() throws -> [Server] {
 }
 
 @Test func anIPhoneOffForAMonthCarriesOn() async throws {
-  let server = Holders()
+  let server = HolderRule()
   let clock = Clock()
-  let phone = IPhone(server, clock)
+  let phone = HeldPhone(server, clock)
   let box = try await phone.open()
-  let pass = newPass()
+  let pass = heldPass()
   try await phone.post.allow(pass)
-  let link = try await phone.post.invite(look: look, timeZone: nil)
+  let link = try await phone.post.invite(look: heldLook, timeZone: nil)
   clock.now = noon + 31 * 86400
   let sam = PhoneKeys()
-  try await friend(
-    sam, writes: box, pass, on: Server(wire: server, calendar: toronto, now: clock.now),
+  try await writeAsFriend(
+    sam, writes: box, pass, on: Reached(wire: server, calendar: toronto, now: clock.now),
     at: clock.now)
   #expect(try await phone.post.read(friends: [try sam.publicKey()]).count == 1)
   // The link ended while it was off.
@@ -225,10 +225,10 @@ private func servers() throws -> [Server] {
 }
 
 @Test func aLostKeychainIsSaidToBeLookingAndStartsFreshOnlyWhenAsked() async throws {
-  for server in try servers() {
+  for server in try reached() {
     let clock = Clock(server.now)
     let (old, new) = (
-      IPhone(server.wire, clock, server.calendar), IPhone(server.wire, clock, server.calendar)
+      HeldPhone(server.wire, clock, server.calendar), HeldPhone(server.wire, clock, server.calendar)
     )
     let first = try await old.open()
     let nothing = try await ICloudWait(arrived: { false }, pause: { _ in })
@@ -238,11 +238,11 @@ private func servers() throws -> [Server] {
     let second = try await new.open()
     #expect(second != first)
     // The old keys turn up after all: the older box is closed, from the new iPhone.
-    bring(old, to: new, only: "post.keys.")
+    carry(old, to: new, only: "post.keys.")
     _ = try await new.post.read(friends: [])
     #expect(try new.keys.load(Bool.self, "post.off.\(first.number)") == true)
     #expect(try await new.post.box() == second)
-    bring(new, to: old)
+    carry(new, to: old)
     #expect(try await old.post.read(friends: []).isEmpty)
     #expect(try await old.post.friendsHere() == .elsewhere)
     try await new.post.closeBox()
@@ -250,24 +250,24 @@ private func servers() throws -> [Server] {
 }
 
 @Test func anOldIPhoneOpenedAgainLaterSendsNothing() async throws {
-  let server = Holders()
+  let server = HolderRule()
   let clock = Clock()
-  let (old, new) = (IPhone(server, clock), IPhone(server, clock))
+  let (old, new) = (HeldPhone(server, clock), HeldPhone(server, clock))
   let box = try await old.open()
-  bring(old, to: new)
+  carry(old, to: new)
   _ = try await new.open()
   clock.now = noon + 3600
   let asked = server.boxes.asked.count
   // Its copy still says it holds the box.
-  let sent = try await old.post.send(.takeDown, to: box, pass: newPass(), notAfter: noon + 86400)
+  let sent = try await old.post.send(.takeDown, to: box, pass: heldPass(), notAfter: noon + 86400)
   #expect(sent == .not)
   #expect(server.boxes.asked.count == asked)
   #expect(try await old.post.friendsHere() == .elsewhere)
 }
 
 @Test func offArrivingAloneClosesTheBox() async throws {
-  let server = Holders()
-  let phone = IPhone(server, Clock())
+  let server = HolderRule()
+  let phone = HeldPhone(server, Clock())
   let box = try await phone.open()
   try phone.keys.save(true, "post.off.\(box.number)")
   #expect(try await phone.post.read(friends: []).isEmpty)

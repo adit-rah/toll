@@ -181,7 +181,13 @@ public struct LockRun<Phone: LockPhone> {
         continue
       }
       if command == .deleteEverything { book.access = before.access }
-      return finish(book, command, done, there, at: now, beside: beside)
+      if let result = finish(book, done, there, at: now, beside: beside) { return result }
+      guard let command, !command.isWayOut else {
+        return unsaved(book, original, command, at: now)
+      }
+      var result = run(original, wake, nil, id, at: now, beside: beside)
+      result.answer = .refused(.readOnly, result.status)
+      return result
     }
   }
 
@@ -244,23 +250,19 @@ public struct LockRun<Phone: LockPhone> {
 
   /// Apps are shut only when that's written down, and only then does anyone know when to open them.
   /// Opening comes before the writing and shutting after it, so a look that's cut off leaves them open.
+  /// Nil when it couldn't be written down.
   private func finish(
-    _ book: LockBook, _ command: LockCommand?, _ done: LockBook.Done?, _ there: Set<String>,
-    at now: Date, beside: Bool
-  ) -> LockResult {
+    _ book: LockBook, _ done: LockBook.Done?, _ there: Set<String>, at now: Date, beside: Bool
+  ) -> LockResult? {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
     let unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
 
     if book.shut.isEmpty { phone.set([]) }
+    // Without it the next look starts from what was there, so every timer that knew stays too.
     guard phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside) else {
-      phone.set([])
-      // The next look starts from what was there, so every timer that knew stays too.
-      let status = book.status(at: now, in: calendar).unsaved
-      return LockResult(
-        book: book, status: status,
-        answer: command.map { $0.isWayOut ? .done(status) : .refused(.readOnly, status) })
+      return nil
     }
     phone.set(book.shut)
     // The first look was stopped before the old lock was gone.

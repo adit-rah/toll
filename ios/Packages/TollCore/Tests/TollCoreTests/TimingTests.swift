@@ -196,13 +196,6 @@ struct TimingTests {
     #expect(starts.dropFirst(4).allSatisfy { $0 == Copy.time(date(2026, 11, 26, 22), in: london) })
   }
 
-  @Test func tonightSaysTheLeadTheLockRunsWith() {
-    let state = Self.held()
-    let home = HomeSnapshot(
-      state: state, log: [], now: date(2026, 11, 25, 15), calendar: london)
-    #expect(home.beforeBed == Copy.Gap.beforeBed(60))
-  }
-
   @Test func onlyAFileWithTimingInItNeedsThisBuildToWriteIt() {
     #expect(Self.timed().reader == 5)
     #expect(setUp().reader == DuskState.minReader)

@@ -7,7 +7,7 @@ Work is tracked in GitHub issues, one ticket per piece of work, each labelled wi
 | Label | Owns | Hands off to |
 |---|---|---|
 | `team:software-engineering` | The app, its extensions and packages; tests in TollCore; renders; releases | QA for device checks |
-| `team:design` | The design canvas (boards), copy tone, layout and motion rules (`docs/design.md`) | Software engineering, once a board exists |
+| `team:design` | The design canvas (boards), copy tone, layout and motion rules | Software engineering, once a board exists |
 | `team:data-science` | The sleep-timing model (`datascience/`, `ios/Packages/SleepModel`), the night-record schema, measures and simulations | Software engineering for app-side data; product for findings |
 | `team:product` | Decisions the founders make: rules, pricing, what counts, App Review framing | Whichever team builds the answer |
 | `team:qa` | Checks only a real iPhone can do (`docs/device-protocol.md`) | Software engineering, with results |

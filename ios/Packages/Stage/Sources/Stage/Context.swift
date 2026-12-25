@@ -1,0 +1,83 @@
+#if canImport(SwiftUI)
+  import Look
+  import Promises
+  import StageRules
+  import SwiftUI
+
+  /// What every part needs to draw itself.
+  @MainActor struct Context {
+    let light: LightLevel
+    let text: TextSize
+    /// Between the margins.
+    let width: CGFloat
+    let now: Snapshot
+    let send: (PageInput) -> Void
+    /// The window, for the parts that show one.
+    let window: (Page.Picture?, Bool) -> AnyView
+
+    var palette: Palette { light.palette }
+    var ink: Color { palette.text.color }
+    var night: Bool { light.isNight }
+    /// The color behind the page, for what has to be cut out of a filled shape.
+    var behind: Color { (palette.page ?? Colors.listPage).color }
+  }
+
+  /// Words from a page, in one of the type styles, never cut off.
+  struct Say: View {
+    let phrase: Phrase
+    let style: TypeStyle
+    var tabular = false
+
+    init(_ phrase: Phrase, _ style: TypeStyle, tabular: Bool = false) {
+      self.phrase = phrase
+      self.style = style
+      self.tabular = tabular
+    }
+
+    var body: some View {
+      Text(phrase.text)
+        .typeStyle(style, tabular: tabular)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel(phrase.voice)
+    }
+  }
+
+  /// A press shows at once and nothing moves.
+  struct Pressed: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+      configuration.label.opacity(configuration.isPressed ? 0.6 : 1).contentShape(Rectangle())
+    }
+  }
+
+  struct Outline: View {
+    let color: Color
+    var width = Metrics.Card.line
+    var corner = Metrics.Card.corner
+
+    var body: some View {
+      RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(
+        color, lineWidth: width)
+    }
+  }
+
+  extension TextSize {
+    init(_ size: DynamicTypeSize) {
+      self =
+        switch size {
+        case .xSmall: .xSmall
+        case .small: .small
+        case .medium: .medium
+        case .large: .large
+        case .xLarge: .xLarge
+        case .xxLarge: .xxLarge
+        case .xxxLarge: .xxxLarge
+        case .accessibility1: .accessibility1
+        case .accessibility2: .accessibility2
+        case .accessibility3: .accessibility3
+        case .accessibility4: .accessibility4
+        case .accessibility5: .accessibility5
+        @unknown default: .large
+        }
+    }
+  }
+#endif

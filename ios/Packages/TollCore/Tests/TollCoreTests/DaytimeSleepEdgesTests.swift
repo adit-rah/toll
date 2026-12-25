@@ -16,37 +16,12 @@ struct DaytimeSleepEdgesTests {
       inWindow: true, entitled: true, door: nil, active: active, screenTime: true)
   }
 
-  /// One day sleep, 08:00 to 16:00 on `date`, with a tap at 10:00 and one at 13:00.
-  func daySleep(_ month: Int, _ dayOfMonth: Int) -> [Transition] {
-    [
-      line(date(2026, month, dayOfMonth, 8), .windowStart, active: [sleep]),
-      line(date(2026, month, dayOfMonth, 10), .blockScreen, active: [sleep]),
-      line(date(2026, month, dayOfMonth, 13), .blockScreen, active: [sleep]),
-      line(date(2026, month, dayOfMonth, 16), .windowEnd, active: []),
-    ]
-  }
-
   var state: DuskState {
     var s = setUp()
     s.blocks = [sleepBlock(day)]
     s.setupFinishedAt = date(2026, 11, 10, 12)
     s.trial.purchased = true
     return s
-  }
-
-  /// At 1 am, the night before last's afternoon doesn't join last night (it used to: 4 taps, 11 h).
-  @Test func afterMidnightLastNightIsItsOwn() throws {
-    let log = daySleep(11, 17) + daySleep(11, 18)
-    let home = HomeSnapshot(state: state, log: log, now: date(2026, 11, 19, 1), calendar: london)
-    let last = try #require(home.lastNight)
-    #expect(last.lockedMinutes == 8 * 60)
-    #expect(last.putDown == "You closed a locked app 2 times")
-  }
-
-  /// And a night that didn't lock is still said at 1 am, though the one before ran past noon.
-  @Test func afterMidnightAMissedNightIsSaid() {
-    let log = daySleep(11, 17)
-    #expect(MissedNight.check(state, log: log, now: date(2026, 11, 19, 1), calendar: london))
   }
 
   /// Bed 12:30 to 20:30 with an hour before it: the lock starts at 11:30, before the noon its
@@ -81,15 +56,6 @@ struct DaytimeSleepEdgesTests {
     run(&s, date(2026, 11, 17, 15))
     #expect(s.runtime.active[sleep] != nil)
     #expect(s.gap.tally.nights == [date(2026, 11, 17, 0)])
-  }
-
-  /// This week's dots count each day sleep once, with both its taps.
-  @Test func thisWeeksBarsKeepTheDayWhole() throws {
-    let log = daySleep(11, 17) + daySleep(11, 18)
-    let home = HomeSnapshot(state: state, log: log, now: date(2026, 11, 18, 18), calendar: london)
-    let bars = Dictionary(uniqueKeysWithValues: home.bars.map { ($0.key, $0.night) })
-    #expect(bars[date(2026, 11, 16, 0)] == .stopped(2))
-    #expect(bars[date(2026, 11, 17, 0)] == .stopped(2))
   }
 
   /// A tap on an app known only by its category goes to a block that keeps nothing open (D140);
