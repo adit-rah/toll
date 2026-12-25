@@ -59,7 +59,9 @@ jobs:
           echo "UDID=$(ios/scripts/render-device.sh)" >> "$GITHUB_ENV"
           echo "FULL_SIZE=$FULL_SIZE" >> "$GITHUB_ENV"
       # Held at 2.2.0: 2.3.0, what Homebrew installs, refused every tap and swipe on this runner ("The
-      # input was refused"). Before raising it, render a tap and look at the picture.
+      # input was refused"). To try a newer one, on a branch: change the version, the checksum and the cache
+      # key, then run this workflow there with `new-unlock: tap --label "It's urgent"`. Keep it only if
+      # the picture is Tonight and not the choice still waiting.
       - name: Restore AXe
         id: axe
         uses: actions/cache@v4

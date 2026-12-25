@@ -17,9 +17,14 @@ enum DemoPages: Feature {
     -> [PageStep]
   {
     switch input {
+    // The unlock page answers, so a render shows that a tap arrived.
+    case .choose(_, "urgent"), .choose(_, "five"):
+      return [.go(PageID(DemoScene.day.rawValue))]
+    case .choose(_, "awake"): return [.go(PageID(DemoScene.cantsleep.rawValue))]
     case .choose(_, let choice):
       state.chosen.formSymmetricDifference([choice])
     case .tap("sleep-help"): return [.go(PageID(DemoScene.cantsleep.rawValue))]
+    case .tap("keep") where page.rawValue == DemoScene.unlock.rawValue: return [.close]
     case .tap("unlock"): return [.go(PageID(DemoScene.unlock.rawValue))]
     default: break
     }
