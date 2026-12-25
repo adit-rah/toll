@@ -21,6 +21,8 @@ extension Planner {
       guard kind != .lock, kind != .unlock else { return .notApplied(.notSetUp) }
       read(at: now) { $0.change(kind, removed: true) }
     case .add(let kind): read(at: now) { $0.change(kind, removed: false) }
+    // Nothing is remembered to take back yet.
+    case .undo: return .expired
     case .told(let question, let values): return await told(question, values, at: now)
     case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
     case .usualTimes(let asleep, let awake, let weekend):

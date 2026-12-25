@@ -261,7 +261,7 @@ extension Moment {
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test: state.testRunning = value == "on"
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
-    case .start, .times: break
+    case .start, .times, .awakeLonger, .reviewed: break
     }
   }
 
