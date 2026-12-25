@@ -195,7 +195,7 @@ def saved(base, branch, put, part):
     put(SAVED, text)
     var = part[0].lower() + part[1:] + "Rows"
     return {} if not add else {f"ios/Packages/SavedFiles/Sources/SavedFiles/SavedList+{part}.swift":
-            f"extension Saved {{\n{lines}\n  static let {var}: [Saved] = [{', '.join(add)}]\n}}\n"}
+            f"import Promises\n\nextension Saved {{\n{lines}\n  static let {var}: [Saved] = [{', '.join(add)}]\n}}\n"}
 
 
 def writer_items(text):
