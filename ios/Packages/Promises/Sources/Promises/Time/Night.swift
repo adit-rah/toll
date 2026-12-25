@@ -15,6 +15,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   /// The night a moment belongs to, by the clock of the place it's in. Read from the clock's hour and
   /// not by taking 12 hours off, because the days the clocks change have 23 or 25.
   public init(containing date: Date, in calendar: Calendar) {
+    let calendar = calendar.counting
     let parts = calendar.dateComponents([.year, .month, .day, .hour], from: date)
     let today = Night(year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1)
     self = (parts.hour ?? 12) < 12 ? today.adding(-1, in: calendar) : today
@@ -32,6 +33,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// A clock time on this night's own calendar day.
   private func moment(_ time: TimeOfDay, in calendar: Calendar) -> Date? {
+    let calendar = calendar.counting
     let asked = calendar.date(
       from: DateComponents(
         year: year, month: month, day: day, hour: time.hour, minute: time.minute))
@@ -58,6 +60,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   }
 
   public func adding(_ nights: Int, in calendar: Calendar) -> Self {
+    let calendar = calendar.counting
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)),
       let moved = calendar.date(byAdding: .day, value: nights, to: noon)
@@ -68,6 +71,7 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// The weekday its evening is on: 1 is Sunday, as in `Calendar`.
   public func weekday(in calendar: Calendar) -> Int {
+    let calendar = calendar.counting
     guard
       let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
     else { return 1 }
@@ -76,6 +80,17 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// Friday and Saturday nights, the ones with a free morning after them.
   public func isWeekend(in calendar: Calendar) -> Bool { [6, 7].contains(weekday(in: calendar)) }
+}
+
+extension Calendar {
+  /// Nights are named by the same year, month and day on every phone, so a saved night, or one in a
+  /// friend's note, means the same evening to a phone set to the Buddhist or Japanese calendar.
+  fileprivate var counting: Calendar {
+    if identifier == .gregorian { return self }
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = timeZone
+    return gregorian
+  }
 }
 
 /// From when apps lock to when they unlock, as real moments.
