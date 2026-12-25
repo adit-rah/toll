@@ -35,6 +35,22 @@ struct Stop: Sendable, Equatable {
       .map { Numbers.dayHours.contains($0.hour) } == true
   }
 
+  /// What the settings pages say this build doesn't do yet.
+  static let notYet = OwnKey<Set<String>>("settings.not-yet")
+
+  /// The switches that are off, on the settings pages.
+  static let switchedOff = OwnKey<Set<String>>("settings.off")
+
+  /// The stop's words promise a lock, so the time is the lock's own. One they started early by hand
+  /// isn't what an evening is like.
+  private static func locksAt(_ now: Snapshot) -> TimeOfDay? {
+    guard now.plan?.line(.lock) != nil, now.lock.outlook.willLock, let span = now.lock.span
+    else { return nil }
+    if case .locked(let locked) = now.lock.state, locked.early { return nil }
+    let clock = now.calendar.dateComponents([.hour, .minute], from: span.lock)
+    return TimeOfDay(clock.hour ?? 0, clock.minute ?? 0)
+  }
+
   static func of(_ kind: Kind, _ now: Snapshot) -> Stop? {
     let words = LearnWords()
     func line(_ kind: PlanLineKind) -> PlanLine? { now.plan?.line(kind) }
@@ -55,26 +71,28 @@ struct Stop: Sendable, Equatable {
 
     switch kind {
     case .wake:
-      return awake.map { make($0, words.wakeAt, words.canWakeYou(at: Format.time($0))) }
+      let rings = now.own[notYet]?.contains("alarms") != true
+      return awake.map {
+        make($0, words.wakeAt, rings ? words.canWakeYou(at: Format.time($0)) : nil)
+      }
     case .goOutside:
       guard let outside = line(.goOutside) else { return nil }
+      let reminds = now.own[switchedOff]?.contains("planLines") == true ? nil : words.widgetReminds
       guard let time = outside.time else {
         let from = line(.unlock)?.time ?? awake
         return from.map {
           make(
             $0.adding(Numbers.lightAfterWaking), words.goOutside, value: words.whenLight,
-            words.widgetReminds)
+            reminds)
         }
       }
-      return make(time, words.outsideBy, words.widgetReminds)
+      return make(time, words.outsideBy, reminds)
     case .coffee:
       return line(.lastCoffee)?.time.map { make($0, words.coffeeBy, words.countsBack) }
     case .dimLights:
       return line(.dimLights)?.time.map { make($0, words.dimAt, words.getsDarker) }
     case .lock:
-      // Its words promise a lock.
-      guard now.lock.outlook.willLock else { return nil }
-      return line(.lock)?.time.map {
+      return locksAt(now).map {
         make($0, SharedWords().appsLockAt, words.locks(now.lock.apps))
       }
     case .asleep:

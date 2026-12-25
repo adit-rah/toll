@@ -28,8 +28,13 @@ public enum Settings: Feature {
       guard now.allowed[question] == nil else { return [.ask(.systemSettings)] }
       return now.lock.isNight ? [] : [.ask(question)]
     }
+    if let added = (now.own[.addedRows] ?? []).first(where: { addedID($0) == id }) {
+      return (try? OwnCommand(added.part, true)).map { [.send(.own($0))] } ?? []
+    }
     return doors[id].map { [.go($0)] } ?? []
   }
+
+  private static func addedID(_ row: AddedRow) -> String { "added." + row.part }
 
   private static let doors: [String: PageID] = [
     "deleting": .deleting, "apps": .lockedApps, "times": .typeTimes, "free-time": .freeTime,
@@ -58,20 +63,33 @@ public enum Settings: Feature {
             row("free-time", shared.freeTime, freeTime(now)), row("changed", words.changed),
             row("pause", shared.pauseTheApp, now.pause?.waits == false ? words.paused : nil),
           ]),
-        .rows([
-          row("window", words.window, shared.windowName(now.window)),
-          row("friends", words.friends), row("home", words.editHome),
-          row("notifications", words.notifications),
-        ]),
+        .rows(
+          [
+            row("window", words.window, shared.windowName(now.window)),
+            row("friends", words.friends),
+          ] + (now.own.does(.homeScreen) ? [row("home", words.editHome)] : [])
+            + (now.own.switches.isEmpty ? [] : [row("notifications", words.notifications)])),
         .rows([
           row("help", shared.helpWithSleep), row("use", words.canUse),
           row("worked-out", words.workedOut), row("about", words.about),
         ]),
-      ], tab: .settings)
+      ] + added(now), tab: .settings)
   }
 
-  /// "Night, Study".
+  private static func added(_ now: Snapshot) -> [Part] {
+    let rows = (now.own[.addedRows] ?? []).map {
+      Row(addedID($0), $0.name.phrase, end: .opens(nil))
+    }
+    return rows.isEmpty ? [] : [.rows(rows)]
+  }
+
+  /// "Night, Study". Nothing while the lock can't lock, whatever hours it has.
   private static func whatLocks(_ now: Snapshot) -> Phrase? {
+    switch now.lock.outlook {
+    case .wontLock(.skipped), .wontLock(.noTimes): break
+    case .wontLock: return nil
+    default: break
+    }
     let night = now.usual.map { !$0.byWeekday.isEmpty } == true ? [words.night.text] : []
     let all = night + now.daytime.filter(\.on).map(\.name)
     return all.isEmpty ? nil : all.joined(separator: ", ").phrase
@@ -111,10 +129,13 @@ public enum Settings: Feature {
       row(.screenTime, words.screenTime, words.locksApps),
       Row(SystemQuestion.health.rawValue, words.health, detail: health(now), end: end(.health)),
       row(.notifications, words.notificationsName, words.tellsYou),
-      row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))),
       row(.calendar, words.calendar, words.earlyStarts),
       row(.location, words.location, words.places),
     ]
+    if now.own.does(.alarms) {
+      rows.insert(
+        row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))), at: 3)
+    }
     // Each of these is asked when it's first needed, and most people never need them.
     if now.allowed[.reminders] != nil {
       rows.append(row(.reminders, words.reminders, words.addsTasks))

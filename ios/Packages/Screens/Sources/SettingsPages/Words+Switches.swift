@@ -43,6 +43,7 @@ struct SwitchWords: WordBook {
       + "\(Numbers.friendNotesAnEvening) in an evening.").phrase
   }
   let faultsAlways = Phrase("If a lock fails, you always hear about it.")
+  let wontHear = Phrase("Notifications are off. You won’t hear if a lock fails.")
 
   // MARK: Edit home screen
   let editHome = Phrase("Edit home screen")
@@ -70,7 +71,7 @@ struct SwitchWords: WordBook {
       ] + MessageSwitch.allCases.map(name) + MessageSwitch.allCases.compactMap(detail)
       + HomeOrder.Part.allCases.map { name(of: $0, daytime: "Study") }
     return [notifications, editHome].map { Line($0, .headline) }
-      + [inTheMorning, atMost, faultsAlways, showOrHide].map { Line($0, .text) }
+      + [inTheMorning, atMost, faultsAlways, wontHear, showOrHide].map { Line($0, .text) }
       + labels.map { Line($0, .label) }
   }
 }

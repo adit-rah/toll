@@ -35,6 +35,21 @@ import Words
     #expect(WordCheck.findings(in: HelpWords.self) == [])
   }
 
+  /// The plan can be behind the lock, such as when tonight's lock was moved.
+  @Test func theLocksStopSaysTheLocksOwnTime() {
+    func lock(_ now: Snapshot) -> String? { Stop.of(.lock, now)?.value.text }
+    var now = Self.at()
+    #expect(lock(now) == "11:10\u{a0}pm")
+    let span = now.lock.span.map { Span(lock: $0.lock + 1800, unlock: $0.unlock) }
+    now.lock = LockStatus(
+      now.lock.state, span: span, apps: now.lock.apps, unlocksLeft: nil, version: 0)
+    #expect(lock(now) == "11:40\u{a0}pm")
+    now.lock = LockStatus(
+      .locked(Locked(since: now.now, early: true)), span: span, apps: 6, unlocksLeft: nil,
+      version: 0)
+    #expect(lock(now) == nil)
+  }
+
   @Test func thePicturesPersonSeesThePicturesWords() {
     let pages = Self.walk(Self.at())
     #expect(

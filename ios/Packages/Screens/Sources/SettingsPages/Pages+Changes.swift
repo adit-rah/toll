@@ -8,6 +8,16 @@ extension Changes {
     now.alarm.map { " " + words.alarmStillRings(now.sayable($0) ? Format.time($0) : nil) } ?? ""
   }
 
+  /// Nobody's apps lock at once without the button having said so.
+  private static func turnOn(_ now: Snapshot) -> PageButton {
+    PageButton("on", now.locksOnceTurnedOn ? words.turnOnAndLock : words.turnBackOn, .main)
+  }
+
+  private static func backToNormal(_ now: Snapshot, from why: PauseReason) -> PageButton {
+    let locks = now.pause?.reason == why && now.locksOnceTurnedOn
+    return PageButton("normal", locks ? words.normalAndLock : words.backToNormal, .main)
+  }
+
   static func pause(_ now: Snapshot) -> Page {
     if let pause = now.pause { return paused(pause, now) }
     if let missing = now.missing {
@@ -23,8 +33,11 @@ extension Changes {
     }
     var choices = [Choice("week", words.oneWeek), Choice("open", words.untilTurnedOn)]
     // A lock that's on isn't opened from here, and a night can't be skipped twice.
-    if !now.lock.isNight, now.lock.state != .skipped {
-      choices.insert(Choice("tonight", words.tonightOnly), at: 0)
+    if !now.lock.isNight, now.lock.state != .skipped, now.locksThisEvening {
+      choices.insert(
+        Choice(
+          "tonight", words.tonightOnly, detail: words.stillLocksToday(now.daytimeToday.map(\.name))),
+        at: 0)
     }
     return Page(
       .pause, .above, wayOut: .back, title: words.pauseQuestion,
@@ -42,7 +55,7 @@ extension Changes {
     }
     return Page(
       .pause, .above, wayOut: .back, title: words.isPaused, lead: words.pausedUntil(until),
-      main: PageButton("on", words.turnBackOn, .main))
+      main: turnOn(now))
   }
 
   static func pausedOpen(_ now: Snapshot) -> Page {
@@ -71,7 +84,7 @@ extension Changes {
             Choice("no-help", words.didntHelp),
           ], chosen: [], many: false),
       ],
-      main: PageButton("on", words.turnBackOn, .main), tab: .tonight)
+      main: turnOn(now), tab: .tonight)
   }
 
   // MARK: - Something's changed
@@ -100,7 +113,7 @@ extension Changes {
   }
 
   static func ill(_ now: Snapshot) -> Page {
-    if !now.situation.contains(.ill), now.missing != nil {
+    if !now.situation.contains(.ill), !now.canLock {
       // There's no lock to keep or to pause.
       return Page(
         .ill, .above, wayOut: .back, title: words.ill(since: nil),
@@ -110,14 +123,15 @@ extension Changes {
       return Page(
         .ill, .above, wayOut: .back, title: words.stillLock,
         lead: (words.stopUntilBetter + alarm(now)).phrase,
-        main: PageButton("keep-locking", words.keepLocking, .main),
+        main: PageButton(
+          "keep-locking", now.locksOnceTurnedOn ? words.turnOnAndLock : words.keepLocking, .main),
         others: [PageButton("until-better", words.pauseUntilBetter, .outline)])
     }
     return Page(
       .ill, .above, wayOut: .back,
       title: words.ill(since: now.since(.ill).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([words.stopUntilBetter] + locks(now)).joined(separator: " ").phrase,
-      main: PageButton("normal", words.backToNormal, .main))
+      main: backToNormal(now, from: .ill))
   }
 
   /// Nothing when no lock is coming for another reason. The home screen says which.
@@ -151,7 +165,7 @@ extension Changes {
       .away, .above, wayOut: .back,
       title: words.away(since: now.since(.away).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([ends] + locks(now)).joined(separator: " ").phrase,
-      main: PageButton("normal", words.backToNormal, .main),
+      main: backToNormal(now, from: .away),
       others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .outline)])
   }
 

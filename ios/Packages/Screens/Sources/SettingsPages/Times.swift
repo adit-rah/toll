@@ -35,9 +35,47 @@ extension Snapshot {
     return usualSpan(last)?.unlock ?? noon
   }
 
+  /// Whether the next lock is this evening's. "Tonight only" skips the next one, whichever that is.
+  var locksThisEvening: Bool {
+    lock.span.map {
+      Night(containing: $0.lock, in: calendar) <= Night(evening: now, calendar)
+    } == true
+  }
+
+  /// Whether apps would lock the moment the pause is lifted, as they do inside a lock's hours. With
+  /// under 15 minutes left the lock leaves them open.
+  var locksOnceTurnedOn: Bool {
+    guard let pause, !pause.waits else { return false }
+    // One the lock has written down is over, such as when they got up early.
+    let spans = [night.adding(-1, in: calendar), night]
+      .filter { night in !nights.contains { $0.night == night } }.compactMap(usualSpan)
+    return spans.contains { $0.contains(now) && $0.unlock.timeIntervalSince(now) >= 900 }
+      || daytimeToday.contains { $0.isOn(at: clockTime) }
+  }
+
+  /// The daytime locks that are on now or still to come today. Skipping the night leaves them.
+  var daytimeToday: [DaytimeLock] {
+    let today = calendar.component(.weekday, from: now)
+    return daytime.filter {
+      $0.on && $0.weekdays.contains(today) && ($0.to > clockTime || $0.to <= $0.from)
+    }
+  }
+
+  private var clockTime: TimeOfDay {
+    TimeOfDay(calendar.component(.hour, from: now), calendar.component(.minute, from: now))
+  }
+
+  /// The reminder's time, when the plan's lock time is the one the lock has.
+  var reminder: TimeOfDay? {
+    guard lock.outlook.willLock, let span = lock.span, let locks = plan?.line(.lock)?.time,
+      clock(span.lock) == Format.time(locks)
+    else { return nil }
+    return plan?.line(.reminder)?.time.flatMap { sayable($0) ? $0 : nil }
+  }
+
   /// The next alarm, if iPhone will really ring it.
   var alarm: TimeOfDay? {
-    guard allowed[.alarms] == true else { return nil }
+    guard allowed[.alarms] == true, own.does(.alarms) else { return nil }
     let moment = tonight?.lines.first { $0.line.kind == .alarm && $0.at > now }
     return moment?.line.time ?? plan?.line(.alarm)?.time
   }
@@ -56,5 +94,11 @@ extension Snapshot {
     }
     guard case .situation(_, true) = last?.what else { return nil }
     return last?.at
+  }
+}
+
+extension DaytimeLock {
+  fileprivate func isOn(at time: TimeOfDay) -> Bool {
+    from < to ? from <= time && time < to : time >= from || time < to
   }
 }

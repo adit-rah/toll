@@ -117,6 +117,16 @@ extension Snapshot {
     }
   }
 
+  /// Not while something is missing or broken. A pause or a skipped night still leaves a lock to keep.
+  var canLock: Bool {
+    switch lock.outlook {
+    case .wontLock(.noApps), .wontLock(.noTimes), .wontLock(.accessOff), .wontLock(.appsGone),
+      .wontLock(.timersRefused), .wontLock(.cantTell):
+      false
+    default: true
+    }
+  }
+
   var pause: Pause? {
     if case .paused(let reason, let until) = lock.state {
       return Pause(reason: reason, until: until, waits: false)

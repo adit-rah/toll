@@ -34,11 +34,12 @@ public enum Switches: Feature {
     case .move(let id, let to):
       guard let part = HomeOrder.Part(rawValue: id) else { return [] }
       var home = home(state, now)
-      var shown = shown(home, now)
-      let rest = home.order.filter { !shown.contains($0) }
-      shown.removeAll { $0 == part }
-      shown.insert(part, at: min(max(to, 0), shown.count))
-      home.order = shown + rest
+      let before = shown(home, now)
+      var after = before.filter { $0 != part }
+      after.insert(part, at: min(max(to, 0), after.count))
+      // One that isn't listed now keeps its place among the others.
+      var next = after.makeIterator()
+      home.order = home.order.map { before.contains($0) ? next.next() ?? $0 : $0 }
       state.home = home
     case .tap("save"):
       return own(.home(home(state, now))) + [.close]
@@ -80,16 +81,28 @@ public enum Switches: Feature {
         which.rawValue, words.name(of: which), detail: detail,
         end: end(!off.contains(which.rawValue), now))
     }
-    var rows = MessageSwitch.allCases.map { row($0, words.detail(of: $0)) }
-    if now.lock.outlook.willLock, let reminder = now.plan?.line(.reminder)?.time,
-      now.sayable(reminder)
-    {
-      rows[0] = row(.reminderBeforeLock, Format.time(reminder).phrase)
+    // The reminder is a line of the plan. Without it there's nothing to switch.
+    let switches = now.own.switches.filter {
+      $0 != .reminderBeforeLock || now.plan?.line(.reminder) != nil
+    }
+    let rows = switches.map { which in
+      let time = which == .reminderBeforeLock ? now.reminder : nil
+      return row(which, time.map { Format.time($0).phrase } ?? words.detail(of: which))
     }
     return Page(
       .notifications, .list, wayOut: .back, title: words.notifications,
       lead: now.lock.isNight ? words.inTheMorning : nil,
-      parts: [.rows(rows), .note(words.atMost), .note(words.faultsAlways)])
+      parts: (rows.isEmpty ? [] : [.rows(rows)]) + [.note(words.atMost)]
+        + hears(now))
+  }
+
+  /// Only once iPhone has said yes is anyone told that they'll hear.
+  private static func hears(_ now: Snapshot) -> [Part] {
+    switch now.allowed[.notifications] {
+    case true: [.note(words.faultsAlways)]
+    case false: [.note(words.wontHear)]
+    case nil: []
+    }
   }
 
   // MARK: - Edit home screen

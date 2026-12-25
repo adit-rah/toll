@@ -147,7 +147,9 @@ extension KnownRow {
       guard let late = now.known(.drinksCoffeeLate) ?? answer.map({ $0 == "moreAfterLunch" })
       else { return nil }
       let by = late ? now.plan?.line(.lastCoffee)?.time : nil
-      let value = by.map { by in time(by).map { words.before($0.text) } }
+      let small = answer == KnownWords.Coffee.smallAfterLunch.rawValue
+      let value =
+        small ? words.coffee(.smallAfterLunch) : by.flatMap(time).map { words.before($0.text) }
       return thing(
         words.coffee, told, value ?? (late ? words.afterLunch : words.notAfterLunch),
         .coffee(answer ?? (late ? "moreAfterLunch" : nil)))

@@ -13,6 +13,12 @@ struct ChangeWords: WordBook {
     time.map { "Your \($0) alarm still rings." } ?? "Your alarm still rings."
   }
   let tonightOnly = Phrase("Tonight only")
+  /// "Study still locks today."
+  func stillLocksToday(_ names: [String]) -> Phrase? {
+    guard let first = names.first else { return nil }
+    return (names.count == 1 ? "\(first) still locks today" : "Your daytime locks still lock today")
+      .phrase
+  }
   let oneWeek = Phrase("1 week")
   let untilTurnedOn = Phrase("Until I turn it back on")
   let nothingLocks = Phrase("Nothing locks yet")
@@ -31,6 +37,8 @@ struct ChangeWords: WordBook {
     "Your apps won’t lock until \(day ?? "you turn it back on").".phrase
   }
   var turnBackOn: Phrase { "Turn \(name) back on".phrase }
+
+  let turnOnAndLock = Phrase("Turn on and lock now")
 
   // MARK: Paused, no end date
   var offUntil: Phrase { "\(name) is off until".phrase }
@@ -65,6 +73,7 @@ struct ChangeWords: WordBook {
   let appsStillLock = "Your apps still lock."
   let pauseStartsAfter = "The pause starts when apps unlock."
   let backToNormal = Phrase("Go back to normal")
+  let normalAndLock = Phrase("Go back to normal and lock now")
 
   // MARK: Away
   let whenBack = Phrase("When are you back?")
@@ -110,12 +119,13 @@ struct ChangeWords: WordBook {
     let buttons = [
       tonightOnly, oneWeek, untilTurnedOn, dontPause, turnBackOn, theTime, theApps, didntHelp,
       keepLocking, pauseUntilBetter, backToNormal, anotherDay, dontKnow, changeDay, day.phrase,
-      setTimes,
+      setTimes, turnOnAndLock, normalAndLock,
     ]
-    let labels = [
-      offUntil, youTurnItOn, whatDidntWork, locking, on, isPausedShort, newBaby, imIll, imAway,
-      hardTime, shifts, somethingBig, ramadan, since("September\u{a0}30"), dayBack,
-    ]
+    let labels =
+      [
+        offUntil, youTurnItOn, whatDidntWork, locking, on, isPausedShort, newBaby, imIll, imAway,
+        hardTime, shifts, somethingBig, ramadan, since("September\u{a0}30"), dayBack,
+      ] + [["Study"], ["Study", "Work"]].compactMap(stillLocksToday)
     return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
   }
