@@ -59,21 +59,21 @@ extension Post {
     return left
   }
 
-  /// Closes these, for deleting everything, and says where each has got to.
+  /// Closes these, for deleting everything, and says where each has got to. Empty when it couldn't
+  /// even be written down: nothing has begun, so this is what to ask again. An answer means it has.
   public func close(_ boxes: Set<String>) async -> [String: BoxClosing] {
     await enter(.owner)
     defer { leaveTurn(.owner) }
     unsigned = []
-    let allWaiting = Dictionary(uniqueKeysWithValues: boxes.map { ($0, BoxClosing.waiting) })
     do throws(PostError) {
       // All written down before the first is asked about.
       for number in boxes where try !isMarkedOff(number) { try startClosing(number) }
     } catch {
-      return allWaiting
+      return [:]
     }
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
-    do throws(PostError) { try forget() } catch { return allWaiting }
+    do throws(PostError) { try forget() } catch { return [:] }
     var answers: [String: BoxClosing] = [:]
     for number in boxes { answers[number] = await closing(number) }
     return answers
@@ -131,20 +131,6 @@ extension Post {
     return state.keys
   }
 
-  /// Whether nothing is left for this iPhone to close.
-  public func finishClosingBox() async -> Bool {
-    await enter(.owner)
-    defer { leaveTurn(.owner) }
-    do throws(PostError) {
-      // Nothing kept, nothing written.
-      if try boxesSeen().isEmpty { return true }
-      do throws(PostError) { try await finishClosing() } catch .movedAway {}
-      return try unseen().isEmpty
-    } catch {
-      return false
-    }
-  }
-
   /// Erases this iPhone's own mark, unless the box in use is here or something is still being closed,
   /// which takes the mark. In a turn of its own, so setting Friends up waits for it. False if the mark
   /// stays for that, or the Keychain couldn't be read or written.
@@ -177,7 +163,7 @@ extension Post {
   }
 
   /// Boxes there's word of here with no keys to ask about them: iCloud is late, or was turned off.
-  private func unseen() throws(PostError) -> Set<String> {
+  func unseen() throws(PostError) -> Set<String> {
     var numbers = try boxesSeen()
     if let moved = try knownDevice()?.moved { numbers.remove(moved) }
     if let state = try stored() { numbers.remove(try number(of: state)) }

@@ -170,3 +170,24 @@ private func moved(_ server: Reached, _ wire: Unplugged, _ clock: Clock) async t
     #expect(local.inside.read("post.device") == nil, "\(stopAt)")
   }
 }
+
+private struct Refusing: Safe {
+  struct Refused: Error {}
+  let inside: MemorySafe
+  func read(_ name: String) throws -> Data? { inside.read(name) }
+  func names(startingWith prefix: String) throws -> [String] {
+    inside.names(startingWith: prefix)
+  }
+  func write(_ data: Data?, to name: String) throws { throw Refused() }
+}
+
+@Test func whatCannotBeWrittenDownGetsNoAnswer() async throws {
+  let server = HolderRule()
+  let phone = HeldPhone(server, Clock(noon))
+  let box = try await phone.open()
+  let post = Post(
+    wire: server, keys: Refusing(inside: phone.keys), kept: Refusing(inside: phone.kept),
+    links: links, now: { noon }, calendar: { toronto }, pause: { _ in })
+  #expect(await post.close([box.number]).isEmpty)
+  #expect(server.boxes.box(box.number) != nil)
+}

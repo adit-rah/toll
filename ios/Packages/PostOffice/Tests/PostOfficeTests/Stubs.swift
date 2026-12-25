@@ -126,3 +126,19 @@ extension FakeServer {
     inWords(try await answers(path, body: body, signature: signature), to: path, body)
   }
 }
+
+extension Post {
+  /// Goes on with what was begun, and says whether nothing is left. The app asks about each box
+  /// instead; tests that only care whether any is left ask this.
+  func finishClosingBox() async -> Bool {
+    await enter(.owner)
+    defer { leaveTurn(.owner) }
+    do throws(PostError) {
+      if try boxesSeen().isEmpty { return true }
+      do throws(PostError) { try await finishClosing() } catch .movedAway {}
+      return try unseen().isEmpty
+    } catch {
+      return false
+    }
+  }
+}
