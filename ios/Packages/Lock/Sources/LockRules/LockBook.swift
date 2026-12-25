@@ -6,13 +6,13 @@ import Promises
 /// wake for next.
 public struct LockBook: Codable, Equatable, Sendable {
   /// What someone chose, until they choose something else.
-  var usual: UsualHours?
-  var rules = NightRules()
+  package var usual: UsualHours?
+  package var rules = NightRules()
   var apps = AppChoice()
-  var daytime: [DaytimeLock] = []
+  package var daytime: [DaytimeLock] = []
   /// A daytime lock without its own here locks the night's.
   var daytimeApps: [AppsOf] = []
-  var places: [SavedPlace] = []
+  package var places: [SavedPlace] = []
 
   /// What's different about one night. There is only one, so the last choice wins.
   var tonight: Tonight?
@@ -51,7 +51,7 @@ public struct LockBook: Codable, Equatable, Sendable {
 
   var note: NightNote?
   /// The newest nights. Older ones are kept elsewhere, so this file stays small.
-  var nights: [NightRecord] = []
+  package var nights: [NightRecord] = []
   var recorded: Night?
   var timers = TimerBook()
   var faults: [LockFault] = []
@@ -92,6 +92,12 @@ public struct LockBook: Codable, Equatable, Sendable {
       if !all.contains(apps) { all.append(apps) }
     }
     return all
+  }
+
+  /// What was chosen, for whoever can ask iPhone about it.
+  public var nightChoice: AppChoice { apps }
+  public var daytimeChoices: [(id: UUID, apps: AppChoice)] {
+    daytimeApps.compactMap { one in one.id.map { ($0, one.apps) } }
   }
 
   /// Apps are open for a while, and nothing is set to lock them again. Whoever shows it has to say so:

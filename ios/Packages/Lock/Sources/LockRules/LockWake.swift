@@ -46,10 +46,11 @@ public struct LockReading: Equatable, Sendable {
 
 /// Seconds nobody can change by setting the clock. They start again when the phone does.
 public struct Ticks: Codable, Equatable, Sendable {
-  public var boot: String
+  /// Which start of the phone they count from. Nil when iPhone doesn't say.
+  public var boot: String?
   public var seconds: Double
 
-  public init(boot: String, seconds: Double) {
+  public init(boot: String?, seconds: Double) {
     self.boot = boot
     self.seconds = seconds
   }
@@ -66,9 +67,19 @@ struct ClockAnchor: Codable, Equatable, Sendable {
   }
 
   func moved(at now: Date, _ ticks: Ticks?) -> Moved? {
-    if let ticks, let was = self.ticks, ticks.boot == was.boot {
-      let by = now.timeIntervalSince(at) - (ticks.seconds - was.seconds)
-      return abs(by) > LockNumbers.clockMoved ? .by(by) : nil
+    let passed = now.timeIntervalSince(at)
+    if let ticks, let was = self.ticks {
+      let by = passed - (ticks.seconds - was.seconds)
+      if let boot = ticks.boot, boot == was.boot {
+        return abs(by) > LockNumbers.clockMoved ? .by(by) : nil
+      }
+      // Nobody says whether the phone was restarted. If it had been, more time would have passed than
+      // it has been on since. Less has, so it wasn't, and the clock was set forward.
+      if ticks.boot == nil || was.boot == nil, ticks.seconds >= was.seconds, passed >= 0,
+        passed < ticks.seconds, by > LockNumbers.clockMoved
+      {
+        return .by(by)
+      }
     }
     return now < at - LockNumbers.clockMoved ? .unknown : nil
   }

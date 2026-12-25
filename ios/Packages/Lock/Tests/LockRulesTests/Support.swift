@@ -14,14 +14,20 @@ final class Lived {
   }
 
   init(copying other: Lived) {
-    phone = FakePhone(copying: other.phone)
+    phone = other.phone.copy()
     now = other.now
   }
 
-  init(_ zone: String = "America/Toronto", _ calendar: Calendar.Identifier = .gregorian) {
+  /// `IPHONE=1` runs every test over Apple's own kind of calls and real files instead.
+  static let onIPhone = ProcessInfo.processInfo.environment["IPHONE"] != nil
+
+  init(
+    _ zone: String = "America/Toronto", _ calendar: Calendar.Identifier = .gregorian,
+    onIPhone: Bool = Lived.onIPhone
+  ) {
     var calendar = Calendar(identifier: calendar)
     calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
-    phone = FakePhone(calendar)
+    phone = onIPhone ? MadeUpIPhone(calendar) : FakePhone(calendar)
     now = Date(timeIntervalSince1970: 1_765_000_000)
   }
 

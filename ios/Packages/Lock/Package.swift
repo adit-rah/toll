@@ -9,6 +9,8 @@ let package = Package(
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [
     .library(name: "LockRules", targets: ["LockRules"]),
+    // The lock on an iPhone: Apple's calls, the lock's files and the clock.
+    .library(name: "LockDevice", targets: ["LockDevice"]),
     .library(name: "Lock", targets: ["Lock"]),
     // Screen Time, DeviceActivity and the clock. Apart, because loading it loads Apple's frameworks.
     .library(name: "LockOnPhone", targets: ["LockOnPhone"]),
@@ -17,9 +19,12 @@ let package = Package(
   targets: [
     // The lock from here on. `Lock` and `LockOnPhone` are the one on phones today, and go with it.
     .target(name: "LockRules", dependencies: ["Promises"]),
+    .target(name: "LockDevice", dependencies: ["LockRules", "Promises"]),
     .testTarget(
       name: "LockRulesTests",
-      dependencies: ["LockRules", "Promises", .product(name: "StandIns", package: "Promises")]),
+      dependencies: [
+        "LockRules", "LockDevice", "Promises", .product(name: "StandIns", package: "Promises"),
+      ]),
     .target(name: "Lock"),
     .target(name: "LockOnPhone", dependencies: ["Lock"]),
     .testTarget(name: "LockTests", dependencies: ["Lock"]),

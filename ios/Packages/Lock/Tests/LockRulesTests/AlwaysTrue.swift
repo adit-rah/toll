@@ -10,6 +10,7 @@ extension Lived {
     let status = status
     if phone.timers.count > 20 { return "\(phone.timers.count) timers" }
     if phone.refusedForRoom > 0 { return "no room for a timer" }
+    if let one = phone.refusedAsWrong.first { return "a timer no iPhone takes: \(one)" }
     if status.isLocked != isShut { return "says \(status.state) and it's \(phone.shield)" }
     switch status.state {
     case .due: return "due, and it isn't locked"

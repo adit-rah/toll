@@ -1,0 +1,87 @@
+import Foundation
+import LockRules
+
+/// What the lock asks of a phone, done with Apple's calls and the lock's files. It decides nothing.
+public struct PhoneLock: LockPhone {
+  /// What only the program that's asking can know.
+  public struct Known: Sendable {
+    /// iPhone's word for which phone this is.
+    public var phone: String?
+    /// The places it can say something about now.
+    public var places: [UUID: Bool] = [:]
+    /// Seconds nobody can change by setting the clock.
+    public var ticks: Ticks?
+    /// An extension is only run while Screen Time access is there, and is often told that nobody ever
+    /// asked for it. The app is told the truth.
+    public var isExtension = false
+    public init() {}
+  }
+
+  static let shield = "lock"
+  static func shield(_ index: Int) -> String { index == 0 ? shield : "\(shield).\(index)" }
+
+  let screenTime: any ScreenTime
+  /// Nil when iPhone doesn't give the folder the app and its extensions share.
+  let files: LockFiles?
+  let calendar: Calendar
+  let known: Known
+
+  public init(
+    _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known
+  ) {
+    self.screenTime = screenTime
+    files = disk.map(LockFiles.init)
+    self.calendar = calendar
+    self.known = known
+  }
+
+  // MARK: Files
+
+  public func began(_ wake: LockWake, at now: Date) -> Bool {
+    guard let files else { return false }
+    let wasCutOff = files.disk.look(at: LockFiles.looking) != .nothing
+    _ = files.disk.put(Data("\(wake)".utf8), at: LockFiles.looking)
+    return wasCutOff
+  }
+  public func ended() { files?.disk.remove(LockFiles.looking) }
+
+  public func read() -> LockRead { files?.read(isShut: isShut) ?? .nowhere }
+  public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
+    files?.write(book, spare: spare, beside: beside) ?? false
+  }
+
+  // MARK: Timers
+
+  public func runningTimers() -> [String] { screenTime.timers() }
+  public func start(_ timer: LockTimer) -> Bool {
+    screenTime.start(timer.name, TimerHours(timer, in: calendar))
+  }
+  public func stop(_ names: [String]) { screenTime.stop(names) }
+
+  // MARK: Apps
+
+  /// The new ones first, so an app that was in another place in the list is never open in between.
+  public func set(_ shield: LockBook.Shield, _ apps: [AppChoice]) {
+    guard shield != .leave else { return }
+    let shut = shield == .shut ? apps : []
+    for (index, apps) in shut.enumerated() { screenTime.shut(Self.shield(index), apps) }
+    for index in shut.count..<max(shut.count, LockNumbers.shields) {
+      screenTime.open(Self.shield(index))
+    }
+  }
+  public func isShut() -> Bool {
+    (0..<LockNumbers.shields).contains { screenTime.isShut(Self.shield($0)) }
+  }
+  public func liftOld() {
+    for name in OldNames.shields { screenTime.open(name) }
+  }
+
+  public func reading(for book: LockBook) -> LockReading {
+    let access = screenTime.access()
+    let gone = book.daytimeChoices.filter { !screenTime.canRead($0.apps) }.map(\.id)
+    return LockReading(
+      access: known.isExtension && access == .notAsked ? .allowed : access,
+      appsReadable: screenTime.canRead(book.nightChoice), daytimeAppsGone: Set(gone),
+      places: known.places, ticks: known.ticks, phone: known.phone)
+  }
+}

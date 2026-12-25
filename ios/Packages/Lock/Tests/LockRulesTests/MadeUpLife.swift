@@ -47,7 +47,7 @@ struct MadeUpLife {
   private var promised: Double?
   private var realSeconds = 0.0
 
-  init(_ number: Int) throws {
+  init(_ number: Int, onIPhone: Bool = Lived.onIPhone) throws {
     var dice = Dice(seed: UInt64(number))
     person = People.all[number % People.all.count]
     // Half of all lives have a phone that does as Apple says. The others have a bad one.
@@ -55,7 +55,8 @@ struct MadeUpLife {
     loses = isGood ? 0 : Int.random(in: 0...20, using: &dice)
     refuses = isGood ? 0 : Int.random(in: 0...10, using: &dice)
     stops = isGood ? 0 : Int.random(in: 0...5, using: &dice)
-    lived = Lived(person.timeZone, number % 50 == 7 ? .buddhist : .gregorian)
+    lived = Lived(
+      person.timeZone, number % 50 == 7 ? .buddhist : .gregorian, onIPhone: onIPhone)
     lived.phone.readsFromDisk = 50
     try lived.go(1 + number % 28, 15, month: 1 + number % 12)
     lived.phone.ticks = Ticks(boot: "0", seconds: 0)
@@ -278,6 +279,7 @@ struct MadeUpLife {
       story.append(.happened("access is \(lived.phone.access)"))
     case 4:
       lived.phone.timers = [:]
+      late = []
       story.append(.happened("iPhone drops every timer"))
     default:
       let isInside = chance(60)

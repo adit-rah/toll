@@ -40,12 +40,6 @@ public enum LockRead {
   case nowhere
 }
 
-/// The one thing a wake needs when it can't read the rest: until when apps are locked.
-public struct LockSpare: Codable, Equatable, Sendable {
-  public var until: Date?
-  public init(until: Date?) { self.until = until }
-}
-
 public struct LockResult {
   public var book: LockBook
   /// Nil when nothing was asked.
@@ -85,7 +79,11 @@ public struct LockRun<Phone: LockPhone> {
         return nil
       }
       var book = LockBook()
-      if hadOne { book.startAfterLoss(spare, isShut: phone.isShut(), at: now, in: calendar) }
+      if hadOne, phone.isShut() {
+        book.startAfterLoss(spare, phone.runningTimers(), at: now, in: calendar)
+      } else if hadOne {
+        book.note(.fileLost, at: now)
+      }
       return run(book, wake, ask, id, at: now)
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
@@ -95,7 +93,9 @@ public struct LockRun<Phone: LockPhone> {
       endOld()
       return nil
     case .newer(let theirs, let mine):
-      let book = mine.map { $0.choosing(as: theirs) } ?? theirs
+      // The newer version may have been here since, and then its own is the later one.
+      let isLater = mine.map { ($0.clock?.at ?? .distantPast) > theirs.clock?.at ?? .distantPast }
+      let book = mine.flatMap { isLater == true ? $0.choosing(as: theirs) : nil } ?? theirs
       guard let ask, ask.lasts else { return run(book, wake, ask, id, at: now, beside: true) }
       // It belongs in the file this one can't write.
       var result = run(book, wake, nil, id, at: now, beside: true)
@@ -105,14 +105,15 @@ public struct LockRun<Phone: LockPhone> {
   }
 
   /// The first look for someone who had the lock before this one. Inside tonight's hours it locks at
-  /// once, to the end they had.
+  /// once, to the end they had. It's written down before apps lock: stopped in between, a lock that
+  /// nobody wrote down would never end.
   @discardableResult
   public func begin(with start: LockStart, id: UUID, at now: Date) -> LockResult? {
     guard case .earlier = phone.read() else { return wake(.app, id: id, at: now) }
     _ = phone.began(.app, at: now)
     defer { phone.ended() }
     let result = run(
-      LockBook(start, id: id, at: now, in: calendar), .app, nil, id, at: now)
+      LockBook(start, id: id, at: now, in: calendar), .app, nil, id, at: now, isFirst: true)
     endOld()
     return result
   }
@@ -143,10 +144,13 @@ public struct LockRun<Phone: LockPhone> {
 
   private func run(
     _ original: LockBook, _ wake: LockWake, _ ask: LockAsk?, _ id: UUID, at now: Date,
-    beside: Bool = false
+    beside: Bool = false, isFirst: Bool = false
   ) -> LockResult {
     var before = original
-    let there = Set(phone.runningTimers())
+    var there = Set(phone.runningTimers())
+    // One of them just called, so an empty list is an answer that didn't come. Starting them all again
+    // would only make them all call again.
+    if wake.isTimer, there.isEmpty { there = Set(before.timers.running.map(\.timer.name)) }
     before.timers.running.removeAll { !there.contains($0.timer.name) }
     before.take(phone.reading(for: before), at: now)
     before.follow(to: calendar)
@@ -176,7 +180,8 @@ public struct LockRun<Phone: LockPhone> {
       var without = before
       without.settle(at: now, in: calendar, wake, limits)
       return finish(
-        book, before, ask, done, there, at: now, beside: beside, otherwise: without)
+        book, before, ask, done, there, at: now, beside: beside, writesFirst: isFirst,
+        otherwise: without)
     }
   }
 
@@ -242,7 +247,7 @@ public struct LockRun<Phone: LockPhone> {
   private func finish(
     _ book: LockBook, _ before: LockBook, _ ask: LockAsk?,
     _ done: LockBook.Done?, _ there: Set<String>, at now: Date,
-    beside: Bool, otherwise: LockBook
+    beside: Bool, writesFirst: Bool, otherwise: LockBook
   ) -> LockResult {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
@@ -251,13 +256,13 @@ public struct LockRun<Phone: LockPhone> {
     if isDeleted { book.access = before.access }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
 
-    let opensForAWhile = book.unlock?.isOpen == true
-    if !opensForAWhile { phone.set(book.shield, book.shut) }
+    let writesFirst = writesFirst || book.unlock?.isOpen == true
+    if !writesFirst { phone.set(book.shield, book.shut) }
     let isSaved =
       phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside)
     // Forgotten at the next look, so it's undone now. "It's urgent" opens whatever happens.
     let isForgotten = ask != nil && !isSaved && ask != .command(.unlock(.urgent))
-    if opensForAWhile || isForgotten {
+    if writesFirst || isForgotten {
       let kept = isForgotten ? otherwise : book
       phone.set(kept.shield, kept.shut)
     }
@@ -276,20 +281,5 @@ public struct LockRun<Phone: LockPhone> {
       }
     }
     return LockResult(book: book, answer: answer)
-  }
-}
-
-extension LockBook {
-  /// The file was lost. If iPhone still holds apps shut, that lock goes on to the end it was given, or
-  /// as long as any lock may, and can be opened as always.
-  mutating func startAfterLoss(
-    _ spare: LockSpare?, isShut: Bool, at now: Date, in calendar: Calendar
-  ) {
-    note(.fileLost, at: now)
-    guard isShut else { return }
-    let end = min(spare?.until ?? .distantFuture, now + LockNumbers.longest)
-    guard end > now else { return }
-    night = NightOn(
-      night: Night(containing: now, in: calendar), span: Span(lock: now, unlock: end), since: now)
   }
 }

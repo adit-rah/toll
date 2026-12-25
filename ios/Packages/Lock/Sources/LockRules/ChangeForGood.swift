@@ -16,8 +16,9 @@ extension LockBook {
       var after = self
       for command in later { after.apply(command) }
       after.apply(command)
-      return Set(after.daytime.filter(\.on).map(\.hours)).count > LockNumbers.daytimePatterns
-        ? .tooManyLockTimes : nil
+      let on = after.daytime.filter(\.on)
+      return Set(on.map(\.hours)).count > LockNumbers.daytimePatterns
+        || on.count >= LockNumbers.shields ? .tooManyLockTimes : nil
     default: return nil
     }
   }
