@@ -111,7 +111,7 @@ extension LockRun {
       book: LockBook(), status: status,
       answer: command.map { _ in
         guard isWayOut else { return .refused(.readOnly, status) }
-        return wasShut ? .done(status) : .refused(.notLocked, status)
+        return wasShut || command == .unlockForHelp ? .done(status) : .refused(.notLocked, status)
       })
   }
 

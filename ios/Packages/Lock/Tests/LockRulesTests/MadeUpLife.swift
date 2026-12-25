@@ -254,7 +254,7 @@ struct MadeUpLife {
       .lockLater(next.lock + minutes),
       .turnIn(next.lock + minutes, with: home.id),
       .tonight(Span(lock: next.lock + minutes, unlock: next.unlock - 1800)),
-      .skipTonight, .useUsualTonight, .unlock(.urgent),
+      .skipTonight, .useUsualTonight, .unlock(.urgent), .unlockForHelp,
       .unlock(.fiveMinutes), .unlock(.fiveMinutes), .keepLocked,
       .lockAgain, .imUp, .resume, .resume,
       .pause(.chosen, until: now + 90_000 + minutes),

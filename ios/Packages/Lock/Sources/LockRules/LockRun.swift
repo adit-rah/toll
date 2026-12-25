@@ -124,7 +124,7 @@ public struct LockRun<Phone: LockPhone> {
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
       if wasCutOff { book.note(.wakeCutOff, at: now) }
-      return run(book, wake, command, id, at: now)
+      return run(book, wake, command, id, at: now, wasCutOff: wasCutOff)
     case .earlier:
       guard let command, command.isWayOut else { return nil }
       return withoutFile(nil, wake, command, at: now)
@@ -161,7 +161,7 @@ public struct LockRun<Phone: LockPhone> {
 
   private func run(
     _ original: LockBook, _ wake: LockWake, _ command: LockCommand?, _ id: UUID, at now: Date,
-    beside: Bool = false
+    beside: Bool = false, wasCutOff: Bool = false, isAgain: Bool = false
   ) -> LockResult {
     var before = original
     var there = Set(phone.runningTimers())
@@ -172,12 +172,21 @@ public struct LockRun<Phone: LockPhone> {
       there = Set(before.timers.running.map(\.timer).filter { !$0.isAhead(of: now) }.map(\.name))
     }
     before.timers.running.removeAll { !there.contains($0.timer.name) }
-    before.take(phone.reading(for: before), at: now, in: calendar)
+    let reading = phone.reading(for: before)
+    let ahead = before.isAhead(reading, at: now)
+    before.take(reading, at: now, in: calendar)
     before.follow(to: calendar)
-    let now = before.timers.meant(by: wake, at: now, in: calendar)
+    let now = LockBook.meant(
+      byWayOut: wake, at: before.timers.meant(by: wake, at: now, in: calendar))
     before.timers.hear(wake, at: now)
+    there.formUnion(LockBook.wayOut(calling: wake))
+    // Then someone may have used the way out, and nothing here says so. Changing nothing is safe.
+    let isBlind = before.timers.isUnsure && there.allSatisfy { LockBook.endOfWayOut($0) == nil }
+    before.takeWayOuts(there, ahead: ahead, id: id, at: now)
     let missed = before.timers.missed(at: now, in: calendar)
-    for name in missed { before.note(.wakeMissed, at: now, name) }
+    for name in missed where before.unlock?.hides(name) != true {
+      before.note(.wakeMissed, at: now, name)
+    }
 
     var limits = Limits()
     var refused: Set<String> = []
@@ -197,7 +206,13 @@ public struct LockRun<Phone: LockPhone> {
         limits = stricter
         continue
       }
-      if let result = finish(book, done, there, at: now, beside: beside) { return result }
+      let keeps = isBlind && !wasCutOff && book.shut == original.shut
+      if let result = finish(book, done, there, keeps: keeps, at: now, beside: beside) {
+        guard !isAgain, !book.shut.isEmpty, isOpenedMeanwhile(there) else { return result }
+        var again = run(result.book, wake, nil, id, at: now, beside: beside, isAgain: true)
+        again.answer = result.answer
+        return again
+      }
       guard let command, !command.isWayOut else {
         return unsaved(book, original, command, at: now)
       }
@@ -242,6 +257,8 @@ public struct LockRun<Phone: LockPhone> {
     }
     // Unknown to this version.
     spare += there.subtracting(names).subtracting(book.timers.running.map(\.timer.name)).sorted()
+    // It locks again as well, until this unlock's own timer runs.
+    spare.removeAll { LockBook.endOfWayOut($0) != nil }
 
     for timer in wanted where !refused.contains(timer.name) {
       let isRunning = book.timers.running.contains { $0.timer == timer }
@@ -258,7 +275,7 @@ public struct LockRun<Phone: LockPhone> {
         book.timers.running.append(.init(timer: timer, since: now))
       } else {
         refused.insert(timer.name)
-        book.note(.timerRefused, at: now, timer.name)
+        if book.unlock?.hides(timer.name) != true { book.note(.timerRefused, at: now, timer.name) }
       }
     }
     book.timers.refused = refused.sorted()
@@ -268,11 +285,15 @@ public struct LockRun<Phone: LockPhone> {
   /// Opening comes before the writing and shutting after it, so a look that's cut off leaves them open.
   /// Nil when it couldn't be written down.
   private func finish(
-    _ book: LockBook, _ done: LockBook.Done?, _ there: Set<String>, at now: Date, beside: Bool
+    _ book: LockBook, _ done: LockBook.Done?, _ there: Set<String>, keeps: Bool, at now: Date,
+    beside: Bool
   ) -> LockResult? {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
-    let unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
+    var unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
+    if let open = book.unlock, open.hasNoTimer {
+      unwanted = unwanted.filter { (LockBook.endOfWayOut($0) ?? .distantFuture) > open.locksAgain }
+    }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
     book.rememberTheClock(in: calendar)
 
@@ -283,7 +304,7 @@ public struct LockRun<Phone: LockPhone> {
     guard phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside) else {
       return nil
     }
-    phone.set(book.shut)
+    if !keeps { phone.set(book.shut) }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
 
     let status = book.status(at: now, in: calendar)

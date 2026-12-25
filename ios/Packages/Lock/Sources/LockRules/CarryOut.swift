@@ -12,7 +12,9 @@ extension LockCommand {
     }
   }
   /// These open apps whatever happens, also when nothing can be read or written down.
-  var isWayOut: Bool { self == .unlock(.urgent) || self == .imUp }
+  var isWayOut: Bool {
+    self == .unlock(.urgent) || self == .unlockForHelp || self == .imUp
+  }
 }
 
 extension LockBook {
@@ -64,10 +66,13 @@ extension LockBook {
     case .lockNow, .undo, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight:
       refusal = change(command, at: now, in: calendar, limits)
     case .unlock(let kind): refusal = unlock(kind, id, at: now, in: calendar, limits)
+    case .unlockForHelp:
+      unlockForHelp(id, at: now, in: calendar)
+      refusal = nil
     case .keepLocked:
       if unlock?.isOpen == false { unlock = nil }
       refusal = nil
-    case .lockAgain: refusal = lockAgain(at: now)
+    case .lockAgain: refusal = lockAgain(at: now, in: calendar)
     case .imUp: refusal = getUp(at: now)
     case .pause(let why, let until):
       let from = lastUnlock ?? now
@@ -113,8 +118,17 @@ extension LockBook {
     return nil
   }
 
-  private mutating func lockAgain(at now: Date) -> LockAnswer.Refusal? {
-    guard isAnythingOn else { return .notLocked }
+  /// Also with nothing locked, when a lock would begin before the hour is over.
+  private mutating func unlockForHelp(_ id: UUID, at now: Date, in calendar: Calendar) {
+    let end = now + LockNumbers.help
+    if let open = unlock, open.isOpen, open.locksAgain >= end { return }
+    unlock = Unlock(id: id, kind: .urgent, opens: .distantPast, locksAgain: end, isOpen: true)
+    if !isHolding, endAfterUnlock(in: calendar) == nil { unlock = nil }
+  }
+
+  private mutating func lockAgain(at now: Date, in calendar: Calendar) -> LockAnswer.Refusal? {
+    // Between two locks, it's the next one that no longer waits.
+    guard isAnythingOn || endAfterUnlock(in: calendar) != nil else { return .notLocked }
     guard let open = unlock, open.isOpen else { return .alreadyLocked }
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }

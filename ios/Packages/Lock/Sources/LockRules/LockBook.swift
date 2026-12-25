@@ -33,6 +33,7 @@ public struct LockBook: Codable, Equatable, Sendable {
   var countedByDay: [Date] = []
   /// The last night that ended, and when. Both, because a flight can bring the same evening twice.
   var ended: Ended?
+  var past = Past()
   var setUpAt: Date?
   /// The last moment apps were meant to stay open: a pause that ended, or coming home. A lock isn't
   /// late before this.
@@ -60,6 +61,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   package var nights: [NightRecord] = []
   var recorded: Night?
   var timers = TimerBook()
+  /// Ends of the ways out that a look has already taken in, so none opens apps twice.
+  var wayOuts: [Date] = []
   var faults: [LockFault] = []
   /// The phone this was written on. A backup can bring it to another one.
   var phone: String?
@@ -196,6 +199,7 @@ struct Pause: Codable, Equatable, Sendable {
 struct Unlock: Codable, Equatable, Sendable {
   var id: UUID
   var kind: UnlockKind
+  /// The distant past when nothing may be told about it later.
   var opens: Date
   var locksAgain: Date
   /// A program really unlocked the apps. Until then they're still shut, whatever the time.
@@ -206,6 +210,10 @@ struct Unlock: Codable, Equatable, Sendable {
   var hasNoTimer = false
   /// This ends a lock that was started early, and nothing locks again before the usual time.
   var endsEarlyLock = false
+  /// Only its end is kept, never when it began.
+  var isForHelp: Bool { opens == .distantPast }
+  /// Then not even a fault may say that there was one.
+  func hides(_ timer: String) -> Bool { isForHelp && timer.contains(name) }
 }
 
 struct SkippedToday: Codable, Equatable, Sendable {

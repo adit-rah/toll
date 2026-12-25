@@ -300,20 +300,20 @@ public final class StandInLock: LockPart {
             // Not in the last minutes, when it would have opened anyway.
             counted: willLock(kept, after: next, at: opens + 300)))
       } else {
-        dropWaiting(&kept, at: now)
-        kept.unlocks.append(
-          .init(
-            kind: kind, opens: now, closes: now.addingTimeInterval(300), counted: false,
-            hasNoTimer: kept.refusesTimers))
+        openNow(&kept, for: 300, at: now)
+      }
+    case .unlockForHelp:
+      if isOn || willLock(kept, after: nil, at: now + 3600) {
+        kept.ending = nil
+        openNow(&kept, for: 3600, at: now)
       }
     case .keepLocked:
       kept.ending = nil
       dropWaiting(&kept, at: now)
     case .lockAgain:
-      guard isOn else { return .notLocked }
-      guard let open = kept.unlocks.last, open.opens <= now, now < open.closes else {
-        return .alreadyLocked
-      }
+      guard let open = kept.unlocks.last, open.opens <= now, now < open.closes,
+        isOn || willLock(kept, after: nil, at: open.closes)
+      else { return isOn ? .alreadyLocked : .notLocked }
       kept.unlocks[kept.unlocks.count - 1] = .init(
         kind: open.kind, opens: open.opens, closes: now,
         counted: open.counted && now.timeIntervalSince(open.opens) > 120)
@@ -392,6 +392,16 @@ public final class StandInLock: LockPart {
     for night in (-1...1).map({ tonight.adding($0, in: calendar) }) {
       if let span = usualSpan(kept, night), span.lock <= now { kept.begun[night] = span }
     }
+  }
+
+  /// The longer end wins.
+  private func openNow(_ kept: inout Kept, for seconds: TimeInterval, at now: Date) {
+    dropWaiting(&kept, at: now)
+    let closes = now + seconds
+    if let open = kept.unlocks.last, closes < open.closes { return }
+    kept.unlocks.append(
+      .init(
+        kind: .urgent, opens: now, closes: closes, counted: false, hasNoTimer: kept.refusesTimers))
   }
 
   private func dropWaiting(_ kept: inout Kept, at now: Date) {

@@ -22,8 +22,13 @@ struct WayOutTests {
 
   @Test(arguments: Trouble.allCases, [LockWake.app, .tap])
   func urgentAlwaysOpens(trouble: Trouble, wake: LockWake) throws {
+    try alwaysOpens(.unlock(.urgent), trouble, wake)
+    try alwaysOpens(.unlockForHelp, trouble, wake)
+  }
+
+  private func alwaysOpens(_ command: LockCommand, _ trouble: Trouble, _ wake: LockWake) throws {
     let lived = try locked(trouble)
-    let answer = try #require(lived.send(.unlock(.urgent), wake))
+    let answer = try #require(lived.send(command, wake))
     #expect(!lived.isShut && answer.refusal == nil)
     #expect(!answer.status.isLocked && !lived.status.isLocked)
     // Nobody may promise when they lock again.
