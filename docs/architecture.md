@@ -48,7 +48,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
-| `Trouble` | What the app does when it breaks itself: the note about how it opened, and the bare page after two openings that never got there | Start or load any other part; send anything by itself |
+| `Trouble` | What the app does when it breaks itself: the note about how it opened, the bare page after two openings that never got there, changes that couldn't be saved (`Keeping`), and when to say that something is wrong | Start or load any other part; send anything by itself |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |
 
 - **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. A new package fails until it says there what it may import.

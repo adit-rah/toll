@@ -36,3 +36,6 @@ row depends on; when a part gets a folder of its own, name it here in place of `
 | health | Health data is read at the next unlock, never at night | 33 | ios/ | | | | | |
 | bare-page | Crash the app twice while it opens, and freeze it twice: the next opening is the bare page each time, and its "It's urgent" unlocks apps | 47 | ios/ | | | | | |
 | no-false-alarm | A week of ordinary use, with a restart, an update, a flat battery and swiping the app away: the bare page never comes | 47 | ios/ | | | | | |
+| full-iphone | With no room left, change a plan answer: the page keeps it, a card comes after a minute by day and never at night, and with room again the change is there after closing the app | 47 | ios/ | | | | | |
+| locked-save | Change something, lock the iPhone at once and swipe the app away after unlocking: the change is there | 47 | ios/ | | | | | |
+| crash-lines | After two crashes, "Share what happened" shows where it stopped, and nothing else about them | 47 | ios/ | | | | | |
