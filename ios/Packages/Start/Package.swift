@@ -50,7 +50,7 @@ let package = Package(
     .testTarget(
       name: "KeptTests",
       dependencies: [
-        promises, saved,
+        "StartDevice", promises, saved,
         .product(name: "Friends", package: "Friends"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
