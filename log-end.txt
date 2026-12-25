@@ -1,0 +1,149 @@
+SwiftDriverJobDiscovery normal arm64 Compiling RootView.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 Compiling\ AppDelegate.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/AppDelegate.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/AppDelegate.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile AppDelegate.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Launch.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 Compiling\ LockQuestions.swift ios/Packages/TollFeatures/Sources/TollFeatures/App/LockQuestions.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftCompile normal arm64 ios/Packages/TollFeatures/Sources/TollFeatures/App/LockQuestions.swift (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile LockQuestions.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for TollFeatures (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftDriver\ Compilation\ Requirements TollFeatures normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name TollFeatures -Onone @build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.SwiftFil
+
+SwiftDriverJobDiscovery normal arm64 Compiling StuckPage.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+ExtractAppIntentsMetadata (in target 'Next' from project 'Next')
+    cd ios/Packages/Next
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Next --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family
+2026-12-25 17:13:19.588 appintentsmetadataprocessor[77226:34502967] Starting App Intents metadata extraction
+2026-12-25 17:13:19.642 appintentsmetadataprocessor[77226:34502967] Writing Metadata.appintents
+2026-12-25 17:13:19.642 appintentsmetadataprocessor[77226:34502967] Metadata root: build/render-derived/Build/Products/Debug-iphonesimulator/Next.appintents/Metadata.appintents
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TollFeatures.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.swiftso
+    cd ios/Packages/TollFeatures
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.swiftsourceinfo build/ren
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TollFeatures.swiftmodule/arm64-apple-ios-simulator.swiftmodule build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.swiftmodule (in tar
+    cd ios/Packages/TollFeatures
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.swiftmodule build/render-
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/TollFeatures.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.abi.json (in target 'T
+    cd ios/Packages/TollFeatures
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.abi.json build/render-der
+
+SwiftDriver Toll normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Toll -Onone @build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.SwiftFileList -DDEBUG -disable-sandbox -enable-experimental-feature DebugDescri
+
+SwiftDriverJobDiscovery normal arm64 Compiling BareLock.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppDelegate.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftDriverJobDiscovery normal arm64 Compiling LockQuestions.swift (in target 'TollFeatures' from project 'TollFeatures')
+
+SwiftDriver\ Compilation TollFeatures normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name TollFeatures -Onone @build/render-derived/Build/Intermediates.noindex/TollFeatures.build/Debug-iphonesimulator/TollFeatures-t.build/Objects-normal/arm64/TollFeatures.SwiftFileList -DSWIFT
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/TollFeatures.o normal (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Packages/TollFeatures
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Fbuild/render-
+
+ExtractAppIntentsMetadata (in target 'TollFeatures' from project 'TollFeatures')
+    cd ios/Packages/TollFeatures
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name TollFeatures --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platfor
+2026-12-25 17:13:19.790 appintentsmetadataprocessor[77240:34503016] Starting App Intents metadata extraction
+2026-12-25 17:13:19.849 appintentsmetadataprocessor[77240:34503016] Writing Metadata.appintents
+2026-12-25 17:13:19.849 appintentsmetadataprocessor[77240:34503016] Metadata root: build/render-derived/Build/Products/Debug-iphonesimulator/TollFeatures.appintents/Metadata.appintents
+
+SwiftCompile normal arm64 Compiling\ TollApp.swift ios/App/TollApp.swift (in target 'Toll' from project 'Toll')
+
+SwiftCompile normal arm64 ios/App/TollApp.swift (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-SwiftPerFileCompile TollApp.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Toll (in target 'Toll' from project 'Toll')
+
+SwiftCompile normal arm64 (in target 'Toll' from project 'Toll')
+    cd ios
+    
+
+SwiftCompile normal arm64 Compiling\ LockPage.swift ios/App/LockPage.swift (in target 'Toll' from project 'Toll')
+
+SwiftCompile normal arm64 ios/App/LockPage.swift (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-SwiftPerFileCompile LockPage.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling TollApp.swift (in target 'Toll' from project 'Toll')
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Toll (in target 'Toll' from project 'Toll')
+
+SwiftDriver\ Compilation\ Requirements Toll normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Toll -Onone @build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.SwiftFileList -DDEBUG -disable-sandbox -enable-experimental-
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/Toll.swiftmodule/arm64-apple-ios-simulator.swiftmodule build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.swiftmodule (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.swiftmodule build/render-derived/Build/Products/Deb
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/Toll.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.abi.json (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.abi.json build/render-derived/Build/Products/Debug-
+
+SwiftDriverJobDiscovery normal arm64 Compiling LockPage.swift (in target 'Toll' from project 'Toll')
+
+SwiftDriver\ Compilation Toll normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Toll -Onone @build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/Toll.SwiftFileList -DDEBUG -disable-sandbox -enable-experimental-feature Debug
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Toll.debug.dylib normal (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Lbuil
+
+ConstructStubExecutorLinkFileList build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Toll-ExecutorLinkFileList-normal-arm64.txt (in target 'Toll' from project 'Toll')
+    cd ios
+    construct-stub-executor-link-file-list build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Toll.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.pla
+note: Using stub executor library with Swift entry point. (in target 'Toll' from project 'Toll')
+
+Ld build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Toll normal (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.5-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -Lbuild/render-der
+
+ProcessInfoPlistFile build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Info.plist ios/Config/App-Info.plist (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-infoPlistUtility ios/Config/App-Info.plist -producttype com.apple.product-type.application -genpkginfo build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/aditrahm
+
+ExtractAppIntentsMetadata (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Toll --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family
+2026-12-25 17:13:20.607 appintentsmetadataprocessor[77251:34503058] Starting App Intents metadata extraction
+2026-12-25 17:13:20.652 appintentsmetadataprocessor[77251:34503058] Writing Metadata.appintents
+2026-12-25 17:13:20.652 appintentsmetadataprocessor[77251:34503058] Metadata root: build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Metadata.appintents
+
+CopySwiftLibs build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Toll.debug.dylib --scan-folder build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Frameworks --scan-folder ~/me/remote/working-0
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/AlarmKeeper.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/AlarmKeeper.swiftconstvalues'
+
+** BUILD SUCCEEDED **
+
