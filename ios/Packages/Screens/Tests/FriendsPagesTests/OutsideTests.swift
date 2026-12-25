@@ -78,4 +78,13 @@ import Testing
         .send(.window(.use(lake))), .send(.friends(.doneWithPresent("g"))), .close,
       ])
   }
+
+  @Test func aGiftSavedForLaterIsAmongTheWindows() {
+    let lake = WindowID(rawValue: "lake")
+    let now = at(18, 20) { $0.gifts = [.init(id: "g", friend: id(0), window: lake)] }
+    #expect(
+      tap(.tap("save-gift"), on: .givenToYou, now) == [
+        .send(.friends(.doneWithPresent("g"))), .close, .go(PageID("windows")),
+      ])
+  }
 }

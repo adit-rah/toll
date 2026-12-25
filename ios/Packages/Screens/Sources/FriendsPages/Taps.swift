@@ -122,7 +122,7 @@ extension FriendPages {
       ]
     case "save-gift":
       return (friends.gifts.first.map { [.send(.friends(.doneWithPresent($0.id)))] } ?? [])
-        + [.close]
+        + [.close, .go(.allWindows)]
     case "lend-it":
       guard let friend = current(state, now), let window = lending(state, now) else { return [] }
       state.note = nil
