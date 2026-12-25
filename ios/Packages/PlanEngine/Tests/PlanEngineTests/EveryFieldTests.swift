@@ -67,6 +67,8 @@ import Testing
     s.tonight = .init(night: night, change: .lateEvent(lock: date))
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
+    s.big = ComingUp(first: night, last: night)
+    s.busy = .init(until: night, off: true)
     s.forgotAt = date
     s.unsure = [.health]
     return s

@@ -1,0 +1,255 @@
+PlanEngine.Coffee can be moreAfterLunch
+PlanEngine.Coffee can be morning
+PlanEngine.Coffee can be no
+PlanEngine.Coffee can be smallAfterLunch
+PlanEngine.KeepsUp can be cantStopThinking
+PlanEngine.KeepsUp can be losesTrack
+PlanEngine.KeepsUp can be notSleepyYet
+PlanEngine.KeepsUp can be onlyFreeTime
+PlanEngine.KeepsUp can be scheduleChanges
+PlanEngine.KeepsUp can be troubleSleeping
+PlanEngine.Unsure can be answers.awakeStops
+PlanEngine.Unsure can be answers.health
+PlanEngine.Unsure can be answers.justTheLock
+PlanEngine.Unsure can be answers.keepsUp
+PlanEngine.Unsure can be answers.sleepsInDay
+PlanEngine.Unsure can be answers.sleepyByDay
+PlanEngine.Unsure can be answers.troubleOften
+PlanEngine.Unsure can be answers.under18
+PlanEngine.Unsure can be forgotAt
+PlanEngine.Unsure can be forgotLast
+PlanEngine.Unsure can be lockTimes
+PlanEngine.Unsure can be moves.wentBack
+PlanEngine.Unsure can be since
+PlanEngine.Unsure can be situations
+PlanEngine.Unsure can be started
+PlanEngine.Unsure can be typed
+PlanEngine.Unsure can be waits.awake
+Promises.PlanChange can be clocksChange(lock: Date)
+Promises.PlanChange can be earlier(lock: TimeOfDay)
+Promises.PlanChange can be earlyStart(Span)
+Promises.PlanChange can be goBack(lock: TimeOfDay)
+Promises.PlanChange can be lateEvent(lock: Date)
+Promises.PlanChange can be lockLater(TimeOfDay)
+Promises.PlanChange can be oneWeekday(weekday: Int, lock: TimeOfDay)
+Promises.PlanChange can be steadyMornings(wake: TimeOfDay, weekendWake: TimeOfDay)
+Promises.PlanChange can be weekends(lock: TimeOfDay, unlock: TimeOfDay)
+Promises.PlanEvent.What can be added(PlanLineKind)
+Promises.PlanEvent.What can be byHand(PlanLineKind, TimeOfDay)
+Promises.PlanEvent.What can be changed(PlanChange)
+Promises.PlanEvent.What can be kept(PlanChange)
+Promises.PlanEvent.What can be removed(PlanLineKind)
+Promises.PlanEvent.What can be situation(Situation, Bool)
+Promises.PlanEvent.What can be started(lock: TimeOfDay)
+Promises.PlanEvent.Why can be answered(PlanQuestion)
+Promises.PlanEvent.Why can be saidKeep
+Promises.PlanEvent.Why can be saidYes
+Promises.PlanEvent.Why can be sleepsLater
+Promises.PlanEvent.Why can be theyChose
+Promises.PlanLineKind can be alarm
+Promises.PlanLineKind can be dimLights
+Promises.PlanLineKind can be freeTime
+Promises.PlanLineKind can be goOutside
+Promises.PlanLineKind can be lastCoffee
+Promises.PlanLineKind can be lock
+Promises.PlanLineKind can be reminder
+Promises.PlanLineKind can be tomorrowsTasks
+Promises.PlanLineKind can be unlock
+Promises.PlanQuestion can be asFarAsItGoes
+Promises.PlanQuestion can be awakeLonger
+Promises.PlanQuestion can be bedTime
+Promises.PlanQuestion can be coffee
+Promises.PlanQuestion can be easyStart
+Promises.PlanQuestion can be enough
+Promises.PlanQuestion can be health
+Promises.PlanQuestion can be healthSigns
+Promises.PlanQuestion can be helping
+Promises.PlanQuestion can be justTheLock
+Promises.PlanQuestion can be keepsUp
+Promises.PlanQuestion can be keptEightWeeks
+Promises.PlanQuestion can be lieAwake
+Promises.PlanQuestion can be notWorking
+Promises.PlanQuestion can be outside
+Promises.PlanQuestion can be reviewed
+Promises.PlanQuestion can be sleepsInDay
+Promises.PlanQuestion can be sooner
+Promises.PlanQuestion can be start
+Promises.PlanQuestion can be test
+Promises.PlanQuestion can be times
+Promises.PlanQuestion can be troubleHowOften
+Promises.PlanQuestion can be under18
+Promises.PlanQuestion can be unlockedOften
+Promises.PlanQuestion can be wakes
+Promises.PlanQuestion can be wantsMore
+Promises.SleepDay.From can be sleep
+Promises.SleepDay.From can be steps
+added[]: text
+answers.alarm: yes or no
+answers.awakeStops: yes or no
+answers.bedTime.minutes: whole number
+answers.coffee: text
+answers.easyStart: yes or no
+answers.enough: yes or no
+answers.health: yes or no
+answers.justTheLock: yes or no
+answers.keepsUp[]: text
+answers.lieAwake: yes or no
+answers.monthlyReviews: yes or no
+answers.outside: yes or no
+answers.sleepsInDay: yes or no
+answers.sleepyByDay: yes or no
+answers.troubleOften: yes or no
+answers.under18: yes or no
+answers.wantsMore: yes or no
+big.first.day: whole number
+big.first.month: whole number
+big.first.year: whole number
+big.last.day: whole number
+big.last.month: whole number
+big.last.year: whole number
+busy.off: yes or no
+busy.until.day: whole number
+busy.until.month: whole number
+busy.until.year: whole number
+clocks.minutes: whole number
+clocks.night.day: whole number
+clocks.night.month: whole number
+clocks.night.year: whole number
+days[].asleep: number
+days[].from: text
+days[].wake: number
+days[].zone: text
+earlyWake.agreed: number
+earlyWake.night.day: whole number
+earlyWake.night.month: whole number
+earlyWake.night.year: whole number
+earlyWake.time.minutes: whole number
+event.firstStart: number
+event.lastEnd: number
+event.night.day: whole number
+event.night.month: whole number
+event.night.year: whole number
+forgotAt: number
+forgotLast.day: whole number
+forgotLast.month: whole number
+forgotLast.year: whole number
+history[].after.minutes: whole number
+history[].at: number
+history[].before.minutes: whole number
+history[].what.changed._0.earlier.lock.minutes: whole number
+history[].why.answered._0: text
+lockTimes.byWeekday.1.byHand: yes or no
+lockTimes.byWeekday.1.lock.minutes: whole number
+lockTimes.byWeekday.1.unlock.minutes: whole number
+lockTimes.byWeekday.2.byHand: yes or no
+lockTimes.byWeekday.2.lock.minutes: whole number
+lockTimes.byWeekday.2.unlock.minutes: whole number
+lockTimes.byWeekday.3.byHand: yes or no
+lockTimes.byWeekday.3.lock.minutes: whole number
+lockTimes.byWeekday.3.unlock.minutes: whole number
+lockTimes.byWeekday.4.byHand: yes or no
+lockTimes.byWeekday.4.lock.minutes: whole number
+lockTimes.byWeekday.4.unlock.minutes: whole number
+lockTimes.byWeekday.5.byHand: yes or no
+lockTimes.byWeekday.5.lock.minutes: whole number
+lockTimes.byWeekday.5.unlock.minutes: whole number
+lockTimes.byWeekday.6.byHand: yes or no
+lockTimes.byWeekday.6.lock.minutes: whole number
+lockTimes.byWeekday.6.unlock.minutes: whole number
+lockTimes.byWeekday.7.byHand: yes or no
+lockTimes.byWeekday.7.lock.minutes: whole number
+lockTimes.byWeekday.7.unlock.minutes: whole number
+moves.backTo.minutes: whole number
+moves.baseAsleep.minutes: whole number
+moves.baseLock.minutes: whole number
+moves.earlier: whole number
+moves.holdUntil.day: whole number
+moves.holdUntil.month: whole number
+moves.holdUntil.year: whole number
+moves.reference.minutes: whole number
+moves.saidAsFar: yes or no
+moves.sooner.answer: text
+moves.sooner.steps: whole number
+moves.steps: whole number
+moves.verdict.failed: yes or no
+moves.verdict.holding: yes or no
+moves.verdict.review.day: whole number
+moves.verdict.review.month: whole number
+moves.verdict.review.year: whole number
+moves.wentBack: yes or no
+own.dimLights.ends.minutes: whole number
+own.dimLights.time.minutes: whole number
+removed[]: text
+schema: whole number
+sentEarlier.day: whole number
+sentEarlier.month: whole number
+sentEarlier.year: whole number
+since.day: whole number
+since.month: whole number
+since.year: whole number
+situations[].from.day: whole number
+situations[].from.month: whole number
+situations[].from.year: whole number
+situations[].raw: whole number
+situations[].to.day: whole number
+situations[].to.month: whole number
+situations[].to.year: whole number
+started.day: whole number
+started.month: whole number
+started.year: whole number
+testRunning: yes or no
+tonight.change.lateEvent.lock: number
+tonight.night.day: whole number
+tonight.night.month: whole number
+tonight.night.year: whole number
+typed.week.asleep.minutes: whole number
+typed.week.awake.minutes: whole number
+typed.weekend.asleep.minutes: whole number
+typed.weekend.awake.minutes: whole number
+unsure[]: text
+waits.answered.day: whole number
+waits.answered.month: whole number
+waits.answered.year: whole number
+waits.askedWeekend: yes or no
+waits.awake[].review.day: whole number
+waits.awake[].review.month: whole number
+waits.awake[].review.year: whole number
+waits.awake[].yes: yes or no
+waits.declined.earlyStart.day: whole number
+waits.declined.earlyStart.month: whole number
+waits.declined.earlyStart.year: whole number
+waits.handLock.minutes: whole number
+waits.helping.day: whole number
+waits.helping.month: whole number
+waits.helping.year: whole number
+waits.kept.weekends.day: whole number
+waits.kept.weekends.month: whole number
+waits.kept.weekends.year: whole number
+waits.lastChange.day: whole number
+waits.lastChange.month: whole number
+waits.lastChange.year: whole number
+waits.lateNo.lock: number
+waits.lateNo.night.day: whole number
+waits.lateNo.night.month: whole number
+waits.lateNo.night.year: whole number
+waits.lateNo.times: whole number
+waits.lockByHand.day: whole number
+waits.lockByHand.month: whole number
+waits.lockByHand.year: whole number
+waits.quietUntil.day: whole number
+waits.quietUntil.month: whole number
+waits.quietUntil.year: whole number
+waits.reviewed.day: whole number
+waits.reviewed.month: whole number
+waits.reviewed.year: whole number
+waits.steadyMornings: yes or no
+waits.unlockedAsked.day: whole number
+waits.unlockedAsked.month: whole number
+waits.unlockedAsked.year: whole number
+waits.wakeByHand.day: whole number
+waits.wakeByHand.month: whole number
+waits.wakeByHand.year: whole number
+zone: text
+zoneChanged.day: whole number
+zoneChanged.month: whole number
+zoneChanged.year: whole number

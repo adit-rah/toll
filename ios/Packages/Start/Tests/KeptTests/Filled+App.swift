@@ -78,6 +78,8 @@ enum Made {
     state.since = night
     state.forgotLast = night
     state.forgotAt = date
+    state.big = ComingUp(first: night, last: next)
+    state.busy = .init(until: next, off: true)
     return state
   }
 

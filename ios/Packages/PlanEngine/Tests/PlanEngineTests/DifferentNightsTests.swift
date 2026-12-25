@@ -19,3 +19,70 @@ import Testing
     #expect(fact(10) == nil)
   }
 }
+
+/// Something big and a full week.
+@Suite struct ComingUpTests {
+  private func world() async -> World {
+    let world = World()
+    _ = await world.setUp(keepsUp: [.cantStopThinking])
+    _ = await world.tell(.wakes, "alarm", at: world.at(0, 13))
+    return world
+  }
+
+  @Test func theNightBeforeTheWritingIsEarlierAndASecondAlarmIsNamed() async throws {
+    let world = await world()
+    let day = world.night(10)
+    let asked = await world.planner.send(.comingUp(first: day, last: day), at: world.at(1, 13))
+    #expect(asked == .done)
+    let tasks = { (night: Int) in
+      world.planner.tonight(world.night(night))?.lines.first { $0.line.kind == .tomorrowsTasks }?.at
+    }
+    let usual = try #require(tasks(8))
+    let before = try #require(tasks(9))
+    #expect(usual.addingTimeInterval(86_400 - 1800) == before)
+    let facts = world.planner.facts(at: world.at(9, 18))
+    let alarm = world.planner.tonight(world.night(9))?.lines.first { $0.line.kind == .alarm }?.at
+    #expect(facts.value(.secondAlarm, at: world.at(9, 18)) == alarm?.addingTimeInterval(300))
+    #expect(world.planner.situation(at: world.at(9, 18)).contains(.somethingBig))
+    #expect(!world.planner.situation(at: world.at(10, 13)).contains(.somethingBig))
+  }
+
+  @Test func theTimesAreKnownBeforeAnythingIsSaved() async throws {
+    let world = await world()
+    let times = try #require(
+      world.planner.facts(at: world.at(1, 13)).value(.comingUpTimes, at: world.at(1, 13)))
+    let lines = try #require(world.planner.plan(at: world.at(1, 13))).lines
+    let tasks = lines.first { $0.kind == .tomorrowsTasks }?.time
+    let alarm = lines.first { $0.kind == .alarm }?.time
+    #expect(times.tasks == tasks?.adding(-30) && times.tasks != nil)
+    #expect(times.secondAlarm == alarm?.adding(5) && times.secondAlarm != nil)
+  }
+
+  @Test func aDayThatHasGoneOrAStretchPast6WeeksIsNotTaken() async {
+    let world = await world()
+    let now = world.at(5, 13)
+    let gone = await world.planner.send(
+      .comingUp(first: world.night(5), last: world.night(5)), at: now)
+    #expect(gone == .notApplied(.tooLate))
+    let long = await world.planner.send(
+      .comingUp(first: world.night(6), last: world.night(48)), at: now)
+    #expect(long == .notApplied(.tooLong))
+  }
+
+  @Test func aFullWeekWaitsForMondayUnlessToldNotTo() async {
+    let world = await world()
+    // Day 4 is a Thursday.
+    let days = (1...3).map { DateInterval(start: world.at($0, 8), duration: 11 * 3600) }
+    let waiting = { (day: Int) in
+      world.planner.facts(at: world.at(day, 13)).value(.fullWeek, at: world.at(day, 13))
+    }
+    _ = await world.planner.send(.calendarWeek(Array(days.prefix(2))), at: world.at(4, 13))
+    #expect(waiting(4) == nil)
+    _ = await world.planner.send(.calendarWeek(days), at: world.at(4, 13))
+    #expect(waiting(4) == world.night(8))
+    #expect(waiting(8) == nil)
+    _ = await world.planner.send(.dontWait, at: world.at(4, 14))
+    _ = await world.planner.send(.calendarWeek(days), at: world.at(5, 13))
+    #expect(waiting(5) == nil)
+  }
+}

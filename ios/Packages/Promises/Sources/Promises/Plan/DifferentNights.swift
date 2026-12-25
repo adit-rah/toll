@@ -12,6 +12,25 @@ public struct ComingUp: Codable, Sendable, Equatable {
   }
 }
 
+/// The times the night before a big day and its morning would have, for a weekday's evening and a
+/// weekend's. Nil where their plan has no such line.
+public struct ComingUpTimes: Codable, Sendable, Equatable {
+  public let tasks: TimeOfDay?
+  public let weekendTasks: TimeOfDay?
+  public let secondAlarm: TimeOfDay?
+  public let weekendSecondAlarm: TimeOfDay?
+
+  public init(
+    tasks: TimeOfDay?, weekendTasks: TimeOfDay?, secondAlarm: TimeOfDay?,
+    weekendSecondAlarm: TimeOfDay?
+  ) {
+    self.tasks = tasks
+    self.weekendTasks = weekendTasks
+    self.secondAlarm = secondAlarm
+    self.weekendSecondAlarm = weekendSecondAlarm
+  }
+}
+
 /// Ramadan, at the times they set: up before dawn, back to sleep, then up for the day.
 public struct Ramadan: Codable, Sendable, Equatable {
   /// The date of the first day.
@@ -49,6 +68,11 @@ extension FactKey where Value == Night {
 
 extension FactKey where Value == ComingUp {
   public static var comingUp: Self { .init("plan.comingUp") }
+}
+
+extension FactKey where Value == ComingUpTimes {
+  /// There whenever there's a plan, so a page can show them before anything is saved.
+  public static var comingUpTimes: Self { .init("plan.comingUpTimes") }
 }
 
 extension FactKey where Value == Date {
