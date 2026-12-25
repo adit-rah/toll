@@ -1,0 +1,161 @@
+import Foundation
+import Promises
+import Testing
+
+@testable import Friends
+@testable import LockRules
+@testable import Messages
+@testable import PlanEngine
+@testable import PostOffice
+@testable import SavedFiles
+@testable import Sealing
+
+/// Everything that's kept comes back from its file as it went in. A field that a type's own
+/// `init(from:)` leaves out is lost at the next start, and nothing says so.
+struct NothingForgottenTests {
+  /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
+  private static func filled() throws -> [String: [Filled]] {
+    let on = Filled(true)
+    return [
+      "plan.json": [Filled(Made.state, new: State())],
+      "messages.json": [Filled(Made.history, new: History())],
+      "all-nights.json": [Filled(Made.allNights, new: AllNights())],
+      "settings.json": [Filled(Made.settings)],
+      "start.json": [on],
+      "upkeep.json": [Filled(Made.upkeep)],
+      "erasing.json": [Filled(Made.eraseNote)],
+      "erasing-ready.json": [Filled(Made.eraseNote)],
+      "lock.json": [lockBook],
+      "lock-beside.json": [lockBook],
+      "lock-spare.json": [Filled(LockSpare(until: Made.date))],
+      "friends.json": [Filled(Made.friendsList, new: Circle(), starts: [Made.newPerson])],
+      "post.box": [Filled(Made.boxState)],
+      "post.keys.": [Filled(Made.madeKeys)],
+      "post.off.": [on],
+      "post.closing.": [on],
+      "post.friend.": [Filled(Made.remembered, new: Remembered(Made.newPerson))],
+      "post.link.": [Filled(Made.link)],
+      "post.removed.": [Filled(Made.removal)],
+      "post.device": [Filled(Made.device)],
+      "post.outbox": [Filled(Made.outbox, new: Outbox())],
+      "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
+    ]
+  }
+
+  /// `isUnsure` must stay out of the file. It says that iPhone called for a timer and then named none,
+  /// so nothing may lean on the timers known from before. It's true or false of one wake only, and each
+  /// wake works it out. Read back from an earlier one, it would have the lock trust timers that are
+  /// gone, or do without those that are there.
+  private static let lockBook = Filled(
+    Made.lockBook, new: LockBook(),
+    unkept: ["LockBook.timers.isUnsure": "It's about one wake, and each works it out"])
+
+  /// Kept, and with no fields to lose.
+  private static let hasNoFields = [
+    "phone.mark": "One word",
+    "lock-looking": "An empty file",
+    "lock.aside-": "A lock file as it was found",
+    "window-gift.": "Apple's receipt, as Apple wrote it",
+  ]
+
+  /// On the list before anything writes them. The code that opens one names its row, and that ends the
+  /// wait.
+  private static func isWaiting(_ name: String, in code: [Code]) -> Bool {
+    guard ["setup.json", "health.json"].contains(name) else { return false }
+    let row = name.dropLast(".json".count)
+    return !code.contains { file in
+      file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
+    }
+  }
+
+  @Test func everyFieldComesBack() throws {
+    for (name, values) in try Self.filled().sorted(by: { $0.key < $1.key }) {
+      for value in values { #expect(value.faults().faults == [], "\(name)") }
+    }
+  }
+
+  @Test func everythingOnTheListIsTried() throws {
+    let filled = try Self.filled()
+    // Those are only read, and never written again.
+    let old = Set((Saved.earlier + Saved.phoneTest).map(\.id))
+    let kept = Saved.all.filter {
+      !old.contains($0.id)
+        && ($0.place.isFile || $0.place == .keychain || $0.place == .iCloudKeychain)
+    }
+    let code = try Code.ofTheApp()
+    for saved in kept {
+      let name = saved.file.id
+      #expect(
+        filled[name] != nil || Self.hasNoFields[name] != nil || Self.isWaiting(name, in: code),
+        "\(name) needs a filled-in value")
+    }
+    #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
+  }
+
+  /// Types that say themselves how they're read are where a field is forgotten.
+  @Test func everyTypeThatReadsItselfIsTried() throws {
+    let met = try Self.filled().values.joined().reduce(into: Set<String>()) {
+      $0.formUnion($1.faults().met)
+    }
+    let own = try Code.ofTheApp().flatMap(\.readThemselves)
+    #expect(own.count > 6)
+    // Each holds one value, or nothing when it can't be read.
+    let wrappers: Set = ["Maybe", "Readable"]
+    // What's around a value in its file. It's only read, and the version is written with the value.
+    let around: Set = ["FileHead"]
+    for name in Set(own).subtracting(wrappers).subtracting(around) {
+      #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
+    }
+  }
+
+  // MARK: The check itself
+
+  private struct Forgetful: Codable {
+    var kept = 0
+    var lost: Int?
+    var on = true
+    init(kept: Int, lost: Int?, on: Bool) { (self.kept, self.lost, self.on) = (kept, lost, on) }
+    init(from decoder: any Decoder) throws {
+      let box = try decoder.container(keyedBy: CodingKeys.self)
+      kept = try box.decodeIfPresent(Int.self, forKey: .kept) ?? 0
+      on = try box.decodeIfPresent(Bool.self, forKey: .on) ?? true
+    }
+  }
+  private struct Holder: Codable { var all: [String: [Forgetful]] }
+
+  @Test func aFieldThatIsNeverReadIsFound() {
+    let one = Forgetful(kept: 1, lost: 2, on: false)
+    #expect(
+      Filled(Holder(all: ["a": [one]])).faults().faults
+        == ["Holder.all.a.0.lost was 2, and came back nil"])
+  }
+
+  @Test func aFieldLeftAsItStartsIsFound() {
+    #expect(
+      Filled(Forgetful(kept: 0, lost: nil, on: true)).faults().faults == [
+        "Forgetful.kept is still 0", "Forgetful.lost is still nil", "Forgetful.on is still true",
+      ])
+    #expect(Filled(Holder(all: [:])).faults().faults == ["Holder.all is still empty"])
+  }
+
+  @Test func anExceptionThatIsKeptAfterAllIsFound() {
+    #expect(
+      Filled(LockSpare(until: Made.date), unkept: ["LockSpare.until": "Why"]).faults().faults
+        == ["LockSpare.until is kept now, so it's no exception"])
+  }
+
+  @Test func howATypeReadsItselfIsFound() {
+    let text = """
+      struct Outer: Codable {
+        struct Inner: Codable {
+          var a = 1
+          private enum CodingKeys: String, CodingKey { case a }
+        }
+      }
+      extension Outer.Other {
+        init(from decoder: any Decoder) throws {}
+      }
+      """
+    #expect(Code(path: "A.swift", text: text).readThemselves == ["Inner", "Outer.Other"])
+  }
+}

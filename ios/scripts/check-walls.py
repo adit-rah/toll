@@ -21,7 +21,8 @@ MAY_IMPORT = {
     "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "Stage", "StageRules",
              "WindowDrawing", "WindowEngine", "PhoneTestDevice", "PostOffice", "SavedFiles",
              "SavedFilesDevice", "Start", "StartDevice", "AllPages", "TryPages", "Observation",
-             "UIKit"},
+             "UIKit", "NextDevice"},
+    "Next/NextDevice": {"Foundation", "SwiftUI", "UIKit", "OSLog"},
     "Stage/StageRules": {"Foundation", "Promises", "Words", "Look"},
     "Stage/Stage": {"Foundation", "SwiftUI", "UIKit", "Promises", "StageRules", "Words", "Look"},
     # Every feature's pages. No SwiftUI: the stage draws them.
@@ -52,8 +53,8 @@ MAY_IMPORT = {
     "PhoneTest": {"Foundation", "PhoneTest"},
     "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
     "PhoneTest/PhoneTestDevice": {
-        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
-        "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "Promises", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
+        "DeviceActivity", "HealthKit", "ManagedSettings", "Security", "SwiftUI", "UIKit", "UserNotifications"},
     # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
     "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
     "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
@@ -114,9 +115,9 @@ WALLS = [
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Windows/WindowEngine",
-                                           "Look/Look", "PlanEngine/PlanEngineDevice",
-                                           *LOCK_FILES,
-                                           "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
+                                           "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
+                                           "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
+                                           "Next/NextDevice"}),
     # The last writes the engine's picture out as it came.
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
