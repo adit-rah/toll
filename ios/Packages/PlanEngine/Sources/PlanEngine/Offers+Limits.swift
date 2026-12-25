@@ -48,11 +48,9 @@ extension Moment {
       && !AnswerRules.ruledOut(answers.keepsUp, lieAwake: answers.lieAwake).contains(.earlierNights)
   }
 
-  /// One yes holds earlier nights back until they say no, or long enough has passed.
-  var saidAwakeLately: Bool {
-    guard let last = state.waits.awake?.last, last.yes else { return false }
-    return Offers.recent(last.review, within: Numbers.keepWaits, of: night)
-  }
+  /// One yes holds earlier nights back until they say no. No time ends it, since someone whose
+  /// reviews come once a month may not be asked again for weeks.
+  var saidAwakeLately: Bool { state.waits.awake?.last?.yes == true }
 
   private var healthClear: Bool { state.answers.healthAnswer.mayOfferEarlierNapOrTest }
 

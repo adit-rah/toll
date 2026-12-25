@@ -110,10 +110,17 @@ enum ReviewPages {
     guard let lock = looking.lockTime, let night = looking.night else {
       return nothing(.sundayDone, words)
     }
-    let next = now.date(of: night.adding(7, in: now.calendar))
+    // Once a month is the first Sunday of the next one.
+    var following = night.adding(7, in: now.calendar)
+    while now.facts.value(.reviewsMonthly, at: now.now) == true, following.day > 7 {
+      following = following.adding(7, in: now.calendar)
+    }
+    let next = now.date(of: following)
+    // Under their window, which is what a page like this shows.
     return Page(
-      .sundayDone, .list,
-      title: words.locksAt(Format.time(lock), tonight: looking.fromTonight),
+      .sundayDone, .above,
+      title: looking.kept.keptPlan == night
+        ? words.staysTheSame : words.locksAt(Format.time(lock), tonight: looking.fromTonight),
       lead: words.nextReview(Format.monthDay(next, in: now.calendar)),
       main: PageButton("close", words.shared.close, .main))
   }

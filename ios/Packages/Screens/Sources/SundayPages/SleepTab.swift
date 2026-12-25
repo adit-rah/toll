@@ -8,8 +8,12 @@ enum SleepPages {
   static func page(_ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
     var rows = [Row("plan", words.yourPlan, detail: next(looking, words))]
+    // The first night isn't a change, and neither is keeping things as they were.
     let changes = now.planHistory.filter {
-      if case .started = $0.what { false } else { true }
+      switch $0.what {
+      case .started, .kept: false
+      default: true
+      }
     }
     if looking.first, !looking.ready {
       rows.append(Row("how", words.howSleepWorks, detail: words.sevenStops))
@@ -25,10 +29,10 @@ enum SleepPages {
     if now.lock.isNight {
       below.append(Row("help", words.help))
     } else if looking.first, !looking.ready {
-      parts += [.words(words.firstWeek), .note(words.nothingToCheck)]
+      parts.append(.card(Card(title: words.firstWeek, detail: words.nothingToCheck)))
     } else {
       parts += sleep(looking, words)
-      if let done = looking.kept.done {
+      if let done = looking.reviewed {
         let day = Format.monthDay(now.date(of: done), in: now.calendar)
         below.append(Row("reviews", words.reviews, detail: words.lastReview(day)))
       } else {

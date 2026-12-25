@@ -164,11 +164,27 @@ extension Moment {
     facts[.wantsMoreSleep] = state.answers.wantsMore.map {
       Fact($0, source: .told, asOf: now)
     }
+    reviewFacts(&facts)
     if state.moves.earlier > 0 {
       facts[.lockMoved] = Fact(
         LockMoved(minutes: state.moves.earlier, weeks: weeksSinceFirstStep), source: .told,
         asOf: now)
     }
+  }
+
+  private func reviewFacts(_ facts: inout Facts) {
+    let last = state.waits.reviewed
+    facts[.lastReview] = last.map { Fact($0, source: .told, asOf: now) }
+    facts[.reviewsMonthly] = state.answers.monthlyReviews.map {
+      Fact($0, source: .told, asOf: now)
+    }
+    guard let review = Review.sunday(at: now, in: calendar) else { return }
+    let skipped = Reviews.skipped(
+      last: last, records: records, review: review, calendar: calendar)
+    let due = Reviews.isDue(
+      review: review, last: last, skipped: skipped,
+      choseMonthly: state.answers.monthlyReviews == true)
+    facts[.reviewDue] = Fact(due, source: .told, asOf: now)
   }
 
   /// Weeks since the first earlier step that still stands, at least 1.

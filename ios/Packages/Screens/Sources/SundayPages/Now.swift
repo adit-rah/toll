@@ -15,7 +15,8 @@ struct Looking {
   }
 
   var ready: Bool { night.map { Week.isReady(now.past, review: $0) } ?? false }
-  var first: Bool { kept.done == nil }
+  var reviewed: Night? { now.facts.value(.lastReview, at: now.now) }
+  var first: Bool { reviewed == nil }
 
   var week: Week? {
     night.map {

@@ -117,11 +117,21 @@ extension FactKey where Value == Bool {
   /// holds them back, true once a second has stopped them.
   public static var earlierStopped: Self { .init("plan.earlierStopped") }
   public static var wantsMoreSleep: Self { .init("plan.wantsMore") }
+  /// Whether this Sunday's review should be said to be ready: not one already looked through, and
+  /// for someone who has let 3 go by or asked for it, only the month's first.
+  public static var reviewDue: Self { .init("plan.reviewDue") }
+  /// Whether they asked for it once a month.
+  public static var reviewsMonthly: Self { .init("plan.reviewsMonthly") }
 }
 
 extension FactKey where Value == [PlanQuestion] {
   /// What the plan is asking just now. The app puts it in the snapshot.
   public static var planAsks: Self { .init("plan.asks") }
+}
+
+extension FactKey where Value == Night {
+  /// The last Sunday whose review was looked through.
+  public static var lastReview: Self { .init("plan.lastReview") }
 }
 
 /// Turns something outside the app into facts. It keeps no raw steps and no calendar titles.

@@ -1,21 +1,21 @@
 import Foundation
 import Promises
 
-/// What Sunday remembers: the last week looked through, and whether "just the lock" has had its
-/// answer.
+/// What only these pages need to remember: whether "just the lock" has had its answer, and the
+/// Sunday they kept the plan as it was. Which Sundays were looked through is the plan's to know.
 public struct SundayKept: Codable, Sendable, Equatable {
-  public var done: Night?
   public var justTheLockAsked = false
+  public var keptPlan: Night?
 
-  public init(done: Night? = nil, justTheLockAsked: Bool = false) {
-    self.done = done
+  public init(justTheLockAsked: Bool = false, keptPlan: Night? = nil) {
     self.justTheLockAsked = justTheLockAsked
+    self.keptPlan = keptPlan
   }
 
   /// Whatever another version didn't write is as if it never happened.
   public init(from decoder: any Decoder) throws {
     let held = try decoder.container(keyedBy: CodingKeys.self)
-    done = (try? held.decodeIfPresent(Night.self, forKey: .done)) ?? nil
+    keptPlan = (try? held.decodeIfPresent(Night.self, forKey: .keptPlan)) ?? nil
     justTheLockAsked =
       (try? held.decodeIfPresent(Bool.self, forKey: .justTheLockAsked)) ?? false
   }

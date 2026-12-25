@@ -67,6 +67,7 @@ enum Numbers {
   static let weekendOfferAfter = 21
   static let firstReviewNights = 5
   static let steadyWeeks = 8
+  static let skipsBeforeMonthly = 3
   static let steadyMorningsSpread = 60
   /// A wake-up this close to the usual one is near it.
   static let nearWake = 30

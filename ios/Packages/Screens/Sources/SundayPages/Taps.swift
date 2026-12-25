@@ -52,7 +52,10 @@ extension Sunday {
   private static func next(_ input: PageInput, _ looking: Looking) -> [PageStep] {
     switch input {
     case .choose(_, "yes"): return answer(true, looking)
-    case .choose(_, "keep"): return answer(false, looking)
+    case .choose(_, "keep"):
+      var kept = looking.kept
+      kept.keptPlan = looking.night
+      return keep(kept) + answer(false, looking)
     case .choose(_, "broken"), .tap("broken"): return done(looking) + [.go(.notWorking)]
     case .tap("offer"): return done(looking) + [.go(.offer)]
     case .tap("done"): return done(looking) + [.go(.sundayDone)]
@@ -84,9 +87,7 @@ extension Sunday {
   }
 
   private static func done(_ looking: Looking) -> [PageStep] {
-    var kept = looking.kept
-    kept.done = looking.night
-    return keep(kept)
+    [tell(.reviewed, "")]
   }
 
   private static func asked(_ looking: Looking) -> [PageStep] {

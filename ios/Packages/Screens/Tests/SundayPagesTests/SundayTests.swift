@@ -26,14 +26,14 @@ import Words
   @Test func aBadWeekIsNotCounted() async {
     let phone = await Phone()
     phone.wrote(0..<7, .never)
-    phone.own[.sunday] = SundayKept(done: phone.night(-1))
+    await phone.reviewed(-1)
     #expect(!phone.drawn.everything.contains { $0.contains(" of 7 ") && $0.hasPrefix("Your apps") })
   }
 
   @Test func aNightNobodyWroteDownIsLeftOutOfTheCount() async {
     let phone = await Phone()
     phone.wrote(0..<6)
-    phone.own[.sunday] = SundayKept(done: phone.night(-1))
+    await phone.reviewed(-1)
     #expect(phone.drawn.everything.contains("Your apps locked on 6 of 6 nights."))
   }
 
@@ -43,10 +43,18 @@ import Words
     #expect(phone.drawn.everything.contains("Your first week shows here on Sunday."))
   }
 
+  @Test func keepingThePlanIsSaidBack() async {
+    let phone = await secondSunday()
+    await phone.put(.tap("next"))
+    await phone.put(.choose("awake", "no"))
+    await phone.put(.choose("change", "keep"))
+    #expect(phone.drawn.everything.contains("Your plan stays the same."))
+  }
+
   private func secondSunday() async -> Phone {
     let phone = await Phone()
     phone.wrote(0..<14)
-    phone.own[.sunday] = SundayKept(done: phone.night(7))
+    await phone.reviewed(7)
     phone.at(14, 12)
     return phone
   }
@@ -137,6 +145,19 @@ import Words
     let phone = await Phone(tracker: nil)
     phone.wrote(0..<7)
     #expect(tab(phone).contains("Dusk can’t see when you sleep."))
+  }
+
+  @Test func keepingThePlanAsItIsIsNotCountedAsAChange() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.at(8, 12)
+    _ = await phone.planner.send(.add(.lastCoffee), at: phone.now)
+    var snapshot = phone.snapshot
+    snapshot.planHistory.append(
+      PlanEvent(at: phone.now, what: .kept(.earlier(lock: .init(22)))))
+    let said = Sunday.page(.sleep, Sunday.State(), snapshot).everything
+    let changes = snapshot.planHistory.count - 2
+    #expect(said.contains { $0.hasPrefix("\(changes) change") })
   }
 
   @Test func whereSleepTimesStayHiddenNothingIsSaidAboutThem() async {
