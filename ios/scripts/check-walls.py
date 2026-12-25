@@ -62,8 +62,6 @@ MAY_IMPORT = {
     "Messages/SafetyCheck": {"Foundation", "Promises"},
     "Messages/MessagesDevice": {"Foundation", "Promises", "Messages", "UserNotifications", "AlarmKit", "SwiftUI"},
     "Evening": {"Foundation", "Promises", "SavedFiles"},
-    "Evening/EveningDevice": {"Foundation", "Evening", "EventKit"},
-    "Dictation": {"Foundation", "AVFoundation", "Speech"},
     "PlanEngine": {"Foundation", "Promises", "Synchronization"},
     "Friends": {"Foundation", "Promises", "Synchronization"},
     "Friends/FriendsDevice": {"Foundation", "Friends", "Promises", "SavedFiles"},

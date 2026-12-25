@@ -13,7 +13,7 @@ import Testing
     "notifications",
     "daytime-lock-new",
     "cant-sleep",
-    "help",
+    "tasks",
     "tell-us",
     "unlock",
     "unlocked",
