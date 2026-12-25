@@ -86,9 +86,9 @@ final class TroubleDesk: TroublePart {
   }
 
   /// When it can't be saved it's still so until the app closes, and it's tried again at every look.
-  private func save(_ told: Told, through door: Door) {
+  private func save(_ heard: Told, through door: Door) {
     guard let store else { return }
-    let wrote = store.on(DoorDisk(store.disk, door: door)).write(told)
+    let wrote = store.on(DoorDisk(store.disk, door: door)).write(heard)
     state.withLock { $0.isToldUnsaved = door.isOpen && (wrote == .notNow || wrote == .failed) }
   }
 

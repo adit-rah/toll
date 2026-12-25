@@ -73,17 +73,19 @@ private let calendar: Calendar = {
     let old = Fault(.crashed, since: now - day, last: now - 60, times: 2)
     var told = Told()
     told.heard([old], at: now)
-    told.heard([lost], at: now + 30 * day)
     func next(_ fault: Fault, in days: Double) -> Snag.What? {
       told.next(of: [fault], at: now + days * day, in: calendar, isNight: false)?.what
     }
-    #expect(next(old, in: 1) == nil && next(old, in: 40) == nil)
+    #expect(next(old, in: 1) == nil)
     var again = old
     (again.last, again.times) = (now + day / 2, 3)
     #expect(next(again, in: 1) == .crashed)
     // Only one card a day all the same.
     again.last = now + 60
     #expect(next(again, in: 0) == nil)
+    // Another fault's card, long after, forgets the rest and not this.
+    told.heard([lost], at: now + 30 * day)
+    #expect(next(old, in: 40) == nil)
   }
 
   @Test func whatWasToldLongAgoIsForgotten() {
