@@ -10,4 +10,5 @@ struct GatedPlan: PlanStore {
   func read() -> PlanStored { gate.isOpen ? file.read() : .nothing }
   func write(_ data: Data) { if gate.isOpen { file.write(data) } }
   func delete() { if gate.isOpen { file.delete() } }
+  func deleteCopies() { if gate.isOpen { file.deleteCopies() } }
 }
