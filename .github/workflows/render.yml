@@ -1,5 +1,11 @@
 name: render
 
+# A run's name says what it was asked for, since GitHub's API doesn't, so another Mac can take it over.
+# .github/scripts/read-run-name.py reads it back. GitHub cuts a long name, and then it has no `end`: that
+# run stays here. A push says only that it is one: its message says the rest.
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && format('render {{"scenarios":{0},"variants":{1},"device":{2},"full_size":{3}}} end', toJSON(inputs.scenarios), toJSON(inputs.variants), toJSON(inputs.device), toJSON(inputs.full_size)) || 'render {"push":true} end' }}
+
 # Screenshots, accessibility trees and logs of the demo scenarios (docs/renders.md), so an agent with no
 # Mac can see what it changed. Runs on demand, or on a push whose head commit says [render] (or
 # [render light ax5] to choose variants). The output
