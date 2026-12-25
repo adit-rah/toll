@@ -5,13 +5,13 @@ import Synchronization
 /// Read part by part: one that can't be read is left out and counted, and the rest still works.
 extension LockBook {
   enum CodingKeys: String, CodingKey, CaseIterable {
-    case usual, rules, apps, daytime, daytimeApps, daytimeAppsGone, appsVoid,
+    case usual, rules, apps, daytime, daytimeApps, deletedApps, daytimeAppsGone, appsVoid,
       daytimeAppsVoid, places, tonight, pause, unlock
     case skippedToday, night, daytimeOn
     case later, laterApps, counted, countedByDay, ended, past, setUpAt, freeUntil, pauseEnded,
       access,
       appsReadable
-    case seen, clock, zone, said, note, nights, recorded, timers, faults, phone
+    case seen, clock, zone, said, note, nights, recorded, timers, wayOuts, faults, phone
   }
 
   /// The parts that were there and couldn't be read, when a `Lost` is given in `userInfo`.
@@ -49,6 +49,7 @@ extension LockBook {
     apps = one(.apps) ?? apps
     daytime = many(.daytime)
     daytimeApps = many(.daytimeApps)
+    deletedApps = one(.deletedApps)
     daytimeAppsGone = Set(many(.daytimeAppsGone))
     appsVoid = one(.appsVoid) ?? false
     daytimeAppsVoid = Set(many(.daytimeAppsVoid))
@@ -79,6 +80,7 @@ extension LockBook {
     nights = many(.nights)
     recorded = one(.recorded)
     timers = one(.timers) ?? timers
+    wayOuts = many(.wayOuts)
     faults = many(.faults)
     phone = one(.phone)
   }

@@ -11,6 +11,7 @@ extension Made {
     book.apps = apps
     book.daytime = [daytime]
     book.daytimeApps = [AppsOf(id: id(1), apps: apps)]
+    book.deletedApps = DeletedApps(id: id(6), apps: apps, until: later)
     book.places = [
       SavedPlace(id: id(2), name: "Home", latitude: 1.5, longitude: 2.5, meters: 80, isHome: true)
     ]
@@ -61,6 +62,7 @@ extension Made {
           timer: LockTimer(name: "night.1", hours: .daily(from: time, to: morning), secondLook: 5),
           since: date, heard: later)
       ], refused: ["day.1"], doubts: ["check.1": date], isUnsure: true)
+    book.wayOuts = [later]
     book.faults = [LockFault(kind: .clockMoved, at: date, detail: "60")]
     book.phone = "a phone"
     return book

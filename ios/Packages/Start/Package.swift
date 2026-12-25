@@ -92,6 +92,7 @@ let package = Package(
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "Friends", package: "Friends"),
+        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockRules", package: "Lock"),
         .product(name: "Messages", package: "Messages"),

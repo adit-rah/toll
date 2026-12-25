@@ -7,6 +7,8 @@ import SleepRecordDevice
 import StandIns
 import Start
 import StartDevice
+import WidgetRules
+import WidgetsDevice
 
 /// What the new app does as it starts, before anything is on screen.
 @MainActor
@@ -35,6 +37,8 @@ public enum NextLaunch {
         Task { await matchAlarms(clock) }
       }
     }
+    // A widget's button starts the app behind and waits for this.
+    WidgetButtons.handle { command, now in await carryOut(command, at: now) }
     Task {
       // Before the parts are read, so that "I'm up" on a ringing alarm waits for nothing.
       await ImUp.listen { await gotUp(at: $0) }
@@ -66,6 +70,13 @@ public enum NextLaunch {
     }
     asked = page
     pageAsked?()
+  }
+
+  /// A widget's button, through the same doors as the app's own.
+  private static func carryOut(_ command: AppCommand, at now: Date) async -> Tapper.Done {
+    let answer = await made(clock: { now })?.carryOut(fromOutside: command)
+    if let answer { return Tapper.Done(answer: answer, status: answer.status) }
+    return Tapper.Done(status: await parts()?.lock?.status(at: now))
   }
 
   /// Work on the saved files that can wait until the first page has been there for a while.
