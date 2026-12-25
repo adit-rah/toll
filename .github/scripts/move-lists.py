@@ -121,6 +121,96 @@ def walls(base, branch, put):
     return {"walls": {key: v for key, v in change.items() if v != [[], []]}}
 
 
+SAVED = "ios/Packages/SavedFiles/Sources/SavedFiles/SavedList.swift"
+AUDIT = "ios/Packages/SavedFiles/Tests/SavedFilesTests/Audit"
+WRITERS = f"{AUDIT}/Writers.swift"
+
+
+def closing(text, at_):
+    """Just past the bracket that closes the one at <at_>, skipping strings and comments."""
+    deep = 0
+    for token in re.finditer(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|[()\[\]{}]', text[at_:]):
+        if token[0] in "([{":
+            deep += 1
+        elif token[0] in ")]}":
+            deep -= 1
+            if not deep:
+                return at_ + token.end()
+    sys.exit("a bracket is never closed")
+
+
+def rows(text):
+    """{name: (start, end)} of each named row, with the comment above it."""
+    found = {}
+    for m in re.finditer(r"((?:^  //[^\n]*\n)*)^  (?:public )?static let (\w+) = Saved(\()", text, re.M):
+        found[m[2]] = (m.start(), closing(text, m.start(3)) + 1)
+    return found
+
+
+def in_app(text):
+    """The names typed in `app`, not those inside the rows typed there."""
+    m = re.search(r"static let app = \[", text)
+    if not m:
+        return set()
+    body = re.sub(r'"(?:\\.|[^"\\\n])*"|//[^\n]*', "", text[m.end() : closing(text, m.end() - 1) - 1])
+    while re.search(r"\([^()]*\)|\[[^\[\]]*\]", body):
+        body = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", "", body)
+    return set(re.findall(r"(?<![.\w])[a-z]\w*(?![\w(])", body))
+
+
+def saved(base, branch, put, part):
+    """The app's new saved files, out of SavedList into a file of the part's own."""
+    if "+ found" not in at("HEAD", SAVED):
+        return {}
+    was, text = at(base, SAVED), at(branch, SAVED)
+    spans = rows(text)
+    new = [n for n in spans if n not in rows(was) and n in in_app(text)]
+    if not new:
+        return {}
+    lines = "".join(text[a:b] for a, b in (spans[n] for n in new))
+    for a, b in sorted((spans[n] for n in new), reverse=True):
+        text = text[:a] + text[b:]
+    start = text.index("static let app = [")
+    end = closing(text, text.index("[", start))
+    app = text[start:end]
+    for name in new:
+        app = re.sub(rf"(?<=[\[ \n]){name},[ \n]?|,\s*{name}(?=\s*\])", "", app, count=1)
+    text = text[:start] + app + text[end:]
+    put(SAVED, text)
+    var = part[0].lower() + part[1:] + "Rows"
+    return {f"ios/Packages/SavedFiles/Sources/SavedFiles/SavedList+{part}.swift":
+            f"extension Saved {{\n{lines}\n  static let {var}: [Saved] = [{', '.join(new)}]\n}}\n"}
+
+
+def writer_items(text):
+    """Each `Writer(…)` in the list, as typed, with the comment above it."""
+    found = []
+    for m in re.finditer(r"((?:^ +//[^\n]*\n)*)^ +Writer(\()", text, re.M):
+        end = closing(text, m.start(2))
+        found.append((m.start(), end + 2, text[m.start() : end]))
+    return found
+
+
+def writers(base, branch, put, part):
+    """The new writers, likewise."""
+    if "+ found" not in at("HEAD", WRITERS):
+        return {}
+    was, text = at(base, WRITERS), at(branch, WRITERS)
+    bare = lambda item: re.sub(r"\s|//[^\n]*", "", item)
+    before = {bare(item) for _, _, item in writer_items(was)}
+    paths = {re.sub(r",\s*\d.*", "", i, flags=re.S) for i in before}
+    new = [w for w in writer_items(text) if re.sub(r",\s*\d.*", "", bare(w[2]), flags=re.S) not in paths]
+    if not new:
+        return {}
+    items = "".join(f"{item},\n" for _, _, item in new)
+    for a, b, _ in reversed(new):
+        text = text[:a] + text[b:]
+    put(WRITERS, text)
+    var = part[0].lower() + part[1:] + "Writers"
+    return {f"{AUDIT}/Writers+{part}.swift":
+            f"extension Writer {{\n  static let {var}: [Writer] = [\n{items}  ]\n}}\n"}
+
+
 def strip(branch, notes):
     base = git("merge-base", "HEAD", branch).strip()
     # The branch's tree with its list edits taken back, without touching any checkout.
@@ -137,7 +227,9 @@ def strip(branch, notes):
             index("update-index", "--cacheinfo", f"{mode},{blob},{path}")
 
         index("read-tree", branch)
-        moved = {**screens(base, branch, put), **walls(base, branch, put)}
+        part = "".join(w.title() for w in re.sub(r"^.*/(p\d+-)?", "", branch).split("-"))
+        files = {**saved(base, branch, put, part), **writers(base, branch, put, part)}
+        moved = {**screens(base, branch, put), **walls(base, branch, put), **({"files": files} if files else {})}
         Path(notes).write_text(json.dumps(moved))
         tip = git("rev-parse", branch).strip()
         if moved:
@@ -168,6 +260,9 @@ def declare(changes):
 def apply(notes):
     moved = json.loads(Path(notes).read_text())
     declare(moved.get("walls", {}))
+    for path, content in moved.get("files", {}).items():
+        Path(path).write_text(content)
+        subprocess.run(["git", "add", path], check=True)
     if "added" not in moved:
         return
     folder = Path(f"{SCREENS}/Features")

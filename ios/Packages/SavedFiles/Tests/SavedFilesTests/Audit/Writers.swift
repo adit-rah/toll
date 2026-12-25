@@ -3,6 +3,8 @@
 /// All code that writes something down, and what. When a test sends you here: say what the new code
 /// writes, how long it's kept, whether it's in a backup and whether it's about health in `SavedList`,
 /// then add the file here with the number of writes it makes.
+/// A new part's writers go in a file of its own beside this one, `Writers+Plan.swift`:
+/// `extension Writer { static let planWriters: [Writer] = […] }`.
 struct Writer {
   /// From `ios/`.
   let path: String
@@ -17,7 +19,7 @@ struct Writer {
   }
 
   static let all: [Writer] =
-    parts + [
+    parts + found + [
       // A helper for the lines below it: the names are the callers'.
       Writer(lock + "Files/AppGroup.swift", 4, []),
       Writer(
@@ -179,10 +181,10 @@ struct Writer {
   /// Typed in a call that writes, and not a name of what's written.
   static let otherWords: Set<String> = ["Copied."]
 
-  private static let lock = "Packages/Lock/Sources/Lock/"
-  private static let core = "Packages/TollCore/Sources/"
-  private static let data = "Packages/TollData/Sources/TollData/"
-  private static let features = "Packages/TollFeatures/Sources/TollFeatures/"
-  private static let ours = "Packages/SavedFiles/Sources/"
-  private static let test = "Packages/PhoneTest/Sources/"
+  static let lock = "Packages/Lock/Sources/Lock/"
+  static let core = "Packages/TollCore/Sources/"
+  static let data = "Packages/TollData/Sources/TollData/"
+  static let features = "Packages/TollFeatures/Sources/TollFeatures/"
+  static let ours = "Packages/SavedFiles/Sources/"
+  static let test = "Packages/PhoneTest/Sources/"
 }

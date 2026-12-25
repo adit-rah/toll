@@ -1,10 +1,34 @@
 #!/bin/sh
-# Writes the app's list of features from the files in Screens/Features (their format is in
-# Screens/Package.swift). The list isn't committed, so no two features edit it. Whatever builds the
-# pages runs this first: test-rules.sh, the workflows, render.sh and Xcode Cloud.
+# Writes the lists that are made from the parts' own files: the app's features (Screens/Features, the
+# format is in Screens/Package.swift), and each part's saved files and writers (SavedList+*.swift,
+# Writers+*.swift). The lists aren't committed, so no two parts edit them. Whatever builds runs this
+# first: test-rules.sh, the workflows, render.sh and Xcode Cloud.
 set -eu
 export LC_ALL=C
-cd "$(dirname "$0")/../Packages/Screens"
+cd "$(dirname "$0")/../Packages"
+
+# Left alone when nothing changed, so it isn't compiled again.
+keep() { [ "$(cat "$1" 2>/dev/null)" = "$2" ] || printf '%s\n' "$2" >"$1"; }
+
+# rows <file to write> <type> <suffix> <header> <files…>: `found` is every `static let …<suffix>: [<type>]`.
+rows() {
+  out=$1 type=$2 suffix=$3 import=$4
+  shift 4
+  names=$(cat "$@" 2>/dev/null | sed -n "s/^ *static let \([A-Za-z0-9]*$suffix\): \[$type\].*/\1/p" | tr '\n' ' ')
+  sum=$(echo $names | sed 's/ / + /g')
+  keep "$out" "$(
+    echo "// Written by ios/scripts/write-found.sh. Don't edit it, or commit it."
+    [ -z "$import" ] || echo "$import"
+    printf '\nextension %s {\n  static let found: [%s] = %s\n}\n' "$type" "$type" "${sum:-[]}"
+  )"
+}
+
+list=SavedFiles/Sources/SavedFiles
+rows $list/Found.swift Saved Rows "" $list/SavedList+*.swift
+audit=SavedFiles/Tests/SavedFilesTests/Audit
+rows $audit/FoundWriters.swift Writer Writers "@testable import SavedFiles" $audit/Writers+*.swift
+
+cd Screens
 out=Sources/AllPages/Found.swift
 new=$(
   echo "// Written by ios/scripts/write-found.sh from Features/. Don't edit it, or commit it."
@@ -13,5 +37,4 @@ new=$(
   awk '$1 == "feature" { print "    " $2 ".self," }' Features/*
   printf '  ]\n}\n'
 )
-# Left alone when nothing changed, so it isn't compiled again.
-[ "$(cat $out 2>/dev/null)" = "$new" ] || printf '%s\n' "$new" >$out
+keep $out "$new"
