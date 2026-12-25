@@ -5,7 +5,7 @@ import re
 NAME = re.compile(r"jobs/(\d{8}T\d{6}Z-[0-9a-f]{8})\.json")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,150}")
-VARIANTS = ("light", "dark", "ax5", "dark-ax5", "xxxl")
+VARIANTS = ("light", "dark", "ax5", "dark-ax5", "xxxl", "bold", "bold-ax5")
 KINDS = ("compile", "render")
 LONGEST = 20_000
 
