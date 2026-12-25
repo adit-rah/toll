@@ -25,8 +25,19 @@ private func has(_ safe: MemorySafe, _ name: String, _ field: String) throws -> 
   let phone = Phone(Stub())
   _ = try await phone.post.openBox(deliverTo: nil)
   try laterWrote(phone.keys, "post.box")
+  // Inside the box's keys as well as beside them.
+  let data = try #require(phone.keys.read("post.box"))
+  var box = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+  var inner = try #require(box["keys"] as? [String: Any])
+  inner["newer"] = "kept"
+  box["keys"] = inner
+  try phone.keys.write(JSONSerialization.data(withJSONObject: box), to: "post.box")
+
   try await phone.post.allow(WritePass(secret: randomBytes(32).urlSafe))
   #expect(try has(phone.keys, "post.box", "later"))
+  let after = try #require(phone.keys.read("post.box"))
+  let written = try #require(try JSONSerialization.jsonObject(with: after) as? [String: Any])
+  #expect((written["keys"] as? [String: Any])?["newer"] as? String == "kept")
 }
 
 @Test func oneItemThatCannotBeReadCostsThatItemAlone() async throws {

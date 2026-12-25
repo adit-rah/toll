@@ -7,8 +7,7 @@ import Sealing
 // list: a removal or a turning off, once written, wins over everything.
 
 struct MadeKeys: SharedByPhones, Sendable {
-  enum CodingKeys: String, CodingKey, CaseIterable { case keys, made, maker }
-  static let whose: CodingKeys? = .keys
+  static let whose: String? = "keys"
   var keys: PhoneKeys
   var made: Double
   /// The iPhone that made them.
@@ -17,8 +16,7 @@ struct MadeKeys: SharedByPhones, Sendable {
 
 /// A pass that's never good again.
 struct Removal: SharedByPhones, Sendable {
-  enum CodingKeys: String, CodingKey, CaseIterable { case heard, ends, keepsLinks }
-  static let whose: CodingKeys? = nil
+  static let whose: String? = nil
   /// The server has answered for it.
   var heard = false
   /// For a link's pass, the day the link would have ended by itself. Nil for a person's.
@@ -29,8 +27,7 @@ struct Removal: SharedByPhones, Sendable {
 
 /// A link waiting for an answer, named by its secret.
 struct Link: SharedByPhones, Sendable {
-  enum CodingKeys: String, CodingKey, CaseIterable { case pass, ends, maker, known }
-  static let whose: CodingKeys? = .pass
+  static let whose: String? = "pass"
   var pass: String
   /// The first day it's no longer good.
   var ends: Int

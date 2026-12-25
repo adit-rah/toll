@@ -5,8 +5,7 @@ import Sealing
 /// The box as this person's iPhones last knew it. It's in the synced Keychain, where whichever iPhone
 /// wrote last wins, so nothing that must hold is kept here: those are items of their own (`Items`).
 struct BoxState: SharedByPhones, Sendable {
-  enum CodingKeys: String, CodingKey, CaseIterable { case keys, holder, passes, version }
-  static let whose: CodingKeys? = .keys
+  static let whose: String? = "keys"
   var keys: PhoneKeys
   /// The iPhone that fetches and sends, as far as this copy knows: the server has the last word.
   /// Empty when it isn't known.
