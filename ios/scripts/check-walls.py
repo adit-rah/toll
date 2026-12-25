@@ -45,6 +45,8 @@ MAY_IMPORT = {
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
     "Windows/WindowEngine": {"Foundation", "Promises", "Synchronization"},
     "Windows/WindowDrawing": {"SwiftUI", "Promises", "WindowEngine"},
+    # The web page for someone without the app, written out as files. The app never loads it.
+    "InvitePage/InvitePage": {"Foundation", "Promises", "Look", "Words", "WindowEngine"},
     "Promises/StandIns": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockRules": {"Foundation", "Promises", "Synchronization"},
     "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Synchronization", "Darwin", "Glibc", "OSLog", "DeviceActivity",
@@ -122,7 +124,8 @@ WALLS = [
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
                                            "Next/NextDevice"}),
-    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
+    ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage",
+                                                     "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
     ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),

@@ -16,7 +16,7 @@ struct Moment {
   let nights: [CleanNight]
   let usual: Usual
   let situation: Situation
-  /// The file couldn't be read.
+  /// The file couldn't be read, or something in it that matters.
   let careful: Bool
 
   init(
@@ -28,6 +28,7 @@ struct Moment {
     self.calendar = calendar
     self.hours = hours
     self.records = records
+    let careful = careful || !state.unsure.subtracting([.awake]).isEmpty
     self.careful = careful
     let read = read ?? Days.read(state.days)
     self.read = read
@@ -40,7 +41,7 @@ struct Moment {
     self.nights = Days.oneClock(Usual.last(Numbers.keptNights, of: nights, before: night))
     usual = Usual.of(Usual.last(Numbers.window, of: self.nights, before: night))
     var situation = state.situation(on: night)
-    // Nothing is known while the file can't be read, so nothing is offered or said about sleep.
+    // Not enough is known while the file can't be read, so nothing is offered or said about sleep.
     if careful { situation.insert(.justTheLock) }
     if let last = past.last, last.from == .sleep,
       Clock.nights(from: last.night, to: night) <= 1, last.minutes < Numbers.veryShortNight

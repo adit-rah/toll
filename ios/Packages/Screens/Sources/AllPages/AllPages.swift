@@ -1,5 +1,6 @@
 import DayPages
 import HomePages
+import InvitePages
 import LockSettingsPages
 import PlanPages
 import Promises
@@ -15,6 +16,7 @@ public enum AllPages {
     YourDay.self,
     Home.self,
     TonightSheets.self,
+    Invite.self,
     LockSettings.self,
     YourPlan.self,
     Questions.self,

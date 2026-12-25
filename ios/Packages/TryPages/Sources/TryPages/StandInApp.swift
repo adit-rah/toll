@@ -13,6 +13,7 @@ import StandIns
   private let opened: Date
   private let clock: @Sendable () -> Date
   private let isNew: Bool
+  private let standing: Scenario.FriendsState?
   private let slept: Int?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
@@ -27,6 +28,7 @@ import StandIns
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
+    standing = scenario.friends
     slept = scenario.slept
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
@@ -88,7 +90,30 @@ import StandIns
       snapshot.myLook = nil
       snapshot.friendsNow = FriendsNow()
     }
+    stand(&snapshot.friendsNow)
     return snapshot
+  }
+
+  private func stand(_ friends: inout FriendsNow) {
+    switch standing {
+    case .offline: friends.isOffline = true
+    case .elsewhere: friends.place = .elsewhere
+    case .looking:
+      friends.place = .looking
+      friends.friends = []
+    case .joining:
+      guard let link = URL(string: "https://example.com/sea/arch/wood#made-up") else { return }
+      friends.joining = .window(
+        link,
+        FriendWindow(
+          look: .init(window: .openSea, shape: .arch, frame: .wood), hour: .evening, lightIsOn: true
+        )
+      )
+    case .hung:
+      friends.justHung = friends.friends.first.map { [$0.id] } ?? []
+      friends.mayChooseWindow = true
+    case nil: break
+    }
   }
 
   /// iPhone says yes to everything. Nothing is called, texted, opened or shared.

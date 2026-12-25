@@ -42,12 +42,17 @@ extension Planner {
         if weekend { typed.weekend = times } else { typed.week = times }
         $0.state.typed = typed
         $0.state.lockTimes = nil
+        $0.state.unsure.subtract([.typed, .lockTimes])
       }
       return await agreeAndNote(at: now)
     case .lockTimes(let hours): return await use(hours, at: now)
-    case .forget(let fact): read(at: now) { $0.forget(fact) }
+    case .forget(let fact):
+      read(at: now) { $0.forget(fact) }
+      // After the write, which may just have made one.
+      deleteCopies()
     case .forgetEverything:
       read(at: now) { $0.forgetEverything() }
+      deleteCopies()
     case .startOver:
       read(at: now) {
         var fresh = State()
@@ -55,6 +60,7 @@ extension Planner {
         fresh.days = $0.state.days
         fresh.history = $0.state.history
         fresh.situations = $0.state.situations
+        fresh.unsure = $0.state.unsure.filter { $0.question != nil }
         fresh.since = $0.state.since
         fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
@@ -78,6 +84,7 @@ extension Planner {
     let before: State = read(at: now) {
       let before = $0.state
       $0.state.lockTimes = hours
+      $0.state.unsure.subtract([.typed, .lockTimes])
       return before
     }
     let answer = await agreeAndNote(at: now)
