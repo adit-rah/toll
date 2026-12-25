@@ -1,0 +1,48 @@
+#!/bin/sh
+# Tests packages-to-test.sh in a throwaway repository: nothing that loads a change goes untested.
+set -eu
+script=$(cd "$(dirname "$0")" && pwd)/packages-to-test.sh
+dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
+cd "$dir"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+unset GITHUB_REF_NAME
+git init -q -b main
+file() { mkdir -p "$(dirname "$1")"; echo "$2" >>"$1"; }
+for name in Base Middle Top Look Alone PostOffice; do file ios/Packages/$name/Tests/a x; done
+file ios/Packages/Base/Package.swift '// nothing'
+file ios/Packages/Middle/Package.swift '.package(path: "../Base")'
+file ios/Packages/Top/Package.swift '.package(path: "../Middle")'
+file ios/Packages/Look/Package.swift '// nothing'
+file ios/Packages/Alone/Package.swift '// nothing'
+file ios/Packages/PostOffice/Package.swift '// nothing'
+git add -A; git commit -qm first
+git update-ref refs/remotes/origin/main HEAD
+want() { # name, expected, then the files the branch changes
+  name=$1; expected=$2; shift 2
+  git checkout -q -B branch origin/main
+  for path in "$@"; do file "$path" y; done
+  git add -A; git commit -qm "$name"
+  got=$("$script")
+  [ "$got" = "$expected" ] || { echo "FAIL $name: wanted '$expected', got '$got'" >&2; exit 1; }
+  echo "ok: $name"
+}
+every="Alone Base Look Middle PostOffice Top"
+want "a package and all that loads it" "Base Middle Top" ios/Packages/Base/Sources/a
+want "nothing loads the top" "Top" ios/Packages/Top/Tests/b
+want "two at once" "Alone Middle Top" ios/Packages/Alone/a ios/Packages/Middle/a
+want "a build setting is read by Look" "Look" ios/Config/Base.xcconfig
+want "the app's own code is no package's" "" ios/App/a.swift docs/a
+want "a test script runs everything" "$every" ios/scripts/test-rules.sh
+want "the workflow runs everything" "$every" .github/workflows/ios.yml
+want "something unknown runs everything" "$every" fixtures/a
+want "the server's change tests the phone's half" "PostOffice" post-office/src/a.ts
+git checkout -q main
+file ios/Packages/List/Package.swift '// Its tests read every package.'
+file ios/Packages/List/Tests/a x
+git add -A; git commit -qm list; git update-ref refs/remotes/origin/main HEAD
+every="Alone Base List Look Middle PostOffice Top"
+want "whatever reads them all runs too" "Alone List" ios/Packages/Alone/a
+want "but not for the app's own code" "" ios/App/b.swift
+got=$(GITHUB_REF_NAME=main "$script")
+[ "$got" = "$every" ] || { echo "FAIL main runs everything: got '$got'" >&2; exit 1; }
+echo "ok: main runs everything"

@@ -18,7 +18,7 @@ OLD = {"TollCore", "TollData", "TollUI", "TollFeatures", "SleepModel"}
 # A package missing from here fails, so a new part starts by saying what it may load.
 MAY_IMPORT = {
     "Promises": {"Foundation"},
-    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine"},
+    "Next": {"Foundation", "SwiftUI", "Promises", "StandIns", "Look", "Words", "WindowDrawing", "WindowEngine", "PhoneTestDevice"},
     "Proof": {"Foundation", "Promises", "StandIns", "Synchronization"},
     "Look/Words": {"Foundation", "Promises"},
     "Look/Look": {"Foundation", "SwiftUI", "UIKit", "CoreText"},
@@ -29,6 +29,12 @@ MAY_IMPORT = {
     "Lock/LockDevice": {"Foundation", "Promises", "LockRules", "Darwin", "Glibc", "OSLog", "DeviceActivity",
                         "ManagedSettings"},
     "Lock/LockInApp": {"Foundation", "Promises", "LockDevice", "FamilyControls"},
+    # A build to throw away: the pages that ask a real iPhone.
+    "PhoneTest": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestSharedDevice": {"Foundation", "PhoneTest"},
+    "PhoneTest/PhoneTestDevice": {
+        "Foundation", "PhoneTest", "PhoneTestSharedDevice", "AlarmKit", "AppIntents", "CoreLocation", "FamilyControls",
+        "DeviceActivity", "HealthKit", "Security", "SwiftUI", "UIKit", "UserNotifications"},
     # Crypto is Apple's swift-crypto, which stands in for CryptoKit on Linux and is never in the app.
     "PostOffice/Sealing": {"Foundation", "Promises", "CryptoKit", "Crypto"},
     "PostOffice/PostOffice": {"Foundation", "FoundationNetworking", "Promises", "Sealing", "Synchronization"},
@@ -82,7 +88,8 @@ WALLS = [
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "Windows/WindowEngine", "Look/Look",
-                                           "PlanEngine/PlanEngineDevice", *LOCK_FILES}),
+                                            "PlanEngine/PlanEngineDevice", *LOCK_FILES,
+                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers"}),
     ("chooses a color, a font or a movement", LOOK, {"Look/Look", "Windows/WindowDrawing", "Stage/Stage"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.

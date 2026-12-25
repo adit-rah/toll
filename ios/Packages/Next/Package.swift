@@ -9,6 +9,7 @@ let package = Package(
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
     .package(path: "../Look"),
+    .package(path: "../PhoneTest"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Windows"),
@@ -25,6 +26,7 @@ let package = Package(
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "PhoneTestDevice", package: "PhoneTest"),
         .product(name: "PostOffice", package: "PostOffice"),
         .product(name: "PostOfficeDevice", package: "PostOffice"),
         .product(name: "Sealing", package: "PostOffice"),
