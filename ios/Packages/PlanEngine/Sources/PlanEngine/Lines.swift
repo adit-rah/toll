@@ -23,6 +23,8 @@ struct LineInput {
   /// Where the usual times came from, which decides what a reason may say.
   var typed = false
   var steps = false
+  /// The lock and unlock are times they chose themselves.
+  var chosen = false
 }
 
 enum Lines {
@@ -128,7 +130,9 @@ enum Lines {
   /// "Before you fall asleep" is said only while it's still true, and never to someone whose sleep
   /// times stay hidden.
   private static func lockReason(_ input: LineInput) -> PlanReason {
-    if input.lockByHand || !input.situation.intersection(noSleepTimes).isEmpty { return .theyChose }
+    if input.lockByHand || input.chosen || !input.situation.intersection(noSleepTimes).isEmpty {
+      return .theyChose
+    }
     func near(_ time: TimeOfDay) -> Bool {
       abs(input.lock.minutes(to: time)) <= Numbers.sayBeforeSleepWithin
     }
@@ -148,7 +152,9 @@ enum Lines {
 
   private static func unlock(_ input: LineInput) -> PlanLine {
     var reason = PlanReason.theyChose
-    if input.awake == input.unlock { reason = input.typed ? .timeTheyGave : .usualWaking }
+    if !input.chosen, input.awake == input.unlock {
+      reason = input.typed ? .timeTheyGave : .usualWaking
+    }
     return PlanLine(.unlock, at: input.unlock, reason: reason)
   }
 

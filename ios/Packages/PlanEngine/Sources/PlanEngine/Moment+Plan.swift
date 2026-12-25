@@ -10,7 +10,8 @@ extension Moment {
       lock: hours.lock, unlock: hours.unlock, lockByHand: hours.byHand, asleep: times?.asleep,
       awake: times?.awake, answers: state.answers, situation: situation, own: state.ownLines,
       removed: state.removed, added: state.added, typed: state.typed != nil,
-      steps: state.typed == nil && usual.from == .steps)
+      steps: state.typed == nil && usual.from == .steps,
+      chosen: state.lockTimes?.byWeekday.values.contains(hours) == true)
   }
 
   func plan() -> Plan? {
@@ -24,11 +25,18 @@ extension Moment {
     let weekend = friday.flatMap { friday in
       friday == week ? nil : Lines.day(lineInput(friday, weekend: true)).lines
     }
-    return Plan(lines: day.lines, leftOut: day.leftOut, from: from, weekend: weekend)
+    return Plan(
+      lines: day.lines, leftOut: day.leftOut, from: from, weekend: weekend,
+      heldWeekend: heldWeekend)
+  }
+
+  private var heldWeekend: Bool {
+    guard let typed = state.typed, let weekend = typed.weekend else { return false }
+    return Usual.holds(week: typed.week, weekend: weekend)
   }
 
   private var from: TimesFrom {
-    if state.typed != nil || usual.week == nil { return .typed }
+    if state.typed != nil || state.lockTimes != nil || usual.week == nil { return .typed }
     return usual.from == .sleep ? .sleep(nights: usual.nights) : .steps(days: usual.nights)
   }
 
@@ -121,6 +129,10 @@ extension Moment {
     put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
     facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
     lastNight(&facts, hidden: hidden)
+    // Never hidden: the driving warning is for exactly this.
+    facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
+      Fact($0, source: .told, asOf: now)
+    }
     return facts
   }
 
