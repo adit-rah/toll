@@ -89,6 +89,12 @@ public struct UsualHours: Codable, Sendable, Equatable {
     byWeekday[7] = weekend
   }
 
+  /// One weekday's, or with no lock that night those of the last night before it that has one: someone
+  /// keeps the same hours whether apps lock or not.
+  public func nearest(to weekday: Int) -> Hours? {
+    (0..<7).lazy.compactMap { byWeekday[(weekday - 1 - $0 + 7) % 7 + 1] }.first
+  }
+
   public struct Hours: Codable, Sendable, Hashable {
     public var lock: TimeOfDay
     public var unlock: TimeOfDay

@@ -66,3 +66,19 @@ func everyPairReads(index: Int) {
   #expect(Metrics.Button.height >= Metrics.tap && Metrics.Row.oneLine >= Metrics.tap)
   #expect(Metrics.HalfAsleep.button > Metrics.Button.height)
 }
+
+@Test func boldTextMakesEveryStyleOneWeightHeavier() {
+  for style in TypeStyle.all {
+    #expect(style.weight(boldText: false) == style.weight)
+    #expect(style.weight(boldText: true).rawValue == style.weight.rawValue + 100)
+  }
+  #expect(TypeStyle.Weight.bold.bolder == .bold)
+}
+
+/// A face that isn't in the file would fall back to another font without a word.
+@Test(arguments: TypeStyle.Weight.allCases)
+func theFontHasTheFace(weight: TypeStyle.Weight) throws {
+  let font = try Data(contentsOf: #require(FontFile.url))
+  let name = try #require(weight.faceName.data(using: .utf16BigEndian))
+  #expect(font.range(of: name) != nil)
+}

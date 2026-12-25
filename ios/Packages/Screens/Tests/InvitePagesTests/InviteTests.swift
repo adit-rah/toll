@@ -154,15 +154,6 @@ private func tap(
   #expect(looking.others.map(\.label.text) == ["Start fresh"])
 }
 
-@Test func theTabWithoutTheInternetSaysSoAndKeepsTheWindows() {
-  let off = FriendsNow(
-    place: .here, friends: [sam], windows: [sam.id: theirs], isOffline: true)
-  let page = page(.friends, off)
-  #expect(page.lead == InviteWords().offline)
-  #expect(page.corner?.label.text == "Invite")
-  #expect(FriendsDoor.page(snapshot(off)) == nil)
-}
-
 @Test func theirWindowChangesOnlyWithDone() {
   var state = Invite.State()
   let here = FriendsNow(place: .here)

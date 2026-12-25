@@ -35,18 +35,23 @@
       return Button {
         context.send(.choose(id, choice.id))
       } label: {
-        layout {
-          if let mark, above || mark != .tick { MarkView(mark: mark, context: context) }
-          VStack(alignment: .leading, spacing: 2) {
-            Say(choice.name, context.night ? .lockedChoice : .name)
-            if let detail = choice.detail {
-              Say(detail, context.night ? .lockedChoiceDetail : .small)
+        // The arrow stays beside the words at every size, halfway down, as on a row.
+        HStack(spacing: 12) {
+          layout {
+            if let mark, above || mark != .tick { MarkView(mark: mark, context: context) }
+            VStack(alignment: .leading, spacing: 2) {
+              Say(choice.name, context.night ? .lockedChoice : .name)
+              if let detail = choice.detail {
+                Say(detail, context.night ? .lockedChoiceDetail : .small)
+              }
             }
+            if !above { Spacer(minLength: 0) }
+            if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
           }
-          if !above { Spacer(minLength: 0) }
-          if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
-          if context.light.choicesOpen(chosen: chosen, many: many) {
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if context.light.choicesOpen(chosen: chosen, many: many, on: context.layout) {
             Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+              .accessibilityHidden(true)
           }
         }
         .multilineTextAlignment(.leading)

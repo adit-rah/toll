@@ -40,7 +40,9 @@ while [ -n "$changed" ]; do
     case " $found " in *" $name "*) continue ;; esac
     found="$found $name"
     for manifest in ios/Packages/*/Package.swift; do
-      if grep -q "path: *\"\.\./$name/*\"" "$manifest"; then
+      # A package whose manifest reads what it loads from files names them in its Features folder.
+      if grep -q "path: *\"\.\./$name/*\"" "$manifest" ||
+        grep -qs "^\(needs\|tests\|suite\) \(.* \)\?$name/" "${manifest%/Package.swift}"/Features/*; then
         other=${manifest%/Package.swift}
         next="$next ${other##*/}"
       fi

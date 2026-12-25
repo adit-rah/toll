@@ -1,0 +1,4 @@
+# What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
+EarlierFiles: Foundation Promises
+SavedFiles: Foundation EarlierFiles Promises
+SavedFilesDevice: Foundation AlarmKit BackgroundTasks CoreLocation DeviceActivity EarlierFiles ManagedSettings Promises SavedFiles Security UserNotifications WidgetKit

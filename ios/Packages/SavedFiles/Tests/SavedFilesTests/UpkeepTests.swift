@@ -85,6 +85,23 @@ struct UpkeepTests {
     #expect(next.did == 3)
   }
 
+  /// The app was left, and iPhone is about to put it to sleep. That's no reason to give a job up.
+  @Test func pausedItGoesOnAtTheNextRun() async throws {
+    let disk = PretendDisk()
+    let begun = AsyncStream.makeStream(of: Void.self)
+    let long = Counting("long", pieces: 1000, at: { if $0 == 3 { begun.continuation.yield() } })
+    let upkeep = try Self.upkeep([long], disk)
+    let run = Task { await upkeep.run(at: Self.now) }
+    for await _ in begun.stream { break }
+    await upkeep.pause()
+    await run.value
+    let note = try #require(SavedStore<Upkeep.Note>(.upkeep, in: Self.kept, disk: disk))
+    let kept = try #require(note.read().value)
+    #expect(kept.trying == nil && kept.gaveUp.isEmpty)
+    await upkeep.run(at: Self.now)
+    #expect(long.did == 1000)
+  }
+
   /// "Delete everything" stops it first, and an app that's asked again must not put a file back.
   @Test func onceStoppedItWritesNothingAtAll() async throws {
     let disk = PretendDisk()

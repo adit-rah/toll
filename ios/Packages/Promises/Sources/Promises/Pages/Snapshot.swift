@@ -97,6 +97,7 @@ public struct Snapshot: Sendable {
     self.allowed = allowed
     self.own = own
     self.deletion = deletion
+    self.snag = snag
   }
 
   public var night: Night { Night(containing: now, in: calendar) }
