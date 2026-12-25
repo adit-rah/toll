@@ -22,9 +22,6 @@ private final class HeldLock: StartingLock {
   }
 
   var isFirstTime: Bool { lock.isFirstTime }
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    lock.would(command, at: now)
-  }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     await wait()
     await lock.begin(with: start, nights: nights, at: now)
@@ -37,6 +34,7 @@ private final class HeldLock: StartingLock {
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await lock.send(command, at: now)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { lock.would(command, at: now) }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }
   func rules() -> NightRules { lock.rules() }

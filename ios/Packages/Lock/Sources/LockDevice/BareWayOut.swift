@@ -1,7 +1,7 @@
 import Foundation
 import LockRules
 
-/// The way out for an app that can't open. It asks only iPhone, and touches none of our files: one of
+/// The way out for an app that can't open. It asks only iPhone, and waits for none of our files: one of
 /// them may be what the app is stuck on. Make it where it's used, off the main thread.
 public struct BareWayOut {
   public struct Opened: Equatable, Sendable {
@@ -13,15 +13,24 @@ public struct BareWayOut {
 
   let screenTime: any ScreenTime
   let wait: (TimeInterval) -> Void
+  /// Removes what the widget reads, which says apps are locked. It mustn't take any time here.
+  let forget: () -> Void
   init(
     _ screenTime: any ScreenTime,
-    wait: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
+    wait: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
+    forget: @escaping () -> Void = {}
   ) {
     self.screenTime = screenTime
     self.wait = wait
+    self.forget = forget
   }
   #if os(iOS)
-    public init() { self.init(AppleScreenTime()) }
+    public init() {
+      self.init(
+        AppleScreenTime(),
+        forget: { Self.files.async { SharedFolder()?.remove(LockFiles.answer) } })
+    }
+    private static let files = DispatchQueue(label: "way-out", qos: .userInitiated)
   #endif
 
   private var shields: [String] {
@@ -57,7 +66,11 @@ public struct BareWayOut {
     }
   }
 
-  private func openEveryApp() { for shield in shields { screenTime.open(shield) } }
+  /// A look that was going on may have written the widget's answer again too.
+  private func openEveryApp() {
+    for shield in shields { screenTime.open(shield) }
+    forget()
+  }
 
   /// What iPhone holds right now, not what a file says.
   public func areAppsLocked() -> Bool { shields.contains { screenTime.isShut($0) } }

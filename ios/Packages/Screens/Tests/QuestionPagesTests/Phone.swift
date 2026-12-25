@@ -13,9 +13,6 @@ final class TestLock: LockPart {
 
   init(_ calendar: Calendar) { self.calendar = calendar }
 
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    .refused(.readOnly, status(at: now))
-  }
   func status(at now: Date) -> LockStatus {
     let night = Night(containing: now, in: calendar)
     let span = usual()?.byWeekday[night.weekday(in: calendar)].flatMap {
@@ -23,6 +20,7 @@ final class TestLock: LockPart {
     }
     return LockStatus(.open, span: span, apps: 6, unlocksLeft: 3, version: 1)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     if case .setUsual(let hours) = command { kept.withLock { $0 = hours } }
     return .done(status(at: now))

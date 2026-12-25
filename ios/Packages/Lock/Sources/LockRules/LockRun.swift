@@ -18,6 +18,9 @@ public struct LockRun<Phone: LockPhone> {
   {
     let wasCutOff = phone.began(wake, at: now)
     defer { phone.ended() }
+    // Before anything changes. If the program stops, or there's no room for a new one, the widget finds
+    // nothing, and never something old.
+    phone.removeAnswer()
     if command == .deleteEverything { return deleteEverything(at: now) }
     // The book knows nothing of these, and a way out leaves no shield of ours.
     let hasOpenedOld = command?.isWayOut == true && phone.liftOld()
@@ -45,10 +48,10 @@ public struct LockRun<Phone: LockPhone> {
     case .unreadable(let spare):
       // Someone is at the phone, so it has been unlocked since it was restarted, and this file still
       // can't be opened. It's kept, and they begin again.
-      if wake == .app, command?.beginsAgain(isShut: phone.isShut()) == true, phone.setAside() {
-        var book = LockBook.afterLoss
-        book.note(.fileLost, at: now)
-        return run(book, wake, command, id, at: now)
+      if wake == .app, let command, command.beginsAgain(isShut: phone.isShut()),
+        let aside = phone.setAside()
+      {
+        return beginAgain(command, id, at: now, aside)
       }
       lookAgainSoon(at: now)
       return withoutFile(spare, wake, command, at: now)
@@ -67,6 +70,7 @@ public struct LockRun<Phone: LockPhone> {
       // write some of it down again.
       guard hadOne else { return command.map { withoutFile(nil, wake, $0, at: now) } }
       guard command != nil || wake == .app else { return nil }
+      if let command, phone.isShut() { return beginAgain(command, id, at: now, nil) }
       return run(book, wake, command, id, at: now)
     case .book(var book, let lost):
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
@@ -94,6 +98,7 @@ public struct LockRun<Phone: LockPhone> {
     guard phone.read().isFirst else { return wake(.app, id: id, at: now) }
     _ = phone.began(.app, at: now)
     defer { phone.ended() }
+    phone.removeAnswer()
     // Before there's a book: with one, nobody looks for the earlier lock again.
     endOld()
     return run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)
@@ -106,7 +111,7 @@ public struct LockRun<Phone: LockPhone> {
     if !old.isEmpty { phone.stop(old.sorted()) }
   }
 
-  private func run(
+  func run(
     _ original: LockBook, _ wake: LockWake, _ command: LockCommand?, _ id: UUID, at now: Date,
     beside: Bool = false, wasCutOff: Bool = false, isAgain: Bool = false
   ) -> LockResult {
@@ -131,7 +136,9 @@ public struct LockRun<Phone: LockPhone> {
     let isBlind = before.timers.isUnsure && there.allSatisfy { LockBook.endOfWayOut($0) == nil }
     before.takeWayOuts(there, ahead: ahead, id: id, at: max(now, phone.clock(since: now)))
     let missed = before.timers.missed(at: now, in: calendar)
-    for name in missed { before.note(.wakeMissed, at: now, name) }
+    for name in missed where before.unlock?.hides(name) != true {
+      before.note(.wakeMissed, at: now, name)
+    }
 
     var limits = Limits()
     var refused: Set<String> = []
@@ -220,7 +227,7 @@ public struct LockRun<Phone: LockPhone> {
         book.timers.running.append(.init(timer: timer, since: now))
       } else {
         refused.insert(timer.name)
-        book.note(.timerRefused, at: now, timer.name)
+        if book.unlock?.hides(timer.name) != true { book.note(.timerRefused, at: now, timer.name) }
       }
     }
     book.timers.refused = refused.sorted()
@@ -252,7 +259,10 @@ public struct LockRun<Phone: LockPhone> {
     if !keeps { phone.set(book.shut) }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
 
-    let status = book.status(at: now, in: calendar)
+    // Kept as they were, apps can be open though the file says locked.
+    let isShut = phone.isShut()
+    if let answer = book.answer(at: now, in: calendar, isShut: isShut) { phone.leave(answer) }
+    let status = book.status(at: now, in: calendar, isShut: isShut)
     let answer = done.map { done -> LockAnswer in
       switch done {
       case .refused(let refusal): .refused(refusal, status)

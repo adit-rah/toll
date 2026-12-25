@@ -56,11 +56,11 @@ private final class Asked: LockPart {
   func status(at now: Date) -> LockStatus {
     LockStatus(.open, span: nil, apps: 1, unlocksLeft: nil, version: 1)
   }
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     commands.withLock { $0.append(command) }
     return .done(status(at: now))
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func nights() -> [NightRecord] { [] }
   func usual() -> UsualHours? { nil }
   func rules() -> NightRules { .init() }

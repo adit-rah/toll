@@ -12,6 +12,7 @@ public struct LockBook: Codable, Equatable, Sendable {
   package var daytime: [DaytimeLock] = []
   /// A daytime lock without its own here locks the night's.
   var daytimeApps: [AppsOf] = []
+  var deletedApps: DeletedApps?
   package var places: [SavedPlace] = []
 
   /// What's different about one night. There is only one, so the last choice wins.
@@ -76,9 +77,9 @@ public struct LockBook: Codable, Equatable, Sendable {
   /// iPhone lets it lock, and there's something to lock.
   var canLock: Bool { access == .allowed && apps.isChosen && appsReadable && !appsVoid }
   func canLock(_ id: UUID) -> Bool {
+    if daytimeAppsVoid.contains(id) { return false }
     guard let own = ownApps(of: id) else { return canLock }
     return access == .allowed && own.isChosen && !daytimeAppsGone.contains(id)
-      && !daytimeAppsVoid.contains(id)
   }
   func ownApps(of id: UUID) -> AppChoice? { daytimeApps.first { $0.id == id }?.apps }
   var home: SavedPlace? { places.first(where: \.isHome) }
@@ -199,6 +200,7 @@ struct Pause: Codable, Equatable, Sendable {
 struct Unlock: Codable, Equatable, Sendable {
   var id: UUID
   var kind: UnlockKind
+  /// The distant past when nothing may be told about it later.
   var opens: Date
   var locksAgain: Date
   /// A program really unlocked the apps. Until then they're still shut, whatever the time.
@@ -209,6 +211,10 @@ struct Unlock: Codable, Equatable, Sendable {
   var hasNoTimer = false
   /// This ends a lock that was started early, and nothing locks again before the usual time.
   var endsEarlyLock = false
+  /// Only its end is kept, never when it began.
+  var isForHelp: Bool { opens == .distantPast }
+  /// Then not even a fault may say that there was one.
+  func hides(_ timer: String) -> Bool { isForHelp && timer.contains(name) }
 }
 
 struct SkippedToday: Codable, Equatable, Sendable {
