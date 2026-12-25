@@ -8,6 +8,7 @@ import WidgetsDevice
 struct EveningWidgets: WidgetBundle {
   var body: some Widget {
     EveningWidget()
+    FriendsWidget()
     LockNowControl()
     CantSleepControl()
   }

@@ -69,6 +69,8 @@ public struct NextRoot: View {
     case let other?:
       if let widget = WidgetScene(other) {
         widget
+      } else if let friends = FriendsScene(other) {
+        friends
       } else if let window = WindowScene(other) {
         window
       } else if let demo = DemoScene(rawValue: other) {

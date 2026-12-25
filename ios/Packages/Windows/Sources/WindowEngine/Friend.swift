@@ -5,11 +5,12 @@ extension WindowEngine {
   /// A friend's window: the same view, small, at their hour, in its frame. It's given their hour
   /// and whether their light is on, and nothing that could show they're awake.
   public func friend(
-    _ window: FriendWindow, now: Date, sky: SkyPlace, width: Double, height: Double
+    _ window: FriendWindow, now: Date, sky: SkyPlace, width: Double, height: Double,
+    bare: Bool = false
   ) -> Picture {
     let look = window.look
     let spec = WindowSpec.named(look.window)
-    let height = look.shape == .round ? width : height
+    let height = look.shape == .round && !bare ? width : height
     let placement = Placement(width: width, height: height, style: .widget)
     var stage = Stage(placement, spec: spec)
     stage.horizon = (height * 0.68).rounded()
@@ -17,6 +18,12 @@ extension WindowEngine {
     stage.lightX = width * 0.66
     stage.lightWidth = max(15, width * 0.077)
     stage.ceiling = height * 0.14
+    // With no frame it's a whole widget, with a name over the top of it: the light hangs lower.
+    if bare {
+      stage.horizon = (height * 0.78).rounded()
+      stage.lightX = width * 0.78
+      stage.ceiling = height * 0.45
+    }
 
     let time: Time =
       switch window.hour {
@@ -28,6 +35,7 @@ extension WindowEngine {
     var picture = compose(
       spec, Moment(time), stage, placement,
       Occasion(now: now, span: nil, place: sky, moves: false, light: window.lightIsOn))
+    if bare { return picture }
 
     let outline = WindowEngine.outline(look.shape, width: width, height: height)
     let frame = WindowEngine.frameTint(look.frame)

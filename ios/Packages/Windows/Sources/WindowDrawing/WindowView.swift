@@ -65,8 +65,11 @@
     private let window: FriendWindow
     private let now: Date
     private let sky: SkyPlace
+    private let bare: Bool
 
-    public init(_ window: FriendWindow, now: Date, sky: SkyPlace) {
+    /// `bare` is the view out of it alone, with no shape or frame.
+    public init(_ window: FriendWindow, now: Date, sky: SkyPlace, bare: Bool = false) {
+      self.bare = bare
       self.window = window
       self.now = now
       self.sky = sky
@@ -76,7 +79,8 @@
       GeometryReader { space in
         PictureView(
           picture: WindowEngine().friend(
-            window, now: now, sky: sky, width: space.size.width, height: space.size.height),
+            window, now: now, sky: sky, width: space.size.width, height: space.size.height,
+            bare: bare),
           now: now, runs: false)
       }
       .accessibilityHidden(true)

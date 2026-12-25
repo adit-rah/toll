@@ -11,15 +11,17 @@ struct WidgetFiles {
   let day: WidgetDay?
   let history: History
 
+  private static func found<Value: Decodable>(_ path: String) -> Value? {
+    guard let file = Folders.onPhone(isApp: false)?.shared.appendingPathComponent(path),
+      let data = try? Data(contentsOf: file)
+    else { return nil }
+    return try? JSONDecoder().decode(Value.self, from: data)
+  }
+
+  static func friends() -> FriendsWidgetNote? { found(FriendsWidgetNote.file) }
+
   static func read() -> WidgetFiles {
-    let shared = Folders.onPhone(isApp: false)?.shared
-    func found<Value: Decodable>(_ path: String) -> Value? {
-      guard let file = shared?.appendingPathComponent(path),
-        let data = try? Data(contentsOf: file)
-      else { return nil }
-      return try? JSONDecoder().decode(Value.self, from: data)
-    }
-    return WidgetFiles(
+    WidgetFiles(
       answer: found(WidgetAnswer.file), day: found(WidgetDay.file),
       history: found("kept/\(History.file.id)") ?? History())
   }
