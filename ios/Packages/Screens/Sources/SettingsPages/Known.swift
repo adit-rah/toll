@@ -13,7 +13,7 @@ enum KnownRow: Hashable, Sendable {
   /// What they said comes before what was measured.
   static let all: [KnownRow] =
     [.leaves, .coffee, .naps, .weekends, .bigDay, .health]
-    + PlanQuestion.allCases.filter { $0 != .coffee && $0 != .health }.map(answer)
+    + PlanQuestion.allCases.filter { ![.coffee, .health, .test].contains($0) }.map(answer)
     + [
       .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .mornings, .nights, .tomorrow,
       .outside, .test, .sky,
@@ -88,6 +88,22 @@ extension Snapshot {
   func answers(_ question: PlanQuestion) -> [String]? {
     own[.told]?[question.rawValue].flatMap { $0.isEmpty ? nil : $0 }
   }
+}
+
+extension PlanQuestion {
+  /// Asked at one time about one thing. The plan has no way to take the answer back, so only what's
+  /// kept of it here goes.
+  var isAskedOnce: Bool {
+    switch self {
+    case .sooner, .helping, .keptEightWeeks, .asFarAsItGoes, .notWorking, .unlockedOften, .start,
+      .times:
+      true
+    default: false
+    }
+  }
+
+  /// What `SettingsCommand.forget` calls the answer.
+  var toldName: String { "told.\(rawValue)" }
 }
 
 /// What a row says, and how it's put right.
@@ -221,8 +237,12 @@ extension KnownRow {
         thing(words.outside, told, words.yes($0), .yesOrNo($0))
       }
     case .test:
-      return now.known(.testRunning) == true
-        ? thing(words.test, words.youStartedIt, words.running, .none) : nil
+      // After a yes to the health question the plan has stopped it, and there's none to speak of.
+      guard !now.situation.contains(.healthCaution) else { return nil }
+      if now.known(.testRunning) == true {
+        return thing(words.test, words.youStartedIt, words.running, .none)
+      }
+      return now.answers(.test) == nil ? nil : thing(words.test, told, words.answered, .none)
     case .sky:
       return thing(
         words.sky, now.sky.corrected ? told : words.fromTimeZone, now.sky.city.phrase, .sky)

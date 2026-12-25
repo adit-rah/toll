@@ -170,6 +170,10 @@ extension KnownRow {
     case .health: tell(.health, []) + [forget(.healthAnswer)]
     case .answer(.healthSigns): tell(.healthSigns, []) + [forget(.fallsAsleepInDay)]
     case .answer(.troubleHowOften): [.send(.plan(.set(.troubleSleeping, false)))]
+    // Saying nothing leaves these as they are in the plan, or counts as an answer.
+    case .answer(let question) where question.isAskedOnce:
+      own(.forget(fact: question.toldName))
+        + (question == .asFarAsItGoes ? tell(.enough, []) : [])
     case .answer(let question): tell(question, [])
     case .test: tell(.test, ["off"])
     case .lastNight: [forget(.lastNightMinutes)]
@@ -214,7 +218,8 @@ extension KnownRow {
       return tell(.health, now.answers(.health) ?? [clear ? "no" : "skip"])
     case .answer(.healthSigns):
       return tell(.healthSigns, now.answers(.healthSigns) ?? [HealthSign.sleepyByDay.rawValue])
-    case .test: return tell(.test, ["on"])
+    case .test:
+      return tell(.test, now.answers(.test) ?? ["on"])
     case .tomorrow:
       return now.known(.firstStartTomorrow).map { set(.time($0)) } ?? []
     case .sky: return [.send(.window(.setSky(now.sky)))]

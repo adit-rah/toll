@@ -15,6 +15,8 @@ public enum SettingsCommand: Codable, Sendable, Equatable {
   case back(Night?)
   /// A fact corrected by hand, by its name.
   case set(fact: String, KnownValue)
+  /// By its name, "sky", or "told." and the question for an answer the plan can't take back, which goes
+  /// from `OwnKey.told`.
   case forget(fact: String)
   /// The copy of their nights in iCloud Keychain. Off erases it.
   case copyNights(Bool)

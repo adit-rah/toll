@@ -143,7 +143,10 @@ extension Changes {
         parts: [.choices(id: "back", choices, chosen: [], many: false)])
     }
     let back = now.own[.back]?.noon(in: now.calendar)
-    let ends = back.map { words.back(date($0, now).text) } ?? words.stopWhileAway
+    let ends =
+      back.map {
+        words.back(date($0, now).text, tests: !now.situation.contains(.healthCaution))
+      } ?? words.stopWhileAway
     return Page(
       .away, .above, wayOut: .back,
       title: words.away(since: now.since(.away).map { Format.monthDay($0, in: now.calendar) }),

@@ -72,7 +72,10 @@ struct ChangeWords: WordBook {
   let anotherDay = Phrase("Choose another day")
   let dontKnow = Phrase("I don’t know yet")
   func away(since day: String?) -> Phrase { "You’re away\(from(day)).".phrase }
-  func back(_ day: String) -> String { "Suggestions and tests start again on \(day)." }
+  /// After a yes to the health question there are no tests to come back.
+  func back(_ day: String, tests: Bool = true) -> String {
+    "\(tests ? "Suggestions and tests" : "Suggestions") start again on \(day)."
+  }
   let stopWhileAway = "Suggestions and tests stop while you’re away."
   let changeDay = Phrase("Change the day")
   let dayBack = Phrase("The day you’re back")
@@ -102,6 +105,7 @@ struct ChangeWords: WordBook {
         wontLock, chooseOne, endsByItself, dayTomorrow, stopUntilBetter.phrase,
         stopUntilThen.phrase,
         stopWhileAway.phrase, back(day).phrase,
+        back(day, tests: false).phrase,
       ]
     let buttons = [
       tonightOnly, oneWeek, untilTurnedOn, dontPause, turnBackOn, theTime, theApps, didntHelp,

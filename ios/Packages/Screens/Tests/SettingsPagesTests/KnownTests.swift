@@ -121,6 +121,25 @@ import Testing
         .contains("You get into bed / You told Dusk / 11:30 pm"))
   }
 
+  /// Said to the plan, nothing would count as "as far as it goes", and the rest it would pass over.
+  @Test func anAnswerAskedForOnceIsForgottenWhereItsKept() {
+    for question in PlanQuestion.allCases where question.isAskedOnce {
+      let steps = KnownRow.answer(question).delete()
+      #expect(steps.first == own(.forget(fact: "told.\(question.rawValue)")).first)
+      #expect(!steps.contains(.send(.plan(.told(question: question.rawValue, answers: [])))))
+    }
+  }
+
+  @Test func afterAYesNobodyIsToldTestsComeBackOrThatOneRuns() {
+    var now = Self.pictured()
+    now.situation = [.away, .healthCaution]
+    now.own[.back] = Night(year: 2027, month: 1, day: 3)
+    now.facts[.testRunning] = Fact(true, source: .told, asOf: now.now)
+    let away = Changes.page(.away, .init(), now).lead?.text.plain
+    #expect(away?.hasPrefix("Suggestions start again on Sunday, January 3.") == true)
+    #expect(KnownRow.test.thing(now) == nil)
+  }
+
   /// The plan keeps nothing of it, so the question comes again before anything a clear no allows.
   @Test func deletingTheHealthAnswerLeavesItNotAsked() {
     #expect(
