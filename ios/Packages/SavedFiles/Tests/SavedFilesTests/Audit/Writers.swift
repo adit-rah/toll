@@ -76,8 +76,12 @@ struct Writer {
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
-      ["kept/messages.json", "shared/start.json"]),
-    Writer("Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
+      ["kept/messages.json", "kept/waiting-messages.json", "shared/start.json"]),
+    Writer(
+      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1,
+      ["kept/plan.json", "kept/waiting-plan.json"]),
+    // This one writes for every `KeptStore`.
+    Writer("Packages/Trouble/Sources/Keeping/KeptStore.swift", 4, []),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
     Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),

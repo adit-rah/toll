@@ -65,6 +65,19 @@ extension Saved {
     SavedFile(
       "upkeep.json", holds: "When the app last tidied its files, and what it doesn't try again",
       writer: .app, kept: .untilDeleted), .kept)
+  /// What someone changed while its own file couldn't be saved. Beside that file, since it says as much,
+  /// and with a name of its own: a new file can be made while the phone is locked, and an old one can't
+  /// be opened then.
+  public static let waitingPlan = waiting(for: plan)
+  public static let waitingMessages = waiting(for: messages)
+  private static func waiting(for saved: Saved) -> Saved {
+    Saved(
+      SavedFile(
+        "waiting-\(saved.file.id)",
+        holds: "Your last changes to \(saved.file.id), not saved in it yet",
+        writer: saved.file.writer, kept: .whileTrue, aboutHealth: saved.file.aboutHealth),
+      saved.place, opens: saved.opens)
+  }
   /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
   static let opening = Saved(
     SavedFile(
@@ -78,7 +91,7 @@ extension Saved {
 
   static let app = [
     plan, messages, nights, setup, health, friendsList, settings, startNote, erasing, eraseReady,
-    opening, upkeep, whichPhone,
+    waitingPlan, waitingMessages, opening, upkeep, whichPhone,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),
