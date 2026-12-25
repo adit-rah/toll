@@ -9,19 +9,19 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 UNFINISHED="Next StandIns PhoneTest"
 
-# The parts the app starts with something standing in for them. A real release needs none.
-LIST="$ROOT/ios/Packages/Start/Sources/StartDevice/StandingIn.swift"
-[ -f "$LIST" ] || { echo "::error::the list of stand-ins is gone, so this check is blind"; exit 1; }
-if ! grep -qF 'static let parts: [AppPart] = []' "$LIST"; then
-  echo "::error::parts still stand in, see ${LIST#"$ROOT/"}"; exit 1
-fi
-
 if [ "${1:-}" = "--source" ]; then
   cd "$ROOT"
   loaded=$(.github/scripts/what-changed.sh --loaded)
   # TollFeatures is always loaded, so not seeing it means this check is blind, not that all is well.
   case " $loaded " in *" TollFeatures "*) ;; *) echo "::error::can't tell what the app loads"; exit 1 ;; esac
   status=0
+  # The parts the app starts with something standing in for them. A real release needs none.
+  list=ios/Packages/Start/Sources/StartDevice/StandingIn.swift
+  case " $loaded " in *" Start "*)
+    if ! grep -qF 'static let parts: [AppPart] = []' "$list" 2>/dev/null; then
+      echo "::error::parts still stand in, or their list is gone: $list"; status=1
+    fi ;;
+  esac
   for package in $loaded; do
     if [ "$package" = Next ]; then echo "::error::Next isn't finished, and the app loads it"; status=1; fi
     if [ "$package" != Promises ] && grep -q 'name: "StandIns"' "ios/Packages/$package/Package.swift"; then
