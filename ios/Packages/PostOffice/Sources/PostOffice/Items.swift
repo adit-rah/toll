@@ -19,6 +19,8 @@ struct Removal: Codable, Sendable {
   var heard = false
   /// For a link's pass, the day the link would have ended by itself. Nil for a person's.
   var ends: Int?
+  /// Nobody chose to remove this person, so waiting links stand.
+  var keepsLinks: Bool?
 }
 
 /// A link waiting for an answer, named by its secret.
@@ -162,17 +164,44 @@ extension Post {
     try items(Removal.self, Self.removedName + number(of: state) + ".")
   }
 
-  /// The first word on a pass stands, but once the server has heard it stays heard.
-  func remove(_ hash: String, from state: BoxState, ends: Int? = nil, heard: Bool = false)
-    throws(PostError)
-  {
-    var removal = try removals(state)[hash] ?? Removal(heard: heard, ends: ends)
+  /// The first word on a pass stands, but once the server has heard it stays heard, and a removal by
+  /// choice ends links even after one that didn't. What was remembered about them is erased.
+  func remove(
+    _ hash: String, from state: BoxState, ends: Int? = nil, heard: Bool = false,
+    keepsLinks: Bool? = nil
+  ) throws(PostError) {
+    var removal =
+      try removals(state)[hash] ?? Removal(heard: heard, ends: ends, keepsLinks: keepsLinks)
     removal.heard = removal.heard || heard
+    if keepsLinks == false { removal.keepsLinks = false }
     try put(removal, Self.removedName + number(of: state) + "." + hash)
+    if try about(hash, of: state) != nil { try addFriend(hash, to: state) }
   }
 
   func addFriend(_ hash: String, to state: BoxState) throws(PostError) {
     try put(true, Self.friendName + number(of: state) + "." + hash)
+  }
+
+  func keep(about: Data, _ hash: String, of state: BoxState) throws(PostError) {
+    try put(about, Self.friendName + number(of: state) + "." + hash)
+  }
+
+  /// Nil for a friend nothing is remembered about, whose item only says so.
+  private func about(_ hash: String, of state: BoxState) throws(PostError) -> Data? {
+    let item: Data?
+    do { item = try keys.read(Self.friendName + number(of: state) + "." + hash) } catch {
+      throw .offline
+    }
+    return item.flatMap { try? JSONDecoder().decode(Data.self, from: $0) }
+  }
+
+  func abouts(_ state: BoxState) throws(PostError) -> [Data] {
+    let removed = try removals(state)
+    var found: [Data] = []
+    for hash in try names(Self.friendName + number(of: state) + ".") where removed[hash] == nil {
+      if let one = try about(hash, of: state) { found.append(one) }
+    }
+    return found
   }
 
   func links(_ state: BoxState) throws(PostError) -> [String: Link] {
@@ -183,8 +212,8 @@ extension Post {
     try put(link, Self.linkName + number(of: state) + "." + answer)
   }
 
-  private func people(_ removals: [String: Removal]) -> Int {
-    removals.values.count { $0.ends == nil }
+  func people(_ removals: [String: Removal]) -> Int {
+    removals.values.count { $0.ends == nil && $0.keepsLinks != true }
   }
 
   /// The secrets of the links made before someone was removed, who may hold any of them.

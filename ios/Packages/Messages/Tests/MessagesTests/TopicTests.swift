@@ -92,7 +92,10 @@ struct TopicTests {
     for (name, situation, unasked) in Self.situations where !unasked {
       let gone = SafetyCheck.removed(for: situation).map(\.rawValue).sorted()
       var said = gone.isEmpty ? "none" : gone.joined(separator: ", ")
-      if situation == .justTheLock { said = "all but lockTime, lockFault and driving" }
+      if situation == .justTheLock {
+        said =
+          "all but lockTime, lockFault, driving and what they asked for, friends' notes among it"
+      }
       if situation == .veryShortNight { said = "none: sleepLength gets the driving warning first" }
       if situation == .healthCaution { said += "; getUp loses its second line" }
       if situation == .troubleSleeping { said += "; goingBack loses its second line" }

@@ -11,7 +11,8 @@ enum Slots {
     let split = behind.count
     let solid = all.indices.filter { i in
       let e = all[i]
-      return e.role == .land && e.stroke == nil && e.clip == nil && (e.opacity >= 1 || e.replaces)
+      return e.role == .land && !e.open && e.stroke == nil && e.clip == nil
+        && (e.opacity >= 1 || e.replaces)
     }
     let count = Int(width / step) + 1
     // How high the land stands in each thin column, in points above the floor.

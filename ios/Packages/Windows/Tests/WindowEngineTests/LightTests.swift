@@ -30,15 +30,17 @@ func theLightIsGoneAtExactlyTheLockTime(window: WindowID) {
   for lock in locks {
     let span = Span(lock: lock, unlock: lock.addingTimeInterval(8 * 3600))
     for place in places {
-      func picture(_ before: Double) -> Picture {
-        engine.draw(Nights.facts(window, lock.addingTimeInterval(-before), span: span), place)
+      func picture(_ before: Double, moves: Bool = true) -> Picture {
+        engine.draw(
+          Nights.facts(window, lock.addingTimeInterval(-before), span: span, moves: moves), place)
       }
       let at = "\(window.rawValue) \(Int(place.width))x\(Int(place.height)) lock \(lock)"
       #expect(
         !picture(0).elements(at: 0).contains { $0.role == .light }, "drawn at the lock, \(at)")
       #expect(lightShowing(picture(0.01)) == 0, "still showing as it locks, \(at)")
-      // And not gone before its time: a last sliver is there in the last minute.
-      #expect(lightShowing(picture(60)) > 0, "gone early, \(at)")
+      // And not gone before its time: a last sliver is there in the last minute. Land going by
+      // may pass in front of it, so this looks with everything standing still.
+      #expect(lightShowing(picture(60, moves: false)) > 0, "gone early, \(at)")
     }
   }
 }
@@ -91,4 +93,25 @@ func theLightOnlySinks(window: WindowID) {
   }
   #expect(at == Nights.usual.lock)
   #expect(Redraw.next(after: at, span: Nights.usual) == at.addingTimeInterval(600))
+}
+
+@Test(arguments: Nights.windows)
+func aFingerDrawsTheLightAllTheWayDown(window: WindowID) {
+  let engine = WindowEngine()
+  let facts = Nights.facts(window, Nights.toronto(23, 20), moves: false)
+  let place = places[0]
+  func picture(_ pull: Double) -> Picture {
+    var place = place
+    place.pull = pull
+    return engine.draw(facts, place)
+  }
+  func top(_ pull: Double) -> Double {
+    picture(pull).below.first { $0.role == .light }?.outline.bounds.y ?? 0
+  }
+  let distance = engine.pullDistance(facts, place)
+  #expect(distance > 40)
+  // Every part of the way it has gone that part of the distance, so it stays under the finger.
+  #expect(abs(top(0.5) - top(0) - distance / 2) < 0.001)
+  #expect(lightShowing(picture(0)) > 0 && lightShowing(picture(1)) == 0)
+  #expect(top(3) == top(1) && top(-1) == top(0))
 }

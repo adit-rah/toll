@@ -132,4 +132,22 @@ private enum ColdPage: Feature {
     #expect(large.pinned.map(\.id) == ["go", "none"])
     #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
   }
+
+  @Test func aPairThatStacksAtTheLargestTextKeepsItsOrder() {
+    let ask = page(
+      .list, main: PageButton("well", Phrase("Well"), .main),
+      others: [
+        PageButton("badly", Phrase("Badly"), .main), PageButton("skip", Phrase("Skip")),
+      ])
+    let large = Arrangement.of(ask, .lists, .accessibility5)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored.last == .buttons([ask.main].compactMap { $0 } + ask.others))
+  }
+
+  @Test func everyChosenRowShowsAMark() {
+    #expect(Fit.mark(many: true, chosen: true) == .box(true))
+    #expect(Fit.mark(many: false, chosen: true) == .tick)
+    #expect(Fit.mark(many: true, chosen: false) == .box(false))
+    #expect(Fit.mark(many: false, chosen: false) == nil)
+  }
 }

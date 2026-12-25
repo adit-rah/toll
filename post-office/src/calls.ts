@@ -2,6 +2,7 @@
 import { upTo } from "./body.ts";
 import { fromBase64, wake } from "./apple.ts";
 import { largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
+import { mayTake, turnedAway } from "./meter.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { Refusal, said, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
 import { open } from "./open.ts";
@@ -13,6 +14,21 @@ export async function handle(request: Request, env: Env, context: Context, world
   const path = new URL(request.url).pathname;
   const call = { "/open": open, "/leave": leave, "/collect": collect, "/close": close }[path];
   if (!call) return new Response(null, { status: 404 });
+  // Before the call is even read. It names no box, so a phone takes it as not reached and asks later.
+  if (!(await mayTake(env, world.now()))) return new Response(null, { status: 429 });
+  try {
+    const response = await answer(call, path, request, env, context, world);
+    if (!response.ok) context.waitUntil(turnedAway(env, world.now()).catch(() => {}));
+    return response;
+  } catch (error) {
+    context.waitUntil(turnedAway(env, world.now()).catch(() => {}));
+    throw error;
+  }
+}
+
+async function answer(
+  call: (call: Call) => Promise<Response>, path: string, request: Request, env: Env, context: Context, world: World,
+): Promise<Response> {
   const body = await upTo(request, largestRequest);
   if (body === null) throw notANote();
   let fields: Fields;

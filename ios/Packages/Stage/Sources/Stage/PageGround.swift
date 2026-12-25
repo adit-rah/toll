@@ -56,6 +56,8 @@
 
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
+    /// This much at the end may be out of sight without saying there's more.
+    var spare = 0.0
     var scrolled: () -> Void = {}
     @ViewBuilder var content: Content
     @State private var more = false
@@ -68,7 +70,7 @@
         .scrollBounceBehavior(.basedOnSize)
         .onScrollPhaseChange { _, _ in scrolled() }
         .onScrollGeometryChange(for: Bool.self) { geometry in
-          geometry.contentSize.height > geometry.visibleRect.maxY + 1
+          geometry.contentSize.height - spare > geometry.visibleRect.maxY + 1
         } action: { _, below in
           more = below
         }
