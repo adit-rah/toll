@@ -32,6 +32,7 @@ struct MadeUpLife {
   let stops: Int
   let home = SavedPlace(
     id: UUID(), name: "", latitude: 0, longitude: 0, meters: 1, isHome: true)
+  let more = (UUID(), UUID())
   private(set) var tally = Tally(lives: 1)
 
   enum Told {
@@ -268,6 +269,15 @@ struct MadeUpLife {
 
   private mutating func daytime() -> DaytimeLock {
     let from = TimeOfDay(minutes: 10 * Int.random(in: 0..<144, using: &dice))
+    if around != nil {
+      // Short ones, on several at once, and half of them where the clocks change.
+      let near = TimeOfDay(minutes: 5 * Int.random(in: 0..<40, using: &dice))
+      let start = chance(50) ? near : from
+      return DaytimeLock(
+        id: [home.id, more.0, more.1].randomElement(using: &dice) ?? home.id, name: "",
+        weekdays: Set(1...7), from: start,
+        to: start.adding(Int.random(in: 15...60, using: &dice)))
+    }
     return DaytimeLock(
       id: home.id, name: "", weekdays: [2, 3, 4, 5, 6], from: from,
       to: from.adding(Int.random(in: 15...300, using: &dice)),

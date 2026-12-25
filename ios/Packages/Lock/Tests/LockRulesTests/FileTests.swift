@@ -131,6 +131,30 @@ struct FileTests {
     #expect(lived.isShut && lived.broken() == nil)
   }
 
+  /// The night is written down, and the daytime lock beside it can't be: neither its start nor its end
+  /// touches the night's apps.
+  @Test(arguments: [LockWake.app, .timer("day.0100-0200", isStart: false)], [true, false])
+  func aFullDiskKeepsTheNightWhenAnotherLockChanges(wake: LockWake, wasOn: Bool) throws {
+    let lived = try Lived.setUp()
+    let study = UUID()
+    let games = AppChoice(data: Data([7]), count: 1)
+    lived.send(
+      .saveDaytime(
+        DaytimeLock(id: study, name: "", weekdays: Set(1...7), from: .init(1), to: .init(2))))
+    lived.ask(.choose(games, for: study))
+    lived.use(to: try lived.date(8, wasOn ? 1 : 0, 30))
+    let night = lived.book.nightChoice
+    #expect(lived.phone.shut == (wasOn ? [night, games] : [night]))
+    lived.phone.canWrite = false
+    lived.now = try lived.date(8, wasOn ? 2 : 1, 1)
+    lived.ask(nil, wake)
+    #expect(lived.phone.shut == [night] && lived.status.isLocked)
+    lived.use(to: try lived.date(8, 6, 59))
+    #expect(lived.phone.shut == [night])
+    lived.use(to: try lived.date(8, 7))
+    #expect(!lived.isShut)
+  }
+
   @Test func anotherPhoneForgetsTheLock() throws {
     let lived = try locked()
     lived.phone.id = "a new phone"

@@ -121,24 +121,6 @@ extension LockBook {
     if let free = freeUntil, free > now { freeUntil = nil }
   }
 
-  /// What was chosen for a night that hasn't begun moves with the phone, as the usual times do: 10:40
-  /// pm is 10:40 pm where they land.
-  mutating func follow(to calendar: Calendar) {
-    let new = calendar.timeZone
-    defer { zone = new.identifier }
-    guard let zone, zone != new.identifier, let old = TimeZone(identifier: zone), let tonight,
-      night?.night != tonight.night
-    else { return }
-    func moved(_ date: Date) -> Date {
-      date + Double(old.secondsFromGMT(for: date) - new.secondsFromGMT(for: date))
-    }
-    let span = tonight.span
-    self.tonight?.span = Span(lock: moved(span.lock), unlock: moved(span.unlock))
-    if let was = tonight.before?.span {
-      self.tonight?.before?.span = Span(lock: moved(was.lock), unlock: moved(was.unlock))
-    }
-  }
-
   /// A lock that's on ends after the same time as before, whatever the clock now says.
   private mutating func shift(by seconds: TimeInterval, at now: Date) {
     guard isAnythingOn else { return }

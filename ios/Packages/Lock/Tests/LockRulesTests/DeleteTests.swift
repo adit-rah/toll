@@ -68,6 +68,21 @@ struct DeleteTests {
     #expect(!lived.isShut)
   }
 
+  /// Whatever the lock knows, "It's urgent" leaves no shield of ours: neither an old one nor one the
+  /// book says nothing about.
+  @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .earlier, .nothing, .nowhere])
+  func urgentLeavesNoShield(saved: FakePhone.Saved) throws {
+    for hour in [2, 14] {
+      let (lived, phone) = try locked()
+      lived.use(to: try lived.date(8, hour))
+      phone.saved = saved
+      phone.oldShut = true
+      phone.shields["lock.19"] = AppChoice(data: Data([1]), count: 6)
+      lived.send(.unlock(.urgent))
+      #expect(phone.shields.isEmpty, "at \(hour)")
+    }
+  }
+
   /// The lock can't be asked. It works without a file, a timer or iPhone's list of timers.
   @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .nothing, .nowhere])
   func openingAllTouchesNothingElse(saved: FakePhone.Saved) throws {

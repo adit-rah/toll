@@ -88,6 +88,8 @@ public struct LockRun<Phone: LockPhone> {
     let wasCutOff = phone.began(wake, at: now)
     defer { phone.ended() }
     if command == .deleteEverything { return deleteEverything(at: now) }
+    // The book knows nothing of these, and a way out leaves no shield of ours.
+    if command?.isWayOut == true { phone.liftOld() }
     let read = phone.read()
     // Nothing else will ever open what the earlier lock shut. Only the app waits, to read what that one
     // left, and ends it in `begin`.
@@ -117,7 +119,9 @@ public struct LockRun<Phone: LockPhone> {
       if !lost.isEmpty { book.note(.fileLost, at: now, lost.joined(separator: ",")) }
       if wasCutOff { book.note(.wakeCutOff, at: now) }
       return run(book, wake, command, id, at: now)
-    case .earlier: return nil
+    case .earlier:
+      guard let command, command.isWayOut else { return nil }
+      return withoutFile(nil, wake, command, at: now)
     case .newer(let theirs, let mine):
       let book = theirs.with(mine)
       guard let command, command.lasts else {
@@ -137,9 +141,9 @@ public struct LockRun<Phone: LockPhone> {
     guard phone.read().isFirst else { return wake(.app, id: id, at: now) }
     _ = phone.began(.app, at: now)
     defer { phone.ended() }
-    let result = run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)
+    // Before there's a book: with one, nobody looks for the earlier lock again.
     endOld()
-    return result
+    return run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)
   }
 
   /// Takes down the earlier lock's shields and timers by their own names, and nothing of this one's.
@@ -264,6 +268,7 @@ public struct LockRun<Phone: LockPhone> {
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
     let unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
+    book.rememberTheClock(in: calendar)
 
     if book.shut.isEmpty { phone.set([]) }
     // The first look was stopped before the old lock was gone.

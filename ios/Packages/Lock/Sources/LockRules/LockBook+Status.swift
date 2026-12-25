@@ -132,8 +132,11 @@ extension LockStatus {
   }
 
   /// With no file to go by, only the phone says whether apps are locked.
-  static func withoutFile(_ isShut: Bool, until end: Date?, at now: Date) -> LockStatus {
-    var state = LockState.broken(.filesUnusable)
+  static func withoutFile(
+    _ isShut: Bool, until end: Date?, _ access: Access, at now: Date
+  ) -> LockStatus {
+    let isShut = isShut && access != .off
+    var state = LockState.broken(access == .off ? .accessOff : .filesUnusable)
     if isShut { state = .locked(Locked(since: now)) }
     if isShut, let end, end <= now { state = .overdue(since: end) }
     return LockStatus(

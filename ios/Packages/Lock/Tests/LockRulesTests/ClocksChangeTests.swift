@@ -235,7 +235,6 @@ struct ClocksChangeTests {
     lived.begin()
     lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
     lived.send(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7)))))
-    let end = try lived.date(8, 7)
     lived.use(to: try lived.date(8, 2))
     if isUnlocked { lived.send(.unlock(.urgent)) }
     let again = lived.now + 300
@@ -243,6 +242,8 @@ struct ClocksChangeTests {
 
     lived.calendar.timeZone = try #require(TimeZone(identifier: new))
     try lived.edit { $0["zone"] = new }
+    // They chose 7 am, and that's another moment now.
+    let end = try lived.date(8, 7)
     lived.ask(nil)
     #expect(Set(lived.phone.timers.keys) != before)
     lived.use(to: again - 60)

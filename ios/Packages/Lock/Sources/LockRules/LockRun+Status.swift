@@ -5,16 +5,25 @@ extension LockRun {
   /// What's true now, from what was written down and from what iPhone holds shut. It changes nothing.
   public func status(at now: Date) -> LockStatus {
     func says(_ book: LockBook) -> LockStatus {
-      book.status(at: now, in: calendar, isShut: phone.isShut())
+      var book = book
+      // It may be gone since the last look, and then that's what's wrong.
+      let access = phone.reading(for: book).access
+      if access != .allowed { book.access = access }
+      return book.status(at: now, in: calendar, isShut: phone.isShut())
     }
     switch phone.peek() {
     case .book(let book, _): return says(book)
     case .newer(let theirs, let mine): return says(theirs.with(mine))
     case .earlier, .none(_, hadOne: false): return nothing(at: now)
     case .none(let spare, _), .unreadable(let spare):
-      return .withoutFile(phone.isShut(), until: spare?.until, at: now)
-    case .nowhere: return .withoutFile(phone.isShut(), until: nil, at: now)
+      return lost(phone.isShut(), until: spare?.until, at: now)
+    case .nowhere: return lost(phone.isShut(), until: nil, at: now)
     }
+  }
+
+  private func lost(_ isShut: Bool, until end: Date?, at now: Date) -> LockStatus {
+    let access = phone.reading(for: LockBook()).access
+    return .withoutFile(isShut, until: end, access, at: now)
   }
 
   private func nothing(at now: Date) -> LockStatus {
@@ -42,14 +51,20 @@ extension LockRun {
       answer: isGone ? .done(status) : .refused(.readOnly, status))
   }
 
-  /// This look couldn't be written down. What's shut stays shut when that's what the file already says,
-  /// to the same end. What's open stays open: "It's urgent" may have opened it, and the file can't know.
+  /// This look couldn't be written down. A lock that's on stays on when the file already says so, to the
+  /// same end, whatever else starts or ends beside it. What's open stays open: "It's urgent" may have
+  /// opened it, and the file can't know.
   func unsaved(
     _ book: LockBook, _ written: LockBook, _ command: LockCommand?, at now: Date
   ) -> LockResult {
-    let isWritten = book.shut == written.shut && book.lastUnlock == written.lastUnlock
-    if command == nil, isWritten, phone.isShut() {
-      return LockResult(book: book, status: book.status(at: now, in: calendar))
+    var kept = book
+    if kept.night?.span != written.night?.span { kept.night = nil }
+    kept.daytimeOn.removeAll { on in
+      !written.daytimeOn.contains { $0.id == on.id && $0.span == on.span }
+    }
+    if command == nil, !kept.shut.isEmpty, phone.isShut() {
+      phone.set(kept.shut)
+      return LockResult(book: kept, status: kept.status(at: now, in: calendar))
     }
     phone.set([])
     let status = book.status(at: now, in: calendar).unsaved
@@ -81,7 +96,7 @@ extension LockRun {
     let isWayOut = command?.isWayOut == true
     let staysShut = wasShut && !isWayOut && opensLater(spare?.until, wake, at: now)
     if wasShut, !staysShut { phone.set([]) }
-    let status = LockStatus.withoutFile(staysShut, until: spare?.until, at: now)
+    let status = lost(staysShut, until: spare?.until, at: now)
     return LockResult(
       book: LockBook(), status: status,
       answer: command.map { _ in
