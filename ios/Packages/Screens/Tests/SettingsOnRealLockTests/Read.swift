@@ -1,0 +1,1 @@
+../SettingsPagesTests/Read.swift

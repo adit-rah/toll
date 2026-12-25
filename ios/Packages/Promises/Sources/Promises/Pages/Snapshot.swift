@@ -15,6 +15,8 @@ public struct Snapshot: Sendable {
   public var past: [PastNight]
   public var planState: PlanState
   /// The plan when it's here. Nil says nothing about why: ask `planState` before saying there's none.
+  /// Its lines are for the night that's going on, until apps unlock. From then on, for the evening
+  /// ahead. `Snapshot.tonightsNight` says which. The morning just had is read with `morning(_:)`.
   public var plan: Plan? {
     get { if case .here(let plan) = planState { plan } else { nil } }
     set { planState = newValue.map(PlanState.here) ?? .notMade }
