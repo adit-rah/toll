@@ -73,7 +73,9 @@ struct RealWatch {
   ) {
     let isShut = phone.isShut()
     // "It's urgent" and "I'm up" always work. Too early to be up is the one "no" there is.
-    if isShut, ask == .unlock(.urgent) || ask == .imUp {
+    // "I'm up" ends a night. A daytime lock on its own isn't one.
+    let isUp = ask == .imUp && result?.book.night != nil
+    if isShut, ask == .unlock(.urgent) || isUp {
       var tooEarly = false
       if case .refused(.tooEarly, _) = result?.answer { tooEarly = true }
       if !tooEarly { fault("urgent or I'm up left apps shut", "\(phone.saved)") }
@@ -81,7 +83,7 @@ struct RealWatch {
     // What a page shows, and what a widget would read by itself.
     let widget = LockRun(phone, in: phone.calendar).status(at: wall)
     let status = result?.status ?? widget
-    for one in [status, widget] where (one.isLocked || !one.daytime.isEmpty) != isShut {
+    for one in [status, widget] where one.isLocked != isShut {
       fault("says one thing and does another", "says \(one.state), phone \(phone.shield)")
     }
     // A daytime lock ends when it says, and is never longer than any lock may be.
@@ -110,9 +112,12 @@ struct RealWatch {
     }
 
     // What's left is about the night's lock: apps a daytime lock alone holds aren't its.
-    let byDayAlone = !status.daytime.isEmpty && !status.isLocked
+    if isShut, !status.daytime.isEmpty, result?.book.night == nil {
+      promised = nil
+      return
+    }
     judgeNight(
-      phone, result, ask, before, isShut: isShut && !byDayAlone, isTrue: isTrue, status: status,
+      phone, result, ask, before, isShut: isShut, isTrue: isTrue, status: status,
       wake: wake, real: real, wall: wall)
   }
 
@@ -120,6 +125,8 @@ struct RealWatch {
     _ phone: FakePhone, _ result: LockResult?, _ ask: LockCommand?, _ before: Before, isShut: Bool,
     isTrue: Bool, status: LockStatus, wake: LockWake, real: Double, wall: Date
   ) {
+    // With daytime locks on, the status gives the hours of everything that's on.
+    let hours = result?.book.night?.span ?? status.span
     var refused = false
     if case .refused = result?.answer { refused = true }
     let persons: Bool =
@@ -153,7 +160,7 @@ struct RealWatch {
       if isShut, let promised, real > promised + 120 {
         fault("shut past its end, unreadable", "\(Int(real - promised)) s over")
       }
-      if isShut, let span = status.span, !isFreed(span, phone) {
+      if isShut, let span = hours, !isFreed(span, phone) {
         fault("shut with no timer to open, unreadable", "\(span.unlock.ISO8601Format())")
       }
       return
@@ -166,23 +173,23 @@ struct RealWatch {
     }
 
     // A lock that began after the last one's end is another lock.
-    if isShut, let span = status.span, let end = promised,
+    if isShut, let span = hours, let end = promised,
       real - wall.timeIntervalSince(span.lock) >= end - 61
     {
       promised = nil
     }
 
     // Never past the unlock time.
-    if isShut, let span = status.span, wall >= span.unlock {
+    if isShut, let span = hours, wall >= span.unlock {
       fault("shut past the unlock time", "\(span.unlock.ISO8601Format())")
     }
-    if isShut, let span = status.span, span.unlock.timeIntervalSince(span.lock) > 14 * 3600 {
+    if isShut, let span = hours, span.unlock.timeIntervalSince(span.lock) > 14 * 3600 {
       fault("over 14 hours", "\(span)")
     }
-    if isShut, let promised, real > promised + 61, !clockUnknown {
+    if isShut, status.daytime.isEmpty, let promised, real > promised + 61, !clockUnknown {
       fault("shut longer than planned", "\(Int(real - promised)) s over")
     }
-    if isShut, let span = status.span, !isFreed(span, phone) {
+    if isShut, let span = hours, !isFreed(span, phone) {
       fault("shut with no timer to open", "nothing for \(span.unlock.ISO8601Format())")
     }
 
@@ -195,13 +202,13 @@ struct RealWatch {
     }
 
     // The lock that isn't doing its job says so.
-    if !isShut, !isForAWhile, let span = status.span, span.contains(wall), status.state == .open,
+    if !isShut, !isForAWhile, let span = hours, span.contains(wall), status.state == .open,
       span.unlock.timeIntervalSince(wall) >= 900
     {
       fault("silent: in hours, open, says open", "span \(span)")
     }
 
-    if isShut, let span = status.span {
+    if isShut, let span = hours {
       let end = real + span.unlock.timeIntervalSince(wall)
       promised = min(end, promised.map { $0 > real ? $0 : end } ?? end)
     } else if persons || (promised.map { real >= $0 } ?? false) || !isForAWhile {

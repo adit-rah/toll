@@ -57,6 +57,7 @@ final class RealPhone: LockPart, @unchecked Sendable {
     phone.refuses = { _ in isRefusing }
     if isSetUp { return }
     isSetUp = true
+    run.begin(with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: wall)
     wake(.app, .choose(AppChoice(data: Data([1]), count: 6)))
     wake(.app, .setUsual(usualHours))
   }
@@ -125,13 +126,13 @@ final class RealPhone: LockPart, @unchecked Sendable {
     for one in due { wake(one.call) }
   }
 
-  private let places = [UUID(), UUID(), UUID()]
+  private let dayPlaces = [UUID(), UUID(), UUID()]
 
   /// Short daytime locks on several at once, most of them about to start: what people change while
   /// the phone is in their hand.
   private func byDay() {
     guard chance(10) else { return }
-    let id = places[roll(places.count)]
+    let id = dayPlaces[roll(dayPlaces.count)]
     switch roll(10) {
     case 0: wake(.app, .skipDaytimeToday(id))
     case 1: wake(.app, .deleteDaytime(id))

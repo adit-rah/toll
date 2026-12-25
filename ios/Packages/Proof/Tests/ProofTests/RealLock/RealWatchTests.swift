@@ -27,6 +27,18 @@ struct RealWatchTests {
     #expect(night.sees(.open).contains { $0.hasPrefix("access off isn't said") })
   }
 
+  @Test func aDaytimeLockNothingWillOpenIsCaught() throws {
+    var night = try Night11()
+    let found = night.seesByDay(for: 1800)
+    #expect(found.contains { $0.hasPrefix("a daytime lock with no timer to open") })
+  }
+
+  @Test func aDaytimeLockStillShutPastItsEndIsCaught() throws {
+    var night = try Night11()
+    let found = night.seesByDay(for: -600)
+    #expect(found.contains { $0.hasPrefix("a daytime lock past its end") })
+  }
+
   @Test func openingWithAFullDiskAndSayingSoIsRight() throws {
     var night = try Night11()
     night.phone.canWrite = false
@@ -51,6 +63,7 @@ private struct Night11 {
       return try #require(calendar.date(from: parts))
     }
     let run = LockRun(phone, in: calendar)
+    run.begin(with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: try at(14))
     run.wake(.app, .choose(AppChoice(data: Data([1]), count: 6)), id: UUID(), at: try at(14))
     let hours = UsualHours(every: .init(lock: .init(23), unlock: .init(7)))
     run.wake(.app, .setUsual(hours), id: UUID(), at: try at(14))
@@ -72,6 +85,17 @@ private struct Night11 {
     let was = result.status
     result.status = LockStatus(
       state, span: was.span, apps: was.apps, unlocksLeft: was.unlocksLeft, version: was.version)
+    judge()
+    return watch.faults.map(\.kind)
+  }
+
+  /// The same, with a daytime lock beside it that no timer is for.
+  mutating func seesByDay(for seconds: TimeInterval) -> [String] {
+    let was = result.status
+    let day = DaytimeOn(id: UUID(), name: "", until: now + seconds + 7)
+    result.status = LockStatus(
+      was.state, span: was.span, apps: was.apps, unlocksLeft: was.unlocksLeft,
+      version: was.version, daytime: [day])
     judge()
     return watch.faults.map(\.kind)
   }

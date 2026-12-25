@@ -80,6 +80,8 @@ private final class Short {
     calendar.timeZone = try #require(TimeZone(identifier: "America/Toronto"))
     phone = FakePhone(calendar)
     at(7, 14)
+    let run = LockRun(phone, in: phone.calendar)
+    run.begin(with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: now)
     wake(.choose(AppChoice(data: Data([1]), count: 6)))
     wake(.setUsual(.init(every: .init(lock: .init(23), unlock: .init(7)))))
   }
