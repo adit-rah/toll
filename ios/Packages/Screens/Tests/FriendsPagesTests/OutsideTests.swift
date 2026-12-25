@@ -36,8 +36,8 @@ import Testing
       var now = at(23, 10, edit)
       let span = Span(lock: clock(23, 10), unlock: clock(23, 10).addingTimeInterval(28800))
       now.lock = LockStatus(
-        .locked(Locked(since: clock(23, 10))), span: span, tonight: tonight,
-        apps: 6, unlocksLeft: 3, version: 1)
+        .locked(Locked(since: clock(23, 10))), span: span, apps: 6,
+        unlocksLeft: 3, version: 1, tonight: tonight)
       return now
     }
     #expect(FriendPages.afterLock(at(23)) == nil)
