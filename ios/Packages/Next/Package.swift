@@ -29,6 +29,7 @@ let package = Package(
     .target(
       name: "Next",
       dependencies: [
+        .product(name: "Alarm", package: "Alarm"),
         .product(name: "AlarmDevice", package: "Alarm"),
         .product(name: "Friends", package: "Friends"),
         .product(name: "FriendsDevice", package: "Friends"),

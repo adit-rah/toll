@@ -217,7 +217,9 @@ public final class AppHost {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
       // Before the files go, so that nothing writes one again.
-      for keeper in keepers { keeper.forget() }
+      for keeper in keepers {
+        _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
+      }
       started = await starter.deleteEverything(at: now, in: calendar())
       return true
     // With no lock to ask, the way out is still there.

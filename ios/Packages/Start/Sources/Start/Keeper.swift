@@ -11,8 +11,9 @@ import Promises
   func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer?
   /// Nil when the question isn't this part's.
   func ask(_ question: SystemQuestion) async -> Bool?
-  /// "Delete everything". The files go by the list; this is what's held in memory.
-  func forget()
+  /// "Delete everything". The files go by the list; this is what's held in memory. The files wait for
+  /// it, though not for long.
+  func forget() async
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
 }

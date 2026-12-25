@@ -55,6 +55,7 @@ Promises.PlanLineKind can be lock
 Promises.PlanLineKind can be reminder
 Promises.PlanLineKind can be tomorrowsTasks
 Promises.PlanLineKind can be unlock
+Promises.PlanQuestion can be afternoons
 Promises.PlanQuestion can be asFarAsItGoes
 Promises.PlanQuestion can be awakeLonger
 Promises.PlanQuestion can be bedTime
@@ -83,6 +84,9 @@ Promises.PlanQuestion can be wakes
 Promises.PlanQuestion can be wantsMore
 Promises.SleepDay.From can be sleep
 Promises.SleepDay.From can be steps
+Promises.TwelveWeeks.Change can be longer
+Promises.TwelveWeeks.Change can be same
+Promises.TwelveWeeks.Change can be shorter
 schema: whole number
 value.added[]: text
 value.answers.alarm: yes or no
@@ -97,6 +101,7 @@ value.answers.keepsUp[]: text
 value.answers.lieAwake: yes or no
 value.answers.monthlyReviews: yes or no
 value.answers.outside: yes or no
+value.answers.saidAfternoons: yes or no
 value.answers.sleepsInDay: yes or no
 value.answers.sleepyByDay: yes or no
 value.answers.troubleOften: yes or no
@@ -150,6 +155,17 @@ value.lockTimes.byWeekday.6.unlock.minutes: whole number
 value.lockTimes.byWeekday.7.byHand: yes or no
 value.lockTimes.byWeekday.7.lock.minutes: whole number
 value.lockTimes.byWeekday.7.unlock.minutes: whole number
+value.long.began.day: whole number
+value.long.began.month: whole number
+value.long.began.year: whole number
+value.long.closed: yes or no
+value.long.found.after: whole number
+value.long.found.before: whole number
+value.long.found.change: text
+value.long.nights[].minutes: whole number
+value.long.nights[].night.day: whole number
+value.long.nights[].night.month: whole number
+value.long.nights[].night.year: whole number
 value.moves.backTo.minutes: whole number
 value.moves.baseAsleep.minutes: whole number
 value.moves.baseLock.minutes: whole number

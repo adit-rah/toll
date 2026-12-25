@@ -1,9 +1,11 @@
+import Alarm
 import CantSleepPages
 import Promises
 import QuestionPages
 import StartKeepers
 import SundayPages
 
+@testable import BadNightPages
 @testable import HealthPages
 @testable import SetupPages
 
@@ -19,6 +21,12 @@ extension Made {
     kept.differsEveryDay = true
     return kept
   }
+
+  static let alarm = AlarmChoices(
+    weekend: TimeOfDay(8, 30), once: .init(night, morning, chosen: date), nap: later)
+
+  static let roughDay = RoughDayKeeper.Kept(
+    day: RoughDay(night: night, onHomeScreen: true, said: date))
 
   static let keptTimes = ["lastCoffee 840 1350"]
 

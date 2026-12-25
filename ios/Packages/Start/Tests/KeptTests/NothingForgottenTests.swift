@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import StartKeepers
@@ -37,6 +38,8 @@ struct NothingForgottenTests {
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
+      "rough-day.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],

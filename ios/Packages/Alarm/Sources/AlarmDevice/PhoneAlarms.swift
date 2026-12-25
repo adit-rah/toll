@@ -12,12 +12,16 @@
     private struct Nothing: AlarmMetadata {}
 
     private let words: AlarmWords
-    private let tint: (red: Double, green: Double, blue: Double)
+    private let tint: Parts
+    private let onTint: Parts
 
-    /// The app hands in the parts of its tint. No color is chosen here.
-    public init(words: AlarmWords, tint: (red: Double, green: Double, blue: Double)) {
+    public typealias Parts = (red: Double, green: Double, blue: Double)
+
+    /// The app hands in the parts of its colors: the button's, and its words'. None is chosen here.
+    public init(words: AlarmWords, tint: Parts, onTint: Parts) {
       self.words = words
       self.tint = tint
+      self.onTint = onTint
     }
 
     public func isAllowed() async -> Bool? {
@@ -39,7 +43,7 @@
     public func set(_ alarm: SetAlarm) async -> Bool {
       let up = AlarmButton(
         text: .init(stringLiteral: words.imUp.text),
-        textColor: .init(red: tint.red, green: tint.green, blue: tint.blue),
+        textColor: .init(red: onTint.red, green: onTint.green, blue: onTint.blue),
         systemImageName: "sun.max")
       let alert = AlarmPresentation.Alert(
         title: .init(stringLiteral: words.timeToGetUp.text), secondaryButton: up,
