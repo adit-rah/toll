@@ -82,8 +82,6 @@ extension LockBook {
     if let open = unlock, open.isOpen || (kind == .fiveMinutes && !open.endsEarlyLock) {
       return nil
     }
-    // Nothing could lock them again. "It's urgent" is still there.
-    if kind == .fiveMinutes, !knowsWhatToLock { return .notSetUp }
     if kind == .fiveMinutes, unlocksLeft(at: now, in: calendar) == 0 { return .noUnlocksLeft }
     guard limits.mayUnlock || kind == .urgent else { return .timerRefused }
     let opens = kind == .urgent ? now : now + LockNumbers.wait
@@ -105,9 +103,7 @@ extension LockBook {
 
   private mutating func getUp(at now: Date) -> LockAnswer.Refusal? {
     guard let on = night else { return .notLocked }
-    // When the lock's own file was lost, nobody can say how near the morning is.
-    let isMorning = on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning
-    guard isMorning || !knowsWhatToLock else { return .tooEarly }
+    guard on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning else { return .tooEarly }
     night = nil
     unlock = nil
     ended = Ended(night: on.night, at: now)

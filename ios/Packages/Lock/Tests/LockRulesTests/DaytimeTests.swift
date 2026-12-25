@@ -7,6 +7,18 @@ import Testing
 /// Locks for hours of the day, such as studying: their own times, their own apps, and never in the
 /// night's way.
 struct DaytimeTests {
+  @Test func gettingUpEndsTheNightAndNotADaytimeLock() throws {
+    let lived = try Lived.setUp()
+    lived.send(
+      .saveDaytime(
+        DaytimeLock(
+          id: UUID(), name: "", weekdays: Set(1...7), from: .init(6, 20), to: .init(7, 30))))
+    lived.use(to: try lived.date(8, 6, 30))
+    #expect(lived.send(.imUp)?.refusal == nil)
+    #expect(lived.isShut && lived.book.night == nil && lived.book.daytimeOn.count == 1)
+    #expect(lived.send(.unlock(.urgent))?.refusal == nil && !lived.isShut)
+  }
+
   let study = UUID()
 
   func daytime(_ from: TimeOfDay, _ to: TimeOfDay) -> DaytimeLock {

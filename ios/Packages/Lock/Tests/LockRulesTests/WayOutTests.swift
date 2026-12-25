@@ -44,7 +44,9 @@ struct WayOutTests {
     let lived = try locked(trouble)
     #expect(lived.isShut && lived.status.isLocked)
     lived.ask(nil)
-    #expect(lived.isShut && lived.status.isLocked)
+    // With a full disk nothing says when to open them, so they're opened at the first look.
+    #expect(lived.isShut == (trouble != .fullDisk) && lived.status.isLocked == lived.isShut)
+    #expect(lived.isShut || lived.status.state == .broken(.filesUnusable))
     for command in [LockCommand.skipTonight, .unlock(.fiveMinutes), .lockAgain, .resume] {
       let answer = try #require(lived.send(command))
       #expect(answer.status.isLocked == lived.isShut, "\(command)")
@@ -66,7 +68,7 @@ struct WayOutTests {
   func fiveMinutesIsRefusedWhenNothingCanLockAgain(trouble: Trouble) throws {
     let lived = try locked(trouble)
     lived.ask(nil)
-    #expect(lived.send(.unlock(.fiveMinutes))?.refusal == .notSetUp)
+    #expect(lived.send(.unlock(.fiveMinutes))?.refusal == .readOnly)
     lived.use(to: try lived.date(7, 23, 45))
     #expect(lived.isShut)
     lived.use(to: try lived.date(8, 7))
@@ -82,6 +84,7 @@ struct WayOutTests {
     lived.ask(nil)
     #expect(lived.book.needsApps)
     try lived.pickUp(8, duringALock ? 8 : 12)
+    lived.ask(nil)
     #expect(!lived.isShut && lived.status.state == .broken(.appsGone))
     lived.send(.choose(AppChoice(data: Data([1]), count: 6)))
     #expect(lived.status.state == .notSetUp(.times) && !lived.book.needsApps)
@@ -90,25 +93,57 @@ struct WayOutTests {
     #expect(lived.isShut && lived.broken() == nil)
   }
 
-  /// Apps lock at the usual time also with a full disk, and what's shown is asked of the phone.
+  /// A look that can't be written down leaves apps open, and says why.
   @Test func aFullDiskAtTheLockTime() throws {
     let lived = try Lived.setUp(lock: .init(23))
     lived.happens(.fullDisk)
     lived.use(to: try lived.date(7, 23, 30))
-    #expect(lived.isShut && lived.status.isLocked)
-    #expect(lived.status.span?.unlock == (try lived.date(8, 7)))
-    // The file can't say so. It promises nothing.
-    #expect(lived.book.status(at: lived.now, in: lived.calendar).state == .due)
+    #expect(!lived.isShut && !lived.status.isLocked)
+    let result = lived.run.wake(.app, id: UUID(), at: lived.now)
+    #expect(result?.status.state == .broken(.filesUnusable))
+    #expect(result?.status.hasNoTimerToLock == true)
+    lived.phone.canWrite = true
+    lived.ask(nil)
+    #expect(lived.isShut && lived.broken() == nil)
     lived.use(to: try lived.date(8, 7))
+    #expect(!lived.isShut)
+  }
+
+  /// Seeds 37 and 301: the disk is full, and then the clock is set. The file can't be put right.
+  @Test(arguments: [3.6, -8.5])
+  func aFullDiskAndAnotherTime(hours: Double) throws {
+    let lived = try Lived.setUp(lock: .init(23))
+    lived.phone.ticks = Ticks(boot: "a", seconds: 0)
+    lived.use(to: try lived.date(8, 1))
+    lived.ask(nil)
+    lived.happens(.fullDisk)
+    lived.now += hours * 3600
+    lived.ask(nil)
     #expect(!lived.isShut && !lived.status.isLocked)
   }
 
-  /// It opened, and the next look finds a file that says "locked": then it's locked, and says so.
+  /// Seed 289: the file is damaged and iPhone takes no timer, so nothing would open them in time.
+  @Test func aDamagedFileAndNoTimers() throws {
+    let lived = try locked(.damaged)
+    lived.phone.refuses = { _ in true }
+    lived.ask(nil)
+    #expect(!lived.isShut)
+  }
+
+  /// Seed 135: that access is gone matters more than that it can't be written down.
+  @Test func accessGoesWithAFullDisk() throws {
+    let lived = try locked(.fullDisk)
+    lived.phone.access = .off
+    let result = lived.run.wake(.app, id: UUID(), at: lived.now)
+    #expect(result?.status.state == .broken(.accessOff) && !lived.status.isLocked)
+  }
+
+  /// It opened, and there's room again: the next look finds a file that says "locked".
   @Test func whenThereIsRoomAgainEverythingAgrees() throws {
     let lived = try locked(.fullDisk)
     lived.send(.unlock(.urgent))
     lived.use(to: lived.now + 300)
-    #expect(lived.isShut && lived.status.isLocked)
+    #expect(!lived.isShut)
     lived.phone.canWrite = true
     lived.ask(nil)
     #expect(lived.isShut && lived.broken() == nil)

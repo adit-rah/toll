@@ -18,9 +18,7 @@ extension LockBook {
       timers.isUnsure || !patterns.contains { $0.frees(end, in: calendar) }
     }.sorted()
 
-    var all = ends.prefix(3).map {
-      once("end", Span(lock: $0, unlock: $0 + LockNumbers.endCheck), in: calendar)
-    }
+    var all = ends.prefix(3).map { endTimer($0, in: calendar) }
     all += nights.map { check("check", after: $0.1) }
     all += relock(in: calendar)
     if let one { all.append(once("tonight", one, in: calendar, LockNumbers.secondLook)) }
@@ -38,6 +36,10 @@ extension LockBook {
     all += days.map { check("daycheck", after: $0.1) }
     all += patterns.dropFirst(nights.count)
     return Array(all.prefix(LockNumbers.timers))
+  }
+
+  func endTimer(_ end: Date, in calendar: Calendar) -> LockTimer {
+    once("end", Span(lock: end, unlock: end + LockNumbers.endCheck), in: calendar)
   }
 
   static let retryName = "retry."

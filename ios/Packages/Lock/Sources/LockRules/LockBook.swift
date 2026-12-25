@@ -48,8 +48,6 @@ public struct LockBook: Codable, Equatable, Sendable {
   /// nothing about it when access is back, so those apps have to be chosen again.
   var appsVoid = false
   var daytimeAppsVoid: Set<UUID> = []
-  /// iPhone held apps shut at the last look, though nothing here says which.
-  var isLeftShut = false
   var seen: [PlaceSeen] = []
   var clock: ClockAnchor?
   /// The time zone it last looked in.
@@ -67,8 +65,8 @@ public struct LockBook: Codable, Equatable, Sendable {
   public init() {}
 
   var isAnythingOn: Bool { locksOn > 0 }
-  /// Something is on, and they're where it locks.
-  var isHolding: Bool { night?.isAway == false || daytimeOn.contains { !$0.isAway } }
+  /// Something is on that locks apps here and now.
+  var isHolding: Bool { !holding.isEmpty }
   var locksOn: Int { (night == nil ? 0 : 1) + daytimeOn.count }
   /// iPhone lets it lock, and there's something to lock.
   var canLock: Bool { access == .allowed && apps.isChosen && appsReadable && !appsVoid }
@@ -80,29 +78,18 @@ public struct LockBook: Codable, Equatable, Sendable {
   func ownApps(of id: UUID) -> AppChoice? { daytimeApps.first { $0.id == id }?.apps }
   var home: SavedPlace? { places.first(where: \.isHome) }
 
-  /// What to do to the chosen apps.
-  public var shield: Shield {
-    guard unlock?.isOpen != true, isHolding else { return .open }
-    // Something is locked and this can't say what: whatever iPhone holds shut stays shut.
-    return knowsWhatToLock ? .shut : .leave
-  }
-  /// Of what's on, whether it could be locked again after it was opened.
-  var knowsWhatToLock: Bool {
-    (night?.isAway != false || canLock)
-      && daytimeOn.allSatisfy { $0.isAway || canLock($0.id) }
-  }
-
-  /// The apps of every lock that holds now, each with the ones it keeps open. An app in two of them
-  /// stays shut until both end.
-  var shut: [AppChoice] {
-    guard shield == .shut else { return [] }
-    var all = night?.isAway == false ? [apps] : []
-    for on in daytimeOn where !on.isAway {
+  /// The apps of every lock that's on where they are, each with the ones it keeps open. An app in two
+  /// of them stays shut until both end. A lock whose apps iPhone no longer knows holds nothing.
+  private var holding: [AppChoice] {
+    var all = night?.isAway == false && canLock ? [apps] : []
+    for on in daytimeOn where !on.isAway && canLock(on.id) {
       let apps = ownApps(of: on.id) ?? apps
       if !all.contains(apps) { all.append(apps) }
     }
     return all
   }
+  /// What iPhone should hold shut now.
+  public var shut: [AppChoice] { unlock?.isOpen == true ? [] : holding }
 
   /// What was chosen, for whoever can ask iPhone about it.
   public var nightChoice: AppChoice { apps }
@@ -131,10 +118,9 @@ public struct LockBook: Codable, Equatable, Sendable {
   /// The apps have to be chosen again: they were lost, or iPhone no longer knows them. While apps are
   /// locked the status says that, so whoever shows it asks this too.
   public var needsApps: Bool {
-    access == .allowed && (appsVoid || apps.data != nil && !(appsReadable && apps.isChosen))
+    access != .off
+      && (appsVoid || apps.data != nil && !(appsReadable && apps.isChosen))
   }
-
-  public enum Shield: String, Codable, Sendable { case shut, open, leave }
 
   /// The end of the last lock that's on.
   var lastUnlock: Date? {

@@ -63,11 +63,9 @@ public struct PhoneLock: LockPhone {
   // MARK: Apps
 
   /// The new ones first, so an app that was in another place in the list is never open in between.
-  public func set(_ shield: LockBook.Shield, _ apps: [AppChoice]) {
-    guard shield != .leave else { return }
-    let shut = shield == .shut ? apps : []
-    for (index, apps) in shut.enumerated() { screenTime.shut(Self.shield(index), apps) }
-    for index in shut.count..<max(shut.count, LockNumbers.shields) {
+  public func set(_ apps: [AppChoice]) {
+    for (index, apps) in apps.enumerated() { screenTime.shut(Self.shield(index), apps) }
+    for index in apps.count..<max(apps.count, LockNumbers.shields) {
       screenTime.open(Self.shield(index))
     }
   }

@@ -38,7 +38,8 @@ class FakePhone: LockPhone {
   var oldShut = false
   var hadOne = false
   var timers: [String: Set] = [:]
-  var shield = LockBook.Shield.open
+  enum Shield { case shut, open }
+  var shield = Shield.open
   var shut: [AppChoice] = []
   /// iPhone lifts every lock when this goes, and holds none without it.
   var access = Access.allowed {
@@ -148,10 +149,10 @@ class FakePhone: LockPhone {
     for name in names where isAlive() { timers[name] = nil }
   }
 
-  func set(_ shield: LockBook.Shield, _ apps: [AppChoice]) {
-    guard isAlive(), shield != .leave else { return }
+  func set(_ apps: [AppChoice]) {
+    guard isAlive() else { return }
     shut = access == .allowed ? apps : []
-    self.shield = access == .allowed ? shield : .open
+    shield = shut.isEmpty ? .open : .shut
   }
   func isShut() -> Bool { shield == .shut }
   func liftOld() { if isAlive() { oldShut = false } }

@@ -6,7 +6,7 @@ import Synchronization
 extension LockBook {
   enum CodingKeys: String, CodingKey, CaseIterable {
     case usual, rules, apps, daytime, daytimeApps, daytimeAppsGone, appsVoid,
-      daytimeAppsVoid, isLeftShut, places, tonight, pause, unlock
+      daytimeAppsVoid, places, tonight, pause, unlock
     case skippedToday, night, daytimeOn
     case later, laterApps, counted, countedByDay, ended, setUpAt, freeUntil, pauseEnded, access,
       appsReadable
@@ -51,7 +51,6 @@ extension LockBook {
     daytimeAppsGone = Set(many(.daytimeAppsGone))
     appsVoid = one(.appsVoid) ?? false
     daytimeAppsVoid = Set(many(.daytimeAppsVoid))
-    isLeftShut = one(.isLeftShut) ?? false
     places = many(.places)
     tonight = one(.tonight)
     pause = one(.pause)

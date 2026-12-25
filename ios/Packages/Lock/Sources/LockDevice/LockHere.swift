@@ -2,6 +2,7 @@ import Foundation
 // Whoever loads the lock on an iPhone gets its commands and its book with it.
 @_exported import LockRules
 import Promises
+import Synchronization
 
 /// The lock on this iPhone, for the app and its extensions. Every one of them does the same thing:
 /// looks at the clock, and leaves the phone as it should be.
@@ -9,6 +10,7 @@ public struct LockHere: Sendable {
   /// This iPhone's own mark, when the app knows it.
   private let phone: String?
   private let access: (@Sendable () -> Access)?
+  private let last = LastLook()
 
   /// For the app, which can ask iPhone about access.
   public init(phone: String?, access: @escaping @Sendable () -> Access) {
@@ -54,7 +56,9 @@ public struct LockHere: Sendable {
   ) -> LockAnswer? {
     var answer: LockAnswer?
     work(places) {
-      answer = LockRun($0, in: .current).wake(wake, command, id: UUID(), at: now)?.answer
+      let result = LockRun($0, in: .current).wake(wake, command, id: UUID(), at: now)
+      answer = result?.answer
+      last.isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
     }
     return answer
   }
@@ -83,6 +87,7 @@ public struct LockHere: Sendable {
     switch lock()?.peek() {
     case .book(let book, _): book
     case .newer(let theirs, let mine): theirs.with(mine)
+    case .some(.none(_, hadOne: true)): .afterLoss
     default: LockBook()
     }
   }
@@ -100,10 +105,17 @@ public struct LockHere: Sendable {
   public static var knowsRestarts: Bool { PhoneClock.boot != nil }
 }
 
+/// The file can't say that it couldn't be written, so the program that tried remembers.
+private final class LastLook: Sendable {
+  let isUnsaved = Mutex(false)
+}
+
 extension LockHere: LockPart {
   public func status(at now: Date) -> LockStatus {
-    lock().map { LockRun($0, in: .current).status(at: now) }
+    let status =
+      lock().map { LockRun($0, in: .current).status(at: now) }
       ?? LockBook().status(at: now, in: .current)
+    return last.isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await ask(command, at: now) ?? .refused(.readOnly, status(at: now))

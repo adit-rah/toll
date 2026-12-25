@@ -52,7 +52,7 @@ extension LockBook {
     let chosen = tonight.flatMap { $0.night == night ? $0 : nil }
     if chosen?.isSkipped == true { return nil }
     guard let span = chosen?.span ?? usualSpan(night, in: calendar), span.unlock > now,
-      !isOver(night, span)
+      !isOver(span)
     else { return nil }
     guard let pause, pause.from < span.unlock, pause.until.map({ span.lock < $0 }) ?? true,
       chosen.map({ $0.at < pause.at }) ?? true
@@ -62,9 +62,9 @@ extension LockBook {
     return Due(night: night, span: Span(lock: until, unlock: span.unlock))
   }
 
-  private func isOver(_ night: Night, _ span: Span) -> Bool {
-    ended.map { night <= $0.night && span.lock <= $0.at } ?? false
-  }
+  /// It would have begun before the last one ended. After a flight, or with new times, two can overlap,
+  /// and apps that unlocked don't lock again for the second.
+  private func isOver(_ span: Span) -> Bool { ended.map { span.lock <= $0.at } ?? false }
 
   /// The night a change is about: tonight, skipped or paused or not, or else the next with a lock.
   func target(at now: Date, in calendar: Calendar) -> Due? {
@@ -72,7 +72,7 @@ extension LockBook {
     for night in [today, today.adding(1, in: calendar)] {
       let chosen = tonight.flatMap { $0.night == night ? $0.span : nil }
       guard let span = chosen ?? usualSpan(night, in: calendar), span.unlock > now,
-        !isOver(night, span)
+        !isOver(span)
       else { continue }
       if night == today || pause?.covers(now) == true || tonight?.night == night {
         return Due(night: night, span: span)
