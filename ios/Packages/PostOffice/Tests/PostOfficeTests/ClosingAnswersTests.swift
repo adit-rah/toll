@@ -287,3 +287,45 @@ func aBoxTakenBackIsNotClosedLater(isHeard: Bool) async throws {
     #expect(try await other.post.friendsHere() == .here)
   }
 }
+
+/// A's move reaches the server and its app never hears. B, which believes it still has the box, is
+/// tapped: it's B's only once the server says so, and deleting on A leaves it.
+@Test func aTapOnTheOtherIPhoneAsksSoThatDeletingLeavesItsBox() async throws {
+  for server in try reached() {
+    let lost = Deaf(server.wire)
+    let wire = Unplugged(server.wire)
+    let clock = Clock(server.now)
+    let second = HeldPhone(wire, clock, server.calendar)
+    let box = try await second.open()
+    let first = HeldPhone(lost, clock, server.calendar)
+    carry(second, to: first)
+    lost.stopHearing(true)
+    await #expect(throws: PostError.offline) { _ = try await first.open() }
+    lost.stopHearing(false)
+
+    wire.plug(false)
+    await #expect(throws: PostError.offline) { _ = try await second.open() }
+    wire.plug(true)
+    wire.forget()
+    #expect(try await second.open() == box)
+    #expect(wire.paths.first == "/open")
+    #expect(try await second.post.friendsHere() == .here)
+    #expect(await first.post.deleteBoxes() == [box.number: .elsewhere])
+    #expect(try await second.post.friendsHere() == .here)
+  }
+}
+
+/// Friends on the iPhone that has it goes on without the server until someone taps.
+@Test func withoutATapNothingNewIsAsked() async throws {
+  let wire = Unplugged(HolderRule())
+  let phone = HeldPhone(wire, Clock(noon))
+  _ = try await phone.open()
+  wire.forget()
+  try await phone.post.deliverAlerts(to: Data([1]))
+  #expect(wire.paths == ["/open"], "only the new address")
+  wire.forget()
+  try await phone.post.deliverAlerts(to: Data([1]))
+  #expect(wire.paths.isEmpty)
+  wire.plug(false)
+  #expect(try await phone.post.friendsHere() == .here)
+}

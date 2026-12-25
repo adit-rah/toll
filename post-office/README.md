@@ -198,10 +198,6 @@ Limits, each with a test that marks it:
 - An iPhone that hasn't heard it was moved from says Here until the server next answers it. If it
   writes its copy of the box last, the new one can say Held elsewhere; **Use Friends on this iPhone?**
   puts it right.
-- Rare: two iPhones, A and B, share one iCloud Keychain, and B has the box. On A, **Use Friends on
-  this iPhone?** reaches the server, and the app stops before the answer comes. On B, the same tap
-  succeeds without asking the server, as B hasn't since. **Delete everything** on A then closes the box
-  B is using: its friends are lost, with no warning on B.
 - If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
 - An answer the old iPhone had taken and not finished with when Friends moved doesn't come to the new
   one. It comes back only if Friends moves back.
