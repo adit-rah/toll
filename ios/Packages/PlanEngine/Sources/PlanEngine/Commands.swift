@@ -13,14 +13,26 @@ extension Planner {
 
   private func run(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     guard writable else { return .notApplied(.readOnly) }
+    // Anything asked after a change puts it beyond taking back.
+    let last = takeUndo()
     switch command {
+    case .undo: return await undo(last, at: now)
     case .answer(let id, let yes): return await answer(id, yes: yes, at: now)
     case .setLine(let kind, let time, let ends):
-      return await setLine(kind, time, ends: ends, at: now)
+      return await remembering(kind, at: now) {
+        await setLine(kind, time, ends: ends, at: now)
+      }
     case .remove(let kind):
       guard kind != .lock, kind != .unlock else { return .notApplied(.notSetUp) }
-      read(at: now) { $0.change(kind, removed: true) }
-    case .add(let kind): read(at: now) { $0.change(kind, removed: false) }
+      return await remembering(kind, at: now) {
+        read(at: now) { $0.change(kind, removed: true) }
+        return .done
+      }
+    case .add(let kind):
+      return await remembering(kind, at: now) {
+        read(at: now) { $0.change(kind, removed: false) }
+        return .done
+      }
     case .told(let question, let values): return await told(question, values, at: now)
     case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
     case .usualTimes(let asleep, let awake, let weekend):
@@ -44,6 +56,7 @@ extension Planner {
         fresh.history = $0.state.history
         fresh.situations = $0.state.situations
         fresh.since = $0.state.since
+        fresh.forgotAt = $0.state.forgotAt
         fresh.earlyWake = $0.state.earlyWake
         fresh.zone = $0.state.zone
         fresh.started = $0.night
@@ -104,7 +117,11 @@ extension Planner {
   /// Nil when the lock took every command.
   private func apply(_ commands: [LockCommand], at now: Date) async -> LockAnswer.Refusal? {
     for command in commands {
-      if case .refused(let why, _) = await lock.send(command, at: now) { return why }
+      if case .setUsual(let hours) = command {
+        if let why = await move(to: hours, at: now) { return why }
+      } else if case .refused(let why, _) = await lock.send(command, at: now) {
+        return why
+      }
     }
     return nil
   }

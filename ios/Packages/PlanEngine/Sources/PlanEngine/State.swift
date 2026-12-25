@@ -38,6 +38,10 @@ struct State: Codable, Sendable, Equatable {
   var since: Night?
   /// The night whose sleep, and any before it, is no longer spoken of.
   var forgotLast: Night?
+  /// When they last deleted their nights. Sleep that had begun by then is never taken in again,
+  /// however often Apple Health offers it. A night alone can't say that: in the morning it is still
+  /// the night just slept.
+  var forgotAt: Date?
 
   struct Typed: Codable, Sendable, Equatable {
     var week: Usual.Times
@@ -109,7 +113,16 @@ struct State: Codable, Sendable, Equatable {
     /// The lock a late event would have had, when they said no, and how often tonight.
     var lateNo: LateNo?
     var helping: Night?
+    /// The last two weeks' answers about lying awake and worry, oldest first.
+    var awake: [Awake]?
+    /// The last Sunday whose review was looked through.
+    var reviewed: Night?
     var unlockedAsked: Night?
+  }
+
+  struct Awake: Codable, Sendable, Equatable {
+    var review: Night
+    var yes: Bool
   }
 
   struct LateNo: Codable, Sendable, Equatable {
@@ -166,6 +179,7 @@ extension State {
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     forgotLast = try c.decodeIfPresent(Night.self, forKey: .forgotLast)
+    forgotAt = try c.decodeIfPresent(Date.self, forKey: .forgotAt)
   }
 
   /// The situations holding on a night.
@@ -223,6 +237,8 @@ extension State.Waits {
     lateNo = try c.decodeIfPresent(State.LateNo.self, forKey: .lateNo)
     declined = try c.decodeIfPresent([String: Night].self, forKey: .declined) ?? [:]
     helping = try c.decodeIfPresent(Night.self, forKey: .helping)
+    awake = try c.decodeIfPresent([State.Awake].self, forKey: .awake)
+    reviewed = try c.decodeIfPresent(Night.self, forKey: .reviewed)
     unlockedAsked = try c.decodeIfPresent(Night.self, forKey: .unlockedAsked)
   }
 }

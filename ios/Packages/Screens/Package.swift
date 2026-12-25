@@ -6,7 +6,7 @@ import PackageDescription
 //
 // One line a feature, in order of the alphabet. `Setup` is Sources/SetupPages and
 // Tests/SetupPagesTests, both needed. Then add the feature to `AllPages`.
-let features: [String] = ["Home", "LockSettings"]
+let features: [String] = ["Home", "LockSettings", "Plan", "Question", "Sunday"]
 
 let pages: [Target.Dependency] = [
   .product(name: "Promises", package: "Promises"),
@@ -14,11 +14,19 @@ let pages: [Target.Dependency] = [
 ]
 // What one feature loads beyond the rest, and what only its tests do.
 let more: [String: [Target.Dependency]] = [
+  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
   "Home": [.product(name: "SafetyCheck", package: "Messages")],
   "LockSettings": [.byName(name: "HomePages")],
 ]
 let moreForTests: [String: [Target.Dependency]] = [
-  "Home": [.product(name: "Messages", package: "Messages")]
+  "Plan": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Sunday": [.product(name: "PlanEngine", package: "PlanEngine")],
+  "Question": [
+    .product(name: "PlanEngine", package: "PlanEngine"),
+    .product(name: "Messages", package: "Messages"),
+  ],
+  "Home": [.product(name: "Messages", package: "Messages")],
 ]
 let testing: [Target.Dependency] = [
   "ScreenCheck",
@@ -32,6 +40,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Messages"),
+    .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
     .package(path: "../Proof"),
     .package(path: "../Stage"),
