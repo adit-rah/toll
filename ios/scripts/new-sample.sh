@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SAMPLES=ios/Packages/Start/Tests/KeptTests/Samples
 git fetch -q --tags origin || echo "The newest release may be missing: it couldn't be fetched." >&2
-newest=$(git tag --list 'v*' --sort=-v:refname | head -1)
+newest=$(git tag --list 'v*' --sort=-v:refname | awk 'NR==1')
 RELEASED_SAMPLES=$([ -z "$newest" ] || git ls-tree -r --name-only "$newest" -- $SAMPLES)
 export RELEASED_SAMPLES
 swift test --package-path ios/Packages/Start --filter theNewestSampleIsTodaysShape
