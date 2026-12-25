@@ -21,7 +21,8 @@ import Testing
       let ids = now.friendsNow.friends.map(\.id)
       guard let first = ids.first, let last = ids.last else { return now }
       now.friendsNow.goToBed = [first]
-      now.friendsNow.notes = [first: .bigDay, last: .goodnight]
+      now.friendsNow.notes[first] = .bigDay
+      now.friendsNow.notes[last] = .goodnight
       now.friendsNow.lent = .init(id: "l", friend: first, window: lake)
       now.friendsNow.gifts = [.init(id: "g", friend: last, window: lake)]
       now.friendsNow.turnIns = [
