@@ -90,8 +90,10 @@ let package = Package(
         .product(name: "Messages", package: "Messages"),
         .product(name: "PlanEngine", package: "PlanEngine"),
         .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "QuestionPages", package: "Screens"),
         .product(name: "Sealing", package: "PostOffice"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "SundayPages", package: "Screens"),
       ]),
   ]
 )
