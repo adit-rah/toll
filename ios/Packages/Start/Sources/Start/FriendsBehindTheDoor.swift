@@ -91,6 +91,18 @@ final class DooredLetters: LettersPart {
   func refuse(_ pass: WritePass) async throws(PostError) {
     try await inside { part throws(PostError) in try await part.refuse(pass) }
   }
+  func end(_ pass: WritePass) async throws(PostError) {
+    try await inside { part throws(PostError) in try await part.end(pass) }
+  }
+  func remember(_ about: Data, for pass: WritePass) async throws(PostError) {
+    try await inside { part throws(PostError) in try await part.remember(about, for: pass) }
+  }
+  func remembered() async throws(PostError) -> [Data] {
+    try await inside { part throws(PostError) in try await part.remembered() }
+  }
+  func dropWaiting(to box: BoxAddress) async throws(PostError) {
+    try await inside { part throws(PostError) in try await part.dropWaiting(to: box) }
+  }
   func send(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
     async throws(PostError) -> LetterSent
   {

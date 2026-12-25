@@ -6,9 +6,7 @@ import TryPages
 struct TryList: View {
   let timeZone: String
   let now: @Sendable () -> Date
-  let endOldLock: @Sendable () async -> Bool
-  @State private var ended: Bool?
-  @State private var ending = false
+  let lock: AnyView?
 
   private let windows: KeyValuePairs = [
     "Rooftops, 8:30 pm": "window-roofs-2030",
@@ -50,6 +48,16 @@ struct TryList: View {
           Text("Real: the plan and messages once the lock is in. Stand-in: the lock. No app locks.")
         }
         Section("What you can try") {
+          if let lock {
+            NavigationLink {
+              lock
+            } label: {
+              VStack(alignment: .leading) {
+                Text("The lock on this iPhone")
+                Text("Real: apps lock and unlock. A plain page, until its own are built.")
+              }
+            }
+          }
           NavigationLink {
             LockTrial(timeZone: timeZone, now: now)
           } label: {
@@ -80,22 +88,6 @@ struct TryList: View {
           Text("Windows")
         } footer: {
           Text("Real: the drawing and how it moves. Made up: the night, 23 December in Toronto.")
-        }
-        Section {
-          Button("End the old lock") {
-            ending = true
-            Task {
-              ended = await endOldLock()
-              ending = false
-            }
-          }
-          .disabled(ending || ended == true)
-          if let ended {
-            Text(ended ? "Done. Nothing is locked." : "That didn't finish. Tap again.")
-          }
-        } footer: {
-          Text(
-            "Unlocks apps the earlier version locked and stops its timers. What it saved stays.")
         }
       }
       .navigationTitle("Next")

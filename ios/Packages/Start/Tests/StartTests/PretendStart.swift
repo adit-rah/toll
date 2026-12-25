@@ -31,6 +31,7 @@ struct Phone: Equatable, Sendable {
   var hasFriends = true
   /// How late these two answer.
   var planTakes = Duration.zero
+  var friendsTakes = Duration.zero
   var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
   var lostItsFiles = false
@@ -60,10 +61,24 @@ final class PretendStart: StartingPhone {
   /// What stands in for the lock, when a test brings its own.
   private let standingIn: (any LockPart)?
 
+  /// The lock a test brings in place of the pretend one, and what deleting and opening tell it.
+  private let real: (any StartingLock)?
+  private let onDelete: (@Sendable (Date) async -> Void)?
+  private let onOpenEverything: (@Sendable () -> Void)?
+  private let atDeletion = Mutex([String]())
+
+  /// What the brought lock had begun by the time anything was erased.
+  var begunWhenDeleted: [String] { atDeletion.withLock { $0 } }
+
   init(
-    _ phone: Phone = Phone(), dyingAfter steps: Int = .max, standingIn: (any LockPart)? = nil
+    _ phone: Phone = Phone(), dyingAfter steps: Int = .max, standingIn: (any LockPart)? = nil,
+    real: (any StartingLock)? = nil, onDelete: (@Sendable (Date) async -> Void)? = nil,
+    onOpenEverything: (@Sendable () -> Void)? = nil
   ) {
     self.standingIn = standingIn
+    self.real = real
+    self.onDelete = onDelete
+    self.onOpenEverything = onOpenEverything
     state = Mutex(State(phone: phone, steps: steps))
   }
 
@@ -100,6 +115,8 @@ final class PretendStart: StartingPhone {
 
   func deleteEverything(at now: Date) async -> EraseResult? {
     _ = ask("delete")
+    if let lock = real as? MadeLock { atDeletion.withLock { $0 = lock.begins } }
+    await onDelete?(now)
     change { $0.erasing = Erased.allCases }
     return await finishDeletion(at: now)
   }
@@ -116,6 +133,7 @@ final class PretendStart: StartingPhone {
 
   func openEverything() async {
     _ = ask("open everything")
+    onOpenEverything?()
   }
 
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
@@ -125,7 +143,7 @@ final class PretendStart: StartingPhone {
 
   func lock() async -> LockSeat? {
     switch ask("lock").seat {
-    case .real: .real(PretendLock(self))
+    case .real: .real(real ?? PretendLock(self))
     case .standIn: .standIn(standingIn ?? StandInLock(People.losesTrack))
     case .none: nil
     }
@@ -165,6 +183,7 @@ final class PretendStart: StartingPhone {
   }
 
   func friends() async -> FriendParts? {
+    try? await Task.sleep(for: phone.friendsTakes)
     guard ask("friends").hasFriends else { return nil }
     let office = StandInPostOffice()
     return FriendParts(

@@ -162,6 +162,14 @@ struct HealthRuleTests {
     #expect(healthForbids(.plan(.answer(earlier.id, yes: true)), moment(careful: true)))
   }
 
+  @Test func takingAnAnswerBackIsNoOfferAndGivingOneIs() {
+    let now = moment(careful: true)
+    for question in ["easyStart", "wantsMore", "test"] {
+      #expect(!healthForbids(.plan(.told(question: question, answers: [])), now))
+      #expect(healthForbids(.plan(.told(question: question, answers: ["yes"])), now))
+    }
+  }
+
   @Test func aMessageThatOffersItIsCaughtAfterAYes() {
     func message(_ title: String, _ topics: Set<Message.Topic>) -> Message {
       Message(
