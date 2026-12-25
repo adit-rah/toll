@@ -8,12 +8,15 @@ let package = Package(
   platforms: [.iOS("26.5")],
   products: [.library(name: "Next", targets: ["Next"])],
   dependencies: [
-    .package(path: "../Promises")
+    .package(path: "../Look"),
+    .package(path: "../Promises"),
   ],
   targets: [
     .target(
       name: "Next",
       dependencies: [
+        .product(name: "Look", package: "Look"),
+        .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
       ])

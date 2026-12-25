@@ -1,4 +1,5 @@
 import SwiftUI
+import Words
 
 /// The app. It opens on the list of what can be tried. A part adds its row to `TryList` when there's
 /// something of it to see.
@@ -34,6 +35,7 @@ public struct NextRoot: View {
     switch scene {
     case nil, "list": TryList(timeZone: timeZone, now: now, endOldLock: endOldLock)
     case "lock": NavigationStack { LockTrial(timeZone: timeZone, now: now) }
+    case "type": TypeSample()
     case let other?: Text(other)
     }
   }
