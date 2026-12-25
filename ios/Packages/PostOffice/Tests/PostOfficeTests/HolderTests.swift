@@ -119,6 +119,8 @@ struct Reached {
   let now: Date
 }
 
+let patient: TimeInterval = 600
+
 /// The stand-in at noon in Toronto, and the real server's code if it's running, by the real time and
 /// with a clock that reads noon.
 func reached() throws -> [Reached] {
@@ -128,7 +130,10 @@ func reached() throws -> [Reached] {
     var day = Calendar(identifier: .gregorian)
     day.timeZone = try #require(
       TimeZone(secondsFromGMT: (12 - Int(now.timeIntervalSince1970 / 3600) % 24) * 3600))
-    all.append(Reached(wire: URLSessionWire(base: local), calendar: day, now: now))
+    // The server on this machine always answers, but a full machine can be slow to: these tests wait
+    // for the answer, not for the clock.
+    let wire = URLSessionWire(base: local, patience: patient)
+    all.append(Reached(wire: wire, calendar: day, now: now))
   }
   return all
 }
@@ -278,4 +283,19 @@ func reached() throws -> [Reached] {
   #expect(try await phone.post.read(friends: []).isEmpty)
   #expect(server.boxes.box(box.number) == nil)
   #expect(try await phone.post.friendsHere() == .notFound)
+}
+
+/// A tap that moves it here says why it couldn't: the hour, or that the server wasn't reached.
+@Test func aMoveTappedAtNightSaysItIsTheHour() async throws {
+  let server = HolderRule()
+  let clock = Clock()
+  let (old, new) = (HeldPhone(server, clock), HeldPhone(server, clock))
+  _ = try await old.open()
+  carry(old, to: new)
+  clock.now = moment(1, 16, 3)
+  await #expect(throws: PostError.notNow) { _ = try await new.open() }
+  #expect(try await new.post.friendsHere() == .elsewhere)
+  clock.now = moment(1, 16, 5)
+  server.goDown(true)
+  await #expect(throws: PostError.offline) { _ = try await new.open() }
 }
