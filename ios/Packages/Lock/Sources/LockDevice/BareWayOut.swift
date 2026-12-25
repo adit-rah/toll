@@ -1,0 +1,43 @@
+import Foundation
+import LockRules
+
+/// The way out for an app that can't open. It asks only iPhone, and touches none of our files: one of
+/// them may be what the app is stuck on. Make it where it's used, off the main thread.
+public struct BareWayOut {
+  public struct Opened: Equatable, Sendable {
+    /// When apps lock again. Nil when iPhone refused the timer: they're open all the same, until the
+    /// lock is next woken. Then nothing is left that says so, and the night's record misses this one.
+    public var locksAgain: Date?
+    public init(locksAgain: Date?) { self.locksAgain = locksAgain }
+  }
+
+  let screenTime: any ScreenTime
+  init(_ screenTime: any ScreenTime) { self.screenTime = screenTime }
+  #if os(iOS)
+    public init() { self.init(AppleScreenTime()) }
+  #endif
+
+  private var shields: [String] {
+    OldNames.shields + (0..<LockNumbers.shields).map(PhoneLock.shield)
+  }
+
+  /// Opens every app, and then asks for the timer that locks them again. When nothing is locked too: the
+  /// lock's own "It's urgent" may have got only halfway.
+  public func open(at now: Date, in calendar: Calendar) -> Opened {
+    for shield in shields { screenTime.open(shield) }
+    let end = Date(
+      timeIntervalSince1970: (now.timeIntervalSince1970 + LockNumbers.unlocked).rounded(.up))
+    let timer = LockBook.wayOutTimer(until: end, in: calendar)
+    let hours = TimerHours(timer, in: calendar)
+    if screenTime.start(timer.name, hours) { return Opened(locksAgain: end) }
+    // iPhone takes 20 at most. No lock depends on this one, and the lock's next look sets it again.
+    screenTime.stop([LockBook.middayName])
+    return Opened(locksAgain: screenTime.start(timer.name, hours) ? end : nil)
+  }
+
+  /// What iPhone holds right now, not what a file says.
+  public func areAppsLocked() -> Bool { shields.contains { screenTime.isShut($0) } }
+
+  /// The names of the timers iPhone holds.
+  public func timers() -> [String] { screenTime.timers() }
+}

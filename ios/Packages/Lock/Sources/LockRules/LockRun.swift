@@ -174,8 +174,10 @@ public struct LockRun<Phone: LockPhone> {
     before.timers.running.removeAll { !there.contains($0.timer.name) }
     before.take(phone.reading(for: before), at: now, in: calendar)
     before.follow(to: calendar)
-    let now = before.timers.meant(by: wake, at: now, in: calendar)
+    let now = LockBook.meant(
+      byWayOut: wake, at: before.timers.meant(by: wake, at: now, in: calendar))
     before.timers.hear(wake, at: now)
+    for end in LockBook.wayOuts(there, wake) { before.takeWayOut(until: end, id: id, at: now) }
     let missed = before.timers.missed(at: now, in: calendar)
     for name in missed { before.note(.wakeMissed, at: now, name) }
 
@@ -242,6 +244,8 @@ public struct LockRun<Phone: LockPhone> {
     }
     // Unknown to this version.
     spare += there.subtracting(names).subtracting(book.timers.running.map(\.timer.name)).sorted()
+    // It locks again as well, until this unlock's own timer runs.
+    spare.removeAll { LockBook.endOfWayOut($0) != nil }
 
     for timer in wanted where !refused.contains(timer.name) {
       let isRunning = book.timers.running.contains { $0.timer == timer }
@@ -272,7 +276,10 @@ public struct LockRun<Phone: LockPhone> {
   ) -> LockResult? {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
-    let unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
+    var unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
+    if book.unlock?.hasNoTimer == true {
+      unwanted = unwanted.filter { LockBook.endOfWayOut($0) == nil }
+    }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
     book.rememberTheClock(in: calendar)
 
