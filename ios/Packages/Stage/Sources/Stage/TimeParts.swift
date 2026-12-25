@@ -23,9 +23,11 @@
           .typeStyle(.hero)
           .lineLimit(1)
           .minimumScaleFactor(0.4)
+          // Only width may shrink it. Left to the height too, it shrinks to a fraction.
+          .fixedSize(horizontal: false, vertical: true)
+        // As wide as its words and no wider: the window keeps its light clear of this box.
         if let below { Say(below, .body) }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
       let said = Reading.bigTime(above: above, value: value, below: below, opens: opens != nil)
       Group {
         if let opens {

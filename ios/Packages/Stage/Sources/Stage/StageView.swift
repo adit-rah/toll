@@ -73,8 +73,10 @@
 
     /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
     private func darkWords(_ page: Page, _ room: Room) -> Bool {
+      // With no picture the words are on the page's own color, which only paper makes pale.
+      guard room.pictureHeight(page) > 0 else { return light == .paper }
       if let ink = skyInk(page, room) { return ink == .dark }
-      return light == .day || light == .paper
+      return light == .day
     }
 
     private func context(_ page: Page, _ room: Room) -> Context {
