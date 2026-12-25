@@ -54,7 +54,7 @@ public enum NightRecordLine {
         "pauses_after": facts.pausesAfter,
         "waits": facts.waits,
         "waits_cancelled": facts.waitsCancelled,
-        lockVersionKey: facts.version ?? NSNull(),
+        lockVersionKey: facts.version.map { $0 as Any } ?? NSNull(),
       ] as [String: Any],
     ]
     record.merge(adding) { mine, added in

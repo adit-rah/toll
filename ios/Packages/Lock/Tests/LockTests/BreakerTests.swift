@@ -30,13 +30,21 @@ struct BreakerTests {
 
   /// What a host adds may not replace the lock's own part of the record, its version included.
   @Test func aHostCantReplaceTheLocksPart() throws {
-    let night = try #require(
+    var night = try #require(
       LockNight.ended(
         log: [], sleep: sleepBlock(), since: date(2026, 11, 16, 12), now: date(2026, 11, 17, 9),
         calendar: london
       ).first)
+    // Its version comes from the lines of the night, and this one has none.
+    #expect(night.version == nil)
+    night.version = 4
     let line = try #require(
-      NightRecordLine.encode(night, calendar: london, adding: ["dusk": ["restored": true]]))
-    #expect(NightRecordLine.lockVersion(line) == LockVersion.current)
+      NightRecordLine.encode(
+        night, calendar: london,
+        adding: ["dusk": ["restored": true, "lock_version": 9], "night": "never"]))
+    #expect(NightRecordLine.lockVersion(line) == 4)
+    let record = try #require(try JSONSerialization.jsonObject(with: line) as? [String: Any])
+    #expect(record["night"] as? String == "2026-11-16")
+    #expect((record["dusk"] as? [String: Any])?["restored"] as? Bool == true)
   }
 }
