@@ -21,9 +21,12 @@ enum HelpPage {
       crisis
       ? [button("crisis-call", words.crisisCall), button("crisis-text", words.crisisText)]
       : [button("helpline", words.findHelpline)]
+    // The largest text puts a lead after the buttons. Where no button says it, the sentence can't wait.
     return Page(
       .help, .list, wayOut: .back, title: CantSleepFlow.shared.callOrTextForHelp,
-      lead: words.inDanger, others: buttons.compactMap { $0 } + lines, light: .awakeAtNight,
+      lead: emergency ? words.inDanger : nil,
+      parts: emergency ? [] : [.words(words.inDangerWithNoButton)],
+      others: buttons.compactMap { $0 } + lines, light: .awakeAtNight,
       finePrint: words.noRecord)
   }
 

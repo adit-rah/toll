@@ -46,7 +46,10 @@ struct HelpWords: WordBook {
   init(name: AppName) { self.name = name }
   init() { self.init(name: .current) }
 
+  /// Over a button that calls them.
   let inDanger = Phrase("If you’re in danger, call emergency services.")
+  /// Where the page has no such button.
+  let inDangerWithNoButton = Phrase("If you’re in danger, call emergency services.")
   let emergency = Phrase("Call emergency services")
   let someoneIKnow = Phrase("Call someone I know")
   let crisisCall = Phrase("Call 9-8-8", spoken: "Call 9 8 8")
@@ -74,7 +77,7 @@ struct HelpWords: WordBook {
   var lines: [Line] {
     let longest = SomeoneToCall(name: String(repeating: "m", count: 30), number: "1")
     return [Line(someoneToCall, .headline)]
-      + [inDanger, noRecord, firstButton].map { Line($0, .text) }
+      + [inDanger, inDangerWithNoButton, noRecord, firstButton].map { Line($0, .text) }
       + [
         emergency, someoneIKnow, crisisCall, crisisText, findHelpline, chooseContact,
         chooseAnother, remove, call(longest),

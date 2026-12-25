@@ -8,13 +8,23 @@ struct HelpNumber: Equatable {
   let place: HelpPlace
   let number: String
 
+  /// Beside each, the page that says so and the day it was read.
   static let all = [
+    // canada.ca, "Mental health support: get help", 25 December 2026.
     HelpNumber(service: .emergency, place: .canada, number: "911"),
+    // 988.ca/get-help/what-to-expect, 25 December 2026.
     HelpNumber(service: .crisisCall, place: .canada, number: "988"),
     HelpNumber(service: .crisisText, place: .canada, number: "988"),
+    // rcmp.ca/en/nunavut/corporate-information/contact-nunavut-rcmp, 25 December 2026. It's an
+    // ordinary number: there's no 911.
+    HelpNumber(service: .emergency, place: .nunavut, number: "+18679791111"),
+    // 988.ca/get-help/what-to-expect, 25 December 2026.
     HelpNumber(service: .crisisCall, place: .nunavut, number: "988"),
     HelpNumber(service: .crisisText, place: .nunavut, number: "988"),
+    // cdc.gov/epilepsy/first-aid-for-seizures, and for the territories 911.pr.gov, vitema.vi.gov,
+    // ghs.guam.gov, dev.dps.gov.mp and American Samoa's 2015 filing on fcc.gov, 25 December 2026.
     HelpNumber(service: .emergency, place: .unitedStates, number: "911"),
+    // 988lifeline.org/get-help, 25 December 2026.
     HelpNumber(service: .crisisCall, place: .unitedStates, number: "988"),
     HelpNumber(service: .crisisText, place: .unitedStates, number: "988"),
   ]
@@ -31,7 +41,6 @@ struct HelpNumber: Equatable {
 /// Where the phone is now, by its clock: someone who travels needs the numbers that answer there, not
 /// the ones from home.
 enum HelpPlace: CaseIterable {
-  /// Nunavut has no 911. Each community has its own number, so none is right for all of them.
   case canada, nunavut, unitedStates, elsewhere
 
   init(_ zone: TimeZone) {

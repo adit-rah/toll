@@ -11,7 +11,7 @@ import Testing
   ]
   static let nunavut = [
     "America/Iqaluit", "America/Pangnirtung", "America/Resolute", "America/Rankin_Inlet",
-    "America/Cambridge_Bay",
+    "America/Cambridge_Bay", "America/Coral_Harbour",
   ]
   static let states = [
     "America/New_York", "America/Los_Angeles", "Pacific/Honolulu", "America/Anchorage",
@@ -34,7 +34,7 @@ import Testing
     #expect(
       numbers == [
         "canada emergency 911", "canada crisisCall 988", "canada crisisText 988",
-        "nunavut crisisCall 988", "nunavut crisisText 988",
+        "nunavut emergency +18679791111", "nunavut crisisCall 988", "nunavut crisisText 988",
         "unitedStates emergency 911", "unitedStates crisisCall 988", "unitedStates crisisText 988",
       ])
     #expect(HelpNumber.helplines?.absoluteString == "https://findahelpline.com")
@@ -64,17 +64,32 @@ import Testing
     #expect(tap(.tap("person"), now) == [.ask(.chooseContact)])
   }
 
-  @Test(arguments: nunavut) func whereThereIsNo911ItIsNeverCalled(zone: String) {
+  /// An ordinary number, so an ordinary call. Nobody hears its digits in place of what it's for.
+  @Test(arguments: nunavut) func whereThereIsNo911AnotherNumberAnswers(zone: String) throws {
     let now = night(.open, zone: zone)
-    #expect(buttons(now) == ["Call someone I know", "Call 9-8-8", "Text 9-8-8"])
-    #expect(tap(.tap("emergency"), now) == [])
+    #expect(
+      buttons(now) == [
+        "Call emergency services", "Call someone I know", "Call 9-8-8", "Text 9-8-8",
+      ])
+    #expect(tap(.tap("emergency"), now) == [.call("+18679791111")])
     #expect(tap(.tap("crisis-call"), now) == [.call("988")])
+    #expect(tap(.tap("crisis-text"), now) == [.text("988")])
+    let page = HelpPage.page(now)
+    #expect(page.others.first?.label.voice == "Call emergency services")
+    #expect(!page.words.contains { $0.contains("867") || $0.contains("911") })
+  }
+
+  @Test func ontarioKeeps911() throws {
+    for id in ["America/Atikokan", "America/Toronto", "America/Rainy_River"] {
+      #expect(HelpPlace(try #require(TimeZone(identifier: id))) == .canada, "\(id)")
+    }
   }
 
   @Test func whereNoNumberWasCheckedNoneIsShown() throws {
     let now = night(.open, zone: "Europe/Paris")
     #expect(buttons(now) == ["Call someone I know", "Find a helpline"])
     #expect(!HelpPage.page(now).words.contains { $0.contains("9") })
+    #expect(HelpPage.page(now).parts == [.words(HelpPage.words.inDangerWithNoButton)])
     for id in ["emergency", "crisis-call", "crisis-text"] { #expect(tap(.tap(id), now) == []) }
     let page = try #require(HelpNumber.helplines)
     #expect(tap(.tap("helpline"), now) == [.openLink(page)])
@@ -84,6 +99,12 @@ import Testing
     let page = HelpPage.page(night())
     #expect(page.lead?.text == "If you’re in danger, call emergency services.")
     #expect(page.finePrint?.text.contains("keeps no record of this screen.") == true)
+  }
+
+  @Test func withNoButtonForItTheSentenceDoesntSoundLikeOne() {
+    withKnownIssue("Which words to use where the page has no number for emergency services") {
+      #expect(!HelpPage.words.inDangerWithNoButton.text.contains("call emergency services"))
+    }
   }
 
   // MARK: - Their own person

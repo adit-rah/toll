@@ -36,7 +36,8 @@ import Testing
     for zone in ["America/Toronto", "Europe/Paris"] {
       let page = page(id, night(zone: zone, caution: caution))
       #expect(page.light == .awakeAtNight)
-      #expect(page.parts.isEmpty)
+      // Only sentences, which are among the words below: no time, countdown or card.
+      #expect(page.parts.count == page.sentences.count)
       for words in page.words {
         let late =
           /(?i)\b(late|early|hours?|clock|a\.?m|p\.?m|until|morning|tonight|already)\b|\d:\d/

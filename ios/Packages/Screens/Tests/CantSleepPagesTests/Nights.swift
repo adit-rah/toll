@@ -17,10 +17,15 @@ func night(
 }
 
 extension Page {
+  /// The parts that are only words.
+  var sentences: [Phrase] {
+    parts.compactMap { if case .words(let words) = $0 { words } else { nil } }
+  }
+
   /// Every word on it, and every word VoiceOver says.
   var words: [String] {
     let buttons = ([corner, main].compactMap { $0 } + others).map(\.label)
-    return ([title, lead, finePrint].compactMap { $0 } + buttons)
+    return ([title, lead, finePrint].compactMap { $0 } + sentences + buttons)
       .flatMap { [$0.text, $0.spoken ?? $0.text] }
   }
 }

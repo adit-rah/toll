@@ -67,6 +67,20 @@ import Testing
     }
   }
 
+  @Test func helpIsUnderTheOtherButtonsUnlessAppsAreOpenForAnOrdinary5Minutes() {
+    func others(_ id: PageID, _ now: Snapshot) -> [String] {
+      LockedFlow.page(id, LockedFlow.State(), now).others.map(\.id)
+    }
+    let soon = night(after: 240).now
+    #expect(others(.unlockWait, night(.waiting(opens: soon))) == ["urgent", "help"])
+    #expect(others(.noUnlocksLeft, night(left: 0)) == ["help"])
+    #expect(others(.unlockedForNow, night(.unlocked(.urgent, locksAgain: soon))).last == "help")
+    let noTimer = night(.unlocked(.urgent, locksAgain: soon), noTimer: true)
+    #expect(others(.unlockedForNow, noTimer).last == "help")
+    let five = night(.unlocked(.fiveMinutes, locksAgain: soon))
+    #expect(others(.unlockedForNow, five) == ["lock"])
+  }
+
   // MARK: - What's offered
 
   @Test func theChoicesAreAlwaysInTheSameOrder() {
@@ -167,7 +181,7 @@ import Testing
     let page = page(.unlockedForNow, open(5))
     #expect(page.title?.text == "Your apps are unlocked for 5\u{a0}minutes.")
     #expect(page.lead?.text == "Then they lock again.")
-    #expect(page.taps(at: .distantPast) == [.tap("close"), .tap("lock")])
+    #expect(page.taps(at: .distantPast) == [.tap("close"), .tap("lock"), .tap("help")])
     #expect(self.page(open(0.2)).title?.text == "Your apps are unlocked for 1\u{a0}minute.")
   }
 
