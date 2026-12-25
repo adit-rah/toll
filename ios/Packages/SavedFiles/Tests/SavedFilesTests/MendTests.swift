@@ -22,9 +22,9 @@ struct MendTests {
     func without(_ part: String, _ rest: String = "") -> String {
       json.replacingOccurrences(of: part, with: rest)
     }
-    #expect(Self.cut(json, "a", 0) == without("1, {", "{"))
+    #expect(Self.cut(json, "a", 0) == without("1,"))
     #expect(Self.cut(json, "a", 2) == without(", 3]", "]"))
-    #expect(Self.cut(json, "a", 1, "b") == without(#""b": "}],\"", "#))
+    #expect(Self.cut(json, "a", 1, "b") == without(#""b": "}],\"","#))
     #expect(Self.cut(json, "a", 1, "c") == without(#", "c": null"#))
     #expect(Self.cut(json, "g") == without(#", "g":-1.5e3"#))
     #expect(Self.cut(#"{"a":[1]}"#, "a", 0) == #"{"a":[]}"#)
