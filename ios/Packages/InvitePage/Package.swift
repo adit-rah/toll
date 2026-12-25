@@ -1,0 +1,33 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// The page someone without the app sees when they tap an invitation: plain files, one for each look a
+// link can name, with no script. The app loads none of this. README.md says how to write them out.
+let package = Package(
+  name: "InvitePage",
+  platforms: [.macOS(.v15)],
+  dependencies: [
+    .package(path: "../Look"),
+    .package(path: "../Promises"),
+    .package(path: "../Windows"),
+  ],
+  targets: [
+    .target(
+      name: "InvitePage",
+      dependencies: [
+        .product(name: "Look", package: "Look"),
+        .product(name: "Words", package: "Look"),
+        .product(name: "Promises", package: "Promises"),
+        .product(name: "WindowEngine", package: "Windows"),
+      ]),
+    .executableTarget(
+      name: "invite-page",
+      dependencies: ["InvitePage", .product(name: "Look", package: "Look")]),
+    .testTarget(
+      name: "InvitePageTests",
+      dependencies: [
+        "InvitePage", .product(name: "Words", package: "Look"),
+        .product(name: "Promises", package: "Promises"),
+      ]),
+  ]
+)
