@@ -1,0 +1,168 @@
+import Foundation
+import Promises
+
+extension Moment {
+  private var shownHours: UsualHours? { hours ?? proposed }
+
+  func lineInput(_ hours: UsualHours.Hours, weekend: Bool) -> LineInput {
+    let times = weekend ? weekendTimes ?? self.times : self.times
+    return LineInput(
+      lock: hours.lock, unlock: hours.unlock, lockByHand: hours.byHand, asleep: times?.asleep,
+      awake: times?.awake, answers: state.answers, situation: situation, own: state.ownLines,
+      removed: state.removed, added: state.added, typed: state.typed != nil,
+      steps: state.typed == nil && usual.from == .steps)
+  }
+
+  func plan() -> Plan? {
+    guard let hours = shownHours,
+      let week = weeknight ?? hours.byWeekday[1]
+        ?? hours.byWeekday.min(by: { $0.key < $1.key })?
+        .value
+    else { return nil }
+    let day = Lines.day(lineInput(week, weekend: false))
+    let friday = hours.byWeekday[6] ?? hours.byWeekday[7]
+    let weekend = friday.flatMap { friday in
+      friday == week ? nil : Lines.day(lineInput(friday, weekend: true)).lines
+    }
+    return Plan(lines: day.lines, leftOut: day.leftOut, from: from, weekend: weekend)
+  }
+
+  private var from: TimesFrom {
+    if state.typed != nil || usual.week == nil { return .typed }
+    return usual.from == .sleep ? .sleep(nights: usual.nights) : .steps(days: usual.nights)
+  }
+
+  /// This night's lines as real moments. When tonight's lock isn't the usual one, the evening moves
+  /// with it and the morning with the unlock. A line set by hand stays put.
+  func tonight(_ night: Night, span: Span?) -> Tonight? {
+    guard let all = shownHours, let usual = all.byWeekday[night.weekday(in: calendar)],
+      let plain = night.span(lock: usual.lock, unlock: usual.unlock, in: calendar)
+    else { return nil }
+    var lock = plain.lock
+    var unlock = plain.unlock
+    let step = state.clocks.map {
+      Offers.clockStep(night, saturday: $0.night, minutes: $0.minutes)
+    }
+    if let step, step > 0 { lock = lock.addingTimeInterval(Double(-step * 60)) }
+    if let span, Night(containing: span.lock, in: calendar) == night {
+      lock = span.lock
+      unlock = span.unlock
+    }
+    let change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
+    let movedEvening = lock != plain.lock
+    let movedMorning = unlock != plain.unlock
+    let weekend = night.isWeekend(in: calendar)
+    var input = lineInput(usual, weekend: weekend)
+    input.lock = TimeOfDay(of: lock, in: calendar)
+    input.unlock = TimeOfDay(of: unlock, in: calendar)
+    let usualInput = lineInput(usual, weekend: weekend)
+    let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
+      let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
+      var line = line
+      // The reason a line has tonight: only what actually moved says so.
+      if !line.byHand, morning ? movedMorning : movedEvening {
+        line = PlanLine(
+          line.kind, at: line.time, ends: line.ends, reason: .tonightOnly, byHand: false)
+      } else if !line.byHand,
+        let same = Lines.day(usualInput).lines.first(where: { $0.kind == line.kind })
+      {
+        line = same
+      }
+      let at: Date?
+      let time = line.time ?? input.unlock.adding(Numbers.outsideAfterWaking)
+      switch line.kind {
+      case .lock: at = lock
+      case .unlock: at = unlock
+      // The one that goes with this morning, a little before the unlock or after it.
+      case .alarm, .goOutside:
+        at = Clock.date(time, after: unlock.addingTimeInterval(-12 * 3600), in: calendar)
+      default: at = Clock.date(time, before: lock, in: calendar)
+      }
+      guard let at else { return nil }
+      let ends = line.ends.flatMap { Clock.date($0, after: at, in: calendar) }
+      return .init(line, at: at, ends: ends)
+    }
+    return Tonight(night: night, lines: lines.sorted { $0.at < $1.at }, change: change)
+  }
+
+  func holdingStill() -> HoldingStill? {
+    guard Offers.now(self) == nil else { return nil }
+    if state.testRunning { return .testRunning }
+    if times == nil, hours == nil { return .notEnoughNights }
+    if let review = Review(self) {
+      let silenced = Offers.silenced(review)
+      if let silenced, silenced != .notEnoughNights { return silenced }
+      if state.moves.wentBack { return .wentBack }
+      if state.moves.earlier >= Numbers.mostEarlier { return .asFarAsItGoes }
+      return silenced ?? .nothingToChange
+    }
+    if !situation.intersection(Offers.silencing).isEmpty { return .situation }
+    return .notEnoughNights
+  }
+
+  func facts() -> Facts {
+    var facts = Facts()
+    let typed = state.typed != nil
+    // Someone with trouble sleeping is never shown a sleep time, and nobody is on just the lock.
+    let hidden = !situation.intersection([.troubleSleeping, .justTheLock, .healthCaution, .newBaby])
+      .isEmpty
+    let source: Source = typed ? .told : .measured(nights: usual.nights)
+    let window = Usual.last(Numbers.window, of: nights, before: night)
+    let week = window.filter { !$0.weekend }
+    let ends = window.filter(\.weekend)
+    func put(_ key: FactKey<TimeOfDay>, _ value: TimeOfDay?, _ times: [TimeOfDay]) {
+      facts[key] = Fact(
+        value, within: value == nil || typed ? nil : Clock.within(times), source: source,
+        asOf: now)
+    }
+    put(.asleep, hidden ? nil : times?.asleep, week.map(\.asleep))
+    put(.asleepWeekend, hidden ? nil : weekendTimes?.asleep, ends.map(\.asleep))
+    put(.awake, hidden ? nil : times?.awake, week.map(\.wake))
+    put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
+    facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
+    lastNight(&facts, hidden: hidden)
+    return facts
+  }
+
+  /// A card may speak of a usual time once it has 14 nights and has moved under 30 minutes in a week.
+  private var settled: Bool? {
+    guard usual.week != nil, state.typed == nil else { return nil }
+    let window = Usual.last(Numbers.window, of: nights, before: night)
+    let before = Usual.last(
+      Numbers.window, of: nights, before: night.adding(-7, in: calendar))
+    guard window.count >= Numbers.settledNights, before.count >= Numbers.nightsNeeded
+    else { return false }
+    let moved = Clock.short(
+      Clock.middle(before.map(\.asleep)), Clock.middle(window.map(\.asleep)))
+    return abs(moved) < Double(Numbers.settledMoved)
+  }
+
+  private func lastNight(_ facts: inout Facts, hidden: Bool) {
+    let last = Days.once(read, before: now).last { sleep in
+      state.forgotLast.map { sleep.night > $0 } != false
+        && state.since.map { sleep.night >= $0 } != false
+    }
+    // Ends the evening after it.
+    let fresh =
+      last.flatMap { sleep in
+        sleep.from == .sleep && Clock.nights(from: sleep.night, to: night) <= 1
+          ? Clock.date(day: sleep.night.adding(1, in: calendar), at: .init(18), in: calendar)
+          : nil
+      }
+    guard !hidden, let last, let fresh else {
+      facts[.lastNightMinutes] = Fact(nil, source: .measured(nights: 0), asOf: now)
+      facts[.lastNight] = Fact(nil, source: .measured(nights: 0), asOf: now)
+      return
+    }
+    facts[.lastNightMinutes] = Fact(
+      last.minutes, source: .measured(nights: 1), asOf: now, ends: fresh)
+    facts[.lastNight] = Fact(
+      Span(lock: last.day.asleep, unlock: last.day.wake), source: .measured(nights: 1),
+      asOf: now, ends: fresh)
+  }
+}
+
+extension FactKey where Value == Bool {
+  /// The usual time has 14 nights behind it and has stopped moving.
+  public static var sleepSettled: Self { .init("asleep.settled") }
+}

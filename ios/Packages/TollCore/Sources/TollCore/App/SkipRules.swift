@@ -47,7 +47,7 @@ public enum SkipRules {
       after: start, through: now, sleep: sleep, off: state.offs, skipped: state.trial.skipped,
       calendar: calendar, config: config
     ).skipped.count
-    return max(0, config.off.trialSkips - skipped)
+    return max(0, config.trial.skips - skipped)
   }
 
   /// Free nights not used by `now`.
@@ -68,7 +68,7 @@ public enum SkipRules {
     config: TollConfig = .defaults
   ) -> String? {
     guard let left = left(state, now: now, calendar: calendar, config: config) else { return nil }
-    let until = TurnOffRules.until(length, state, now: now, calendar: calendar, config: config)
+    let until = TurnOffRules.until(length, state, now: now, calendar: calendar, config: config.lock)
     let nights = until.map { nightsOff(state, from: now, to: $0, calendar: calendar) }
     if let nights, nights <= left { return Copy.TurnOff.freeNights(left) }
     return Copy.TurnOff.skipsLeft(left)
@@ -97,7 +97,7 @@ public enum SkipRules {
     return Copy.TurnOff.skipsUsed(freeLeft(state, now: now, calendar: calendar, config: config))
   }
 
-  /// When the skips run out under the turn off in force: `off.warningHour` on the day the last
+  /// When the skips run out under the turn off in force: `trial.skipWarningHour` on the day the last
   /// skipped night ends (or its end, if later), when the night after it is off too and so uses a
   /// free night. Nil when they don't, or once said.
   static func runsOut(
@@ -106,17 +106,17 @@ public enum SkipRules {
     guard state.trial.counting, state.trial.warned == nil, let off = state.offs.inForce,
       let start = state.trial.start, let sleep = state.sleepBlock?.schedule,
       let limit = calendar.date(
-        byAdding: .day, value: 7 * (config.off.trialSkips + 2), to: max(now, start))
+        byAdding: .day, value: 7 * (config.trial.skips + 2), to: max(now, start))
     else { return nil }
     let nights = Trial.nights(
       after: start, through: limit, sleep: sleep, off: state.offs, skipped: state.trial.skipped,
       calendar: calendar, config: config)
-    guard nights.skipped.count == config.off.trialSkips, let last = nights.skipped.last,
+    guard nights.skipped.count == config.trial.skips, let last = nights.skipped.last,
       let next = nights.used.first(where: { $0.at > last.at }),
       let bed = sleep.occurrence(containing: next.at.addingTimeInterval(-1), calendar: calendar),
       off.covers(bed.start),
       let hour = calendar.date(
-        bySettingHour: config.off.warningHour, minute: 0, second: 0, of: last.at)
+        bySettingHour: config.trial.skipWarningHour, minute: 0, second: 0, of: last.at)
     else { return nil }
     return max(hour, last.at)
   }

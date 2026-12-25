@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D76 on screen: Tonight's lock and its gap, the strip's gap before the moon, Monday's card, the

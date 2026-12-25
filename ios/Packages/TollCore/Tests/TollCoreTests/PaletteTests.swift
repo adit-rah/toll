@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D166: the Night palette holds through the night's lock hours, its buffers included (the same

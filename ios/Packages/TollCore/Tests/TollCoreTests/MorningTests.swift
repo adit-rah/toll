@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Last night's card (D65, #103): exact facts about last night, to review from the end of the night

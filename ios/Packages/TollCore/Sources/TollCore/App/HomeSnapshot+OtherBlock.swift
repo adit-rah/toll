@@ -55,13 +55,13 @@ extension HomeSnapshot {
     guard on.count == 1 else {
       // The sheet picks which; one at a time (D-7).
       let any = on.contains {
-        state.pausesLeft($0.0, now: now, calendar: calendar, config: config) > 0
+        state.pausesLeft($0.0, now: now, calendar: calendar, config: config.lock) > 0
       }
       return OtherBlock(
         kind: last.kind, text: Copy.Home.otherBlocksOn(on.count, until: time), block: nil,
         supply: nil, spoken: nil, action: any && state.door == nil ? .pause : nil)
     }
-    let allowed = last.pauseRule(config).allowed
+    let allowed = last.pauseRule(config.lock).allowed
     let supply =
       allowed
       ? Supply(state: state, block: last, now: now, calendar: calendar, config: config) : nil

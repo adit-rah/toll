@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D140: someone who sleeps in the day, 08:00 to 16:00. The lock holds noon, which keys nights,
@@ -105,7 +106,7 @@ struct DaytimeSleepTests {
   /// A night that doesn't hold noon keys every line exactly as before.
   @Test func anEveningNightKeysAsBefore() {
     let plans = NightPlan.all(
-      sleep: sleepBlock(), gap: Gap(), after: Gap(), timing: Timing(),
+      sleep: sleepBlock(), margins: { _ in .none },
       since: date(2026, 11, 16, 12), now: date(2026, 11, 19, 12), calendar: london)
     let keys = NightKeys(plans, calendar: london, sweep: TollConfig.defaults.sweep.reach)
     #expect(keys.held.isEmpty)

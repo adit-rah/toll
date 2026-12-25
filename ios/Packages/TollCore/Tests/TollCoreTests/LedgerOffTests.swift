@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D141 in D143's ledger: a night Dusk was off for is kept as off, in a field added at the line's

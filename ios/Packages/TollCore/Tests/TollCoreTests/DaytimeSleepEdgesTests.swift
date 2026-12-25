@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D140, after review: a day sleep stays one night after midnight, in This week's bars, and when

@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D135: growing stops at 60 whatever the target, so more is a fixed buffer chosen by hand; and

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// P-4: the purchase sheet says what happened. A purchase the App Store never gave isn't a payment

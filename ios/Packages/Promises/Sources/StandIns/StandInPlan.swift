@@ -59,4 +59,17 @@ public struct StandInPlan: PlanPart {
   public func situation(at now: Date) -> Situation { person.situation }
   public func history() -> [PlanEvent] { [] }
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer { .done }
+  public func questions(at now: Date) -> [PlanQuestion] { [] }
+  public func facts(at now: Date) -> Facts { .standIn(person, at: now) }
+  public func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords {
+    OfferWords(
+      title: Phrase("Change your plan?"), detail: nil, accept: Phrase("Yes"), keep: Phrase("No"))
+  }
+  public func healthAnswer() -> HealthAnswer {
+    person.situation.contains(.healthCaution) ? .careful : .clear
+  }
+  public func opensCurtains() -> Bool { false }
+  public func read(nights: [SleepDay], at now: Date) {}
+  public func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {}
+  public func settle(at now: Date) async {}
 }

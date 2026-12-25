@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D163's screens, decided here: the choice wherever Dusk sells, Settings' rows about paying, the

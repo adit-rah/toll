@@ -39,7 +39,7 @@ public struct BlocksSnapshot: Equatable, Sendable {
 
   public var night: Night?
   public var others: [Row]
-  /// More other blocks than `blocks.foldAbove` fold into one row (#110); nil while they fit.
+  /// More other blocks than `blockScreens.foldAbove` fold into one row (#110); nil while they fit.
   public var group: Group?
   public var limits: BlockLimits
 

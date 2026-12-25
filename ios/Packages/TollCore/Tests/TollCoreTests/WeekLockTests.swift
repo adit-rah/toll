@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D135: the week's changes said before the night they apply, with the lock's time, the week's

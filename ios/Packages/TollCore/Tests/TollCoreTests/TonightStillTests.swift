@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Tonight holds still while a lock is on (D155): the nebula drifts in the evening and stops from

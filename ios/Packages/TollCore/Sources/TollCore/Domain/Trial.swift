@@ -2,7 +2,7 @@ import Foundation
 
 /// P-2, P-3: the first nights after setup are free, home or not; after them only a purchase turns
 /// blocks on. Nights are the Sleep block's occurrences, counted by their ends (spec §3). A night
-/// Dusk was turned off for is skipped, up to `off.trialSkips` over the whole of the free nights;
+/// Dusk was turned off for is skipped, up to `trial.skips` over the whole of the free nights;
 /// after that, nights off count as any other (D141). Day blocks never use one.
 public enum Trial {
   /// One free night used: its night's key, and when it was used (the night's end).
@@ -52,7 +52,7 @@ public enum Trial {
   }
 
   /// Every night used after `start` through `limit`, oldest first. In order, a night is skipped
-  /// while fewer than `off.trialSkips` have been: one kept as skipped (`TrialState.skipped`), or one
+  /// while fewer than `trial.skips` have been: one kept as skipped (`TrialState.skipped`), or one
   /// Dusk was off for at bed. Every other night is used at its end.
   static func uses(
     after start: Date, through limit: Date, sleep: WeeklySchedule, off: [DuskOff],
@@ -77,7 +77,7 @@ public enum Trial {
       // Kept by its Gregorian day, as the night ledger keys nights (D143): a date at local
       // midnight would name another moment after a change of time zone.
       let day = NightLedger.key(key, calendar: calendar)
-      if skips.count < config.off.trialSkips,
+      if skips.count < config.trial.skips,
         skipped.contains(day) || bed.map(off.covers) == true
       {
         skips.append(Use(key: key, at: end, day: day))
@@ -136,7 +136,7 @@ public enum Trial {
   /// every night that may be skipped.
   private static func horizon(from start: Date, config: TollConfig, calendar: Calendar) -> Date? {
     calendar.date(
-      byAdding: .day, value: 7 * (config.trial.nights + 1 + max(0, config.off.trialSkips)),
+      byAdding: .day, value: 7 * (config.trial.nights + 1 + max(0, config.trial.skips)),
       to: start)
   }
 

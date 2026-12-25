@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D76: the lock starts a gap before bed, and the gap grows with smooth weeks. The weekly rule is

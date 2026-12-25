@@ -20,10 +20,10 @@ public enum BlockDraft {
   {
     let hours: TollConfig.Hours
     switch kind {
-    case .study: hours = config.blocks.study
-    case .work: hours = config.blocks.work
-    case .gym: hours = config.blocks.gym
-    case .other, .sleep: hours = config.blocks.other
+    case .study: hours = config.blockScreens.study
+    case .work: hours = config.blockScreens.work
+    case .gym: hours = config.blockScreens.gym
+    case .other, .sleep: hours = config.blockScreens.other
     }
     return WeeklySchedule(rules: [
       .init(days: hours.days, window: TimeWindow(start: hours.start, end: hours.end))
@@ -60,8 +60,7 @@ public enum BlockDraft {
 
   /// Whether a name can be saved: something besides spaces, and short enough for the block screen.
   public static func isValidName(_ name: String, config: TollConfig = .defaults) -> Bool {
-    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    return !trimmed.isEmpty && name.count <= config.blocks.maxNameLength
+    Block.isValidName(name, config: config.lock)
   }
 }
 

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D147: the person's switch for the ledger, kept in the Keychain on this phone and in iCloud, so

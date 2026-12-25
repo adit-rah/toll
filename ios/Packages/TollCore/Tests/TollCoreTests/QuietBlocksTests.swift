@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Other blocks are quick to add and change (#89, #62): a kind brings a name and hours.
@@ -23,7 +24,7 @@ struct BlockDraftTests {
 
   @Test func theHoursComeFromConfig() {
     var config = TollConfig.defaults
-    config.blocks.gym = TollConfig.Hours(start: time(7), end: time(8), days: [.saturday])
+    config.blockScreens.gym = TollConfig.Hours(start: time(7), end: time(8), days: [.saturday])
     let gym = BlockDraft.new(.gym, config: config)
     #expect(rule(gym)?.window == TimeWindow(start: time(7), end: time(8)))
     #expect(rule(gym)?.days == [.saturday])

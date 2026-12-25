@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D130: after the free nights, without the purchase, nothing runs: no schedule wakes the monitor, no

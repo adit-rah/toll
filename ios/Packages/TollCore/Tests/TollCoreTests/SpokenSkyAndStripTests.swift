@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// VoiceOver says what the pictures mean (D157): Your sky's nights and its figures, complete or
