@@ -45,6 +45,10 @@ final class FakeLock: LockPart {
       .open, span: next, apps: 6, unlocksLeft: 3, version: 1, tonight: planned ? .planned : nil)
   }
 
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    kept.withLock { $0.refusing }
+      ? .refused(.tooManyLockTimes, status(at: now)) : .done(status(at: now))
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     let status = status(at: now)
     return kept.withLock {

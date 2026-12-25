@@ -84,7 +84,8 @@ public struct LockHere: Sendable {
     known.ticks = PhoneClock.ticks()
     known.access = access?()
     #if os(iOS)
-      return PhoneLock(AppleScreenTime(), SharedFolder(), in: .current, known)
+      return PhoneLock(
+        AppleScreenTime(), SharedFolder(), in: .current, known, clock: { Date() })
     #else
       return nil
     #endif
@@ -127,6 +128,10 @@ extension LockHere: LockPart {
   }
   public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await ask(command, at: now) ?? .refused(.readOnly, status(at: now))
+  }
+  public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    lock().map { LockRun($0, in: .current).would(command, id: UUID(), at: now) }
+      ?? .refused(.readOnly, status(at: now))
   }
   public func nights() -> [NightRecord] { book.nights }
   public func usual() -> UsualHours? { book.usual }

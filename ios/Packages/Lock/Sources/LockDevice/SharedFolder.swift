@@ -52,6 +52,11 @@ struct SharedFolder: LockDisk {
 
   func remove(_ name: String) { try? FileManager.default.removeItem(at: url(name)) }
 
+  func move(_ name: String, to other: String) -> Bool {
+    remove(other)
+    return (try? FileManager.default.moveItem(at: url(name), to: url(other))) != nil
+  }
+
   func hasEarlierLock() -> Bool {
     FileManager.default.fileExists(atPath: shared.appending(path: "state.json").path)
   }

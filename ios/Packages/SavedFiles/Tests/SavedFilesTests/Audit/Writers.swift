@@ -98,7 +98,7 @@ struct Writer {
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
     Writer(
       "Packages/PostOffice/Sources/PostOfficeDevice/KeychainSafe.swift", 2, friends),
-    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 2, lockFiles),
+    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 3, lockFiles),
     Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),

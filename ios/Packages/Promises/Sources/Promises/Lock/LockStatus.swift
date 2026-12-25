@@ -20,12 +20,15 @@ public struct LockStatus: Codable, Sendable, Equatable {
   /// Apps are open for a while and iPhone refused the timer that locks them again, as "It's urgent"
   /// may be. They lock when the phone next asks, so nothing may promise a time.
   public let hasNoTimerToLock: Bool
+  /// What locks next. Nil when nothing is set to, or the lock can't tell.
+  public var next: NextLock?
 
   public init(
     _ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int,
     tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil,
-    hasNoTimerToLock: Bool = false
+    hasNoTimerToLock: Bool = false, next: NextLock? = nil
   ) {
+    self.next = next
     self.hasNoTimerToLock = hasNoTimerToLock
     self.tonight = tonight
     self.daytime = daytime

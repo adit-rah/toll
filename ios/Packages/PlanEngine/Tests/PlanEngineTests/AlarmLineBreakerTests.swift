@@ -35,6 +35,7 @@ struct AlarmLineBreakerTests {
       return LockStatus(
         .open, span: spans.first { $0.unlock > now }, apps: 6, unlocksLeft: 3, version: 1)
     }
+    func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
     func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
       kept.withLock {
         switch command {

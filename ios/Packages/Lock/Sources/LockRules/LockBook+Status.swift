@@ -96,7 +96,9 @@ extension LockBook {
     }
     if access == .off { return .broken(.accessOff) }
     if !apps.isChosen || !appsReadable { return .broken(.appsGone) }
-    return !isAnythingOn && !timers.refused.isEmpty ? .broken(.timersRefused) : nil
+    // A daytime lock's own timer keeps no night away. `next` leaves that lock out.
+    let isRefused = timers.refused.contains { !$0.hasPrefix("day.") && !$0.hasPrefix("daycheck.") }
+    return !isAnythingOn && isRefused ? .broken(.timersRefused) : nil
   }
 
   private var isAwayFromAll: Bool {
@@ -146,6 +148,9 @@ extension LockBook {
 }
 
 extension LockStatus {
+  /// Without its files the lock doesn't know what it would do.
+  var canTellNext: Bool { state != .broken(.filesUnusable) }
+
   fileprivate func saying(_ state: LockState, hasNoTimerToLock: Bool = false) -> LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: unlocksLeft, version: version, tonight: tonight,

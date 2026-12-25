@@ -191,7 +191,32 @@ public final class StandInLock: LockPart {
       unlocksLeft: left(kept, at: now), version: 0, tonight: changed, waiting: waiting,
       hasNoTimerToLock: kept.unlocks.last.map {
         $0.hasNoTimer && $0.opens <= now && now < $0.closes
-      } ?? false)
+      } ?? false, next: kept.pretend == nil ? self.next(kept, at: now) : nil)
+  }
+
+  /// The night after the one that's on, or the one to come.
+  private func next(_ kept: Kept, at now: Date) -> NextLock? {
+    var kept = kept
+    var from = now
+    if let ending = kept.ending {
+      from = ending.at
+      settle(&kept, at: from)
+    } else if let on = lock(kept, at: now), on.span.contains(now) {
+      from = on.span.unlock
+      kept.ended = max(kept.ended, from)
+      startWhatWaited(&kept)
+    }
+    let open = kept.unlocks.last.flatMap { now < $0.closes ? $0.closes : nil }
+    for _ in 0..<10 {
+      guard let found = lock(kept, at: from), found.span.lock < now + 8 * 86_400 else { return nil }
+      let starts = max(found.span.lock, from, open ?? now)
+      if found.span.unlock.timeIntervalSince(starts) >= 900 {
+        return NextLock(starts: starts, ends: found.span.unlock)
+      }
+      from = found.span.unlock
+      kept.ended = max(kept.ended, from)
+    }
+    return nil
   }
 
   private func state(_ kept: Kept, _ next: (night: Night, span: Span)?, at now: Date) -> LockState {
@@ -249,20 +274,27 @@ public final class StandInLock: LockPart {
   // MARK: What a command does
 
   public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    kept.withLock { kept in
-      settle(&kept, at: now)
-      let wasOn = lock(kept, at: now)?.span.contains(now) == true
-      let refusal = carryOut(command, &kept, at: now)
-      switch command {
-      case .lockNow, .resume, .useUsualTonight: break
-      default: if !wasOn { letGo(&kept, at: now) }
-      }
-      let after = status(kept, at: now)
-      if let refusal { return .refused(refusal, after) }
-      var waits = after.waiting != nil
-      if case .choose = command { waits = waits || kept.nextApps != nil }
-      return waits ? .fromMorning(after) : .done(after)
+    kept.withLock { answer(command, &$0, at: now) }
+  }
+  /// The same, on a copy.
+  public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    var kept = kept.withLock { $0 }
+    return answer(command, &kept, at: now)
+  }
+
+  private func answer(_ command: LockCommand, _ kept: inout Kept, at now: Date) -> LockAnswer {
+    settle(&kept, at: now)
+    let wasOn = lock(kept, at: now)?.span.contains(now) == true
+    let refusal = carryOut(command, &kept, at: now)
+    switch command {
+    case .lockNow, .resume, .useUsualTonight: break
+    default: if !wasOn { letGo(&kept, at: now) }
     }
+    let after = status(kept, at: now)
+    if let refusal { return .refused(refusal, after) }
+    var waits = after.waiting != nil
+    if case .choose = command { waits = waits || kept.nextApps != nil }
+    return waits ? .fromMorning(after) : .done(after)
   }
 
   private func carryOut(_ command: LockCommand, _ kept: inout Kept, at now: Date)

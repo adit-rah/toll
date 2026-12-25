@@ -33,7 +33,7 @@ extension LockBook {
     }
     all.append(
       LockTimer(
-        name: "midday",
+        name: Self.middayName,
         hours: .daily(
           from: .init(minutes: LockNumbers.middayFrom),
           to: .init(minutes: LockNumbers.middayFrom + LockNumbers.middayMinutes))))
@@ -47,9 +47,10 @@ extension LockBook {
   }
 
   static let retryName = "retry."
+  package static let middayName = "midday"
   /// How each of its timers begins. One that's running says there was a lock here.
   static let timerNames = [
-    "night.", "day.", "check.", "daycheck.", "tonight.", "end.", "wait.", "relock.", "midday",
+    "night.", "day.", "check.", "daycheck.", "tonight.", "end.", "wait.", "relock.", middayName,
     retryName,
   ]
   package static func isTimer(_ name: String) -> Bool {
@@ -129,7 +130,7 @@ extension LockBook {
   /// clock that was set, it's a new timer. An unlock's holds its id too: stopping the last one's can't stop
   /// this one's. Around an hour that comes twice, two ends can share both times, and only the second look
   /// tells them apart.
-  private func once(
+  func once(
     _ kind: String, _ span: Span, in calendar: Calendar, _ secondLook: Int? = nil,
     at now: Date = .distantPast
   ) -> LockTimer {

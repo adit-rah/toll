@@ -12,7 +12,11 @@ public enum LockNumbers {
 
   /// "I need 5 minutes": the wait, then how long apps stay unlocked. "It's urgent" has no wait.
   static let wait: TimeInterval = 60
-  static let unlocked: TimeInterval = 300
+  package static let unlocked: TimeInterval = 300
+  /// When iPhone refuses the timer of the last way out: how often it opens apps once more, and how many
+  /// seconds apart.
+  package static let looksAfterRefusal = 6
+  package static let betweenThose: TimeInterval = 0.5
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
 
@@ -29,6 +33,10 @@ public enum LockNumbers {
   static let onTime: TimeInterval = 120
   /// How long the last known place still says where someone is.
   static let placeLasts: TimeInterval = 24 * 3600
+
+  /// How far the lock looks for the next one, and how many moments it goes through at most.
+  static let ahead: TimeInterval = 8 * 86_400
+  static let momentsAhead = 60
 
   static let nightPatterns = 3
   static let daytimePatterns = 3
@@ -52,6 +60,9 @@ public enum LockNumbers {
   static let justBefore: TimeInterval = 2
   /// A clock this far from the time the lock counted by itself was set by someone.
   static let clockMoved: TimeInterval = 60
+  /// Put back by no more than this, the clock took a step, as iPhone's own does now and then.
+  static let clockStep: TimeInterval = 3600
+  static let pastKept = 20
   static let faultsKept = 60
   static let nightsKept = 40
 }
