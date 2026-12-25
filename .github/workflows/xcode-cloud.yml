@@ -26,9 +26,13 @@ on:
         description: "Instead: check the in-app purchase in App Store Connect"
         type: boolean
         default: false
+      crashes:
+        description: "Instead: what Apple holds on crashes since the version in tag (blank: 0.3.0)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: xcode-cloud-${{ inputs.tag || 'newest' }}
+  group: xcode-cloud-${{ inputs.crashes && 'crashes' || inputs.tag || 'newest' }}
   cancel-in-progress: false
 
 permissions:
@@ -54,7 +58,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           TAG: ${{ inputs.tag }}
-          VERB: ${{ inputs.audience && 'audience' || inputs.store && 'store' || inputs.rebuild && 'rebuild' || 'watch' }}
+          VERB: ${{ inputs.audience && 'audience' || inputs.store && 'store' || inputs.crashes && 'crashes' || inputs.rebuild && 'rebuild' || 'watch' }}
         run: python3 .github/scripts/xcode-cloud.py "$VERB" $TAG
       - name: Log bundles
         if: always()

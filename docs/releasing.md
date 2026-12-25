@@ -38,6 +38,7 @@ There are two kinds of build.
 The `xcode-cloud` workflow follows each release past GitHub (`.github/scripts/xcode-cloud.py`, through the App Store Connect API). After `release` tags, it waits for Xcode Cloud's build of the tag, lists each action's result and Apple's error lines in its run summary, attaches failed actions' log bundles as the `xcode-cloud-logs` artifact, and then waits for TestFlight to process the build. The run fails when either does, so a broken release shows next to the merge that made it.
 
 - **By hand:** GitHub → Actions → **xcode-cloud** → Run workflow, with a tag (blank is the newest). Tick **rebuild** to start a new Xcode Cloud build of that tag first, for example after fixing an App ID.
+- **After a crash:** tick **crashes** (`xcode-cloud.py crashes`). It prints what Apple holds since 0.3.0, or since the version typed as the tag: crashes sent from TestFlight, and Apple's hang and launch reports. The log is public, so `crash_report.py` prints only the build, iOS, device type, why it ended and the stack. Never print a crash log another way.
 - **The key:** an App Store Connect API team key (Developer role; App Manager if starting builds is refused), kept as the repository secrets `ASC_ISSUER_ID`, `ASC_KEY_ID` and `ASC_PRIVATE_KEY` (the `.p8` file's text). Only this workflow and `release` read them, and neither runs on pull requests.
 - **Signing errors** ("Automatic signing cannot update your registered bundle identifier…") are App ID settings, not code: `docs/apple-setup.md`.
 

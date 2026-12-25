@@ -7,6 +7,8 @@ outside ios/ so changing it never makes a release.
   xcode-cloud.py audience       exit 1 unless founders are the only people TestFlight gives builds to
   xcode-cloud.py internal       warn if, with unfinished parts in the app, a build could be submitted by hand
   xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
+  xcode-cloud.py crashes [FROM] what Apple holds on crashes, hangs and slow launches since version FROM
+                                (0.3.0), cut down to what may be public (crash_report.py)
 
 The key comes from ASC_ISSUER_ID, ASC_KEY_ID and ASC_PRIVATE_KEY (the .p8's text). Standard library and
 the openssl command only, so the whole of what touches the key can be read here. Writes a Markdown
@@ -17,6 +19,7 @@ import base64
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -24,6 +27,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+import crash_report
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = os.environ.get("ASC_BUNDLE_ID", "com.advan.toll")
@@ -70,13 +75,14 @@ def token() -> str:
 _token = {"value": "", "at": 0.0}
 
 
-def call(path: str, body: dict | None = None) -> dict:
+def call(path: str, body: dict | None = None, accept: str = "application/json") -> dict:
     if time.time() - _token["at"] > 600:
         _token.update(value=token(), at=time.time())
     url = path if path.startswith("http") else API + path
     request = urllib.request.Request(
         url, data=json.dumps(body).encode() if body else None, method="POST" if body else "GET",
-        headers={"Authorization": f"Bearer {_token['value']}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {_token['value']}", "Content-Type": "application/json",
+                 "Accept": accept},
     )
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
@@ -318,6 +324,72 @@ def audience(app: str) -> int:
     return 1
 
 
+def asked(path: str, accept: str = "application/json") -> dict | None:
+    """The answer, or nil with only Apple's code said: the full error quotes ids, and this log is public."""
+    try:
+        return call(path, accept=accept)
+    except SystemExit as error:
+        code = re.search(r"said (\d+)", str(error))
+        say(f"- App Store Connect said {code[1] if code else 'no'}")
+        return None
+
+
+def crashes(app: str, since: str) -> int:
+    """Asks for no tester, email, comment or date, so none can be printed."""
+    lowest = [int(n) for n in since.lstrip("v").split(".")]
+    builds, versions = every(f"/v1/builds?filter[app]={app}&include=preReleaseVersion&limit=200"
+                             "&fields[builds]=version,preReleaseVersion&fields[preReleaseVersions]=version")
+    names = {v["id"]: v["attributes"]["version"] for v in versions}
+    mine = {}
+    for each in builds:
+        parent = (each.get("relationships", {}).get("preReleaseVersion", {}).get("data") or {}).get("id")
+        if [int(n) for n in re.findall(r"\d+", names.get(parent, "0"))] >= lowest:
+            mine[each["id"]] = f"{names[parent]} ({each['attributes']['version']})"
+    say(f"{len(mine)} builds since {'.'.join(map(str, lowest))}: {', '.join(sorted(mine.values()))}")
+
+    shots = asked(f"/v1/apps/{app}/betaFeedbackScreenshotSubmissions?limit=200"
+                  "&fields[betaFeedbackScreenshotSubmissions]=osVersion")
+    say(f"Feedback with a screenshot: {len(shots['data']) if shots else '?'}")
+    sent = asked(f"/v1/apps/{app}/betaFeedbackCrashSubmissions?limit=200&sort=-createdDate&include=build"
+                 "&fields[betaFeedbackCrashSubmissions]=deviceModel,osVersion,build&fields[builds]=version")
+    sent = sent["data"] if sent else []
+    say(f"Crashes sent from TestFlight, newest first: {len(sent)}")
+    for each in sent:
+        a = each["attributes"]
+        of = (each.get("relationships", {}).get("build", {}).get("data") or {}).get("id")
+        say(f"\n### Crash in {mine.get(of, 'an older build')}, iOS {crash_report.os_version(a.get('osVersion'))}, "
+            f"{crash_report.device(a.get('deviceModel'))}\n")
+        log = asked(f"/v1/betaFeedbackCrashSubmissions/{each['id']}/crashLog")
+        text = ((log or {}).get("data") or {}).get("attributes", {}).get("logText")
+        fenced("\n".join(crash_report.safe(text)) if text else "No crash log.")
+
+    for build, name in sorted(mine.items(), key=lambda item: item[1]):
+        say(f"\n### Apple's own reports on {name}\n")
+        found = asked(f"/v1/builds/{build}/diagnosticSignatures?limit=200")
+        for signature in (found or {}).get("data", []):
+            a = signature["attributes"]
+            kind = crash_report.only(r"[A-Z_]+", a.get("diagnosticType"))
+            blamed = crash_report.frame("in", str(a.get("signature"))) or "left out"
+            say(f"- {kind}, weight {a.get('weight')}, {blamed}")
+            logs = asked(f"/v1/diagnosticSignatures/{signature['id']}/logs?limit=1",
+                         "application/vnd.apple.diagnostic-logs+json")
+            fenced("\n".join(crash_report.diagnostics(logs or {})))
+        say(f"- Hang, launch and disk reports: {len((found or {}).get('data', []))}")
+        metrics = asked(f"/v1/builds/{build}/perfPowerMetrics?filter[metricType]=HANG,LAUNCH,TERMINATION",
+                        "application/vnd.apple.xcode-metrics+json")
+        for product_ in (metrics or {}).get("productData") or []:
+            for category in product_.get("metricCategories") or []:
+                for metric in category.get("metrics") or []:
+                    for points in metric.get("datasets") or []:
+                        values = [p.get("value") for p in points.get("points") or []]
+                        say(f"- {crash_report.only(r'[A-Za-z]+', metric.get('identifier'))}: {values}")
+    return 0
+
+
+def fenced(text: str) -> None:
+    say(f"```\n{text}\n```")
+
+
 def main() -> int:
     verb = sys.argv[1] if len(sys.argv) > 1 else "watch"
     if verb == "audience":
@@ -326,6 +398,9 @@ def main() -> int:
     if verb == "store":
         apps = call(f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"]
         return store(apps[0]["id"]) if apps else 1
+    if verb == "crashes":
+        apps = call(f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"]
+        return crashes(apps[0]["id"], sys.argv[2] if len(sys.argv) > 2 else "0.3.0") if apps else 1
     tag = sys.argv[2] if len(sys.argv) > 2 else None if verb == "internal" else subprocess.run(
         ["git", "describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD"],
         capture_output=True, text=True, check=True).stdout.strip()
