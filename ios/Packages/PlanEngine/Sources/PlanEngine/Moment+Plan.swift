@@ -99,7 +99,15 @@ extension Moment {
       // The one that goes with this morning, a little before the unlock or after it.
       case .alarm, .goOutside:
         at = Clock.date(time, after: unlock.addingTimeInterval(-12 * 3600), in: calendar)
-      default: at = Clock.date(time, before: lock, in: calendar)
+      default:
+        // One they set that the lock has since moved in front of stays that evening, rather than
+        // going to the evening before.
+        let passed =
+          line.byHand
+          && lock < unlock
+          && night.date(at: time, in: calendar).map { $0 > lock && $0 < unlock } == true
+        at =
+          passed ? night.date(at: time, in: calendar) : Clock.date(time, before: lock, in: calendar)
       }
       guard let at else { return nil }
       let ends = line.ends.flatMap { Clock.date($0, after: at, in: calendar) }
