@@ -25,14 +25,8 @@ extension FriendPages {
   /// What opens as apps lock with the app on screen. Nil leaves whatever is there. A lock that came
   /// at another time than the one agreed is an ordinary one.
   public static func afterLock(_ now: Snapshot) -> PageID? {
-    guard now.lock.isLocked, let lock = now.lock.span?.lock else { return nil }
-    if case .turnIn(let friend) = now.lock.tonight, now.friend(friend) != nil,
-      now.friendsNow.turnIns.contains(where: {
-        $0.friend == friend && $0.stage == .agreed && abs($0.at.timeIntervalSince(lock)) < 60
-      })
-    {
-      return .turnedIn
-    }
+    guard now.lock.isLocked else { return nil }
+    if now.turnedInWith != nil { return .turnedIn }
     return toWish(State(), now).isEmpty ? nil : .sayGoodnight
   }
 

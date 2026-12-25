@@ -136,7 +136,7 @@ extension FriendPages {
     let friends = now.friendsNow
     switch id {
     case "lock":
-      guard let who = friends.goToBed.first, now.mayLockNow else { return [.close] }
+      guard let who = friends.goToBed.first, now.mayLockForAFriend else { return [.close] }
       state = State(who: who)
       return [
         .send(.lock(.lockNow(from: .friend))), .send(.friends(.doneWithGoToBed(who))),

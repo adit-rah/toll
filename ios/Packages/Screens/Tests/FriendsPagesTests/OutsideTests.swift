@@ -55,6 +55,17 @@ import Testing
     }
   }
 
+  /// A friend's offer is still an offer of an earlier lock.
+  @Test func goToBedOffersNoLockToSomeoneToTakeCareWith() {
+    var now = at(21, 45) { $0.goToBed = [id(0)] }
+    #expect(draw(.goToBed, now).buttons.contains("Lock apps now"))
+    now.situation = .healthCaution
+    #expect(draw(.goToBed, now).buttons == ["Close"])
+    #expect(draw(.goToBed, now).lead?.plain == "Your apps lock at 11:10 pm tonight.")
+    #expect(
+      !tap(.tap("lock"), on: .goToBed, now).contains(.send(.lock(.lockNow(from: .friend)))))
+  }
+
   @Test func aGiftGoesUpOnceItCountsAsTheirs() {
     let lake = WindowID(rawValue: "lake")
     var now = at(18, 20) { $0.gifts = [.init(id: "g", friend: id(0), window: lake)] }
