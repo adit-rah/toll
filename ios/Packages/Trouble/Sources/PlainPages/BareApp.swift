@@ -105,6 +105,10 @@ import Trouble
     if let link = URL(string: "\(scheme):\(digits)") { phone.open(link) }
   }
 
+  /// A page has to be given one, and the bare page draws none.
+  private static let noSky = SkyPlace(
+    city: "", latitude: 0, longitude: 0, timeZone: "GMT", snowyWinters: false)
+
   /// Everything a page may read here. It knows whether apps are locked, and nothing else.
   private var snapshot: Snapshot {
     let now = clock()
@@ -118,7 +122,7 @@ import Trouble
       now: now, calendar: calendar,
       lock: LockStatus(
         state, span: nil, apps: 0, unlocksLeft: nil, version: 0, hasNoTimerToLock: mayNotLock),
-      sky: .toronto, snag: snag)
+      sky: Self.noSky, snag: snag)
   }
 
   /// A button that only asks iPhone something leads nowhere here, so it isn't drawn.
