@@ -20,6 +20,17 @@ enum Tuning {
 
   /// Land pressed down to stay under words keeps at least this share of its height.
   static let leastFit = 0.1
+  /// No lit thing this close to words or a button.
+  static let clearMargin = 4.0
+  /// The ground behind buttons comes up over this many points, and is solid this far above them.
+  static let groundRise = 14.0
+  static let groundAbove = 4.0
+  /// Runs this long of one color are drawn as one shape for each strength, this far apart.
+  static let worthJoining = 8
+  static let speck = 4.0
+  /// The shade behind words ends softly over this many points.
+  static let shadeFade = 30.0
+  static let strengthStep = 0.03
 
   // Land: no slot of sky narrower than this, if it's deeper than that
   static let leastSlot = 4.0

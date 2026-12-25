@@ -20,6 +20,8 @@ public enum StageNumbers {
   /// list's top, so the list brings its own ground.
   public static let clearSkyUnderWords = 180.0
   public static let groundFade = 48.0
+  /// What a long list leaves between the last word and its first row, for the rooftops.
+  public static let landUnderWords = 120.0
 
   /// The bars of the listening waveform, as drawn.
   public static let waveform: [Double] = [
@@ -39,8 +41,16 @@ public enum StageNumbers {
   public static let deafOnArrival = 0.3
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
+  /// The cross is wider than the arrow, so the count stands further off.
+  public static let stepPullAfterClose = 19.0
   /// A button that can't do anything just now.
   public static let unavailable = 0.35
+  /// Where the light hangs on a widget's card, as a share of the width.
+  public static let lightOnCard = 0.78
+  /// How much of its box a tick fills.
+  public static let tickShare = 0.6
+  /// The tick in a switch's knob, which doesn't grow, as the switch doesn't.
+  public static let knobTick = 13.0
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.
@@ -59,6 +69,8 @@ public enum StageNumbers {
   public static let drawnSafeBottom = 34.0
   /// Under the lowest button on a phone with no bar of its own at the bottom.
   public static let bottomWithoutBar = 16.0
+  /// What the margin may come down to on a page that's a little too tall.
+  public static let leastBottomMargin = 8.0
   /// The first words start this far under the safe top.
   public static let topInset = 17.0
   public static let wayOutTop = 5.0

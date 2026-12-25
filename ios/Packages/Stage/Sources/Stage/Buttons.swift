@@ -12,7 +12,12 @@
     /// Words that line up with the page's edge, such as a title's corner button.
     var flush = false
 
+    /// What a page that's a little too tall takes off a button that's only words.
+    @Environment(\.closedWords) private var closed
+
     private var height: Double {
+      let full = context.night ? Metrics.HalfAsleep.button : Metrics.Button.height
+      if button.kind == .words && !inCard { return max(Metrics.tap, full - closed) }
       if context.night { return Metrics.HalfAsleep.button }
       return inCard ? Metrics.tap + 4 : Metrics.Button.height
     }
@@ -73,15 +78,21 @@
     }
   }
 
+  extension EnvironmentValues {
+    @Entry var closedWords = 0.0
+  }
+
   /// The page's buttons: one under another, or two equal answers beside each other.
   struct ButtonStack: View {
     let buttons: [PageButton]
     var sideBySide = false
     let context: Context
     var inCard = false
+    /// Off the gaps from one button to the next.
+    var closer = 0.0
 
     var body: some View {
-      VStack(spacing: Metrics.Gap.stackedButtons) {
+      VStack(spacing: Metrics.Gap.stackedButtons - closer) {
         if sideBySide, buttons.count > 1 {
           HStack(spacing: Metrics.Gap.stackedButtons) {
             ForEach(buttons.prefix(2)) { one($0) }

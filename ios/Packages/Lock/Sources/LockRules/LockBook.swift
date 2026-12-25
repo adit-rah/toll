@@ -33,6 +33,7 @@ public struct LockBook: Codable, Equatable, Sendable {
   var countedByDay: [Date] = []
   /// The last night that ended, and when. Both, because a flight can bring the same evening twice.
   var ended: Ended?
+  var past = Past()
   var setUpAt: Date?
   /// The last moment apps were meant to stay open: a pause that ended, or coming home. A lock isn't
   /// late before this.

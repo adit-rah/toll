@@ -1,24 +1,34 @@
 import Foundation
 
-/// One file from the list. It's replaced whole or not at all, and what can't be read is kept beside it
-/// before anything takes its place.
+/// One file from the list. It's replaced whole or not at all. A file that can't be read, or not all of
+/// it, is kept beside the new one before that takes its place, and so is one in an older shape.
 public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public let saved: Saved
   private let folder: URL
   private let format: Format<Value>
   private let disk: any Disk
   private let name: String
+  private let run: Attempt.Run
 
   public enum Reading {
     case nothing
     case value(Value)
-    /// It's there and can't be opened now. Ask again later, and write nothing.
+    /// What could be read of it, and the fields something is gone from, such as "answers.coffee" or
+    /// "records". A field that's named says nothing: "not asked" and "no" may both be wrong.
+    case part(Value, lost: Set<String>)
+    /// It's there and can't be opened now, or reading it has stopped the app. Ask again later, and write
+    /// nothing.
     case shut
     /// A newer version of the app wrote it. Only that version may change it.
     case newer
     case unreadable
 
-    public var value: Value? { if case .value(let value) = self { value } else { nil } }
+    public var value: Value? {
+      switch self {
+      case .value(let value), .part(let value, _): value
+      case .nothing, .shut, .newer, .unreadable: nil
+      }
+    }
   }
 
   public enum Wrote: Sendable, Equatable {
@@ -34,6 +44,12 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public init?(
     _ saved: Saved, in folder: URL, format: Format<Value> = Format(), disk: any Disk = PhoneDisk()
   ) {
+    self.init(saved, in: folder, format: format, disk: disk, run: .this)
+  }
+
+  init?(
+    _ saved: Saved, in folder: URL, format: Format<Value>, disk: any Disk, run: Attempt.Run
+  ) {
     guard saved.place.isFile, saved.age == .now, case .exact(let name) = saved.name else {
       return nil
     }
@@ -42,9 +58,10 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     self.format = format
     self.disk = disk
     self.name = name
+    self.run = run
   }
 
-  public func read() -> Reading { read(disk.look(at: url)) }
+  public func read() -> Reading { look().reading }
 
   @discardableResult
   public func write(_ value: Value) -> Wrote { change { $0 = value } }
@@ -55,22 +72,21 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public func change(_ body: (inout Value?) -> Void) -> Wrote {
     var wrote = Wrote.notNow
     let ran = disk.hold(url) {
-      let found = read(disk.look(at: url))
+      let (found, isWorthKeeping) = look()
       switch found {
       case .shut: return
       case .newer:
         wrote = .newer
         return
-      case .unreadable:
-        guard keepAside() else {
-          wrote = .failed
-          return
-        }
-      case .nothing, .value: break
+      case .nothing, .value, .part, .unreadable: break
       }
       var value = found.value
       body(&value)
-      wrote = value.map(replace) ?? .saved
+      guard let value else {
+        wrote = .saved
+        return
+      }
+      wrote = !isWorthKeeping || keepAside() ? replace(with: value) : .failed
     }
     return ran ? wrote : .notNow
   }
@@ -88,17 +104,39 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
 
   private var url: URL { folder.appendingPathComponent(name) }
 
-  private func read(_ found: OnDisk) -> Reading {
-    switch found {
-    case .nothing: .nothing
-    case .shut: .shut
+  /// What's there, and whether the file has something that writing the value would lose.
+  private func look() -> (reading: Reading, isWorthKeeping: Bool) {
+    switch disk.look(at: url) {
+    case .nothing: (.nothing, false)
+    case .shut: (.shut, false)
     case .data(let data):
-      switch format.decode(data) {
-      case .value(let value): .value(value)
-      case .newer: .newer
-      case .unreadable: .unreadable
+      switch format.quick(data) ?? rest(data) {
+      case .value(let value, let state):
+        (
+          state.lost.isEmpty ? .value(value) : .part(value, lost: state.lost), state.isWorthKeeping
+        )
+      case .newer: (.newer, false)
+      case .unreadable: (.unreadable, true)
+      // It has stopped the app before. Another version may do better, so nothing is written either.
+      case nil: (.shut, false)
       }
     }
+  }
+
+  /// In an older shape, and nothing in it is broken.
+  var isOnlyOlder: Bool {
+    guard case .data(let data) = disk.look(at: url), !format.isWhole(data),
+      case .value(_, let state) = rest(data)
+    else { return false }
+    return state.isOlder && state.lost.isEmpty
+  }
+
+  private func rest(_ data: Data) -> Format<Value>.Read? {
+    let mark = folder.appendingPathComponent(Aside.trying(name))
+    let attempt = Attempt(run: run, mark: mark, opens: saved.opens, disk: disk)
+    guard attempt.begin() else { return nil }
+    defer { attempt.end() }
+    return format.rest(data)
   }
 
   private func replace(with value: Value) -> Wrote {

@@ -52,7 +52,7 @@
         .multilineTextAlignment(.leading)
         .padding(.horizontal, Metrics.Card.inside)
         .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: height(choice))
+        .frame(maxWidth: .infinity, minHeight: height(choice), alignment: .leading)
         .background(
           Outline(
             color: (picked ? context.palette.chosenLine : context.palette.cardLine).color,
@@ -81,6 +81,8 @@
   struct Checkbox: View {
     let on: Bool
     let context: Context
+    /// Grows with the words, so its tick still fits in it at the largest sizes.
+    @ScaledMetric(relativeTo: .body) private var side = 22.0
 
     var body: some View {
       RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -90,11 +92,11 @@
         )
         .overlay {
           if on {
-            Image(systemName: "checkmark").imageScale(.small).fontWeight(.bold)
+            Image(systemName: "checkmark").font(.system(size: Fit.tick(in: side), weight: .bold))
               .foregroundStyle(context.behind)
           }
         }
-        .frame(width: 22, height: 22)
+        .frame(width: side, height: side)
         .accessibilityHidden(true)
     }
   }
@@ -142,8 +144,9 @@
           }
         }
         Spacer(minLength: 0)
-        if card.isOneLine {
+        if card.showsArrow {
           Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+            .accessibilityHidden(true)
         }
       }
       .multilineTextAlignment(.leading)

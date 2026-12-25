@@ -70,6 +70,12 @@ public enum Fit {
     return min(full, clear)
   }
 
+  /// How wide words may be on a widget's card: they end before its light.
+  public static func wordsOnCard(width: Double, lightAt share: Double) -> Double {
+    width * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight
+      - Metrics.widgetMargin
+  }
+
   /// Under the lowest button. Everything is measured from the safe bottom.
   public static func bottomPadding(safeBottom: Double) -> Double {
     safeBottom >= StageNumbers.drawnSafeBottom ? 0 : StageNumbers.bottomWithoutBar
@@ -87,6 +93,29 @@ public enum Fit {
   public static func mark(many: Bool, chosen: Bool) -> ChoiceMark? {
     if many { return .box(chosen) }
     return chosen ? .tick : nil
+  }
+
+  /// Whether what scrolls ends in a fade: whenever any of it is past the edge.
+  public static func fades(below: Double) -> Bool { below > 1 }
+
+  /// How far the count comes back toward the mark before it, so the gap looks the same after each.
+  public static func stepPull(_ way: Page.WayOut) -> Double {
+    if case .back = way { StageNumbers.stepPull } else { StageNumbers.stepPullAfterClose }
+  }
+
+  /// The tick in a box of this side, with room around it.
+  public static func tick(in side: Double) -> Double { side * StageNumbers.tickShare }
+
+  /// The least room between the words on Tonight's kind of page and what's under them. A list too
+  /// long for the page starts lower, so the land shows under the words before the list covers it.
+  /// `content` is everything that would be there with the usual gap.
+  public static func gapAboveList(
+    content: Double, room: Double, _ layout: Page.Layout, _ text: TextSize
+  )
+    -> Double
+  {
+    let long = room > 0 && content > room && layout == .home && !text.isAccessibility
+    return long ? StageNumbers.landUnderWords : Metrics.Gap.wordsToWhatTheyIntroduce
   }
 
   public static func listNeedsGround(wordsEnd: Double, listTop: Double) -> Bool {

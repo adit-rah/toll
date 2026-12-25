@@ -16,6 +16,8 @@ public struct Scenario: Equatable, Sendable {
   public enum FriendsState: String, CaseIterable, Sendable {
     case offline, joining, hung, elsewhere, looking
   }
+  /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
+  public var slept: Int?
 
   public init(page: PageID) { self.page = page }
 
@@ -26,7 +28,9 @@ public struct Scenario: Equatable, Sendable {
     guard first.hasPrefix("page-"), first.count > 5 else { return nil }
     self.init(page: PageID(String(first.dropFirst(5))))
     for word in words {
-      if People.all.contains(where: { $0.id == word }) {
+      if let minutes = ["slept": 433, "short": 250][word] {
+        slept = minutes
+      } else if People.all.contains(where: { $0.id == word }) {
         person = word
       } else if let time = Self.time(word) {
         self.time = time
@@ -53,6 +57,8 @@ public struct Scenario: Equatable, Sendable {
     case new
     case access, apps, times, broken, open, skipped, paused, away, due, locked, early, morning
     case overdue, waiting, unlocked, urgent
+    /// The morning after a lock that came 14 minutes late.
+    case late
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
     func lock(at now: Date) -> LockState {
@@ -63,7 +69,7 @@ public struct Scenario: Equatable, Sendable {
       case .apps: .notSetUp(.apps)
       case .times: .notSetUp(.times)
       case .broken: .broken(.accessOff)
-      case .open: .open
+      case .open, .late: .open
       case .skipped: .skipped
       case .paused: .paused(.chosen, until: nil)
       case .away: .away

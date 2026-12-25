@@ -38,8 +38,9 @@
     let ink: SkyInk?
     @Binding var frames: SkyFrames
 
-    /// How tall the words and choices are, the buttons under them, and the room for both.
-    @State private var list = 0.0
+    /// How tall the words and what's anchored under them are, the buttons under those, and the room
+    /// for all of it, each as it would be with every gap open.
+    @State private var written = 0.0
     @State private var buttons = 0.0
     @State private var space = 0.0
     @State private var anchoredHeight = 0.0
@@ -63,45 +64,69 @@
 
     private var wordsSitOnSky: Bool { page.layout == .home || page.layout == .whole }
 
+    private var list: Double {
+      written > 0 ? written + Metrics.Gap.wordsToWhatTheyIntroduce + anchoredHeight : 0
+    }
+
+    private var margin: Double {
+      page.tab == nil ? Fit.bottomPadding(safeBottom: room.safeBottom) : 0
+    }
+
     var body: some View {
       let arranged = arrangement
-      let pinned =
-        !arranged.choosing || Fit.buttonsStay(list: list, buttons: buttons, room: space)
+      let cut = closing(arranged)
+      let fits = Fit.buttonsStay(
+        list: list - cut.total, buttons: buttons, room: space)
+      let pinned = !arranged.choosing || fits
       VStack(spacing: 0) {
         above
         VStack(spacing: 0) {
-          // With nothing but the buttons below the edge, no fade: a faded button looks switched off.
-          Scrolling(spare: pinned ? 0 : buttons, scrolled: context.scrolled) {
-            content(arranged, bottomInside: !pinned)
+          Scrolling(scrolled: context.scrolled) {
+            content(arranged, cut, bottomInside: !pinned)
           }
-          if pinned { bottom(arranged, inside: false) }
+          if pinned { bottom(arranged, cut, inside: false) }
         }
         .onGeometryChange(for: Double.self) {
-          $0.size.height
+          $0.size.height - cut.bottomMargin
         } action: {
           space = $0
         }
       }
+      .padding(.bottom, margin - cut.bottomMargin)
       .foregroundStyle(context.ink)
       // Buttons keep their own taps. Anything else closes a page that says so.
       .contentShape(Rectangle())
-      .gesture(TapGesture().onEnded(leave), isEnabled: closing != nil)
+      .gesture(TapGesture().onEnded(leave), isEnabled: closingWords != nil)
       .coordinateSpace(.named(Self.space))
       // A short fade, with or without Reduce Motion, so the words never snap from dark to light.
       .animation(.easeInOut(duration: StageNumbers.fade), value: ink)
     }
 
+    private func closing(_ arranged: Arrangement) -> Closing {
+      guard written > 0, buttons > 0, space > 0 else { return .none }
+      let drawn = Closing.Drawn.of(
+        page, arranged, context.night, context.text, width: room.between, margin: margin)
+      return .of(over: list + buttons - space, drawn, context.text)
+    }
+
     /// The page's own buttons and the small words under them.
-    @ViewBuilder private func bottom(_ arranged: Arrangement, inside: Bool) -> some View {
+    @ViewBuilder private func bottom(_ arranged: Arrangement, _ cut: Closing, inside: Bool)
+      -> some View
+    {
       let fineStays = page.finePrint != nil && !context.text.isAccessibility
-      if !arranged.pinned.isEmpty || fineStays || closing != nil {
+      if !arranged.pinned.isEmpty || fineStays || closingWords != nil {
         VStack(spacing: 12) {
           if !arranged.pinned.isEmpty {
             ButtonStack(
-              buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context)
+              buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context,
+              closer: cut.betweenButtons / Double(max(1, arranged.pinned.count - 1))
+            )
+            .environment(
+              \.closedWords,
+              cut.wordsButtons / Double(max(1, arranged.pinned.count { $0.kind == .words })))
           }
           if let fine = page.finePrint, !context.text.isAccessibility { small(fine) }
-          if let words = closing {
+          if let words = closingWords {
             Button(action: leave) {
               small(words).frame(maxWidth: .infinity, minHeight: Metrics.tap)
             }
@@ -109,17 +134,24 @@
           }
         }
         .padding(.horizontal, inside ? 0 : Metrics.margin)
-        .padding(.top, 12)
+        .padding(.top, 12 - topCut(arranged, cut))
         .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
         .onGeometryChange(for: Double.self) {
-          $0.size.height
+          [lost = topCut(arranged, cut) + cut.betweenButtons + cut.wordsButtons] in
+          $0.size.height + lost
         } action: {
           buttons = $0
         }
       }
     }
 
-    private var closing: Phrase? {
+    /// The gap before the buttons is two: the one above them in the page, which closes first, and
+    /// their own.
+    private func topCut(_ arranged: Arrangement, _ cut: Closing) -> Double {
+      max(0, cut.beforeButtons - Closing.Drawn.above(page, arranged))
+    }
+
+    private var closingWords: Phrase? {
       if case .anywhere(let words) = page.wayOut { words } else { nil }
     }
 
@@ -136,7 +168,7 @@
     /// The way out and, under a picture, the room the picture takes.
     @ViewBuilder private var above: some View {
       let bar = VStack(spacing: 0) {
-        if let way = page.wayOut, closing == nil {
+        if let way = page.wayOut, closingWords == nil {
           WayOutBar(
             way: way, step: page.step, corner: arrangement.corner, context: context, ink: onSky,
             leave: leave
@@ -155,19 +187,28 @@
       }
     }
 
-    private func content(_ arranged: Arrangement, bottomInside: Bool) -> some View {
-      VStack(alignment: .leading, spacing: 0) {
+    private func content(_ arranged: Arrangement, _ cut: Closing, bottomInside: Bool) -> some View {
+      let above = min(cut.beforeButtons, Closing.Drawn.above(page, arranged))
+      let anchoredCut = arranged.anchored.isEmpty ? 0 : above
+      let spacerCut = arranged.anchored.isEmpty ? above : 0
+      return VStack(alignment: .leading, spacing: 0) {
         if arranged.centered && !arranged.atTop { Spacer(minLength: 0) }
         VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
           // Under a way out, the small button is up in its bar.
           header(
             centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
-            corner: page.wayOut == nil || closing != nil ? arranged.corner : nil)
-          blocks(arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil)
+            corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
+            closer: cut.underTitle)
+          blocks(
+            arranged.top, after: page.lead != nil ? .text : page.title != nil ? .title : nil,
+            closer: cut.beforeParts)
         }
-        .onGeometryChange(for: CGRect.self, of: measured) {
-          frames.words = $0
-          list = $0.height + Metrics.Gap.wordsToWhatTheyIntroduce + anchoredHeight
+        .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
+        .onGeometryChange(for: Double.self) {
+          [lost = cut.underTitle + cut.beforeParts] in
+          $0.size.height + lost
+        } action: {
+          written = $0
         }
         .frame(maxWidth: .infinity, alignment: arranged.centered ? .center : .leading)
         .multilineTextAlignment(arranged.centered ? .center : .leading)
@@ -177,21 +218,24 @@
         } else if arranged.leadLast {
           Color.clear.frame(height: Metrics.Gap.wordsToWhatTheyIntroduce)
         } else {
-          Spacer(minLength: Metrics.Gap.wordsToWhatTheyIntroduce)
+          let least = Fit.gapAboveList(
+            content: list + buttons - cut.total, room: space, page.layout, context.text)
+          Spacer(minLength: least - spacerCut)
         }
         if !arranged.anchored.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
             blocks(arranged.anchored, after: nil)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.bottom, page.layout == .home ? (arranged.pinned.isEmpty ? 16 : 20) : 16)
-          .onGeometryChange(for: CGRect.self, of: measured) {
-            frames.anchoredTop = $0.minY
-            anchoredHeight = $0.height
-            list = (frames.words?.height ?? 0) + Metrics.Gap.wordsToWhatTheyIntroduce + $0.height
+          .padding(.bottom, Closing.Drawn.under(page, arranged) - anchoredCut)
+          .onGeometryChange(for: CGRect.self, of: measured) { frames.anchoredTop = $0.minY }
+          .onGeometryChange(for: Double.self) {
+            $0.size.height + anchoredCut
+          } action: {
+            anchoredHeight = $0
           }
         }
-        if bottomInside { bottom(arranged, inside: true) }
+        if bottomInside { bottom(arranged, cut, inside: true) }
         after(arranged)
       }
       .padding(.horizontal, Metrics.margin)
@@ -207,16 +251,17 @@
       .multilineTextAlignment(.center)
     }
 
-    @ViewBuilder private func header(centered: Bool, lead: Phrase?, corner: PageButton?)
-      -> some View
-    {
+    @ViewBuilder private func header(
+      centered: Bool, lead: Phrase?, corner: PageButton?, closer: Double
+    ) -> some View {
       let lit = SkySpan.of(context.now, home: page.layout == .home) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
         : room.between
       if page.title != nil || lead != nil || corner != nil {
-        VStack(alignment: centered ? .center : .leading, spacing: Metrics.Gap.aThingAndItsWords) {
+        let apart = Metrics.Gap.aThingAndItsWords - closer
+        VStack(alignment: centered ? .center : .leading, spacing: apart) {
           let layout =
             context.text.isAccessibility
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -238,11 +283,13 @@
       }
     }
 
-    private func blocks(_ blocks: [Block], after: BlockKind?) -> some View {
+    /// `closer` comes off the gap before the first.
+    private func blocks(_ blocks: [Block], after: BlockKind?, closer: Double = 0) -> some View {
       ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
         let before = index == 0 ? after : blocks[index - 1].kind
         BlockView(block: block, context: context)
-          .padding(.top, before.map { BlockKind.gap($0, block.kind) } ?? 0)
+          .padding(
+            .top, before.map { BlockKind.gap($0, block.kind) - (index == 0 ? closer : 0) } ?? 0)
       }
     }
   }

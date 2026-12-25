@@ -38,7 +38,8 @@ public struct DeleteEverything: Sendable {
     case .value(let note): begun = note
     // Somebody asked, and what's left can't be known now. Whatever is written would be at risk.
     case .shut: return EraseResult(left: Erased.allCases, isNoteSafe: false)
-    case .nothing, .newer, .unreadable:
+    // A broken note may be about what's been set up since, so it erases nothing.
+    case .nothing, .newer, .part, .unreadable:
       getReady()
       return nil
     }

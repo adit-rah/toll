@@ -26,9 +26,17 @@ public enum Moments {
     + [People.losesTrack, People.insomnia].flatMap { states($0) + newPhone($0) }
     + People.all.map { moment($0, 1, 14, .locked(Locked(since: at($0).addingTimeInterval(-600)))) }
     + People.all.flatMap(careful)
+    + People.all.map(unanswered)
 
-  /// After yes, unsure or skip, which a page can't tell apart: an evening and a night. Every other
-  /// moment is never asked, which a page can't tell from no.
+  /// Before the health question is answered, when less may be offered than after a clear no.
+  private static func unanswered(_ person: Person) -> Pages.Moment {
+    let made = moment(person, 18, 20)
+    var now = made.now
+    now.facts[.healthAnswer] = Fact(.notAsked, source: .told, asOf: now.now)
+    return Pages.Moment("health-unanswered, \(made.name)", now)
+  }
+
+  /// After yes, unsure or skip, which a page can't tell apart: an evening and a night.
   private static func careful(_ person: Person) -> [Pages.Moment] {
     var person = person
     person.situation.insert(.healthCaution)

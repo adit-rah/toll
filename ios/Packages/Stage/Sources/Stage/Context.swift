@@ -17,7 +17,8 @@
     /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
     let pull: (CGSize, Bool) -> Void
     /// The window, for the parts that show one.
-    let window: (Page.Picture?, Bool) -> AnyView
+    /// The rectangles are where words stand on it, in its own points.
+    let window: (Page.Picture?, Bool, _ words: [CGRect], _ buttons: [CGRect]) -> AnyView
 
     var palette: Palette { light.palette }
     var ink: Color { palette.text.color }
