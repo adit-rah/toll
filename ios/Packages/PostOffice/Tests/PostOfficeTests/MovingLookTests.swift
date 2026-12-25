@@ -247,9 +247,25 @@ private func befriend(_ phone: IPhone, _ wire: any Wire) async throws -> WritePa
   _ = try await new.open()
   let heard =
     try await old.post.read(friends: []) + (try await new.post.read(friends: []))
-  withKnownIssue("It comes back only if Friends moves back") {
-    #expect(heard.map(\.content) == [answer])
+  #expect(heard.map(\.content) == [answer])
+}
+
+/// Not `done`, it stays at the server however often it's read; once done, it's erased.
+@Test func aNoteStaysAtTheServerUntilItIsDone() async throws {
+  let server = Holders()
+  let clock = Clock()
+  let phone = IPhone(server, clock)
+  let box = try await phone.open()
+  let link = try await phone.post.invite(look: look, timeZone: nil)
+  let answer = try await Person().answer(link, server)
+  var got: [Received] = []
+  for _ in 0..<3 {
+    got = try await phone.post.read(friends: [])
+    #expect(got.map(\.content) == [answer])
+    #expect(server.boxes.box(box.number)?.notes.isEmpty == false)
   }
+  try await phone.post.done(Set(got.map(\.id)))
+  #expect(server.boxes.box(box.number)?.notes.isEmpty == true)
 }
 
 // MARK: held
@@ -323,4 +339,20 @@ private func befriend(_ phone: IPhone, _ wire: any Wire) async throws -> WritePa
   #expect(server.boxes.box(first.number) == nil)
   #expect(server.boxes.box(second.number)?.passes == [Digest.of(friend.secret)])
   #expect(try await two.post.friendsHere() == .here)
+}
+
+/// Stopped after the friend was taken in and before `done`: the next iPhone hears the hello too.
+@Test func anAnswerAlreadyActedOnAndNotDoneStillMoves() async throws {
+  let server = Holders()
+  let clock = Clock()
+  let (old, new) = (IPhone(server, clock), IPhone(server, clock))
+  _ = try await old.open()
+  let link = try await old.post.invite(look: look, timeZone: nil)
+  let answer = try await Person().answer(link, server)
+  #expect(try await old.post.read(friends: []).map(\.content) == [answer])
+  try await old.post.allow(newPass())
+  try await old.post.refuse(link.pass)
+  bring(old, to: new)
+  _ = try await new.open()
+  #expect(try await new.post.read(friends: []).map(\.content) == [answer])
 }
