@@ -16,21 +16,19 @@ struct PageWindows {
     if case .friend(let friend) = backdrop.picture {
       FriendWindowView(friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky)
     } else {
-      WindowView(
-        facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
-        horizon: backdrop.horizon, words: backdrop.words, runs: runs && !backdrop.thumbnail)
+      GeometryReader { space in
+        WindowView(
+          facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
+          horizon: backdrop.horizon, words: backdrop.words, runs: runs && !backdrop.thumbnail,
+          pull: pull(backdrop, space.size))
+      }
     }
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
   func sky(_ backdrop: StageBackdrop, _ size: CGSize) -> SkyLook? {
     if case .friend = backdrop.picture { return nil }
-    let words = backdrop.words.map {
-      Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
-    }
-    let placement = Placement(
-      width: size.width, height: size.height, horizon: backdrop.horizon, words: words)
-    let picture = WindowEngine().draw(facts(backdrop), placement)
+    let picture = WindowEngine().draw(facts(backdrop), placement(backdrop, size))
     let ink: SkyInk =
       switch picture.ink {
       case .light: .light
@@ -38,6 +36,21 @@ struct PageWindows {
       case .locked: .locked
       }
     return SkyLook(ink, ground: color(picture.ground))
+  }
+
+  /// How far down the window draws the light for a finger that has pulled it some points.
+  private func pull(_ backdrop: StageBackdrop, _ size: CGSize) -> Double {
+    guard backdrop.pulled > 0 else { return 0 }
+    let all = WindowEngine().pullDistance(facts(backdrop), placement(backdrop, size))
+    return all > 0 ? min(1, backdrop.pulled / all) : 0
+  }
+
+  private func placement(_ backdrop: StageBackdrop, _ size: CGSize) -> Placement {
+    let words = backdrop.words.map {
+      Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
+    }
+    return Placement(
+      width: size.width, height: size.height, horizon: backdrop.horizon, words: words)
   }
 
   private func color(_ tint: Tint) -> RGB {
