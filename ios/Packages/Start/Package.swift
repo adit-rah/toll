@@ -49,6 +49,7 @@ let package = Package(
         .product(name: "PlanPages", package: "Screens"),
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
+        .product(name: "TravelPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "Voice", package: "Voice"),
       ]),
@@ -75,6 +76,7 @@ let package = Package(
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "TravelPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),
         .product(name: "SleepRecord", package: "SleepRecord"),
         .product(name: "Voice", package: "Voice"),
@@ -105,6 +107,7 @@ let package = Package(
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
+        .product(name: "TravelPages", package: "Screens"),
       ]),
   ]
 )

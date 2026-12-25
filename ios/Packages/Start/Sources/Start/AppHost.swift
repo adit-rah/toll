@@ -201,6 +201,16 @@ public final class AppHost {
     return nil
   }
 
+  /// Puts a part's page in `toOpen` when one is due.
+  public func openWhatIsDue() {
+    let now = snapshot()
+    for part in keepers {
+      guard let page = part.due(in: now) else { continue }
+      toOpen = page
+      return
+    }
+  }
+
   /// The app was woken and may show no page. Every part sees how things stand, as it would for one. It
   /// never refreshes, so whoever shows pages goes on hearing them.
   public func wake() async {
