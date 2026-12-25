@@ -39,7 +39,7 @@
     let ink: SkyInk?
     @Binding var frames: SkyFrames
 
-    private static let space = "page"
+    nonisolated private static let space = "page"
 
     private var arrangement: Arrangement {
       .of(page, context.light, context.text, width: room.between)
@@ -79,8 +79,10 @@
       .animation(.easeInOut(duration: StageNumbers.fade), value: ink)
     }
 
-    private func measured(_ frame: GeometryProxy) -> CGRect {
-      frame.frame(in: .named(Self.space)).offsetBy(dx: 0, dy: room.safeTop)
+    /// iPhone measures off the main actor, so this takes what it needs with it.
+    private var measured: @Sendable (GeometryProxy) -> CGRect {
+      let (space, top) = (Self.space, room.safeTop)
+      return { $0.frame(in: .named(space)).offsetBy(dx: 0, dy: top) }
     }
 
     /// The way out and, under a picture, the room the picture takes.
@@ -120,10 +122,8 @@
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.bottom, page.layout == .home ? (arranged.pinned.isEmpty ? 16 : 20) : 16)
-          .onGeometryChange(for: Double.self) {
-            measured($0).minY
-          } action: {
-            frames.anchoredTop = $0
+          .onGeometryChange(for: CGRect.self, of: measured) {
+            frames.anchoredTop = $0.minY
           }
           .allowsHitTesting(!deaf)
         }
