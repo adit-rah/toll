@@ -95,7 +95,7 @@ public struct WeekLock: Equatable, Sendable {
     insight: ModelReading.Insight? = nil
   ) {
     let hold = Self.held(state)
-    let week = UnlockSupply.week(containing: now, calendar: calendar, config: config)
+    let week = UnlockSupply.week(containing: now, calendar: calendar, config: config.lock)
     let change = state.gap.change.flatMap { $0.week == week ? $0 : nil }
     let grew = change.flatMap { $0.grew ? $0.from : nil }
     let coming = Self.coming(state, week: week, calendar: calendar, config: config)

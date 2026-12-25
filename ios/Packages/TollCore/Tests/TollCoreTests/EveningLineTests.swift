@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D140: before the night, the line under "Apps lock at" says where and when the apps open, in

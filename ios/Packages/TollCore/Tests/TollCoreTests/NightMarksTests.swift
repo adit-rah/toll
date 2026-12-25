@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D138: nights that didn't go as planned stay on the week's dots and in "Last 7 nights", each with

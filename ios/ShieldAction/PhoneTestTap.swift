@@ -17,7 +17,22 @@ enum PhoneTestTap {
     return read("selection.json", FamilyActivitySelection.self)
   }
 
+  private struct Pending: Decodable { var due: Date }
+
+  /// A tap after the lock's end lifts it, should the timer not have. So does one with no readable
+  /// end.
+  private static func lifted() -> Bool {
+    guard store.shield.applications != nil || store.shield.applicationCategories != nil else {
+      return false
+    }
+    let left = read("pending.json", Pending.self)?.due.timeIntervalSinceNow ?? 0
+    guard left <= 0 || left > 960 else { return false }
+    store.clearAllSettings()
+    return true
+  }
+
   static func took(_ application: ApplicationToken) -> Bool {
+    if lifted() { return true }
     guard let chosen, chosen.applicationTokens.contains(application) else { return false }
     // A letter for each different ticket, in the order they came. The ticket stays on the phone.
     var known = read("tokens.json", [Data].self) ?? []
@@ -32,6 +47,7 @@ enum PhoneTestTap {
   }
 
   static func took(_ category: ActivityCategoryToken) -> Bool {
+    if lifted() { return true }
     guard let chosen, chosen.categoryTokens.contains(category) else { return false }
     record("group", "-")
     return true

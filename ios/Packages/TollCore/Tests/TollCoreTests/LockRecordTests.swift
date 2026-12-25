@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// #313: the record over the last 30 nights, what it says, and what older records can say.
@@ -46,11 +47,13 @@ struct LockRecordTests {
 
   func facts(start: Date?, away: Bool = false, arrival: Date? = nil) -> NightFacts {
     var facts = NightFacts(
-      night: date(2026, 11, 16, 0), plannedStart: date(2026, 11, 16, 22),
-      plannedEnd: date(2026, 11, 17, 7), bed: date(2026, 11, 16, 22, 30),
-      wake: date(2026, 11, 17, 7), gap: 30, blockStart: start, away: away, paused: false,
-      screenTimeOff: false, stops: 0, doorAsks: 0, unlocksUsed: 0, unlocksReturned: 0,
-      weekend: false)
+      lock: LockNight(
+        night: date(2026, 11, 16, 0), plannedStart: date(2026, 11, 16, 22),
+        plannedEnd: date(2026, 11, 17, 7), bed: date(2026, 11, 16, 22, 30),
+        wake: date(2026, 11, 17, 7), blockStart: start, away: away, paused: false,
+        screenTimeOff: false, stops: 0, doorAsks: 0, unlocksUsed: 0, unlocksReturned: 0,
+        weekend: false),
+      gap: 30)
     facts.homeArrival = arrival
     return facts
   }

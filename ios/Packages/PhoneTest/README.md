@@ -7,20 +7,22 @@ no apps, nothing from Health.
 
     swift run --package-path ios/Packages/PhoneTest phone-test-answers phone-test.txt
 
-It opens as `NextRoot` scene `new-phone-test` (`new-phone-test-<question>` opens one page), in the
-app itself, so it has the app's Screen Time access, App Group and extensions.
+The first row of the app's list opens its setup page, with the other tests behind it. A render opens
+one page as `new-phone-test-<question>`. It's in founders' builds and never in a store build:
+`ios/scripts/check-unfinished.sh` refuses one while anything of it is left.
 
 ## The locks
 
 Every lock a page makes ends by itself within 15 minutes, and "End all test locks" ends them at
-once. It's a store of its own, `phonetest`. The monitor extension ends it
+once (`TestLock` says how, and where it can't be sure). It's a store of its own, `phonetest`. The monitor extension ends it
 (`ios/Monitor/PhoneTestWake.swift`), and the shield action extension records taps
 (`ios/ShieldAction/PhoneTestTap.swift`). Those two files and `TestLock` share names and formats.
 
 ## Also in the app for these pages
 
-`NSAlarmKitUsageDescription` and the URL scheme `phonetest` in `ios/Config/App-Info.plist`, and two
-push callbacks in `TollAppDelegate`. They go when the phone test goes.
+`NSAlarmKitUsageDescription` and the URL scheme `phonetest` in `ios/Config/App-Info.plist`, two push
+callbacks in `TollAppDelegate`, and `OtherTimers` in the lock, which keeps its tidying off these
+timers. They go when the phone test goes.
 
 ## Not here
 

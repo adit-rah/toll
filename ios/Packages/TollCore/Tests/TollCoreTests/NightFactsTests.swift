@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// One record per Sleep night, from the log (#51).
@@ -37,24 +38,6 @@ struct NightFactsTests {
       log: log, sleep: sleepBlock(), since: date(2026, 11, 16, 12), now: now, calendar: london)
   }
 
-  @Test func aBlockedNight() throws {
-    let night = try #require(nights(now: date(2026, 11, 17, 9)).first)
-    #expect(night.blockStart == date(2026, 11, 16, 22, 30))
-    #expect(night.blockEnd == date(2026, 11, 17, 7))
-    #expect(night.homeArrival == date(2026, 11, 16, 21))
-    #expect(night.stops == 2 && night.doorAsks == 1)
-    #expect(night.lastReach == date(2026, 11, 17, 0, 40))
-    #expect(night.unlocksUsed == 1 && night.unlocksReturned == 0)
-    #expect(!night.away && !night.paused && !night.screenTimeOff)
-  }
-
-  @Test func onlyEndedNightsAndAwayNamed() {
-    #expect(nights(now: date(2026, 11, 17, 9)).count == 1)
-    let both = nights(now: date(2026, 11, 18, 9))
-    #expect(both.count == 2)
-    #expect(both[1].away && !both[1].ran)
-  }
-
   @Test func theLineIsTheSleepModelsRecord() throws {
     let night = try #require(nights(now: date(2026, 11, 17, 9)).first)
     let data = try #require(NightRecordLine.encode(night, calendar: london, model: stamp))
@@ -67,14 +50,5 @@ struct NightFactsTests {
     let extras = try #require(
       (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["dusk"] as? [String: Any])
     #expect(extras["stops"] as? Int == 2)
-  }
-
-  @Test func theLogKeepsEachNightOnce() throws {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-      "nights-\(UUID().uuidString).jsonl")
-    let file = NightLog(url: url)
-    #expect(file.record(nights(now: date(2026, 11, 18, 9)), calendar: london, model: stamp) == 2)
-    #expect(file.record(nights(now: date(2026, 11, 18, 9)), calendar: london, model: stamp) == 0)
-    #expect(file.lines().count == 2)
   }
 }

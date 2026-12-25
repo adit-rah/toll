@@ -27,6 +27,9 @@
             }
           }
         }
+        Section {
+          NavigationLink("Other phone tests") { TestList(model: model) }
+        }
       }
       .navigationTitle(Question.setup.title)
       .navigationBarTitleDisplayMode(.inline)
@@ -49,6 +52,7 @@
         let check = await SetupChecks.run(name, asking: asking)
         checks[name] = check
         Journal.add(check.entry.kind, check.entry.fields)
+        if name == "groupMonitor" && check.answer == .yes { TestLock.monitorHeard() }
       }
       model.reload()
     }

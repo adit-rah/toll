@@ -1,32 +1,39 @@
 #!/bin/bash
-# Fails if the built app holds a module of an unfinished piece. A package adds those modules only when
-# TOLL_UNFINISHED=1 (renders set it; Xcode Cloud and this check's build never do), so the list is what
-# that switch adds, and there is no second list to forget.
+# The gate for a store build: it fails while the app holds `Next`, the parts still being built,
+# `StandIns`, what stands in for them, or `PhoneTest`, the pages that try a real iPhone and the few
+# lines they need in the app and its extensions. Founders' TestFlight builds may hold both (docs/releasing.md).
 #
-#   ios/scripts/check-unfinished.sh [path/to/Toll.app]
+#   ios/scripts/check-unfinished.sh [path/to/Toll.app]   looks in a built debug app
+#   ios/scripts/check-unfinished.sh --source             looks at what the app loads, before a build
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+UNFINISHED="Next StandIns PhoneTest"
+
+if [ "${1:-}" = "--source" ]; then
+  cd "$ROOT"
+  loaded=$(.github/scripts/what-changed.sh --loaded)
+  # TollFeatures is always loaded, so not seeing it means this check is blind, not that all is well.
+  case " $loaded " in *" TollFeatures "*) ;; *) echo "::error::can't tell what the app loads"; exit 1 ;; esac
+  status=0
+  for package in $loaded; do
+    if [ "$package" = Next ]; then echo "::error::Next isn't finished, and the app loads it"; status=1; fi
+    if [ "$package" != Promises ] && grep -q 'name: "StandIns"' "ios/Packages/$package/Package.swift"; then
+      echo "::error::StandIns isn't finished, and $package loads it"; status=1
+    fi
+  done
+  # The phone test's lines outside its package are compiled whatever the app loads.
+  left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Config \
+    ios/Packages/TollFeatures/Sources ios/Packages/TollCore/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
+  if [ -n "$left" ]; then echo "::error::PhoneTest isn't finished, and it is in" $left; status=1; fi
+  [ "$status" = 0 ] && echo "ok: nothing unfinished"
+  exit $status
+fi
+
 APP=${1:-$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -type d -path '*/Debug-iphonesimulator/Toll.app' | head -1)}
 [ -d "$APP" ] || { echo "::error::Toll.app not found"; exit 1; }
 
-names() { # every module a package's targets name or depend on
-  swift package --package-path "$1" dump-package | python3 -c '
-import json, sys
-p = json.load(sys.stdin)
-for t in p["targets"]:
-    for d in t["dependencies"]:
-        for kind in ("byName", "target", "product"):
-            if kind in d: print(d[kind][0])
-'
-}
-unfinished=$(for package in "$ROOT"/ios/Packages/*/; do
-  comm -13 <(env -u TOLL_UNFINISHED bash -c "$(declare -f names); names '$package'" | sort -u) \
-    <(TOLL_UNFINISHED=1 bash -c "$(declare -f names); names '$package'" | sort -u)
-done | sort -u)
-[ -n "$unfinished" ] || { echo "ok: no unfinished pieces"; exit 0; }
-
 # A debug build keeps its code in Toll.debug.dylib. Swift names every symbol after its module, with the
-# name's length in front: $s7Friends…
+# name's length in front: $s4Next…
 binaries=$(find "$APP" -type f \( -name 'Toll' -o -name '*.dylib' -o -path '*.appex/*' \) -exec sh -c 'file -b "$1" | grep -q Mach-O && echo "$1"' _ {} \;)
 holds() { # grep reads to the end: stopping at the first match kills nm, and pipefail calls that a miss
   local module=$1 binary found=1
@@ -35,14 +42,21 @@ holds() { # grep reads to the end: stopping at the first match kills nm, and pip
   done <<<"$binaries"
   return $found
 }
-# TollFeatures is always in the app, so not finding it means this check can't see, not that all is well.
+# TollFeatures is always in the app, so not finding it means this check can't see (a stripped binary,
+# say), not that all is well.
 holds TollFeatures >/dev/null || { echo "::error::TollFeatures not found in $APP, so this check is blind"; exit 1; }
 
 status=0
-for module in $unfinished; do
+for module in $UNFINISHED; do
   if where=$(holds "$module"); then
     echo "::error::$module isn't finished, and it is in" $where; status=1
   fi
 done
-[ "$status" = 0 ] && echo "ok: left out:" $unfinished
+# Its types in the extensions carry the extension's module name, not the package's.
+while IFS= read -r binary; do
+  if nm "$binary" 2>/dev/null | grep "PhoneTest" >/dev/null; then
+    echo "::error::PhoneTest isn't finished, and it is in ${binary##*/}"; status=1
+  fi
+done <<<"$binaries"
+[ "$status" = 0 ] && echo "ok: nothing unfinished"
 exit $status

@@ -23,6 +23,13 @@
             LockButtons(question: question, model: model)
           }
           if !model.said.isEmpty { Text(model.said) }
+        } footer: {
+          if question.locks {
+            Text(
+              "A lock ends by itself within 15 minutes. One case isn't certain: if the iPhone is off "
+                + "when it should end, an app may still be locked afterwards. Tap the button on its "
+                + "lock screen, or open this app.")
+          }
         }
         Section("So far") {
           Text(model.verdict(question).result.rawValue)

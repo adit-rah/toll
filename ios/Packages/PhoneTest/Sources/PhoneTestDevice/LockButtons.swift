@@ -43,6 +43,10 @@
         Button("Yes, they opened") { answer(mark.how, opened: true) }
         Button("No, they stayed locked") { answer(mark.how, opened: false) }
       }
+      Text(
+        "Deleted or offloaded, the app can't end this lock itself. iPhone is expected to open the "
+          + "apps. If it doesn't, install the app again and open it, or turn off its Screen Time "
+          + "access in Settings, Screen Time.")
       Button("Lock, I'm going to delete it") { remove("delete") }
       Button("Lock, I'm going to offload it") { remove("offload") }
       Text("Share your results first: deleting takes them with it.")
@@ -62,7 +66,7 @@
         try work()
         model.said = "Started. It ends by itself within 15 minutes."
       } catch {
-        model.said = "iPhone refused: \(error)"
+        model.said = error.localizedDescription
       }
     }
 

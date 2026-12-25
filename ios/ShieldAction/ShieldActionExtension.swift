@@ -37,6 +37,8 @@ final class ShieldActionExtension: ShieldActionDelegate {
     to action: ShieldAction, app: ApplicationToken?, category: ActivityCategoryToken?,
     site: WebDomainToken?
   ) -> ShieldActionResponse {
+    // A shield still up after the lock was ended comes down, and nothing is asked of the old state.
+    if OldShields.liftIfEnded() { return .close }
     guard action == .secondaryButtonPressed else {
       Coordinator.live().wake(.blockScreen)
       return .close

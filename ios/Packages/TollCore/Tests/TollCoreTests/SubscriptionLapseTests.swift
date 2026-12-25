@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D163: a paying subscriber is never switched off because Dusk's copy is old. Past the date

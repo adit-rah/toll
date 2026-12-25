@@ -9,12 +9,13 @@ import TollScreenTime
 /// next; names that are not ours are stopped (decisions D28). A sweep's start also records the night
 /// that just ended, reading only the end of each log (#140). A wake after a night's end that can't
 /// read the state, before the first unlock after a restart, still lifts the shield when no window
-/// holds now (B-4, D130).
+/// holds now (B-4, D130). Once the person has ended the lock (`EndedLock`), a wake only lifts.
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
     if PhoneTestWake.took(activity, .start) { return }
     defer { PhoneTestWake.keep() }
+    if OldShields.liftIfEnded() { return }
     switch Activity(activity) {
     case .window: Coordinator.live().wake(.windowStart)
     case .sweep: Coordinator.live().wake(.sweepStart).recordNight()
@@ -30,6 +31,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     super.intervalDidEnd(for: activity)
     if PhoneTestWake.took(activity, .end) { return }
     defer { PhoneTestWake.keep() }
+    if OldShields.liftIfEnded() { return }
     switch Activity(activity) {
     case .window: Coordinator.live().wake(.windowEnd)
     case .sweep: Coordinator.live().wake(.sweepEnd)
@@ -47,6 +49,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     super.intervalWillEndWarning(for: activity)
     if PhoneTestWake.took(activity, .warning) { return }
     defer { PhoneTestWake.keep() }
+    if OldShields.liftIfEnded() { return }
     switch Activity(activity) {
     case .door: Coordinator.live().wake(.doorEnd)
     case .sweep: Coordinator.live().wake(.sweepEnd)

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D143: the ledger's text never loses a night, keeps what a newer build wrote, and stays small.

@@ -6,8 +6,8 @@ import TollCore
 import os
 
 /// Ends the phone test's locks, which are in a store of their own, and writes down that it did. The
-/// files and names are the ones in `TestLock` (ios/Packages/PhoneTest): change both together. Goes
-/// when the phone test goes.
+/// files and names are the ones in `TestLock` (ios/Packages/PhoneTest), which says how a lock is
+/// certain to end: change both together. Goes when the phone test goes.
 enum PhoneTestWake {
   enum Phase { case start, warning, end }
 
@@ -40,7 +40,7 @@ enum PhoneTestWake {
   /// After every other wake: ends a lock that's over, and starts its timer again if it was stopped.
   static func keep() {
     guard let pending else { return }
-    if Date() >= pending.due {
+    if isOver(pending) {
       finish(pending)
     } else if !DeviceActivityCenter().activities.contains(activity) {
       arm(pending)
@@ -59,8 +59,14 @@ enum PhoneTestWake {
       add("five.locked", ["late=\(late)", "restarted=\(restarted ? 1 : 0)"])
     } else if phase == .end {
       // An end before its time means the timer was stopped, not that it ran out.
-      if Date() < pending.due.addingTimeInterval(-60) { arm(pending) } else { finish(pending) }
+      let early = Date() < pending.due.addingTimeInterval(-60)
+      if early && !isOver(pending) { arm(pending) } else { finish(pending) }
     }
+  }
+
+  /// A due more than one lock away means the clock was moved back.
+  private static func isOver(_ pending: Pending) -> Bool {
+    Date() >= pending.due || pending.due.timeIntervalSinceNow > 960
   }
 
   private static func finish(_ pending: Pending) {

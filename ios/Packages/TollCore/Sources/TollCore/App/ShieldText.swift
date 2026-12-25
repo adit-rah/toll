@@ -48,13 +48,13 @@ public struct ShieldText: Equatable, Sendable {
     }
     // The block named, or with none the night: the supply a pause from here would come from.
     let source = block ?? state.sleepBlock
-    let weekly = source?.pauseRule(config).weekly ?? 0
+    let weekly = source?.pauseRule(config.lock).weekly ?? 0
     let left =
-      source.map { state.pausesLeft($0, now: now, calendar: calendar, config: config) } ?? 0
+      source.map { state.pausesLeft($0, now: now, calendar: calendar, config: config.lock) } ?? 0
     offersDoor = left > 0
     unlocksLeft = left
     unlocksMax = weekly
-    let refill = UnlockSupply.refill(after: now, calendar: calendar, config: config)
+    let refill = UnlockSupply.refill(after: now, calendar: calendar, config: config.lock)
     let supply =
       weekly == 0
       ? Copy.Shield.noPauses

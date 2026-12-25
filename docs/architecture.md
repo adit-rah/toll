@@ -7,12 +7,14 @@ Dusk has no server, but it is built like it has one: a domain that knows nothing
       │
  Application    TollCore/App      Commands, Reconcile, snapshots. Pure: state + command + clock → new state + Effects.
       │
- Domain         TollCore/Domain   Block, Schedule, Place, Presence, Door, Unlocks, Trial and their rules. Pure values.
+ Domain         TollCore/Domain   Gap, Trial, timing and their rules. Pure values.
       │
- Ports          TollCore/Ports    Protocols the application needs done: store, shield, schedules, log, regions, purchases.
+ The lock       Lock              Block, Schedule, Place, Presence, Door, Unlocks and their rules; the engine and the
+                                  coordinator; the ports they need done (store, shield, schedules, log); its files.
       ▲
- Adapters       TollScreenTime    ManagedSettings, DeviceActivity, FamilyControls, and the block screen's
-                                  colours and picture (UIKit drawing, D166); shared with extensions
+ Adapters       LockOnPhone       ManagedSettings, DeviceActivity and the clock; shared with extensions
+                TollScreenTime    FamilyControls, and the block screen's colours and picture (UIKit drawing, D166);
+                                  shared with extensions
                 TollData          CoreLocation, StoreKit, Keychain (app only)
                 TollCore/Persist  The App Group state file and transition log
       ▲
@@ -55,9 +57,15 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
 - **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor, the shield and its buttons: `Promises` and `Lock`, nothing else.
-- **An unfinished part is left out when the app is built** (`docs/releasing.md`).
+- **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 
-`TollCore`, `TollData`, `TollUI`, `TollFeatures` and `SleepModel`, described in the rest of this page, are the app as it is on people's phones today. Each goes when the part that replaces it lands.
+`TollCore`, `TollData`, `TollUI`, `TollFeatures` and `SleepModel`, described in the rest of this page, are the earlier app. Its screens no longer open. Its lock runs on a phone that had one until the person ends it (`EndedLock`). Each package goes when the part that replaces it lands.
+
+**The lock is out already.** `Lock` holds its rules, its part of the state file (`SavedLock`), the night records and the transition log; `LockOnPhone` holds its adapters and the clock. Until the old screens go:
+- `DuskState` holds a `SavedLock` and is its `LockHost`: what only the old app decides (growing buffers, free nights, the reminder) happens in that protocol's hooks, in `DuskState+Lock.swift`. Without a host, `SavedLock` runs the same rules alone.
+- `TollCore` and `TollScreenTime` export `Lock` and `LockOnPhone`, so older code keeps its imports. New code imports `Lock` itself.
+- `state.json` stays one file, with the same keys. Its schema, migrations and fixtures stay in `TollCore`.
+- **Every night record says which version of the lock wrote it** (`dusk.lock_version`). Raise `LockVersion.current` with every change to when apps lock or unlock.
 
 ## The model
 
@@ -121,7 +129,7 @@ Schema 1 is step 2's `SleepState`: one window, one home, one blocklist. On first
 
 There's no server, so every change to what Dusk keeps happens on the phone, in four processes that ship together and read the same files (`docs/flows/data.md` lists them). A build can meet a file from any earlier build, and, on TestFlight, from a later one. The rules every change follows:
 
-- **Never lose a person.** Reading is lossy (`Persist/Lossy.swift`, `Decoding.swift`): a missing key takes its default, an unknown enum value its safe fallback (a block kind is `.other`, a location mode `.scheduleOnly`, a gap mode `.fixed`), and an element that can't be read is dropped alone. Only what identifies a thing is required. A new stored type gets a decoder written with these helpers, never a synthesized one.
+- **Never lose a person.** Reading is lossy (`Lossy.swift` and `Decoding.swift`, in `Lock`): a missing key takes its default, an unknown enum value its safe fallback (a block kind is `.other`, a location mode `.scheduleOnly`, a gap mode `.fixed`), and an element that can't be read is dropped alone. Only what identifies a thing is required. A new stored type gets a decoder written with these helpers, never a synthesized one.
 - **Never write over what wasn't read.** A file that's there but can't be opened (before the first unlock) is left alone, and no effect runs. A file that can't be parsed is kept as `state.unreadable-<time>.json`; one read in part, as `state.partial-<time>.json`; one at another schema, once, as `state.v<n>.json`; then the new state is written atomically. The night comes back from the latest night record (`Recovery`); the free nights' start comes back from the Keychain at the next launch. Setup shows again only when there's no record.
 - **Expand, then contract.** A build that adds a field, an enum case or a key first ships readers that tolerate it; only a later build writes it. A field's meaning never changes in place: it gets a new key.
 - **Bump the schema** for every change of shape or meaning, additive or not (`DuskState.schema`). Set `DuskState.minReader` to the new schema when an older build would misread what this one writes, or drop it to harm (a new enum case; a field whose loss changes behaviour). A build below a file's `minReader` reads it and never writes it: it applies no command (`CommandError.readOnly`), the shield follows the file as read, nothing is logged, schedules are left as they are, and Tonight says changes can't be saved. A file without `minReader` came from a build before #140, which writes back whatever `schema` it read: it's read as schema 2, so every step it needs still runs.
@@ -139,11 +147,12 @@ There's no server, so every change to what Dusk keeps happens on the phone, in f
 
 | Layer | Folder |
 |---|---|
+| The lock: values, engine, ports, files, night records | `ios/Packages/Lock/Sources/Lock/` (`Domain`, `Engine`, `Files`, `Nights`; numbers in `LockConfig.swift`) |
+| The lock's adapters and the clock | `ios/Packages/Lock/Sources/LockOnPhone/` |
 | Domain | `ios/Packages/TollCore/Sources/TollCore/Domain/` |
-| Application | `…/TollCore/App/` (Engine, Command, Effects, Coordinator, snapshots) |
-| Ports | `…/TollCore/Ports/` |
+| Application | `…/TollCore/App/` (commands, the lock's host, snapshots) |
 | Persistence adapter | `…/TollCore/Persist/` |
-| Screen Time adapters | `…/TollCore/Sources/TollScreenTime/` |
+| The block screen, and the lock wired to the state file | `…/TollCore/Sources/TollScreenTime/` |
 | App-only adapters | `ios/Packages/TollData/` |
 | Presentation | `ios/Packages/TollFeatures/<Screen>/`, components and tokens in `TollUI` |
 

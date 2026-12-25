@@ -2,6 +2,7 @@
   @preconcurrency import DeviceActivity
   import Foundation
   @preconcurrency import ManagedSettings
+  import Lock
   import TollCore
 
   /// What Toll left on a phone that upgrades to this app (decisions D28): its shields, its schedules
@@ -24,7 +25,7 @@
     /// Step 2's single-window names ("sleep.window", "sleep.sweep", "sleep.door") count as leftovers
     /// too: the block engine schedules by window (docs/architecture.md).
     public static func isOurs(_ activity: DeviceActivityName) -> Bool {
-      Activity(activity) != .unknown
+      Activity(activity) != .unknown || OtherTimers.owns(activity.rawValue)
     }
   }
 #endif

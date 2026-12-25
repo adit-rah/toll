@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D141 after the third review: the free nights are decided by trusted time, an end that can't be

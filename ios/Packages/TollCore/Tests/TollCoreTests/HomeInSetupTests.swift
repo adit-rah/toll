@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D153: setup offers home where the phone is. Confirmed, the night waits for home from the first

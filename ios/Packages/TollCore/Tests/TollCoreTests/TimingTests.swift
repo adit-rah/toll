@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Personal timing in the engine (D66, D99, #155): one start a week, Monday to Sunday by the

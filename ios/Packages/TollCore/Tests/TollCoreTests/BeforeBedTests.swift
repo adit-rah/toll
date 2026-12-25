@@ -2,6 +2,7 @@ import Foundation
 import SleepModel
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D80: Before bed's helpers. The capsule and its one card only in the gap between the lock and

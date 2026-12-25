@@ -8,6 +8,18 @@
   /// A lock of the chosen apps, in a store of its own. No lock is put up before the timer that ends
   /// it, at most 15 minutes on, is running. The monitor extension reads the same files and names
   /// (ios/Monitor/PhoneTestWake.swift), so change both together.
+  ///
+  /// How one ends within 15 minutes:
+  /// - The timer: the monitor wakes at the end, app closed or not. No network is involved, and no
+  ///   lock starts until the monitor has been heard from on this install.
+  /// - A tap on a locked app's button after the end lifts it (`PhoneTestTap`), and so does opening
+  ///   this app, or any other wake of the monitor. These cover a timer iPhone didn't deliver, as
+  ///   after being off at the end, or after the clock or the time zone was changed.
+  /// - After a restart, before the first unlock, the monitor can't read when the lock ends, so it
+  ///   lifts it.
+  /// - After a reinstall, the app's first launch finds no lock on file and lifts it.
+  /// - Deleted or offloaded during a lock, no code of ours is left. iPhone is expected to lift the
+  ///   shields, and nothing here can make sure of it: the page says how to get out.
   public enum TestLock {
     public enum Kind: String, Codable, Sendable { case plain, five, update }
 
@@ -55,6 +67,17 @@
         chosen.categoryTokens.isEmpty ? nil : .specific(chosen.categoryTokens)
     }
 
+    public struct MonitorNotHeard: LocalizedError {
+      public var errorDescription: String? { "Run “Is my iPhone set up right?” first." }
+    }
+
+    /// Written by the setup page when the monitor answered.
+    public static func monitorHeard() { Journal.keep(Phone.install, as: "monitor-heard") }
+
+    static var isMonitorHeard: Bool {
+      Journal.kept(String.self, as: "monitor-heard") == Phone.install
+    }
+
     public static func lock(_ kind: Kind = .plain) throws {
       try start(kind, relocked: true)
       shield()
@@ -67,6 +90,7 @@
     }
 
     private static func start(_ kind: Kind, relocked: Bool) throws {
+      guard isMonitorHeard else { throw MonitorNotHeard() }
       let next = Pending(
         kind: kind, due: Date().addingTimeInterval(length), install: Phone.install,
         boot: Phone.bootTime, relocked: relocked)
@@ -103,11 +127,10 @@
     /// something else in the app stopped it.
     public static func look() {
       let now = Date()
-      guard var current = pending else {
-        if isLocked { store.clearAllSettings() }
-        return
-      }
-      if current.kind == .five && !current.relocked
+      // No lock on file, so nothing may be shielded: after a reinstall, this lifts what was left.
+      guard var current = pending else { return store.clearAllSettings() }
+      let isOver = now >= current.due || current.due.timeIntervalSince(now) > length + 60
+      if !isOver && current.kind == .five && !current.relocked
         && now > current.due.addingTimeInterval(TimeInterval(Limits.lateSeconds) - 600)
       {
         Journal.add("five.missed")
@@ -124,7 +147,7 @@
             "updated": current.install == Phone.install ? "0" : "1", "over": "\(max(over, 0))",
           ])
       }
-      if over >= 0 {
+      if isOver {
         endAll()
       } else if !DeviceActivityCenter().activities.contains(activity) {
         do { try arm(current) } catch { endAll() }

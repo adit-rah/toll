@@ -2,7 +2,7 @@ import SwiftUI
 import TollCore
 import TollUI
 
-/// The blocks other than the night, on Blocks: compact rows (D73), or, past `blocks.foldAbove`, one
+/// The blocks other than the night, on Blocks: compact rows (D73), or, past `blockScreens.foldAbove`, one
 /// row that opens into them (#110). It opens on a tap, and by itself while one is on.
 struct OtherBlocks: View {
   let rows: [BlocksSnapshot.Row]

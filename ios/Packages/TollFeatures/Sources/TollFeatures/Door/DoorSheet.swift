@@ -105,12 +105,12 @@ private struct DoorWaiting: View {
           try? await Task.sleep(for: .seconds(max(0, door.waitEndsAt.timeIntervalSinceNow)))
           model.send(.doorStart)
         }
-      let wait = TimeInterval(door.wait(model.config))
+      let wait = TimeInterval(door.wait(model.config.lock))
       DoorBar(fraction: 1 - max(0, min(wait, door.waitEndsAt.timeIntervalSince(now))) / wait)
         .padding(.top, 12)
       Text(
         Copy.Door.onceWaitEnds(
-          minutes: door.length(model.config), block: choice.chosen?.spokenName)
+          minutes: door.length(model.config.lock), block: choice.chosen?.spokenName)
       )
       .tollType(.sheetBody, TollColor.label)
       .multilineTextAlignment(.center)
@@ -177,16 +177,16 @@ private struct DoorOpen: View {
           try? await Task.sleep(for: .seconds(max(0, expiresAt.timeIntervalSinceNow)))
           model.send(.doorEnd)
         }
-        let total = TimeInterval(door.length(model.config) * 60)
+        let total = TimeInterval(door.length(model.config.lock) * 60)
         let left = max(0, min(total, expiresAt.timeIntervalSince(now)))
         // The regret window's end as a tick: lock before the bar drains past it and the pause comes
         // back (D-4, #75).
-        let tick = door.regretEndsAt(model.config).flatMap { end in
+        let tick = door.regretEndsAt(model.config.lock).flatMap { end in
           now < end ? expiresAt.timeIntervalSince(end) / total : nil
         }
         DoorBar(fraction: left / total, tick: tick).padding(.top, 16)
       }
-      if let regretEnd = door.regretEndsAt(model.config), now < regretEnd {
+      if let regretEnd = door.regretEndsAt(model.config.lock), now < regretEnd {
         HStack(alignment: .top, spacing: 10) {
           Image(symbol: .keep).unredacted()
             .font(.system(size: 15, weight: .semibold))
@@ -211,7 +211,7 @@ private struct DoorOpen: View {
         .transition(.opacity.animation(Motion.stateChange))
       }
     } actions: {
-      if let regretEnd = door.regretEndsAt(model.config), now >= regretEnd {
+      if let regretEnd = door.regretEndsAt(model.config.lock), now >= regretEnd {
         Footnote(Copy.Door.pauseUsed, alignment: .center).padding(.bottom, 10)
           .transition(.opacity.animation(Motion.stateChange))
       }

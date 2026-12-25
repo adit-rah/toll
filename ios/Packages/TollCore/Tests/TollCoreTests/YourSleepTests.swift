@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// Your sleep (D65, #103): a count that only goes up, the week as dots, a personal best only when

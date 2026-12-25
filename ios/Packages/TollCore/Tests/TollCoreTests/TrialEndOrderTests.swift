@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The morning the 7 free nights end is also the first week's (P-2, D79, D112): one thing at a

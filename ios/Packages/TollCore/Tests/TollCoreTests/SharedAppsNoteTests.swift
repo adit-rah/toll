@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// The block editor's note on apps also on a block with overlapping hours (D142): the hours in

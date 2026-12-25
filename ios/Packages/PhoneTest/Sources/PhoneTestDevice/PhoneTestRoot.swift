@@ -5,78 +5,108 @@
   import SwiftUI
   import UIKit
 
-  /// The list of questions. `scene` is what follows `new-` in a launch argument: `phone-test`, or
-  /// `phone-test-<question>` to open one page.
-  public struct PhoneTestRoot: View {
-    @State private var path: [Question]
+  /// The setup page, with the other tests behind it: what the app's own list opens. It goes in the
+  /// app's navigation stack.
+  public struct PhoneTestHome: View {
     @State private var model = TestModel()
-    @Environment(\.scenePhase) private var phase
+
+    public init() {}
+
+    public var body: some View {
+      SetupPage(model: model).task { await model.look() }
+    }
+  }
+
+  /// One page for a render: `phone-test`, or `phone-test-<question>` (docs/renders.md).
+  public struct PhoneTestRoot: View {
+    let question: Question?
+    @State private var model = TestModel()
 
     public init(scene: String) {
-      let question = Question(rawValue: String(scene.dropFirst("phone-test-".count)))
-      _path = State(initialValue: question.map { [$0] } ?? [])
+      question = Question(rawValue: String(scene.dropFirst("phone-test-".count)))
     }
 
     public var body: some View {
-      NavigationStack(path: $path) {
-        List {
-          Section("Start here") { row(.setup) }
-          Section("Locks nothing") { rows(locks: false) }
-          Section("Locks apps, never for more than 15 minutes") {
-            rows(locks: true)
-            Button("End all test locks") { model.endAll() }
-            if !model.said.isEmpty { Text(model.said) }
-          }
-          Section {
-            if let file = model.file { ShareLink("Share results", item: file) }
-          } footer: {
-            Text("A text file: the phone's model, its iOS version and what each test saw.")
-          }
-        }
-        .navigationTitle("Phone test")
-        .navigationDestination(for: Question.self) { question in
-          if question == .setup {
-            SetupPage(model: model)
-          } else {
-            QuestionPage(question: question, model: model)
-          }
+      NavigationStack {
+        switch question {
+        case .setup: SetupPage(model: model)
+        case let question?: QuestionPage(question: question, model: model)
+        case nil: TestList(model: model)
         }
       }
-      .task {
-        await PhoneTestLaunch.watch()
-        await model.look()
+      .task { await model.look() }
+    }
+  }
+
+  struct TestList: View {
+    let model: TestModel
+
+    var body: some View {
+      List {
+        Section("Locks nothing") { rows(locks: false) }
+        Section("Locks apps, for 15 minutes at most") {
+          rows(locks: true)
+          Button("End all test locks") { model.endAll() }
+          if !model.said.isEmpty { Text(model.said) }
+        }
+        Section {
+          if let file = model.file { ShareLink("Share results", item: file) }
+        } footer: {
+          Text("A text file: the phone's model, its iOS version and what each test saw.")
+        }
       }
-      .onChange(of: phase) { _, now in
-        if now == .active { Task { await model.look() } }
-      }
-      .onOpenURL { url in
-        guard url.scheme == "phonetest" else { return }
-        Journal.add("link.opened", ["after": url.fragment == "a-b-c" ? "1" : "0"])
-        model.reload()
-      }
+      .navigationTitle("Phone test")
+      .task { await model.look() }
     }
 
     private func rows(locks: Bool) -> some View {
-      ForEach(Question.allCases.filter { $0.locks == locks && $0 != .setup }) { row($0) }
-    }
-
-    private func row(_ question: Question) -> some View {
-      NavigationLink(value: question) {
-        VStack(alignment: .leading) {
-          Text(question.title)
-          Text(model.verdict(question).result.rawValue)
+      ForEach(Question.allCases.filter { $0.locks == locks && $0 != .setup }) { question in
+        NavigationLink {
+          QuestionPage(question: question, model: model)
+        } label: {
+          VStack(alignment: .leading) {
+            Text(question.title)
+            Text(model.verdict(question).result.rawValue)
+          }
         }
       }
     }
   }
 
-  /// Call from the app's `init`, so that a launch iPhone makes in the background is heard.
+  extension View {
+    /// What the phone test has to hear wherever the person is: its link, and the app coming back.
+    public func phoneTestListening() -> some View { modifier(Listening()) }
+  }
+
+  private struct Listening: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+      content
+        .onChange(of: phase) { _, now in
+          if now == .active { Task { await PhoneTestLaunch.cameBack() } }
+        }
+        .onOpenURL { url in
+          guard url.scheme == "phonetest" else { return }
+          Journal.add("link.opened", ["after": url.fragment == "a-b-c" ? "1" : "0"])
+        }
+    }
+  }
+
+  /// Call when the app starts, in the foreground or not: it ends a test lock that is over or has no
+  /// record, and hears the launches iPhone makes for a place.
+  @MainActor
   public enum PhoneTestLaunch {
     public static func resume() {
-      Task { await watch() }
+      TestLock.look()
+      Task { await Places.shared.watch() }
     }
 
-    static func watch() async { await Places.shared.watch() }
+    static func cameBack() async {
+      TestLock.look()
+      await Health.readIfBack()
+      await Health.lookForDaylight()
+    }
   }
 
   @MainActor
@@ -92,8 +122,6 @@
     }
 
     func look() async {
-      // After the app's own launch work, which may stop a timer this would start again.
-      try? await Task.sleep(for: .seconds(2))
       TestLock.look()
       Journal.add("phone", facts.fields)
       await Health.readIfBack()

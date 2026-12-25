@@ -15,10 +15,11 @@ want() { # name, expected
 }
 project=ios/Toll.xcodeproj/project.pbxproj
 commit $project 'relativePath = Packages/App;'
-commit ios/Packages/App/Package.swift 'dependencies: [.package(path: "../Core")]'
-commit ios/Packages/App/Package.swift 'let unfinished = [.package(path: "../Next")]'
+commit ios/Packages/App/Package.swift 'dependencies: [.package(path: "../Core"), .package(path: "../Next")]'
 commit ios/Packages/Core/Package.swift '// nothing'
-commit ios/Packages/Next/Package.swift 'dependencies: [.package(path: "../Core")]'
+commit ios/Packages/Next/Package.swift 'dependencies: [.package(path: "../Part")]'
+commit ios/Packages/Part/Package.swift '// nothing'
+commit ios/Packages/Loose/Package.swift '// nothing'
 commit ios/a one; want "no release yet: build everything" "app=true model=true"
 git tag v0.1.0
 want "released, nothing new" "app=false model=false"
@@ -33,22 +34,56 @@ releases() { # name, yes or no
   [ "$got" = "$2" ] || { echo "FAIL $1: wanted $2, got $got" >&2; exit 1; }
   echo "ok: $1"
 }
-commit ios/Packages/Next/a x; want "an unfinished piece is still built and tested" "app=true model=false"
-releases "an unfinished piece sends nobody a build" no
+commit ios/Packages/Loose/a x; want "a package the app doesn't load is still built and tested" "app=true model=false"
+releases "and sends nobody a build" no
 commit ios/Packages/Core/Tests/a x; commit ios/scripts/a x; releases "nor do tests and scripts" no
-commit ios/Packages/Core/a x; releases "a package the app loads through another does" yes
+commit ios/Packages/Next/a x; releases "the new app does" yes
 git tag v0.1.2
-commit ios/Packages/App/Package.swift '.package(path: "../Next")'; releases "finishing a piece does" yes
+commit ios/Packages/Part/a x; releases "and a part it loads" yes
 git tag v0.1.3
-commit ios/Packages/Next/b x; releases "and from then on, so does changing it" yes
-git tag v0.1.4
 git update-ref refs/remotes/origin/main HEAD
 git switch -qc piece
 commit docs/b doc; want "a branch with a document" "app=false model=false"
 commit ios/b app; commit docs/b doc; want "a branch with the app, then a document" "app=true model=false"
 commit datascience/a m; want "a branch with the model" "app=true model=true"
 
-# A second unfinished piece puts the list on more than one line.
-printf 'let unfinishedPackages = [\n  .package(path: "../Next"),\n]\n.package(path: "../Core")\n' >ios/Packages/App/Package.swift
-git commit -qam list && git tag v0.1.5
-commit ios/Packages/Next/c x; releases "an unfinished piece in a list sends nobody a build" no
+# What to test: the commits' own words since the release before, at most 5 lines.
+notes=$(dirname "$script")/../../ios/ci_scripts/what-to-test.sh
+says() { # name, tag, expected
+  got=$("$notes" "$2" | tr '\n' '|')
+  [ "$got" = "$3" ] || { echo "FAIL $1: wanted '$3', got '$got'" >&2; exit 1; }
+  echo "ok: $1"
+}
+git switch -q main
+git tag v0.1.9
+for n in 1 2 3; do commit ios/Packages/Next/n "change $n (#$n)"; done
+commit docs/n "a document only"; commit ios/Packages/Next/n "Failing tests: not news"
+git tag v0.1.10
+says "the merged words" v0.1.10 "change 3|change 2|change 1|"
+for n in 1 2 3 4 5 6; do commit ios/Packages/Next/n "more $n"; done
+git tag v0.1.11
+says "never more than 5 lines" v0.1.11 "more 6|more 5|more 4|more 3|And 2 more changes.|"
+
+# A store build is refused while the app holds anything unfinished, and when it can't tell.
+store=$(dirname "$script")/../../ios/scripts/check-unfinished.sh
+mkdir -p .github/scripts ios/scripts; cp "$script" .github/scripts/; cp "$store" ios/scripts/
+refused() { # name, what it says
+  if got=$(ios/scripts/check-unfinished.sh --source); then echo "FAIL $1: passed: $got" >&2; exit 1; fi
+  case $got in *"$2"*) echo "ok: $1" ;; *) echo "FAIL $1: said '$got'" >&2; exit 1 ;; esac
+}
+printf '.package(path: "../TollFeatures")\n' >ios/Packages/App/Package.swift
+commit ios/Packages/TollFeatures/Package.swift '.package(path: "../Next")'
+refused "Next in a store build" "Next isn't finished"
+echo '.product(name: "StandIns", package: "Promises")' >ios/Packages/TollFeatures/Package.swift
+refused "stand-ins in a store build" "StandIns isn't finished"
+echo '// nothing' >ios/Packages/TollFeatures/Package.swift
+ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
+echo "ok: a finished app passes"
+mkdir -p ios/Monitor ios/ShieldAction
+for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestTap.swift; do
+  echo 'enum PhoneTestLeft {}' >"$left"
+  refused "the phone test left in ${left%/*}" "PhoneTest isn't finished"
+  rm "$left"
+done
+echo '// gone' >ios/Toll.xcodeproj/project.pbxproj
+refused "can't tell what's loaded" "can't tell"

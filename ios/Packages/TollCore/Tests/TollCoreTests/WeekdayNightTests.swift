@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import Lock
 @testable import TollCore
 
 /// D151 (#271): a night takes the hours of the evening it begins on. Thursday night is a weeknight
