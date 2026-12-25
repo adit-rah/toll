@@ -106,11 +106,13 @@ struct StandInBehaviorTests {
     #expect(lock.status(at: evening).tonight == .turnIn(with: friend))
   }
 
-  @Test func laterIsAnHourAtMost() async throws {
+  @Test func laterIsTwoHoursAtMost() async throws {
     let lock = StandInLock(person)
     let evening = try at(person, 23, 20)
     let own = try #require(lock.status(at: evening).span?.lock)
-    let answer = await lock.send(.lockLater(own.addingTimeInterval(3660)), at: evening)
+    let last = await lock.send(.lockLater(own.addingTimeInterval(7200)), at: evening)
+    #expect(last == .done(lock.status(at: evening)) && last.status.tonight == .later)
+    let answer = await lock.send(.lockLater(own.addingTimeInterval(7260)), at: evening)
     #expect(answer == .refused(.tooMuchLater, lock.status(at: evening)))
   }
 

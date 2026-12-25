@@ -1,0 +1,118 @@
+import Foundation
+import Promises
+
+extension LockRun {
+  /// What's true now, from what was written down and from what iPhone holds shut. It changes nothing.
+  public func status(at now: Date) -> LockStatus {
+    func says(_ book: LockBook) -> LockStatus {
+      var book = book
+      // It may be gone since the last look, and then that's what's wrong.
+      let access = phone.reading(for: book).access
+      if access != .allowed { book.access = access }
+      return book.status(at: now, in: calendar, isShut: phone.isShut())
+    }
+    switch phone.peek() {
+    case .book(let book, _): return says(book)
+    case .newer(let theirs, let mine): return says(theirs.with(mine))
+    case .earlier, .none(_, hadOne: false): return nothing(at: now)
+    case .none(let spare, _), .unreadable(let spare):
+      return lost(phone.isShut(), until: spare?.until, at: now)
+    case .nowhere: return lost(phone.isShut(), until: nil, at: now)
+    }
+  }
+
+  private func lost(_ isShut: Bool, until end: Date?, at now: Date) -> LockStatus {
+    let access = phone.reading(for: LockBook()).access
+    return .withoutFile(isShut, until: end, access, at: now)
+  }
+
+  private func nothing(at now: Date) -> LockStatus {
+    var book = LockBook()
+    book.access = phone.reading(for: book).access
+    return book.status(at: now, in: calendar)
+  }
+
+  /// Opens every app at once, the earlier lock's too. No file, no timer, and nothing that can fail.
+  public func openAll() {
+    phone.liftOld()
+    phone.set([])
+  }
+
+  /// Opens every app, and leaves no file and no timer. It reads nothing first, so it does the same with
+  /// a file that's lost, broken or from a newer version. The book goes before the timers: whatever
+  /// stops this halfway, nothing says to lock.
+  func deleteEverything(at now: Date) -> LockResult {
+    openAll()
+    let isGone = phone.forget()
+    phone.stop(phone.runningTimers().sorted())
+    let status = nothing(at: now)
+    return LockResult(
+      book: LockBook(), status: status,
+      answer: isGone ? .done(status) : .refused(.readOnly, status))
+  }
+
+  /// This look couldn't be written down. A lock that's on stays on when the file already says so, to the
+  /// same end, whatever else starts or ends beside it. What's open stays open: "It's urgent" may have
+  /// opened it, and the file can't know.
+  func unsaved(
+    _ book: LockBook, _ written: LockBook, _ command: LockCommand?, at now: Date
+  ) -> LockResult {
+    var kept = book
+    if kept.night?.span != written.night?.span { kept.night = nil }
+    kept.daytimeOn.removeAll { on in
+      !written.daytimeOn.contains { $0.id == on.id && $0.span == on.span }
+    }
+    if command == nil, !kept.shut.isEmpty, phone.isShut() {
+      phone.set(kept.shut)
+      return LockResult(book: kept, status: kept.status(at: now, in: calendar))
+    }
+    phone.set([])
+    let status = book.status(at: now, in: calendar).unsaved
+    return LockResult(book: book, status: status, answer: command.map { _ in .done(status) })
+  }
+
+  /// This call won't come twice, and it couldn't be answered.
+  func lookAgainSoon(at now: Date) {
+    let timer = LockBook.retry(at: now, in: calendar)
+    let old = phone.runningTimers().filter {
+      $0.hasPrefix(LockBook.retryName) && $0 != timer.name
+    }
+    if isSet(timer) { phone.stop(old) }
+  }
+
+  /// iPhone has this timer, from before or from now.
+  func isSet(_ timer: LockTimer) -> Bool {
+    let running = phone.runningTimers()
+    return running.contains(timer.name)
+      || running.count < LockNumbers.timers && phone.start(timer)
+  }
+
+  /// The lock's file can't be read. What's shut stays shut only while iPhone has a timer that opens it.
+  /// The ways out open it as always.
+  func withoutFile(
+    _ spare: LockSpare?, _ wake: LockWake, _ command: LockCommand?, at now: Date
+  ) -> LockResult {
+    let wasShut = phone.isShut()
+    let isWayOut = command?.isWayOut == true
+    let staysShut = wasShut && !isWayOut && opensLater(spare?.until, wake, at: now)
+    if wasShut, !staysShut { phone.set([]) }
+    let status = lost(staysShut, until: spare?.until, at: now)
+    return LockResult(
+      book: LockBook(), status: status,
+      answer: command.map { _ in
+        guard isWayOut else { return .refused(.readOnly, status) }
+        return wasShut ? .done(status) : .refused(.notLocked, status)
+      })
+  }
+
+  private func opensLater(_ end: Date?, _ wake: LockWake, at now: Date) -> Bool {
+    if let end {
+      return end > now && end <= now + LockNumbers.longest
+        && isSet(LockBook().endTimer(end, in: calendar))
+    }
+    // Nothing says when. These only ever start after an unlock time, and then apps open.
+    func isAfterAnEnd(_ name: String) -> Bool { name.hasPrefix("check.") || name.hasPrefix("end.") }
+    if case .timer(let name, _) = wake, isAfterAnEnd(name) { return false }
+    return phone.runningTimers().contains(where: isAfterAnEnd)
+  }
+}

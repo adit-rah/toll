@@ -23,7 +23,7 @@ extension StandInLock {
         undoUntil: now.addingTimeInterval(10))
     case .lockLater(let date):
       guard date > now, date < usual.unlock else { return .tooLate }
-      guard date.timeIntervalSince(own) <= 3600 else { return .tooMuchLater }
+      guard date.timeIntervalSince(own) <= LockCommand.latest else { return .tooMuchLater }
       guard isNear(own, Span(lock: date, unlock: usual.unlock)) else { return .tooEarly }
       kept.nights[night] = Tonight(span: Span(lock: date, unlock: usual.unlock), why: .later)
     case .turnIn(let date, let friend):
