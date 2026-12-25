@@ -141,3 +141,31 @@ private func pictured() async -> Phone {
     #expect(YourPlan.page(.why(.lock), YourPlan.State(), now).main == nil)
   }
 }
+
+@Suite struct RenderedFaultTests {
+  @Test func aBrokenLockIsNotNamedAsOneThatWillLock() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(1, 13)
+    phone.lock.pretend(.broken(.accessOff))
+    #expect(phone.drawn.rowLines.contains("Night lock | Locking is off"))
+    #expect(!phone.drawn.rowLines.joined().contains("apps lock"))
+  }
+
+  @Test func underAppsUnlockStandsTheUnlocksReason() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(2, 1, 14)
+    phone.lock.pretend(.locked(Locked(since: phone.now.addingTimeInterval(-7200))))
+    phone.open(.why(.lock))
+    #expect(phone.drawn.title?.text == "Apps unlock")
+    #expect(phone.drawn.lead?.text == "When you usually wake up")
+  }
+
+  @Test func aLineThatIsNotThereDoesNotSayThereIsNoPlan() async {
+    let phone = await Phone(People.losesTrack)
+    phone.at(1, 13)
+    var now = phone.snapshot
+    now.plan = now.plan.map { Plan(lines: $0.lines, from: $0.from) }
+    let page = YourPlan.page(.why(.tomorrowsTasks), YourPlan.State(), now)
+    #expect(page.lead?.text == "Not in your plan")
+  }
+}

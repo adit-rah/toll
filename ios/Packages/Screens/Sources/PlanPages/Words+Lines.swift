@@ -40,7 +40,7 @@ extension PlanPageWords {
     return outs.map(why)
       + locks.map { lockDetail(LockStatus($0, span: nil, apps: 6, unlocksLeft: 3, version: 0)) }
       + [
-        notInYourPlan, appsUnlock, alarm, alarmOn, onWeekends(at), openTheCurtains,
+        notInYourPlan, nightLock, appsUnlock, alarm, alarmOn, onWeekends(at), openTheCurtains,
         onYourHomeScreen,
         onceItsLight, until(at), appsLock, lockName(1), lockName(6), bedWhenSleepy, often,
         whatWasUsed, whenYouFallAsleep, whenYouWake, source(.sleep(nights: 1)),

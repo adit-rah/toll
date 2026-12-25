@@ -31,6 +31,8 @@ enum Why {
       } else {
         words.goOutsideOnceLight
       }
+    // Under "Apps unlock", only the unlock's own reason belongs.
+    let unlocking = kind == .lock && now.lock.isLocked
     let said = words.reason(shown)
     let health = words.health(kind)
     var parts: [Part] = state.undoPart(now, words)
@@ -66,7 +68,7 @@ enum Why {
     }
     return Page(
       id, .list, wayOut: .close, title: title,
-      lead: health ?? said, parts: parts,
+      lead: unlocking ? now.plan?.line(.unlock).map(words.reason) : health ?? said, parts: parts,
       main: night ? nil : PageButton("change", words.change, .main), others: others)
   }
 
@@ -96,7 +98,8 @@ enum Why {
     let may = why != nil && why != .justTheLock && why != .situation && !now.lock.isNight
     return Page(
       .why(kind), .list, wayOut: .close, title: now.name(of: kind, words),
-      lead: why.map(words.why) ?? words.noPlanYet, parts: state.undoPart(now, words),
+      lead: why.map(words.why) ?? (now.plan == nil ? words.noPlanYet : words.notInYourPlan),
+      parts: state.undoPart(now, words),
       main: may ? PageButton("add", words.addIt, .main) : nil)
   }
 
