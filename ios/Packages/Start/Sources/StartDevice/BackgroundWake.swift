@@ -1,12 +1,12 @@
 #if os(iOS)
   import BackgroundTasks
   import Foundation
-  import SavedFiles
 
   /// Being woken now and then with no page, to plan messages again, finish saves and draw the widget.
   /// iPhone decides when, and may not.
   public enum BackgroundWake {
-    public static let name = Saved.wake.file.id
+    /// The same as on the list of what's saved, in Info.plist and on the app's scene.
+    public static let name = "app.refresh"
     static let hours = 4.0
 
     public static func ask(at now: Date) {

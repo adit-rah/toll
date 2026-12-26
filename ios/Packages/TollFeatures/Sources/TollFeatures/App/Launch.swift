@@ -25,7 +25,7 @@ import UIKit
   private init() {}
 
   /// iPhone woke the app to do what waits. It does nothing while the app is the bare page.
-  public static func woken() async { await NextLaunch.woken() }
+  public static func woken() async { await NextLaunch.woken(clock: { Date() }) }
 
   func handedOver() {
     guard let opening else { return start() }
