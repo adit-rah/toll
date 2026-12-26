@@ -23,19 +23,18 @@ let everyTap = Task.detached { Walked.everything() }
 
 /// Every page the app has is tapped, and whatever it sends or asks has to have someone to take it.
 @MainActor struct NeedsTests {
-  private func keepers() -> [any Keeper] {
+  private func parts(kept: URL? = nil) -> [any HostedPart] {
     let choices = NightChoices(kept: nil)
     let voice = VoiceKeeper(choices) { topic in
       Speaker(
         Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
         alarm: { _ in nil }, random: { 0 })
     }
-    let own: [any Keeper] = [
+    let own: [any HostedPart] = [
       HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
       LockFeelKeeper(),
     ]
-    let found = PartContext(kept: nil).found
-    return own + found.compactMap { $0 as? any Keeper }
+    return own + PartContext(kept: kept).found
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() async {
@@ -45,7 +44,9 @@ let everyTap = Task.detached { Walked.everything() }
     #expect(walked.questions.contains(.chooseContact))
     // The developer row's part is the app's own, and so are the questions that need the lock. The host
     // takes what's said about the app itself, as `TroubleCardTests` tries.
-    let taken = Set(keepers().map(\.part)).union(["app", "trouble", NotBuilt.developerPart])
+    let taken = Set(parts().compactMap { ($0 as? any Keeper)?.part }).union([
+      "app", "trouble", NotBuilt.developerPart,
+    ])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
       .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
@@ -54,23 +55,33 @@ let everyTap = Task.detached { Walked.everything() }
   }
 
   /// Kinds of command no part takes yet. It only gets shorter.
-  static let notTaken: Set<String> = ["evening", "window"]
+  static let notTaken: Set<String> = ["window"]
+  /// Taken only while free time is on, which it isn't here. The evening's own tests send them then.
+  static let refusedNow: Set<String> = ["evening.addFreeTime", "evening.endFreeTime"]
 
-  @Test func everyCommandAPageCanSendHasAPartThatTakesIt() async {
+  @Test func everyCommandAPageCanSendHasAPartThatTakesIt() async throws {
+    // A part with nowhere to keep things takes nothing.
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
     let walked = await everyTap.value
     var phone = Phone()
     phone.seat = .standIn
     let host = AppHost(
-      Starter(PretendStart(phone)), phone: Silently(), keepers: keepers() + [Developers()],
+      Starter(PretendStart(phone)), phone: Silently(),
+      keepers: parts(kept: folder) + [Developers()],
       sky: .toronto, clock: { .distantPast }, calendar: { .current }, trouble: AllIsWell())
     await host.refresh()
     var dropped: Set<String> = []
     for command in walked.commands {
       if await host.carryOut(.send(command)) != nil {
-        dropped.insert(String("\(command)".prefix { $0 != "(" }))
+        // The evening's are told apart, so that one nobody takes can't hide behind the others.
+        let (part, asked) =
+          if case .evening(let own) = command { ("evening.", "\(own)") } else { ("", "\(command)") }
+        dropped.insert(part + asked.prefix { $0 != "(" })
       }
     }
-    #expect(dropped == Self.notTaken)
+    #expect(dropped == Self.notTaken.union(Self.refusedNow))
   }
 
   @Test func noTapLeadsNowhere() async {

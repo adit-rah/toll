@@ -40,6 +40,15 @@ public struct Around: Sendable {
     health?.mayOfferEarlierNapOrTest == true && livesUsually && !(sleeps ?? []).isEmpty
   }
 
+  /// Whether the tests have a place in their life now, whatever they answered about their health: the
+  /// page itself says when that turns them off.
+  public var hasPlaceForTests: Bool {
+    !paused && situation.isDisjoint(with: Self.noTests.subtracting(.healthCaution))
+  }
+
+  /// Nothing can be compared, because no night is known.
+  public var seesNoNights: Bool { hasPlaceForTests && (sleeps ?? []).isEmpty }
+
   /// An answer that can't be read just now ends nothing: only one that says so does.
   var endsTests: Bool { health == .careful || !livesUsually }
 

@@ -17,6 +17,8 @@ extension PageID {
   static let planSoFar = PageID("plan-so-far")
   static let offer = PageID("offer")
   static let nightLock = PageID("night-lock")
+  static let tests = PageID("tests")
+  static let whereTodayWent = PageID("where-today-went")
   static let howSleepWorks = PageID("how-sleep-works")
   static let helpWithSleep = PageID("help-with-sleep")
   static let somethingChanged = PageID("something-changed")

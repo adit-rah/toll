@@ -17,6 +17,9 @@ public struct Evening: Sendable {
     self.reminders = reminders
   }
 
+  /// Past any morning, and over before the next one. Not a date: someone may wake before midnight.
+  private static let outsideCounts: TimeInterval = 12 * 3600
+
   /// What can't be read shows as nothing, and is never written over.
   private var kept: EveningKept { store.read().value ?? EveningKept() }
 
@@ -27,6 +30,11 @@ public struct Evening: Sendable {
     now.lastFreeTime = FreeTime.toAskAbout(now, kept)
     now.asksAboutFreeTime = !kept.neverAsk
     now.tasks = Tasks.current(kept.tasks, now)
+    if let outside = kept.outside {
+      now.facts[FactKey<Bool>("outside.today")] = Fact(
+        true, source: .told, asOf: outside,
+        ends: outside.addingTimeInterval(Self.outsideCounts))
+    }
     now.facts[.freeTimeWas] =
       kept.spent.isEmpty ? nil : Fact(kept.spent.map(\.well), source: .told, asOf: now.now)
   }
@@ -118,7 +126,8 @@ extension EveningKept {
     case .deleteTask(let id):
       guard tasks.contains(where: { $0.id == id }) else { return false }
       tasks.removeAll { $0.id == id }
-    // The usual times are the plan's, set with `.plan(.setLine)`. Naps and going out are elsewhere.
+    case .iWentOutside: outside = now.now
+    // The usual times are the plan's, set with `.plan(.setLine)`. Naps are the alarm's.
     default: return false
     }
     return true
