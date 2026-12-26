@@ -186,5 +186,6 @@ bash "$here/first.sh" make-way || echo "  (GitHub didn't say what is running)" >
 write_samples || echo "no samples were written: the train's gate will say which are missing" >&2
 git push -q origin "HEAD:refs/heads/$train"
 echo "$train is $(git rev-parse --short=8 HEAD): merge.sh $train when its gate is green"
+bash "$here/first.sh" seen "$train" "$(git rev-parse HEAD)" || exit 1
 bash "$here/first.sh" wait "$train" "$(git rev-parse HEAD)"
 line || echo "  (GitHub didn't say)"

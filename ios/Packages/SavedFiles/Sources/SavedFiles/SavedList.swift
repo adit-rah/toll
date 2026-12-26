@@ -23,6 +23,10 @@ extension Saved {
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
       kept: .days(60)), .kept)
+  public static let evening = Saved(
+    SavedFile(
+      "evening.json", holds: "Your tasks for tomorrow and how free time went", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let nights = Saved(
     SavedFile(
       "all-nights.json",
@@ -61,10 +65,23 @@ extension Saved {
       holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
       writer: .app,
       kept: .untilDeleted), .kept)
+  public static let zoneSaid = Saved(
+    SavedFile(
+      "zone-said.json", holds: "Which change of time zone you've been told of", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let keptTimes = Saved(
     SavedFile(
       "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
       kept: .untilDeleted), .kept)
+  public static let trials = Saved(
+    SavedFile(
+      "trials.json",
+      holds: "Your 10-day tests: what you compared, when you fell asleep, and what you kept",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
+  public static let day = Saved(
+    SavedFile(
+      "day.json", holds: "Which calendar is work, and your 10-minute timer. Never an event",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -147,12 +164,14 @@ extension Saved {
       writer: .app, kept: .whileTrue), .widget)
 
   static let app = [
-    plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
-    waitingMessages, upkeep, opening, whichPhone, widgetDay, widgetDrawing, friendsWidget,
-    friendsDrawing,
+    plan, zones, messages, evening, nights, setup, health, night, sunday, leaving, keptTimes,
+    zoneSaid, alarm, roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady,
+    told, waitingPlan, waitingMessages, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
+    friendsWidget, friendsDrawing,
     Saved(
-      SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
+      SavedFile(
+        "alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages,
+        kept: .whileTrue),
       .alarms, .unnamed),
     Saved(
       SavedFile(

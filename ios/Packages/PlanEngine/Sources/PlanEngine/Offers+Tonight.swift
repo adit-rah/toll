@@ -5,7 +5,7 @@ import Promises
 extension Offers {
   static func tonight(_ moment: Moment) -> PlanOffer? {
     let waits = moment.state.waits
-    guard moment.situation.intersection(silencing).isEmpty,
+    guard moment.situation.intersection(silencing).isEmpty, !moment.waitsForMonday,
       !recent(waits.lockByHand, within: Numbers.handQuiet, of: moment.night)
     else { return nil }
     return (events(moment) + [clocks(moment)].compactMap { $0 }).first {
@@ -86,6 +86,13 @@ extension Offers {
     let count = clockNights(minutes)
     let left = Clock.nights(from: night, to: saturday)
     return left >= 0 && left < count ? (count - left) * Numbers.clockStep : 0
+  }
+
+  /// Agreed steps, checked against the clocks where they are now: after a flight the jump they were
+  /// agreed for may not happen at all.
+  static func agreedStep(_ night: Night, _ agreed: State.ClockSteps, in calendar: Calendar) -> Int {
+    let minutes = min(agreed.minutes, jump(during: agreed.night, in: calendar))
+    return clockStep(night, saturday: agreed.night, minutes: minutes)
   }
 
   private static func clocks(_ moment: Moment) -> PlanOffer? {

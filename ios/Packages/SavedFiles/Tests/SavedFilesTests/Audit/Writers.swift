@@ -73,6 +73,9 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Evening/Sources/Evening/Evening.swift", 1, ["kept/evening.json"]),
+    // A reminder they asked for is theirs from then on, in the Reminders app.
+    Writer("Packages/Evening/Sources/EveningDevice/PhoneReminders.swift", 2, []),
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
@@ -84,6 +87,7 @@ struct Writer {
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
+    Writer("Packages/TheDay/Sources/TheDayDevice/PhoneDay.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
@@ -108,7 +112,8 @@ struct Writer {
       ours + "SavedFiles/AnswersFile.swift", 1,
       [
         "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
-        "kept/leaving.json", "kept/kept-times.json", "kept/alarm.json", "kept/bad-night.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
+        "kept/zone-said.json", "kept/alarm.json", "kept/bad-night.json",
       ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(
@@ -203,9 +208,12 @@ struct Writer {
     "Packages/Alarm/Sources/AlarmDevice/AlarmStopped.swift",
     // Asks Apple Health to read, and writes nothing.
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
+    // Reads when events start and end, and changes none.
+    "Packages/TheDay/Sources/TheDayDevice/PhoneCalendar.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
-    features + "App/Launch.swift", features + "App/AppModel+Upgrades.swift",
+    features + "App/Launch.swift",
+    features + "App/AppModel+Upgrades.swift",
     features + "App/OldLock.swift", features + "Demo/DemoNight.swift",
     features + "Demo/DemoPolish.swift", features + "Demo/DemoScenario.swift",
   ]

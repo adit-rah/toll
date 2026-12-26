@@ -108,12 +108,18 @@ extension StandInLock {
     if let on = lock(kept, at: now), on.span.lock < now, on.span.contains(now) { kept.ended = now }
   }
 
-  /// The night a planned lock is for: the one whose usual lock it overlaps.
+  /// The night a planned lock is for: the one whose usual lock it overlaps, or else comes at most 6 hours
+  /// before.
   private func night(of span: Span, _ kept: Kept) -> Night {
     let night = Night(containing: span.lock, in: calendar)
-    return [night, night.adding(-1, in: calendar), night.adding(1, in: calendar)].first {
-      usualSpan(kept, $0).map { $0.lock < span.unlock && span.lock < $0.unlock } ?? false
-    } ?? night
+    let near = [night, night.adding(-1, in: calendar), night.adding(1, in: calendar)]
+      .compactMap { night in usualSpan(kept, night).map { (night: night, usual: $0) } }
+    let overlapped = near.first { $0.usual.lock < span.unlock && span.lock < $0.usual.unlock }
+    let next = near.filter {
+      let early = $0.usual.lock.timeIntervalSince(span.lock)
+      return early > 0 && early <= 6 * 3600
+    }.min { $0.usual.lock < $1.usual.lock }
+    return (overlapped ?? next)?.night ?? night
   }
 
   /// At most 6 hours early, and never a lock of over 14 hours.

@@ -9,6 +9,9 @@ import Promises
   /// Every command is offered, the lock's and the plan's too, so a part may note what passes. Nil
   /// leaves it to the next part, and then to the host.
   func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer?
+  /// What the plan has to know from this part that nobody tapped, such as a test that ended by itself.
+  /// Asked after everything that can change it. A part says each thing once.
+  func tellsPlan(_ now: Snapshot) -> [PlanCommand]
   /// Nil when the question isn't this part's.
   func ask(_ question: SystemQuestion) async -> Bool?
   /// "Delete everything". The files go by the list; this is what's held in memory. The files wait for
@@ -16,6 +19,9 @@ import Promises
   func forget() async
   /// Comes back once nothing it began is still at work. The app may be put to sleep after this.
   func settled() async
+  /// Its own page, when there's something to say that nobody asked for. Asked as the app comes to the
+  /// front.
+  func due(in snapshot: Snapshot) -> PageID?
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
   /// True while nothing is to be said yet, such as before setup is finished.
@@ -39,7 +45,9 @@ extension HostedPart {
   public func holdsBackMessages(_ snapshot: Snapshot) -> Bool { false }
 
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
   public func settled() async {}
+  public func due(in snapshot: Snapshot) -> PageID? { nil }
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.
@@ -63,6 +71,7 @@ extension Keeper {
 extension SystemQuestion {
   /// What the app can put to iPhone today.
   public static let answered: Set<SystemQuestion> = [
-    .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery,
+    .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery, .reminders,
+    .microphone, .speech,
   ]
 }

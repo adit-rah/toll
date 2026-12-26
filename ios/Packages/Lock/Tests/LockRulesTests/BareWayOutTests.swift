@@ -60,6 +60,26 @@ struct BareWayOutTests {
     #expect(lived.isShut && lived.book.note?.urgent == 1 && lived.broken() == nil)
   }
 
+  /// Used twice before any look, and iPhone's list is hidden when the second one's timer calls. The look
+  /// after it finds the first, and the night has both.
+  @Test func usedTwiceBothAreCounted() throws {
+    let (lived, phone) = try locked()
+    let first = try #require(open(lived, phone))
+    let had = Set(phone.timers.keys)
+    lived.now += 1500
+    let end = try #require(open(lived, phone))
+    let name = try #require(
+      phone.timers.keys.first { $0.hasPrefix(LockBook.wayOutName) && !had.contains($0) })
+    lived.now = end - 1
+    phone.hidesTimers = true
+    lived.ask(nil, .timer(name, isStart: true))
+    #expect(lived.isShut && lived.book.note?.urgent == 1)
+    phone.hidesTimers = false
+    lived.ask(nil)
+    #expect(lived.isShut && lived.book.note?.urgent == 2 && lived.broken() == nil)
+    #expect(lived.book.note.map { Set($0.unlockedAt) } == [first - 300, end - 300])
+  }
+
   /// It touches no file, whatever state they're in, and nothing it leaves shuts anything by surprise.
   @Test(arguments: [FakePhone.Saved.book, .newer, .unreadable, .nothing, .nowhere])
   func noFileIsTouched(saved: FakePhone.Saved) throws {

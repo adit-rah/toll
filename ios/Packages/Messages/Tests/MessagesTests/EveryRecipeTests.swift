@@ -64,6 +64,7 @@ struct EveryRecipeTests {
     unasked.health = .notAsked
     list += [context(notLeaving), context(rich(time, night, slept: 250))]
     list += [context(sleepy), unasked]
+    list += TestsAndGaps.worlds(base).map { context($0) }
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }
     list += [
