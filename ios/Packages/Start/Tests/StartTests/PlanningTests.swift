@@ -106,9 +106,34 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
     #expect(await !reminders().isEmpty)
   }
 
+  @Test func theWeeklyLookBackComesOnSunday() async {
+    lock.keep(Self.week)
+    _ = await host()
+    #expect(await list.pending().contains { $0.contains("weekly-review") })
+  }
+
+  @Test func whoeverSetUpBeforeIsCountedFromTheirFirstSavedNight() async {
+    lock.keep(Self.week)
+    _ = await host()
+    #expect(messenger.history.started == Self.week.first?.night)
+  }
+
+  @Test func whoeverFinishesSetupTodayIsCountedFromToday() async {
+    _ = await host()
+    #expect(messenger.history.started == Night(containing: noon, in: calendar))
+  }
+
   @Test func nothingIsPlannedBeforeSetupIsFinished() async {
     _ = await host([Unfinished()])
     #expect(await list.pending() == [])
+    #expect(messenger.history.started == nil)
+  }
+
+  /// The six nights before today, all locked on time.
+  private static let week = (1...6).reversed().map { back in
+    NightRecord(
+      night: Night(containing: noon, in: calendar).adding(-back, in: calendar), planned: nil,
+      start: .onTime, end: .onTime, version: 1)
   }
 
   @Test func deletingEverythingLeavesNothingPlanned() async {
@@ -156,6 +181,9 @@ private actor Waiting: NotificationCentre {
 /// Locks every night at 11, and it's open now.
 private final class Evenings: LockPart {
   private let isLost = Mutex(false)
+  private let saved = Mutex<[NightRecord]>([])
+
+  func keep(_ nights: [NightRecord]) { saved.withLock { $0 = nights } }
 
   /// Screen Time access is taken away.
   func lose() { isLost.withLock { $0 = true } }
@@ -172,7 +200,7 @@ private final class Evenings: LockPart {
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer { .done(status(at: now)) }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
-  func nights() -> [NightRecord] { [] }
+  func nights() -> [NightRecord] { saved.withLock { $0 } }
   func usual() -> UsualHours? { hours }
   func rules() -> NightRules { .init() }
   func daytime() -> [DaytimeLock] { [] }
