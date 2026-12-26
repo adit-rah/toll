@@ -20,7 +20,8 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
   private static let fresh: TimeInterval = 60
 
   public init(_ context: PartContext) {
-    file = context.kept?.appendingPathComponent(WidgetDay.name)
+    // Typed where it's written, so the list of saved files can be checked against it.
+    file = context.kept?.appendingPathComponent("widget-day.json")
     disk = context.disk
     redraw = context.redraw
     if let file, case .data(let data) = context.disk.look(at: file),
