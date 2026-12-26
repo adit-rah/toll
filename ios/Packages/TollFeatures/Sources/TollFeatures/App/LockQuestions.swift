@@ -12,6 +12,15 @@ extension LockAsks {
       try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
       return await MainActor.run { AuthorizationCenter.shared.authorizationStatus == .approved }
     },
+    screenTimeNow: {
+      await MainActor.run {
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved: true
+        case .denied: false
+        default: nil
+        }
+      }
+    },
     chooseApps: { await AppPicker.ask() },
     chooseAlwaysOpen: { await AppPicker.askAlwaysOpen() })
 }

@@ -14,6 +14,12 @@ public protocol LockPart: Sendable {
   func rules() -> NightRules
   func daytime() -> [DaytimeLock]
   func places() -> [SavedPlace]
+  /// Reads again what iPhone says, as at every opening of the app.
+  func look(at now: Date) async
+}
+
+extension LockPart {
+  public func look(at now: Date) async {}
 }
 
 public enum LockAnswer: Codable, Sendable, Equatable {
