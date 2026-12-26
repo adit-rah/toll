@@ -17,7 +17,6 @@ struct FreeTimeWords: WordBook {
   let addFreeTime = Phrase("Add free time.")
   let cannotRunPast = Phrase("Free time can’t run past the lock.")
   let chooseLockFirst = Phrase("Choose your lock times first.")
-  var cannotBlock: Phrase { Phrase("\(name) can’t block calls or messages.") }
 
   let wasItWellSpent = Phrase("Was last night’s free time well spent?")
   let yes = Phrase("Yes")
@@ -25,6 +24,7 @@ struct FreeTimeWords: WordBook {
   let dontAsk = Phrase("Don’t ask again")
   let savedWell = Phrase("Saved as well spent.")
   let savedNotWell = Phrase("Saved as not well spent.")
+  let turnBackOn = Phrase("You can turn it back on in Settings.")
   let inReview = Phrase("Your weekly review shows how much time was well spent.")
   var wontAsk: Phrase { Phrase("\(name) won’t ask this again.") }
   let changeAnswer = Phrase("Change my answer")
@@ -47,8 +47,8 @@ struct FreeTimeWords: WordBook {
       wontAsk,
     ]
     let text = [
-      inReview, span("midnight", "midnight"),
-      cannotRunPast, cannotBlock, locks("midnight", minutesAfter: 0),
+      inReview, turnBackOn, span("midnight", "midnight"),
+      cannotRunPast, locks("midnight", minutesAfter: 0),
       locks("11:10\u{a0}pm", minutesAfter: 300), stillLock("midnight"),
     ]
     let buttons = [startEarlier, startLater, endEarlier, endLater, yes, no, dontAsk, changeAnswer]

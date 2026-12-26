@@ -47,6 +47,11 @@ extension Saved {
     SavedFile(
       "night.json", holds: "Who you chose to call first, and what the voice names",
       writer: .app, kept: .untilDeleted), .kept)
+  public static let choices = Saved(
+    SavedFile(
+      "choices.json",
+      holds: "How you arranged your home screen, the day you're back, and what you answered",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept, opens: .unlocked)
   public static let sunday = Saved(
     SavedFile(
       "sunday.json", holds: "What you answered on a Sunday look at your plan", writer: .app,
@@ -156,7 +161,7 @@ extension Saved {
       writer: .app, kept: .whileTrue), .widget)
 
   static let app = [
-    plan, zones, messages, evening, nights, setup, health, night, sunday, leaving, keptTimes,
+    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving, keptTimes,
     zoneSaid, alarm,
     roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
     waitingMessages, upkeep, opening, whichPhone, widgetDay, widgetDrawing,

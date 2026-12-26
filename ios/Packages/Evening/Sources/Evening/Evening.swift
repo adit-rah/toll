@@ -23,7 +23,10 @@ public struct Evening: Sendable {
     let kept = kept
     now.freeTime = FreeTime.tonight(now, kept)
     now.lastFreeTime = FreeTime.toAskAbout(now, kept)
+    now.asksAboutFreeTime = !kept.neverAsk
     now.tasks = Tasks.current(kept.tasks, now)
+    now.facts[.freeTimeWas] =
+      kept.spent.isEmpty ? nil : Fact(kept.spent.map(\.well), source: .told, asOf: now.now)
   }
 
   /// "Delete everything": the reminders made for tasks hold their words, so they go too.
@@ -93,6 +96,8 @@ extension EveningKept {
       spent.removeAll { $0.night == now.night }
       spent = spent.suffix(Self.weeksKept - 1) + [.init(night: now.night, well: well)]
     case .stopAskingAboutFreeTime: neverAsk = true
+    case .askAboutFreeTime(let asks): neverAsk = !asks
+    case .forgetFreeTime: spent = []
     case .saveTask(let id, let text):
       return Tasks.save(id, text, in: &tasks, night: now.night)
     case .tick(let id, let done): return Tasks.change(id, in: &tasks) { $0.done = done }

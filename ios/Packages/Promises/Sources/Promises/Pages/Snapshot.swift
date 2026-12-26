@@ -37,6 +37,8 @@ public struct Snapshot: Sendable {
   public var freeTime: DateInterval?
   /// The last one that's over, while it's still to be asked how it went.
   public var lastFreeTime: DateInterval?
+  /// Off once they've said not to ask how free time went. Nil until that's been worked out.
+  public var asksAboutFreeTime: Bool?
   public var window: WindowID
   public var sky: SkyPlace
   public var friends: [Friend]

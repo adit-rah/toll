@@ -31,6 +31,8 @@ public struct Scenario: Equatable, Sendable {
   public var slept: Int?
   /// Four tasks written the evening before the hour shown.
   public var hasTasks = false
+  /// `ahead`: a big day is coming, and they've said how free time went on 3 evenings.
+  public var looksAhead = false
   /// Something wrong with the app itself: `not-saved`, `file-lost` or `crashed`.
   public var snag: Snag.What?
 
@@ -61,6 +63,8 @@ public struct Scenario: Equatable, Sendable {
         hasNoAlarms = true
       } else if word == "tasks" {
         hasTasks = true
+      } else if word == "ahead" {
+        looksAhead = true
       } else if word == "alarm" {
         hasAlarm = true
       } else if word == "sleepy" {
