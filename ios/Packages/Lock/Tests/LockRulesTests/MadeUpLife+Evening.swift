@@ -13,6 +13,8 @@ extension MadeUpLife {
     var until: Date
     /// What the lock says it was instead of. Nil after a skip.
     var hours: Span?
+    /// They asked for something else, and nobody knows whether it was carried out.
+    var isUnsure = false
   }
 
   /// The lives that once found a fault stay as they were.
@@ -70,7 +72,7 @@ extension MadeUpLife {
       free = nil
       return
     }
-    guard wrong == nil, lived.now >= plan.from else { return }
+    guard wrong == nil, !plan.isUnsure, lived.now >= plan.from else { return }
     let status = lived.status
     if let on = lived.book.night {
       wrong = "\(on.span) locked in a night with other plans"

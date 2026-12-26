@@ -155,6 +155,10 @@ struct Words: Sendable {
   var threeQuestions: String { "Three questions, whenever suits you." }
   var goToBed: String { "Go to bed." }
   var notYet: String { "Not yet" }
+  /// Names stay on their phone, so a friend can be without one, such as on a new iPhone.
+  func called(_ name: String) -> String {
+    name.allSatisfy(\.isWhitespace) ? "Friend" : name
+  }
   func turnIn(_ name: String) -> String { "\(name) wants to turn in together" }
   func tonightOnly(_ at: String) -> String { "At \(at), tonight only." }
   func gave(_ name: String) -> String { "\(name) gave you a window" }

@@ -35,7 +35,10 @@ extension Screen {
         locking || (kind != .dimLights && kind != .reminder),
         moment.at > now.now, let name = name(of: kind)
       else { return nil }
-      let until = moment.ends.map { words.until(now.clock($0)) }
+      // As they've changed it tonight, not only as the plan has it.
+      let changed = kind == .freeTime ? now.freeTime : nil
+      let ends = changed?.start == moment.at ? changed?.end : moment.ends
+      let until = ends.map { words.until(now.clock($0)) }
       return (moment.at, row(kind.rawValue, at: moment.at, name, detail: until))
     }
     // The lock's time is the lock's own answer, whatever the plan hoped for.

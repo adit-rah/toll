@@ -53,7 +53,6 @@ extension TonightWords {
   var forClocks: Phrase { "Earlier, before the clocks change".phrase }
   var changedTonight: Phrase { "Changed for tonight".phrase }
   var noLockTonight: Phrase { "No lock tonight".phrase }
-  var youSkipped: Phrase { "You skipped it".phrase }
   var useUsual: Phrase { "Use my usual times tonight".phrase }
   var laterOrSkip: Phrase { "Lock later, or skip tonight".phrase }
 
@@ -72,6 +71,7 @@ extension TonightWords {
   func stayUnlockedUntil(_ day: String, _ at: String) -> String {
     "Your apps stay unlocked until \(day) at \(at)."
   }
+  var nothingElseLocks: String { "Nothing else is set to lock." }
   func alarmRings(_ at: String) -> String { "Your alarm still rings at \(at)." }
   var keepTonight: Phrase { "Keep tonight’s lock".phrase }
 }

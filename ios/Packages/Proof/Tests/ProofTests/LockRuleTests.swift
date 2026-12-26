@@ -59,6 +59,29 @@ struct LockRuleTests {
     #expect(wrong([.timeBar(bar)], paused))
   }
 
+  @Test func aLockNowButtonMaySayHowLongForWhileATapWouldDoIt() {
+    let said = "Lock now until 7:00 am"
+    let button: [Part] = [.button(PageButton("b", Phrase(said)))]
+    for state in [LockState.skipped, .paused(.chosen, until: nil), .paused(.ill, until: soon)] {
+      #expect(!wrong(button, state), "\(state)")
+    }
+    #expect(wrong(button, .broken(.appsGone)))
+    #expect(wrong(words(said), .paused(.chosen, until: nil)))
+  }
+
+  @Test func aTimeBeingPickedIsNoClaimAndOneOnlyShownIs() {
+    func picker(steps: Bool) -> Part {
+      .steppers([
+        Stepper(
+          "lock", Phrase("Lock"), Phrase("11:40 pm"), less: Phrase("Earlier"),
+          more: Phrase("Later"), steps: steps)
+      ])
+    }
+    let paused = LockState.paused(.chosen, until: nil)
+    #expect(!wrong([picker(steps: true)], paused))
+    #expect(wrong([picker(steps: false)], paused))
+  }
+
   @Test(arguments: [
     "Your apps won’t lock tonight.", "Nothing will lock.", "Choose when apps lock.",
     "Your usual lock time is 11:10 pm.", "Apps would lock from 11:10 pm to 7:00 am.",
@@ -145,5 +168,13 @@ struct LockRuleTests {
     for state in notOn {
       #expect(!claims("11:10 pm to 7:00 am", on: "made-up.lock", state).isEmpty)
     }
+  }
+
+  @Test func aSkipMayBeTakenBackByNameAndOnlyASkip() {
+    let offer = "Lock at 11:10 pm after all"
+    #expect(!wrong(words(offer), .skipped))
+    #expect(wrong(words(offer), .away))
+    #expect(wrong(words(offer), .paused(.chosen, until: nil)))
+    #expect(wrong(words("Apps lock tonight at 11:10 pm"), .skipped))
   }
 }

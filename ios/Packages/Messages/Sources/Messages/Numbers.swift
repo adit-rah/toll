@@ -60,6 +60,8 @@ enum Numbers {
 
   static let settledNights = 14
   static let testNights = 21
+  /// When a test's evening habits are said.
+  static let testEveningHour = 17
   static let ranLaterNights = 5
   static let weekendLaterMinutes = 60
   static let unlockNightsAmong = 14

@@ -8,7 +8,7 @@ public enum Setup: Feature {
   public static let pages: [PageID] = [
     .setup, .sleepTimes, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
     .typeTimes, .weekendTimes, .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess,
-    .firstPlan, .pastLock,
+    .firstPlan, .pastLock, .started,
     .firstWindow, .widget, .widgetSteps, .justTheLock,
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
@@ -31,6 +31,12 @@ public enum Setup: Feature {
     /// Lines switched off here, so each keeps its place and its time.
     var off: [PlanLine] = []
     var window: WindowID?
+    /// There's a lock already, and it stays as it is until "Start".
+    var isAgain = false
+    /// They've said yes to the times on a page, also where those were the lock's own.
+    var agreedToTimes = false
+    /// What "Start" asked the lock for, and what it had. Nil when that was no change.
+    var change: Change?
     /// How to add the widget, opened by another page long after setup.
     var isOnItsOwn = false
 
@@ -41,6 +47,11 @@ public enum Setup: Feature {
     var choosesLock: Bool { leavesSleepAlone || daysDiffer }
     var lockPage: PageID { daysDiffer ? .lockDays : .lockTimes }
     var thinks: Bool { kept.keepsUp.contains(.cantStopThinking) }
+  }
+
+  struct Change: Sendable, Equatable {
+    let was: UsualHours
+    let wanted: UsualHours
   }
 
   struct Draft: Sendable, Equatable {
@@ -68,22 +79,31 @@ public enum Setup: Feature {
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
-    var kept = now.own[.setup] ?? SetupKept()
-    let hasTrouble = now.situation.contains(.troubleSleeping)
+    var state = start(now, isAgain: isAgain(page, now))
+    state.isOnItsOwn = page == .widgetSteps && state.kept.finished
+    return state
+  }
+
+  private static func start(_ now: Snapshot, isAgain: Bool) -> State {
+    var kept = isAgain ? keptAgain(now) : now.own[.setup] ?? SetupKept()
+    let hasTrouble =
+      now.situation.contains(.troubleSleeping) || isAgain && kept.untold?.hasTrouble == true
     // Chosen in Settings, or by another part.
     if now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
     return State(
-      kept: kept, hasTrouble: hasTrouble, isUnheard: !hears(now),
-      isOnItsOwn: page == .widgetSteps && kept.finished)
+      kept: kept, hasTrouble: hasTrouble, isUnheard: !hears(now), isAgain: isAgain)
   }
 
   /// What the plan knows of them, for pages that were opened before it could be read.
   private static func heard(_ state: State, _ now: Snapshot) -> State {
-    state.isUnheard && hears(now) ? start(.setup, now) : state
+    guard state.isUnheard, hears(now) else { return state }
+    var heard = start(now, isAgain: state.isAgain && !state.kept.finished)
+    heard.isOnItsOwn = state.isOnItsOwn
+    return heard
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
-    if now.lock.isNight { return whileLocked(id, now) }
+    if now.lock.isNight { return whileLocked(id, state, now) }
     if !canShow(id, state, now) { return planAway(id, now) }
     let state = heard(state, now)
     return switch id {
@@ -100,15 +120,16 @@ public enum Setup: Feature {
     case .lockDays: lockDays(id, state, now)
     case .lockDay: lockDay(state, now)
     case .daySleep: daySleep
-    case .whichApps: whichApps
+    case .whichApps: state.isAgain ? appsAgain(now) : whichApps
     case .noAccess: noAccess
-    case .firstPlan: firstPlan(state, now)
-    case .pastLock: pastLock(now)
+    case .firstPlan: state.isAgain ? planAgain(state, now) : firstPlan(state, now)
+    case .pastLock: pastLock(state, now)
+    case .started: started(state, now)
     case .firstWindow: firstWindow(state, now)
     case .widget: widget
     case .widgetSteps: widgetSteps(state, now)
     case .justTheLock: justTheLock(now)
-    default: hello
+    default: hello(state.isAgain ? .close : nil)
     }
   }
 
@@ -117,11 +138,12 @@ public enum Setup: Feature {
   }
 
   /// A page left open while the lock comes asks nothing more.
-  private static func whileLocked(_ id: PageID, _ now: Snapshot) -> Page {
+  private static func whileLocked(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let until = lockedUntil(now)
     return Page(
       id, .above, title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
       lead: until == nil ? nil : shared.callsStillWork,
+      parts: state.change != nil && waits(now) ? [.words(words.newTimesWait)] : [],
       main: PageButton("home", shared.ok, .main))
   }
 
@@ -132,13 +154,15 @@ public enum Setup: Feature {
     if input == .tap("try-again") { return tryAgain }
     if !now.lock.isNight, !canAnswer(input, page, state, now) { return [] }
     state = heard(state, now)
-    let before = now.own[.setup]
-    let late = owed(&state.kept, now)
-    var steps = answer(input, on: page, &state, now)
+    let before = state.isAgain ? toKeep(state, now) : now.own[.setup]
+    let late = heldUntilStart(owed(&state.kept, now), &state, now)
+    let answered = answer(input, on: page, &state, now)
+    var steps = heldUntilStart(answered, &state, now)
     if !hears(now) { steps = aroundThePlan(steps, &state) }
     for case .go(let next) in steps where landings.contains(next) { state.kept.page = next }
     // First, so nothing answered is lost if they leave here.
-    return late + (state.kept == before ? [] : state.kept.saving) + steps
+    let kept = toKeep(state, now)
+    return late + (kept == before ? [] : kept.saving) + steps
   }
 
   static func step(_ number: Int) -> Phrase { words.step(number, of: Numbers.steps) }

@@ -1,0 +1,22 @@
+schema: whole number
+value.answered.day: whole number
+value.answered.month: whole number
+value.answered.year: whole number
+value.neverAsk: yes or no
+value.reminders[]: text
+value.spent[].night.day: whole number
+value.spent[].night.month: whole number
+value.spent[].night.year: whole number
+value.spent[].well: yes or no
+value.tasks[].done: yes or no
+value.tasks[].id: text
+value.tasks[].night.day: whole number
+value.tasks[].night.month: whole number
+value.tasks[].night.year: whole number
+value.tasks[].text: text
+value.tasks[].time.minutes: whole number
+value.tonight.added: whole number
+value.tonight.ended: number
+value.tonight.night.day: whole number
+value.tonight.night.month: whole number
+value.tonight.night.year: whole number

@@ -58,7 +58,9 @@
         refresh()
         move(MoveCause(tab: journey?.tab)) { $0.go(page, now) }
       case .back: leave()
-      case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
+      case .close:
+        stopHearing()
+        move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
       // Black over a page would leave VoiceOver reading what nobody can see.
       case .fade:
         if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
@@ -80,7 +82,15 @@
       }
     }
 
+    /// A page left while the microphone is on turns it off.
+    private func stopHearing() {
+      let listening = page?.parts.contains { if case .listening = $0 { true } else { false } }
+      guard listening == true else { return }
+      Task { _ = await host.carryOut(.stopListening) }
+    }
+
     func leave() {
+      stopHearing()
       move(MoveCause(tab: journey?.tab), back: true) {
         if case .back = page?.wayOut { $0.back() } else { $0.close() }
       }

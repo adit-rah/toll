@@ -40,6 +40,13 @@ import Testing
     #expect(sheet(.lockNow, now, state).main?.enabled == false)
   }
 
+  @Test func aClockSetBackNeverLeavesAButtonGrey() {
+    var state = State()
+    _ = Self.tap(.tap("lock"), on: .lockNow, &state, at(20, 0))
+    #expect(sheet(.lockNow, at(20, 0), state).main?.enabled == false)
+    #expect(sheet(.lockNow, at(19, 40), state).main?.enabled == true)
+  }
+
   @Test func onceAppsAreLockedThePageOffersNoSecondLock() {
     let page = sheet(.lockNow, at(23, 30, state: .locked(Locked(since: moment(23, 10)))))
     #expect(page.title?.text == "Your apps are already locked.")
