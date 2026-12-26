@@ -1,0 +1,1040 @@
+[
+  {
+    "title" : null,
+    "role_description" : "application",
+    "help" : null,
+    "AXUniqueId" : null,
+    "enabled" : true,
+    "AXValue" : null,
+    "AXLabel" : "Toll",
+    "traits" : [
+
+    ],
+    "role" : "AXApplication",
+    "frame" : {
+      "x" : 0,
+      "width" : 375,
+      "y" : 0,
+      "height" : 667
+    },
+    "children" : [
+      {
+        "role" : "AXGroup",
+        "children" : [
+          {
+            "title" : null,
+            "AXFrame" : "{{0, 0}, {375, 667}}",
+            "type" : "Group",
+            "role_description" : "group",
+            "pid" : 20613,
+            "AXLabel" : null,
+            "AXValue" : null,
+            "subrole" : null,
+            "AXUniqueId" : null,
+            "frame" : {
+              "x" : 0,
+              "width" : 375,
+              "y" : 0,
+              "height" : 667
+            },
+            "traits" : [
+
+            ],
+            "content_required" : false,
+            "role" : "AXGroup",
+            "custom_actions" : [
+
+            ],
+            "children" : [
+              {
+                "AXFrame" : "{{0, 0}, {375, 667}}",
+                "role" : "AXGroup",
+                "frame" : {
+                  "x" : 0,
+                  "width" : 375,
+                  "y" : 0,
+                  "height" : 667
+                },
+                "type" : "Group",
+                "custom_actions" : [
+
+                ],
+                "role_description" : "group",
+                "AXValue" : null,
+                "title" : null,
+                "enabled" : true,
+                "help" : null,
+                "content_required" : false,
+                "AXLabel" : null,
+                "subrole" : null,
+                "traits" : [
+
+                ],
+                "pid" : 20613,
+                "children" : [
+                  {
+                    "title" : null,
+                    "AXUniqueId" : null,
+                    "traits" : [
+
+                    ],
+                    "custom_actions" : [
+
+                    ],
+                    "role" : "AXGroup",
+                    "frame" : {
+                      "x" : 0,
+                      "width" : 375,
+                      "y" : 0,
+                      "height" : 667
+                    },
+                    "subrole" : null,
+                    "type" : "Group",
+                    "enabled" : true,
+                    "AXLabel" : null,
+                    "AXFrame" : "{{0, 0}, {375, 667}}",
+                    "role_description" : "group",
+                    "AXValue" : null,
+                    "content_required" : false,
+                    "help" : null,
+                    "pid" : 20613,
+                    "children" : [
+                      {
+                        "title" : null,
+                        "subrole" : null,
+                        "AXValue" : null,
+                        "role_description" : "group",
+                        "traits" : [
+
+                        ],
+                        "AXLabel" : null,
+                        "pid" : 20613,
+                        "AXFrame" : "{{0, 0}, {375, 667}}",
+                        "enabled" : true,
+                        "children" : [
+                          {
+                            "frame" : {
+                              "x" : 0,
+                              "width" : 375,
+                              "y" : 20,
+                              "height" : 647
+                            },
+                            "role" : "AXGroup",
+                            "custom_actions" : [
+
+                            ],
+                            "content_required" : false,
+                            "subrole" : null,
+                            "AXUniqueId" : null,
+                            "title" : null,
+                            "AXFrame" : "{{0, 20}, {375, 647}}",
+                            "children" : [
+                              {
+                                "type" : "Button",
+                                "role" : "AXButton",
+                                "subrole" : null,
+                                "AXFrame" : "{{24, 25}, {44, 44}}",
+                                "enabled" : true,
+                                "content_required" : false,
+                                "help" : null,
+                                "AXLabel" : "Close",
+                                "role_description" : "button",
+                                "AXUniqueId" : "xmark",
+                                "AXValue" : null,
+                                "pid" : 20613,
+                                "children" : [
+
+                                ],
+                                "traits" : [
+
+                                ],
+                                "custom_actions" : [
+
+                                ],
+                                "title" : null,
+                                "frame" : {
+                                  "x" : 24,
+                                  "width" : 44,
+                                  "y" : 25,
+                                  "height" : 44
+                                }
+                              },
+                              {
+                                "type" : "ScrollArea",
+                                "role" : "AXScrollArea",
+                                "role_description" : "Group",
+                                "custom_actions" : [
+
+                                ],
+                                "frame" : {
+                                  "x" : 0,
+                                  "width" : 375,
+                                  "height" : 484,
+                                  "y" : 77
+                                },
+                                "help" : null,
+                                "pid" : 20613,
+                                "title" : null,
+                                "enabled" : true,
+                                "children" : [
+                                  {
+                                    "content_required" : false,
+                                    "AXUniqueId" : null,
+                                    "AXFrame" : "{{0, 77}, {375, 484}}",
+                                    "title" : null,
+                                    "enabled" : true,
+                                    "children" : [
+                                      {
+                                        "content_required" : false,
+                                        "pid" : 20613,
+                                        "AXFrame" : "{{24, 55.475000000000001}, {247.5, 111.55000000000001}}",
+                                        "enabled" : true,
+                                        "AXUniqueId" : null,
+                                        "role" : "AXHeading",
+                                        "AXValue" : null,
+                                        "children" : [
+
+                                        ],
+                                        "role_description" : "heading",
+                                        "AXLabel" : "Open sea",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "frame" : {
+                                          "x" : 24,
+                                          "width" : 247.5,
+                                          "height" : 111.55000000000001,
+                                          "y" : 55.475000000000001
+                                        },
+                                        "subrole" : null,
+                                        "help" : null,
+                                        "title" : null,
+                                        "type" : "Heading",
+                                        "traits" : [
+
+                                        ]
+                                      },
+                                      {
+                                        "AXLabel" : "One ship crosses, a long way out.",
+                                        "pid" : 20613,
+                                        "role" : "AXStaticText",
+                                        "children" : [
+                                          {
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 189,
+                                              "y" : 139.30000000000001,
+                                              "height" : 547.39999999999986
+                                            },
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 20613,
+                                            "AXValue" : null,
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "AXFrame" : "{{-99976, 139.30000000000001}, {189, 547.39999999999986}}",
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 317.5,
+                                              "height" : 227.54999999999998,
+                                              "y" : 141.22499999999999
+                                            },
+                                            "AXUniqueId" : null,
+                                            "pid" : 20613,
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 141.22499999999999}, {317.5, 227.54999999999998}}",
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "AXFrame" : "{{-99976, 141.22499999999999}, {169, 487.55000000000007}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "pid" : 20613,
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 169,
+                                              "height" : 487.55000000000007,
+                                              "y" : 141.22499999999999
+                                            },
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 143.15000000000001}, {327, 142.70000000000002}}",
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 20613,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 327,
+                                              "height" : 142.70000000000002,
+                                              "y" : 143.15000000000001
+                                            },
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "AXLabel" : "One ship crosses, a long way out."
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "pid" : 20613,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 149,
+                                              "y" : 143.15000000000001,
+                                              "height" : 427.69999999999993
+                                            },
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 143.15000000000001}, {149, 427.69999999999993}}",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout."
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 310,
+                                              "y" : 145.25,
+                                              "height" : 123.5
+                                            },
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 145.25}, {310, 123.5}}",
+                                            "help" : null,
+                                            "pid" : 20613
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 20613,
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 127,
+                                              "y" : 145.25,
+                                              "height" : 371
+                                            },
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 145.25}, {127, 371}}",
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 146.82499999999999}, {270, 106.35000000000002}}",
+                                            "pid" : 20613,
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 270,
+                                              "y" : 146.82499999999999,
+                                              "height" : 106.35000000000002
+                                            },
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 111,
+                                              "height" : 318.85000000000002,
+                                              "y" : 146.82499999999999
+                                            },
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "pid" : 20613,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 146.82499999999999}, {111, 318.85000000000002}}",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "frame" : {
+                                              "x" : 24,
+                                              "width" : 310.5,
+                                              "height" : 255.40000000000003,
+                                              "y" : 139.30000000000001
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "pid" : 20613,
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "help" : null,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{24, 139.30000000000001}, {310.5, 255.40000000000003}}",
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 148.57499999999999}, {282, 89.850000000000023}}",
+                                            "pid" : 20613,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 282,
+                                              "height" : 89.850000000000023,
+                                              "y" : 148.57499999999999
+                                            },
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 93,
+                                              "height" : 269.85000000000002,
+                                              "y" : 148.57499999999999
+                                            },
+                                            "help" : null,
+                                            "pid" : 20613,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 148.57499999999999}, {93, 269.85000000000002}}"
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "pid" : 20613,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 149.09999999999999}, {265.5, 83.800000000000011}}",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 265.5,
+                                              "height" : 83.800000000000011,
+                                              "y" : 149.09999999999999
+                                            },
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 87.5,
+                                              "height" : 251.29999999999998,
+                                              "y" : 149.09999999999999
+                                            },
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 149.09999999999999}, {87.5, 251.29999999999998}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "pid" : 20613,
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "pid" : 20613,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 248.5,
+                                              "height" : 78.75,
+                                              "y" : 149.625
+                                            },
+                                            "AXFrame" : "{{-99976, 149.625}, {248.5, 78.75}}",
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "pid" : 20613,
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 149.625}, {82, 236.25}}",
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 82,
+                                              "height" : 236.25,
+                                              "y" : 149.625
+                                            },
+                                            "role_description" : "text",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "AXLabel" : "One ship crosses, a long way out.",
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "pid" : 20613,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 150.5}, {296.5, 42}}",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 296.5,
+                                              "y" : 150.5,
+                                              "height" : 42
+                                            }
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 73,
+                                              "y" : 150.5,
+                                              "height" : 210
+                                            },
+                                            "pid" : 20613,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "AXLabel" : "One\nship\ncrosses,\na\nlong\nway\nout.",
+                                            "AXFrame" : "{{-99976, 150.5}, {73, 210}}",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "type" : "StaticText"
+                                          }
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "AXFrame" : "{{-99976, 139.30000305175781}, {100310.5, 547.4000244140625}}",
+                                        "AXUniqueId" : null,
+                                        "subrole" : null,
+                                        "frame" : {
+                                          "x" : -99976,
+                                          "width" : 100310.5,
+                                          "y" : 139.30000305175781,
+                                          "height" : 547.4000244140625
+                                        },
+                                        "custom_actions" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "enabled" : true,
+                                        "help" : null,
+                                        "AXValue" : null,
+                                        "title" : null,
+                                        "role_description" : "text",
+                                        "type" : "StaticText"
+                                      }
+                                    ],
+                                    "pid" : 20613,
+                                    "AXLabel" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXValue" : null,
+                                    "type" : "Group",
+                                    "subrole" : null,
+                                    "traits" : [
+
+                                    ],
+                                    "help" : null,
+                                    "role_description" : "group",
+                                    "frame" : {
+                                      "x" : 0,
+                                      "width" : 375,
+                                      "height" : 484,
+                                      "y" : 77
+                                    },
+                                    "role" : "AXGroup"
+                                  },
+                                  {
+                                    "content_required" : false,
+                                    "pid" : 20613,
+                                    "frame" : {
+                                      "x" : 342,
+                                      "width" : 30,
+                                      "y" : 77,
+                                      "height" : 484
+                                    },
+                                    "AXFrame" : "{{342, 77}, {30, 484}}",
+                                    "AXUniqueId" : null,
+                                    "AXLabel" : "Vertical scroll bar, 1 page",
+                                    "traits" : [
+
+                                    ],
+                                    "help" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "role_description" : "slider",
+                                    "title" : null,
+                                    "children" : [
+                                      {
+                                        "type" : "Group",
+                                        "AXUniqueId" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "custom_actions" : [
+
+                                        ],
+                                        "enabled" : true,
+                                        "role_description" : "group",
+                                        "AXValue" : null,
+                                        "content_required" : false,
+                                        "pid" : 20613,
+                                        "help" : null,
+                                        "AXLabel" : null,
+                                        "children" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "title" : null,
+                                        "AXFrame" : "{{369, 551}, {3, 7}}",
+                                        "frame" : {
+                                          "x" : 369,
+                                          "width" : 3,
+                                          "height" : 7,
+                                          "y" : 551
+                                        },
+                                        "subrole" : null
+                                      }
+                                    ],
+                                    "AXValue" : "0%",
+                                    "subrole" : null,
+                                    "type" : "Slider",
+                                    "enabled" : true,
+                                    "role" : "AXSlider"
+                                  },
+                                  {
+                                    "pid" : 20613,
+                                    "role_description" : "slider",
+                                    "help" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "enabled" : true,
+                                    "content_required" : false,
+                                    "traits" : [
+
+                                    ],
+                                    "AXValue" : "0%",
+                                    "AXUniqueId" : null,
+                                    "title" : null,
+                                    "subrole" : null,
+                                    "role" : "AXSlider",
+                                    "children" : [
+                                      {
+                                        "pid" : 20613,
+                                        "content_required" : false,
+                                        "subrole" : null,
+                                        "role" : "AXGroup",
+                                        "help" : null,
+                                        "AXUniqueId" : null,
+                                        "AXLabel" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "enabled" : true,
+                                        "role_description" : "group",
+                                        "frame" : {
+                                          "x" : 369,
+                                          "width" : 3,
+                                          "y" : 551,
+                                          "height" : 7
+                                        },
+                                        "traits" : [
+
+                                        ],
+                                        "type" : "Group",
+                                        "AXValue" : null,
+                                        "title" : null,
+                                        "AXFrame" : "{{369, 551}, {3, 7}}",
+                                        "children" : [
+
+                                        ]
+                                      }
+                                    ],
+                                    "type" : "Slider",
+                                    "AXFrame" : "{{342, 77}, {30, 484}}",
+                                    "frame" : {
+                                      "x" : 342,
+                                      "width" : 30,
+                                      "height" : 484,
+                                      "y" : 77
+                                    },
+                                    "AXLabel" : "Vertical scroll bar, 1 page"
+                                  }
+                                ],
+                                "AXLabel" : null,
+                                "subrole" : null,
+                                "traits" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "content_required" : false,
+                                "AXValue" : null,
+                                "AXFrame" : "{{0, 77}, {375, 484}}"
+                              },
+                              {
+                                "AXFrame" : "{{24, 573}, {327, 78}}",
+                                "type" : "Button",
+                                "custom_actions" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "traits" : [
+
+                                ],
+                                "role_description" : "button",
+                                "title" : null,
+                                "role" : "AXButton",
+                                "enabled" : true,
+                                "children" : [
+
+                                ],
+                                "pid" : 20613,
+                                "frame" : {
+                                  "width" : 327,
+                                  "height" : 78,
+                                  "x" : 24,
+                                  "y" : 573
+                                },
+                                "AXValue" : null,
+                                "subrole" : null,
+                                "help" : null,
+                                "content_required" : false,
+                                "AXLabel" : "Use it now"
+                              }
+                            ],
+                            "type" : "Group",
+                            "traits" : [
+
+                            ],
+                            "enabled" : true,
+                            "role_description" : "group",
+                            "AXLabel" : null,
+                            "help" : null,
+                            "pid" : 20613,
+                            "AXValue" : null
+                          }
+                        ],
+                        "type" : "Group",
+                        "custom_actions" : [
+
+                        ],
+                        "content_required" : false,
+                        "AXUniqueId" : null,
+                        "help" : null,
+                        "role" : "AXGroup",
+                        "frame" : {
+                          "width" : 375,
+                          "height" : 667,
+                          "x" : 0,
+                          "y" : 0
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "AXUniqueId" : null
+              }
+            ],
+            "enabled" : true,
+            "help" : null
+          }
+        ],
+        "traits" : [
+
+        ],
+        "custom_actions" : [
+
+        ],
+        "help" : null,
+        "title" : null,
+        "subrole" : null,
+        "AXValue" : null,
+        "enabled" : true,
+        "AXFrame" : "{{0, 0}, {375, 667}}",
+        "type" : "Group",
+        "AXLabel" : null,
+        "role_description" : "group",
+        "pid" : 20613,
+        "AXUniqueId" : null,
+        "content_required" : false,
+        "frame" : {
+          "width" : 375,
+          "y" : 0,
+          "height" : 667,
+          "x" : 0
+        }
+      }
+    ],
+    "custom_actions" : [
+
+    ],
+    "subrole" : null,
+    "type" : "Application",
+    "AXFrame" : "{{0, 0}, {375, 667}}",
+    "content_required" : false,
+    "pid" : 20613
+  }
+]
