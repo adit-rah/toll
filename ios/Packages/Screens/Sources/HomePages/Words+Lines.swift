@@ -60,7 +60,7 @@ extension TonightWords {
       afterAMinute, unlocksNow, appsUnlock, alarmAndUnlock,
       usualLockTime, usualWaking, backTo(at), chosenLater, youLockedEarly, turningIn(nil),
       turningIn("Sam"), forEarlyStart, forLateEvent, forClocks, changedTonight, noLockTonight,
-      youSkipped, haveSomething(at), later(10), appsLockAt(at), chooseATime, upToTwoHours,
+      haveSomething(at), later(10), appsLockAt(at), chooseATime, upToTwoHours,
       noLockUntil("tomorrow", at), lockTimeName,
     ]
   }

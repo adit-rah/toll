@@ -1,3 +1,5 @@
+import Foundation
+
 /// Every adjustable number of these pages.
 enum Numbers {
   /// The shortest lock iPhone can time.
@@ -13,6 +15,11 @@ enum Numbers {
   static let timeStepMinutes = 5
   /// A second tap this soon after a lock was sent is the same tap.
   static let resendSeconds = 10.0
+  /// A clock set back puts the first tap ahead of now, and no button may stay grey until the clock has
+  /// caught up.
+  static func isSameTap(since sent: Date, at now: Date) -> Bool {
+    (0..<resendSeconds).contains(now.timeIntervalSince(sent))
+  }
   /// A refusal is about the tap just made, so it doesn't outstay it.
   static let refusalSeconds = 60.0
   /// How long after the unlock a late night is still news.

@@ -11,7 +11,7 @@ public enum Home: Feature {
     var sent: [String: Date] = [:]
 
     func justSent(_ id: String, _ now: Snapshot) -> Bool {
-      sent[id].map { now.now.timeIntervalSince($0) < Numbers.resendSeconds } ?? false
+      sent[id].map { Numbers.isSameTap(since: $0, at: now.now) } ?? false
     }
   }
 

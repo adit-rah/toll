@@ -23,7 +23,8 @@ extension TonightSheets {
     let skipped = now.lock.state == .skipped
     var rows: [Row] = []
     if skipped {
-      rows.append(fact("skipped", nil, words.noLockTonight, words.youSkipped))
+      let next = now.lock.next.map { words.nextLockAt(now.atWhen($0.starts)) }
+      rows.append(fact("skipped", nil, words.noLockTonight, next))
     } else if !night, let span = now.lock.span {
       rows.append(
         fact("lock", now.clock(span.lock), words.appsLock(now.lock.apps), reason(now, words)))
@@ -50,7 +51,7 @@ extension TonightSheets {
       parts: rows.isEmpty ? [] : [.rows(rows)], main: main, others: others)
   }
 
-  private static func fact(_ id: String, _ time: String?, _ name: Phrase, _ why: Phrase) -> Row {
+  private static func fact(_ id: String, _ time: String?, _ name: Phrase, _ why: Phrase?) -> Row {
     Row(id, time: time.map { Phrase($0) }, name, detail: why, end: .nothing(nil))
   }
 
