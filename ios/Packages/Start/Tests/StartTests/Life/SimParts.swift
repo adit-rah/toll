@@ -120,6 +120,17 @@ struct SimStart: StartingPhone {
   /// The one file a new iPhone gets from a backup, written and read as the app does.
   private var backedUp: SettingsFile? { SettingsFile(shared: iPhone.folder, disk: iPhone) }
   func settings() async -> SettingsCopy? { backedUp?.read() }
+  /// Through the file's own form, so this builds whether or not the copy has the field yet.
+  func keepJustTheLock(_ on: Bool) async {
+    guard let held = backedUp?.read(), let data = try? JSONEncoder().encode(held),
+      var fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return }
+    fields["justTheLock"] = on
+    guard let changed = try? JSONSerialization.data(withJSONObject: fields),
+      let copy = try? JSONDecoder().decode(SettingsCopy.self, from: changed)
+    else { return }
+    backedUp?.keep(copy)
+  }
   func keepSettings(of lock: any LockPart) async {
     backedUp?.keep(
       SettingsCopy(
