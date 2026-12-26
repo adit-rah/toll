@@ -6,7 +6,7 @@ import Testing
 @testable import StartDevice
 
 /// "Delete everything" with friends, over the app's own host.
-@MainActor struct DeletingFriendsTests {
+@Suite(.timeLimit(.minutes(1))) @MainActor struct DeletingFriendsTests {
   @Test func everythingOfFriendsGoesAndTheBoxIsClosed() async throws {
     let two = try await TwoFriends()
     await two.ada.deleteEverything()
@@ -27,7 +27,10 @@ import Testing
     let now = two.clock.now
     let look = Task { await old.lookAgain(at: now) }
     let note = Task { await old.send(.send(.goodMorning, to: sam), at: now) }
-    while !two.office.isHoldingSomeone { try await Task.sleep(for: .milliseconds(5)) }
+    for _ in 0..<400 where !two.office.isHoldingSomeone {
+      try await Task.sleep(for: .milliseconds(5))
+    }
+    #expect(two.office.isHoldingSomeone)
 
     await two.ada.deleteEverything()
     #expect(two.ada.now.deletion == .done)

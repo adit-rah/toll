@@ -1,5 +1,6 @@
 import Foundation
 import PostOffice
+import Start
 
 /// For whoever can't wait as long as the internet may take. Inside `within`, no request goes on past
 /// the time there is, and none begins after it: the post office takes that for no answer, writes down
@@ -25,16 +26,15 @@ enum Hurry {
   ) async throws -> Answer {
     guard let until else { return try await ask() }
     guard .now < until else { throw Late() }
-    return try await withThrowingTaskGroup(of: Answer.self) { group in
-      group.addTask { try await ask() }
-      group.addTask {
-        try await Task.sleep(until: until, clock: .continuous)
-        throw Late()
-      }
-      defer { group.cancelAll() }
-      guard let first = try await group.next() else { throw Late() }
-      return first
+    let asking = Task { () -> Result<Answer, any Error> in
+      do { return .success(try await ask()) } catch { return .failure(error) }
     }
+    // Not a group, which would wait for a request that doesn't stop when it's told to.
+    guard let answer = await soon(asking, within: until - .now) else {
+      asking.cancel()
+      throw Late()
+    }
+    return try answer.get()
   }
 }
 

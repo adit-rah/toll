@@ -23,18 +23,21 @@ public final class FriendsDesk: FriendsPart {
   let calendar: @Sendable () -> Calendar
   let newPass: @Sendable () -> WritePass
   let wait: @Sendable () async throws -> ICloudWait
-  private let last = Mutex<Task<Void, Never>?>(nil)
+  /// How long whoever asked for something waits for it to be told. Nil is until it's done.
+  let patience: Duration?
+  let last = Mutex<Task<Void, Never>?>(nil)
 
   /// `newPass` makes one nobody could guess. `wait` gives iCloud its minute.
   public init(
     store: any CircleStore, letters: any LettersPart, calendar: @escaping @Sendable () -> Calendar,
-    newPass: @escaping @Sendable () -> WritePass,
+    newPass: @escaping @Sendable () -> WritePass, patience: Duration? = nil,
     wait: (@Sendable () async throws -> ICloudWait)? = nil
   ) {
     self.store = store
     self.letters = letters
     self.calendar = calendar
     self.newPass = newPass
+    self.patience = patience
     self.wait = wait ?? { try await letters.waitForICloud() }
     held.withLock {
       $0.isReadable = false
@@ -129,7 +132,7 @@ public final class FriendsDesk: FriendsPart {
       }
       guard done else { return false }
     }
-    await inTurn {
+    await tellInTurn {
       // Someone who has just answered may have sent the pass they're to be written to with.
       let isMeeting = self.circle.people.contains { !$0.isSure }
       if isMeeting { await self.look(at: now) } else { await self.runErrands(at: now) }
@@ -164,19 +167,5 @@ public final class FriendsDesk: FriendsPart {
       $0.circle = next
       return true
     }
-  }
-
-  /// One after another, in the order they were asked, so two never tell the same thing.
-  func inTurn<Value: Sendable>(_ work: @escaping @Sendable () async -> Value) async -> Value {
-    let task = last.withLock { last in
-      let before = last
-      let task = Task {
-        await before?.value
-        return await work()
-      }
-      last = Task { _ = await task.value }
-      return task
-    }
-    return await task.value
   }
 }

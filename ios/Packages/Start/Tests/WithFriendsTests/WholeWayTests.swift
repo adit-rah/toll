@@ -6,7 +6,7 @@ import Testing
 @testable import Start
 
 /// Friends over the app's own host, from an invitation to deleting everything, with a made-up server.
-@MainActor struct WholeWayTests {
+@Suite(.timeLimit(.minutes(1))) @MainActor struct WholeWayTests {
   @Test func aLinkHangsAWindowAtEachOfThem() async throws {
     let two = try await TwoFriends()
     #expect(two.ada.friends.friends.map(\.name) == ["Samwise"])
@@ -73,8 +73,9 @@ import Testing
     let two = try await TwoFriends()
     let (sam, ada) = (try two.samAtAdas, try two.adaAtSams)
     two.office.connect(false)
-    _ = await two.ada.send(.send(.bigDay, to: sam))
-    #expect(two.ada.friends.isOffline)
+    #expect(await two.ada.send(.send(.bigDay, to: sam)))
+    #expect(two.ada.friends.isOffline || two.ada.friends.stillSending == [sam])
+    await two.ada.open { $0.isOffline }
     two.office.connect(true)
     await two.ada.open { !$0.isOffline }
     await two.sam.open { $0.notes[ada] == .bigDay }

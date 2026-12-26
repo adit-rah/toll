@@ -13,8 +13,13 @@ import Testing
   let host: AppHost
   let clock: Clock
 
-  init(_ wire: (any Wire)?, _ clock: Clock) {
-    phone = PhoneWithFriends(wire, clock)
+  convenience init(_ wire: (any Wire)?, _ clock: Clock) {
+    self.init(on: PhoneWithFriends(wire, clock), clock)
+  }
+
+  /// The app is opened on a phone that has been used before.
+  init(on phone: PhoneWithFriends, _ clock: Clock) {
+    self.phone = phone
     self.clock = clock
     host = AppHost(
       Starter(phone, patience: .milliseconds(100)), phone: AsksNobody(), keepers: [], sky: .toronto,

@@ -38,7 +38,7 @@ final class FriendsOffice: Sendable {
       return nil
     }
     running.withLock { $0 = post }
-    return FriendParts(friends: desk, letters: post, post: post)
+    return FriendParts(friends: HurriedFriends(part: desk), letters: post, post: post)
   }
 
   func letGo() { running.withLock { $0 = nil } }

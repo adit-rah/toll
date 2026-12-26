@@ -30,6 +30,30 @@ final class Clock: Sendable {
   }
 }
 
+/// Holds whoever comes by, once it's told to.
+final class Held: Sendable {
+  private let waiting = Mutex<[CheckedContinuation<Void, Never>]?>(nil)
+
+  func hold() { waiting.withLock { $0 = $0 ?? [] } }
+  func letGo() {
+    let all = waiting.withLock { held in
+      defer { held = nil }
+      return held ?? []
+    }
+    for one in all { one.resume() }
+  }
+  func pass() async {
+    await withCheckedContinuation { one in
+      let isFree = waiting.withLock { held in
+        guard held != nil else { return true }
+        held?.append(one)
+        return false
+      }
+      if isFree { one.resume() }
+    }
+  }
+}
+
 /// An iPhone with the app's own friends, post office, files and deletion on it, wired as `PhoneStart`
 /// does, which only builds for an iPhone. The lock, the plan and the messages are made up.
 final class PhoneWithFriends: StartingPhone {
@@ -40,6 +64,8 @@ final class PhoneWithFriends: StartingPhone {
   let own = MemorySafe()
   let office: FriendsOffice?
   let lockPart: StandInLock
+  /// Reading the friends doesn't end until it's let go.
+  let slowFriends = Held()
   private let person: Person
 
   init(_ wire: (any Wire)?, _ clock: Clock) {
@@ -84,6 +110,7 @@ final class PhoneWithFriends: StartingPhone {
     office?.letGo()
   }
   func friends() async -> FriendParts? {
+    await slowFriends.pass()
     guard let office else { return NoFriendsYet.parts }
     let gate = gates.now
     return office.parts(

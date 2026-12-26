@@ -8,7 +8,7 @@ import Testing
 @testable import StartDevice
 
 /// The app as it is while there's no server to write through.
-@MainActor struct NoPostOfficeTests {
+@Suite(.timeLimit(.minutes(1))) @MainActor struct NoPostOfficeTests {
   private let clock = Clock(10, 19)
 
   private func someone() async -> Someone {

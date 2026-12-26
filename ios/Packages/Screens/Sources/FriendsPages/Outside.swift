@@ -14,14 +14,15 @@ extension FriendPages {
   }
 
   /// What "Yes" or "Not tonight" does, wherever it was tapped. A yes locks this phone too. One that
-  /// can't be kept opens the page that says why, and the friend is told nothing.
+  /// can't be kept opens the page that says why, and the friend is told nothing. The lock comes first:
+  /// it waits for no server.
   public static func answerTurnIn(with friend: UUID, yes: Bool, _ now: Snapshot) -> [PageStep] {
     guard let ask = ask(from: friend, now) else { return yes ? [.go(.turnInAsk)] : [] }
     guard yes else { return [.send(.friends(.answerTurnIn(with: friend, yes: false)))] }
     guard mayAcceptTurnIn(with: friend, now) else { return [.go(.turnInAsk)] }
     return [
-      .send(.friends(.answerTurnIn(with: friend, yes: true))),
       .send(.lock(.turnIn(ask.at, with: friend))),
+      .send(.friends(.answerTurnIn(with: friend, yes: true))),
     ]
   }
 
