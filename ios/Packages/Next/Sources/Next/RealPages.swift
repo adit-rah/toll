@@ -108,6 +108,7 @@ struct RealPages: View {
   let app: AppHost
   let developers: DeveloperKeeper
   let diary = NextLaunch.diary
+  private let still = NextLaunch.diary.map { StillWatch($0.diary) }
   /// The stage empties it once the page is open.
   var opened: PageID?
   /// Turns over after each step, so that the page is read again.

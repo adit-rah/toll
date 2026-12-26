@@ -37,8 +37,8 @@ import Testing
     await someone.launch()
     let before = someone.iPhone.state.withLock { $0.looks }
     _ = someone.host.snapshot()
-    // Its state and its notes, each from a file and the mark beside it.
-    #expect(someone.iPhone.state.withLock { $0.looks } - before <= 4)
+    // How it stands and the five things it wrote down, each from a file and the mark beside it.
+    #expect(someone.iPhone.state.withLock { $0.looks } - before <= 12)
   }
 
   /// The widget's days are worked out once the taps stop, and at once when the app is left.

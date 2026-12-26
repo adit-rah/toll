@@ -28,14 +28,29 @@ struct PageWindows {
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
-  func sky(_ backdrop: StageBackdrop, _ size: CGSize) -> SkyLook? {
+  @MainActor func sky(_ backdrop: StageBackdrop, _ size: CGSize) -> SkyLook? {
+    var asked = facts(backdrop)
+    asked.now = Redraw.still(asked.now, span: asked.span)
+    let place = placement(backdrop, size)
+    if case .friend = backdrop.picture { return look(backdrop, asked, place) }
+    // One page asks three times each time it's drawn, and a window takes a while to work out.
+    if let last = Self.last, last.facts == asked, last.place == place { return last.look }
+    let look = look(backdrop, asked, place)
+    Self.last = (asked, place, look)
+    return look
+  }
+
+  @MainActor private static var last: (facts: WindowFacts, place: Placement, look: SkyLook)?
+
+  private func look(_ backdrop: StageBackdrop, _ facts: WindowFacts, _ place: Placement) -> SkyLook
+  {
     let picture =
       if case .friend(let friend) = backdrop.picture {
         WindowEngine().friend(
           friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
-          behind: placement(backdrop, size))
+          behind: place)
       } else {
-        WindowEngine().draw(facts(backdrop), placement(backdrop, size))
+        WindowEngine().draw(facts, place)
       }
     let ink: SkyInk =
       switch picture.ink {

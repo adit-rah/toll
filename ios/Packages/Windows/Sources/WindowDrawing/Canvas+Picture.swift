@@ -106,8 +106,8 @@
     }
   }
 
-  /// Some of a picture's shapes, drawn once.
-  struct Shapes: View {
+  /// Some of a picture's shapes, drawn once, and again only when one of them has changed.
+  struct Shapes: View, Equatable {
     let elements: [Element]
     let mask: Outline?
     /// Where this canvas sits in the picture.

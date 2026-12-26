@@ -13,4 +13,12 @@ public enum Redraw {
     let step = left <= near ? 5 : min(60, left - near)
     return min(span.lock, now.addingTimeInterval(max(1, step)))
   }
+
+  /// The moment to draw the still parts at. A few seconds change nothing anyone can see, so a page that's
+  /// drawn again meanwhile gets the very same picture. A lock or an unlock is never drawn late.
+  public static func still(_ now: Date, span: Span?) -> Date {
+    let seconds = now.timeIntervalSinceReferenceDate
+    let step = Date(timeIntervalSinceReferenceDate: (seconds / 5).rounded(.down) * 5)
+    return [span?.lock, span?.unlock].compactMap { $0 }.filter { $0 <= now }.reduce(step, max)
+  }
 }
