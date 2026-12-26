@@ -238,7 +238,13 @@
         } else {
           let least = Fit.gapAboveList(
             content: list + buttons - cut.total, room: space, page.layout, context.text)
-          Spacer(minLength: least - spacerCut)
+          // Large words take the picture from behind them. A page about a window shows it below.
+          if room.pictureHeight(page) == 0, Fit.isAboutWindow(page), let picture = page.picture {
+            WindowInRoom(picture: picture, context: context)
+              .frame(minHeight: least - spacerCut, maxHeight: .infinity)
+          } else {
+            Spacer(minLength: least - spacerCut)
+          }
         }
         if !arranged.anchored.isEmpty {
           VStack(alignment: .leading, spacing: 0) {

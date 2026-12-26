@@ -19,6 +19,18 @@ import Testing
     #expect(!Fit.stackSegments(["Picture", "6-second film"], width: 327, .large))
   }
 
+  @Test func aWindowTakesWhatRoomThereIs() {
+    #expect(Fit.windowInRoom(0) == nil)
+    #expect(Fit.windowInRoom(60) == nil)
+    #expect((Fit.windowInRoom(210) ?? 0) > 150)
+    let at = TimeOfDay(22)
+    let words = Phrase("Open sea")
+    let one = Page(
+      PageID("a"), .whole, title: words, picture: .window(.openSea, at: at))
+    let none = Page(PageID("b"), .whole, title: words)
+    #expect(Fit.isAboutWindow(one) && !Fit.isAboutWindow(none))
+  }
+
   @Test func thePictureGivesUpHeightFirstThenGoes() {
     #expect(Fit.pictureHeight(screen: 844, .large) == 309)
     #expect(Fit.pictureHeight(screen: 956, .large) == 309)

@@ -53,6 +53,14 @@ import Words
       })
   }
 
+  @Test func whileAppsAreLockedTheWindowPageSaysWhyAndOffersNoWindow() {
+    let since = Snapshot.standIn(at: .init(23, 10)).now
+    let now = Snapshot.standIn(at: .init(23, 30), state: .locked(Locked(since: since)))
+    let page = Setup.page(.firstWindow, Setup.start(.firstWindow, now), now)
+    #expect(page.title?.text.hasPrefix("Apps locked until") == true)
+    #expect(page.parts.isEmpty && page.main?.id == "home")
+  }
+
   /// Another page opens it long after setup, and then it isn't a step of anything.
   @Test func howToAddTheWidgetIsAStepOnlyDuringSetup() {
     var now = Snapshot.standIn(allowed: [.screenTime: true])
