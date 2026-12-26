@@ -29,6 +29,10 @@ If you choose "Use Apple Health" when you set Dusk up or in "Fit Dusk to your sl
 - **Where it goes:** nowhere. It stays on your iPhone, in Dusk's own storage, and is deleted with the app. It is left out of your iPhone's backups, in iCloud or on a computer. It is never sent to us or anyone else, and it is never used for advertising. Test versions of Dusk can share the night log from Settings, and that file includes it.
 - **Saying no:** you can set your hours yourself instead, or turn Dusk's access off at any time in the Health app (Sharing › Apps › Dusk). Everything works without it.
 
+## Tomorrow's tasks
+
+The tasks you write are kept on your iPhone. If you say them instead, your iPhone turns your words into text itself: no recording is kept, and nothing is sent. A task you give a time is added to the Reminders app, which Apple keeps and may sync with your iCloud. Each permission (microphone, speech, Reminders) is asked for when you first need it, and everything else works without it.
+
 ## Learn what helps your sleep
 
 This is off unless you turn it on, and it needs your sleep from Apple Health. When it is on, some weeks apps lock up to 30 minutes earlier or later than your own time, one start for the whole week, and Dusk compares how you slept. The working out happens on your iPhone, from the night log, and its result is kept in a file beside it, left out of backups like the night log. What it finds shows on Your sleep, under "What Dusk found". None of it leaves your iPhone, and it is deleted with the app. You can turn it off at any time in Settings › Sleep.

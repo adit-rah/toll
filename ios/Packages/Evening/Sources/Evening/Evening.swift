@@ -1,0 +1,129 @@
+import Foundation
+import Promises
+import SavedFiles
+
+/// Keeps free time and tomorrow's tasks. One program writes it, the app.
+public struct Evening: Sendable {
+  private let store: SavedStore<EveningKept>
+  private let reminders: any Reminders
+
+  public init?(
+    _ saved: Saved, in folder: URL, reminders: any Reminders, disk: any Disk = PhoneDisk()
+  ) {
+    guard let store = SavedStore<EveningKept>(saved, in: folder, disk: disk) else { return nil }
+    self.store = store
+    self.reminders = reminders
+  }
+
+  /// What can't be read shows as nothing, and is never written over.
+  private var kept: EveningKept { store.read().value ?? EveningKept() }
+
+  /// Fills in what this part knows.
+  public func fill(_ now: inout Snapshot) {
+    let kept = kept
+    now.freeTime = FreeTime.tonight(now, kept)
+    now.lastFreeTime = FreeTime.toAskAbout(now, kept)
+    now.tasks = Tasks.current(kept.tasks, now)
+  }
+
+  /// "Delete everything": the reminders made for tasks hold their words, so they go too.
+  public func removeReminders() async {
+    for id in kept.reminders.values { await reminders.remove(id) }
+  }
+
+  /// The minutes that may be added to free time now.
+  public func offered(_ now: Snapshot) -> [Int] { FreeTime.offered(now, kept) }
+
+  /// False when nothing was written: the command isn't this part's, or doesn't hold now.
+  @discardableResult
+  public func carryOut(_ command: EveningCommand, _ now: Snapshot) async -> Bool {
+    let before = kept
+    var done = change(command, now)
+    switch command {
+    // The reminder follows the task: a new time or new words replace it, and deleting removes it.
+    case .remind(let id, _), .saveTask(let id, _), .deleteTask(let id):
+      if done { await remind(id, was: before.reminders[id], now) }
+    case .tick(let id, true):
+      if done { await remind(id, was: before.reminders[id], now) }
+    default: break
+    }
+    return done
+  }
+
+  private func change(_ command: EveningCommand, _ now: Snapshot) -> Bool {
+    var done = false
+    let wrote = store.change { kept in
+      var value = kept ?? EveningKept()
+      done = value.apply(command, now)
+      if done { kept = value }
+    }
+    return done && wrote == .saved
+  }
+
+  private func remind(_ id: UUID, was: String?, _ now: Snapshot) async {
+    if let was { await reminders.remove(was) }
+    var made: String?
+    if let task = kept.tasks.first(where: { $0.id == id }), !task.done,
+      let date = Tasks.reminderDate(task, now.calendar), date > now.now
+    {
+      made = await reminders.add(task.text, at: date)
+    }
+    _ = store.change { kept in kept?.reminders[id] = made }
+  }
+}
+
+extension EveningKept {
+  private static let weeksKept = 21
+
+  mutating func apply(_ command: EveningCommand, _ now: Snapshot) -> Bool {
+    // Yesterday's are gone before anything is done with today's.
+    tasks = Tasks.current(tasks, now)
+    reminders = reminders.filter { id, _ in tasks.contains { $0.id == id } || id == command.task }
+    switch command {
+    case .addFreeTime(let minutes):
+      guard FreeTime.offered(now, self).contains(minutes) else { return false }
+      change(now.night) { $0.added += minutes }
+    case .endFreeTime:
+      guard let free = FreeTime.tonight(now, self), now.now < free.end else { return false }
+      change(now.night) { $0.ended = now.now }
+    // A second answer for the same morning is a change of mind, and replaces the first.
+    case .freeTimeWas(let well):
+      answered = now.night
+      neverAsk = false
+      spent.removeAll { $0.night == now.night }
+      spent = spent.suffix(Self.weeksKept - 1) + [.init(night: now.night, well: well)]
+    case .stopAskingAboutFreeTime: neverAsk = true
+    case .saveTask(let id, let text):
+      return Tasks.save(id, text, in: &tasks, night: now.night)
+    case .tick(let id, let done): return Tasks.change(id, in: &tasks) { $0.done = done }
+    case .keepForTomorrow(let id):
+      return Tasks.change(id, in: &tasks) { $0.night = now.night }
+    case .remind(let id, let time): return Tasks.change(id, in: &tasks) { $0.time = time }
+    case .deleteTask(let id):
+      guard tasks.contains(where: { $0.id == id }) else { return false }
+      tasks.removeAll { $0.id == id }
+    // The usual times are the plan's, set with `.plan(.setLine)`. Naps and going out are elsewhere.
+    default: return false
+    }
+    return true
+  }
+
+  private mutating func change(_ night: Night, _ edit: (inout FreeChange) -> Void) {
+    var change =
+      tonight?.night == night ? tonight ?? FreeChange(night: night) : FreeChange(night: night)
+    edit(&change)
+    tonight = change
+  }
+}
+
+extension EveningCommand {
+  /// The task this is about, if it's about one.
+  fileprivate var task: UUID? {
+    switch self {
+    case .saveTask(let id, _), .tick(let id, _), .keepForTomorrow(let id), .deleteTask(let id),
+      .remind(let id, _):
+      id
+    default: nil
+    }
+  }
+}

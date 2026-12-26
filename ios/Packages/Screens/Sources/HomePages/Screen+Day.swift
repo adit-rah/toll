@@ -55,8 +55,10 @@ extension Screen {
 
   mutating func day() {
     let headlined = morningHeadline()
+    todaysTasks()
     comingUp(without: headlined)
     question()
+    if headlined == .freeTime, freeTimeButtons() { return }
     guard let span = now.lock.span else { return }
     if now.mayLockNow {
       main = button("lock-now", words.lockNowSpoken(now.clock(span.unlock)))
@@ -84,10 +86,10 @@ extension Screen {
       return .goOutside
     }
     if sleptHeadline() { return nil }
-    if let free = now.moment(.freeTime), let ends = free.ends, free.at <= at, at < ends,
+    if let free = now.freeTime, free.start <= at, at < free.end,
       approved([.reminder], words.freeTimeUntil) != nil
     {
-      headline(words.freeTimeUntil, Phrase(now.clock(ends)), lockLine, opens: true)
+      headline(words.freeTimeUntil, Phrase(now.clock(free.end)), lockLine, opens: true)
       return .freeTime
     }
     if let coffee = now.moment(.lastCoffee)?.at,

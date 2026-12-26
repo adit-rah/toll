@@ -57,6 +57,16 @@ import TellUsPages
       alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
     }
     if scenario.hasNoAlarms { allowed[.alarms] = false }
+    if scenario.hasTasks {
+      let night = Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+      tasks = [
+        "Email Priya about the deck", "Pay the phone bill", "Book the dentist",
+        "Worried about work",
+      ].enumerated().compactMap { place, text in
+        UUID(uuidString: "00000000-0000-4000-8000-00000000000\(place)")
+          .map { TomorrowsTask(id: $0, text: text, night: night) }
+      }
+    }
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
@@ -102,6 +112,14 @@ import TellUsPages
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
       friendsNow: friends.now(at: now))
+    // The free time of this noon-to-noon night, so the morning after still has last evening's.
+    let lines = plan.tonight(Night(containing: now, in: calendar))?.lines ?? []
+    if let free = lines.first(where: { $0.line.kind == .freeTime }), let end = free.ends,
+      free.at < end
+    {
+      snapshot.freeTime = DateInterval(start: free.at, end: end)
+      snapshot.lastFreeTime = end <= now ? snapshot.freeTime : nil
+    }
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
@@ -136,7 +154,9 @@ import TellUsPages
     case .send(let command):
       await send(command)
       return nil
-    case .go, .back, .close, .call, .text, .openLink, .share, .fade, .listen, .stopListening:
+    case .stopListening:
+      return .heard("Post the form. Call the bank.")
+    case .go, .back, .close, .call, .text, .openLink, .share, .fade, .listen:
       return nil
     }
   }
