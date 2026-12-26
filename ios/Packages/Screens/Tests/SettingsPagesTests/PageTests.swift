@@ -31,9 +31,8 @@ import Testing
     var state = Switches.State()
     #expect(!Switches.page(.notifications, state, now).rowLines.contains { $0.hasPrefix("Ask if") })
     now.asksAboutFreeTime = false
-    #expect(
-      Switches.page(.notifications, state, now).rowLines.contains("Ask if free time was well spent / -")
-    )
+    let rows = Switches.page(.notifications, state, now).rowLines
+    #expect(rows.contains("Ask if free time was well spent / -"))
     let steps = Switches.tap(
       .toggle("ask-free-time", true), on: .notifications, &state, now)
     #expect(steps == [.send(.evening(.askAboutFreeTime(true)))])
