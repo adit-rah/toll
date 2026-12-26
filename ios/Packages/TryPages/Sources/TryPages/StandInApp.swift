@@ -128,7 +128,7 @@ import TellUsPages
       snapshot.own[.declinedHere] = true
       snapshot.facts[.fullWeek] = fact(Night(year: 2026, month: 12, day: 28))
       snapshot.facts[.fullWeekDays] = fact(4)
-      if let monday = Night(year: 2026, month: 12, day: 21).date(
+      if let monday = Night(year: 2026, month: 12, day: 20).date(
         at: TimeOfDay(7, 30), in: calendar)
       {
         snapshot.now = monday
