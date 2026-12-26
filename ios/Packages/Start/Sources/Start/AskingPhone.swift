@@ -5,11 +5,18 @@ import Promises
 public protocol AskingPhone: Sendable {
   /// Nil when this version can't ask it yet, or it isn't a yes or no.
   func ask(_ question: SystemQuestion) async -> Bool?
+  /// iPhone's own list of apps, for the two questions about them. Nil when nothing was chosen. The
+  /// choice comes back this way so that whoever asked is the one who hands it to the lock.
+  func chooseApps(_ question: SystemQuestion) async -> AppChoice?
   /// These three give false when nothing was opened, so that a page never leaves a tap unanswered.
   func call(_ number: String) async -> Bool
   func text(_ number: String) async -> Bool
   func open(_ link: URL) async -> Bool
   func share(_ shared: Shared) async
+}
+
+extension AskingPhone {
+  public func chooseApps(_ question: SystemQuestion) async -> AppChoice? { nil }
 }
 
 extension Shared {
