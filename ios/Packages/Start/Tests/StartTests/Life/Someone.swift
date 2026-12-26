@@ -142,6 +142,11 @@ struct Kept: Equatable {
     journey.go(id, host.snapshot())
     notePage()
   }
+  /// The way out at the top of a page.
+  func back() {
+    journey.back()
+    notePage()
+  }
   /// To another app.
   func goAway() async {
     diary?.note(.left)
