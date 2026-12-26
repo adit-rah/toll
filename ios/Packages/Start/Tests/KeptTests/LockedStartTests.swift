@@ -1,0 +1,119 @@
+import Alarm
+import CantSleepPages
+import Foundation
+import Promises
+import Start
+import Testing
+
+@testable import BadNightPages
+@testable import QuestionPages
+@testable import SavedFiles
+@testable import SetupPages
+@testable import StartDevice
+@testable import SundayPages
+
+/// iPhone starts the app in the background while the phone is locked. No file can be opened, and
+/// everyone who keeps something is made and asked all the same.
+@MainActor struct LockedStartTests {
+  enum Then: CaseIterable { case theAppIsStillThere, iPhoneClosedTheApp }
+
+  /// As it's written, so that no field of any file is left out.
+  private func values(_ phone: OnePhone) throws -> [String: [String: String]] {
+    try phone.kept().mapValues { Fields.flat($0) }
+  }
+
+  @Test(.timeLimit(.minutes(2)), arguments: Then.allCases)
+  func whatWasThereStaysAndTheRestIsAdded(_ then: Then) async throws {
+    let phone = try OnePhone()
+    defer { phone.remove() }
+    try phone.fill()
+    let before = try values(phone)
+
+    phone.files.disk.isLocked.withLock { $0 = true }
+    var host = await phone.opened()
+    await host.wake()
+    _ = host.snapshot()
+    for command in try meanwhile() { _ = await host.carryOut(.send(command)) }
+    _ = host.snapshot()
+
+    phone.files.disk.isLocked.withLock { $0 = false }
+    if then == .iPhoneClosedTheApp { host = phone.closed().host() }
+    await host.refresh()
+    try look(at: host.snapshot().own)
+
+    // Said again now that everything is there, it's the same, and nothing is taken for undone.
+    _ = await host.carryOut(.send(.own(try OwnCommand(VoiceCommand.part, VoiceCommand.play))))
+    try look(at: host.snapshot().own)
+    let after = try values(phone.closed())
+    for (file, fields) in before {
+      for (field, value) in fields where after[file]?[field] != value {
+        #expect(changed.contains("\(file) \(field)"), "\(after[file]?[field] ?? "nothing")")
+      }
+    }
+    #expect(Set(after.keys) == Set(before.keys))
+    try look(at: await phone.closed().opened().snapshot().own)
+  }
+
+  /// Nobody said anything, so nothing may be different.
+  @Test func beingAskedChangesNothing() async throws {
+    let phone = try OnePhone()
+    defer { phone.remove() }
+    try phone.fill()
+    let before = try phone.kept()
+    phone.files.disk.isLocked.withLock { $0 = true }
+    let host = await phone.opened()
+    await host.wake()
+    phone.files.disk.isLocked.withLock { $0 = false }
+    await host.refresh()
+    #expect(try phone.kept() == before)
+    let own = await phone.closed().opened().snapshot().own
+    #expect(host.snapshot().own == own)
+  }
+
+  // MARK: What happens meanwhile
+
+  private let day = RoughDay(
+    night: Night(year: 2026, month: 12, day: 22), onHomeScreen: false, said: Made.later)
+
+  /// One for each file. A page that couldn't read what was there starts from nothing.
+  private func meanwhile() throws -> [AppCommand] {
+    var setup = SetupKept()
+    setup.bed = TimeOfDay(22, 15)
+    setup.keepsUp = [.notSleepyYet]
+    var leaving = LeavingKept()
+    leaving.weekday = TimeOfDay(9, 5)
+    return [
+      .own(try OwnCommand(OwnState.setupPart, setup)),
+      .own(try OwnCommand("leaving", leaving)),
+      .own(try OwnCommand("sunday", SundayKept(keptPlan: Night(year: 2026, month: 12, day: 27)))),
+      .own(try OwnCommand("keptTimes", "lights 1320 1380")),
+      .own(try OwnCommand(RoughDay.part, day)),
+      .own(try OwnCommand(HelpCommand.part, HelpCommand.callFirst(someone))),
+      .own(try OwnCommand(VoiceCommand.part, VoiceCommand.play)),
+      .evening(.nap(minutes: 20)),
+    ]
+  }
+  private let someone = SomeoneToCall(name: "Quill", number: "555-0143")
+
+  /// The fields that somebody said something else about, by file.
+  private let changed: Set<String> = []
+
+  private func look(at own: OwnState) throws {
+    var setup = Made.setup
+    setup.bed = TimeOfDay(22, 15)
+    setup.keepsUp = [.cantStopThinking, .notSleepyYet]
+    #expect(own[.setup] == setup)
+    var leaving = Made.leaving
+    leaving.weekday = TimeOfDay(9, 5)
+    #expect(own.leaving == leaving)
+    #expect(
+      own[.sunday]
+        == SundayKept(justTheLockAsked: true, keptPlan: Night(year: 2026, month: 12, day: 27)))
+    #expect(own[OwnKey<[String]>("keptTimes")] == Made.keptTimes + ["lights 1320 1380"])
+    #expect(own[.roughDay] == day)
+    #expect(own.callFirst == someone && own.voiceTopic == .trains)
+    #expect(own[.alarm]?.weekend == Made.alarm.weekend && own[.alarm]?.once == Made.alarm.once)
+    #expect(own[.alarm]?.nap != Made.alarm.nap && own[.alarm]?.nap != nil)
+    #expect(own[.health] == Made.health)
+  }
+}
