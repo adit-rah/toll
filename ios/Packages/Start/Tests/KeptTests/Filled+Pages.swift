@@ -80,6 +80,7 @@ extension Made {
     kept.untold = Untold(
       night: Night(year: 2026, month: 12, day: 20), hasTrouble: true, answers: ["lieAwake": ["yes"]]
     )
+    kept.holds = true
     kept.halfway = kept.answers
     return kept
   }

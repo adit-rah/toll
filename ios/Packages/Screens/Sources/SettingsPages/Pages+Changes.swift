@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 extension Changes {
@@ -20,6 +21,11 @@ extension Changes {
 
   static func pause(_ now: Snapshot) -> Page {
     if let pause = now.pause { return paused(pause, now) }
+    if Setup.holdsLock(now) {
+      return Page(
+        .pause, .above, wayOut: .back, title: words.nothingLocks, lead: shared.setupIsntFinished,
+        main: goOn)
+    }
     if let missing = now.missing {
       return Page(
         .pause, .above, wayOut: .back, title: words.nothingLocks,
@@ -64,7 +70,15 @@ extension Changes {
       main: turnOn(now))
   }
 
+  private static var goOn: PageButton { PageButton("setup", shared.continueSetup, .main) }
+
   static func pausedOpen(_ now: Snapshot) -> Page {
+    if Setup.holdsLock(now) {
+      let held = Part.bigTime(
+        above: shared.setupIsntFinished, value: words.nothingLocks, below: nil, locked: false,
+        opens: nil)
+      return Page(.pausedOpen, .home, parts: [held], main: goOn, tab: .tonight)
+    }
     // Opened again after it was turned back on.
     guard let pause = now.pause, !pause.waits, pause.until == nil else {
       return Page(

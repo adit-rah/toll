@@ -10,7 +10,7 @@ extension Setup {
 
   /// Someone still in their first setup has no lock of their own yet: it's paused until "Start".
   static func isAgain(_ page: PageID, _ now: Snapshot) -> Bool {
-    page == .setup && now.usual != nil && now.own[.setup]?.finished != false
+    page == .setup && now.usual != nil && (now.own[.setup]?.finished != false || hasLock(now))
   }
 
   /// Their answers from before, with nothing asked yet.

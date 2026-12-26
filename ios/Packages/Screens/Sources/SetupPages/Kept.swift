@@ -108,6 +108,8 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
   /// They'd rather choose their apps anew, which waits for "Start" when there's a lock already.
   var choosesApps = false
   var untold: Untold?
+  /// The lock was paused until "Start", by setup and not by them.
+  var holds = false
 
   init() {}
 
@@ -133,6 +135,8 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
     owesThePlan = read(.owesThePlan) ?? false
     choosesApps = read(.choosesApps) ?? false
     untold = read(.untold)
+    // Versions that didn't write it had paused by the time they showed the plan.
+    holds = read(.holds) ?? (!finished && page == .firstPlan)
   }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// The list of locks, and the night lock. During a lock neither gives a time but the lock's own.
@@ -21,7 +22,7 @@ extension LockSettings {
     let night = now.lock.isNight
     var detail: String?
     if case .wontLock(let why) = now.lock.outlook {
-      detail = words.wontLock(why).text
+      detail = off(why, now, words).text
     } else if !night, let usual = now.usual, let week = hours(.weeknights, usual) {
       let range = Format.range(week.lock, week.unlock)
       detail = weekendLine(usual, words).map { "\(range). \($0)" } ?? range
@@ -103,6 +104,12 @@ extension LockSettings {
     return Page(.nightLock, .list, wayOut: .back, title: words.nightLock, lead: lead, parts: parts)
   }
 
+  private static func off(
+    _ why: LockOutlook.Why, _ now: Snapshot, _ words: LockSettingsWords
+  ) -> Phrase {
+    Setup.holdsLock(now) ? words.shared.setupIsntFinished : words.wontLock(why)
+  }
+
   /// What's true of the lock now: its times only when a lock will really come of them.
   private static func lead(
     _ now: Snapshot, _ week: UsualHours.Hours?, _ words: LockSettingsWords
@@ -111,7 +118,7 @@ extension LockSettings {
     case .locked(let span): span.map { words.lockedUntil(now.clockText($0.unlock)) }
     case .due: words.notLockedYet
     case .unlocked, .overdue: words.appsAreUnlocked
-    case .wontLock(let why): words.wontLock(why)
+    case .wontLock(let why): off(why, now, words)
     case .locks(let span):
       // Tonight's own times where the lock names them: a weekend's differ from a school night's.
       if let span {

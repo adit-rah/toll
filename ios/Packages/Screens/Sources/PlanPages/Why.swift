@@ -37,7 +37,7 @@ enum Why {
     let health = words.health(kind)
     var parts: [Part] = state.undoPart(now, words)
     if kind == .lock, !now.lock.outlook.willLock {
-      parts.append(.words(words.lockDetail(now.lock)))
+      parts.append(.words(now.lockDetail(words)))
     }
     let passed = !night && now.isPassedByLock(line)
     if let refused = refusal(state, kind, line, now, words) {

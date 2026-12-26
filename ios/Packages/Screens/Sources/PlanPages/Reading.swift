@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// What a page says about a line. Every time comes from the plan.
@@ -44,5 +45,11 @@ extension Snapshot {
     guard lock.isNight else { return true }
     guard let span = lock.span else { return false }
     return [span.lock, span.unlock].contains { timeOfDay($0) == time }
+  }
+}
+
+extension Snapshot {
+  func lockDetail(_ words: PlanPageWords) -> Phrase {
+    Setup.holdsLock(self) ? words.shared.setupIsntFinished : words.lockDetail(lock)
   }
 }

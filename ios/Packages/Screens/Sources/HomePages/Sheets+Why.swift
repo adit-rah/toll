@@ -7,7 +7,8 @@ extension TonightSheets {
   static func why(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     switch now.lock.state {
     case .broken, .notSetUp: return said(.tonightWhy, words.lockingIsOff, nil, words)
-    case .paused: return said(.tonightWhy, words.noLockTonight, words.paused, words)
+    case .paused:
+      return said(.tonightWhy, words.noLockTonight, whyPaused(now, words), words)
     case .away: return said(.tonightWhy, words.onlyHome, nil, words)
     case .open where !now.lock.outlook.willLock:
       return said(.tonightWhy, words.nothingWillLock, nil, words)

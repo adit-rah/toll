@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// Locking now, the goodnight after it, and ending a lock made early.
@@ -14,10 +15,17 @@ extension TonightSheets {
       others: [PageButton("close", words.shared.close, .outline)])
   }
 
+  /// What a page says under "No lock tonight" while the lock is paused.
+  static func whyPaused(_ now: Snapshot, _ words: TonightWords) -> Phrase {
+    Setup.holdsLock(now) ? words.shared.setupIsntFinished : words.paused
+  }
+
   /// Why locking now isn't offered, or nil when it is.
   static func noLockNow(_ id: PageID, _ now: Snapshot, _ words: TonightWords) -> Page? {
     switch now.lock.state {
     case .broken, .notSetUp: return said(id, words.lockingIsOff, nil, words)
+    case .paused where Setup.holdsLock(now):
+      return said(id, words.noLockTonight, whyPaused(now, words), words)
     case .locked, .waiting:
       let lead = now.lock.span.map { words.theyUnlock(now.clock($0.unlock)) }
       return said(id, words.alreadyLocked, lead, words)

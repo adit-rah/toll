@@ -70,7 +70,9 @@ extension Setup {
   public static func owed(_ now: Snapshot) -> [PageStep] {
     guard hears(now), var kept = now.own[.setup] else { return [] }
     let steps = owed(&kept, now)
-    return steps.isEmpty ? [] : kept.saving + steps
+    let ends = !kept.finished && isOver(kept, now)
+    if ends { kept.finished = true }
+    return steps.isEmpty && !ends ? [] : kept.saving + steps
   }
 
   static func owed(_ kept: inout SetupKept, _ now: Snapshot) -> [PageStep] {

@@ -67,7 +67,8 @@ public enum Setup: Feature {
   public static func unfinished(_ now: Snapshot) -> [PageID] {
     if !hears(now) {
       // Their lock is paused until "Start", so they're not left without a way there.
-      guard now.planState == .unreadable, let kept = now.own[.setup], !kept.finished else {
+      guard now.planState == .unreadable, let kept = now.own[.setup], !kept.finished, !hasLock(now)
+      else {
         return []
       }
       return [landings.contains(kept.page) ? kept.page : .setup]
@@ -75,7 +76,9 @@ public enum Setup: Feature {
     // A new iPhone has its lock times and not what keeps them up, so that's asked again.
     let lost = now.facts.value(.planAsks, at: now.now)?.contains(.keepsUp) == true
     guard let kept = now.own[.setup] else { return now.usual == nil || lost ? [.setup] : [] }
-    if kept.finished { return [] }
+    if kept.finished || isOver(kept, now) { return [] }
+    // It begins again beside the lock that's there, which it leaves alone.
+    if hasLock(now) { return [.setup] }
     let reached = landings.firstIndex(of: kept.page) ?? 0
     return Array(landings.prefix(reached + 1))
   }

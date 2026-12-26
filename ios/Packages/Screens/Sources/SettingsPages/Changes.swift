@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// A pause, being ill and being away: what each does to the lock and the plan, when it ends, and one
@@ -40,6 +41,7 @@ public enum Changes: Feature {
     case .choose("pause", _): return pause(.chosen, until: nil, now, then: .pausedOpen)
     case .tap("on"): return [.send(.lock(.resume)), .go(.tonight)]
     case .tap("dont-pause"): return [.send(.lock(.resume)), .back]
+    case .tap("setup"): return [.go(Setup.goesOn(now))]
     case .tap("choose-apps"): return [.go(.lockedApps)]
     case .tap("choose-times"): return [.go(.lockTimes)]
     case .choose("why", "time"): return [.go(.lockTimes)]
@@ -119,7 +121,8 @@ extension Snapshot {
 
   /// Not while something is missing or broken. A pause or a skipped night still leaves a lock to keep.
   var canLock: Bool {
-    switch lock.outlook {
+    if Setup.holdsLock(self) { return false }
+    return switch lock.outlook {
     case .wontLock(.noApps), .wontLock(.noTimes), .wontLock(.accessOff), .wontLock(.appsGone),
       .wontLock(.timersRefused), .wontLock(.cantTell):
       false
@@ -127,7 +130,9 @@ extension Snapshot {
     }
   }
 
+  /// Theirs. What setup holds until "Start" is nobody's pause, and nothing here may end it.
   var pause: Pause? {
+    if Setup.holdsLock(self) { return nil }
     if case .paused(let reason, let until) = lock.state {
       return Pause(reason: reason, until: until, waits: false)
     }
