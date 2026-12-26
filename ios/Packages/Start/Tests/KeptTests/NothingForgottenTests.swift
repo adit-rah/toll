@@ -22,8 +22,8 @@ import Trouble
 @testable import SleepRecord
 @testable import StartDevice
 @testable import SundayPages
-@testable import TravelPages
 @testable import TheDay
+@testable import TravelPages
 @testable import Trials
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
