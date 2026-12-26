@@ -14,15 +14,18 @@ public enum DeleteAll: Feature {
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
-    switch id {
+    let reminders = now.allowed[.reminders]
+    return switch id {
     case .deleting: progress(now)
     default:
       Page(
         .deleteEverything, .list, wayOut: .back, title: words.question,
         lead: now.lock.isNight ? WorkedOut.words.deleteLater : words.cantUndo,
         parts: [
-          .heading(words.whatGoes), .bullets(Goes.allCases.map(words.goes)),
-          .heading(words.whatStays), .bullets(Stays.allCases.map(words.stays)),
+          .heading(words.whatGoes),
+          .bullets(Goes.allCases.map { words.goes($0, reminders: reminders) }),
+          .heading(words.whatStays),
+          .bullets(Stays.allCases.map { words.stays($0, reminders: reminders) }),
         ],
         main: now.lock.isNight ? nil : PageButton("delete", words.delete, .delete),
         others: now.lock.isNight ? [] : [PageButton("cancel", shared.cancel, .outline)])
@@ -69,7 +72,11 @@ public enum DeleteAll: Feature {
     case .done:
       return Page(
         .deleting, .list, title: words.done, lead: words.asNew,
-        parts: [.heading(words.whatStays), .bullets(Stays.onThisPhone.map(words.stays))],
+        parts: [
+          .heading(words.whatStays),
+          .bullets(
+            Stays.onThisPhone.map { words.stays($0, reminders: now.allowed[.reminders]) }),
+        ],
         main: setUp)
     case .stillGoing:
       // Until it's known what's left, nobody is told that they can start over.
@@ -101,7 +108,7 @@ extension Deletion {
 
 /// What the page says goes. Every saved file is one of these or one of `Stays`, which a test checks.
 enum Goes: CaseIterable, Sendable {
-  case locks, plan, messages, friends, windows, earlier
+  case locks, plan, tasks, messages, friends, windows, earlier
 }
 
 /// What's still there afterwards, and why.

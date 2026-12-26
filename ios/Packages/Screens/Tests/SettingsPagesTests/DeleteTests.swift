@@ -34,6 +34,27 @@ import Testing
     #expect(Self.tap("cancel", on: .deleteEverything) == [.back])
   }
 
+  /// The app can take away only what it may touch, so what it may touch decides what's said.
+  @Test func remindersGoOnlyWhileTheAppMayUseThem() {
+    func said(_ allowed: Bool?, _ page: PageID, _ how: Deletion? = nil) -> String {
+      var now = at(18, 20)
+      (now.allowed[.reminders], now.deletion) = (allowed, how)
+      return DeleteAll.page(page, .init(), now).bullets.joined(separator: "\n")
+    }
+    let goes = "Tomorrow’s tasks, and the reminders made for them."
+    let cannot = "any reminders made for your tasks, because Reminders is off for Dusk."
+    #expect(said(true, .deleteEverything).contains(goes))
+    #expect(
+      said(true, .deleteEverything).contains("A task from an earlier day may still be there."))
+    #expect(!said(true, .deleteEverything).contains(cannot))
+    #expect(!said(false, .deleteEverything).contains(goes))
+    #expect(said(false, .deleteEverything).contains(cannot))
+    #expect(said(false, .deleting, .done).contains(cannot))
+    #expect(
+      !said(nil, .deleteEverything).contains(goes) && !said(nil, .deleteEverything).contains(cannot)
+    )
+  }
+
   /// What the app's start takes for "Try again" on any page.
   static let readAgain: [PageStep] =
     (try? OwnCommand("app", "tryAgain")).map { [.send(.own($0))] } ?? []

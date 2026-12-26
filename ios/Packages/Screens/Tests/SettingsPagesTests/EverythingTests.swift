@@ -24,7 +24,7 @@ import Testing
     "bad-night.json": .goes(.plan), "alarm.json": .goes(.messages), "zones.json": .goes(.plan),
     "opening": .ownNote, "told.json": .ownNote, "waiting-plan.json": .goes(.plan),
     "waiting-messages.json": .goes(.messages),
-    "evening.json": .goes(.plan), "setup.json": .goes(.plan), "health.json": .goes(.plan),
+    "evening.json": .goes(.tasks), "setup.json": .goes(.plan), "health.json": .goes(.plan),
     "start.json": .goes(.windows),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
@@ -40,6 +40,8 @@ import Testing
     "post.friend.": .goes(.friends), "post.link.": .goes(.friends),
     "post.removed.": .goes(.friends), "post.outbox": .goes(.friends),
     "post.inbox": .goes(.friends), "box": .goes(.friends),
+    "widget-day.json": .goes(.plan), "widget-answer.json": .goes(.locks),
+    "evening": .goes(.plan),
     "window-gift.": .stays(.gifts),
     "phone-test/entries.txt": .goes(.earlier), "phone-test/": .goes(.earlier),
     "phone-test-probe": .goes(.earlier), "phone-test.txt": .goes(.earlier),
@@ -57,10 +59,16 @@ import Testing
     for saved in Saved.all {
       #expect(Self.shown(saved) != nil, "nothing on the page covers \(saved.id)")
     }
-    let page = DeleteAll.page(.deleteEverything, .init(), at(18, 20))
     let words = DeleteWords()
-    let said = Goes.allCases.map(words.goes) + Stays.allCases.map(words.stays)
-    #expect(page.bullets == said.map(\.text.plain))
+    for reminders in [true, false, nil] {
+      var now = at(18, 20)
+      now.allowed[.reminders] = reminders
+      let page = DeleteAll.page(.deleteEverything, .init(), now)
+      let said =
+        Goes.allCases.map { words.goes($0, reminders: reminders) }
+        + Stays.allCases.map { words.stays($0, reminders: reminders) }
+      #expect(page.bullets == said.map(\.text.plain))
+    }
   }
 
   @Test func theStepsStillToGoAreTheDeletingsOwn() {
