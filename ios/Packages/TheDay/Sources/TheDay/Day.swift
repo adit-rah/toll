@@ -29,6 +29,8 @@ public enum DayCommand: Codable, Sendable, Equatable {
   case endTimer
   /// They've looked at where the day went.
   case looked
+  /// As if it was never asked which calendar is work. A timer that runs still rings.
+  case forget
 }
 
 /// What's kept from day to day. No event is ever in it.
@@ -60,6 +62,10 @@ public struct DayKept: Codable, Sendable, Equatable {
       timer = DateInterval(start: now, duration: Double(Numbers.away) * 60)
     case .endTimer: timer = nil
     case .looked: looked = today
+    case .forget:
+      let timer = timer
+      self = DayKept()
+      self.timer = timer
     }
   }
 

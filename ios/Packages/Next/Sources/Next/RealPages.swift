@@ -123,7 +123,9 @@ struct RealPages: View {
     await app.refresh()
     steps += 1
     await app.fillIn { [weak self] in self?.steps += 1 }
-    for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
+    for step in Setup.owed(app.snapshot()) + SettingsPart.owed(app.snapshot()) {
+      _ = await app.carryOut(step)
+    }
     // Nothing is opened over a setup that isn't finished.
     if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
     open()

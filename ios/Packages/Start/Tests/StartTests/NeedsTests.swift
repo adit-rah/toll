@@ -3,6 +3,7 @@ import CantSleepPages
 import Foundation
 import Promises
 import Proof
+import SettingsPages
 import Start
 import StartKeepers
 import Testing
@@ -120,11 +121,14 @@ struct Walked: Sendable {
 
   mutating func walk<F: Feature>(_ feature: F.Type) {
     for moment in Pages.moments {
+      var now = moment.now
+      // As the app shows them: what it can't do yet isn't there to tap.
+      now.own.hideInSettings(SettingsPart.notYet)
       for page in feature.pages {
-        var states = [feature.start(page, moment.now)]
+        var states = [feature.start(page, now)]
         // Two taps deep, which reaches what a choice on the page turns on.
         for _ in 0..<2 {
-          states = states.flatMap { tap(feature, page, $0, moment.now) }
+          states = states.flatMap { tap(feature, page, $0, now) }
         }
       }
     }

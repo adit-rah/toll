@@ -55,6 +55,9 @@ extension Planner {
       }
       return await agreeAndNote(at: now)
     case .lockTimes(let hours): return await use(hours, at: now)
+    case .notIll(let night):
+      guard night < Night(containing: now, in: calendar()) else { return .expired }
+      read(at: now) { $0.state.wasNotIll(on: night, in: $0.calendar) }
     case .forget(let fact):
       read(at: now) { $0.forget(fact) }
       // After the write, which may just have made one.
