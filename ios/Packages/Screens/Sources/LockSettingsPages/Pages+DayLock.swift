@@ -27,9 +27,12 @@ extension LockSettings {
       Row("name", words.lockName, end: .opens(draft.name.isEmpty ? nil : Phrase(draft.name))),
       Row("days", words.days, end: .opens(dayNames(draft.weekdays, now, words))),
       Row("hours", words.hours, end: .opens(Phrase(Format.range(draft.from, draft.to)))),
-      Row("day-apps", words.apps, end: .opens(Phrase(String(apps)))),
-      Row("place", words.place, end: .opens(placeName(draft, state, now, words))),
+      Row("day-apps", words.apps, end: .nothing(Phrase(String(apps)))),
     ]
+    // Only when there's one to choose.
+    if !now.places.isEmpty || draft.place != nil {
+      rows.append(Row("place", words.place, end: .opens(placeName(draft, now, words))))
+    }
     rows.append(Row("on", words.on, end: .toggle(draft.on)))
     var parts: [Part] = [.rows(rows)]
     parts += notes(draft, now, words).map { .note($0) }
@@ -129,10 +132,10 @@ extension LockSettings {
   static let week = [2, 3, 4, 5, 6, 7, 1]
 
   private static func placeName(
-    _ draft: DayDraft, _ state: State, _ now: Snapshot, _ words: LockSettingsWords
+    _ draft: DayDraft, _ now: Snapshot, _ words: LockSettingsWords
   ) -> Phrase {
     guard let id = draft.place else { return words.anywhere }
     if let place = now.places.first(where: { $0.id == id }) { return Phrase(place.name) }
-    return state.placeName.isEmpty ? words.anywhere : Phrase(state.placeName)
+    return words.anywhere
   }
 }

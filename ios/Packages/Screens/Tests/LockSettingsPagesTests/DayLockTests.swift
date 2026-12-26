@@ -139,15 +139,6 @@ import Words
     #expect(notes(page(.daytimeLock, state, now)).contains(words.placeNotAllowed.text))
   }
 
-  @Test func hereAsksForLocationFirstAndOnlyThenSaves() throws {
-    var now = now()
-    var (state, _) = try study(now)
-    _ = tap(.type("place-name", "Gym"), .daytimePlace, &state, now)
-    #expect(tap(.tap("here"), .daytimePlace, &state, now) == [.ask(.location)])
-    now.allowed[.location] = true
-    #expect(tap(.answered(.location, true), .daytimePlace, &state, now).count == 1)
-  }
-
   @Test func deletingCanBeUndoneUntilTheNextNoon() throws {
     var now = now()
     var (state, lock) = try study(now)

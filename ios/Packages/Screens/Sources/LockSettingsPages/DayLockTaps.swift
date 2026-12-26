@@ -8,11 +8,11 @@ extension LockSettings {
   ) -> [PageStep]? {
     switch input {
     case .tap("add"):
-      (state.day, state.placeName) = (DayDraft(at: now.now), "")
+      state.day = DayDraft(at: now.now)
       return [.go(.daytimeLock)]
     case .tap(let id) where id.hasPrefix("daytime-"):
       guard let lock = now.daytime.first(where: { daytimeID($0) == id }) else { return [] }
-      (state.day, state.placeName) = (DayDraft(lock), "")
+      state.day = DayDraft(lock)
       return [.go(.daytimeLock)]
     case .tap("undo-delete"):
       guard let lock = state.deleted?.lock, now.after(.saveDaytime(lock)) != nil else { return [] }
@@ -34,24 +34,14 @@ extension LockSettings {
     case .tap("days"): return [.go(.daytimeDays)]
     case .tap("hours"): return [.go(.daytimeHours)]
     case .tap("place"): return [.go(.daytimePlace)]
-    case .tap("day-apps"): return own(.chooseApps(draft.id))
     case .toggle("on", let on): draft.on = on
     case .type("name", let text): draft.name = String(text.prefix(Numbers.longestName))
-    case .type("place-name", let text): state.placeName = String(text.prefix(Numbers.longestName))
     case .choose("days", let day):
       guard let day = Int(day) else { return [] }
       draft.weekdays.formSymmetricDifference([day])
     case .time("from", let time): draft.from = time
     case .time("to", let time): draft.to = time
     case .choose("place", let id): draft.place = UUID(uuidString: id)
-    case .tap("here"):
-      let name = state.placeName.trimmingCharacters(in: .whitespaces)
-      guard !name.isEmpty else { return [] }
-      guard now.allowed[.location] == true else { return [.ask(.location)] }
-      return here(name, &draft, now)
-    case .answered(.location, true):
-      let name = state.placeName.trimmingCharacters(in: .whitespaces)
-      return name.isEmpty ? [] : here(name, &draft, now)
     case .tap("settings"): return [.ask(.systemSettings)]
     case .tap("done"): return [.back]
     case .tap("save-day"):
@@ -67,16 +57,6 @@ extension LockSettings {
     default: return []
     }
     return []
-  }
-
-  private static func here(_ name: String, _ draft: inout DayDraft, _ now: Snapshot) -> [PageStep] {
-    let id = DayDraft(at: now.now).id
-    draft.place = id
-    return own(.savePlaceHere(id, name: name))
-  }
-
-  private static func own(_ ask: DayLockAsk) -> [PageStep] {
-    (try? OwnCommand(DayLockAsk.part, ask)).map { [.send(.own($0))] } ?? []
   }
 }
 

@@ -42,11 +42,6 @@ extension LockSettings {
     if now.allowed[.location] == false {
       parts.append(.note(words.placeNotAllowed))
       parts.append(.button(PageButton("settings", words.openSettings, .outline)))
-    } else {
-      parts.append(
-        .field(id: "place-name", value: state.placeName, prompt: words.namePlace, spoken: false))
-      let named = !state.placeName.trimmingCharacters(in: .whitespaces).isEmpty
-      parts.append(.button(PageButton("here", words.useHere, .outline, enabled: named)))
     }
     return dayPart(.daytimePlace, words.place, parts, now, words)
   }

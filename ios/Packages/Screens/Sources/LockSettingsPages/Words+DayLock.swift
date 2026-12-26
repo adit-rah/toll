@@ -40,8 +40,6 @@ extension LockSettingsWords {
   }
   var notThere: Phrase { "You’re not there, so it won’t lock now.".phrase }
 
-  var namePlace: Phrase { "Name this place".phrase }
-  var useHere: Phrase { "Use where I am now".phrase }
   var openSettings: Phrase { "Open Settings".phrase }
   func wasDeleted(_ name: String) -> Phrase { "\(name) was deleted.".phrase }
   var undo: Phrase { "Undo".phrase }
@@ -55,7 +53,7 @@ extension LockSettingsWords {
   var dayLockLines: [Line] {
     let headlines = [newLock, lockNamed("Study"), tooManyTimes(3)]
     let buttons = [
-      saveLock, deleteLock, skipToday, dontSkipToday, lockAfterAll, useHere, openSettings,
+      saveLock, deleteLock, skipToday, dontSkipToday, lockAfterAll, openSettings,
       seeMyLocks,
     ]
     let texts = [
@@ -64,7 +62,7 @@ extension LockSettingsWords {
     ]
     let labels = [
       lockName, days, hours, place, everyDay, weekends, noDays, anywhere, from, until,
-      skippedToday, namePlace, undo,
+      skippedToday, undo,
     ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + texts.map { Line($0, .text) } + labels.map { Line($0, .label) }

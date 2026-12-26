@@ -19,7 +19,6 @@ public enum LockSettings: Feature {
     /// The daytime lock being made or changed.
     var day: DayDraft?
     /// What's typed for a place that isn't saved yet.
-    var placeName = ""
     /// The last one deleted here, for "Undo".
     var deleted: Deleted?
   }
