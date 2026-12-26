@@ -94,12 +94,25 @@ struct Kept: Equatable {
     host = AppHost(
       Starter(start), phone: asking, keepers: keepers, sky: .toronto,
       clock: { [unowned self] in MainActor.assumeIsolated { now } },
-      calendar: { [unowned self] in MainActor.assumeIsolated { iPhone.calendar } })
+      calendar: { [unowned self] in MainActor.assumeIsolated { iPhone.calendar } },
+      past: { [unowned self] now, calendar in
+        MainActor.assumeIsolated { nightsBefore(now, in: calendar) }
+      })
     asking.send = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     note("launch")
     await front()
     let first = Setup.unfinished(host.snapshot()).last ?? .tonight
     journey = Journey(Self.features, at: first, host.snapshot())
+  }
+
+  /// As the app hands them to its pages: the nights that are over, from the first one known.
+  private func nightsBefore(_ now: Date, in calendar: Calendar) -> [PastNight] {
+    let records = start.lockPart.nights()
+    guard let first = records.map(\.night).min() else { return [] }
+    let tonight = Night(containing: now, in: calendar)
+    return (-84..<0).map { tonight.adding($0, in: calendar) }.filter { $0 >= first }.map { night in
+      PastNight(night, records.first { $0.night == night })
+    }
   }
 
   /// Comes back to the front.
