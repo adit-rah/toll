@@ -87,6 +87,10 @@ extension Saved {
     SavedFile(
       "day.json", holds: "Which calendar is work, and your 10-minute timer. Never an event",
       writer: .app, kept: .untilDeleted), .kept)
+  public static let calendarAnswers = Saved(
+    SavedFile(
+      "calendar.json", holds: "What you said about your calendar, and what was said about it once",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -150,7 +154,7 @@ extension Saved {
     plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
     keptTimes,
     zoneSaid, alarm,
-    roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
+    roughDay, trials, day, calendarAnswers, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
     waitingMessages, upkeep, opening, whichPhone,
     Saved(
       SavedFile(

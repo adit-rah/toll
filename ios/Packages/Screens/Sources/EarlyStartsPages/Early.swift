@@ -2,12 +2,30 @@ import Promises
 import Words
 
 /// What's kept: that the calendar was turned down here, before iPhone was ever asked.
+extension OwnKey where Value == Night {
+  static var calendarSaidWeek: Self { .init("calendarSaidWeek") }
+}
+
 extension OwnKey where Value == Bool {
   static var calendarDeclined: Self { .init("calendarDeclined") }
 }
 
 extension OwnState {
   public static let calendarPart = "calendarDeclined"
+
+  public static let calendarSaidPart = "calendarSaid"
+
+  /// The full week that was put away, by its Monday. The part that keeps it fills it in.
+  public var calendarSaidWeek: Night? {
+    get { self[.calendarSaidWeek] }
+    set { self[.calendarSaidWeek] = newValue }
+  }
+
+  /// Whether they said no here. The part that keeps it fills it in.
+  public var calendarDeclined: Bool? {
+    get { self[.calendarDeclined] }
+    set { self[.calendarDeclined] = newValue }
+  }
 
   /// Whoever carries out `AppCommand.own` calls this. False when the command is another part's.
   public mutating func keepCalendarAnswer(_ command: OwnCommand) -> Bool {

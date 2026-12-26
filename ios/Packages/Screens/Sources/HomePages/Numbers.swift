@@ -9,6 +9,7 @@ enum Numbers {
   static let timeStepMinutes = 5
   /// A second tap this soon after a lock was sent is the same tap.
   static let resendSeconds = 10.0
+  static let monday = 2
   /// A refusal is about the tap just made, so it doesn't outstay it.
   static let refusalSeconds = 60.0
   /// How long after the unlock a late night is still news.

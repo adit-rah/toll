@@ -59,7 +59,15 @@ public final class AppHost {
   /// At launch and at every return to the front.
   public func refresh() async {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
-    for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
+    for keeper in keepers {
+      keeper.changed = { [weak self] in self?.changed() }
+      keeper.planShouldHear = { [weak self] in
+        Task {
+          await self?.tellPlan()
+          self?.changed()
+        }
+      }
+    }
     take(await starter.start(at: clock(), in: calendar()))
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
@@ -94,6 +102,9 @@ public final class AppHost {
     guard isKnown, let plan = started.plan, plan.canRead() else { return }
     let now = snapshot()
     for part in keepers {
+      if let times = part.calendarTimes(now) {
+        plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
+      }
       for command in part.tellsPlan(now) { _ = await plan.send(command, at: now.now) }
     }
   }
@@ -183,6 +194,7 @@ public final class AppHost {
     case .ask(let question):
       if let answer = await answer(question) {
         allowed[question] = answer
+        await tellPlan()
         return .answered(question, answer)
       }
     case .call(let number): return await phone.call(number) ? nil : .failed(step)

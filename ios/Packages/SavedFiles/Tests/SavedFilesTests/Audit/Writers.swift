@@ -104,7 +104,7 @@ struct Writer {
       ours + "SavedFiles/AnswersFile.swift", 1,
       [
         "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
-        "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json", "kept/calendar.json",
         "kept/zone-said.json", "kept/choices.json",
         "kept/alarm.json", "kept/bad-night.json",
       ]),

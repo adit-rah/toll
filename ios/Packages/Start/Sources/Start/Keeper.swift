@@ -24,6 +24,11 @@ import Promises
   func due(in snapshot: Snapshot) -> PageID?
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
+  /// The end of tonight's last event and the start of tomorrow's first, from a part that reads a
+  /// calendar. Nil while it can't.
+  func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)?
+  /// Called when what `tellsPlan` or `calendarTimes` would say has changed outside the app.
+  var planShouldHear: () -> Void { get set }
 }
 
 public enum PartAnswer: Sendable, Equatable {
@@ -38,6 +43,11 @@ extension HostedPart {
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
   public func settled() async {}
   public func due(in snapshot: Snapshot) -> PageID? { nil }
+  public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? { nil }
+  public var planShouldHear: () -> Void {
+    get { {} }
+    set {}
+  }
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.

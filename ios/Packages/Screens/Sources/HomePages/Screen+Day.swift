@@ -57,6 +57,7 @@ extension Screen {
     let headlined = morningHeadline()
     todaysTasks()
     comingUp(without: headlined)
+    fullWeek()
     question()
     if headlined == .freeTime, freeTimeButtons() { return }
     guard let span = now.lock.span else { return }

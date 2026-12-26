@@ -60,6 +60,8 @@ public enum Home: Feature {
     case .tap("outside"):
       state.sent["outside"] = now.now
       return [.send(.evening(.iWentOutside))]
+    case .tap("week-ok"): return saidWeek(now)
+    case .tap("week-dont-wait"): return saidWeek(now) + [.send(.plan(.dontWait))]
     case .tap("alarm"): return [.go(.alarmTime)]
     case .tap("add-free"): return [.go(.addFreeTime)]
     case .tap("end-free"):

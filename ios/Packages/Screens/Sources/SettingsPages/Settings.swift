@@ -120,6 +120,8 @@ public enum Settings: Feature {
         switch now.allowed[question] {
         case true: "\(words.on) \(says.on.text)."
         case false: "\(words.off) \(says.off.text)."
+        case nil where question == .calendar && now.own[.calendarTurnedDown] == true:
+          "\(words.off) \(says.off.text)."
         case nil: "\(says.on.text)."
         }
       return Row(
@@ -177,4 +179,9 @@ public enum Settings: Feature {
       return words.found(nights: nights)
     }
   }
+}
+
+/// The same answer the calendar's own page keeps, under the same name.
+extension OwnKey where Value == Bool {
+  fileprivate static var calendarTurnedDown: Self { .init("calendarDeclined") }
 }
