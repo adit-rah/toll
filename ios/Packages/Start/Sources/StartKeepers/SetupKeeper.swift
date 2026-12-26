@@ -34,6 +34,10 @@ import Start
     if kept.isHalfway { own[.setupHalfway] = true }
   }
 
+  public func holdsBackMessages(_ snapshot: Snapshot) -> Bool {
+    !Setup.unfinished(snapshot).isEmpty
+  }
+
   public func forget() {
     kept = nil
     isRead = false
