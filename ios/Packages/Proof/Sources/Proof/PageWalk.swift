@@ -50,6 +50,9 @@ struct Walked {
   /// Pages that exist. Nil when one feature is walked alone, and what it opens is listed instead.
   var known: Set<PageID>?
   var opens: Set<PageID> = []
+  /// The pages drawn, and what a tap or a page over a tab sent the app.
+  var shown: Set<PageID> = []
+  var sent: [AppCommand] = []
   var pages = 0
   /// The order of controls on a night page, by page and the path that led there.
   var order: [String: [String]] = [:]
@@ -83,18 +86,25 @@ private func sideBySide<F: Feature>(_ feature: F.Type, _ moments: [Pages.Moment]
   return all
 }
 
-private struct FeatureWalk<F: Feature> {
+struct FeatureWalk<F: Feature> {
   let moment: Pages.Moment
   private var now: Snapshot { moment.now }
   private var queue: [(page: PageID, state: F.State, path: [PageInput])] = []
   private var visited: [PageID: [F.State]] = [:]
   private var leadsTo: [PageID: Set<PageID>] = [:]
   private var canLeave: Set<PageID> = []
+  private let kept: Int
+  /// Whether "back" is followed to the page it came from, with what was done on the one left.
+  private let returns: Bool
 
-  init(moment: Pages.Moment) { self.moment = moment }
+  init(moment: Pages.Moment, statesKept: Int = Numbers.statesKeptPerPage, returns: Bool = false) {
+    self.moment = moment
+    kept = statesKept
+    self.returns = returns
+  }
 
-  mutating func run(_ walked: inout Walked) {
-    for page in F.pages { visit(page, F.start(page, now), []) }
+  mutating func run(_ walked: inout Walked, from: [PageID] = F.pages) {
+    for page in from { visit(page, F.start(page, now), []) }
     var next = 0
     while next < queue.count {
       let (id, state, path) = queue[next]
@@ -119,7 +129,7 @@ private struct FeatureWalk<F: Feature> {
 
   private mutating func visit(_ page: PageID, _ state: F.State, _ path: [PageInput]) {
     let states = visited[page, default: []]
-    guard states.count < Numbers.statesKeptPerPage, !states.contains(state) else { return }
+    guard states.count < kept, !states.contains(state) else { return }
     visited[page, default: []].append(state)
     queue.append((page, state, path))
   }
@@ -132,6 +142,12 @@ private struct FeatureWalk<F: Feature> {
     _ id: PageID, _ state: F.State, _ path: [PageInput], _ walked: inout Walked
   ) {
     let page = F.page(id, state, now)
+    walked.shown.insert(id)
+    // A page that stands over a tab opens with it.
+    if page.tab != nil, let over = page.over {
+      if F.pages.contains(over) { visit(over, F.start(over, now), path) }
+      walked.opens.insert(over)
+    }
     if page.id != id { walked.add(.uniquePageIDs, id, "draws itself as \(page.id.rawValue)") }
     for (rule, what) in look(page, now) { walked.add(rule, id, "\(what), \(here(path))") }
     var out = page.wayOut != nil || page.tab != nil
@@ -184,6 +200,9 @@ private struct FeatureWalk<F: Feature> {
       case .back, .close:
         canLeave.insert(id)
         out = true
+        if returns, step == .back {
+          for (from, to) in leadsTo where to.contains(id) { visit(from, after, path + [input]) }
+        }
       // Listening answers only when it can't, and stopping with what was heard.
       case .listen, .stopListening:
         if case .heard = input { break }
@@ -200,6 +219,7 @@ private struct FeatureWalk<F: Feature> {
           if tap(answered, on: shown, after, path + [input], [], &walked) { out = true }
         }
       case .send(let command):
+        walked.sent.append(command)
         if case .open(let page) = command { walked.opens.insert(page) }
         if healthForbids(command, now) {
           walked.add(.healthOffer, id, "\(input) sends \(command), \(here(path))")
