@@ -13,6 +13,7 @@ import StartKeepers
 import UIKit
 import Voice
 import VoiceDevice
+import WidgetsDevice
 import Words
 
 /// What only the app can ask iPhone, since it alone loads the lock.
@@ -49,7 +50,9 @@ public struct LockAsks: Sendable {
       PhoneAlarms(
         words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
         onTint: (words.red, words.green, words.blue)))
-    let found = PartContext(kept: folder, files: files, alarms: alarms).found
+    let found = PartContext(
+      kept: folder, files: files, alarms: alarms, redraw: { WidgetButtons.redraw() }
+    ).found
     // The voice is quiet around an alarm.
     let alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
     let voice = VoiceKeeper(choices) { topic in

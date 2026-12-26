@@ -13,14 +13,24 @@ public struct PartContext {
   /// iPhone's alarms. Nil where nothing should ring, such as in a test.
   public let alarms: (any AlarmPart)?
 
-  public init(kept: URL?, files: any Filing, alarms: (any AlarmPart)? = nil) {
+  /// Asks iPhone to draw the widgets again. iPhone rations this.
+  public let redraw: @MainActor () -> Void
+
+  public init(
+    kept: URL?, files: any Filing, alarms: (any AlarmPart)? = nil,
+    redraw: @escaping @MainActor () -> Void = {}
+  ) {
+    self.redraw = redraw
     self.kept = kept
     self.files = files
     self.alarms = alarms
   }
 
-  public init(kept: URL?, disk: any Disk = PhoneDisk(), alarms: (any AlarmPart)? = nil) {
-    self.init(kept: kept, files: PlainFiles(disk), alarms: alarms)
+  public init(
+    kept: URL?, disk: any Disk = PhoneDisk(), alarms: (any AlarmPart)? = nil,
+    redraw: @escaping @MainActor () -> Void = {}
+  ) {
+    self.init(kept: kept, files: PlainFiles(disk), alarms: alarms, redraw: redraw)
   }
 }
 

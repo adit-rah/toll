@@ -7,6 +7,7 @@ import Start
 import StartKeepers
 import SwiftUI
 import UIKit
+import WidgetsDevice
 import Words
 
 /// The app: the pages of every feature over its own parts. Whatever is still made up is on the
@@ -40,6 +41,11 @@ struct RealPages: View {
         }
         // A tap on a widget.
         .onOpenURL { if $0.scheme == "widget" { host.opened = PageID($0.path) } }
+        // A control, which may have started the app before these pages were here.
+        .onReceive(NotificationCenter.default.publisher(for: WidgetButtons.opening)) { _ in
+          if let page = WidgetButtons.takeAsked() { host.opened = page }
+        }
+        .onAppear { if let page = WidgetButtons.takeAsked() { host.opened = page } }
       } else if host == nil {
         tries
       } else if let host, host.isStuck, let stuck {

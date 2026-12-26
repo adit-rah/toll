@@ -191,12 +191,15 @@ public final class AppHost {
     switch step {
     // A command nobody takes is a failure the page is told of, never silence.
     case .send(let command):
-      let isTaken = await send(command)
-      replan()
+      let taken = await send(command)
       // Whoever wants out never waits for the plan.
-      if case .lock = command { return isTaken ? nil : .failed(step) }
+      if case .lock = command {
+        replan()
+        return taken ? nil : .failed(step)
+      }
       await tellPlan()
-      return isTaken ? nil : .failed(step)
+      replan()
+      return taken ? nil : .failed(step)
     // iPhone never says whether they said yes: the answer only means asked, and the nights read.
     case .ask(.health) where sleep != nil:
       await sleep?.ask()
@@ -229,6 +232,10 @@ public final class AppHost {
   @discardableResult
   public func carryOut(fromOutside command: AppCommand) async -> LockAnswer? {
     take(await starter.start(at: clock(), in: calendar()))
+    // Offered to the parts that watch, so that nothing they keep outlasts the change.
+    for case let part as any WatchingPart in keepers {
+      _ = await part.carryOut(command, at: clock())
+    }
     if case .lock(let asked) = command {
       // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
       while started.lock == nil, asked != .unlock(.urgent),

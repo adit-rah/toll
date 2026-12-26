@@ -152,11 +152,21 @@ extension Saved {
   public static let widgetDay = Saved(
     SavedFile(
       "widget-day.json", holds: "The next week's lines and times, for the widget", writer: .app,
-      kept: .whileTrue), .kept)
+      kept: .whileTrue), .kept,
+    ifUnsaved: .isLeft("An old day could say what's no longer so: the next opening writes it anew"))
   public static let widgetAnswer = Saved(
     SavedFile(
       "widget-answer.json", holds: "Whether apps are locked, and until when, for the widget",
       writer: .lock, kept: .whileTrue), .kept, opens: .always)
+  public static let friendsWidget = Saved(
+    SavedFile(
+      "friends-widget.json", holds: "Your friends\u{2019} names and windows, for the widget",
+      writer: .friends, kept: .whileTrue), .kept,
+    ifUnsaved: .isLeft("An old one could name someone since left: the next opening writes it anew"))
+  static let friendsDrawing = Saved(
+    SavedFile(
+      "friends", holds: "The Friends widget's pictures of the hours to come, which iPhone holds",
+      writer: .app, kept: .whileTrue), .widget)
   static let widgetDrawing = Saved(
     SavedFile(
       "evening", holds: "The widget's pictures of the hours to come, which iPhone holds",
@@ -166,6 +176,7 @@ extension Saved {
     plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
     keptTimes, zoneSaid, alarm, roughDay, trials, day, friendsList, settings, startNote, erasing,
     eraseReady, told, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
+    friendsWidget, friendsDrawing,
     Saved(
       SavedFile(
         "alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages,

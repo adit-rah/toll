@@ -52,7 +52,8 @@ extension FriendsDesk {
   {
     FriendsFile(kept: kept, files: files).map {
       FriendsDesk(
-        store: $0, letters: letters, calendar: { .autoupdatingCurrent }, newPass: WritePass.new)
+        store: $0, letters: letters, shelf: FriendsWidgetFile(kept: kept, files: files),
+        calendar: { .autoupdatingCurrent }, newPass: WritePass.new)
     }
   }
 }

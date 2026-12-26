@@ -93,6 +93,16 @@ struct Writer {
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
     Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
+    // Looks whether apps are locked, and sets nothing.
+    Writer(features + "App/BareLock.swift", 1, []),
+    // Hands iPhone the widget to draw ahead. It writes no file.
+    Writer(
+      "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
+    Writer(
+      "Packages/Widgets/Sources/WidgetsDevice/FriendsWidget.swift", 1, ["widget/friends"]),
+    Writer(
+      "Packages/Start/Sources/StartKeepers/Parts/WidgetDayKeeper.swift", 1,
+      ["kept/widget-day.json"]),
     // Opens files for everyone, and keeps beside each what couldn't be saved in it.
     Writer(
       "Packages/Trouble/Sources/Keeping/KeptFiles.swift", 8,
@@ -122,6 +132,9 @@ struct Writer {
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
     Writer("Packages/Friends/Sources/FriendsDevice/FriendsFile.swift", 1, ["kept/friends.json"]),
+    Writer(
+      "Packages/Friends/Sources/FriendsDevice/FriendsWidgetFile.swift", 1,
+      ["kept/friends-widget.json"]),
     // These only clear.
     Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 1, []),
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
@@ -163,7 +176,6 @@ struct Writer {
   }
 
   static let waiting = [
-    Waiting(until: .words(".widgetDay"), writes: ["kept/widget-day.json"]),
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(

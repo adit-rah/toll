@@ -35,6 +35,8 @@ let package = Package(
     .package(path: "../TheDay"),
     .package(path: "../Trials"),
     .package(path: "../Voice"),
+    // For a test: what the widget would say from the files the app and the lock leave.
+    .package(path: "../Widgets"),
   ],
   targets: [
     // The order, and what each failure turns off. It touches nothing itself.
@@ -53,6 +55,7 @@ let package = Package(
         .product(name: "EveningDevice", package: "Evening"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "FriendsPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
@@ -76,6 +79,7 @@ let package = Package(
         "Start", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
+        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "OpeningOnPhone", package: "Trouble"),
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "Trouble", package: "Trouble"),
@@ -108,6 +112,8 @@ let package = Package(
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
+        .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "WidgetRules", package: "Widgets"),
       ]),
     // Nothing that's kept is lost by reading it back.
     .testTarget(

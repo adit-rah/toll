@@ -8,11 +8,12 @@ import WindowEngine
 import Words
 
 /// `new-widget-<moment>`: the widget, wide and large, at a moment of the pictures' night.
+/// `new-widget-sizes` is the small one and the Lock Screen's, in the evening and locked.
 struct WidgetScene: View {
   private let moment: Moment
 
   private enum Moment: String {
-    case evening, lasthour, undo, locked, awake, morning, off
+    case evening, lasthour, undo, locked, awake, morning, off, sizes
   }
 
   init?(_ scene: String) {
@@ -23,17 +24,47 @@ struct WidgetScene: View {
 
   var body: some View {
     VStack(spacing: 16) {
-      face.frame(width: 338, height: 158).clipShape(.rect(cornerRadius: 24))
-      face.frame(width: 338, height: 354).clipShape(.rect(cornerRadius: 24))
+      if moment == .sizes {
+        ForEach([Moment.evening, .locked], id: \.self) { sizes($0) }
+      } else {
+        face(moment).frame(width: 338, height: 158).clipShape(.rect(cornerRadius: 24))
+        face(moment).frame(width: 338, height: 354).clipShape(.rect(cornerRadius: 24))
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .preferredColorScheme(.dark)
   }
 
-  private var face: some View {
+  private func sizes(_ moment: Moment) -> some View {
+    let circle = card(moment, .lockCircle)
+    return VStack(spacing: 16) {
+      face(moment, .small).frame(width: 158, height: 158).clipShape(.rect(cornerRadius: 24))
+      HStack(spacing: 16) {
+        LockRectangle(card(moment, .lockRectangle).card).frame(width: 172, height: 76)
+        LockCircle(circle.card.circle ?? .unknown, voice: circle.card.voice)
+          .frame(width: 76, height: 76)
+      }
+    }
+  }
+
+  private func face(_ moment: Moment, _ size: WidgetSize = .wide) -> some View {
+    let made = card(moment, size)
+    return WidgetFace(
+      made.card,
+      WindowFacts(
+        window: made.day.window, now: made.time, span: made.card.span, sky: made.day.sky,
+        moves: false)
+    ) { _, face in
+      face
+    }
+  }
+
+  private func card(_ moment: Moment, _ size: WidgetSize) -> (
+    card: WidgetCard, day: WidgetDay, time: Date
+  ) {
     let person = People.cantStopThinking
     let calendar = person.calendar
-    let (time, state) = set(calendar)
+    let (time, state) = set(moment, calendar)
     let lock = StandInLock(person)
     lock.pretend(state)
     let day = WidgetDay(
@@ -46,23 +77,17 @@ struct WidgetScene: View {
       at: time, in: calendar, WidgetInputs(answer: answer, day: day),
       Messenger(
         appName: AppName.current.text, plan: DayPlan(day, calendar: calendar), history: .init(),
-        calendar: { calendar }))
-    return WidgetFace(
-      card,
-      WindowFacts(
-        window: day.window, now: time, span: card.span, sky: day.sky, moves: false)
-    ) { _, face in
-      face
-    }
+        calendar: { calendar }), size: size)
+    return (card, day, time)
   }
 
-  private func set(_ calendar: Calendar) -> (Date, LockState?) {
+  private func set(_ moment: Moment, _ calendar: Calendar) -> (Date, LockState?) {
     let night = Night(year: 2026, month: 12, day: 23)
     func at(_ hour: Int, _ minute: Int) -> Date {
       night.date(at: TimeOfDay(hour, minute), in: calendar) ?? .distantPast
     }
     switch moment {
-    case .evening: return (at(18, 20), nil)
+    case .evening, .sizes: return (at(18, 20), nil)
     case .lasthour: return (at(22, 50), nil)
     case .undo:
       let now = at(21, 0)
