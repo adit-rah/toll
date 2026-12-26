@@ -1,3 +1,4 @@
+import AllPages
 import Foundation
 import Promises
 import SetupPages
@@ -21,7 +22,7 @@ import Testing
   @Test func noPageSaysTheyPausedIt() async {
     let someone = await atThePlan()
     await someone.launch()
-    for feature in Someone.features {
+    for feature in AllPages.features {
       for id in feature.pages where !Setup.pages.contains(id) {
         someone.open(id)
         let shown = (someone.page?.shown ?? []).joined(separator: "\n")
