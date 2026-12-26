@@ -69,9 +69,10 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Started by hand, nobody has checked this commit's gate yet.
+          # Started by hand, nobody has checked this commit's gate yet. The same commit can have a run on
+          # another branch too, whose gate is skipped, and that one says nothing here.
           gate=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?check_name=gate&filter=latest" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion // .status] | unique | join(" ")')
+            --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion // .status | select(. != "skipped")] | unique | join(" ")')
           [ "$gate" = success ] || { echo "::error::gate is '${gate:-missing}' on $commit"; exit 1; }
           version=$(ios/scripts/next-version.sh)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
