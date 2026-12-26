@@ -18,3 +18,15 @@ public protocol AskingPhone: Sendable {
 extension AskingPhone {
   public func chooseApps(_ question: SystemQuestion) async -> AppChoice? { nil }
 }
+
+extension Shared {
+  /// What goes on the share sheet as words. Nil for what goes as something else, or has to be made
+  /// into a picture or a file first.
+  public var words: String? {
+    switch self {
+    case .report(let lines): lines.joined(separator: "\n\n")
+    case .notes(let lines): lines.joined(separator: "\n")
+    case .window, .invitation, .file: nil
+    }
+  }
+}

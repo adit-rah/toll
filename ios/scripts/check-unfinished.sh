@@ -21,6 +21,12 @@ if [ "${1:-}" = "--source" ]; then
   case " $loaded " in *" Start "*)
     if ! grep -qF 'static let parts: [AppPart] = []' "$list" 2>/dev/null; then
       echo "::error::parts still stand in, or their list is gone: $list"; status=1
+    fi
+    # Friends that can't be reached: a tab that only says so isn't for anyone who paid.
+    place=ios/Packages/Start/Sources/StartDevice/PostPlace.swift
+    if ! grep -qF 'static let now: PostPlace? =' "$place" 2>/dev/null ||
+      grep -qF 'static let now: PostPlace? = nil' "$place"; then
+      echo "::error::the post office has no address: $place"; status=1
     fi ;;
   esac
   # "It's urgent" when the lock can't answer: on the bare page, and in the app when it has no lock.

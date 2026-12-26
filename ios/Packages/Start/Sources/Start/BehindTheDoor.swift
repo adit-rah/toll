@@ -140,6 +140,12 @@ final class DooredMessages: MessagePart {
     return messages.switchedOff()
   }
 
+  func began(on night: Night) {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    messages.began(on: night)
+  }
+
   func message(for snapshot: Snapshot) -> ApprovedMessage? {
     guard door.enter() else { return nil }
     defer { door.leave() }

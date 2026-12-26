@@ -318,6 +318,9 @@ W secret put ALARM_FROM -c wrangler.watch.toml     # type watch@example.com
      50 in 10 seconds, block.
    - Manage Account, Billing, Billable Usage: a budget alert. It only emails, a day late, covers the
      whole account and leaves out the plan's fee.
+7. The app: put both addresses, the server's and the one invitation links begin with, in
+   `ios/Packages/Start/Sources/StartDevice/PostPlace.swift`. Until then its Friends pages say that
+   friends can't be reached yet, and it asks no server anything.
 
 **Turn it off:** `W deploy --var MOST_CALLS:0` refuses every call and keeps everything (the watch says
 nothing about it). `W deploy` turns it back on. To remove it, and everything in it, for good:

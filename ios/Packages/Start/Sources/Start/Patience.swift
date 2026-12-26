@@ -17,7 +17,7 @@ let forgetPatience = Duration.seconds(2)
 
 /// What `task` gave, or nil when it's still at work after `limit`. It goes on, and the next return
 /// to the front asks it again, so a part is never made twice.
-func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration = partPatience) async -> T? {
+public func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration) async -> T? {
   await withCheckedContinuation { (waiting: CheckedContinuation<T?, Never>) in
     let once = Once(waiting)
     let timer = Task {
@@ -29,6 +29,10 @@ func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration = partPati
       timer.cancel()
     }
   }
+}
+
+func soon<T: Sendable>(_ task: Task<T, Never>) async -> T? {
+  await soon(task, within: partPatience)
 }
 
 /// Something to wait for that has nothing to give.

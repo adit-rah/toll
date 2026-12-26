@@ -27,7 +27,6 @@ let package = Package(
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
     .package(path: "../Trouble"),
-    // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../Friends"),
     .package(path: "../PostOffice"),
     .package(path: "../Screens"),
@@ -89,6 +88,10 @@ let package = Package(
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
+        .product(name: "Friends", package: "Friends"),
+        .product(name: "FriendsDevice", package: "Friends"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "PostOfficeDevice", package: "PostOffice"),
       ]),
     .testTarget(
       name: "StartTests",
@@ -115,7 +118,19 @@ let package = Package(
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
+      ]),
+    // Friends over the app's own host, with a made-up server.
+    .testTarget(
+      name: "WithFriendsTests",
+      dependencies: [
+        "Start", "StartDevice", promises, earlier, saved,
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "Keeping", package: "Trouble"),
         .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "InvitePages", package: "Screens"),
+        .product(name: "Messages", package: "Messages"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
         .product(name: "WidgetRules", package: "Widgets"),
       ]),
     // Nothing that's kept is lost by reading it back.
@@ -130,7 +145,6 @@ let package = Package(
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "Trouble", package: "Trouble"),
         .product(name: "Friends", package: "Friends"),
-        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "LockRules", package: "Lock"),

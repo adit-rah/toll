@@ -13,6 +13,8 @@ public final class AppHost {
   private let sleep: (any SleepReading)?
   private let trouble: (any TroublePart)?
   private let past: (Date, Calendar) -> [PastNight]
+  /// Asks iPhone to wake the app some time later.
+  let later: () -> Void
   private let clock: () -> Date
   private let calendar: () -> Calendar
 
@@ -36,7 +38,8 @@ public final class AppHost {
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil,
-    trouble: (any TroublePart)? = nil
+    trouble: (any TroublePart)? = nil,
+    later: @escaping () -> Void = {}
   ) {
     self.starter = starter
     self.phone = phone
@@ -44,6 +47,7 @@ public final class AppHost {
     self.sleep = sleep
     self.sky = sky
     self.past = past
+    self.later = later
     self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
@@ -72,6 +76,7 @@ public final class AppHost {
     take(await starter.start(at: clock(), in: calendar()))
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
+    lookForFriends()
     // Put on the Home Screen or taken off it while the app was away.
     allowed[.widgetGallery] = await phone.ask(.widgetGallery)
     await tellPlan()
@@ -94,7 +99,9 @@ public final class AppHost {
       stuck()
     }
     defer { late.cancel() }
+    let hadFriends = started.friends != nil
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    if !hadFriends { lookForFriends() }
     await readSleep()
     await tellPlan()
     replan()
@@ -106,6 +113,16 @@ public final class AppHost {
     let now = snapshot()
     for part in keepers {
       for command in part.tellsPlan(now) { _ = await plan.send(command, at: now.now) }
+    }
+  }
+
+  /// Takes in what friends sent and sends what's waiting. Nothing waits for it: it asks a server.
+  private func lookForFriends() {
+    guard let friends = started.friends?.friends else { return }
+    Task {
+      let before = friends.now(at: clock())
+      await friends.lookAgain(at: clock())
+      if friends.now(at: clock()) != before { changed() }
     }
   }
 
@@ -154,7 +171,8 @@ public final class AppHost {
       myLook: started.friends?.friends.myLook(), allowed: allowed,
       planState: started.planState(at: now),
       deletion: started.deletion,
-      friendsNow: started.friends?.friends.now(at: now) ?? .init(),
+      // No part, or not yet: that's never "no friends".
+      friendsNow: started.friends?.friends.now(at: now) ?? .init(place: .unread, mayWrite: false),
       would: { command in
         answers.answer(command) { lock?.would(command, at: now) ?? .refused(.readOnly, status) }
       })
@@ -296,6 +314,8 @@ public final class AppHost {
   public func wake() async {
     take(await starter.start(at: clock(), in: calendar()))
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    // First, so that a wake that's cut short still brings another.
+    askForLater()
     guard !started.reading.contains(.plan) else { return }
     _ = snapshot()
     for part in keepers { await part.settled() }
@@ -361,7 +381,9 @@ public final class AppHost {
       {
         refusal = (why, now, state)
       }
-    case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
+    // Whoever sends a gift is told whether it's kept to go: only then is what was paid for given.
+    case .friends(let command):
+      taken = await started.friends?.friends.send(command, at: now) ?? false
     // Only messages take an answer, and they hear every command below.
     case .answer: break
     // Without messages there's nowhere to write it, and the switch must not move.

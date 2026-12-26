@@ -19,6 +19,7 @@ public enum Invite: Feature {
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    if id != .friends, let page = FriendsDoor.unreachable(id, now) { return page }
     // The night is for none of this: a window that went up can be seen in the morning.
     if now.lock.isNight, id != .friends { return FriendsDoor.later(id, tab: nil) }
     return switch id {
