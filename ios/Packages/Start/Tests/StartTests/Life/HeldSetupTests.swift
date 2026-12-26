@@ -6,7 +6,7 @@ import Testing
 /// Setup left before "Start", from each page that keeps its place, and what the rest of the app says
 /// and does until it's finished.
 @MainActor @Suite struct HeldSetupTests {
-  private static let paused = ["is paused", "Paused", "Until you turn it back on.", "Turn on"]
+  private static let paused = ["is paused.", "Paused", "turn it back on"]
 
   /// A new iPhone, at "Here's your plan" with times typed and apps chosen.
   private func atThePlan() async -> Someone {
@@ -24,7 +24,7 @@ import Testing
     for feature in Someone.features {
       for id in feature.pages where !Setup.pages.contains(id) {
         someone.open(id)
-        let shown = someone.page?.shown ?? ""
+        let shown = (someone.page?.shown ?? []).joined(separator: "\n")
         for words in Self.paused { #expect(!shown.contains(words), "\(id.rawValue): \(words)") }
         #expect(!someone.controls.contains(.tap("on")), "\(id.rawValue)")
       }
