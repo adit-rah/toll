@@ -216,8 +216,8 @@ public final class AppHost {
         await starter.openEverything()
       }
       await started.messages?.messages.heard(command, at: now)
-      while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
-      // For whoever watches, when there's no message to plan.
+      // Nothing more is waited for: whoever tapped is waiting. A plan that isn't read yet is planned
+      // for by the wake that every launch makes.
       _ = snapshot()
       await replan(appIsOpen: false)?.value
       return answer
