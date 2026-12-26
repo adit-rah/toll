@@ -103,8 +103,9 @@ extension Circle {
     guard !opened.contains(gift.id) else { return }
     // Apple may sign one purchase again with other bytes, and they hold a window once either way.
     if gift.isGift,
-      presents.contains(where: { $0.isGift && $0.friend == gift.friend && $0.window == gift.window }
-      )
+      presents.contains(where: {
+        $0.isGift && !$0.isPutAway && $0.friend == gift.friend && $0.window == gift.window
+      })
     {
       opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
       return

@@ -77,10 +77,10 @@ struct ShopWords: WordBook {
 
   // A gift with nobody to go to, and what couldn't be saved.
   func reachedNobody(_ window: Phrase) -> Phrase {
-    "Your gift of \(window.text) didn’t reach anyone.".words
+    "Your \(window.text) gift didn’t arrive.".words
   }
-  var giveOrKeep: Phrase { "Give it to a friend, or keep it.".words }
-  var keepOrWait: Phrase { "Keep it, or give it once you have a friend.".words }
+  var giveOrKeep: Phrase { "Give your gift to a friend, or keep it.".words }
+  var keepOrWait: Phrase { "Keep your gift, or give it once you have a friend.".words }
   var keepForMyself: Phrase { "Keep it for myself".words }
   func giveTo(_ name: String) -> Phrase {
     "Give it to \(name.isEmpty ? "your friend" : name)".words
