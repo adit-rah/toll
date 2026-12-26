@@ -1,3 +1,4 @@
+import Foundation
 import Promises
 import ShopRules
 
