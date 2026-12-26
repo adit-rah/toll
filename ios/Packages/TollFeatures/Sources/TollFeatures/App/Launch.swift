@@ -1,4 +1,3 @@
-import BackgroundTasks
 import Next
 import Observation
 import Opening
@@ -24,6 +23,9 @@ import UIKit
   public static func begin() { _ = here }
 
   private init() {}
+
+  /// iPhone woke the app to do what waits. It does nothing while the app is the bare page.
+  public static func woken() async { await NextLaunch.woken() }
 
   func handedOver() {
     guard let opening else { return start() }
@@ -58,8 +60,6 @@ import UIKit
 
   /// Everything the app does as it starts.
   private func start() {
-    // A refresh the earlier version asked iOS for has no one to run it now.
-    BGTaskScheduler.shared.cancelAllTaskRequests()
     NextLaunch.resume(
       stopPlaces: {
         await PlaceMonitor.shared.stopWatching()

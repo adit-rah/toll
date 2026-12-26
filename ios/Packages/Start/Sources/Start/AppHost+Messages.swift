@@ -17,6 +17,12 @@ extension AppHost {
     return Task { await outbox.replan(now, appIsOpen: appIsOpen) }
   }
 
+  /// Before setup is over there's nothing to wake for. A lock never counts on being woken.
+  func askForLater() {
+    let now = snapshot()
+    if !keepers.contains(where: { $0.holdsBackMessages(now) }) { later() }
+  }
+
   /// The first night anything is saved of, or tonight for someone who has just finished setting up.
   private static func firstNight(_ now: Snapshot) -> Night {
     let locked = now.past.first { $0.record != nil }?.night
@@ -29,6 +35,7 @@ extension AppHost {
 
   /// The app left the screen. What was held back because someone was looking is planned after all.
   public func leave() async {
+    askForLater()
     await replan(appIsOpen: false)?.value
   }
 }

@@ -37,10 +37,12 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
       outbox: Postbox(messenger, centre: list))
   }
 
+  private let asked = Mutex(0)
+
   private func host(_ keepers: [any HostedPart] = []) async -> AppHost {
     let host = AppHost(
       Starter(start), phone: Unasked(), keepers: keepers, sky: .toronto, clock: { noon },
-      calendar: { calendar })
+      calendar: { calendar }, later: { asked.withLock { $0 += 1 } })
     await host.refresh()
     await host.fillIn()
     await host.leave()
@@ -75,6 +77,19 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
       calendar: { calendar })
     await host.wake()
     #expect(await faults().count == 1)
+  }
+
+  @Test func leavingAndEachWakeAskToBeWokenAgain() async {
+    let host = await host()
+    #expect(asked.withLock { $0 } == 1)
+    await host.wake()
+    #expect(asked.withLock { $0 } == 2)
+  }
+
+  @Test func nobodyIsWokenBeforeSetupIsFinished() async {
+    let host = await host([Unfinished()])
+    await host.wake()
+    #expect(asked.withLock { $0 } == 0)
   }
 
   @Test func openingPlansTheWeekOnceHoweverOftenItIsAsked() async {

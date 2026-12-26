@@ -97,6 +97,7 @@ struct Writer {
     // Hands iPhone the widget to draw ahead. It writes no file.
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
+    Writer("Packages/Start/Sources/StartDevice/BackgroundWake.swift", 1, ["tasks/app.refresh"]),
     // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),

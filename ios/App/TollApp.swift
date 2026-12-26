@@ -19,5 +19,7 @@ struct TollApp: App {
     WindowGroup {
       RootView { AnyView(LockPage(lock: Self.lock)) }
     }
+    // The name `BackgroundWake` asks under, and the one in Info.plist.
+    .backgroundTask(.appRefresh("app.refresh")) { await Launch.woken() }
   }
 }
