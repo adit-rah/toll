@@ -214,7 +214,7 @@ private struct Deaf: AskingPhone {
   waiting.shut()
   let plan = WidgetDay(
     PretendPlan(file: .aPlan) { _ in }, at: date(12, 9), calendar: calendar, usual: nil,
-    window: Snapshot(now: date(12, 9), calendar: calendar, sky: .toronto).window, sky: .toronto)
+    window: .rooftops, sky: .toronto)
   #expect(day.write(plan) != .saved)
   #expect(try FileManager.default.contentsOfDirectory(atPath: kept.path).isEmpty)
 }
