@@ -17,7 +17,7 @@ public final class TrialsKeeper: Keeper, MadePart {
   private var told: [String]?
 
   public init(_ context: PartContext) {
-    file = context.kept.flatMap { AnswersFile(.trials, kept: $0, disk: context.disk) }
+    file = context.kept.flatMap { AnswersFile(.trials, kept: $0, files: context.files) }
   }
 
   public func fill(_ snapshot: inout Snapshot) {

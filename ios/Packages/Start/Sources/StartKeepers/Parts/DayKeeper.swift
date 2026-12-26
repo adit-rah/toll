@@ -29,7 +29,7 @@ public final class DayKeeper: Keeper, MadePart {
 
   public init(_ context: PartContext, phone: (any DayPhone)?) {
     self.phone = phone
-    file = context.kept.flatMap { AnswersFile(.day, kept: $0, disk: context.disk) }
+    file = context.kept.flatMap { AnswersFile(.day, kept: $0, files: context.files) }
   }
 
   public func fill(_ snapshot: inout Snapshot) {

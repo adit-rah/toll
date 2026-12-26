@@ -47,7 +47,7 @@ struct ListTests {
       names.sorted() == [
         "bad-night.json", "health.json", "model.json", "nights.jsonl", "plan.json",
         "setup-draft.json", "setup.json", "trials.json", "waiting-bad-night.json",
-        "waiting-health.json", "waiting-plan.json", "waiting-setup.json",
+        "waiting-health.json", "waiting-plan.json", "waiting-setup.json", "waiting-trials.json",
       ])
   }
 

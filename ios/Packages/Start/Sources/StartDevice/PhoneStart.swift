@@ -63,7 +63,7 @@
 
     public func deleteEverything(at now: Date) async -> EraseResult? {
       // The rest may wait on the network, and names shouldn't stand on the Home Screen meanwhile.
-      if let shelf = folders.map({ FriendsWidgetFile(kept: $0.kept) }) {
+      if let shelf = folders.map({ FriendsWidgetFile(kept: $0.kept, files: PlainFiles()) }) {
         _ = shelf.clear()
         shelf.drawAgain()
       }

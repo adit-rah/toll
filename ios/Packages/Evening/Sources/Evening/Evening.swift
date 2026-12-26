@@ -4,13 +4,15 @@ import SavedFiles
 
 /// Keeps free time and tomorrow's tasks. One program writes it, the app.
 public struct Evening: Sendable {
-  private let store: SavedStore<EveningKept>
+  private let store: any Storing<EveningKept>
   private let reminders: any Reminders
 
   public init?(
-    _ saved: Saved, in folder: URL, reminders: any Reminders, disk: any Disk = PhoneDisk()
+    _ saved: Saved, in folder: URL, reminders: any Reminders, files: any Filing = PlainFiles()
   ) {
-    guard let store = SavedStore<EveningKept>(saved, in: folder, disk: disk) else { return nil }
+    guard let store = files.open(saved, in: folder, format: Format<EveningKept>()) else {
+      return nil
+    }
     self.store = store
     self.reminders = reminders
   }
