@@ -25,6 +25,9 @@ public enum LockCommand: Codable, Sendable, Equatable {
   /// Drops whatever tonight changed.
   case useUsualTonight
   case unlock(UnlockKind)
+  /// Someone reaches for help from another person: apps are open for an hour. Never refused. Only its
+  /// end is known while it lasts, and nothing is written down about it.
+  case unlockForHelp
   case keepLocked
   case lockAgain
   case imUp
@@ -35,6 +38,10 @@ public enum LockCommand: Codable, Sendable, Equatable {
   case setRules(NightRules)
   case saveDaytime(DaytimeLock)
   case skipDaytimeToday(UUID)
+  /// Takes that back. During its hours it locks at once.
+  case unskipDaytime(UUID)
+  /// Its own apps are kept until the next noon or the next one deleted, whichever comes first:
+  /// `saveDaytime` with the same id brings them back.
   case deleteDaytime(UUID)
   case savePlace(SavedPlace)
   case deletePlace(UUID)
@@ -80,6 +87,12 @@ public struct UsualHours: Codable, Sendable, Equatable {
     self.init(every: weeknights)
     byWeekday[6] = weekend
     byWeekday[7] = weekend
+  }
+
+  /// One weekday's, or with no lock that night those of the last night before it that has one: someone
+  /// keeps the same hours whether apps lock or not.
+  public func nearest(to weekday: Int) -> Hours? {
+    (0..<7).lazy.compactMap { byWeekday[(weekday - 1 - $0 + 7) % 7 + 1] }.first
   }
 
   public struct Hours: Codable, Sendable, Hashable {

@@ -76,6 +76,35 @@ public struct SundayWords: WordBook {
 
   var staysAsItIs: Phrase { "Your plan stays as it is".phrase }
   var staysTheSame: Phrase { "Your plan stays the same.".phrase }
+  var afternoons: Phrase { "How do you feel in the afternoons?".phrase }
+  var aMonthAgo: Phrase { "Compared with a month\u{a0}ago.".phrase }
+  var moreAwake: Phrase { "More awake".phrase }
+  var sameFeeling: Phrase { "About the same".phrase }
+  var moreTired: Phrase { "More tired".phrase }
+  func lockStayed(_ at: String) -> Phrase { "Your lock stayed at\u{a0}\(at).".phrase }
+  func lockMovedFrom(_ was: String, to: String) -> Phrase {
+    "Your lock moved from \(was) to\u{a0}\(to).".phrase
+  }
+  func wasIll(_ nights: Int) -> Phrase {
+    "You were ill for \(Format.nights(nights)). \(name) left those\u{a0}out.".phrase
+  }
+  func summary(_ month: String) -> Phrase { "See your \(month) summary".phrase }
+  func longer(_ minutes: Int) -> Phrase {
+    "You sleep \(Format.minutes(minutes)) longer\u{a0}now.".phrase
+  }
+  var before: Phrase { "12 weeks before \(name)".phrase }
+  var lastTwelve: Phrase { "Last 12 weeks".phrase }
+  var notSure: Phrase {
+    "\(name) can’t be sure it’s the reason. The season, work or something else may have\u{a0}helped."
+      .phrase
+  }
+  var aboutTheSameSleep: Phrase { "Your sleep is about the\u{a0}same.".phrase }
+  var compared: Phrase {
+    "\(name) compared the last 12\u{a0}weeks with the 12\u{a0}weeks before you started. It can miss small\u{a0}changes."
+      .phrase
+  }
+  var keepMyPlan: Phrase { "Keep my plan".phrase }
+  var changeSomething: Phrase { "Change something".phrase }
   var tryNext: Phrase { "What would you like to try next?".phrase }
 
   // MARK: Why there's no change
@@ -195,7 +224,8 @@ public struct SundayWords: WordBook {
     let headlines =
       [
         firstWeek, lockEarlier(15), tryNext, justTheLock, whatIsnt, sooner, nothingToAsk, yourSleep,
-        yourWeek, oneQuestion, staysAsItIs, staysTheSame,
+        yourWeek, oneQuestion, staysAsItIs, staysTheSame, afternoons, longer(125),
+        aboutTheSameSleep,
         hadFreeTime(Format.length(minutes: 2100)), hadFreeTime(Format.length(minutes: 1435)),
       ] + ats.flatMap { [gotUp($0, 7, of: 7), isRight($0), locksAt($0, tonight: false)] }
       + [lockedOn(0, of: 1), lockedOn(7, of: 7), locksAt("12:35\u{a0}am", on: "September\u{a0}30")]
@@ -203,7 +233,9 @@ public struct SundayWords: WordBook {
       [
         awake, heldThisWeek, changedNothing, nothingToCheck, wantedMore, wentWell, justTheLockLead,
         nextReview("September\u{a0}30"), lockedEarlier(15, weeks: 1),
-        lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart, sameFreeTime,
+        lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart,
+        aMonthAgo, wasIll(31), notSure, compared, lockStayed("12:35\u{a0}am"),
+        lockMovedFrom("12:35\u{a0}am", to: "12:20\u{a0}am"), sameFreeTime,
         freeChart,
         freeTimeChanged(
           by: Format.length(minutes: 1435), more: true, mostly: ["Wednesday", "Thursday"]),
@@ -213,14 +245,16 @@ public struct SundayWords: WordBook {
         tooEarly, chooseLater, aboutRight, tooLate, chooseEarlier, fromTonight, fromTomorrow,
         keepPlan, somethingIsntWorking, useJustTheLock, keepWholePlan, cantSleep, mornings,
         anotherWakeUp, appsLater, changeTheLock, daysChanged, newJob, awakeALot, yesSooner,
-        aboutTheSame, lieLonger,
+        aboutTheSame, lieLonger, moreAwake, sameFeeling, moreTired, keepMyPlan, changeSomething,
+        summary("September"),
       ] + ats.map(yesAt)
     let kinds = PlanLineKind.allCases.compactMap { nextName($0, "12:35\u{a0}am") }
     let labels =
       kinds.map(next) + [
         weekdays, weekends, yourPlan, soFar, changes(1, since: "September"),
         changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
-        lastReview("September\u{a0}30"), help, midnight, wontAsk, movesLater, leavesSleep,
+        lastReview("September\u{a0}30"), help, midnight, wontAsk, movesLater, leavesSleep, before,
+        lastTwelve,
       ]
     return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }

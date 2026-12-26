@@ -10,6 +10,9 @@ extension PageID {
   public static let askSooner = PageID("ask-sooner")
   /// "Something isn't working" opens it from anywhere.
   public static let notWorking = PageID("not-working")
+  public static let dayTwentyEight = PageID("day-28")
+  public static let weekTwelve = PageID("week-12")
+  public static let month = PageID("month")
 
   // Drawn by other parts.
   static let yourPlan = PageID("your-plan")

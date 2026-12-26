@@ -2,7 +2,7 @@ import Foundation
 import Promises
 
 /// What comes along to someone's next iPhone about one friend, in their iCloud Keychain. Never a name,
-/// and no note: those stay on this phone.
+/// and no note: those stay on this phone. A field added from now on is optional.
 struct Remembered: Codable, Sendable, Equatable {
   var box: BoxAddress
   var theirPass: WritePass
@@ -13,6 +13,7 @@ struct Remembered: Codable, Sendable, Equatable {
   var since: Night
   var isPinned: Bool
   var mayTellMe: Bool
+  var reads: Int?
 
   init(_ person: Person) {
     box = person.box
@@ -24,6 +25,7 @@ struct Remembered: Codable, Sendable, Equatable {
     since = person.since
     isPinned = person.isPinned
     mayTellMe = person.mayTellMe
+    reads = person.reads
   }
 
   var person: Person {
@@ -44,13 +46,23 @@ struct Remembered: Codable, Sendable, Equatable {
     person.told = told
     person.isPinned = isPinned
     person.mayTellMe = mayTellMe
+    person.reads = reads
   }
 
-  /// The same for the same friend, so it's written only when something changed.
-  var data: Data? {
+  /// The same for the same friend, so it's written only when something changed. `old` is what's there:
+  /// another of their iPhones may have a newer version, and what that one added stays.
+  func data(over old: Data?) -> Data? {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
-    return try? encoder.encode(self)
+    let decoder = JSONDecoder()
+    guard let new = try? encoder.encode(self) else { return nil }
+    guard let old, let read = try? decoder.decode(Remembered.self, from: old),
+      let known = try? encoder.encode(read),
+      let all = try? Unread.write(
+        decoder.decode(Unread.self, from: new), over: decoder.decode(Unread.self, from: old),
+        known: decoder.decode(Unread.self, from: known))
+    else { return new }
+    return try? encoder.encode(all)
   }
 }
 
@@ -58,7 +70,8 @@ extension FriendsDesk {
   func remember() async {
     // Only someone who has been told of a pass has one that's allowed.
     for person in circle.people where person.told != nil && !person.isQuiet && !person.isGone {
-      guard let about = Remembered(person).data, about != person.remembered,
+      guard let about = Remembered(person).data(over: person.remembered),
+        about != person.remembered,
         (try? await letters.remember(about, for: person.myPass)) != nil
       else { continue }
       change {
@@ -97,8 +110,24 @@ extension Circle {
     guard people.count < Numbers.mostFriends else { return }
     var person = friend.person
     person.remembered = about
+    person.mustCheck = checksAll
     people.append(person)
+    settings.takeBack(friend.told)
     // Their first friend brought its window long ago.
     if extra == .none { extra = .chosen }
+  }
+}
+
+extension FriendSettings {
+  /// What friends were last told is what this person had chosen. Without it, a choice to share less
+  /// would be undone by a new iPhone.
+  fileprivate mutating func takeBack(_ told: Seen?) {
+    guard look == nil, let told else { return }
+    look = told.look
+    sharesTimeZone = told.timeZone != nil
+    if let hour = told.goesOutAt {
+      goodnight = .byItself
+      goesOutAt = hour
+    }
   }
 }

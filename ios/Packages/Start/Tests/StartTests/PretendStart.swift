@@ -127,6 +127,9 @@ final class PretendStart: StartingPhone {
     return await finishDeletion(at: now)
   }
 
+  func readAgain() async { _ = ask("read again") }
+
+  func deletionRead(at now: Date) async { _ = ask("deletion read") }
   func letGo() async { _ = ask("let go") }
   /// Only a phone with a backup is noted, so the order of the others reads as their steps.
   func settings() async -> SettingsCopy? {

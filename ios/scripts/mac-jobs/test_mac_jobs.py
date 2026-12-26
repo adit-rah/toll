@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 import answers  # noqa: E402
 import box  # noqa: E402
 import guest  # noqa: E402
+import tested  # noqa: E402
 from disk import Folder  # noqa: E402
 from post import Post, Unreachable  # noqa: E402
 from shift import Shift  # noqa: E402
@@ -35,6 +36,7 @@ class FakeWork:
     plan, started, log_says, skips = [], [], "", 0
 
     def __init__(self, folder, tree, out, log, simulator, settings, **_):
+        self.log, self.simulator = log, simulator
         self.settings, self.out, self.tree, self.timed_out = settings, out, tree, False
         self.process = type("P", (), {"returncode": None})()
         self.ends = FakeWork.plan.pop(0) if FakeWork.plan else 0
@@ -46,7 +48,10 @@ class FakeWork:
         self.process.returncode = self.ends
         shutil.rmtree(self.out, ignore_errors=True)
         os.makedirs(self.out)
-        if "BUILD_ONLY" in self.settings:
+        if "PACKAGE" in self.settings:
+            with open(self.log, "w") as file:
+                file.write(FakeWork.log_says.replace("TREE", self.tree))
+        elif "BUILD_ONLY" in self.settings:
             app = os.path.join(self.tree, "build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app")
             os.makedirs(app, exist_ok=True)
             with open(os.path.join(self.tree, "build/render-derived.log"), "w") as file:
@@ -80,8 +85,10 @@ class FakeSims:
     def take(self, count, device=""):
         return None if device == "iPhone 1" else [f"U{n}" for n in range(count)]
 
+    rests = 0
+
     def rest(self, keep=()):
-        pass
+        self.rests += 1
 
 
 class Rules(unittest.TestCase):
@@ -99,7 +106,7 @@ class Rules(unittest.TestCase):
         self.folder = Folder(os.path.join(self.root, "mac"))
         subprocess.run(["git", "clone", "-q", self.remote, self.folder.at("repo")], check=True, capture_output=True)
         FakeWork.plan, FakeWork.started, FakeWork.log_says = [], [], ""
-        self.now, self.said, self.rest = 1_800_000_000.0, [], None
+        self.now, self.said, self.rest, self.tight = 1_800_000_000.0, [], None, False
         self.mac = self.new_mac()
 
     def commit(self, branch):
@@ -112,7 +119,7 @@ class Rules(unittest.TestCase):
     def new_mac(self, simulators=1):
         post = Post(self.folder.at("repo"), self.remote, self.folder.at("tmp"), sign_in=False)
         return Shift(self.folder, post, FakeSims(), "Xcode", simulators, self.said.append, lambda: self.now,
-                     lambda: self.rest, FakeWork)
+                     lambda: self.rest, FakeWork, lambda: self.tight)
 
     def turns(self, count=4, mac=None):
         for _ in range(count):
@@ -140,7 +147,7 @@ class Rules(unittest.TestCase):
         return done.stdout if done.returncode == 0 else None
 
     def kinds(self):
-        return ["build" if "BUILD_ONLY" in one.settings else "pictures" for one in FakeWork.started]
+        return ["test" if "PACKAGE" in one.settings else "build" if "BUILD_ONLY" in one.settings else "pictures" for one in FakeWork.started]
 
     def test_a_compile_is_answered_once(self):
         job = self.ask()
@@ -296,13 +303,128 @@ class Rules(unittest.TestCase):
         self.assertIn("resting: on battery", self.answer("renders/mac-here", "here.txt"))
         cool = "Note: No thermal warning level has been recorded\n"
         look = lambda **now: guest.why_not("/", **{"power": "'AC Power'", "therm": cool, "free": 10**12,
-                                                  "swap": "total = 9000.00M  used = 8000.00M", "pressure": "1\n", **now})
+                                                  "swap": "total = 9000.00M  used = 8000.00M", "pressure": "1", **now})
         self.assertIsNone(look())
         self.assertEqual(look(power="Now drawing from 'Battery Power'"), "on battery")
         self.assertEqual(look(free=24 * 10**9), "less than 25 GB free")
-        self.assertEqual(look(pressure="2\n"), "short of memory")
+        self.assertIsNone(look(pressure="2"))
+        self.assertTrue(guest.tight("2"))
+        self.assertFalse(guest.tight("1"))
+        self.assertEqual(look(pressure="4"), "short of memory")
         self.assertEqual(look(swap="total = 24000.00M  used = 23000.00M"), "short of memory")
         self.assertEqual(look(therm="CPU_Speed_Limit \t= 60\n"), "too hot")
+
+    def test_a_tight_mac_still_compiles_beside_pictures_with_fewer_cores(self):
+        FakeWork.plan = [0, None]
+        self.ask("render")
+        self.turns(4)
+        self.tight = True
+        self.ask()
+        self.turns(3)
+        self.assertEqual(self.kinds(), ["build", "pictures", "build"])
+        self.assertNotIn("-jobs", FakeWork.started[0].settings["XCODEBUILD_ARGS"])
+        self.assertIn("-jobs 4", FakeWork.started[2].settings["XCODEBUILD_ARGS"])
+        self.assertEqual(self.mac.sims.rests, 0)
+        FakeWork.started[1].ends = 0
+        self.turns(3)
+        self.assertEqual(self.mac.sims.rests, 1)
+
+    def test_the_estimate_grows_with_the_line(self):
+        self.assertEqual(self.mac.minutes(), 0)
+        self.rest = "on battery"
+        self.ask("render")
+        self.turns(1)
+        self.assertEqual(self.mac.minutes(), 3)
+
+    def with_packages(self):
+        for name in ("Lock", "Look"):
+            os.makedirs(os.path.join(self.asker, "ios/Packages", name, "Tests"))
+            open(os.path.join(self.asker, "ios/Packages", name, "Tests/A.swift"), "w").close()
+        self.first = self.commit("claude/a")
+
+    def test_a_test_job_is_answered_with_what_failed(self):
+        self.with_packages()
+        FakeWork.plan = [1]
+        FakeWork.log_says = ("[1/2] Building\n✔ Test fine() passed\n✘ Test bad() recorded an issue at TREE/ios/A.swift:3\n"
+                             "seed 7 in /Users/x/y and /Applications/Z.app\n✔ Test other() passed\n"
+                             "✘ Test run with 3 tests in 1 suite failed after 1 second\n")
+        self.ask("test", package="Lock", filter="A/b C")
+        self.turns()
+        said = self.answer("renders/mac-test/Lock/claude/a")
+        self.assertIn("Failed. Tests failed.", said)
+        self.assertIn("issue at ios/A.swift:3\nseed 7 in (elsewhere) and (elsewhere)\n", said)
+        self.assertNotIn("fine()", said)
+        self.assertEqual(self.answer("renders/mac-test/Lock/claude/a", "result.txt"), "failed\n")
+        one = FakeWork.started[0]
+        self.assertFalse(one.simulator)
+        self.assertEqual(one.settings["FILTER"], "A/b C")
+
+    def test_tests_go_between_compiles_and_pictures_and_each_package_is_answered(self):
+        self.with_packages()
+        FakeWork.log_says = "Test run with 1 test in 1 suite passed\n"
+        self.ask("render")
+        self.ask("test", package="Lock")
+        self.ask("test", package="Look")
+        self.turns(9)
+        self.assertEqual(self.kinds(), ["test", "test", "build", "pictures"])
+        self.ask("test", package="Lock")
+        self.ask()
+        self.turns(6)
+        self.assertEqual(self.kinds()[4:], ["build", "test"])
+        for package in ("Lock", "Look"):
+            self.assertIn("1 tests passed", self.answer(f"renders/mac-test/{package}/claude/a"))
+
+    def test_a_test_waits_for_pictures_when_memory_is_tight(self):
+        self.with_packages()
+        FakeWork.plan, FakeWork.log_says, self.tight = [0, None], "Test run with 1 test passed\n", True
+        self.ask("render")
+        self.turns(4)
+        self.ask("test", package="Lock")
+        self.turns(3)
+        self.assertEqual(self.kinds(), ["build", "pictures"])
+        self.tight = False
+        self.turns(2)
+        self.assertEqual(self.kinds(), ["build", "pictures", "test"])
+
+    def test_a_test_that_ran_nothing_or_too_long_has_failed(self):
+        self.assertFalse(tested.verdict("Test run with 0 tests passed", 0, False, 7)[0])
+        self.assertFalse(tested.verdict("", 0, False, 7)[0])
+        self.assertIn("7 minutes", tested.verdict("", -15, True, 7)[1])
+        self.assertIsNone(tested.verdict("No space left on device", 1, False, 7))
+        self.assertTrue(tested.verdict("Test run with 2 tests passed", 0, False, 7)[0])
+
+    def test_bold_is_drawn_only_where_render_knows_it(self):
+        self.ask("render", variants="light bold")
+        self.turns(5)
+        self.assertIn("no bold", self.answer("renders/mac/claude/a"))
+        with open(os.path.join(self.asker, "ios/scripts/render.sh"), "a") as file:
+            file.write("# bold\n")
+        self.first = self.commit("claude/a")
+        self.ask("render", variants="bold-ax5")
+        self.turns(5)
+        self.assertIsNotNone(self.answer("renders/mac/claude/a", "bold-ax5/one/screen.png"))
+        self.ask("render", variants="light;ls")
+        self.turns(2)
+        self.assertIn("variants are", self.answer("renders/mac/claude/a"))
+
+    def test_a_crash_names_the_tests_it_may_have_been(self):
+        log = "◇ Test a() started.\n◇ Test b(_:) started.\n✔ Test a() passed after 1 seconds.\nFatal error: x\n"
+        self.assertEqual(tested.unfinished(log), ["b(_:)"])
+
+    def test_a_test_job_that_asks_for_more_than_a_package_is_refused(self):
+        self.with_packages()
+        for package in ("", "../Lock", "-x", "Lock;ls", None, ["Lock"]):
+            self.ask("test", package=package)
+        self.turns()
+        self.assertEqual(FakeWork.started, [])
+        for only in ("$(ls)", "a;b", "-x", "a --package-path /", "a|b", "a\nb"):
+            self.ask("test", package="Lock", filter=only)
+            self.turns()
+            self.assertIn("a filter is names", self.answer("renders/mac-test/Lock/claude/a"))
+        self.ask("test", package="Nowhere")
+        self.turns()
+        self.assertIn("no package", self.answer("renders/mac-test/Nowhere/claude/a"))
+        self.assertEqual(FakeWork.started, [])
 
     def test_a_result_cant_steer_git_or_name_anyone(self):
         place = os.path.join(self.root, "result")

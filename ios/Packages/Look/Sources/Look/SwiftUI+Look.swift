@@ -49,6 +49,7 @@
       case .regular: .regular
       case .medium: .medium
       case .semibold: .semibold
+      case .bold: .bold
       }
     }
   }
@@ -56,6 +57,7 @@
   private struct TypeStyled: ViewModifier {
     @ScaledMetric private var size: CGFloat
     @ScaledMetric private var line: CGFloat
+    @Environment(\.legibilityWeight) private var legibility
     private let style: TypeStyle
     private let tabular: Bool
 
@@ -68,9 +70,10 @@
     }
 
     private var font: Font {
+      // iPhone's own font answers Bold Text by itself, so only our faces are stepped up.
       let font: Font =
         LookFonts.register()
-        ? .custom(style.weight.faceName, fixedSize: size)
+        ? .custom(style.weight(boldText: legibility == .bold).faceName, fixedSize: size)
         : .system(size: size, weight: style.weight.system)
       return tabular ? font.monospacedDigit() : font
     }

@@ -51,12 +51,15 @@ enum Made {
 
   static var state: State {
     var state = State()
-    state.schema = 9
     state.answers = Answers(
       keepsUp: [.cantStopThinking], troubleOften: true, health: true, sleepyByDay: true,
       justTheLock: true, under18: true, coffee: .morning, alarm: true, outside: true, bedTime: time,
       lieAwake: true, sleepsInDay: true, easyStart: true, wantsMore: true, enough: true)
     (state.answers.awakeStops, state.answers.monthlyReviews) = (true, true)
+    state.answers.saidAfternoons = true
+    state.long = LongLook(
+      nights: [.init(night: night, minutes: 400)],
+      found: TwelveWeeks(.longer, before: 400, after: 425), began: night, closed: true)
     let times = Usual.Times(asleep: time, awake: morning)
     state.typed = .init(week: times, weekend: times)
     state.lockTimes = usual
@@ -143,6 +146,8 @@ enum Made {
 
   static let settings = SettingsCopy(
     usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
+  static let homeOrder = HomeOrder(
+    order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
   static let upkeep = Upkeep.Note(

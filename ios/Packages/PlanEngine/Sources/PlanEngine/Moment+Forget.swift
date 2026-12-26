@@ -8,6 +8,7 @@ extension Moment {
       state.forgotLast = night
     } else if fact.hasPrefix("asleep") || fact.hasPrefix("awake") {
       forgetNights()
+      state.long = LongLook()
       state.typed = nil
       // The night stops moving until there's a new baseline to check it against. Where it started
       // from is the lock's time, not a sleep time, so the way back is kept.

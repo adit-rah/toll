@@ -55,13 +55,17 @@ extension Post {
         inbox.toErase = []
         for note in batch.notes {
           let hash = Digest.of(note)
-          if let opened = try? sealer.open(SealedNote(bytes: note, shows: false)) {
-            let invited = try invited(state, sent: opened.runsOut - Numbers.daysToLive)
-            inbox.take(
-              opened, friends: friends, invited: invited, links: links, hash: hash, at: now())
-          } else {
+          let opened: Opened
+          do throws(SealingError) {
+            opened = try sealer.open(SealedNote(bytes: note, shows: false))
+          } catch {
+            if Sealer.isLater(note) { inbox.keep(shut: note, at: now()) }
             inbox.toErase.append(hash)
+            continue
           }
+          let invited = try invited(state, sent: opened.runsOut - Numbers.daysToLive)
+          inbox.take(
+            opened, friends: friends, invited: invited, links: links, hash: hash, at: now())
         }
         // Pieces still waiting for the rest stay at the server, unless they're in the way of more.
         if inbox.toErase.isEmpty, batch.more { inbox.toErase = batch.notes.map { Digest.of($0) } }
@@ -84,9 +88,19 @@ extension Post {
   private func unread(_ state: BoxState, _ friends: Set<Data>) throws(PostError) -> [Received] {
     var inbox = try loadInbox()
     let before = inbox
+    try reread(&inbox, state, friends)
     inbox.drop(allBut: friends, voided: try voided(state))
     if inbox != before { try save(inbox) }
     return inbox.unread
+  }
+
+  /// What an earlier version of the app couldn't read, looked at again.
+  private func reread(_ inbox: inout Inbox, _ state: BoxState, _ friends: Set<Data>)
+    throws(PostError)
+  {
+    try inbox.revisit(
+      Sealer(state.keys), friends: friends, at: now(),
+      invited: { (day) throws(PostError) in try invited(state, sent: day) })
   }
 
   public func done(_ ids: Set<String>) async throws(PostError) {

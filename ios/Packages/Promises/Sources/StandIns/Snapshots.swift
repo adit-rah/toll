@@ -22,7 +22,9 @@ extension Snapshot {
       facts: .standIn(person, at: now),
       sky: .toronto, friends: StandInFriends.some(person.friends),
       myLook: .init(window: .rooftops, shape: .panes, frame: .white),
-      allowed: allowed)
+      allowed: allowed,
+      friendsNow: StandInFriendsPart(StandInFriends.some(person.friends)).now(at: now),
+      would: { lock.would($0, at: now) })
     if let free = snapshot.tonight?.lines.first(where: { $0.line.kind == .freeTime }),
       let end = free.ends, free.at < end
     {

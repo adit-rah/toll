@@ -73,15 +73,21 @@ struct Writer {
 
   private static let parts = [
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     Writer("Packages/Evening/Sources/Evening/Evening.swift", 1, ["kept/evening.json"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
       ["kept/messages.json", "shared/start.json"]),
-    Writer("Packages/Messages/Sources/MessagesDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
+    Writer("Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
+    // Only the same files again, in today's shape.
+    Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
+    Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
+    // Looks whether apps are locked, and sets nothing.
+    Writer(features + "App/BareLock.swift", 1, []),
     // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
@@ -90,8 +96,13 @@ struct Writer {
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
-      ["kept/setup.json", "kept/health.json", "kept/night.json"]),
+      [
+        "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/alarm.json", "kept/bad-night.json",
+      ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
+    Writer(
+      "Packages/SleepRecord/Sources/SleepRecordDevice/ZoneFile.swift", 1, ["kept/zones.json"]),
     Writer(ours + "SavedFiles/NightsFile.swift", 1, ["kept/all-nights.json"]),
     Writer(ours + "SavedFiles/SettingsCopy.swift", 1, ["shared/settings.json"]),
     Writer(ours + "SavedFilesDevice/Keychain.swift", 1, ["keychain/phone.mark"]),
@@ -163,16 +174,20 @@ struct Writer {
     ours + "SavedFilesDevice/Folders+Phone.swift",
     "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
+    "Packages/Start/Sources/StartKeepers/MadePart.swift",
     "Packages/Start/Sources/StartKeepers/NightChoices.swift",
     "Packages/Start/Sources/StartKeepers/SetupKeeper.swift",
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Stops the alarm that's ringing, and sets none.
+    "Packages/Alarm/Sources/AlarmDevice/AlarmStopped.swift",
     // Asks Apple Health to read, and writes nothing.
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
-    features + "App/AppDelegate.swift", features + "App/AppModel+Upgrades.swift",
+    features + "App/Launch.swift",
+    features + "App/AppModel+Upgrades.swift",
     features + "App/OldLock.swift", features + "Demo/DemoNight.swift",
     features + "Demo/DemoPolish.swift", features + "Demo/DemoScenario.swift",
   ]

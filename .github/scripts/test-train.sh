@@ -85,3 +85,39 @@ git fetch -q origin
 list=$(git show origin/claude/train-5:ios/scripts/check-walls.py)
 case $list in *'"E"'*'"F"'*) ;; *) fail "an entry is missing: $list" ;; esac
 echo "ok: two branches that added to a list are both kept"
+
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+git checkout -q claude/a
+mkdir -p ios/Packages/M
+branch claude/m ios/Packages/M/Package.swift 'let package = nonsense'
+git checkout -q claude/a
+if command -v swift >/dev/null; then
+  out=$("$script" claude/train-6 claude/m 2>&1) && fail "a manifest that doesn't load was merged: $out"
+  case $out in *"claude/m: these don't load"*) ;; *) fail "it isn't named: $out" ;; esac
+  echo "ok: a manifest that doesn't load is left out"
+fi
+
+# Samples are the train's: what a branch did to those of a file the train has is dropped, a new file's
+# are kept, and what's missing is written once, at the end.
+git checkout -q -B main origin/main
+samples=ios/Packages/Start/Tests/KeptTests/Samples
+mkdir -p $samples/old.json ios/scripts
+echo as-released >$samples/old.json/1.txt
+printf '#!/bin/sh\necho written >%s/old.json/2.txt\n' $samples >ios/scripts/new-sample.sh
+chmod +x ios/scripts/new-sample.sh
+git add -A; git commit -qm samples; git push -q origin HEAD:main
+sample() { git checkout -q -B "$1" origin/main; mkdir -p $samples/old.json $samples/"$2".json
+  echo "$1" >$samples/old.json/1.txt; echo "$1" >$samples/old.json/2.txt; echo "$1" >$samples/"$2".json/1.txt
+  echo "$1" >"${1#claude/}"; git add -A; git commit -qm "$1"; git push -q origin "$1"; }
+sample claude/g new
+sample claude/h other
+git checkout -q claude/a
+out=$("$script" claude/train-6 claude/g claude/h 2>&1) || fail "samples stopped the train: $out"
+git fetch -q origin
+is() { [ "$(git show "origin/claude/train-6:$samples/$1" 2>/dev/null)" = "$2" ] || fail "$1 isn't '$2': $out"; }
+is old.json/1.txt as-released
+is old.json/2.txt written
+is new.json/1.txt claude/g
+is other.json/1.txt claude/h
+git cat-file -e origin/claude/train-6:g && git cat-file -e origin/claude/train-6:h || fail "a branch is missing: $out"
+echo "ok: a branch's samples of known files are dropped, and the train writes what's missing"

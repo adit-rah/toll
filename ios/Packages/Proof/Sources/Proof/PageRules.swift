@@ -57,7 +57,10 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
     if page.others.count > 4 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
   } else {
     // Two filled buttons are right only when they're the two equal answers to a question.
-    if !filled.isEmpty, !(page.main == nil && page.others.count == 2 && filled.count == 2) {
+    // The stage draws `main` beside a filled first button, with "Skip" in words under them.
+    let withSkip = page.main?.kind == .main && page.others.map(\.kind) == [.main, .words]
+    let equal = page.main == nil && page.others.count == 2 && filled.count == 2
+    if !filled.isEmpty, !equal, !withSkip {
       faults.append((.oneMainButton, "\(filled.map(\.id)) filled besides the main button"))
     }
     if page.others.count > 2 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
@@ -133,7 +136,9 @@ private func clocks(_ page: Page, _ now: Snapshot) -> [String] {
   return phrases(page).filter { text in
     let lower = text.lowercased()
     if lower.contains("midnight"), !isAllowed(12, 0, 0) { return true }
-    if lower.contains(/\bnoon\b/), !isAllowed(12, 0, 12) { return true }
+    if lower.contains("noon"), lower.contains(/\bnoon\b/), !isAllowed(12, 0, 12) { return true }
+    // A time has a digit, and most sentences have none.
+    guard lower.contains(where: \.isNumber) else { return false }
     return lower.matches(of: /(\d{1,2})(?::(\d{2})|(?=\s*[ap]\.?m\b))(\s*[ap]\.?m)?/).contains {
       let half = $0.3.map { $0.contains("p") ? 12 : 0 }
       return !isAllowed(Int($0.1) ?? -1, $0.2.flatMap { Int($0) } ?? 0, half)

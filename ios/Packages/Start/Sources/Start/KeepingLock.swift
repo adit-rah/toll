@@ -14,6 +14,7 @@ struct KeepingLock: LockPart {
     return answer
   }
 
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { lock.would(command, at: now) }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }

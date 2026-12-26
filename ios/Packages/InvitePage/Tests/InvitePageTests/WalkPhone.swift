@@ -1,5 +1,6 @@
 import Foundation
 import Friends
+import FriendsPages
 import InvitePages
 import PostOffice
 import Promises
@@ -56,6 +57,8 @@ final class Walker {
   private let calendar: Calendar
   private(set) var page = PageID.friends
   private var state = Invite.start(
+    .invite, Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20)))
+  private var list = FriendPages.start(
     .friends, Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20)))
   private(set) var shared: URL?
 
@@ -78,7 +81,9 @@ final class Walker {
     return snapshot
   }
 
-  var shows: Page { Invite.page(page, state, snapshot) }
+  var shows: Page {
+    page == .friends ? FriendPages.page(page, list, snapshot) : Invite.page(page, state, snapshot)
+  }
   var title: String { shows.title?.text ?? "" }
 
   func press(_ label: String) async throws {
@@ -86,13 +91,19 @@ final class Walker {
     let buttons = [page.main, page.corner].compactMap(\.self) + page.others
     let button = try #require(
       buttons.first { $0.label.text == label && $0.enabled }, "no “\(label)” on “\(title)”")
-    await carryOut(Invite.tap(.tap(button.id), on: self.page, &state, snapshot))
+    await carryOut(tap(.tap(button.id)))
   }
 
   func type(_ text: String) async throws {
     let fields = shows.parts.filter { if case .field = $0 { true } else { false } }
     try #require(!fields.isEmpty, "no field on “\(title)”")
-    await carryOut(Invite.tap(.type("name", text), on: page, &state, snapshot))
+    await carryOut(tap(.type("name", text)))
+  }
+
+  private func tap(_ input: PageInput) -> [PageStep] {
+    page == .friends
+      ? FriendPages.tap(input, on: page, &list, snapshot)
+      : Invite.tap(input, on: page, &state, snapshot)
   }
 
   private func carryOut(_ steps: [PageStep]) async {
@@ -117,6 +128,7 @@ final class Walker {
   func look() async {
     await desk.lookAgain(at: now)
     page = .friends
+    page = shows.over ?? .friends
   }
 
   var tiles: [String] {

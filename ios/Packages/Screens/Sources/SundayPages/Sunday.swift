@@ -7,6 +7,7 @@ import Words
 public enum Sunday: Feature {
   public static let pages: [PageID] = [
     .sleep, .sunday, .sundayHeld, .sundayAwake, .sundayNext, .sundayDone, .askSooner, .notWorking,
+    .dayTwentyEight, .weekTwelve, .month,
   ]
 
   public struct State: Equatable, Sendable {}
@@ -26,6 +27,9 @@ public enum Sunday: Feature {
     case .sundayNext: return ReviewPages.next(looking, words)
     case .sundayDone: return ReviewPages.done(looking, words)
     case .askSooner: return OtherPages.sooner(looking, words)
+    case .dayTwentyEight: return LookingBackPages.dayTwentyEight(looking, words)
+    case .weekTwelve: return LookingBackPages.weekTwelve(looking, words)
+    case .month: return LookingBackPages.month(looking, words)
     default: return OtherPages.notWorking(looking, words)
     }
   }

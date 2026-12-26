@@ -36,6 +36,11 @@ struct Fields {
       let was = (new ?? start(of: type(of: value))).map { Mirror(reflecting: $0) }
       return mirror.children.flatMap { child in
         let name = child.label ?? ""
+        // A file says the version of the code that wrote it. Any other makes a sample no app wrote.
+        if name == "schema" {
+          let own = was?.children.first { $0.label == name }.flatMap { Self.leaf($0.value) }
+          return Self.leaf(child.value) == own ? [] : ["\(path).schema is made up"]
+        }
         return untouched(
           child.value, new: was?.children.first { $0.label == name }?.value, at: "\(path).\(name)")
       }
@@ -94,6 +99,13 @@ struct Fields {
   }
 }
 
+/// For a part that writes and reads its file with code of its own.
+struct Saves<Value: Sendable>: Sendable {
+  let write: @Sendable (Value) throws -> Data
+  /// Nil when it can't be read.
+  let read: @Sendable (Data) throws -> (Value, lost: Set<String>)?
+}
+
 /// A filled-in value of one type that's kept.
 struct Filled {
   let faults: @Sendable () -> (faults: [String], met: Set<String>)
@@ -107,23 +119,31 @@ struct Filled {
   /// `new` is the type before anything is in it, where it has one, and `starts` the same for types
   /// inside it that need something from the start.
   /// `unkept` are fields that are left out of the file on purpose, each with its reason.
+  /// `saves` is the code the app saves it with, where that's neither a `Format` nor plain JSON.
+  /// `inside` is the one field of a type that's only a wrapper, which the file doesn't have.
   init<Value: Codable & Sendable>(
     _ value: Value, new: Value? = nil, starts: [any Sendable] = [], unkept: [String: String] = [:],
-    format: Format<Value>? = nil
+    format: Format<Value>? = nil, inside: String? = nil, saves: Saves<Value>? = nil
   ) {
     isMended = format?.new != nil
     written = {
-      try Tree(try format?.encode(value) ?? JSONEncoder().encode(value))
+      if let saves { return try Tree(try saves.write(value)) }
+      return try Tree(try format?.encode(value) ?? JSONEncoder().encode(value))
     }
     read = { tree in
       let data = try tree.data()
+      if let saves { return try saves.read(data).map { (Fields.flat($0), $1) } }
       guard let format else {
         return try (Fields.flat(JSONDecoder().decode(Value.self, from: data)), [])
       }
       guard case .value(let value, let state) = format.quick(data) ?? format.rest(data) else {
         return nil
       }
-      return (Fields.flat(value), state.lost)
+      let wrapper = inside.map { ".\($0)" } ?? ""
+      let fields = Fields.flat(value).map {
+        ($0.key.replacing(wrapper, with: "", maxReplacements: 1), $0.value)
+      }
+      return (Dictionary(uniqueKeysWithValues: fields), state.lost)
     }
     faults = {
       var fields = Fields()

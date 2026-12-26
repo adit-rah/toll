@@ -19,7 +19,14 @@ extension Sunday {
       guard case .choose(_, let answer) = input else { return [] }
       return [tell(.awakeLonger, answer), .go(.sundayNext)]
     case .sundayNext: return next(input, looking)
-    case .sundayDone: return input == .tap("close") ? [.close] : []
+    case .sundayDone:
+      if input == .tap("month") { return [.go(.month)] }
+      return input == .tap("close") ? [.close] : []
+    case .dayTwentyEight: return afternoons(input, looking)
+    case .weekTwelve:
+      if input == .tap("change") { return [.go(.offer)] }
+      return input == .tap("keep") ? [.close] : []
+    case .month: return input == .tap("close") ? [.close] : []
     case .askSooner:
       guard case .choose(_, let answer) = input else { return [] }
       return [tell(.sooner, answer), .close]
@@ -36,6 +43,9 @@ extension Sunday {
     case "how": return [.go(.howSleepWorks)]
     case "reviews": return [.go(.sunday)]
     case "help": return [.go(.helpWithSleep)]
+    case "day-28": return [.go(.dayTwentyEight)]
+    case "week-12": return [.go(.weekTwelve)]
+    case "month": return [.go(.month)]
     default: return []
     }
   }
@@ -71,6 +81,19 @@ extension Sunday {
   private static func answer(_ yes: Bool, _ looking: Looking) -> [PageStep] {
     guard let offer = looking.change else { return [] }
     return [.send(.plan(.answer(offer.id, yes: yes)))] + done(looking) + [.go(.sundayDone)]
+  }
+
+  private static func afternoons(_ input: PageInput, _ looking: Looking) -> [PageStep] {
+    guard case .choose(_, let answer) = input else { return [] }
+    let told = tell(.afternoons, answer)
+    switch answer {
+    case "tired": return [told, .go(.notWorking)]
+    case "awake": return [told, looking.month == nil ? .close : .go(.month)]
+    default:
+      var kept = looking.kept
+      kept.keptPlan = looking.night
+      return keep(kept) + [told, .go(.sundayDone)]
+    }
   }
 
   private static func notWorking(_ input: PageInput) -> [PageStep] {

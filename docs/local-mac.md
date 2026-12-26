@@ -28,9 +28,10 @@ Shields, the picker, DeviceActivity, region monitoring and Screen Time authoriza
 From anywhere with git, without a run on GitHub:
 ```sh
 ios/scripts/ask-mac.sh compile <branch> --wait
+ios/scripts/ask-mac.sh test <branch> Lock --filter "ClockTests" --wait
 ios/scripts/ask-mac.sh render <branch> --scenarios "new-list" --variants "light ax5" --wait
 ```
-It adds a file to the branch `mac/jobs`. The answer is the one commit of `renders/mac/<branch>` (as `docs/renders.md` describes) or `renders/mac-compile/<branch>` (passed or failed, the errors, the end of the log); with `--wait` it's put into `build/mac/`. Compiles come before pictures, then the oldest first, and a newer job of the same kind for the same branch replaces one still waiting. The pictures are of iOS 27.2, so compare them only with others from the Mac. If the Mac isn't there, the script says so and ends with 2.
+It adds a file to the branch `mac/jobs`. The answer is the one commit of `renders/mac/<branch>` (as `docs/renders.md` describes) or `renders/mac-compile/<branch>` (passed or failed, the errors, the end of the log), or `renders/mac-test/<package>/<branch>` (passed or failed, and what failed); with `--wait` it's put into `build/mac/`. Compiles come first, then tests, then pictures, the oldest of each first, and a newer job of the same kind for the same branch (and package) replaces one still waiting. A test is `swift test` on macOS for one package under `ios/Packages`, for 7 minutes at most; a filter is one or more names with spaces between them, and one that matches no test counts as failed. The pictures are of iOS 27.2, so compare them only with others from the Mac. If the Mac isn't there, the script says so and ends with 2.
 
 ## Being the Mac
 `ios/scripts/mac-jobs/mac-jobs start | stop [--now] | pause | resume | status | log`, with `MAC_JOBS` set to the folder it may write in: a clone in `repo`, AXe 2.2.0 in `tools/axe-2.2.0`. It starts nothing on battery, with under 25 GB free, when it's hot or when memory is short, and keeps its folder under 30 GB. Tests: `python3 ios/scripts/mac-jobs/test_mac_jobs.py`.
@@ -42,4 +43,4 @@ A job runs a commit of this repo's own branches, under `job.sb`: no network, no 
 - The temporary and cache folders macOS gives each person (`/var/folders/…/T`, and `C/com.apple.DeveloperTools`), except what apps keep there, and `/var/tmp/sh-thd*`.
 - `~/Library/Logs/DiagnosticReports`, if the app crashes.
 
-**The simulator isn't inside that wall.** Its service belongs to macOS, runs what a job asks it to, and an app in a simulator can write wherever the person can. So the wall stops accidents, not a commit written to get out: only those who can push here can ask.
+**The simulator isn't inside that wall.** Its service belongs to macOS, runs what a job asks it to, and an app in a simulator can write wherever the person can. So the wall stops accidents, not a commit written to get out: only those who can push here can ask. Test jobs get no simulator, and can't have macOS open a program for them either.

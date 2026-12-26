@@ -38,10 +38,27 @@ enum SleepPages {
       } else {
         below.append(Row("reviews", words.reviews))
       }
+      below += lookingBack(looking, words)
       below.append(Row("help", words.help))
     }
     if !below.isEmpty { parts.append(.rows(below)) }
     return Page(.sleep, .list, title: words.yourSleep, parts: parts, tab: .sleep)
+  }
+
+  /// Only what there is something in: the question after 4 weeks, week 12, and last month.
+  private static func lookingBack(_ looking: Looking, _ words: SundayWords) -> [Row] {
+    var rows: [Row] = []
+    if looking.asksAfternoons { rows.append(Row("day-28", words.afternoons)) }
+    if let found = looking.twelveWeeks {
+      let title =
+        found.change == .longer
+        ? words.longer(found.after - found.before) : words.aboutTheSameSleep
+      rows.append(Row("week-12", title))
+    }
+    if looking.month != nil, let name = looking.monthName {
+      rows.append(Row("month", words.summary(name)))
+    }
+    return rows
   }
 
   private static func next(_ looking: Looking, _ words: SundayWords) -> Phrase? {

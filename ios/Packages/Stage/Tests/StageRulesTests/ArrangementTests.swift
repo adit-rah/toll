@@ -11,8 +11,8 @@ import Testing
   @Test func afterTheLockWhatCanBeTappedSitsAtTheBottom() {
     let night = page(.list, parts: [.heading(word("h")), answers], main: keep)
     let arranged = Arrangement.of(night, .locked, .large)
-    #expect(arranged.anchored.map(\.kind) == [.choices])
-    #expect(arranged.top.map(\.kind) == [.heading])
+    #expect(arranged.anchored.map(\.kind) == [.heading, .choices])
+    #expect(arranged.top.isEmpty)
     #expect(arranged.pinned == [keep])
   }
 
