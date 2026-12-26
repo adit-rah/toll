@@ -44,4 +44,14 @@ import Testing
     someone.back()
     #expect(someone.page?.shown.contains("Until you turn it back on.") == false)
   }
+
+  /// Each row once opened a page that said “Not built yet”.
+  @Test(arguments: ["window", "friends"])
+  func aRowInSettingsOpensAPage(_ row: String) async throws {
+    let someone = Someone(on: try SimPhone.owner("v41-b"))
+    await someone.launch()
+    someone.open(PageID("settings"))
+    await someone.tap(row)
+    #expect(someone.pageID.rawValue != "settings")
+  }
 }
