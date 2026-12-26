@@ -17,6 +17,7 @@ extension PageID {
   static let writeTasks = PageID("tasks")
   static let yourPlan = PageID("your-plan")
   static let freeTime = PageID("free-time")
+  static let addFreeTime = PageID("add-free-time")
   static let lastCoffee = PageID("why-lastCoffee")
   static let alarmTime = PageID("alarm-time")
   static let tellUs = PageID("tell-us")

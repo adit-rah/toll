@@ -15,6 +15,12 @@ extension Setup {
     state.kept.weekend =
       draft.weekend ?? (page == .weekendTimes ? weekend(after: draft.week) : nil)
     state.draft = nil
+    state.agreedToTimes = true
+    if state.isAgain, let filled = filledIn(now), state.kept.week == filled.week,
+      state.kept.weekend == filled.weekend
+    {
+      (state.kept.week, state.kept.weekend) = (nil, nil)
+    }
     if !state.kept.answered { return [.go(.keepsUp)] }
     if state.thinks, state.kept.bed == nil { return [.go(.intoBed)] }
     return afterTimes(&state, now)
@@ -32,7 +38,7 @@ extension Setup {
 
   /// Someone who may lie awake is never offered an earlier night. Close to sleep it stays unanswered,
   /// and the plan offers none until it has asked.
-  private static func tellBed(_ state: State, _ now: Snapshot) -> [PageStep] {
+  static func tellBed(_ state: State, _ now: Snapshot) -> [PageStep] {
     guard let bed = state.kept.bed else { return [] }
     let asleep = state.kept.week?.asleep ?? found(now)?.week.asleep
     let early = asleep.map { bed.minutes(to: $0) > Numbers.lyingAwake } ?? false
@@ -54,6 +60,10 @@ extension Setup {
   }
 
   private static func locksInDay(_ state: State, _ now: Snapshot) -> Bool {
+    if state.isAgain {
+      let hours = locksAgain(state, now)?.hours
+      return hours?.byWeekday.values.contains { Numbers.dayLock.contains($0.lock) } ?? false
+    }
     let known: LockTimes?
     if let own = ownLocks(state, now) {
       return own.byWeekday.values.contains { Numbers.dayLock.contains($0.lock) }
@@ -73,6 +83,10 @@ extension Setup {
   static func toPlan(_ state: inout State, _ now: Snapshot) -> [PageStep] {
     let inDay = locksInDay(state, now)
     if inDay, !state.kept.sleepsInDay { return [.go(.daySleep)] }
+    if state.isAgain {
+      state.kept.sleepsInDay = inDay
+      return [.go(.firstPlan)]
+    }
     var steps: [PageStep] = []
     let own = ownLocks(state, now)
     if now.usual == nil, own != nil || state.kept.week != nil || inDay { steps.append(pause) }
@@ -119,28 +133,37 @@ extension Setup {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .tap("choose") where state.isAgain && !state.kept.finished:
+      state.kept.choosesApps = true
+      return leaveApps(page, &state, now)
     case .tap("choose"):
       return [.ask(now.allowed[.screenTime] == true ? .chooseApps : .screenTime)]
     case .answered(.screenTime, true): return [.ask(.chooseApps)]
+    case .answered(.screenTime, false) where state.isAgain,
+      .answered(.chooseApps, _) where state.isAgain:
+      state.kept.choosesApps = false
+      return page == .started ? [] : askOrGo(on: page, state, now)
     case .answered(.screenTime, false): return page == .noAccess ? [] : [.go(.noAccess)]
-    case .answered(.chooseApps, _), .tap("no-lock"):
-      state.kept.sawApps = true
-      return page == .firstPlan ? [] : toPlan(&state, now)
+    case .answered(.chooseApps, _), .tap("no-lock"), .tap("keep-apps"):
+      state.kept.choosesApps = false
+      return leaveApps(page, &state, now)
     case .tap("times"): return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
     case .tap("how-sleep-works"): return [.go(.howSleepWorks)]
     case .toggle(let id, let on): return toggle(id, on, &state, now)
     case .tap("start"):
-      if page == .firstPlan, canLock(now), LockTimes(now)?.on(now) != nil {
-        return [.go(.pastLock)]
-      }
-      return start(&state) + askOrGo(on: page, now)
-    case .answered(.notifications, _): return [.go(afterStart(page))]
-    case .tap("tomorrow"):
-      return start(&state) + askOrGo(on: page, now)
+      if page == .firstPlan, isPastLock(state, now) { return [.go(.pastLock)] }
+      return start(on: page, &state, now)
+    case .answered(.notifications, _): return [.go(afterStart(page, state))]
+    case .tap("tomorrow"): return start(on: page, &state, now)
     case .tap("lock-now"):
       // Apps or access may have gone since the page was drawn. It then says so, and Goodnight can't.
-      guard canLock(now), let on = LockTimes(now)?.on(now), mayLockNow(on, now) else { return [] }
-      return start(&state) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
+      let times = state.isAgain ? locksAgain(state, now) : LockTimes(now)
+      guard canLockNow(state, now), let on = times?.on(now), mayLockNow(on, now) else { return [] }
+      return start(&state, now) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
+    case .tap("window"): return [.go(.firstWindow)]
+    case .tap("fix"):
+      (state.kept.finished, state.change) = (false, nil)
+      return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
       return []
@@ -151,21 +174,48 @@ extension Setup {
   }
 
   /// A lock whose time has begun stays open. The lock starts at its next time, whichever button this is.
-  private static func start(_ state: inout State) -> [PageStep] {
+  private static func start(_ state: inout State, _ now: Snapshot) -> [PageStep] {
+    if state.isAgain { return startAgain(&state, now) }
     state.kept.finished = true
     return [told(.start, "yes"), .send(.lock(.resume))]
   }
 
+  /// Whether the time to lock has begun, which is asked about before anything starts. A lock that's
+  /// there already and stays as it is needs no such question.
+  private static func isPastLock(_ state: State, _ now: Snapshot) -> Bool {
+    guard state.isAgain else { return canLock(now) && LockTimes(now)?.on(now) != nil }
+    var isPaused = false
+    if case .paused = now.lock.state { isPaused = true }
+    return !now.lock.isNight && willLock(state, now)
+      && (isPaused || newHours(state, now) != nil) && locksAgain(state, now)?.on(now) != nil
+  }
+
+  private static func start(on page: PageID, _ state: inout State, _ now: Snapshot) -> [PageStep] {
+    let steps = start(&state, now)
+    guard state.isAgain, state.kept.choosesApps else {
+      return steps + askOrGo(on: page, state, now)
+    }
+    return steps + [.ask(now.allowed[.screenTime] == true ? .chooseApps : .screenTime)]
+  }
+
+  private static func leaveApps(_ page: PageID, _ state: inout State, _ now: Snapshot)
+    -> [PageStep]
+  {
+    state.kept.sawApps = true
+    return page == .firstPlan ? [] : toPlan(&state, now)
+  }
+
   /// Notifications are asked for here because the reminder is the first thing that needs them.
-  private static func askOrGo(on page: PageID, _ now: Snapshot) -> [PageStep] {
+  private static func askOrGo(on page: PageID, _ state: State, _ now: Snapshot) -> [PageStep] {
     let reminds = canLock(now) && now.plan?.line(.reminder) != nil
     return reminds && now.allowed[.notifications] == nil
-      ? [.ask(.notifications)] : [.go(afterStart(page))]
+      ? [.ask(.notifications)] : [.go(afterStart(page, state))]
   }
 
   /// Someone setting up in bed is done. The window and the widget can wait.
-  private static func afterStart(_ page: PageID) -> PageID {
-    page == .pastLock ? .tonight : .firstWindow
+  private static func afterStart(_ page: PageID, _ state: State) -> PageID {
+    if state.isAgain { return .started }
+    return page == .pastLock ? .tonight : .firstWindow
   }
 
   private static func toggle(_ id: String, _ on: Bool, _ state: inout State, _ now: Snapshot)

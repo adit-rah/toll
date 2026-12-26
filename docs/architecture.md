@@ -45,10 +45,14 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Screens` | One target a feature: its pages and what each tap does, as data | Choose a color, a font or a movement; touch a file |
 | `SleepRecord` | Reading sleep from Apple Health as nights, leaving out any whose ends aren't sure. `SleepRecordDevice` alone loads HealthKit, and `SavedFiles` to keep which time zones the phone has been in; the rules load `Foundation`, `Promises` and `Synchronization` | Write to Health, keep or send what it reads, work out usual times. Nights the plan already has stay until "Delete everything", also after Health is turned off |
 | `PlanEngine` | Usual times, every line of the plan and its reason | Move the lock. It asks, and shows the answer |
+| `Trials` | The 10-day tests: whose turn a day is, and the nights side by side | Say which change was better |
+| `TheDay` | A gap in the calendar someone picked, and where the day went | Read more of an event than when it starts and ends |
 | `Messages` | Which one message shows, and when. `SafetyCheck` alone approves one; the outbox alone sends one | Change a setting or lock an app |
 | `Alarm` | Which alarms iPhone should hold, and whether it does | Read the lock. Say one is on before iPhone lists it |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
+| `Evening` | Free time and tomorrow's tasks: what's kept of them, and tonight's free time. `EveningDevice` alone loads Reminders | Ask the lock for anything, or run free time past it. Look into what a task says |
+| `Dictation` | Turning what's said into words on the iPhone | Record, send or keep any of it |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
 | `Trouble` | What the app does when it breaks itself: the note about how it opened, the bare page after two openings that never got there, changes that couldn't be saved (`Keeping`), and when to say that something is wrong | Start or load any other part; send anything by itself |
@@ -63,7 +67,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **Nothing goes to a friend between midnight and 5:00 am** by the sender's clock, a note, an answer or a new window. Its arrival would say that someone is awake.
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
-- **What each program may load:** the app, everything. The widget: `Widgets`, `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission and opens no plan: the lock and the app leave it what it needs. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
+- **What each program may load:** the app, everything. The widget: `Widgets`, `Promises`, `SavedFiles`, `Look`, `Messages`, `Alarm`, `Windows`; it has no Screen Time permission and opens no plan: the lock and the app leave it what it needs. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
 - **The app's first line notes that someone is opening it,** before anything else is made or read (`Launch` in `TollFeatures`). Once the first page has stayed 5 seconds, with the main thread answering on time all along, the note says so. After two openings in a row that never got there, the next draws a page from `TroublePages` with iPhone's own type, starts nothing and changes nothing. Work added to the app's start goes after that line.
 - **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 

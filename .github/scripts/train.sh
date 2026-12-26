@@ -179,7 +179,13 @@ done
 [ -z "$left" ] || printf 'left out, for their owners (merge the train or main into the branch):\n%s' "$left" >&2
 [ $took -gt 0 ] || { echo "no: nothing to push" >&2; exit 1; }
 [ -z "${DRY:-}" ] || { echo "not pushed, and no samples written: $(git rev-parse HEAD)"; exit 0; }
+# The samples are written by a job too, so way is made before them. Whatever happens next, what was
+# cancelled is run again.
+trap 'bash "$here/first.sh" again || true; cd "$top"; git worktree remove --force "$dir/train" 2>/dev/null || true; rm -rf "$dir"' EXIT
+bash "$here/first.sh" make-way || echo "  (GitHub didn't say what is running)" >&2
 write_samples || echo "no samples were written: the train's gate will say which are missing" >&2
 git push -q origin "HEAD:refs/heads/$train"
 echo "$train is $(git rev-parse --short=8 HEAD): merge.sh $train when its gate is green"
+bash "$here/first.sh" seen "$train" "$(git rev-parse HEAD)" || exit 1
+bash "$here/first.sh" wait "$train" "$(git rev-parse HEAD)"
 line || echo "  (GitHub didn't say)"

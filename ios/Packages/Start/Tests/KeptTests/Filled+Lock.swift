@@ -44,6 +44,7 @@ extension Made {
     book.setUpAt = date
     book.freeUntil = later
     book.pauseEnded = date
+    book.wayOuts = [later]
     book.access = .allowed
     book.appsReadable = false
     book.daytimeAppsGone = [id(1)]
