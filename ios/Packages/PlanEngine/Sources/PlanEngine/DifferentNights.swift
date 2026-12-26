@@ -32,9 +32,11 @@ extension Planner {
   /// One stretch a day, from its first start to its last end.
   func calendarWeek(_ days: [DateInterval], at now: Date) -> PlanAnswer {
     read(at: now) {
-      let weekday = $0.night.weekday(in: $0.calendar)
-      let toMonday = (8 - weekday) % 7 + 1
-      let monday = $0.night.adding(toMonday, in: $0.calendar)
+      // By the date, not the night: before noon on Monday, "Monday" is a week away.
+      let noon = $0.calendar.startOfDay(for: now).addingTimeInterval(12 * 3600)
+      let today = Night(containing: noon, in: $0.calendar)
+      let toMonday = (8 - today.weekday(in: $0.calendar)) % 7 + 1
+      let monday = today.adding(toMonday, in: $0.calendar)
       let long = days.count { $0.duration > Numbers.longDay }
       if long >= Numbers.longDaysInAFullWeek {
         if $0.state.busy?.until != monday { $0.state.busy = .init(until: monday) }

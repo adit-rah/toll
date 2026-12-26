@@ -93,6 +93,15 @@ import Testing
     #expect(waiting(5) == nil)
   }
 
+  @Test func aFullWeekHeardOnMondayMorningWaitsForTheMondayAfter() async {
+    let world = await world()
+    let days = (1...3).map { DateInterval(start: world.at($0, 8), duration: 11 * 3600) }
+    // Day 8 is Monday, and 9 in the morning is still Sunday’s night.
+    let morning = world.at(8, 9)
+    _ = await world.planner.send(.calendarWeek(days), at: morning)
+    #expect(world.planner.facts(at: morning).value(.fullWeek, at: morning) == world.night(15))
+  }
+
   private func ramadan(_ first: Night) -> Ramadan {
     Ramadan(
       first: first, suhoor: .init(5, 10), backToSleep: .init(6, 15), up: .init(8, 30),
