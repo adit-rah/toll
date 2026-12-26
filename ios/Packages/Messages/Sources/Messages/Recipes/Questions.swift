@@ -76,6 +76,7 @@ extension Recipe {
 
   static let howSlept = ask(
     "how-slept", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 1,
+    opens: .howSlept,
     shows: { context in
       guard let slept = context.fact(.lastNightMinutes), slept < Numbers.shortNightMinutes
       else { return nil }

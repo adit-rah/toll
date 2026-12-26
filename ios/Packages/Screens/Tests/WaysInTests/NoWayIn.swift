@@ -11,7 +11,6 @@ enum NoWayIn {
       "nothing opens the page that asks about sleepiness by day, or what follows it": [
         "sleepy-by-day", "health-signs", "see-a-doctor", "doctor-notes",
       ],
-      "its notification and card open Tonight": ["how-slept"],
       "the row for a nap on \"Today\" can't be tapped": ["nap"],
       "no part hears an invitation's link yet": ["joining"],
       "no page offers to share a window yet": ["shareWindow"],

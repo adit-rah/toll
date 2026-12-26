@@ -17,6 +17,7 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case askOutside = "ask-outside"
   case askLeaving = "ask-leaving"
   case askSaturday = "ask-saturday"
+  case howSlept = "how-slept"
   case healthCheck = "health-check"
   case tasksAsk = "tasks-ask"
   case freeTimeSpent = "free-time-spent"
