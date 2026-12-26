@@ -26,12 +26,14 @@ public struct StateNow: Sendable {
     self.snapshot = snapshot
   }
 
-  var lines: [String] {
+  func lines(_ names: inout Names) -> [String] {
     let when = When(snapshot.calendar)
     func list(_ names: [String]) -> String {
       names.isEmpty ? "none" : names.sorted().joined(separator: ", ")
     }
-    let allowed = snapshot.allowed.map { "\($0.key.rawValue) \($0.value ? "yes" : "no")" }
+    let allowed = snapshot.allowed.sorted { $0.key.rawValue < $1.key.rawValue }.map {
+      "\(names.question($0.key)) \($0.value ? "yes" : "no")"
+    }
     return [
       "Version \(app), iOS \(iOS)",
       "Taken \(when.day(snapshot.now)) \(when.time(snapshot.now)), clock \(when.offset(snapshot.now))",
@@ -41,7 +43,7 @@ public struct StateNow: Sendable {
       "Parts in use: \(list(up))",
       "Parts off: \(list(off))",
       "Stand-ins: \(list(standingIn))",
-    ] + faults + FileLook.lines(files)
+    ] + faults(&names) + FileLook.lines(files, &names)
   }
 
   /// Why it's paused is nobody's business, and an app's or a daytime lock's name isn't in it either.
@@ -66,10 +68,13 @@ public struct StateNow: Sendable {
     }.joined(separator: ", ")
   }
 
-  private var faults: [String] {
+  private func faults(_ names: inout Names) -> [String] {
     (snapshot.snag?.events ?? []).map { event in
-      ["Fault: \(event.what)", event.file, event.error, "\(event.times) times"]
-        .compactMap { $0 }.joined(separator: ", ")
+      [
+        "Fault: \(event.what)", event.file.map { names.file($0) }, event.error,
+        "\(event.times) times",
+      ]
+      .compactMap { $0 }.joined(separator: ", ")
     }
   }
 }
@@ -77,11 +82,15 @@ public struct StateNow: Sendable {
 extension Diary {
   /// The whole report, as plain text to paste.
   public func report(_ now: StateNow) -> String {
+    var (names, count) = (state.withLock { $0.names }, Count())
     let (kept, dropped) = lines()
+    let steps = Self.steps(kept, When(now.snapshot.calendar), lastIsNow: true, &count)
+    let run = Run.all(in: kept).count - 1
+    let state = now.lines(&names).map { count.again($0, run: run) }
     let missing = dropped > 0 ? ", \(dropped) before them are gone" : ""
     return
-      (["WHAT HAPPENED"] + now.lines + ["", "The last \(kept.count) steps\(missing):"]
-      + Self.steps(kept, When(now.snapshot.calendar), lastIsNow: true)).joined(separator: "\n")
+      (["WHAT HAPPENED"] + state + ["", "The last \(kept.count) steps\(missing):"] + steps)
+      .joined(separator: "\n")
   }
 
   /// For the bare page, where nothing of the app runs: only what earlier runs left in the file. It reads
@@ -91,18 +100,21 @@ extension Diary {
   ) -> String {
     let when = When(calendar)
     let kept = DiaryFile.read(in: folder, disk).suffix(most)
+    var count = Count()
     return
       ([
         "WHAT HAPPENED", "Version \(app), iOS \(iOS)",
         "Taken \(when.day(now)) \(when.time(now)), clock \(when.offset(now))",
         "The app didn't open, so how things stand isn't here.", "",
         "The last \(kept.count) steps:",
-      ] + steps(Array(kept), when, lastIsNow: false)).joined(separator: "\n")
+      ] + steps(Array(kept), when, lastIsNow: false, &count)).joined(separator: "\n")
   }
 
   /// Each run of the app by itself, the oldest first.
-  private static func steps(_ lines: [Line], _ when: When, lastIsNow: Bool) -> [String] {
-    let runs = Run.all(in: lines)
+  private static func steps(
+    _ lines: [Line], _ when: When, lastIsNow: Bool, _ count: inout Count
+  ) -> [String] {
+    let runs = Run.all(in: lines, &count)
     return runs.enumerated().flatMap { index, run in
       let isNow = lastIsNow && index == runs.count - 1
       let ending = run.ending.map { ", \($0)" } ?? ""

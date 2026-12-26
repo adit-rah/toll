@@ -1,62 +1,30 @@
 import Foundation
 import Promises
 
-/// What a step may say. Names that are in the code are said; whatever a person chose, wrote or answered
-/// never is.
+/// What a step may say. An id is written as it is only when it's on a list in `Quiet+Known`; any other
+/// is "hidden-1", "hidden-2" and so on. So something new is hidden until someone has looked at it.
 enum Quiet {
-  /// Pages someone reaches by saying something about their health or their life. Neither the page nor
-  /// what's tapped on it is named.
-  static let hidden: Set<String> = [
-    "health-check", "tests-off", "health-signs", "see-a-doctor", "doctor-notes", "how-slept",
-    "sleepy-by-day", "ill", "new-baby", "hard-time", "shifts", "something-big", "ramadan",
-    "setup-cbt-i", "setup-trouble", "staying-safe",
-  ]
   /// Pages whose buttons are the answers.
   static let questions: Set<String> = [
     "something-changed", "leaving-weekdays", "leaving-weekends", "known", "worked-out", "offer",
-    "day-28", "week-12", "not-working",
+    "day-28", "week-12",
   ]
   static let questionsBegin = ["ask-", "sunday"]
   /// Choices that say nothing about anyone: which way out of the lock.
   static let plainChoices: Set<String> = ["need"]
-  /// Commands whose own name would say it.
-  private static let toldAsSet: Set<String> = ["plan.notIll", "plan.ramadan"]
-
-  static let hiddenPage = "about-you"
-
-  static func page(_ id: PageID) -> String {
-    hidden.contains(id.rawValue) ? hiddenPage : name(id.rawValue)
-  }
 
   static func isAnswered(on page: PageID) -> Bool {
     let id = page.rawValue
-    return hidden.contains(id) || questions.contains(id)
-      || questionsBegin.contains(where: id.hasPrefix)
+    return questions.contains(id) || questionsBegin.contains(where: id.hasPrefix)
   }
 
-  /// A button's name. The part of it that stands for one friend, task or link is a star.
-  static func name(_ id: String) -> String {
-    // Looking for one is slow, and it doesn't fit in most names.
-    let whole = id.utf8.count < 36 ? id : id.replacing(uuid, with: "*")
-    let parts = whole.split(separator: "-", omittingEmptySubsequences: false)
-      .map { $0.count > longest ? "*" : String($0) }
-    let name = parts.joined(separator: "-")
-    let isPlain = name.unicodeScalars.allSatisfy { $0.isASCII && $0.value > 32 }
-    return isPlain && !name.isEmpty ? name : "*"
-  }
-  private static let longest = 20
-  private static var uuid: Regex<Substring> {
-    /[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}/
-  }
-
-  /// "lock.unlock": the part and the command, with nothing that came with it.
-  static func name(_ command: AppCommand) -> String {
-    if case .own(let own) = command { return "own.\(name(own.part))" }
+  /// "lock.unlock": the part and the command, with nothing that came with it. Only for `Names`.
+  static func id(_ command: AppCommand) -> String {
+    if case .own(let own) = command { return "own.\(own.part)" }
     guard let inside = Mirror(reflecting: command).children.first else { return caseName(command) }
     let part = caseName(command)
     let isCommand = ["lock", "plan", "friends", "window", "evening"].contains(part)
-    let whole = isCommand ? "\(part).\(caseName(inside.value))" : part
-    return toldAsSet.contains(whole) ? "plan.set" : whole
+    return isCommand ? "\(part).\(caseName(inside.value))" : part
   }
 
   /// A case's name, and none of what it carries.
@@ -64,5 +32,58 @@ enum Quiet {
     let mirror = Mirror(reflecting: value)
     guard mirror.displayStyle == .enum else { return "?" }
     return mirror.children.first?.label ?? String(describing: value)
+  }
+}
+
+/// The numbers of what's hidden in one run of the app. The same thing has the same number for as long as
+/// the app runs, and which thing it is stays in memory.
+struct Names: Sendable {
+  static let hidden = "hidden-"
+  private var numbers: [String: Int] = [:]
+
+  private mutating func name(_ id: String, _ known: Set<String>, _ kind: String) -> String {
+    if known.contains(id) { return id }
+    let key = "\(kind) \(id)"
+    let number = numbers[key] ?? numbers.count + 1
+    numbers[key] = number
+    return "\(Self.hidden)\(number)"
+  }
+
+  mutating func page(_ page: PageID) -> String { name(page.rawValue, Quiet.pages, "page") }
+
+  /// On a hidden page every button is: "yes" there would say as much as the page's name. It's another
+  /// number than the same button has elsewhere.
+  mutating func control(_ id: String, on page: PageID) -> String {
+    guard Quiet.pages.contains(page.rawValue) else { return name(id, [], page.rawValue) }
+    return name(id, Quiet.controls, "control")
+  }
+
+  mutating func command(_ command: AppCommand) -> String {
+    name(Quiet.id(command), Quiet.commands, "command")
+  }
+  mutating func shared(_ shared: Shared) -> String {
+    name(Quiet.caseName(shared), Quiet.shared, "shared")
+  }
+  mutating func question(_ question: SystemQuestion) -> String {
+    name(question.rawValue, Quiet.system, "question")
+  }
+  mutating func file(_ id: String) -> String { name(id, Quiet.files, "file") }
+}
+
+/// One count for a whole report, in the order things come up in it. Each run counts for itself, and which
+/// of its things another run had too isn't kept, so between runs the same one has two numbers.
+struct Count {
+  private var numbers: [String: Int] = [:]
+
+  mutating func again(_ words: String, run: Int) -> String {
+    guard words.contains(Names.hidden) else { return words }
+    return words.split(separator: " ", omittingEmptySubsequences: false).map { word in
+      guard word.hasPrefix(Names.hidden) else { return String(word) }
+      let rest = word.dropFirst(Names.hidden.count)
+      let digits = rest.prefix(while: \.isNumber)
+      let number = numbers["\(run) \(digits)"] ?? numbers.count + 1
+      numbers["\(run) \(digits)"] = number
+      return "\(Names.hidden)\(number)\(rest.dropFirst(digits.count))"
+    }.joined(separator: " ")
   }
 }

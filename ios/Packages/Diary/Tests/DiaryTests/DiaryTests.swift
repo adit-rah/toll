@@ -9,7 +9,7 @@ import Testing
 
   @Test func theOldestStepsMakeRoom() {
     let diary = clock.diary()
-    for index in 1...(Diary.most + 7) { diary.add("step \(index)") }
+    for index in 1...(Diary.most + 7) { diary.add { _ in "step \(index)" } }
     #expect(diary.lines().dropped == 7)
     #expect(diary.said.count == Diary.most && diary.said.first == "step 8")
   }

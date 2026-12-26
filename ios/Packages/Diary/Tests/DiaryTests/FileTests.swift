@@ -59,7 +59,10 @@ import Testing
       try write(text, folders)
       let disk = DiaryDisk(PhoneDisk(), clock.diary())
       _ = try store(folders, disk).read()
-      let line = FileLook.lines(disk.looks(in: folders)).first { $0.hasPrefix("- day.json") }
+      var names = Names()
+      let line = FileLook.lines(disk.looks(in: folders), &names).first {
+        $0.hasPrefix("- day.json")
+      }
       #expect(line?.hasSuffix("older, or not all of it readable") == true)
     }
   }
@@ -75,7 +78,9 @@ import Testing
       let disk = DiaryDisk(BadDisk(isSealed: true), sealed)
       for _ in 0..<3 { _ = try store(folders, disk).read() }
       #expect(sealed.said == ["file day.json couldn't be opened now"])
-      #expect(FileLook.lines(disk.looks(in: folders)).contains("- day.json: can't be opened now"))
+      var names = Names()
+      let lines = FileLook.lines(disk.looks(in: folders), &names)
+      #expect(lines.contains("- day.json: can't be opened now"))
     }
   }
 
@@ -90,6 +95,25 @@ import Testing
         _ = disk.look(at: url)
       }
       #expect(diary.said == [])
+    }
+  }
+
+  /// What nobody listed isn't in the diary's own file either, and the next run doesn't take over what a
+  /// file from before said by name.
+  @Test func theFileHidesWhatNobodyListed() throws {
+    try inFolders { folders in
+      let file = folders.kept.appendingPathComponent("what-happened.txt")
+      try Data("\n1772580000000 1 page \(secret);".utf8).write(to: file)
+      let diary = opened(clock, in: folders.kept)
+      diary.note(.stage(.page(PageID(secret))))
+      diary.note(.stage(.input(.tap(secret), on: .tonight)))
+      diary.waitForFile()
+      #expect(try String(contentsOf: file, encoding: .utf8).contains("tap hidden-2 on tonight;"))
+      let next = opened(clock, in: folders.kept)
+      #expect(
+        next.said == ["app started", "page hidden-1", "tap hidden-2 on tonight", "app started"])
+      let written = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").dropFirst()
+      #expect(!written.isEmpty && !written.contains { $0.contains(secret) })
     }
   }
 }

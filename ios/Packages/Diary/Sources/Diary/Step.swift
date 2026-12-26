@@ -16,38 +16,36 @@ public enum Step: Sendable {
   static let frontWords = "came to the front"
 
   /// Nil for what isn't worth a line.
-  var words: String? {
+  func words(_ names: inout Names) -> String? {
     switch self {
     case .started: Self.startedWords
     case .cameToFront: Self.frontWords
     case .left: Self.leftWords
-    case .stage(let moment): Self.words(moment)
+    case .stage(let moment): Self.words(moment, &names)
     case .iPhone(let question, let answer):
-      "iPhone asked for \(question.rawValue): \(answer.map { $0 ? "yes" : "no" } ?? "no answer")"
+      "iPhone asked for \(names.question(question)): \(answer.map { $0 ? "yes" : "no" } ?? "no answer")"
     }
   }
 
-  private static func words(_ moment: StageMoment) -> String? {
+  private static func words(_ moment: StageMoment, _ names: inout Names) -> String? {
     switch moment {
-    case .page(let page): "page \(Quiet.page(page))"
-    case .input(let input, let page):
-      said(input, on: page).map { "\($0) on \(Quiet.page(page))" }
-    case .ignored(let input, let page):
-      said(input, on: page).map { "ignored \($0) on \(Quiet.page(page))" }
+    case .page(let page): "page \(names.page(page))"
+    case .input(let input, let page): said(input, on: page, &names)
+    case .ignored(let input, let page): said(input, on: page, &names).map { "ignored \($0)" }
     case .wayOut: "way out"
     case .tab(let tab): "tab \(tab.rawValue)"
     }
   }
 
   /// iPhone's answers and what was heard come with the step that asked, so they've no line here.
-  private static func said(_ input: PageInput, on page: PageID) -> String? {
-    if case .leftAlone = input { return nil }
+  private static func said(_ input: PageInput, on page: PageID, _ names: inout Names) -> String? {
     let control: (what: String, id: String, value: String?)
     switch input {
     case .tap(let id): control = ("tap", id, nil)
     case .toggle(let id, let on): control = ("toggle", id, on ? "on" : "off")
     case .choose(let id, let choice):
-      control = ("choose", id, Quiet.plainChoices.contains(id) ? Quiet.name(choice) : "answered")
+      let isPlain = Quiet.plainChoices.contains(id) && Quiet.controls.contains(choice)
+      control = ("choose", id, isPlain ? choice : "answered")
     case .step(let id, let by): control = ("step", id, by > 0 ? "up" : "down")
     case .type(let id, _): control = ("type", id, nil)
     case .time(let id, _): control = ("time", id, nil)
@@ -55,20 +53,23 @@ public enum Step: Sendable {
     case .move(let id, let place): control = ("move", id, "to \(place)")
     case .leftAlone, .answered, .failed, .heard: return nil
     }
-    if Quiet.isAnswered(on: page) { return "answered" }
-    return ([control.what, Quiet.name(control.id)] + [control.value].compactMap { $0 })
-      .joined(separator: " ")
+    let pageName = names.page(page)
+    if Quiet.isAnswered(on: page) { return "answered on \(pageName)" }
+    let name = names.control(control.id, on: page)
+    // On or off is an answer when nobody can tell to what.
+    let value = name == control.id ? control.value.map { " \($0)" } ?? "" : ""
+    return "\(control.what) \(name)\(value) on \(pageName)"
   }
 
   /// What a page asked the app for, or nil when the stage does it by itself.
-  static func words(_ step: PageStep) -> String? {
+  static func words(_ step: PageStep, _ names: inout Names) -> String? {
     switch step {
-    case .send(let command): "send \(Quiet.name(command))"
-    case .ask(let question): "ask \(question.rawValue)"
+    case .send(let command): "send \(names.command(command))"
+    case .ask(let question): "ask \(names.question(question))"
     case .call: "call"
     case .text: "text"
     case .openLink: "open a link"
-    case .share(let shared): "share \(Quiet.caseName(shared))"
+    case .share(let shared): "share \(names.shared(shared))"
     case .listen: "listen"
     case .stopListening: "stop listening"
     case .go, .back, .close, .fade: nil

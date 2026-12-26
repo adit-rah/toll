@@ -16,6 +16,8 @@ public final class Diary: Sendable {
     var dropped = 0
     /// What an earlier run left is in, or isn't wanted any more.
     var hasEarlier = false
+    /// This run's.
+    var names = Names()
   }
   let state = Mutex(State())
   private let file = DiaryFile()
@@ -24,14 +26,18 @@ public final class Diary: Sendable {
   public init(clock: @escaping @Sendable () -> Date) { self.clock = clock }
 
   public func note(_ step: Step) {
-    if let words = step.words { add(words) }
+    if case .started = step { state.withLock { $0.names = Names() } }
+    add { step.words(&$0) }
   }
 
   /// The number to finish the line with, once there's an answer. `isOpen` is a line that waits for one.
+  /// `words` has nothing in it that `Names` hasn't seen, or gives nil for no line.
   @discardableResult
-  func add(_ words: String, isOpen: Bool = false) -> Int {
-    let line = Line(at: clock(), words: words, isOpen: isOpen)
+  func add(isOpen: Bool = false, _ words: (inout Names) -> String?) -> Int? {
+    let now = clock()
     return state.withLock { state in
+      guard let words = words(&state.names) else { return nil }
+      let line = Line(at: now, words: words, isOpen: isOpen)
       state.last += 1
       state.lines.append((state.last, line))
       state.trim()
@@ -39,6 +45,16 @@ public final class Diary: Sendable {
       file.add(line, state.last)
       return state.last
     }
+  }
+
+  /// For a test: what the last line would be if this were noted now.
+  public func wouldSay(_ step: Step) -> String? {
+    let lines = state.withLock { state -> [Line]? in
+      var names = state.names
+      guard let words = step.words(&names) else { return nil }
+      return state.lines.map(\.line) + [Line(at: .distantPast, words: words)]
+    }
+    return lines.flatMap { Run.counted($0).last?.said }
   }
 
   func finish(_ token: Int, _ answer: String) {
@@ -80,7 +96,7 @@ public final class Diary: Sendable {
   }
 
   /// Each step in its own words, with no times.
-  public var said: [String] { lines().kept.map(\.said) }
+  public var said: [String] { Run.counted(lines().kept).map(\.said) }
 
   func lines() -> (kept: [Line], dropped: Int) {
     state.withLock { ($0.lines.map(\.line), $0.dropped) }
@@ -93,8 +109,7 @@ public final class Diary: Sendable {
     carry: @MainActor () async -> PageInput?
   ) async -> PageInput? {
     if case .send(.lock(.deleteEverything)) = step { forget() }
-    guard let words = Step.words(step) else { return await carry() }
-    let token = add(words, isOpen: true)
+    guard let token = add(isOpen: true, { Step.words(step, &$0) }) else { return await carry() }
     let began = clock()
     let before = seen.withLock { $0 }
     let answer = await carry()
@@ -139,7 +154,7 @@ public final class Diary: Sendable {
       case .refused(let why, _)?: "refused, \(why.rawValue)"
       case nil: "sent"
       }
-    add("from outside: \(Quiet.name(command)): \(said)")
+    add { "from outside: \($0.command(command)): \(said)" }
   }
 }
 

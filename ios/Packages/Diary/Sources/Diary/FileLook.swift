@@ -38,9 +38,20 @@ public struct FileLook: Sendable, Equatable {
     }
   }
 
-  static func lines(_ files: [FileLook]) -> [String] {
-    let gone = files.filter { $0.state == .isGone }.map(\.name)
-    return ["Files:"] + files.compactMap(\.words)
+  /// The files come in the same order in every report, so a hidden one's place, its size or that it isn't
+  /// there would tell which it is. It comes last, with whether it can be read, or not at all.
+  static func lines(_ files: [FileLook], _ names: inout Names) -> [String] {
+    let listed = files.filter { Quiet.files.contains($0.name) }
+    let gone = listed.filter { $0.state == .isGone }.map(\.name)
+    let hidden = files.filter { !Quiet.files.contains($0.name) }.compactMap { look -> String? in
+      switch look.state {
+      case .isGone: nil
+      case .shut: "- \(names.file(look.name)): can't be opened now"
+      case .there(_, _, let reads):
+        "- \(names.file(look.name)): \(reads ? "readable" : "older, or not all of it readable")"
+      }
+    }
+    return ["Files:"] + listed.compactMap(\.words) + hidden
       + (gone.isEmpty ? [] : ["Not there: \(gone.joined(separator: ", "))"])
   }
 }

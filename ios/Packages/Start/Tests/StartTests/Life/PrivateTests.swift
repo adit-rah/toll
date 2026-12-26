@@ -104,6 +104,9 @@ extension LifeTests {
       diary.note(.stage(.page(page)))
       diary.note(.stage(.input(.tap("some"), on: page)))
     }
-    #expect(Set(diary.said) == ["page about-you", "answered on about-you"])
+    let numbers = (0..<Health.pages.count).map { 2 * $0 + 1 }
+    #expect(
+      diary.said
+        == numbers.flatMap { ["page hidden-\($0)", "tap hidden-\($0 + 1) on hidden-\($0)"] })
   }
 }

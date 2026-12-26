@@ -51,9 +51,9 @@ import Testing
     #expect(
       diary.said == [
         "type words on tasks", "choose keeps answered on setup-keeps-up", "time time on alarm-time",
-        "day day on away-day", "tap friend-* on friends", "tap * on friends",
-        "tap link-* on friends", "tap * on friends", "answered on about-you",
-        "answered on ask-coffee", "answered on something-changed", "page about-you",
+        "day hidden-1 on hidden-2", "tap hidden-3 on friends", "tap hidden-4 on friends",
+        "tap hidden-5 on friends", "tap hidden-6 on friends", "tap hidden-7 on hidden-8",
+        "answered on ask-coffee", "answered on something-changed", "page hidden-9",
       ])
   }
 
@@ -68,26 +68,80 @@ import Testing
       (.lock(.unlock(.urgent)), "lock.unlock"), (.lock(.savePlace(place)), "lock.savePlace"),
       (.lock(.pause(.ill, until: nil)), "lock.pause"), (.lock(.skipTonight), "lock.skipTonight"),
       (.plan(.told(question: "health", answers: [secret])), "plan.told"),
-      (.plan(.ramadan(ramadan)), "plan.set"),
-      (.plan(.notIll(Night(year: 2026, month: 2, day: 18))), "plan.set"),
+      (.plan(.ramadan(ramadan)), "hidden-1"),
+      (.plan(.notIll(Night(year: 2026, month: 2, day: 18))), "hidden-2"),
       (.plan(.forget(fact: "health.sleepyByDay")), "plan.forget"),
       (.friends(.invite(secret)), "friends.invite"),
       (.friends(.nameThem(id, secret)), "friends.nameThem"),
       (.friends(.openLink(link)), "friends.openLink"),
       (.evening(.saveTask(id: id, text: secret)), "evening.saveTask"),
-      (.own(try OwnCommand("tasks", secret)), "own.tasks"),
+      (.own(try OwnCommand("settings", secret)), "own.settings"),
+      (.own(try OwnCommand("health", secret)), "hidden-3"),
       (.answer(message: "ask-coffee", .no), "answer"), (.open(PageID("ill")), "open"),
       (.turn(message: "wakes", on: true), "turn"),
     ]
-    for (command, name) in commands { #expect(Quiet.name(command) == name) }
+    var names = Names()
+    for (command, name) in commands { #expect(names.command(command) == name) }
     let steps: [PageStep] = [
       .call(secret), .text(secret), .openLink(link), .share(.notes([secret])),
       .share(.file(secret)), .share(.report([secret])), .ask(.reminders),
     ]
     #expect(
-      steps.map(Step.words) == [
-        "call", "text", "open a link", "share notes", "share file", "share report",
+      steps.map { Step.words($0, &names) } == [
+        "call", "text", "open a link", "share hidden-4", "share file", "share report",
         "ask reminders",
       ])
+  }
+
+  /// Whatever it is and however it gets there: a page, a button, a command, a fact's or a part's name, a
+  /// file. Two things that are hidden are told apart, and one thing stays the same.
+  @Test func whatNobodyListedNeverAppears() throws {
+    let diary = clock.diary()
+    let (new, other) = (PageID("\(secret)-page"), PageID("other-\(secret)"))
+    diary.note(.started)
+    for page in [new, other, new, .tonight] {
+      diary.note(.stage(.page(page)))
+      // "yes" is listed, and says too much on a page that isn't.
+      for id in ["\(secret)-row", "yes", "\(secret)-row", "\(secret)"] {
+        diary.note(.stage(.input(.tap(id), on: page)))
+        diary.note(.stage(.ignored(.toggle(id, true), on: page)))
+        diary.note(.stage(.input(.choose("need", id), on: page)))
+        diary.note(.stage(.input(.move(id, to: 3), on: page)))
+      }
+    }
+    diary.outside(.own(try OwnCommand(secret, 1)), nil)
+    diary.outside(.open(new), nil)
+    diary.outside(.plan(.forget(fact: secret)), nil)
+    let file = FileLook("\(secret).json", .data(Data("{}".utf8)), false)
+    let gone = FileLook("gone-\(secret).json", .nothing, false)
+    diary.add { "file \($0.file("\(secret).json")) read" }
+    var now = snapshot(at: clock.now)
+    now.snag = Snag(
+      app: "", iOS: "", phone: "",
+      events: [.init(.lost, times: 1, last: nil, file: "\(secret).json", error: nil)])
+    let report = diary.report(
+      StateNow(
+        app: "", iOS: "", up: [], off: [], standingIn: [], files: [file, gone], snapshot: now))
+    #expect(!report.contains(secret))
+    let said = diary.said
+    #expect(said[1] == "page hidden-1" && said[2] == "tap hidden-2 on hidden-1")
+    #expect(said.contains("ignored toggle hidden-2 on hidden-1"))
+    #expect(!said.contains { $0.contains("yes on hidden") || $0.contains("on on hidden") })
+    #expect(said.filter { $0 == "page hidden-1" }.count == 2)
+    let hidden = said.last?.split(separator: " ")[1] ?? ""
+    #expect(!report.contains("Not there"))
+    #expect(report.contains("- \(hidden): ") && report.contains("lost, \(hidden), 1 times"))
+  }
+
+  /// Which of its things another run had too isn't kept, so no number stands for two.
+  @Test func aNumberIsForOneThingInTheWholeReport() {
+    let diary = clock.diary()
+    for page in ["ill", "new-baby", "ill"] {
+      diary.note(.started)
+      diary.note(.stage(.page(PageID(page))))
+      diary.note(.stage(.page(PageID(page))))
+    }
+    #expect(
+      diary.said.filter { $0 != "app started" } == [1, 1, 2, 2, 3, 3].map { "page hidden-\($0)" })
   }
 }

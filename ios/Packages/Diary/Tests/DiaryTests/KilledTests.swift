@@ -119,7 +119,7 @@ import Testing
     try await inFolder { folder in
       let diary = opened(clock, in: folder)
       for index in 0..<6000 {
-        diary.add("step \(index)")
+        diary.add { _ in "step \(index)" }
         if index.isMultiple(of: 100) {
           diary.waitForFile()
           #expect(size(folder) <= DiaryFile.most)
@@ -189,13 +189,13 @@ import Testing
     try await inFolder { folder in
       let crashed = opened(clock, in: folder)
       crashed.note(.cameToFront)
-      crashed.add("send lock.lockNow", isOpen: true)
+      crashed.add(isOpen: true) { _ in "send lock.lockNow" }
       crashed.waitForFile()
       _ = opened(clock, in: folder)
       let left = opened(clock, in: folder)
       left.note(.cameToFront)
       left.note(.left)
-      left.add("file plan.json read")
+      left.add { _ in "file plan.json read" }
       left.waitForFile()
       let earlier = """
         An earlier run, ended without leaving: closed by iPhone, a crash or a freeze:

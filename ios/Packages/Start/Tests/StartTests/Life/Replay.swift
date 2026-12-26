@@ -127,20 +127,20 @@ import Synchronization
     switch parts[0] {
     case "tab": if let tab = Page.Tab(rawValue: parts[1]) { someone.show(tab) }
     // Something outside the pages led there.
-    case "page": if parts[1] != "about-you" { someone.go(to: PageID(parts[1])) }
+    case "page": if !parts[1].hasPrefix("hidden-") { someone.go(to: PageID(parts[1])) }
     case "tap", "toggle", "choose", "step", "type", "time", "day", "move", "answered":
       let asked = words.split(separator: " on ").dropLast().joined(separator: " on ")
-      if let input = someone.controls.first(where: { Self.fits($0, asked, someone.pageID) }) {
+      if let input = someone.controls.first(where: { Self.fits($0, asked, someone) }) {
         await someone.act(input)
       }
     default: break
     }
   }
 
-  /// Whether the diary would say this of it.
-  private static func fits(_ input: PageInput, _ asked: String, _ page: PageID) -> Bool {
-    let diary = Diary { .distantPast }
-    diary.note(.stage(.input(input, on: page)))
-    return diary.said.first?.hasPrefix("\(asked) on ") == true
+  /// Whether the diary would say this of it. What's hidden has its number from when it first came up, so
+  /// a new number is the first control that had none.
+  private static func fits(_ input: PageInput, _ asked: String, _ someone: Someone) -> Bool {
+    let said = someone.diary?.wouldSay(.stage(.input(input, on: someone.pageID)))
+    return said?.hasPrefix("\(asked) on ") == true
   }
 }

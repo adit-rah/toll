@@ -53,7 +53,7 @@ public final class DiaryDisk: Disk {
       if let version { seen[id]?.version = version }
       return isNew
     }
-    if isNew { diary.add("file \(id) \(words)") }
+    if isNew { diary.add { "file \($0.file(id)) \(words)" } }
   }
 
   private func failed(_ url: URL, _ error: any Error) {
@@ -123,16 +123,16 @@ public final class DiaryDisk: Disk {
       return (old.said, old.version, old.next)
     }
     if let was, let now, was < now {
-      diary.add("file \(id) brought from version \(was) to \(now)")
+      diary.add { "file \($0.file(id)) brought from version \(was) to \(now)" }
     } else if let before, before != "read" {
-      diary.add("file \(id) written again")
+      diary.add { "file \($0.file(id)) written again" }
     }
   }
 
   public func copy(_ url: URL, to other: URL) throws {
     try disk.copy(url, to: other)
     guard let (id, beside) = file(other), beside == .aside else { return }
-    diary.add("file \(id) has a copy beside it, as it was")
+    diary.add { "file \($0.file(id)) has a copy beside it, as it was" }
   }
 
   public func changed(_ url: URL) -> Date? { disk.changed(url) }
