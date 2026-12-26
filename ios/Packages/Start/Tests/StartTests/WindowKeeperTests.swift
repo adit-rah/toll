@@ -1,0 +1,76 @@
+import Foundation
+import Promises
+import Proof
+import SavedFiles
+import Start
+import StartKeepers
+import Testing
+
+/// The window someone chooses, on a real folder.
+@MainActor struct WindowKeeperTests {
+  private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  private var file: URL { folder.appending(path: "view.json") }
+
+  private func with(_ body: () async throws -> Void) async throws {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try await body()
+  }
+
+  private func part() -> WindowKeeper { WindowKeeper(PartContext(kept: folder)) }
+
+  private func shown(_ part: WindowKeeper) -> WindowID? {
+    guard var now = Pages.moments.first?.now else { return nil }
+    now.window = .rooftops
+    part.fill(&now)
+    return now.window
+  }
+
+  private func send(_ command: WindowCommand, to part: WindowKeeper) async -> PartAnswer? {
+    await part.carryOut(.window(command), at: .distantPast)
+  }
+
+  @Test func theChosenOneIsStillChosenAtTheNextStart() async throws {
+    try await with {
+      #expect(shown(part()) == .rooftops)
+      #expect(await send(.use(.openSea), to: part()) == .done)
+      #expect(shown(part()) == .openSea)
+      #expect(await send(.choseFree(.plainSky), to: part()) == .done)
+      #expect(shown(part()) == .plainSky)
+    }
+  }
+
+  @Test func oneThatIsNotFreeIsRefused() async throws {
+    try await with {
+      let kept = part()
+      let lake = WindowID(rawValue: "lake")
+      #expect(await send(.use(.openSea), to: kept) == .done)
+      #expect(await send(.use(lake), to: kept) == nil)
+      #expect(await send(.choseFree(lake), to: kept) == nil)
+      #expect(shown(kept) == .openSea)
+      #expect(shown(part()) == .openSea)
+    }
+  }
+
+  @Test func whatCannotBeReadIsRooftopsAndIsLeftAsItIs() async throws {
+    try await with {
+      let broken = Data("not a file".utf8)
+      try broken.write(to: file)
+      let kept = part()
+      #expect(shown(kept) == .rooftops)
+      #expect(await send(.use(.openSea), to: kept) == nil)
+      #expect(shown(kept) == .rooftops)
+      #expect(try Data(contentsOf: file) == broken)
+    }
+  }
+
+  @Test func deletingForgetsIt() async throws {
+    try await with {
+      let kept = part()
+      #expect(await send(.use(.openSea), to: kept) == .done)
+      try FileManager.default.removeItem(at: file)
+      kept.forget()
+      #expect(shown(kept) == .rooftops)
+    }
+  }
+}

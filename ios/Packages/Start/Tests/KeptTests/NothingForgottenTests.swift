@@ -51,6 +51,7 @@ struct NothingForgottenTests {
       "start.json": [Filled(true, format: Format())],
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "view.json": [Filled(WindowKept(window: .openSea), format: Format())],
       "choices.json": [Filled(Made.choices, new: SettingsKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],

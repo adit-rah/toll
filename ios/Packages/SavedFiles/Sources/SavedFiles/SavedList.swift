@@ -6,7 +6,7 @@ import Promises
 /// `static let planRows: [Saved] = […]`. `ios/scripts/write-found.sh` adds them to the list.
 extension Saved {
   public static let all =
-    ours + ours.compactMap(\.waiting) + lock + friends + windows + phoneTest + earlier
+    ours + (ours + windows).compactMap(\.waiting) + lock + friends + windows + phoneTest + earlier
 
   static let ours = app + found
 
@@ -301,15 +301,20 @@ extension Saved {
   /// The word for gifts in the Keychain.
   public static let giftService = "gifts"
 
-  static let windows = [
-    Saved(
-      SavedFile(
-        "window-gift.",
-        holds: "Apple's receipt for a window you were given. Not who gave it, nor when you used it",
-        writer: .windows, kept: .always), .iCloudKeychain, .starting("window-gift."),
-      goes: .never("It's yours to keep, and Apple can't give it back"))
-  ]
+  public static let view = Saved(
+    SavedFile("view.json", holds: "The window you chose", writer: .windows, kept: .untilDeleted),
+    .kept)
+
+  static let windows = [given, view]
+
+  /// Kept through deleting, because nothing could give it back.
+  private static let given = Saved(
+    SavedFile(
+      "window-gift.",
+      holds: "Apple's receipt for a window you were given. Not who gave it, nor when you used it",
+      writer: .windows, kept: .always), .iCloudKeychain, .starting("window-gift."),
+    goes: .never("It's yours to keep, and Apple can't give it back"))
 
   /// What "Delete everything" never takes from someone, each with its reason.
-  public static let outlasting = windows
+  public static let outlasting = [given]
 }

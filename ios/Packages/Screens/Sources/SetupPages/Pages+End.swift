@@ -3,7 +3,8 @@ import Promises
 import Words
 
 extension Setup {
-  static let free: [WindowID] = [.rooftops, .openSea, .plainSky]
+  /// The windows that are free on every phone.
+  public static let free: [WindowID] = [.rooftops, .openSea, .plainSky]
 
   static func window(_ state: State, _ now: Snapshot) -> WindowID {
     state.window ?? (free.contains(now.window) ? now.window : .rooftops)

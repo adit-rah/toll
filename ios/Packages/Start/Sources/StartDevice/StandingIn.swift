@@ -4,7 +4,7 @@ import Start
 /// store build is refused (check-unfinished.sh).
 enum StandingIn {
   static let parts: [AppPart] = [
-    .windows,  // no part keeps the chosen window or sells one, and no page's own settings are saved
+    .windows,  // no part sells one, tries one for a night or saves whether its details move
     .evening,  // no part keeps tasks, free time or naps
     .questions,  // only notifications and alarms are asked for, and nothing is shared
     .sky,  // the sky is one city's until places are read

@@ -44,7 +44,7 @@ import Testing
     "friends-widget.json": .goes(.friends), "friends": .goes(.friends),
     "widget-day.json": .goes(.plan), "widget-answer.json": .goes(.locks),
     "evening": .goes(.plan),
-    "window-gift.": .stays(.gifts),
+    "window-gift.": .stays(.gifts), "view.json": .goes(.windows),
     "phone-test/entries.txt": .goes(.earlier), "phone-test/": .goes(.earlier),
     "phone-test-probe": .goes(.earlier), "phone-test.txt": .goes(.earlier),
     "phone-test.sync": .goes(.earlier), "phonetest.": .goes(.earlier),
