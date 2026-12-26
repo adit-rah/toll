@@ -85,7 +85,6 @@ public final class ShopKeeper: MadePart, GivingPart {
     shelf.isStrandedUnsaved = shelf.stranded != nil && isStrandedUnsaved
     snapshot.own[.shop] = shelf
     snapshot.window = book.inUse
-    if let sky = book.kept.sky { snapshot.sky = sky }
     snapshot.facts[.ownWindows] = Fact(
       book.own.compactMap { held in
         OwnWindow.From(rawValue: held.from.rawValue).map { OwnWindow(held.window, from: $0) }
@@ -143,7 +142,8 @@ public final class ShopKeeper: MadePart, GivingPart {
     case .use(let id): return use(id, at: now) ? .done : nil
     // Not taken is told as a failure, so nothing counts it as chosen.
     case .choseFree(let id) where Catalog.free.contains(id): return use(id, at: now) ? .done : nil
-    case .setSky(let sky): keep { $0.kept.sky = sky }
+    // The settings' part keeps the sky.
+    case .setSky: return nil
     case .movingDetails(let moves): keep { $0.kept.movingDetails = moves }
     case .restore: await restore()
     case .tryTonight(let id):

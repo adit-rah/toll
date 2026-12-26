@@ -23,7 +23,7 @@ struct DeleteWords: WordBook {
         ? Phrase("Tomorrow’s tasks, and the reminders made for them.") : Phrase("Tomorrow’s tasks.")
     case .messages: Phrase("Alarms, notifications, and what you answered.")
     case .friends: Phrase("Friends, their notes, and your box on our server.")
-    case .windows: Phrase("Your settings, and the window you chose.")
+    case .windows: Phrase("Your settings, the window you chose and your count of nights.")
     case .earlier: "Anything an older version of \(name) left on this iPhone.".phrase
     }
   }

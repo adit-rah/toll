@@ -38,7 +38,6 @@ public struct ViewKept: Codable, Sendable, Equatable {
   public var waiting: [String: Date]
   public var giving: [Giving]
   public var movingDetails: Bool
-  public var sky: SkyPlace?
   /// This iPhone's own copy of the count, so one that's written over in iCloud comes back.
   public var nights: NightCount?
   /// Payments for gifts that found no friend, which they've put off choosing for.
@@ -48,7 +47,7 @@ public struct ViewKept: Codable, Sendable, Equatable {
     window: WindowID = .rooftops, trial: Trial? = nil, tried: [WindowID] = [],
     triedCard: WindowID? = nil, cardEnds: Date? = nil, bought: [String] = [],
     refund: Refund? = nil, waiting: [String: Date] = [:], giving: [Giving] = [],
-    movingDetails: Bool = true, sky: SkyPlace? = nil, nights: NightCount? = nil,
+    movingDetails: Bool = true, nights: NightCount? = nil,
     putOff: [String] = []
   ) {
     self.window = window
@@ -61,7 +60,6 @@ public struct ViewKept: Codable, Sendable, Equatable {
     self.waiting = waiting
     self.giving = giving
     self.movingDetails = movingDetails
-    self.sky = sky
     self.nights = nights
     self.putOff = putOff
   }
@@ -82,7 +80,6 @@ public struct ViewKept: Codable, Sendable, Equatable {
     waiting = read(.waiting) ?? [:]
     giving = read(.giving) ?? []
     movingDetails = read(.movingDetails) ?? true
-    sky = read(.sky)
     nights = read(.nights)
     putOff = read(.putOff) ?? []
   }

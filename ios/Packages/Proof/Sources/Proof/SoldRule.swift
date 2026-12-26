@@ -8,7 +8,7 @@ private let forSale: Set<String> = ["lake", "rain", "train", "snow", "wing", "or
 
 private func namesSomethingForSale(_ text: String) -> Bool {
   text.lowercased().contains(
-    /[$€£¥]\s?\d|\b(?:buy|buys|purchases?|for sale)\b|mountain lake|night train|first snow|night flight|every window|give a window/
+    /[$€£¥]\s?\d|\b(?:buy|buys|for sale)\b|mountain lake|night train|first snow|night flight|every window|give a window/
   )
 }
 

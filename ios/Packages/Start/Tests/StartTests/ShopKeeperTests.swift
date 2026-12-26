@@ -184,7 +184,9 @@ private final class FakeCloud: Travelling, Sendable {
     }
     _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
     for _ in 0..<1000 where sent.isEmpty { await Task.yield() }
+    // The window was theirs before the receipt could be dropped.
     #expect(sent == [.friends(.checkedGift("gift", isReal: true))])
+    #expect(phone.shelf(keeper).has(lake))
     let kept = phone.cloud.held.withLock { $0 }
     #expect(kept == ["window-gift.lake": Data(#"{"from":"gift"}"#.utf8)])
     let files = try FileManager.default.contentsOfDirectory(
@@ -224,8 +226,6 @@ private final class FakeCloud: Travelling, Sendable {
       id: "gift", friend: UUID(), window: lake, receipt: Data("Apple 1830000000".utf8))
     _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
     for _ in 0..<100 { await Task.yield() }
-    // The window is theirs at once, and the receipt is asked about again.
-    #expect(phone.shelf(keeper).has(lake))
     var sent: [AppCommand] = []
     await keeper.give { command in
       sent.append(command)

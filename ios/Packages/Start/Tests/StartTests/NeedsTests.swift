@@ -54,7 +54,7 @@ let everyTap = Task.detached { Walked.everything() }
   }
 
   /// Kinds of command no part takes yet. It only gets shorter.
-  static let notTaken: Set<String> = ["window"]
+  static let notTaken: Set<String> = []
   /// Taken only while free time is on, which it isn't here. The evening's own tests send them then.
   static let refusedNow: Set<String> = ["evening.addFreeTime", "evening.endFreeTime"]
 
