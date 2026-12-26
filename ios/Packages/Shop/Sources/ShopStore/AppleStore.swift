@@ -34,9 +34,19 @@
     }
 
     public func buy(_ item: ShopRules.Product) async -> Bought {
+      await buy(item, options: [])
+    }
+
+    public func buy(_ item: ShopRules.Product, token: UUID) async -> Bought {
+      await buy(item, options: [.appAccountToken(token)])
+    }
+
+    private func buy(
+      _ item: ShopRules.Product, options: Set<StoreKit.Product.PurchaseOption>
+    ) async -> Bought {
       guard let product = await product(item) else { return .failed }
       do {
-        switch try await product.purchase() {
+        switch try await product.purchase(options: options) {
         case .success(let result):
           guard case .verified(let transaction) = result else { return .failed }
           // A gift isn't finished until it's on its way, so Apple brings it back if the app dies.
@@ -70,7 +80,10 @@
       for await result in Transaction.unfinished {
         guard case .verified(let one) = result, let item = item(one.productID) else { continue }
         if item.isGift, one.revocationDate == nil {
-          says.unsent.append(Unsent(item, receipt: Data(result.jwsRepresentation.utf8)))
+          says.unsent.append(
+            Unsent(
+              item, receipt: Data(result.jwsRepresentation.utf8), token: one.appAccountToken,
+              transaction: String(one.id)))
         } else {
           await one.finish()
         }
@@ -95,7 +108,12 @@
       }
     }
 
-    public func gift(in receipt: Data) async -> GiftCheck {
+    public func gift(in receipt: Data) async -> ShopRules.Product? {
+      if case .real(let item) = await check(gift: receipt) { return item }
+      return nil
+    }
+
+    public func check(gift receipt: Data) async -> GiftCheck {
       guard let signed = SignedReceipt(receipt), signed.isFromApple,
         signed.payload.bundleId == app, signed.payload.revocationDate == nil
       else { return .forged }

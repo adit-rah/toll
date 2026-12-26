@@ -1,7 +1,9 @@
 import Foundation
 import FriendsPages
+import HomePages
 import Promises
 import SavedFiles
+import ShopPages
 import ShopRules
 import ShopStore
 import Start
@@ -11,24 +13,30 @@ import Start
 public final class ShopKeeper: MadePart, GivingPart {
   public var changed: () -> Void = {}
   private let file: SavedStore<ViewKept>?
-  private let cloud: (any Travelling)?
-  private let store: any Store
+  let cloud: (any Travelling)?
+  let store: any Store
 
-  private var book = Book()
-  private var isRead = false
+  var book = Book()
+  var isRead = false
   /// Without it the count and the given windows aren't written, so nothing is written over.
-  private var isCloudRead = false
-  private var tonight: ShopMoment?
-  private var friendOwes = false
+  var isCloudRead = false
+  var tonight: ShopMoment?
+  var friendOwes = false
+  /// Who can be given to. Only trusted while the friends' list is here and read.
+  var friends: Set<UUID> = []
+  var friendsKnown = false
   private var lent: WindowID?
-  private var listening: Task<Void, Never>?
+  var listening: Task<Void, Never>?
   /// Gifts whose receipts are still to be checked.
-  private var gifts: [FriendsNow.Present] = []
-  private var checking: Set<String> = []
+  var gifts: [FriendsNow.Present] = []
+  var checking: Set<String> = []
   /// A purchase and Apple's own news of it arrive together, and a gift goes once.
-  private var delivering: Set<Data> = []
+  var delivering: Set<String> = []
+  /// Payments for gifts that have no friend to go to, until their buyer says what to do.
+  var stranded: [Unsent] = []
+  var news: GiftNews?
   /// Takes a command to the part it's for. Until it's wired, no gift is sold.
-  private var send: ((AppCommand) async -> Bool)?
+  var send: ((AppCommand) async -> Bool)?
 
   public convenience init(_ context: PartContext) {
     #if canImport(StoreKit)
@@ -38,7 +46,13 @@ public final class ShopKeeper: MadePart, GivingPart {
     #endif
   }
 
-  public init(_ context: PartContext, store: any Store, cloud: (any Travelling)?) {
+  let newToken: () -> UUID
+
+  public init(
+    _ context: PartContext, store: any Store, cloud: (any Travelling)?,
+    newToken: @escaping () -> UUID = Tokens.random
+  ) {
+    self.newToken = newToken
     self.store = store
     self.cloud = cloud
     file = context.kept.flatMap { SavedStore(.view, in: $0, disk: context.disk) }
@@ -53,6 +67,9 @@ public final class ShopKeeper: MadePart, GivingPart {
     self.tonight = tonight
     friendOwes = snapshot.friendsNow.mayChooseWindow
     lent = snapshot.friendsNow.lent?.window
+    let now = snapshot.friendsNow
+    friendsKnown = now.place == .here
+    friends = Set((now.friends + now.toCheck).map(\.id))
     keep {
       $0.settle(tonight)
     }
@@ -61,7 +78,8 @@ public final class ShopKeeper: MadePart, GivingPart {
     receive()
     listen()
 
-    let shelf = book.shelf
+    var shelf = book.shelf
+    shelf.stranded = stranded.first.flatMap(window)
     snapshot.own[.shop] = shelf
     snapshot.window = book.inUse
     if let sky = book.kept.sky { snapshot.sky = sky }
@@ -70,6 +88,22 @@ public final class ShopKeeper: MadePart, GivingPart {
         OwnWindow.From(rawValue: held.from.rawValue).map { OwnWindow(held.window, from: $0) }
       }, source: .told, asOf: snapshot.now)
     offerGifts(&snapshot, tonight, shelf)
+    if let news { snapshot.facts[.giftNews] = Fact(news, source: .told, asOf: snapshot.now) }
+    askAboutStranded(&snapshot, tonight)
+  }
+
+  /// On the home screen by day, until they choose or put it off.
+  private func askAboutStranded(_ snapshot: inout Snapshot, _ tonight: ShopMoment) {
+    guard case .open(let until) = tonight.hours, let one = stranded.first, let id = window(one),
+      !book.kept.putOff.contains(number(one)),
+      snapshot.facts.value(.homeQuestion, at: snapshot.now) == nil
+    else { return }
+    let end = until ?? snapshot.now.addingTimeInterval(86400)
+    let message = Message(
+      id: "gift-unsent", rank: .question, title: ShopFeature.unsentTitle(id),
+      shows: DateInterval(start: snapshot.now, end: max(end, snapshot.now)), topics: [.windows],
+      opens: .giftUnsent)
+    snapshot.facts[.homeQuestion] = Fact(message, source: .told, asOf: snapshot.now, ends: until)
   }
 
   private func offerGifts(_ snapshot: inout Snapshot, _ tonight: ShopMoment, _ shelf: Shelf) {
@@ -88,7 +122,14 @@ public final class ShopKeeper: MadePart, GivingPart {
     if case .own(let asked) = command, let ask = asked.read(as: ShopAsk.self, for: "shop") {
       read()
       switch ask {
-      case .seen, .later: keep { $0.seen() }
+      case .seen: keep { $0.seen() }
+      case .later:
+        keep {
+          $0.seen()
+          if let one = stranded.first { $0.kept.putOff.append(number(one)) }
+        }
+      case .keepGift: await keepStranded()
+      case .giveGift(let friend): await giveStranded(to: friend)
       }
       return .done
     }
@@ -98,7 +139,8 @@ public final class ShopKeeper: MadePart, GivingPart {
     switch asked {
     case .use(let id): keep { _ = $0.use(id, tonight) }
     case .tryTonight(let id): keep { _ = $0.tryTonight(id, lent: id == lent, tonight) }
-    case .choseFree(let id): choose(id, tonight)
+    // Not taken is told as a failure, so nothing counts it as chosen.
+    case .choseFree(let id): if !(await choose(id, tonight)) { return nil }
     case .movingDetails(let moves): keep { $0.kept.movingDetails = moves }
     case .setSky(let sky): keep { $0.kept.sky = sky }
     case .buy(let item): await buy(item, tonight)
@@ -113,6 +155,7 @@ public final class ShopKeeper: MadePart, GivingPart {
     book = Book()
     (isRead, isCloudRead) = (false, false)
     (gifts, checking) = ([], [])
+    (stranded, news, friends, friendsKnown) = ([], nil, [], false)
   }
 
   /// Gives this part the way to the part that carries gifts, and takes any that are waiting.
@@ -123,166 +166,49 @@ public final class ShopKeeper: MadePart, GivingPart {
     await deliver(await store.says().unsent)
   }
 
-  private func choose(_ id: WindowID, _ tonight: ShopMoment) {
-    // Chosen only once it's saved: a failure mustn't use up the free one.
-    guard isCloudRead, let cloud else { return }
-    var next = book
-    guard let held = next.chooseFree(id, friendOwes: friendOwes, tonight), cloud.keep(held),
-      cloud.keep(next.nights)
-    else { return }
-    book = next
-    write()
-  }
-
-  // MARK: Apple
-
-  private func buy(_ item: ShopItem, _ tonight: ShopMoment) async {
-    guard tonight.isOpen, let product = Product(item) else { return }
-    if case .giftWindow(_, let friend) = item {
-      guard send != nil else { return }
-      // Written first, so a gift paid for still finds its friend if the app dies.
-      keep { $0.kept.giving.append(Giving(product, to: friend)) }
-    }
-    switch await store.buy(product) {
-    case .done:
-      if product.isGift {
-        await deliver(await store.says().unsent)
-      } else {
-        keep {
-          $0.bought(product)
-          $0.outcome = Outcome(product, .bought)
-        }
-      }
-    case .cancelled:
-      keep {
-        if let last = $0.kept.giving.lastIndex(where: { $0.item == product.key }) {
-          $0.kept.giving.remove(at: last)
-        }
-      }
-    case .waiting:
-      keep {
-        $0.kept.waiting[product.key] = tonight.now
-        $0.outcome = Outcome(product, .waiting)
-      }
-    case .failed:
-      keep { $0.outcome = Outcome(product, .failed) }
-    }
-    changed()
-  }
-
-  private func restore() async {
-    book.restored = nil
-    let reached = await store.restore()
-    await refresh()
-    let found = !book.own.isEmpty
-    book.restored = reached ? (found ? .found : .nothing) : .unreachable
-    changed()
-  }
-
-  /// What Apple says now, and what it asks.
-  func refresh() async {
-    read()
-    readCloud()
-    let prices = await store.prices()
-    if !prices.isEmpty { book.prices = prices }
-    let says = await store.says()
-    let tonight = tonight
-    keep {
-      for product in says.owned {
-        let waited = $0.kept.waiting[product.key] != nil
-        $0.bought(product)
-        if waited { $0.outcome = Outcome(product, .bought) }
-      }
-      if let tonight { for product in says.refunded { $0.refunded(product, tonight) } }
-    }
-    await deliver(says.unsent)
-    changed()
-  }
-
-  private func listen() {
-    guard listening == nil else { return }
-    listening = Task { [weak self, store] in
-      await self?.refresh()
-      for await _ in store.changes() { await self?.refresh() }
-    }
-  }
-
-  private func deliver(_ unsent: [Unsent]) async {
-    guard let send else { return }
-    for one in unsent where delivering.insert(one.receipt).inserted {
-      defer { delivering.remove(one.receipt) }
-      guard case .gift(let window) = one.item,
-        let giving = book.kept.giving.first(where: { $0.item == one.item.key }),
-        await send(.friends(.give(window, receipt: one.receipt, to: giving.friend)))
-      else { continue }
-      await store.finish(receipt: one.receipt)
-      keep {
-        if let at = $0.kept.giving.firstIndex(of: giving) { $0.kept.giving.remove(at: at) }
-      }
-    }
-  }
-
-  /// Checks each gift once, keeps which window it is, and has the receipt forgotten. With no way to
-  /// reach the friends' part it waits, so that a receipt is never dropped unchecked.
-  private func receive() {
-    let new = gifts.filter { !checking.contains($0.id) }
-    guard isCloudRead, let cloud, let send, !new.isEmpty else { return }
-    checking.formUnion(new.map(\.id))
-    Task {
-      for gift in new {
-        guard let receipt = gift.receipt else { continue }
-        switch await store.gift(in: receipt) {
-        case .later: continue
-        case .forged: _ = await send(.friends(.checkedGift(gift.id, isReal: false)))
-        case .real(let product):
-          // The window is saved before the receipt goes.
-          if let held = book.received(product), !cloud.keep(held) {
-            book.chosen.removeAll { $0.window == held.window }
-            checking.remove(gift.id)
-            continue
-          }
-          if !(await send(.friends(.checkedGift(gift.id, isReal: true)))) {
-            checking.remove(gift.id)
-          }
-        }
-        changed()
-      }
-    }
-  }
-
   // MARK: Keeping
 
-  private func read() {
+  func read() {
     if !isRead, let file {
       switch file.read() {
-      case .nothing: isRead = true
+      // A damaged one starts over. Writing it keeps the old bytes beside the new.
+      case .nothing, .unreadable: isRead = true
       case .value(let kept), .part(let kept, _): (book.kept, isRead) = (kept, true)
-      case .shut, .newer, .unreadable: break
+      case .shut, .newer: break
       }
+      if let nights = book.kept.nights { book.nights.merge(nights) }
     }
     if !isCloudRead { readCloud() }
   }
 
-  private func readCloud() {
+  func readCloud() {
     guard let found = cloud?.read() else { return }
-    (book.nights, book.chosen, isCloudRead) = (found.nights, found.chosen, true)
+    var nights = found.nights
+    nights.merge(book.nights)
+    (book.nights, book.chosen, isCloudRead) = (nights, found.chosen, true)
   }
 
   private func count(_ past: [PastNight]) {
-    guard isCloudRead, let cloud else { return }
-    var nights = book.nights
+    guard isCloudRead, let cloud, let found = cloud.read() else { return }
+    // Another iPhone may have counted since this one last looked.
+    var nights = found.nights
+    nights.merge(book.nights)
     nights.add(past)
-    if nights != book.nights, cloud.keep(nights) { book.nights = nights }
+    if nights != found.nights, !cloud.keep(nights) { return }
+    book.nights = nights
+    keep { $0.kept.nights = nights }
   }
 
-  private func keep(_ change: (inout Book) -> Void) {
+  func keep(_ change: (inout Book) -> Void) {
     let before = book.kept
     change(&book)
     if book.kept != before { write() }
   }
 
-  private func write() {
-    // A file that couldn't be read is never written over.
-    if isRead { file?.write(book.kept) }
+  /// False when it isn't on disk. A file that couldn't be read is never written over.
+  @discardableResult
+  func write() -> Bool {
+    guard isRead, let file else { return false }
+    return file.write(book.kept) == .saved
   }
 }

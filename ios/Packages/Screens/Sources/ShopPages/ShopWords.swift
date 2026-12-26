@@ -75,6 +75,19 @@ struct ShopWords: WordBook {
   var ifCharged: Phrase { "If you were charged, the window shows up here by itself.".words }
   var waitingForApproval: Phrase { "Waiting for approval. It shows up here by itself.".words }
 
+  // A gift with nobody to go to, and what couldn't be saved.
+  func reachedNobody(_ window: Phrase) -> Phrase {
+    "Your gift of \(window.text) didn’t reach anyone.".words
+  }
+  var giveOrKeep: Phrase { "Give it to a friend, or keep it.".words }
+  var keepOrWait: Phrase { "Keep it, or give it once you have a friend.".words }
+  var keepForMyself: Phrase { "Keep it for myself".words }
+  func giveTo(_ name: String) -> Phrase {
+    "Give it to \(name.isEmpty ? "your friend" : name)".words
+  }
+  var couldntSave: Phrase { "iPhone couldn’t save that.".words }
+  var nothingUsed: Phrase { "Nothing was used up. You can try again.".words }
+
   // Refunded and restored.
   func refunded(_ window: Phrase) -> Phrase { "Apple refunded \(window.text).".words }
   var staysUntilMorning: Phrase { "It stays until morning, then Rooftops.".words }
@@ -101,11 +114,11 @@ struct ShopWords: WordBook {
     let headlines = [
       windows, every, isYours(shared.nightFlight), everyIsYours, getting(lake), didntFinish,
       refunded(shared.nightFlight), restoredSome, nothingToRestore, cantReach, restoring,
-      closedUntil(TimeOfDay(22, 30)), chooseOne,
+      closedUntil(TimeOfDay(22, 30)), chooseOne, reachedNobody(lake), couldntSave,
     ]
     let buttons = [
       restore, buy("$1.99"), everyFor("$6.99"), tryTonight, useNow, keep(shared.nightFlight),
-      chooseLater, chooseAWindow,
+      chooseLater, chooseAWindow, keepForMyself, giveTo("Maximiliana"),
     ]
     let labels = [
       free, oneTime, inUse, yours, waiting, movingDetails, sixPM, tenPM, night, sevenAM,
@@ -116,6 +129,7 @@ struct ShopWords: WordBook {
         changeTheView, nextFree(1), nextFree(29), theRest(1), theRest(6), sleepIsFree,
         onEveryPhone, staysUntilReady(shared.rooftops), ifCharged, waitingForApproval,
         staysUntilMorning, noneBought, inTheMorning, thirtyNights, forAFriend, neverEnds,
+        giveOrKeep, keepOrWait, nothingUsed,
       ] + (Catalog.free + Catalog.forSale).compactMap { about($0) }
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + labels.map { Line($0, .label) } + text.map { Line($0, .text) }

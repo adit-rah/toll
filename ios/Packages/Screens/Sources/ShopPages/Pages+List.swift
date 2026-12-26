@@ -8,7 +8,12 @@ extension ShopFeature {
     let words = ShopWords()
     var parts: [Part] = card(shop)
     parts += [.heading(words.free), tiles("free", Catalog.free, shop)]
-    parts += [.heading(words.oneTime), tiles("sold", Catalog.forSale, shop)]
+    let owned = Catalog.forSale.filter { shop.shelf.has($0) }
+    if shop.sells {
+      parts += [.heading(words.oneTime), tiles("sold", Catalog.forSale, shop)]
+    } else if !owned.isEmpty {
+      parts.append(tiles("sold", owned, shop))
+    }
     if shop.sells, shop.shelf.freeToChoose > 0, !shop.shelf.missing.isEmpty {
       parts.append(.button(PageButton("free", words.chooseAWindow, .outline)))
     } else if shop.sells, !shop.shelf.missing.isEmpty {
@@ -31,6 +36,9 @@ extension ShopFeature {
 
   private static func card(_ shop: Shop) -> [Part] {
     let words = ShopWords()
+    if let window = shop.shelf.stranded {
+      return [.card(Card(title: words.reachedNobody(shop.name(window)), opens: "gift-unsent"))]
+    }
     if let refund = shop.shelf.refund, refund.leaves > shop.now.now {
       return [
         .card(

@@ -38,7 +38,9 @@ extension Book {
     if let trial = kept.trial, now >= trial.until {
       kept.trial = nil
       if !shelf.has(trial.window) {
-        if kept.window == trial.window { kept.window = trial.before }
+        // What was up before may have been refunded since.
+        let mine = shelf.has(trial.before) || kept.refund?.window == trial.before
+        if kept.window == trial.window { kept.window = mine ? trial.before : .rooftops }
         if !trial.lent {
           kept.triedCard = trial.window
           kept.cardEnds = trial.until.addingTimeInterval(Numbers.triedCardLasts)
@@ -96,6 +98,9 @@ extension Book {
     guard !product.isGift else { return }
     if !kept.bought.contains(product.key) { kept.bought.append(product.key) }
     kept.waiting[product.key] = nil
+    // What came of an earlier try is no longer so.
+    if outcome?.item == product.key, outcome?.kind != .bought { outcome = nil }
+    if case .every = product { kept.refund = nil }
     if case .window(let id) = product {
       if kept.refund?.window == id { kept.refund = nil }
       if kept.triedCard == id { kept.triedCard = nil }
@@ -106,12 +111,16 @@ extension Book {
   public mutating func refunded(_ product: Product, _ tonight: ShopMoment) {
     guard !product.isGift, kept.bought.contains(product.key) else { return }
     kept.bought.removeAll { $0 == product.key }
+    if outcome?.item == product.key { outcome = nil }
     let ids: [WindowID] =
       if case .window(let id) = product { [id] } else { Catalog.forSale }
     // Only the one on screen has anything to wait for.
     if let inUse = ids.first(where: { $0 == kept.window && !shelf.has($0) }) {
       kept.refund = Refund(window: inUse, leaves: tonight.nextUnlock)
-    } else if case .window(let id) = product, !shelf.has(id) {
+    } else if case .window(let id) = product, !shelf.has(id),
+      // Never in place of the one on screen, which would change the picture at once.
+      kept.refund.map({ $0.window != kept.window }) ?? true
+    {
       kept.refund = Refund(window: id, leaves: tonight.nextUnlock)
     }
   }

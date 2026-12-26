@@ -42,7 +42,7 @@ public struct Refund: Codable, Sendable, Equatable {
 
 /// What came of the last purchase, until it has been seen.
 public struct Outcome: Codable, Sendable, Equatable {
-  public enum Kind: String, Codable, Sendable { case bought, waiting, failed }
+  public enum Kind: String, Codable, Sendable { case bought, waiting, failed, unsaved }
   /// A `Product.key`.
   public let item: String
   public let kind: Kind
@@ -75,13 +75,15 @@ public struct Shelf: Codable, Sendable, Equatable {
   public var nightsToNext: Int
   public var movingDetails: Bool
   public var downloading: [WindowID]
+  /// A gift that was paid for and has no friend to go to.
+  public var stranded: WindowID?
 
   public init(
     held: [Held] = [], everyBought: Bool = false, trial: Trial? = nil, tried: [WindowID] = [],
     triedCard: WindowID? = nil, refund: Refund? = nil, waiting: [String] = [],
     outcome: Outcome? = nil, restored: Restored? = nil, prices: [String: String] = [:],
     freeToChoose: Int = 0, nightsToNext: Int = 30, movingDetails: Bool = true,
-    downloading: [WindowID] = []
+    downloading: [WindowID] = [], stranded: WindowID? = nil
   ) {
     self.held = held
     self.everyBought = everyBought
@@ -97,6 +99,7 @@ public struct Shelf: Codable, Sendable, Equatable {
     self.nightsToNext = nightsToNext
     self.movingDetails = movingDetails
     self.downloading = downloading
+    self.stranded = stranded
   }
 
   public func ownership(_ id: WindowID, at now: Date) -> Ownership {
@@ -128,9 +131,11 @@ extension OwnKey where Value == Shelf {
 }
 
 /// What a page asks of the shop that's about the pages themselves.
-public enum ShopAsk: String, Codable, Sendable {
+public enum ShopAsk: Codable, Sendable, Equatable {
   /// The last outcome has been seen.
   case seen
-  /// "Choose later", on the free window.
+  /// "Choose later", on the free window or a gift with no friend.
   case later
+  case keepGift
+  case giveGift(to: UUID)
 }

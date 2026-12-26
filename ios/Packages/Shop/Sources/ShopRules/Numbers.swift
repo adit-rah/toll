@@ -12,4 +12,6 @@ enum Numbers {
   static let triedCardLasts = 86400.0
   /// Nights already counted that are remembered, so none counts twice.
   static let nightsRemembered = 60
+  /// Gifts remembered while Apple has yet to say what came of them.
+  static let giftsRemembered = 20
 }

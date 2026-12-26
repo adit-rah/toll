@@ -1,15 +1,27 @@
 import Foundation
 import Promises
 
-/// A gift that's been paid for, until the friend's part has taken it.
+/// A gift being bought or paid for, until the friend's part has taken it.
 public struct Giving: Codable, Sendable, Equatable {
   /// A `Product.key`.
   public let item: String
-  public let friend: UUID
+  public var friend: UUID
+  /// Given to Apple with the purchase, which hands it back, so each payment names its own friend.
+  public let id: UUID
+  /// Apple's number for the payment, once it's been seen.
+  public var transaction: String?
+  /// The friend's part has it, so it's only left to finish with Apple.
+  public var sent: Bool
 
-  public init(_ item: Product, to friend: UUID) {
+  public init(
+    _ item: Product, to friend: UUID, id: UUID, transaction: String? = nil,
+    sent: Bool = false
+  ) {
     self.item = item.key
     self.friend = friend
+    self.id = id
+    self.transaction = transaction
+    self.sent = sent
   }
 }
 
@@ -27,12 +39,17 @@ public struct ViewKept: Codable, Sendable, Equatable {
   public var giving: [Giving]
   public var movingDetails: Bool
   public var sky: SkyPlace?
+  /// This iPhone's own copy of the count, so one that's written over in iCloud comes back.
+  public var nights: NightCount?
+  /// Payments for gifts that found no friend, which they've put off choosing for.
+  public var putOff: [String]
 
   public init(
     window: WindowID = .rooftops, trial: Trial? = nil, tried: [WindowID] = [],
     triedCard: WindowID? = nil, cardEnds: Date? = nil, bought: [String] = [],
     refund: Refund? = nil, waiting: [String: Date] = [:], giving: [Giving] = [],
-    movingDetails: Bool = true, sky: SkyPlace? = nil
+    movingDetails: Bool = true, sky: SkyPlace? = nil, nights: NightCount? = nil,
+    putOff: [String] = []
   ) {
     self.window = window
     self.trial = trial
@@ -45,6 +62,8 @@ public struct ViewKept: Codable, Sendable, Equatable {
     self.giving = giving
     self.movingDetails = movingDetails
     self.sky = sky
+    self.nights = nights
+    self.putOff = putOff
   }
 
   /// A field that's missing or broken starts over, and the rest is kept.
@@ -64,6 +83,8 @@ public struct ViewKept: Codable, Sendable, Equatable {
     giving = read(.giving) ?? []
     movingDetails = read(.movingDetails) ?? true
     sky = read(.sky)
+    nights = read(.nights)
+    putOff = read(.putOff) ?? []
   }
 }
 

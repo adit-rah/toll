@@ -68,16 +68,19 @@ extension ShopFeature {
     case "again": return buy(page == .everyWindow ? .every : .window(window))
     case "use": return [.send(.window(.use(window)))] + seen(shop) + [.close]
     case "try": return [.send(.window(.tryTonight(window))), .close]
-    case "keep":
-      var steps: [PageStep] = [.send(.window(.choseFree(window)))]
-      if shop.now.friendsNow.mayChooseWindow { steps.append(.send(.friends(.choseWindow))) }
-      return steps
+    case "keep": return [.send(.window(.choseFree(window)))]
+    case "gift-unsent": return [.go(.giftUnsent)]
+    case "keep-gift": return ask(.keepGift) + [.close]
     case "other":
       state.choosingFree = false
       return []
     case "later": return ask(.later) + [.close]
     case "back", "keep-mine", "done": return seen(shop) + [.close]
-    default: return []
+    default:
+      guard id.hasPrefix("to-"), let friend = UUID(uuidString: String(id.dropFirst(3))) else {
+        return []
+      }
+      return ask(.giveGift(to: friend)) + [.close]
     }
   }
 }

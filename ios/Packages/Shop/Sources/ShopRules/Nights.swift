@@ -29,6 +29,15 @@ public struct NightCount: Codable, Sendable, Equatable {
     }
   }
 
+  /// Another iPhone's count, or an older copy. The larger wins, and a free window that was used
+  /// stays used.
+  public mutating func merge(_ other: NightCount) {
+    count = max(count, other.count)
+    used = max(used, other.used)
+    let both = recent + other.recent.filter { !recent.contains($0) }
+    recent = Array(both.sorted().suffix(Numbers.nightsRemembered))
+  }
+
   public var freeToChoose: Int { max(0, count / Numbers.nightsForOne - used) }
   public var toNext: Int { Numbers.nightsForOne - count % Numbers.nightsForOne }
 }

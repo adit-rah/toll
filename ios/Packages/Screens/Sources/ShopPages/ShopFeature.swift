@@ -6,7 +6,7 @@ import Words
 /// The shop: see a window at your own hour, try it for a night, buy it, or keep a free one.
 public enum ShopFeature: Feature {
   public static let pages: [PageID] = [
-    .windows, .windowView, .everyWindow, .freeWindow, .restoredWindows,
+    .windows, .windowView, .everyWindow, .freeWindow, .giftUnsent, .restoredWindows,
   ]
 
   public struct State: Sendable, Equatable {
@@ -28,6 +28,7 @@ public enum ShopFeature: Feature {
     case .windowView: return view(state, shop)
     case .everyWindow: return every(shop)
     case .freeWindow: return free(state, shop)
+    case .giftUnsent: return unsent(shop)
     default: return list(shop)
     }
   }

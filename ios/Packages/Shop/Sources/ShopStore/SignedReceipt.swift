@@ -12,6 +12,8 @@
       let productId: String
       let revocationDate: Int?
       let environment: String?
+      /// Milliseconds since 1970.
+      let signedDate: Int?
     }
 
     let payload: Payload
@@ -70,6 +72,11 @@
         certificates as CFArray, SecPolicyCreateBasicX509(), &trust)
       guard let trust else { return false }
       SecTrustSetAnchorCertificates(trust, [anchor] as CFArray)
+      // As of when Apple signed, so an old gift still counts once a certificate has run out.
+      if let signedAt = payload.signedDate {
+        SecTrustSetVerifyDate(
+          trust, Date(timeIntervalSince1970: Double(signedAt) / 1000) as CFDate)
+      }
       // Nothing is asked of any server.
       SecTrustSetNetworkFetchAllowed(trust, false)
       return SecTrustEvaluateWithError(trust, nil) && isSignedByItsLeaf

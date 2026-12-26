@@ -25,6 +25,24 @@ public struct WindowPrice: Codable, Sendable, Equatable {
   }
 }
 
+/// What came of the last gift bought, so the person who paid sees it where they asked.
+public struct GiftNews: Codable, Sendable, Equatable {
+  public enum Kind: String, Codable, Sendable { case sent, waiting, failed, unsaved }
+  public let friend: UUID
+  public let window: WindowID
+  public let kind: Kind
+
+  public init(_ window: WindowID, to friend: UUID, _ kind: Kind) {
+    self.window = window
+    self.friend = friend
+    self.kind = kind
+  }
+}
+
+extension FactKey where Value == GiftNews {
+  public static var giftNews: Self { .init("windows.giftNews") }
+}
+
 /// What the shop puts in a snapshot for these pages. Without them nothing is offered to lend or give.
 extension FactKey where Value == [OwnWindow] {
   public static var ownWindows: Self { .init("windows.own") }

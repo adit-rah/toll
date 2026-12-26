@@ -25,7 +25,8 @@ extension ShopFeature {
     case .refunded:
       lead = words.staysUntilMorning
     case .notOwned, .trying:
-      if !shop.shelf.tried.contains(id) {
+      let lent = shop.now.friendsNow.lent?.window == id
+      if !shop.shelf.tried.contains(id), shop.sells || lent {
         main = PageButton("try", words.tryTonight, .main)
       }
       if let price = shop.price(.window(id)) {
@@ -63,7 +64,7 @@ extension ShopFeature {
     let words = ShopWords()
     if let done = outcome(.everyWindow, of: .every, shop) { return done }
     let missing = shop.shelf.missing
-    guard !missing.isEmpty else { return list(shop).renamed(.everyWindow) }
+    guard !missing.isEmpty, shop.sells else { return list(shop).renamed(.everyWindow) }
     let price = shop.price(.every)
     let tiles = Part.windows(
       id: "all", missing.map { WindowChoice($0, shop.name($0)) }, chosen: nil,
@@ -81,6 +82,10 @@ extension ShopFeature {
     let words = ShopWords()
     let window: WindowID? = if case .window(let one) = product { one } else { nil }
     switch outcome.kind {
+    case .unsaved:
+      return Page(
+        id, .list, wayOut: .close, title: words.couldntSave, lead: words.nothingUsed,
+        main: PageButton("done", words.shared.ok, .main))
     case .bought:
       guard let window else {
         return Page(

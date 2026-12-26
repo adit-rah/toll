@@ -174,7 +174,7 @@ private func said(_ page: Page) -> [String] { page.sentences }
     now.friendsNow.mayChooseWindow = true
     #expect(
       ShopFeature.tap(.tap("keep"), on: .freeWindow, &state, now)
-        == [.send(.window(.choseFree(lake))), .send(.friends(.choseWindow))])
+        == [.send(.window(.choseFree(lake)))])
   }
 
   @Test func nothingIsWrongOnAnyPage() {

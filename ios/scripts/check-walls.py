@@ -83,7 +83,7 @@ WALLS = [
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
-    ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),
+    ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Shop/ShopStore", "Stage/Stage"}),
 ]
 ADAPTER = re.compile(r"(Device|OnPhone)$")  # targets such as LockDevice may ask the clock
 

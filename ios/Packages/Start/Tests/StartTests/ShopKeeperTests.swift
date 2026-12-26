@@ -43,8 +43,8 @@ private final class FakeStore: Store, Sendable {
       $0.says.unsent.removeAll { $0.receipt == receipt }
     }
   }
-  func gift(in receipt: Data) async -> GiftCheck {
-    receipt == Data("Apple 1830000000".utf8) ? .real(.gift(lake)) : .forged
+  func gift(in receipt: Data) async -> ShopRules.Product? {
+    receipt == Data("Apple 1830000000".utf8) ? .gift(lake) : nil
   }
   func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
 }
@@ -220,5 +220,61 @@ private final class FakeCloud: Travelling, Sendable {
     _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
     for _ in 0..<100 { await Task.yield() }
     #expect(phone.cloud.held.withLock { $0.isEmpty })
+  }
+
+  @Test func aPaymentNobodyIsWrittenDownForIsTheirBuyersToPlace() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    let friend = UUID()
+    phone.store.state.withLock {
+      $0.says.unsent = [Unsent(.gift(lake), receipt: Data([5]), token: UUID(), transaction: "7")]
+    }
+    var sent: [AppCommand] = []
+    await keeper.give { command in
+      sent.append(command)
+      return true
+    }
+    let home = phone.shown(keeper)
+    #expect(phone.shelf(keeper).stranded == lake)
+    #expect(home.facts.value(.homeQuestion, at: home.now)?.opens == .giftUnsent)
+    #expect(sent.isEmpty)
+    _ = await keeper.carryOut(
+      .own(try OwnCommand("shop", ShopAsk.giveGift(to: friend))), at: home.now)
+    #expect(sent == [.friends(.give(lake, receipt: Data([5]), to: friend))])
+    #expect(phone.shelf(keeper).stranded == nil)
+    #expect(phone.store.state.withLock { $0.finished } == [Data([5])])
+  }
+
+  @Test func aPaymentNobodyIsWrittenDownForCanBeKept() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    phone.store.state.withLock {
+      $0.says.unsent = [Unsent(.gift(lake), receipt: Data([5]), token: UUID(), transaction: "7")]
+    }
+    await keeper.give { _ in true }
+    let now = phone.shown(keeper).now
+    _ = await keeper.carryOut(.own(try OwnCommand("shop", ShopAsk.keepGift)), at: now)
+    #expect(phone.shelf(keeper).has(lake))
+    #expect(phone.store.state.withLock { $0.finished } == [Data([5])])
+  }
+
+  @Test func anApprovalThatComesAfterARestartStillFindsItsFriend() async throws {
+    let phone = try ShopPhone()
+    let (keeper, friend, token) = (phone.keeper(), UUID(), UUID())
+    let first = ShopKeeper(
+      PartContext(kept: phone.folder), store: phone.store, cloud: phone.cloud,
+      newToken: { token })
+    await first.give { _ in true }
+    phone.store.state.withLock { $0.next = .waiting }
+    await phone.send(.buy(.giftWindow(lake, to: friend)), first)
+    phone.store.state.withLock {
+      $0.says.unsent = [Unsent(.gift(lake), receipt: Data([6]), token: token, transaction: "8")]
+    }
+    var sent: [AppCommand] = []
+    await keeper.give { command in
+      sent.append(command)
+      return true
+    }
+    #expect(sent == [.friends(.give(lake, receipt: Data([6]), to: friend))])
   }
 }

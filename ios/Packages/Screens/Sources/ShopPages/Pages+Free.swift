@@ -9,7 +9,8 @@ extension ShopFeature {
     let words = ShopWords()
     let friendOwes = shop.now.friendsNow.mayChooseWindow
     let missing = shop.shelf.missing
-    if state.choosingFree, let window = state.window, shop.shelf.has(window),
+    if state.choosingFree, let window = state.window,
+      shop.shelf.has(window) || shop.shelf.outcome?.kind == .unsaved,
       let done = outcome(.freeWindow, of: .window(window), shop)
     {
       return done
@@ -32,6 +33,28 @@ extension ShopFeature {
       .freeWindow, .list, wayOut: .close, title: words.chooseOne,
       lead: friendOwes ? words.forAFriend : words.thirtyNights,
       parts: [tiles, .note(words.neverEnds)],
+      others: [PageButton("later", words.chooseLater)])
+  }
+
+  /// What the home screen says of a gift with nobody to go to.
+  public static func unsentTitle(_ window: WindowID) -> Phrase {
+    let shared = SharedWords()
+    return ShopWords().reachedNobody(shared.windowName(window) ?? shared.rooftops)
+  }
+
+  static func unsent(_ shop: Shop) -> Page {
+    let words = ShopWords()
+    guard let window = shop.shelf.stranded else { return list(shop).renamed(.giftUnsent) }
+    let friends = shop.now.friendsNow.friends.filter { !$0.isQuiet }
+    var parts: [Part] = friends.map {
+      .button(PageButton("to-\($0.id.uuidString)", words.giveTo($0.name), .outline))
+    }
+    if !shop.shelf.has(window) {
+      parts.append(.button(PageButton("keep-gift", words.keepForMyself, .outline)))
+    }
+    return Page(
+      .giftUnsent, .list, wayOut: .close, title: words.reachedNobody(shop.name(window)),
+      lead: friends.isEmpty ? words.keepOrWait : words.giveOrKeep, parts: parts,
       others: [PageButton("later", words.chooseLater)])
   }
 
